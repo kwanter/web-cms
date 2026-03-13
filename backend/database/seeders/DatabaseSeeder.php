@@ -1,0 +1,359 @@
+<?php
+
+namespace Database\Seeders;
+
+use App\Models\Application;
+use App\Models\CaseStatistic;
+use App\Models\IntegrationRun;
+use App\Models\Post;
+use App\Models\PostMedia;
+use App\Models\RssItem;
+use App\Models\SippSchedule;
+use App\Models\Setting;
+use App\Models\Survey;
+use App\Models\YoutubeItem;
+use App\Models\User;
+use Illuminate\Database\Console\Seeds\WithoutModelEvents;
+use Illuminate\Database\Seeder;
+use Illuminate\Support\Str;
+
+class DatabaseSeeder extends Seeder
+{
+    use WithoutModelEvents;
+
+    /**
+     * Seed the application's database.
+     */
+    public function run(): void
+    {
+        $admin = User::query()->updateOrCreate(
+            ['nip' => '198710102010011001'],
+            [
+                'name' => 'Admin IT',
+                'role' => 'admin_it',
+                'password' => 'password',
+            ]
+        );
+
+        $staff = User::query()->updateOrCreate(
+            ['nip' => '199002152015021001'],
+            [
+                'name' => 'Staff Humas',
+                'role' => 'staff_humas',
+                'password' => 'password',
+            ]
+        );
+
+        $settings = [
+            'site_title' => 'Pengadilan Negeri Tanah Grogot',
+            'formal_title' => 'Mahkamah Agung Republik Indonesia',
+            'tagline' => 'Transparan, akuntabel, dan responsif untuk layanan peradilan publik.',
+            'hero_title' => 'Melayani Transparan, Akuntabel, dan Responsif',
+            'phone' => 'Telp. (0543) 21012',
+            'email' => 'pn.tanahgrogot@gmail.com',
+            'address' => 'Jl. Jenderal Sudirman No. 19, Tanah Grogot, Paser, Kalimantan Timur',
+            'service_hours' => '08.00 - 16.00 WITA',
+            'office_hours_text' => 'Senin - Jumat, 08.00 - 16.00 WITA. Pelayanan PTSP tutup sementara saat istirahat siang.',
+            'sidebar_notes' => 'Harap membawa identitas resmi saat datang ke kantor. Informasi mendesak dapat diajukan melalui kanal WhatsApp Humas.',
+            'wa_number' => '6281154321012',
+            'active_case_period' => '2026-03',
+            'theme_tokens' => ['brand' => '#8f4b22', 'accent' => '#d9b26f'],
+            'footer_links' => ['Profil Layanan' => '/halaman/profil-layanan', 'Hubungi Kami' => '/hubungi-kami'],
+            'footer_aph_links' => [
+                'Kejaksaan Negeri Paser' => 'https://kejari-paser.kejaksaan.go.id/',
+                'Polres Paser' => 'https://tribratanews.poldakaltim.com/polres/paser/',
+            ],
+            'footer_contact_items' => [
+                'PTSP' => '(0543) 21012 ext. 101',
+                'Humas' => 'humas@pn-tanahgrogot.go.id',
+            ],
+            'footer_map_embed' => '<iframe src="https://www.google.com/maps?q=Tanah%20Grogot&output=embed" loading="lazy"></iframe>',
+            'social_links' => ['instagram' => 'https://instagram.com/pntanahgrogot', 'youtube' => 'https://youtube.com/@pntanahgrogot'],
+            'sidebar_links' => ['Jadwal Sidang' => '/jadwal-sidang', 'Survei' => '/survei'],
+            'rss_sources' => [
+                'Mahkamah Agung' => 'https://www.mahkamahagung.go.id/id/feed/berita',
+                'Badilum' => 'https://badilum.mahkamahagung.go.id/feed',
+            ],
+            'youtube_feed_url' => 'https://www.youtube.com/feeds/videos.xml?channel_id=UCxfoRjLZ1v7pFv5bL5arP8Q',
+            'sipp_schedule_url' => 'https://sipp.pn-tanahgrogot.go.id/list_jadwal_sidang',
+            'integration_toggles' => ['rss' => true, 'youtube' => true, 'sipp' => true],
+            'accessibility_defaults' => ['fontScale' => '1', 'contrast' => 'normal'],
+            'maklumat_publik_image' => '/assets/quick-maklumat.jpg',
+            'maklumat_informasi_image' => '/assets/quick-galeri.jpg',
+        ];
+
+        foreach ($settings as $key => $value) {
+            Setting::query()->updateOrCreate(
+                ['key' => $key],
+                [
+                    'group' => 'general',
+                    'value' => is_array($value) ? json_encode($value, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) : $value,
+                    'is_public' => true,
+                ]
+            );
+        }
+
+        $posts = collect([
+            [
+                'title' => 'Pelayanan terpadu PN Tanah Grogot semakin ringkas melalui alur digital baru',
+                'slug' => 'pelayanan-terpadu-pn-tanah-grogot-semakin-ringkas',
+                'excerpt' => 'Portal publik dan dashboard CMS merangkum berita, pengumuman, statistik perkara, dan kontak bantuan.',
+                'content' => '<p>Pengadilan Negeri Tanah Grogot menata ulang pengalaman publik melalui portal baru.</p>',
+                'type_category' => 'berita',
+                'status' => 'published',
+                'author_id' => $staff->id,
+                'is_featured' => true,
+                'sync_to_gallery' => false,
+                'published_at' => now()->subDay(),
+            ],
+            [
+                'title' => 'Seleksi penyedia jasa tahun anggaran 2026',
+                'slug' => 'seleksi-penyedia-jasa-tahun-anggaran-2026',
+                'excerpt' => 'Pengumuman resmi terkait seleksi penyedia jasa.',
+                'content' => '<p>Pemberitahuan pembaruan kanal pengadaan dan jadwal seleksi.</p>',
+                'type_category' => 'pengumuman',
+                'status' => 'published',
+                'author_id' => $staff->id,
+                'published_at' => now()->subDays(2),
+            ],
+            [
+                'title' => 'Relaas panggilan sidang perkara 12/Pdt.G/2026/PN.Tgt',
+                'slug' => 'relaas-panggilan-sidang-12-pdt-g-2026-pn-tgt',
+                'excerpt' => 'Panggilan sidang untuk pihak berperkara.',
+                'content' => '<p>Dokumen relaas telah diterbitkan dan dapat diunduh.</p>',
+                'type_category' => 'relaas',
+                'status' => 'published',
+                'author_id' => $staff->id,
+                'published_at' => now()->subDays(3),
+            ],
+        ])->map(fn (array $attributes) => Post::query()->updateOrCreate(
+            ['slug' => $attributes['slug']],
+            array_merge($attributes, ['post_type' => 'post'])
+        ));
+
+        $page = Post::query()->updateOrCreate(
+            ['slug' => 'profil-layanan'],
+            [
+                'title' => 'Profil Layanan',
+                'excerpt' => 'Ringkasan layanan publik Pengadilan Negeri Tanah Grogot.',
+                'content' => '<p>Halaman profil layanan menampilkan visi layanan publik, kontak, dan agenda penting.</p>',
+                'post_type' => 'page',
+                'status' => 'published',
+                'author_id' => $admin->id,
+                'published_at' => now()->subDays(4),
+            ]
+        );
+
+        $galleryPost = Post::query()->updateOrCreate(
+            ['slug' => 'dokumentasi-kegiatan-bulanan'],
+            [
+                'title' => 'Dokumentasi kegiatan bulanan',
+                'excerpt' => 'Dokumentasi kegiatan internal dan layanan publik.',
+                'content' => '<p>Galeri kegiatan semester I.</p>',
+                'post_type' => 'post',
+                'type_category' => 'prestasi',
+                'status' => 'published',
+                'author_id' => $staff->id,
+                'published_at' => now()->subDays(5),
+                'sync_to_gallery' => false,
+            ]
+        );
+
+        PostMedia::query()->updateOrCreate(
+            ['post_id' => $galleryPost->id, 'title' => 'Ruang layanan terpadu'],
+            [
+                'media_type' => 'image',
+                'file_path' => 'seed/gallery/ruang-layanan.jpg',
+                'disk' => 'public',
+                'caption' => 'Dokumentasi ruang layanan terpadu',
+                'sort_order' => 1,
+            ]
+        );
+
+        $galleryPost->update([
+            'sync_to_gallery' => true,
+            'featured_image_path' => 'seed/gallery/ruang-layanan.jpg',
+        ]);
+
+        foreach ([
+            ['name' => 'PTSP Online', 'slug' => 'ptsp-online', 'category' => 'layanan', 'location' => 'homepage', 'sort_order' => 1],
+            ['name' => 'e-Court & e-Litigasi', 'slug' => 'e-court-e-litigasi', 'category' => 'mahkamah_agung', 'location' => 'homepage', 'sort_order' => 2],
+            ['name' => 'Jadwal Sidang', 'slug' => 'jadwal-sidang', 'category' => 'pn', 'location' => 'sidebar', 'sort_order' => 3],
+        ] as $application) {
+            Application::query()->updateOrCreate(
+                ['slug' => $application['slug']],
+                [
+                    'name' => $application['name'],
+                    'description' => 'Aplikasi dan layanan digital resmi.',
+                    'url_link' => 'https://example.com/' . Str::slug($application['slug']),
+                    'category' => $application['category'],
+                    'location' => $application['location'],
+                    'sort_order' => $application['sort_order'],
+                    'is_active' => true,
+                ]
+            );
+        }
+
+        foreach ([
+            ['Beranda', '/', 'header', 'route', null, 1],
+            ['Tentang Pengadilan', '/halaman/profil-layanan', 'header', 'page', $page->id, 2],
+            ['Publikasi', '/berita', 'header', 'route', null, 3],
+            ['Berita', '/berita', 'header', 'route', null, 1, 'Publikasi'],
+            ['Pengumuman', '/pengumuman', 'header', 'route', null, 2, 'Publikasi'],
+            ['Hubungi Kami', '/hubungi-kami', 'footer', 'route', null, 1],
+        ] as $menuConfig) {
+            [$label, $url, $location, $type, $linkedPostId, $sortOrder, $parentLabel] = array_pad($menuConfig, 7, null);
+
+            $parentId = $parentLabel
+                ? \App\Models\Menu::query()->where('label', $parentLabel)->where('menu_location', $location)->value('id')
+                : null;
+
+            \App\Models\Menu::query()->updateOrCreate(
+                ['label' => $label, 'menu_location' => $location],
+                [
+                    'parent_id' => $parentId,
+                    'url' => $url,
+                    'target' => '_self',
+                    'link_type' => $type,
+                    'linked_post_id' => $linkedPostId,
+                    'sort_order' => $sortOrder,
+                    'is_active' => true,
+                ]
+            );
+        }
+
+        foreach ([
+            ['2026-03', 'pidana', 'Perkara Masuk', 148],
+            ['2026-03', 'pidana', 'Perkara Putus', 133],
+            ['2026-03', 'perdata', 'Sisa Perkara', 29],
+        ] as [$period, $caseType, $classification, $count]) {
+            CaseStatistic::query()->updateOrCreate(
+                [
+                    'period' => $period,
+                    'case_type' => $caseType,
+                    'classification' => $classification,
+                ],
+                [
+                    'period' => $period,
+                    'case_type' => $caseType,
+                    'classification' => $classification,
+                    'count' => $count,
+                ]
+            );
+        }
+
+        foreach ([
+            ['skm', '2026-Q1', 89.50],
+            ['ipk', '2026-Q1', 92.00],
+            ['spkp', '2026-Q1', 90.25],
+        ] as [$type, $period, $score]) {
+            Survey::query()->updateOrCreate(
+                ['survey_type' => $type, 'period' => $period],
+                [
+                    'score' => $score,
+                    'summary' => 'Ringkasan hasil survei semester berjalan.',
+                    'link_detail' => 'https://example.com/surveys/' . $type,
+                ]
+            );
+        }
+
+        \App\Models\VisitorStat::query()->updateOrCreate(
+            ['date' => today(), 'type' => 'daily'],
+            ['count' => 128]
+        );
+        \App\Models\VisitorStat::query()->updateOrCreate(
+            ['date' => today()->startOfWeek(), 'type' => 'weekly'],
+            ['count' => 640]
+        );
+        \App\Models\VisitorStat::query()->updateOrCreate(
+            ['date' => today()->startOfMonth(), 'type' => 'monthly'],
+            ['count' => 2140]
+        );
+        \App\Models\VisitorStat::query()->updateOrCreate(
+            ['date' => null, 'type' => 'total'],
+            ['count' => 18425]
+        );
+
+        foreach ([
+            [
+                'source_name' => 'Mahkamah Agung',
+                'source_url' => 'https://www.mahkamahagung.go.id/id/feed/berita',
+                'guid' => 'ma-1',
+                'title' => 'Pembaruan kebijakan administrasi peradilan',
+                'link_url' => 'https://www.mahkamahagung.go.id/id/berita/1',
+                'summary' => 'Ringkasan kebijakan terbaru dari Mahkamah Agung.',
+                'published_at' => now()->subHours(6),
+            ],
+            [
+                'source_name' => 'Badilum',
+                'source_url' => 'https://badilum.mahkamahagung.go.id/feed',
+                'guid' => 'badilum-1',
+                'title' => 'Monitoring integrasi SIPP daerah berjalan stabil',
+                'link_url' => 'https://badilum.mahkamahagung.go.id/post/1',
+                'summary' => 'Dirjen Badilum merilis pembaruan monitoring integrasi daerah.',
+                'published_at' => now()->subDay(),
+            ],
+        ] as $item) {
+            RssItem::query()->updateOrCreate(['guid' => $item['guid']], $item + ['is_active' => true]);
+        }
+
+        foreach ([
+            [
+                'video_id' => 'abc123video',
+                'source_name' => 'PN Tanah Grogot',
+                'source_url' => 'https://www.youtube.com/feeds/videos.xml?channel_id=UCxfoRjLZ1v7pFv5bL5arP8Q',
+                'title' => 'Sosialisasi layanan PTSP terpadu',
+                'watch_url' => 'https://www.youtube.com/watch?v=abc123video',
+                'embed_url' => 'https://www.youtube.com/embed/abc123video',
+                'thumbnail_url' => 'https://i.ytimg.com/vi/abc123video/hqdefault.jpg',
+                'summary' => 'Video sosialisasi layanan PTSP dan informasi publik.',
+                'published_at' => now()->subDays(2),
+            ],
+        ] as $item) {
+            YoutubeItem::query()->updateOrCreate(['video_id' => $item['video_id']], $item + ['is_active' => true]);
+        }
+
+        foreach ([
+            [
+                'external_id' => sha1('2026-03-13|08:30|12/Pdt.G/2026/PN.Tgt'),
+                'hearing_date' => '2026-03-13',
+                'hearing_time' => '08:30',
+                'case_number' => '12/Pdt.G/2026/PN.Tgt',
+                'agenda' => 'Mediasi',
+                'courtroom' => 'Ruang Sidang 1',
+                'parties_summary' => 'PT Nusantara vs CV Paser Jaya',
+                'source_url' => 'https://sipp.pn-tanahgrogot.go.id/list_jadwal_sidang',
+                'raw_payload' => ['12/Pdt.G/2026/PN.Tgt', '2026-03-13', '08:30', 'Mediasi', 'Ruang Sidang 1'],
+            ],
+            [
+                'external_id' => sha1('2026-03-14|10:00|54/Pid.B/2026/PN.Tgt'),
+                'hearing_date' => '2026-03-14',
+                'hearing_time' => '10:00',
+                'case_number' => '54/Pid.B/2026/PN.Tgt',
+                'agenda' => 'Pembuktian',
+                'courtroom' => 'Ruang Sidang 2',
+                'parties_summary' => 'Negara vs Budi Santoso',
+                'source_url' => 'https://sipp.pn-tanahgrogot.go.id/list_jadwal_sidang',
+                'raw_payload' => ['54/Pid.B/2026/PN.Tgt', '2026-03-14', '10:00', 'Pembuktian', 'Ruang Sidang 2'],
+            ],
+        ] as $item) {
+            SippSchedule::query()->updateOrCreate(['external_id' => $item['external_id']], $item + ['is_active' => true]);
+        }
+
+        foreach ([
+            ['rss', 'success', 2],
+            ['youtube', 'success', 1],
+            ['sipp', 'success', 2],
+        ] as [$name, $status, $itemsSynced]) {
+            IntegrationRun::query()->updateOrCreate(
+                ['integration_name' => $name, 'source' => $name],
+                [
+                    'status' => $status,
+                    'items_synced' => $itemsSynced,
+                    'started_at' => now()->subHour(),
+                    'finished_at' => now()->subMinutes(30),
+                ]
+            );
+        }
+    }
+}

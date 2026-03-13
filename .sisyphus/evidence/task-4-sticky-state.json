@@ -1,0 +1,14 @@
+{
+  "task": "4 - Implement sticky navigation with compact scroll state",
+  "status": "blocked",
+  "reason": "No runtime/frontend source exists to implement or test sticky behavior.",
+  "required_artifacts_missing": [
+    "header/nav style definitions",
+    "scroll-state logic",
+    "page runtime to measure scroll behavior"
+  ],
+  "verification": {
+    "can_measure_scroll": false,
+    "can_assert_overlap": false
+  }
+}

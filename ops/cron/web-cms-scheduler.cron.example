@@ -1,0 +1,1 @@
+* * * * * www-data cd /var/www/web-cms/backend/current && /usr/bin/php artisan schedule:run >> /var/log/web-cms/scheduler.log 2>&1

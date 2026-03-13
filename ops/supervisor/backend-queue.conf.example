@@ -1,0 +1,17 @@
+[program:web-cms-backend-queue]
+process_name=%(program_name)s_%(process_num)02d
+directory=/var/www/web-cms/backend/current
+command=/usr/bin/php artisan queue:work --queue=default --sleep=3 --tries=3 --max-time=3600
+user=www-data
+numprocs=2
+autostart=true
+autorestart=true
+startsecs=2
+stopasgroup=true
+killasgroup=true
+stopwaitsecs=3600
+redirect_stderr=true
+stdout_logfile=/var/log/web-cms/backend-queue.log
+stdout_logfile_maxbytes=20MB
+stdout_logfile_backups=10
+environment=APP_ENV="production"

@@ -1,0 +1,400 @@
+export type MenuItem = {
+  label: string;
+  href: string;
+  target?: string;
+  children?: MenuItem[];
+};
+
+export type QuickLink = {
+  title: string;
+  href: string;
+  image: string;
+  description?: string;
+  badge?: string;
+  meta?: string;
+  target?: string;
+};
+
+export type DetailItem = {
+  label: string;
+  value: string;
+};
+
+export type ListItem = {
+  title: string;
+  description?: string;
+  meta?: string;
+  href?: string;
+  badge?: string;
+};
+
+export type StatItem = {
+  label: string;
+  value: string;
+  helper: string;
+};
+
+export type HeroPanel = {
+  eyebrow?: string;
+  title: string;
+  description: string;
+};
+
+export type MediaCard = {
+  title: string;
+  image: string;
+  href?: string;
+  meta?: string;
+};
+
+export type VideoCard = {
+  title: string;
+  image: string;
+  href: string;
+  embedUrl: string;
+  meta?: string;
+  description?: string;
+};
+
+export type TopicTab = {
+  id: string;
+  label: string;
+  items: ListItem[];
+};
+
+export type ChartDatum = {
+  label: string;
+  value: number;
+  helper: string;
+};
+
+export type SidebarSlide = {
+  id: string;
+  title: string;
+  description?: string;
+  items: ListItem[];
+};
+
+export type VisitorStats = {
+  total: number;
+  today: number;
+  week: number;
+  month: number;
+};
+
+export type SiteSettingsView = {
+  title: string;
+  formalTitle: string;
+  tagline: string;
+  phone: string;
+  email: string;
+  address: string;
+  serviceHours: string;
+  officeHoursText: string;
+  sidebarNotes: string;
+  waNumber: string;
+  socialLinks: Record<string, string>;
+  footerLinks: Record<string, string>;
+  footerAphLinks: Record<string, string>;
+  footerContactItems: Record<string, string>;
+  footerMapEmbed: string;
+  sidebarLinks: Record<string, string>;
+  maklumatAssets: Record<string, string>;
+  accessibilityDefaults: Record<string, string>;
+  visitorStats: VisitorStats;
+};
+
+export type ChromeViewModel = {
+  settings: SiteSettingsView;
+  headerMenu: MenuItem[];
+  footerMenu: MenuItem[];
+};
+
+export type HomeScreenData = {
+  heroTitle: string;
+  heroTagline: string;
+  applicationSlides: QuickLink[];
+  innovationBanners: QuickLink[];
+  sidebarSlides: SidebarSlide[];
+  latestTopicTabs: TopicTab[];
+  caseStatisticsHighlights: StatItem[];
+  caseStatisticsChart: ChartDatum[];
+  galleryItems: MediaCard[];
+  rssItems: ListItem[];
+  youtubeItems: VideoCard[];
+  scheduleItems: ListItem[];
+  achievementItems: ListItem[];
+};
+
+export type ListingScreenData = {
+  breadcrumb: string;
+  title: string;
+  description: string;
+  featured?: ListItem;
+  items: ListItem[];
+};
+
+export type PostDetailScreenData = {
+  breadcrumb: string;
+  title: string;
+  description: string;
+  metaItems: DetailItem[];
+  bodyHtml: string;
+  mediaItems: ListItem[];
+  relatedItems: ListItem[];
+  heroImage: string;
+};
+
+export type StaticPageScreenData = {
+  breadcrumb: string;
+  title: string;
+  description: string;
+  metaItems: DetailItem[];
+  bodyHtml: string;
+};
+
+export type ApplicationsScreenData = {
+  breadcrumb: string;
+  title: string;
+  description: string;
+  items: ListItem[];
+};
+
+export type StatisticsScreenData = {
+  breadcrumb: string;
+  title: string;
+  description: string;
+  kpis: StatItem[];
+  chartPoints: ChartDatum[];
+  details: DetailItem[];
+};
+
+export type GalleryScreenData = {
+  breadcrumb: string;
+  title: string;
+  description: string;
+  items: MediaCard[];
+};
+
+export type SearchScreenData = {
+  breadcrumb: string;
+  title: string;
+  description: string;
+  query: string;
+  hasQuery: boolean;
+  results: ListItem[];
+};
+
+export type ScheduleScreenData = {
+  breadcrumb: string;
+  title: string;
+  description: string;
+  date: string;
+  keyword: string;
+  hasFilters: boolean;
+  items: ListItem[];
+};
+
+export type SurveyScreenData = {
+  breadcrumb: string;
+  title: string;
+  description: string;
+  kpis: StatItem[];
+  chartPoints: ChartDatum[];
+  details: DetailItem[];
+};
+
+export type ContactScreenData = {
+  breadcrumb: string;
+  title: string;
+  description: string;
+  details: DetailItem[];
+  socialItems: ListItem[];
+  mapEmbed: string;
+  aphLinks: ListItem[];
+};
+
+export type MaklumatAsset = {
+  title: string;
+  image: string;
+  href: string;
+};
+
+export type MaklumatScreenData = {
+  breadcrumb: string;
+  title: string;
+  description: string;
+  assets: MaklumatAsset[];
+};
+
+export type ApiAuthor = {
+  name: string;
+};
+
+export type ApiPostMedia = {
+  title: string | null;
+  file_path: string | null;
+  embed_url: string | null;
+  caption: string | null;
+  media_type: "image" | "video_upload" | "video_embed";
+};
+
+export type ApiPost = {
+  id: number;
+  title: string;
+  slug: string;
+  excerpt: string | null;
+  content: string | null;
+  post_type: "post" | "page";
+  type_category: string | null;
+  status: "draft" | "scheduled" | "published";
+  featured_image_path: string | null;
+  video_url: string | null;
+  published_at: string | null;
+  author?: ApiAuthor | null;
+  media?: ApiPostMedia[];
+};
+
+export type ApiApplication = {
+  name: string;
+  slug: string;
+  description: string | null;
+  url_link: string;
+  icon_path: string | null;
+  banner_path: string | null;
+  category: string;
+  location: string;
+  is_active: boolean;
+};
+
+export type ApiGalleryItem = {
+  title: string;
+  file_path: string | null;
+  thumbnail_path: string | null;
+  embed_url: string | null;
+  media_type: string;
+};
+
+export type ApiCaseStatistic = {
+  period: string;
+  case_type: string;
+  classification: string;
+  count: number;
+};
+
+export type ApiSurvey = {
+  survey_type: string;
+  period: string;
+  score: number | string | null;
+  link_detail: string | null;
+  summary: string | null;
+};
+
+export type ApiSearchResult = {
+  type: string;
+  title: string;
+  slug: string;
+  excerpt: string | null;
+};
+
+export type ApiMenu = {
+  label: string;
+  url: string;
+  target?: string;
+  children?: ApiMenu[];
+};
+
+export type ApiRssItem = {
+  title: string;
+  link_url: string;
+  summary: string | null;
+  published_at: string | null;
+  source_name: string;
+};
+
+export type ApiYoutubeItem = {
+  title: string;
+  watch_url: string;
+  embed_url: string;
+  thumbnail_url: string | null;
+  summary: string | null;
+  published_at: string | null;
+};
+
+export type ApiSippSchedule = {
+  hearing_date: string | null;
+  hearing_time: string | null;
+  case_number: string;
+  agenda: string | null;
+  courtroom: string | null;
+  parties_summary: string | null;
+};
+
+export type ApiIntegrationRun = {
+  status: string;
+  finished_at: string | null;
+  items_synced: number;
+  error_message: string | null;
+};
+
+export type ApiPaginatedResponse<T> = {
+  data: T[];
+  current_page: number;
+  last_page: number;
+  total: number;
+};
+
+export type ApiHomepageResponse = {
+  settings: Record<string, unknown>;
+  navigation: ApiMenu[];
+  hero: {
+    title: string;
+    tagline: string | null;
+    quick_links: ApiApplication[];
+  };
+  latest_topics: Record<string, ApiPost[]>;
+  sidebar: {
+    office_panels: Array<{
+      title: string;
+      description: string | null;
+      meta?: string | null;
+    }>;
+    innovation_banners: ApiApplication[];
+    survey_links: ApiSurvey[];
+    announcements: ApiPost[];
+    achievements: ApiPost[];
+  };
+  statistics: {
+    highlights: ApiCaseStatistic[];
+  };
+  gallery: ApiGalleryItem[];
+  surveys: ApiSurvey[];
+  visitor_stats: VisitorStats;
+  integrations: {
+    rss_items: ApiRssItem[];
+    youtube_items: ApiYoutubeItem[];
+    sipp_items: ApiSippSchedule[];
+    health?: Record<string, ApiIntegrationRun | null>;
+  };
+};
+
+export type ApiNavigationResponse = {
+  header: ApiMenu[];
+  footer: ApiMenu[];
+};
+
+export type ApiPostDetailResponse = {
+  post: ApiPost;
+  related: ApiPost[];
+};
+
+export type ApiPageDetailResponse = {
+  page: ApiPost;
+};
+
+export type ApiSearchResponse = {
+  query: string;
+  results: ApiSearchResult[];
+};
+
+export type ApiScheduleResponse = ApiPaginatedResponse<ApiSippSchedule>;

@@ -1,0 +1,105 @@
+<?php
+
+namespace App\Console\Commands;
+
+use Illuminate\Console\Command;
+use Illuminate\Support\Facades\File;
+use Symfony\Component\Process\Process;
+
+class BackupDatabase extends Command
+{
+    protected $signature = 'database:backup';
+
+    protected $description = 'Create a real database backup with retention handling for SQLite or MySQL.';
+
+    public function handle(): int
+    {
+        $backupDirectory = storage_path('app/backups');
+
+        if (! File::isDirectory($backupDirectory)) {
+            File::makeDirectory($backupDirectory, recursive: true);
+        }
+
+        $connection = config('database.default');
+        $timestamp = now()->format('Ymd-His');
+
+        try {
+            $target = match ($connection) {
+                'sqlite' => $this->backupSqlite($backupDirectory, $timestamp),
+                'mysql' => $this->backupMysql($backupDirectory, $timestamp),
+                default => throw new \RuntimeException("Unsupported database driver [{$connection}] for automated backup."),
+            };
+
+            $this->pruneOldBackups($backupDirectory);
+            $this->info("Backup created at [{$target}].");
+
+            return self::SUCCESS;
+        } catch (\Throwable $exception) {
+            $this->error($exception->getMessage());
+
+            return self::FAILURE;
+        }
+    }
+
+    protected function backupSqlite(string $backupDirectory, string $timestamp): string
+    {
+        $sourceDatabase = config('database.connections.sqlite.database');
+
+        if (! $sourceDatabase || ! File::exists($sourceDatabase)) {
+            throw new \RuntimeException('SQLite database file not found for backup.');
+        }
+
+        $target = $backupDirectory."/database-{$timestamp}.sqlite";
+        File::copy($sourceDatabase, $target);
+
+        return $target;
+    }
+
+    protected function backupMysql(string $backupDirectory, string $timestamp): string
+    {
+        $connection = config('database.connections.mysql');
+        $database = $connection['database'] ?? null;
+        $username = $connection['username'] ?? null;
+
+        if (! $database || ! $username) {
+            throw new \RuntimeException('MySQL backup requires database name and username configuration.');
+        }
+
+        $target = $backupDirectory."/database-{$timestamp}.sql";
+        $command = [
+            env('MYSQLDUMP_BINARY', 'mysqldump'),
+            '--host='.($connection['host'] ?? '127.0.0.1'),
+            '--port='.($connection['port'] ?? '3306'),
+            '--user='.$username,
+        ];
+
+        if (($connection['password'] ?? '') !== '') {
+            $command[] = '--password='.$connection['password'];
+        }
+
+        $command[] = '--result-file='.$target;
+        $command[] = $database;
+
+        $process = new Process($command);
+        $process->setTimeout(120);
+        $process->run();
+
+        if (! $process->isSuccessful()) {
+            throw new \RuntimeException('MySQL backup failed: '.$process->getErrorOutput());
+        }
+
+        return $target;
+    }
+
+    protected function pruneOldBackups(string $backupDirectory): void
+    {
+        $retentionDays = max((int) env('BACKUP_RETENTION_DAYS', 7), 1);
+        $cutoff = now()->subDays($retentionDays);
+
+        foreach (File::files($backupDirectory) as $file) {
+            if ($file->getMTime() < $cutoff->timestamp) {
+                File::delete($file->getRealPath());
+            }
+        }
+    }
+}

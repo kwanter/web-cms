@@ -1,0 +1,13 @@
+{
+  "task": "6 - Bind tagline to settings and enforce empty-hide behavior",
+  "status": "blocked",
+  "reason": "No settings adapter or homepage rendering source exists to bind or test tagline behavior.",
+  "expected_contract": {
+    "source": "settings.tagline",
+    "empty_behavior": "hide tagline row"
+  },
+  "verification": {
+    "can_seed_settings": false,
+    "can_assert_tagline_dom": false
+  }
+}

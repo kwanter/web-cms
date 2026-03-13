@@ -1,0 +1,22 @@
+import { ScheduleScreen } from "@/components/public-pages";
+import { getJadwalSidang } from "@/lib/cms-client";
+import { mapScheduleScreenData } from "@/lib/cms-mappers";
+
+export default async function SchedulePage({
+  searchParams,
+}: {
+  searchParams: Promise<{ date?: string; keyword?: string; page?: string }>;
+}) {
+  const { date, keyword, page } = await searchParams;
+  const schedules = await getJadwalSidang({
+    date,
+    keyword,
+    page: page ? Number(page) : undefined,
+  });
+
+  return (
+    <ScheduleScreen
+      data={mapScheduleScreenData(schedules.data, { date, keyword })}
+    />
+  );
+}

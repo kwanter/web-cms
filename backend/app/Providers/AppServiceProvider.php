@@ -1,0 +1,58 @@
+<?php
+
+namespace App\Providers;
+
+use App\Models\Application;
+use App\Models\CaseStatistic;
+use App\Models\GalleryItem;
+use App\Models\Menu;
+use App\Models\Post;
+use App\Models\Setting;
+use App\Models\Survey;
+use App\Models\User;
+use App\Observers\AuditObserver;
+use App\Observers\PostObserver;
+use App\Support\AuditLogger;
+use Illuminate\Auth\Events\Login;
+use Illuminate\Support\Facades\Event;
+use Illuminate\Support\ServiceProvider;
+
+class AppServiceProvider extends ServiceProvider
+{
+    /**
+     * Register any application services.
+     */
+    public function register(): void
+    {
+        //
+    }
+
+    /**
+     * Bootstrap any application services.
+     */
+    public function boot(): void
+    {
+        Post::observe(PostObserver::class);
+        Application::observe(AuditObserver::class);
+        Menu::observe(AuditObserver::class);
+        GalleryItem::observe(AuditObserver::class);
+        CaseStatistic::observe(AuditObserver::class);
+        Survey::observe(AuditObserver::class);
+        User::observe(AuditObserver::class);
+        Setting::observe(AuditObserver::class);
+
+        Event::listen(Login::class, function (Login $event): void {
+            $user = $event->user;
+
+            if (! $user instanceof User) {
+                return;
+            }
+
+            $user->forceFill([
+                'last_login_at' => now(),
+            ])->saveQuietly();
+
+            AuditLogger::log('login', 'auth', $user);
+        });
+    }
+}

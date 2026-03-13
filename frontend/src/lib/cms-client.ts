@@ -1,0 +1,333 @@
+import type {
+  ApiApplication,
+  ApiCaseStatistic,
+  ApiGalleryItem,
+  ApiHomepageResponse,
+  ApiNavigationResponse,
+  ApiPageDetailResponse,
+  ApiPaginatedResponse,
+  ApiPost,
+  ApiPostDetailResponse,
+  ApiScheduleResponse,
+  ApiSearchResponse,
+  ApiSurvey,
+} from "@/lib/cms-types";
+
+const CMS_REVALIDATE_SECONDS = 60;
+const SHOULD_LOG_CMS_ERRORS = process.env.NODE_ENV !== "production";
+
+function resolveCmsApiBaseUrl() {
+  const explicitApiBaseUrl = process.env.BACKEND_API_BASE_URL;
+  if (explicitApiBaseUrl) {
+    return explicitApiBaseUrl;
+  }
+
+  const frontendUrl = process.env.FRONTEND_URL;
+  if (frontendUrl) {
+    return `${frontendUrl.replace(/\/+$/, "")}/api/v1/public`;
+  }
+
+  return "http://localhost:8000/api/v1/public";
+}
+
+const CMS_API_BASE_URL = resolveCmsApiBaseUrl();
+
+export function getCmsPublicBaseUrl() {
+  return CMS_API_BASE_URL.replace(/\/api\/v1\/public\/?$/, "");
+}
+
+export function resolveCmsAssetUrl(path: string | null | undefined) {
+  if (!path) {
+    return null;
+  }
+
+  if (path.startsWith("http://") || path.startsWith("https://") || path.startsWith("/")) {
+    return path;
+  }
+
+  return `${getCmsPublicBaseUrl()}/storage/${path.replace(/^\/+/, "")}`;
+}
+
+function buildCmsUrl(path: string, searchParams?: Record<string, string | number | undefined>) {
+  const normalizedBase = CMS_API_BASE_URL.endsWith("/")
+    ? CMS_API_BASE_URL
+    : `${CMS_API_BASE_URL}/`;
+  const url = new URL(path.replace(/^\//, ""), normalizedBase);
+
+  Object.entries(searchParams ?? {}).forEach(([key, value]) => {
+    if (value === undefined || value === "") {
+      return;
+    }
+
+    url.searchParams.set(key, String(value));
+  });
+
+  return url;
+}
+
+async function requestJson<T>(
+  path: string,
+  options?: {
+    searchParams?: Record<string, string | number | undefined>;
+    init?: RequestInit;
+    allow404?: boolean;
+    revalidate?: number;
+  },
+): Promise<T | null> {
+  const url = buildCmsUrl(path, options?.searchParams);
+
+  let response: Response;
+
+  try {
+    response = await fetch(url, {
+      ...options?.init,
+      headers: {
+        Accept: "application/json",
+        ...(options?.init?.headers ?? {}),
+      },
+      next:
+        (options?.init?.method ?? "GET").toUpperCase() === "GET"
+          ? {
+              revalidate: options?.revalidate ?? CMS_REVALIDATE_SECONDS,
+            }
+          : undefined,
+    });
+  } catch (error) {
+    if (SHOULD_LOG_CMS_ERRORS) {
+      console.error("CMS fetch failed", { path, url: url.toString(), error });
+    }
+    throw error;
+  }
+
+  if (response.status === 404 && options?.allow404) {
+    return null;
+  }
+
+  if (!response.ok) {
+    const body = await response.text();
+    if (SHOULD_LOG_CMS_ERRORS) {
+      console.error("CMS response error", {
+        path,
+        url: url.toString(),
+        status: response.status,
+        body,
+      });
+    }
+
+    if (options?.allow404) {
+      return null;
+    }
+
+    throw new Error(`CMS request failed for ${path}: ${response.status}`);
+  }
+
+  return (await response.json()) as T;
+}
+
+export async function getNavigation(): Promise<ApiNavigationResponse> {
+  try {
+    return (
+      (await requestJson<ApiNavigationResponse>("navigation")) ?? {
+        header: [],
+        footer: [],
+      }
+    );
+  } catch {
+    return {
+      header: [],
+      footer: [],
+    };
+  }
+}
+
+export async function getHomepage(): Promise<ApiHomepageResponse | null> {
+  try {
+    return await requestJson<ApiHomepageResponse>("homepage", {
+      allow404: true,
+    });
+  } catch {
+    return null;
+  }
+}
+
+export async function getPosts(category?: string, page?: number) {
+  try {
+    return (
+      (await requestJson<ApiPaginatedResponse<ApiPost>>("posts", {
+        searchParams: { category, page },
+      })) ?? {
+        data: [],
+        current_page: 1,
+        last_page: 1,
+        total: 0,
+      }
+    );
+  } catch {
+    return {
+      data: [],
+      current_page: 1,
+      last_page: 1,
+      total: 0,
+    };
+  }
+}
+
+export async function getPost(slug: string) {
+  try {
+    return await requestJson<ApiPostDetailResponse>(`posts/${slug}`, {
+      allow404: true,
+    });
+  } catch {
+    return null;
+  }
+}
+
+export async function getPreviewPost(id: string, signature: string, expires: string) {
+  try {
+    return await requestJson<ApiPostDetailResponse>(`previews/posts/${id}`, {
+      searchParams: { signature, expires },
+      allow404: true,
+    });
+  } catch {
+    return null;
+  }
+}
+
+export async function getPage(slug: string) {
+  try {
+    return await requestJson<ApiPageDetailResponse>(`pages/${slug}`, {
+      allow404: true,
+    });
+  } catch {
+    return null;
+  }
+}
+
+export async function getPreviewPage(id: string, signature: string, expires: string) {
+  try {
+    return await requestJson<ApiPageDetailResponse>(`previews/pages/${id}`, {
+      searchParams: { signature, expires },
+      allow404: true,
+    });
+  } catch {
+    return null;
+  }
+}
+
+export async function getApplications(location?: string): Promise<ApiApplication[]> {
+  try {
+    return (
+      (await requestJson<ApiApplication[]>("applications", {
+        searchParams: { location },
+      })) ?? []
+    );
+  } catch {
+    return [];
+  }
+}
+
+export async function getGallery(page?: number) {
+  try {
+    return (
+      (await requestJson<ApiPaginatedResponse<ApiGalleryItem>>("gallery", {
+        searchParams: { page },
+      })) ?? {
+        data: [],
+        current_page: 1,
+        last_page: 1,
+        total: 0,
+      }
+    );
+  } catch {
+    return {
+      data: [],
+      current_page: 1,
+      last_page: 1,
+      total: 0,
+    };
+  }
+}
+
+export async function getJadwalSidang(params?: { date?: string; keyword?: string; page?: number }) {
+  try {
+    return (
+      (await requestJson<ApiScheduleResponse>("jadwal-sidang", {
+        searchParams: params,
+      })) ?? {
+        data: [],
+        current_page: 1,
+        last_page: 1,
+        total: 0,
+      }
+    );
+  } catch {
+    return {
+      data: [],
+      current_page: 1,
+      last_page: 1,
+      total: 0,
+    };
+  }
+}
+
+export async function getCaseStatistics(period?: string, caseType?: string) {
+  try {
+    return (
+      (await requestJson<ApiCaseStatistic[]>("case-statistics", {
+        searchParams: { period, case_type: caseType },
+      })) ?? []
+    );
+  } catch {
+    return [];
+  }
+}
+
+export async function getLatestSurveys(): Promise<Record<string, ApiSurvey>> {
+  try {
+    return (
+      (await requestJson<Record<string, ApiSurvey>>("surveys/latest")) ?? {}
+    );
+  } catch {
+    return {};
+  }
+}
+
+export async function searchPublicContent(query: string): Promise<ApiSearchResponse> {
+  if (!query.trim()) {
+    return {
+      query: "",
+      results: [],
+    };
+  }
+
+  try {
+    return (
+      (await requestJson<ApiSearchResponse>("search", {
+        searchParams: { q: query.trim() },
+      })) ?? {
+        query,
+        results: [],
+      }
+    );
+  } catch {
+    return {
+      query,
+      results: [],
+    };
+  }
+}
+
+export async function trackVisitor(path: string, referer?: string) {
+  return requestJson<{ status: string }>("visitors", {
+    init: {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        path,
+        referer,
+      }),
+    },
+  });
+}

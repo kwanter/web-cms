@@ -1,0 +1,6 @@
+TASK 5 BLOCKED
+- Unable to execute title replacement verification.
+- Reason: No homepage HTML/template/runtime source exists in this worktree.
+- Expected checks (when source exists):
+  - New title string present: "Pengadilan Negeri Tanah Grogot"
+  - Old title string absent: "Portal Informasi PN Tanah Grogot"

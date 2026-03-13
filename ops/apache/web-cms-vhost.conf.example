@@ -1,0 +1,58 @@
+<VirtualHost *:80>
+    ServerName example.com
+    ServerAlias www.example.com
+
+    RewriteEngine On
+    RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
+</VirtualHost>
+
+<VirtualHost *:443>
+    ServerName example.com
+    ServerAlias www.example.com
+
+    SSLEngine on
+    SSLCertificateFile /etc/letsencrypt/live/example.com/fullchain.pem
+    SSLCertificateKeyFile /etc/letsencrypt/live/example.com/privkey.pem
+
+    DocumentRoot /var/www/web-cms/backend/current/public
+    DirectoryIndex index.php
+
+    <Directory /var/www/web-cms/backend/current/public>
+        AllowOverride All
+        Options FollowSymLinks
+        Require all granted
+    </Directory>
+
+    ProxyRequests Off
+    ProxyPreserveHost On
+    ProxyTimeout 300
+    AllowEncodedSlashes NoDecode
+
+    RequestHeader set X-Forwarded-Proto "https"
+    RequestHeader set X-Forwarded-Port "443"
+
+    # Keep Laravel-owned routes and admin assets on Apache + PHP-FPM.
+    ProxyPass /admin !
+    ProxyPass /api !
+    ProxyPass /build !
+    ProxyPass /css !
+    ProxyPass /fonts !
+    ProxyPass /js !
+    ProxyPass /livewire !
+    ProxyPass /storage !
+    ProxyPass /up !
+    ProxyPass /vendor !
+
+    # Public-facing requests go to the Next.js standalone server on localhost.
+    # Keep this proxy path free of extra buffering layers so App Router streaming
+    # responses can flush progressively to the browser.
+    ProxyPass / http://127.0.0.1:3000/ retry=0 connectiontimeout=5 timeout=300 keepalive=On
+    ProxyPassReverse / http://127.0.0.1:3000/
+
+    <FilesMatch \.php$>
+        SetHandler "proxy:unix:/run/php/php8.3-fpm.sock|fcgi://localhost/"
+    </FilesMatch>
+
+    ErrorLog ${APACHE_LOG_DIR}/web-cms-error.log
+    CustomLog ${APACHE_LOG_DIR}/web-cms-access.log combined
+</VirtualHost>

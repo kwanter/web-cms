@@ -1,0 +1,21 @@
+[Unit]
+Description=PN Tanah Grogot Next.js frontend
+After=network.target
+
+[Service]
+Type=simple
+User=www-data
+Group=www-data
+WorkingDirectory=/var/www/web-cms/frontend/current
+Environment=NODE_ENV=production
+Environment=HOSTNAME=127.0.0.1
+Environment=PORT=3000
+EnvironmentFile=-/etc/web-cms/frontend.env
+ExecStart=/usr/bin/node .next/standalone/server.js
+Restart=always
+RestartSec=5
+StandardOutput=append:/var/log/web-cms/frontend.log
+StandardError=append:/var/log/web-cms/frontend-error.log
+
+[Install]
+WantedBy=multi-user.target

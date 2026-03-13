@@ -1,0 +1,704 @@
+import {
+  footerSections as fallbackFooterSections,
+  heroPanels,
+  latestAnnouncements,
+  relatedArticles,
+  relatedTopics,
+  staticSidebar,
+  surveyIndicators,
+  unitContacts,
+} from "@/data/site-content";
+import type {
+  ApiApplication,
+  ApiCaseStatistic,
+  ApiGalleryItem,
+  ApiHomepageResponse,
+  ApiMenu,
+  ApiNavigationResponse,
+  ApiPageDetailResponse,
+  ApiPost,
+  ApiPostDetailResponse,
+  ApiSippSchedule,
+  ApiSearchResponse,
+  ApiSurvey,
+  ApplicationsScreenData,
+  ChartDatum,
+  ChromeViewModel,
+  ContactScreenData,
+  DetailItem,
+  GalleryScreenData,
+  HomeScreenData,
+  ListingScreenData,
+  ListItem,
+  MaklumatScreenData,
+  MediaCard,
+  MenuItem,
+  ScheduleScreenData,
+  PostDetailScreenData,
+  QuickLink,
+  SearchScreenData,
+  SidebarSlide,
+  SiteSettingsView,
+  StaticPageScreenData,
+  StatItem,
+  StatisticsScreenData,
+  SurveyScreenData,
+  TopicTab,
+  VideoCard,
+} from "@/lib/cms-types";
+import { resolveCmsAssetUrl } from "@/lib/cms-client";
+
+const quickLinkFallbackImages = [
+  "/assets/quick-informasi-perkara.jpg",
+  "/assets/quick-maklumat.jpg",
+  "/assets/quick-galeri.jpg",
+  "/assets/quick-survei.jpg",
+];
+
+const galleryFallbackImages = [
+  "/assets/quick-galeri.jpg",
+  "/assets/quick-maklumat.jpg",
+  "/assets/quick-informasi-perkara.jpg",
+  "/assets/hero-cleaner.jpg",
+];
+
+function getStringSetting(
+  settings: Record<string, unknown> | undefined,
+  key: string,
+  fallback = "",
+) {
+  const value = settings?.[key];
+
+  return typeof value === "string" ? value : fallback;
+}
+
+function getRecordSetting(
+  settings: Record<string, unknown> | undefined,
+  key: string,
+): Record<string, string> {
+  const value = settings?.[key];
+
+  if (!value || typeof value !== "object" || Array.isArray(value)) {
+    return {};
+  }
+
+  return Object.fromEntries(
+    Object.entries(value as Record<string, unknown>).flatMap(([entryKey, entryValue]) =>
+      typeof entryValue === "string" ? [[entryKey, entryValue]] : [],
+    ),
+  );
+}
+
+function stripHtml(html: string | null | undefined) {
+  return (html ?? "")
+    .replace(/<[^>]+>/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function formatDate(value: string | null | undefined) {
+  if (!value) {
+    return "Belum dipublikasikan";
+  }
+
+  return new Intl.DateTimeFormat("id-ID", {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+  }).format(new Date(value));
+}
+
+function categoryLabel(category: string | null | undefined) {
+  switch (category) {
+    case "berita":
+      return "Berita";
+    case "pengumuman":
+      return "Pengumuman";
+    case "prestasi":
+      return "Prestasi";
+    case "maklumat":
+      return "Maklumat";
+    case "lelang":
+      return "Lelang";
+    case "relaas":
+      return "Relaas";
+    case "page":
+      return "Halaman";
+    case "application":
+      return "Aplikasi";
+    case "pidana":
+      return "Pidana";
+    case "perdata":
+      return "Perdata";
+    case "mahkamah_agung":
+      return "Mahkamah Agung";
+    case "pn":
+      return "Pengadilan Negeri";
+    case "layanan":
+      return "Layanan";
+    case "inovasi_internal":
+      return "Inovasi Internal";
+    default:
+      return "Konten";
+  }
+}
+
+function resolvePublicMedia(path: string | null | undefined, fallback: string) {
+  return resolveCmsAssetUrl(path) ?? fallback;
+}
+
+function mapMenu(menu: ApiMenu): MenuItem {
+  return {
+    label: menu.label,
+    href: menu.url || "/",
+    target: menu.target ?? "_self",
+    children: (menu.children ?? []).map(mapMenu),
+  };
+}
+
+function mapPostMeta(post: ApiPost) {
+  return [formatDate(post.published_at), post.author?.name, categoryLabel(post.type_category)]
+    .filter(Boolean)
+    .join(" • ");
+}
+
+function categoryRoute(category: string | null | undefined) {
+  switch (category) {
+    case "pengumuman":
+      return "/pengumuman";
+    case "prestasi":
+      return "/prestasi";
+    case "lelang":
+      return "/lelang";
+    case "relaas":
+      return "/relaas";
+    case "maklumat":
+      return "/maklumat-pelayanan";
+    default:
+      return "/berita";
+  }
+}
+
+function mapPostListItem(post: ApiPost, prefix = "/berita"): ListItem {
+  const href =
+    post.post_type === "page"
+      ? `/halaman/${post.slug}`
+      : `${(prefix || categoryRoute(post.type_category))}/${post.slug}`.replace("//", "/");
+
+  return {
+    title: post.title,
+    description: post.excerpt ?? stripHtml(post.content).slice(0, 160),
+    meta: mapPostMeta(post),
+    href,
+  };
+}
+
+function mapApplicationListItem(application: ApiApplication): ListItem {
+  return {
+    title: application.name,
+    description: application.description ?? "Layanan digital resmi.",
+    badge: application.location === "homepage" ? "Unggulan" : categoryLabel(application.category),
+    href: application.url_link,
+  };
+}
+
+function mapCaseStatItem(item: ApiCaseStatistic): StatItem {
+  return {
+    label: item.classification,
+    value: String(item.count),
+    helper: `${item.period} • ${categoryLabel(item.case_type)}`,
+  };
+}
+
+function mapCaseChartDatum(item: ApiCaseStatistic): ChartDatum {
+  return {
+    label: item.classification,
+    value: item.count,
+    helper: `${item.period} • ${categoryLabel(item.case_type)}`,
+  };
+}
+
+function mapApplicationSlide(application: ApiApplication, index: number): QuickLink {
+  return {
+    title: application.name,
+    href: application.url_link,
+    image: resolvePublicMedia(
+      application.banner_path ?? application.icon_path,
+      quickLinkFallbackImages[index % quickLinkFallbackImages.length],
+    ),
+    description: application.description ?? "Layanan digital resmi dari PN Tanah Grogot.",
+    badge: categoryLabel(application.category),
+    target: application.url_link.startsWith("http") ? "_blank" : "_self",
+  };
+}
+
+function mapTopicTab(id: string, label: string, posts: ApiPost[] | undefined): TopicTab | null {
+  const items = (posts ?? []).map((post) => mapPostListItem(post, categoryRoute(post.type_category)));
+
+  if (items.length === 0) {
+    return null;
+  }
+
+  return {
+    id,
+    label,
+    items,
+  };
+}
+
+function mapSidebarSlide(
+  id: string,
+  title: string,
+  items: ListItem[],
+  description?: string,
+): SidebarSlide | null {
+  if (!description && items.length === 0) {
+    return null;
+  }
+
+  return {
+    id,
+    title,
+    description,
+    items,
+  };
+}
+
+export function getFallbackFooterSections() {
+  return fallbackFooterSections;
+}
+
+export function getHomePlaceholders() {
+  return {
+    heroPanels,
+    relatedArticles,
+  };
+}
+
+export function getSidebarPlaceholders() {
+  return {
+    latestAnnouncements,
+    relatedArticles,
+    relatedTopics,
+    staticSidebar,
+    surveyIndicators,
+    unitContacts,
+  };
+}
+
+export function mapChromeViewModel(
+  homepage: ApiHomepageResponse | null,
+  navigation: ApiNavigationResponse,
+): ChromeViewModel {
+  const settings = homepage?.settings;
+  const visitorStats = homepage?.visitor_stats ?? {
+    total: 0,
+    today: 0,
+    week: 0,
+    month: 0,
+  };
+
+  const settingsView: SiteSettingsView = {
+    title: getStringSetting(settings, "site_title", "Pengadilan Negeri Tanah Grogot"),
+    formalTitle: getStringSetting(
+      settings,
+      "formal_title",
+      "Mahkamah Agung Republik Indonesia",
+    ),
+    tagline: getStringSetting(
+      settings,
+      "tagline",
+      "Transparan, akuntabel, dan responsif untuk layanan peradilan publik.",
+    ),
+    phone: getStringSetting(settings, "phone", "Telp. (0543) 21012"),
+    email: getStringSetting(settings, "email", "pn.tanahgrogot@gmail.com"),
+    address: getStringSetting(
+      settings,
+      "address",
+      "Jl. Jenderal Sudirman No. 19, Tanah Grogot, Paser, Kalimantan Timur",
+    ),
+    serviceHours: getStringSetting(settings, "service_hours", "08.00 - 16.00 WITA"),
+    officeHoursText: getStringSetting(settings, "office_hours_text", ""),
+    sidebarNotes: getStringSetting(settings, "sidebar_notes", ""),
+    waNumber: getStringSetting(settings, "wa_number", ""),
+    socialLinks: getRecordSetting(settings, "social_links"),
+    footerLinks: getRecordSetting(settings, "footer_links"),
+    footerAphLinks: getRecordSetting(settings, "footer_aph_links"),
+    footerContactItems: getRecordSetting(settings, "footer_contact_items"),
+    footerMapEmbed: getStringSetting(settings, "footer_map_embed", ""),
+    sidebarLinks: getRecordSetting(settings, "sidebar_links"),
+    maklumatAssets: Object.fromEntries(
+      Object.entries({
+        publik: getStringSetting(settings, "maklumat_publik_image", ""),
+        informasi: getStringSetting(settings, "maklumat_informasi_image", ""),
+      }).filter(([, value]) => value !== ""),
+    ),
+    accessibilityDefaults: getRecordSetting(settings, "accessibility_defaults"),
+    visitorStats,
+  };
+
+  return {
+    settings: settingsView,
+    headerMenu: navigation.header.map(mapMenu),
+    footerMenu: navigation.footer.map(mapMenu),
+  };
+}
+
+export function mapHomeScreenData(homepage: ApiHomepageResponse | null): HomeScreenData {
+  const settings = homepage?.settings;
+  const applicationSlides = (homepage?.hero?.quick_links ?? [])
+    .slice(0, 6)
+    .map(mapApplicationSlide);
+
+  const latestTopicTabs = [
+    mapTopicTab("berita", "Berita", homepage?.latest_topics?.berita),
+    mapTopicTab("pengumuman", "Pengumuman", homepage?.latest_topics?.pengumuman),
+    mapTopicTab("relaas", "Relaas", homepage?.latest_topics?.relaas),
+  ].filter((tab): tab is TopicTab => tab !== null);
+
+  const caseStatisticsHighlights = (homepage?.statistics?.highlights ?? [])
+    .slice(0, 3)
+    .map(mapCaseStatItem);
+  const caseStatisticsChart = (homepage?.statistics?.highlights ?? [])
+    .slice(0, 6)
+    .map(mapCaseChartDatum);
+
+  const galleryItems: MediaCard[] = (homepage?.gallery ?? []).slice(0, 4).map((item, index) => ({
+    title: item.title,
+    image: resolvePublicMedia(
+      item.thumbnail_path ?? item.file_path,
+      galleryFallbackImages[index % galleryFallbackImages.length],
+    ),
+    href: "/galeri",
+  }));
+
+  const rssItems =
+    homepage?.integrations?.rss_items.map((item) => ({
+      title: item.title,
+      description: item.summary ?? undefined,
+      meta: [item.source_name, formatDate(item.published_at)].filter(Boolean).join(" • "),
+      href: item.link_url,
+    })) ?? [];
+
+  const officeSlides =
+    homepage?.sidebar?.office_panels.map((panel, index) =>
+      mapSidebarSlide(
+        `office-${index}`,
+        panel.title,
+        panel.meta ? [{ title: panel.meta }] : [],
+        panel.description ?? undefined,
+      ),
+    ) ?? [];
+
+  const surveySlide = mapSidebarSlide(
+    "survei",
+    "Ringkasan Survei",
+    (homepage?.sidebar?.survey_links ?? []).map((survey) => ({
+      title: `${survey.survey_type.toUpperCase()} ${survey.score ?? "-"}`,
+      description: survey.summary ?? undefined,
+      meta: survey.period,
+      href: survey.link_detail ?? "/survei",
+    })),
+    "Indikator mutu layanan dan integritas terbaru dari CMS.",
+  );
+
+  const announcementSlide = mapSidebarSlide(
+    "pengumuman",
+    "Pengumuman Terkini",
+    (homepage?.sidebar?.announcements ?? []).map((post) =>
+      mapPostListItem(post, categoryRoute(post.type_category)),
+    ),
+    "Pembaruan cepat yang perlu diketahui publik.",
+  );
+
+  const achievementSlide = mapSidebarSlide(
+    "prestasi",
+    "Prestasi & Sertifikat",
+    (homepage?.sidebar?.achievements ?? []).map((post) =>
+      mapPostListItem(post, categoryRoute(post.type_category)),
+    ),
+    "Sorotan pencapaian dan dokumentasi kelembagaan.",
+  );
+
+  const sidebarSlides = [
+    ...officeSlides.filter((slide): slide is SidebarSlide => slide !== null),
+    surveySlide,
+    announcementSlide,
+    achievementSlide,
+  ].filter((slide): slide is SidebarSlide => slide !== null);
+
+  return {
+    heroTitle: homepage?.hero?.title ?? "Melayani Transparan, Akuntabel, dan Responsif",
+    heroTagline:
+      homepage?.hero?.tagline ??
+      "Portal publik dan dashboard CMS kini merangkum berita, pengumuman, statistik perkara, dan kontak bantuan.",
+    applicationSlides,
+    innovationBanners: (homepage?.sidebar?.innovation_banners ?? []).map(mapApplicationSlide),
+    sidebarSlides:
+      sidebarSlides.length > 0
+        ? sidebarSlides
+        : [
+            {
+              id: "fallback-office",
+              title: "Jam Pelayanan",
+              description:
+                getStringSetting(settings, "office_hours_text") ||
+                getStringSetting(settings, "service_hours", "08.00 - 16.00 WITA"),
+              items: [],
+            },
+          ],
+    latestTopicTabs,
+    caseStatisticsHighlights,
+    caseStatisticsChart,
+    galleryItems,
+    rssItems,
+    youtubeItems: (homepage?.integrations?.youtube_items ?? []).map((item, index): VideoCard => ({
+      title: item.title,
+      image: resolvePublicMedia(item.thumbnail_url, galleryFallbackImages[index % galleryFallbackImages.length]),
+      href: item.watch_url,
+      embedUrl: item.embed_url,
+      description: item.summary ?? undefined,
+      meta: formatDate(item.published_at),
+    })),
+    scheduleItems: (homepage?.integrations?.sipp_items ?? []).map((item: ApiSippSchedule) => ({
+      title: item.case_number,
+      description: item.parties_summary ?? item.agenda ?? undefined,
+      meta: [formatDate(item.hearing_date), item.hearing_time, item.courtroom].filter(Boolean).join(" • "),
+      href: "/jadwal-sidang",
+    })),
+    achievementItems: (homepage?.sidebar?.achievements ?? []).map((post) =>
+      mapPostListItem(post, categoryRoute(post.type_category)),
+    ),
+  };
+}
+
+export function mapListingScreenData(
+  posts: ApiPost[],
+  config: {
+    breadcrumb: string;
+    title: string;
+    description: string;
+    prefix?: string;
+    featuredLabel?: string;
+  },
+): ListingScreenData {
+  const items = posts.map((post) => mapPostListItem(post, config.prefix));
+  const [featured, ...rest] = items;
+
+  return {
+    breadcrumb: config.breadcrumb,
+    title: config.title,
+    description: config.description,
+    featured: featured
+      ? {
+          ...featured,
+          badge: config.featuredLabel,
+        }
+      : undefined,
+    items: rest.length > 0 ? rest : items,
+  };
+}
+
+export function mapPostDetailScreenData(
+  payload: ApiPostDetailResponse,
+): PostDetailScreenData {
+  const { post, related } = payload;
+
+  const media = post.media ?? [];
+
+  return {
+    breadcrumb: `Beranda / ${categoryLabel(post.type_category)} / Detail`,
+    title: post.title,
+    description: mapPostMeta(post),
+    metaItems: [
+      { label: "Tanggal", value: formatDate(post.published_at) },
+      { label: "Penulis", value: post.author?.name ?? "Admin PN Tanah Grogot" },
+      { label: "Kategori", value: categoryLabel(post.type_category) },
+    ],
+    bodyHtml: post.content ?? "<p>Konten belum tersedia.</p>",
+    mediaItems: media.map((item) => ({
+      title: item.title ?? item.caption ?? "Media terkait",
+      description: item.caption ?? undefined,
+      meta: item.media_type,
+    })),
+    relatedItems: related.map((item) => mapPostListItem(item, "/berita")),
+    heroImage: resolvePublicMedia(post.featured_image_path, "/assets/hero-cleaner.jpg"),
+  };
+}
+
+export function mapStaticPageScreenData(
+  payload: ApiPageDetailResponse,
+): StaticPageScreenData {
+  const { page } = payload;
+
+  return {
+    breadcrumb: "Beranda / Halaman",
+    title: page.title,
+    description: page.excerpt ?? mapPostMeta(page),
+    metaItems: [
+      { label: "Tanggal", value: formatDate(page.published_at) },
+      { label: "Penulis", value: page.author?.name ?? "Admin PN Tanah Grogot" },
+      { label: "Slug", value: page.slug },
+    ],
+    bodyHtml: page.content ?? "<p>Konten halaman belum tersedia.</p>",
+  };
+}
+
+export function mapApplicationsScreenData(
+  applications: ApiApplication[],
+): ApplicationsScreenData {
+  return {
+    breadcrumb: "Beranda / Aplikasi",
+    title: "Banner inovasi unggulan",
+    description: "Kumpulan aplikasi dan inovasi layanan digital yang ditarik langsung dari CMS.",
+    items: applications.map(mapApplicationListItem),
+  };
+}
+
+export function mapStatisticsScreenData(
+  statistics: ApiCaseStatistic[],
+): StatisticsScreenData {
+  const kpis = statistics.slice(0, 3).map(mapCaseStatItem);
+  const chartPoints = statistics.map(mapCaseChartDatum);
+  const details = statistics.map((item) => ({
+    label: `${item.classification} (${categoryLabel(item.case_type)})`,
+    value: `${item.count} • ${item.period}`,
+  }));
+
+  return {
+    breadcrumb: "Beranda / Statistik Perkara",
+    title: "Ringkasan statistik perkara",
+    description: "KPI summary dan rincian statistik perkara dari backend publik.",
+    kpis,
+    chartPoints,
+    details,
+  };
+}
+
+export function mapGalleryScreenData(items: ApiGalleryItem[]): GalleryScreenData {
+  return {
+    breadcrumb: "Beranda / Galeri",
+    title: "Featured media",
+    description: "Grid foto dan video kelembagaan dari galeri publik.",
+    items: items.map((item, index) => ({
+      title: item.title,
+      image: resolvePublicMedia(
+        item.thumbnail_path ?? item.file_path,
+        galleryFallbackImages[index % galleryFallbackImages.length],
+      ),
+      href: "/galeri",
+    })),
+  };
+}
+
+export function mapSearchScreenData(response: ApiSearchResponse): SearchScreenData {
+  const hasQuery = response.query.trim().length > 0;
+
+  return {
+    breadcrumb: "Beranda / Pencarian",
+    title: hasQuery
+      ? `Ringkasan hasil: ${response.results.length} item ditemukan`
+      : "Pencarian lintas konten publik",
+    description: hasQuery
+      ? `Hasil untuk kata kunci “${response.query}”.`
+      : "Masukkan kata kunci untuk mencari berita, pengumuman, halaman, dan aplikasi.",
+    query: response.query,
+    hasQuery,
+    results: response.results.map((item) => ({
+      title: item.title,
+      description: item.excerpt ?? undefined,
+      meta: categoryLabel(item.type),
+      href:
+        item.type === "page"
+          ? `/halaman/${item.slug}`
+          : item.type === "application"
+            ? "/aplikasi"
+            : `${categoryRoute(item.type)}/${item.slug}`,
+    })),
+  };
+}
+
+export function mapScheduleScreenData(
+  schedules: ApiSippSchedule[],
+  filters: { date?: string; keyword?: string },
+): ScheduleScreenData {
+  const date = filters.date ?? "";
+  const keyword = filters.keyword ?? "";
+
+  return {
+    breadcrumb: "Beranda / Jadwal Sidang",
+    title: "Pencarian jadwal sidang",
+    description: "Data jadwal sidang terbaru yang disinkronkan dari SIPP PN Tanah Grogot.",
+    date,
+    keyword,
+    hasFilters: date.trim().length > 0 || keyword.trim().length > 0,
+    items: schedules.map((item) => ({
+      title: item.case_number,
+      description: item.parties_summary ?? item.agenda ?? "Agenda sidang",
+      meta: [formatDate(item.hearing_date), item.hearing_time, item.courtroom].filter(Boolean).join(" • "),
+    })),
+  };
+}
+
+export function mapSurveyScreenData(
+  surveys: Record<string, ApiSurvey>,
+): SurveyScreenData {
+  const kpis: StatItem[] = Object.values(surveys).map((survey) => ({
+    label: survey.survey_type.toUpperCase(),
+    value: survey.score === null ? "-" : String(survey.score),
+    helper: survey.period,
+  }));
+  const chartPoints: ChartDatum[] = Object.values(surveys).map((survey) => ({
+    label: survey.survey_type.toUpperCase(),
+    value: Number(survey.score ?? 0),
+    helper: survey.period,
+  }));
+
+  return {
+    breadcrumb: "Beranda / Survei",
+    title: "Hasil survei kepuasan",
+    description: "Nilai survei terbaru dari backend publik.",
+    kpis,
+    chartPoints,
+    details: surveyIndicators,
+  };
+}
+
+export function mapContactScreenData(settings: SiteSettingsView): ContactScreenData {
+  return {
+    breadcrumb: "Beranda / Hubungi Kami",
+    title: "Alamat kantor, telepon, email, jam pelayanan",
+    description: "Informasi kontak kantor dan kanal sosial resmi.",
+    details: [
+      { label: "Alamat", value: settings.address },
+      { label: "Telepon", value: settings.phone },
+      { label: "Email", value: settings.email },
+      { label: "Jam Pelayanan", value: settings.officeHoursText || settings.serviceHours },
+      ...Object.entries(settings.footerContactItems).map(([label, value]) => ({ label, value })),
+    ],
+    socialItems: Object.entries(settings.socialLinks).map(([label, href]) => ({
+      title: label,
+      meta: href,
+      href,
+    })),
+    mapEmbed: settings.footerMapEmbed,
+    aphLinks: Object.entries(settings.footerAphLinks).map(([label, href]) => ({
+      title: label,
+      meta: href,
+      href,
+    })),
+  };
+}
+
+export function mapMaklumatScreenData(settings: SiteSettingsView): MaklumatScreenData {
+  return {
+    breadcrumb: "Beranda / Maklumat Pelayanan",
+    title: "Maklumat pelayanan publik",
+    description: "Aset maklumat publik yang dikonfigurasi dari CMS.",
+    assets: Object.entries(settings.maklumatAssets).map(([label, value]) => ({
+      title: label,
+      image: resolvePublicMedia(value, "/assets/quick-maklumat.jpg"),
+      href: resolvePublicMedia(value, "/assets/quick-maklumat.jpg"),
+    })),
+  };
+}
