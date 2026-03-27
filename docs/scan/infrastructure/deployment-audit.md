@@ -1,121 +1,273 @@
-# Infrastructure Review Findings
+# Deployment Configuration Audit
 
-**Generated**: 2026-03-27
-**Phase**: 4 — Configuration & Infrastructure Review
-
----
-
-## Deployment Configuration
-
-### Apache vhost: PASS (with notes)
-
-**File**: `ops/apache/web-cms-vhost.conf.example`
-
-| Check | Status | Notes |
-|-------|--------|-------|
-| HTTP → HTTPS redirect | PASS | `RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]` |
-| SSL configured | PASS | Let's Encrypt paths |
-| Proxy to Next.js | PASS | `ProxyPass / http://127.0.0.1:3000/` |
-| Backend routes excluded from proxy | PASS | `/admin`, `/api`, `/build`, etc. excluded |
-| X-Forwarded-Proto header | PASS | Set to `https` |
-| ProxyTimeout | PASS | 300s set |
-| Security headers | **MISSING** | No `Header set X-Content-Type-Options`, `X-Frame-Options`, `Strict-Transport-Security`, `Content-Security-Policy`, `Referrer-Policy` |
-| PHP-FPM socket | NOTE | Uses `php8.3-fpm.sock` but project requires PHP 8.2+ and runs 8.5 locally |
-
-**Severity**: Medium — Missing security headers. HSTS, X-Content-Type-Options, X-Frame-Options should be added.
-
-### Deploy Scripts: PASS
-
-| Script | Status | Notes |
-|--------|--------|-------|
-| `deploy-backend.sh` | PASS | Runs migrations, cache clear, queue restart, maintenance mode |
-| `deploy-frontend.sh` | PASS | `npm ci`, build, copy standalone assets, restart service |
-| `smoke-check.sh` | PASS (partial) | Only checks 5 endpoints out of 14 API routes. Missing: posts, search, gallery, visitors, case-statistics, surveys, applications |
-
-### Supervisor Config: PASS
-
-**File**: `ops/supervisor/backend-queue.conf.example`
-
-| Check | Status |
-|-------|--------|
-| User isolation | PASS — `www-data` |
-| Auto-restart | PASS |
-| Log rotation | PASS — 20MB, 10 backups |
-| Max runtime | PASS — `--max-time=3600` |
-
-### systemd Service: PASS
-
-**File**: `ops/systemd/web-cms-frontend.service.example`
-Standard Next.js standalone service config.
-
-### Cron Scheduler: PASS
-
-**File**: `ops/cron/web-cms-scheduler.cron.example`
-Runs `schedule:run` every minute as `www-data`.
+**Generated:** 2026-03-27  
+**Project:** Web CMS (Laravel + Next.js)
 
 ---
 
-## Environment & Secrets
+## 1. Apache Virtual Host Configuration
 
-### .env.example Completeness
+**File:** `ops/apache/web-cms-vhost.conf.example`
 
-| Issue | Severity |
-|-------|----------|
-| `.env.example` has most vars documented | PASS |
-| Comments explain SQLite vs MySQL config | PASS |
-| `APP_KEY` is blank in `.env.example` (must be generated) | PASS |
-| Missing: no `JWT_SECRET` entry despite `ConfigurationValidator.php` checking for it | Low |
-| Missing: no `FRONTEND_APP_URL` entry (legacy alias mentioned in comment) | Low |
-| Local `.env` has real `APP_KEY` committed | **N/A** — `.env` is gitignored |
+### Architecture Overview
 
-### Next.js Config
+```
+HTTPS (443)
+    |
+    +---> /admin        -> PHP-FPM (Laravel Filament)
+    +---> /api          -> PHP-FPM (Laravel API)
+    +---> /build        -> PHP-FPM (Laravel assets)
+    +---> /css          -> PHP-FPM (Laravel assets)
+    +---> /fonts        -> PHP-FPM (Laravel assets)
+    +---> /js           -> PHP-FPM (Laravel assets)
+    +---> /livewire     -> PHP-FPM (Laravel Livewire)
+    +---> /storage      -> PHP-FPM (Laravel storage)
+    +---> /up           -> PHP-FPM (Health check)
+    +---> /vendor       -> PHP-FPM (Laravel vendor assets)
+    +---> /*            -> Proxy to Next.js (localhost:3000)
+```
 
-**File**: `frontend/next.config.ts`
+### Key Configuration Details
 
-| Check | Status | Notes |
-|-------|--------|-------|
-| `output: "standalone"` | PASS | Required for production deployment |
-| `poweredByHeader: false` | PASS | Hides X-Powered-By header |
-| `images.unoptimized: true` | NOTE | Image optimization disabled — uses `<img>` tags directly |
-| Security headers | **MISSING** | No `headers()` config for CSP, HSTS, etc. |
-| `images.formats` | PASS | AVIF and WebP enabled |
+| Setting | Value |
+|---------|-------|
+| DocumentRoot | `/var/www/web-cms/backend/current/public` |
+| PHP Handler | `proxy:unix:/run/php/php8.3-fpm.sock\|fcgi://localhost/` |
+| Proxy Target | `http://127.0.0.1:3000/` |
+| Proxy Timeout | 300 seconds |
+| Connection Timeout | 5 seconds |
+
+### Security Headers
+
+```apache
+RequestHeader set X-Forwarded-Proto "https"
+RequestHeader set X-Forwarded-Port "443"
+```
+
+### SSL Configuration
+
+- Certificate: Let's Encrypt (`/etc/letsencrypt/live/example.com/`)
+- HTTP to HTTPS redirect enabled
 
 ---
 
-## Server Security
+## 2. Deployment Scripts
 
-| Check | Status | Notes |
-|-------|--------|-------|
-| PHP version | PASS | 8.5.4 (exceeds 8.2+ requirement) |
-| Node version | PASS | 25.8.2 |
-| File permissions | NOT CHECKED | `backend/storage/` and `bootstrap/cache/` not verified |
-| Debug mode in production | NOTED | `.env.example` has `APP_DEBUG=true` — must be `false` in production |
-| Error pages | NOT CHECKED | Custom error pages not verified |
+### 2.1 Backend Deployment (`deploy-backend.sh`)
+
+**Location:** `ops/scripts/deploy-backend.sh`
+
+```bash
+Parameters:
+  RELEASE_DIR=${1:-/var/www/web-cms/backend/current}
+  PHP_BIN=${PHP_BIN:-/usr/bin/php}
+  COMPOSER_BIN=${COMPOSER_BIN:-composer}
+```
+
+**Deployment Steps:**
+
+| Step | Command | Purpose |
+|------|---------|---------|
+| 1 | `composer install --no-dev --prefer-dist --optimize-autoloader` | Install production deps |
+| 2 | `php artisan down --retry=60` | Enter maintenance mode |
+| 3 | `php artisan migrate --force` | Run database migrations |
+| 4 | `php artisan storage:link` | Create storage symlink if missing |
+| 5 | `php artisan optimize:clear` | Clear cached configs |
+| 6 | `php artisan optimize` | Cache configs/routes/views |
+| 7 | `php artisan queue:restart` | Restart queue workers |
+| 8 | `php artisan up` | Exit maintenance mode |
+
+**Safety Features:**
+- `set -euo pipefail` - Exit on error, undefined vars, pipe failures
+- `trap` - Ensures `artisan up` runs even on failure
+
+### 2.2 Frontend Deployment (`deploy-frontend.sh`)
+
+**Location:** `ops/scripts/deploy-frontend.sh`
+
+```bash
+Parameters:
+  RELEASE_DIR=${1:-/var/www/web-cms/frontend/current}
+  NPM_BIN=${NPM_BIN:-/usr/bin/npm}
+  SYSTEMCTL_BIN=${SYSTEMCTL_BIN:-/bin/systemctl}
+  SERVICE_NAME=${SERVICE_NAME:-web-cms-frontend}
+```
+
+**Deployment Steps:**
+
+| Step | Command | Purpose |
+|------|---------|---------|
+| 1 | `npm ci` | Clean install dependencies |
+| 2 | `npm run build` | Build Next.js standalone output |
+| 3 | Copy public/static to standalone | Prepare static assets |
+| 4 | `systemctl restart web-cms-frontend` | Restart frontend service |
+
+**Standalone Build Process:**
+```bash
+rm -rf .next/standalone/public .next/standalone/.next/static
+mkdir -p .next/standalone/.next
+cp -R public .next/standalone/public
+cp -R .next/static .next/standalone/.next/static
+```
+
+### 2.3 Smoke Check Script (`smoke-check.sh`)
+
+**Location:** `ops/scripts/smoke-check.sh`
+
+**Checks Performed:**
+
+| Endpoint | Expected Status | Description |
+|----------|-----------------|-------------|
+| `/` | < 400 | Homepage |
+| `/admin/login` | < 400 | Admin login page |
+| `/api/v1/public/navigation` | < 400 | Navigation API |
+| `/api/v1/public/homepage` | < 400 | Homepage API |
+| `/api/v1/public/jadwal-sidang` | < 400 | Jadwal sidang API |
+
+**Payload Validation:**
+- Checks for `"integrations"` field in homepage API response
 
 ---
 
-## Findings Summary
+## 3. Process Management
 
-### MEDIUM-011: Missing Security Headers in Apache Config
+### 3.1 Queue Worker Supervisor Configuration
 
-**File**: `ops/apache/web-cms-vhost.conf.example`
-**Description**: No security headers configured in the Apache vhost. Missing: `Strict-Transport-Security`, `X-Content-Type-Options: nosniff`, `X-Frame-Options`, `Content-Security-Policy`, `Referrer-Policy`, `Permissions-Policy`.
-**Fix**: Add security headers block inside the `<VirtualHost *:443>` section.
+**File:** `ops/supervisor/backend-queue.conf.example`
 
-### MEDIUM-012: Incomplete Smoke Check Coverage
+```ini
+[program:web-cms-backend-queue]
+command=/usr/bin/php artisan queue:work --queue=default --sleep=3 --tries=3 --max-time=3600
+user=www-data
+numprocs=2                      # 2 worker processes
+autostart=true
+autorestart=true
+stopwaitsecs=3600               # 1 hour graceful shutdown
+stdout_logfile=/var/log/web-cms/backend-queue.log
+stdout_logfile_maxbytes=20MB
+stdout_logfile_backups=10
+environment=APP_ENV="production"
+```
 
-**File**: `ops/scripts/smoke-check.sh`
-**Description**: Smoke check only tests 5 endpoints (homepage, admin login, navigation, homepage API, jadwal-sidang). Missing coverage for: posts, pages, search, gallery, visitors POST, case-statistics, surveys, applications, preview endpoints.
-**Fix**: Extend smoke check to cover all 14 API routes.
+**Worker Settings:**
+- Queue: `default`
+- Sleep between jobs: 3 seconds
+- Max tries per job: 3
+- Max runtime per worker: 3600 seconds (1 hour)
+- Log rotation: 20MB max, 10 backups
 
-### LOW-005: PHP Version Mismatch in Apache Config
+### 3.2 Frontend Systemd Service
 
-**File**: `ops/apache/web-cms-vhost.conf.example:53`
-**Description**: Vhost references `php8.3-fpm.sock` but the project runs PHP 8.5 locally and requires 8.2+.
-**Fix**: Update to match actual production PHP version.
+**File:** `ops/systemd/web-cms-frontend.service.example`
 
-### LOW-006: `.env.example` Has APP_DEBUG=true
+```ini
+[Unit]
+Description=PN Tanah Grogot Next.js frontend
+After=network.target
 
-**File**: `backend/.env.example:4`
-**Description**: Default is `APP_DEBUG=true`. While this is local-dev default, it's easy to forget to change in production.
-**Fix**: Add prominent comment: `# MUST be false in production`.
+[Service]
+Type=simple
+User=www-data
+Group=www-data
+WorkingDirectory=/var/www/web-cms/frontend/current
+Environment=NODE_ENV=production
+Environment=HOSTNAME=127.0.0.1
+Environment=PORT=3000
+EnvironmentFile=-/etc/web-cms/frontend.env
+ExecStart=/usr/bin/node .next/standalone/server.js
+Restart=always
+RestartSec=5
+StandardOutput=append:/var/log/web-cms/frontend.log
+StandardError=append:/var/log/web-cms/frontend-error.log
+
+[Install]
+WantedBy=multi-user.target
+```
+
+**Service Settings:**
+- User: `www-data`
+- Bind address: `127.0.0.1:3000` (localhost only)
+- Restart policy: Always, 5 second delay
+- Environment file: `/etc/web-cms/frontend.env`
+
+---
+
+## 4. Scheduled Tasks
+
+### 4.1 Laravel Scheduler Cron
+
+**File:** `ops/cron/web-cms-scheduler.cron.example`
+
+```cron
+* * * * * www-data cd /var/www/web-cms/backend/current && /usr/bin/php artisan schedule:run >> /var/log/web-cms/scheduler.log 2>&1
+```
+
+**Configuration:**
+- Runs every minute
+- User: `www-data`
+- Logs to: `/var/log/web-cms/scheduler.log`
+
+---
+
+## 5. Backup & Restore
+
+**File:** `ops/BACKUP-RESTORE.md`
+
+### Backup Command
+
+```bash
+cd /var/www/web-cms/backend/current
+php artisan database:backup
+```
+
+**Backup Location:**
+- Path: `/var/www/web-cms/backend/current/storage/app/backups`
+- MySQL: `database-YYYYmmdd-His.sql`
+- SQLite: `database-YYYYmmdd-His.sqlite`
+
+**Retention:** Controlled by `BACKUP_RETENTION_DAYS` (default: 7 days)
+
+### Required Backup Moments
+
+1. Before every production deploy with migrations
+2. Before WordPress import rehearsals
+3. Before manual restore drills
+
+### MySQL Restore Procedure
+
+1. Enter maintenance mode: `php artisan down`
+2. Restore dump: `mysql --host=127.0.0.1 --user=web_cms --password web_cms < dump.sql`
+3. Clear caches: `php artisan optimize:clear`
+4. Re-optimize: `php artisan optimize`
+5. Restart workers: `php artisan queue:restart`
+6. Exit maintenance: `php artisan up`
+7. Run smoke check
+
+---
+
+## 6. Deployment Readiness Assessment
+
+| Component | Status | Notes |
+|-----------|--------|-------|
+| Apache Virtual Host | Ready | Example config provided, needs customization |
+| Backend Deploy Script | Ready | Includes maintenance mode, migrations, optimization |
+| Frontend Deploy Script | Ready | Builds standalone, restarts service |
+| Smoke Check | Ready | Validates 5 endpoints + payload |
+| Queue Workers | Ready | Supervisor config with 2 workers |
+| Frontend Service | Ready | Systemd service with auto-restart |
+| Scheduler | Ready | Cron entry for Laravel scheduler |
+| Backup/Restore | Ready | Documented procedures with artisan command |
+
+### Production Deployment Checklist
+
+- [ ] Customize Apache vhost with actual domain
+- [ ] Install SSL certificates (Let's Encrypt)
+- [ ] Create `/var/www/web-cms/` directory structure
+- [ ] Set up `www-data` user permissions
+- [ ] Configure `/etc/web-cms/frontend.env`
+- [ ] Install Supervisor and configure queue workers
+- [ ] Install and enable systemd frontend service
+- [ ] Add cron entry for scheduler
+- [ ] Create log directory: `/var/log/web-cms/`
+- [ ] Test backup/restore procedure
+- [ ] Run smoke check after deployment
