@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+
 #
 # mysql-health-check.sh - MySQL Health Check Script
 #
@@ -55,7 +56,8 @@ readonly NC='\033[0m'
 declare -a ERRORS=()
 declare -a WARNINGS=()
 declare -a PASSED=()
-declare -A METRICS=()
+declare -a METRIC_KEYS=()
+declare -a METRIC_VALUES=()
 
 #------------------------------------------------------------------------------
 # Utility Functions
@@ -132,7 +134,16 @@ add_result() {
 add_metric() {
     local key="$1"
     local value="$2"
-    METRICS["${key}"]="${value}"
+
+    for i in "${!METRIC_KEYS[@]}"; do
+        if [[ "${METRIC_KEYS[$i]}" == "${key}" ]]; then
+            METRIC_VALUES[$i]="${value}"
+            return
+        fi
+    done
+
+    METRIC_KEYS+=("${key}")
+    METRIC_VALUES+=("${value}")
 }
 
 #------------------------------------------------------------------------------
@@ -483,10 +494,10 @@ generate_json_report() {
     fi
     
     # Build metrics object
-    if [[ ${#METRICS[@]} -gt 0 ]]; then
+    if [[ ${#METRIC_KEYS[@]} -gt 0 ]]; then
         local metrics_arr=()
-        for key in "${!METRICS[@]}"; do
-            metrics_arr+=("\"${key}\": \"${METRICS[${key}]}\"")
+        for i in "${!METRIC_KEYS[@]}"; do
+            metrics_arr+=("\"${METRIC_KEYS[$i]}\": \"${METRIC_VALUES[$i]}\"")
         done
         metrics_json="{ $(IFS=,; echo "${metrics_arr[*]}") }"
         metrics_json=$(echo "${metrics_json}" | jq '.')

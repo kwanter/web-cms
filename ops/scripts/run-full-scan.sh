@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+
 #
 # run-full-scan.sh - Full Infrastructure Security Scan Orchestrator
 #
@@ -41,7 +42,11 @@ OUTPUT_DIR="${PROJECT_ROOT}/reports"
 QUIET=false
 NO_TIMESTAMP=false
 declare -a SKIP_SCRIPTS=()
-declare -A SCRIPT_OPTIONS=()
+
+# Script-specific options (replaces associative array SCRIPT_OPTIONS)
+OPT_ENV_FILE=""
+OPT_DB_HOST=""
+OPT_DB_USER=""
 
 # Colors for terminal output
 readonly RED='\033[0;31m'
@@ -59,14 +64,63 @@ declare -a SCAN_SCRIPTS=(
     "config-audit.sh"
 )
 
-# Result tracking
-declare -A SCAN_RESULTS=()
-declare -A SCAN_EXIT_CODES=()
+# Known scan names (for iteration, replaces associative array key enumeration)
+readonly SCAN_NAMES=("env-validator" "mysql-health-check" "secrets-scanner" "config-audit")
+
+# Result tracking (replaces associative arrays SCAN_RESULTS and SCAN_EXIT_CODES)
+SCAN_RESULT_ENV_VALIDATOR=""
+SCAN_RESULT_MYSQL_HEALTH_CHECK=""
+SCAN_RESULT_SECRETS_SCANNER=""
+SCAN_RESULT_CONFIG_AUDIT=""
+
+SCAN_EXIT_CODE_ENV_VALIDATOR=0
+SCAN_EXIT_CODE_MYSQL_HEALTH_CHECK=0
+SCAN_EXIT_CODE_SECRETS_SCANNER=0
+SCAN_EXIT_CODE_CONFIG_AUDIT=0
+
 declare -a SCAN_ERRORS=()
 
 #------------------------------------------------------------------------------
 # Utility Functions
 #------------------------------------------------------------------------------
+
+get_scan_result() {
+    case "$1" in
+        env-validator)      echo "${SCAN_RESULT_ENV_VALIDATOR:-}" ;;
+        mysql-health-check) echo "${SCAN_RESULT_MYSQL_HEALTH_CHECK:-}" ;;
+        secrets-scanner)    echo "${SCAN_RESULT_SECRETS_SCANNER:-}" ;;
+        config-audit)       echo "${SCAN_RESULT_CONFIG_AUDIT:-}" ;;
+        *)                  echo "" ;;
+    esac
+}
+
+get_scan_exit_code() {
+    case "$1" in
+        env-validator)      echo "${SCAN_EXIT_CODE_ENV_VALIDATOR:-0}" ;;
+        mysql-health-check) echo "${SCAN_EXIT_CODE_MYSQL_HEALTH_CHECK:-0}" ;;
+        secrets-scanner)    echo "${SCAN_EXIT_CODE_SECRETS_SCANNER:-0}" ;;
+        config-audit)       echo "${SCAN_EXIT_CODE_CONFIG_AUDIT:-0}" ;;
+        *)                  echo "0" ;;
+    esac
+}
+
+set_scan_result() {
+    case "$1" in
+        env-validator)      SCAN_RESULT_ENV_VALIDATOR="$2" ;;
+        mysql-health-check) SCAN_RESULT_MYSQL_HEALTH_CHECK="$2" ;;
+        secrets-scanner)    SCAN_RESULT_SECRETS_SCANNER="$2" ;;
+        config-audit)       SCAN_RESULT_CONFIG_AUDIT="$2" ;;
+    esac
+}
+
+set_scan_exit_code() {
+    case "$1" in
+        env-validator)      SCAN_EXIT_CODE_ENV_VALIDATOR="$2" ;;
+        mysql-health-check) SCAN_EXIT_CODE_MYSQL_HEALTH_CHECK="$2" ;;
+        secrets-scanner)    SCAN_EXIT_CODE_SECRETS_SCANNER="$2" ;;
+        config-audit)       SCAN_EXIT_CODE_CONFIG_AUDIT="$2" ;;
+    esac
+}
 
 print_usage() {
     cat << EOF
@@ -155,8 +209,8 @@ run_env_validator() {
     opts+=("-o" "${output_file}")
     opts+=("-q")
     
-    if [[ -n "${SCRIPT_OPTIONS[env_file]:-}" ]]; then
-        opts+=("-e" "${SCRIPT_OPTIONS[env_file]}")
+    if [[ -n "${OPT_ENV_FILE:-}" ]]; then
+        opts+=("-e" "${OPT_ENV_FILE}")
     fi
     
     log_info "Running environment variable validation..."
@@ -174,10 +228,10 @@ run_env_validator() {
         fi
     fi
     
-    SCAN_EXIT_CODES[env-validator]=${exit_code}
+    set_scan_exit_code "env-validator" "${exit_code}"
     
     if [[ -f "${output_file}" ]]; then
-        SCAN_RESULTS[env-validator]=$(cat "${output_file}")
+        set_scan_result "env-validator" "$(cat "${output_file}")"
     fi
     
     return ${exit_code}
@@ -196,12 +250,12 @@ run_mysql_health_check() {
     opts+=("-o" "${output_file}")
     opts+=("-q")
     
-    if [[ -n "${SCRIPT_OPTIONS[db_host]:-}" ]]; then
-        opts+=("-H" "${SCRIPT_OPTIONS[db_host]}")
+    if [[ -n "${OPT_DB_HOST:-}" ]]; then
+        opts+=("-H" "${OPT_DB_HOST}")
     fi
     
-    if [[ -n "${SCRIPT_OPTIONS[db_user]:-}" ]]; then
-        opts+=("-u" "${SCRIPT_OPTIONS[db_user]}")
+    if [[ -n "${OPT_DB_USER:-}" ]]; then
+        opts+=("-u" "${OPT_DB_USER}")
     fi
     
     log_info "Running MySQL health check..."
@@ -219,10 +273,10 @@ run_mysql_health_check() {
         fi
     fi
     
-    SCAN_EXIT_CODES[mysql-health-check]=${exit_code}
+    set_scan_exit_code "mysql-health-check" "${exit_code}"
     
     if [[ -f "${output_file}" ]]; then
-        SCAN_RESULTS[mysql-health-check]=$(cat "${output_file}")
+        set_scan_result "mysql-health-check" "$(cat "${output_file}")"
     fi
     
     return ${exit_code}
@@ -252,10 +306,10 @@ run_secrets_scanner() {
         fi
     fi
     
-    SCAN_EXIT_CODES[secrets-scanner]=${exit_code}
+    set_scan_exit_code "secrets-scanner" "${exit_code}"
     
     if [[ -f "${output_file}" ]]; then
-        SCAN_RESULTS[secrets-scanner]=$(cat "${output_file}")
+        set_scan_result "secrets-scanner" "$(cat "${output_file}")"
     fi
     
     return ${exit_code}
@@ -285,10 +339,10 @@ run_config_audit() {
         fi
     fi
     
-    SCAN_EXIT_CODES[config-audit]=${exit_code}
+    set_scan_exit_code "config-audit" "${exit_code}"
     
     if [[ -f "${output_file}" ]]; then
-        SCAN_RESULTS[config-audit]=$(cat "${output_file}")
+        set_scan_result "config-audit" "$(cat "${output_file}")"
     fi
     
     return ${exit_code}
@@ -315,28 +369,32 @@ generate_aggregated_report() {
     local total_passed=0
     local overall_exit_code=0
     
-    # Aggregate results from each scan
-    declare -A scan_summaries=()
+    # Build scan summaries JSON array incrementally
+    local summaries_json="[]"
+    local results_json="{}"
     
-    for scan_name in "${!SCAN_RESULTS[@]}"; do
-        local result="${SCAN_RESULTS[${scan_name}]}"
+    for scan_name in "${SCAN_NAMES[@]}"; do
+        local result
+        result=$(get_scan_result "${scan_name}")
         
         if [[ -n "${result}" ]]; then
-            local errors warnings passed
+            local errors warnings passed scan_exit_code
             errors=$(echo "${result}" | jq -r '.summary.errors // .summary.total_findings // 0' 2>/dev/null || echo "0")
             warnings=$(echo "${result}" | jq -r '.summary.warnings // 0' 2>/dev/null || echo "0")
             passed=$(echo "${result}" | jq -r '.summary.passed // .summary.total_checks // 0' 2>/dev/null || echo "0")
+            scan_exit_code=$(get_scan_exit_code "${scan_name}")
             
             total_errors=$((total_errors + errors))
             total_warnings=$((total_warnings + warnings))
             total_passed=$((total_passed + passed))
             
-            scan_summaries[${scan_name}]=$(jq -n \
+            local summary
+            summary=$(jq -n \
                 --arg name "${scan_name}" \
                 --argjson errors "${errors}" \
                 --argjson warnings "${warnings}" \
                 --argjson passed "${passed}" \
-                --argjson exit_code "${SCAN_EXIT_CODES[${scan_name}]:-0}" \
+                --argjson exit_code "${scan_exit_code}" \
                 '{
                     name: $name,
                     errors: $errors,
@@ -344,6 +402,8 @@ generate_aggregated_report() {
                     passed: $passed,
                     exit_code: $exit_code
                 }')
+            summaries_json=$(echo "${summaries_json}" | jq --argjson s "${summary}" '. + [$s]')
+            results_json=$(echo "${results_json}" | jq --arg name "${scan_name}" --argjson result "${result}" '. + {($name): $result}')
         fi
     done
     
@@ -358,18 +418,6 @@ generate_aggregated_report() {
     elif [[ ${total_warnings} -gt 0 ]]; then
         overall_exit_code=2
     fi
-    
-    # Build scan summaries array
-    local summaries_json="[]"
-    if [[ ${#scan_summaries[@]} -gt 0 ]]; then
-        summaries_json=$(printf '%s\n' "${scan_summaries[@]}" | jq -s '.')
-    fi
-    
-    # Build individual results object
-    local results_json="{}"
-    for scan_name in "${!SCAN_RESULTS[@]}"; do
-        results_json=$(echo "${results_json}" | jq --arg name "${scan_name}" --argjson result "${SCAN_RESULTS[${scan_name}]}" '. + {($name): $result}')
-    done
     
     # Build scan errors array
     local errors_json="[]"
@@ -485,15 +533,15 @@ parse_args() {
                 shift 2
                 ;;
             --env-file)
-                SCRIPT_OPTIONS[env_file]="$2"
+                OPT_ENV_FILE="$2"
                 shift 2
                 ;;
             --db-host)
-                SCRIPT_OPTIONS[db_host]="$2"
+                OPT_DB_HOST="$2"
                 shift 2
                 ;;
             --db-user)
-                SCRIPT_OPTIONS[db_user]="$2"
+                OPT_DB_USER="$2"
                 shift 2
                 ;;
             --no-timestamp)

@@ -53,10 +53,42 @@ readonly NC='\033[0m'
 # Result tracking
 declare -a FINDINGS=()
 declare -a GITIGNORE_ISSUES=()
-declare -A SEVERITY_COUNTS=([critical]=0 [high]=0 [medium]=0 [low]=0)
 
-# Severity order for comparison
-declare -A SEVERITY_ORDER=([critical]=4 [high]=3 [medium]=2 [low]=1)
+# Severity counters
+CRITICAL_COUNT=0
+HIGH_COUNT=0
+MEDIUM_COUNT=0
+LOW_COUNT=0
+
+# Severity order for comparison (higher = more severe)
+severity_order() {
+    case "$1" in
+        critical) echo 4 ;;
+        high)     echo 3 ;;
+        medium)   echo 2 ;;
+        low|*)    echo 1 ;;
+    esac
+}
+
+# Increment severity counter
+increment_severity() {
+    case "$1" in
+        critical) CRITICAL_COUNT=$((CRITICAL_COUNT + 1)) ;;
+        high)     HIGH_COUNT=$((HIGH_COUNT + 1)) ;;
+        medium)   MEDIUM_COUNT=$((MEDIUM_COUNT + 1)) ;;
+        low)      LOW_COUNT=$((LOW_COUNT + 1)) ;;
+    esac
+}
+
+# Get severity count
+get_severity_count() {
+    case "$1" in
+        critical) echo "${CRITICAL_COUNT}" ;;
+        high)     echo "${HIGH_COUNT}" ;;
+        medium)   echo "${MEDIUM_COUNT}" ;;
+        low)      echo "${LOW_COUNT}" ;;
+    esac
+}
 
 #------------------------------------------------------------------------------
 # Utility Functions
@@ -128,8 +160,10 @@ add_finding() {
     local description="$6"
     
     # Check severity threshold
-    local severity_num=${SEVERITY_ORDER[${severity}]:-1}
-    local min_num=${SEVERITY_ORDER[${MIN_SEVERITY}]:-1}
+    local severity_num
+    local min_num
+    severity_num=$(severity_order "${severity}")
+    min_num=$(severity_order "${MIN_SEVERITY}")
     
     if [[ ${severity_num} -lt ${min_num} ]]; then
         return
@@ -156,7 +190,7 @@ add_finding() {
         }')
     
     FINDINGS+=("${finding}")
-    SEVERITY_COUNTS[${severity}]=$((${SEVERITY_COUNTS[${severity}]} + 1))
+    increment_severity "${severity}"
     
     log_finding "${severity}" "[${type}] ${file}:${line} - ${description}"
 }
@@ -521,11 +555,11 @@ generate_json_report() {
     
     # In max severity mode, adjust exit code
     if [[ "${MAX_SEVERITY_MODE}" == "true" ]] && [[ ${findings_count} -gt 0 ]]; then
-        if [[ ${SEVERITY_COUNTS[critical]} -gt 0 ]]; then
+        if [[ ${CRITICAL_COUNT} -gt 0 ]]; then
             exit_code=1
-        elif [[ ${SEVERITY_COUNTS[high]} -gt 0 ]]; then
+        elif [[ ${HIGH_COUNT} -gt 0 ]]; then
             exit_code=1
-        elif [[ ${SEVERITY_COUNTS[medium]} -gt 0 ]]; then
+        elif [[ ${MEDIUM_COUNT} -gt 0 ]]; then
             exit_code=2
         else
             exit_code=2
@@ -551,10 +585,10 @@ generate_json_report() {
         --arg scan_path "${SCAN_PATH}" \
         --argjson findings "${findings_json}" \
         --argjson gitignore_issues "${gitignore_json}" \
-        --argjson critical_count "${SEVERITY_COUNTS[critical]}" \
-        --argjson high_count "${SEVERITY_COUNTS[high]}" \
-        --argjson medium_count "${SEVERITY_COUNTS[medium]}" \
-        --argjson low_count "${SEVERITY_COUNTS[low]}" \
+        --argjson critical_count "${CRITICAL_COUNT}" \
+        --argjson high_count "${HIGH_COUNT}" \
+        --argjson medium_count "${MEDIUM_COUNT}" \
+        --argjson low_count "${LOW_COUNT}" \
         --argjson exit_code "${exit_code}" \
         '{
             timestamp: $timestamp,

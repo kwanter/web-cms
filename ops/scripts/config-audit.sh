@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+
 #
 # config-audit.sh - Configuration Security Audit Script
 #
@@ -32,7 +33,7 @@
 set -euo pipefail
 
 readonly SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-readonly PROJECT_ROOT="$(cd "${SCRIPT_DIR}/../.." && pwd)"
+PROJECT_ROOT="$(cd "${SCRIPT_DIR}/../.." && pwd)"
 readonly SCRIPT_NAME="$(basename "${BASH_SOURCE[0]}")"
 readonly VERSION="1.0.0"
 
@@ -43,6 +44,7 @@ APACHE_CONFIG=""
 NGINX_CONFIG=""
 SYSTEMD_DIR=""
 SUPERVISOR_CONFIG=""
+PROJECT_ROOT_OVERRIDE=""
 
 # Colors for terminal output
 readonly RED='\033[0;31m'
@@ -55,7 +57,9 @@ readonly NC='\033[0m'
 declare -a ERRORS=()
 declare -a WARNINGS=()
 declare -a PASSED=()
-declare -A CONFIG_SUMMARY=()
+CONFIG_SUMMARY_COUNT=0
+APACHE_CONFIG_PATHS=""
+NGINX_CONFIG_PATHS=""
 
 #------------------------------------------------------------------------------
 # Utility Functions
@@ -182,7 +186,8 @@ check_apache_config() {
         return
     fi
     
-    CONFIG_SUMMARY[apache_config_paths]=$(IFS=,; echo "${config_paths[*]}")
+    APACHE_CONFIG_PATHS=$(IFS=,; echo "${config_paths[*]}")
+    CONFIG_SUMMARY_COUNT=$((CONFIG_SUMMARY_COUNT + 1))
     
     # Check each config path
     for config_path in "${config_paths[@]}"; do
@@ -297,7 +302,8 @@ check_nginx_config() {
         return
     fi
     
-    CONFIG_SUMMARY[nginx_config_paths]=$(IFS=,; echo "${config_paths[*]}")
+    NGINX_CONFIG_PATHS=$(IFS=,; echo "${config_paths[*]}")
+    CONFIG_SUMMARY_COUNT=$((CONFIG_SUMMARY_COUNT + 1))
     
     for config_path in "${config_paths[@]}"; do
         if [[ -d "${config_path}" ]]; then
@@ -748,7 +754,6 @@ generate_json_report() {
     local errors_json="[]"
     local warnings_json="[]"
     local passed_json="[]"
-    local config_summary_json="{}"
     
     if [[ ${error_count} -gt 0 ]]; then
         errors_json=$(printf '%s\n' "${ERRORS[@]}" | jq -s '.')
@@ -762,13 +767,18 @@ generate_json_report() {
         passed_json=$(printf '%s\n' "${PASSED[@]}" | jq -s '.')
     fi
     
-    # Build config summary
-    if [[ ${#CONFIG_SUMMARY[@]} -gt 0 ]]; then
-        local summary_arr=()
-        for key in "${!CONFIG_SUMMARY[@]}"; do
-            summary_arr+=("\"${key}\": \"${CONFIG_SUMMARY[${key}]}\"")
-        done
-        config_summary_json="{ $(IFS=,; echo "${summary_arr[*]}") }"
+    local config_summary_json="{}"
+    local summary_parts=""
+    
+    if [[ -n "${APACHE_CONFIG_PATHS}" ]]; then
+        summary_parts="${summary_parts}\"apache_config_paths\": \"${APACHE_CONFIG_PATHS}\","
+    fi
+    if [[ -n "${NGINX_CONFIG_PATHS}" ]]; then
+        summary_parts="${summary_parts}\"nginx_config_paths\": \"${NGINX_CONFIG_PATHS}\","
+    fi
+    
+    if [[ -n "${summary_parts}" ]]; then
+        config_summary_json="{ ${summary_parts%,} }"
         config_summary_json=$(echo "${config_summary_json}" | jq '.')
     fi
     
@@ -818,6 +828,7 @@ parse_args() {
                 exit 0
                 ;;
             -p|--path)
+                PROJECT_ROOT_OVERRIDE="$2"
                 shift 2
                 ;;
             -o|--output)
@@ -855,6 +866,11 @@ parse_args() {
 
 main() {
     parse_args "$@"
+    
+    if [[ -n "${PROJECT_ROOT_OVERRIDE}" ]]; then
+        PROJECT_ROOT="${PROJECT_ROOT_OVERRIDE}"
+    fi
+    readonly PROJECT_ROOT
     
     # Check for required tools
     if ! command -v jq &>/dev/null; then
