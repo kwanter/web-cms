@@ -18,6 +18,7 @@ class PostController extends Controller
                 $request->string('category')->isNotEmpty(),
                 fn ($query) => $query->where('type_category', $request->string('category')->value())
             )
+            ->with(['media', 'author'])
             ->latest('published_at')
             ->paginate(9);
 
@@ -34,6 +35,7 @@ class PostController extends Controller
                 ->published()
                 ->where('id', '!=', $post->id)
                 ->where('type_category', $post->type_category)
+                ->with('media')
                 ->latest('published_at')
                 ->limit(3)
                 ->get(),

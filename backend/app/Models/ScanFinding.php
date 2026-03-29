@@ -46,7 +46,7 @@ final class ScanFinding extends Model
     {
         parent::boot();
 
-        static::creating(function (self $model): void {
+        self::creating(function (self $model): void {
             if (empty($model->finding_id)) {
                 $prefix = strtolower(substr($model->category ?? 'find', 0, 3));
                 $model->finding_id = sprintf(
@@ -83,10 +83,10 @@ final class ScanFinding extends Model
                 $location = $this->file_path;
 
                 if ($this->line_number) {
-                    $location .= ':' . $this->line_number;
+                    $location .= ':'.$this->line_number;
 
                     if ($this->column_number) {
-                        $location .= ':' . $this->column_number;
+                        $location .= ':'.$this->column_number;
                     }
                 }
 

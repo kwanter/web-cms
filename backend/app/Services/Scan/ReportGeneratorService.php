@@ -273,8 +273,8 @@ final class ReportGeneratorService
 
         $lines[] = '## Summary';
         $lines[] = '';
-        $lines[] = "| Severity | Count |";
-        $lines[] = "|----------|-------|";
+        $lines[] = '| Severity | Count |';
+        $lines[] = '|----------|-------|';
 
         foreach ($report['summary']['severity_breakdown'] as $severity => $count) {
             $lines[] = "| {$severity} | {$count} |";

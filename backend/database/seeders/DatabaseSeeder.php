@@ -5,14 +5,16 @@ namespace Database\Seeders;
 use App\Models\Application;
 use App\Models\CaseStatistic;
 use App\Models\IntegrationRun;
+use App\Models\Menu;
 use App\Models\Post;
 use App\Models\PostMedia;
 use App\Models\RssItem;
-use App\Models\SippSchedule;
 use App\Models\Setting;
+use App\Models\SippSchedule;
 use App\Models\Survey;
-use App\Models\YoutubeItem;
 use App\Models\User;
+use App\Models\VisitorStat;
+use App\Models\YoutubeItem;
 use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Str;
@@ -185,7 +187,7 @@ class DatabaseSeeder extends Seeder
                 [
                     'name' => $application['name'],
                     'description' => 'Aplikasi dan layanan digital resmi.',
-                    'url_link' => 'https://example.com/' . Str::slug($application['slug']),
+                    'url_link' => 'https://example.com/'.Str::slug($application['slug']),
                     'category' => $application['category'],
                     'location' => $application['location'],
                     'sort_order' => $application['sort_order'],
@@ -205,10 +207,10 @@ class DatabaseSeeder extends Seeder
             [$label, $url, $location, $type, $linkedPostId, $sortOrder, $parentLabel] = array_pad($menuConfig, 7, null);
 
             $parentId = $parentLabel
-                ? \App\Models\Menu::query()->where('label', $parentLabel)->where('menu_location', $location)->value('id')
+                ? Menu::query()->where('label', $parentLabel)->where('menu_location', $location)->value('id')
                 : null;
 
-            \App\Models\Menu::query()->updateOrCreate(
+            Menu::query()->updateOrCreate(
                 ['label' => $label, 'menu_location' => $location],
                 [
                     'parent_id' => $parentId,
@@ -252,24 +254,24 @@ class DatabaseSeeder extends Seeder
                 [
                     'score' => $score,
                     'summary' => 'Ringkasan hasil survei semester berjalan.',
-                    'link_detail' => 'https://example.com/surveys/' . $type,
+                    'link_detail' => 'https://example.com/surveys/'.$type,
                 ]
             );
         }
 
-        \App\Models\VisitorStat::query()->updateOrCreate(
+        VisitorStat::query()->updateOrCreate(
             ['date' => today(), 'type' => 'daily'],
             ['count' => 128]
         );
-        \App\Models\VisitorStat::query()->updateOrCreate(
+        VisitorStat::query()->updateOrCreate(
             ['date' => today()->startOfWeek(), 'type' => 'weekly'],
             ['count' => 640]
         );
-        \App\Models\VisitorStat::query()->updateOrCreate(
+        VisitorStat::query()->updateOrCreate(
             ['date' => today()->startOfMonth(), 'type' => 'monthly'],
             ['count' => 2140]
         );
-        \App\Models\VisitorStat::query()->updateOrCreate(
+        VisitorStat::query()->updateOrCreate(
             ['date' => null, 'type' => 'total'],
             ['count' => 18425]
         );

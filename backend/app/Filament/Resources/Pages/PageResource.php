@@ -10,11 +10,12 @@ use App\Filament\Resources\Pages\Tables\PagesTable;
 use App\Models\Post;
 use App\Support\AdminAccess;
 use BackedEnum;
-use Illuminate\Database\Eloquent\Builder;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
 
 class PageResource extends Resource
 {
@@ -60,12 +61,12 @@ class PageResource extends Resource
         return AdminAccess::canManageContent();
     }
 
-    public static function canEdit(\Illuminate\Database\Eloquent\Model $record): bool
+    public static function canEdit(Model $record): bool
     {
         return AdminAccess::canManageContent();
     }
 
-    public static function canDelete(\Illuminate\Database\Eloquent\Model $record): bool
+    public static function canDelete(Model $record): bool
     {
         return AdminAccess::canManageContent();
     }

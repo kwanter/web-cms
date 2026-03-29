@@ -28,7 +28,7 @@ class AuditLogsTable
                     ->toggleable(),
             ])
             ->filters([
-                
+
             ])
             ->recordActions([])
             ->toolbarActions([]);

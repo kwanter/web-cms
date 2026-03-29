@@ -2,8 +2,8 @@
 
 namespace App\Observers;
 
-use App\Models\Post;
 use App\Models\GalleryItem;
+use App\Models\Post;
 use App\Support\AuditLogger;
 
 class PostObserver

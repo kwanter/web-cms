@@ -1,0 +1,1219 @@
+parameters:
+	ignoreErrors:
+		-
+			message: '#^Called ''env'' outside of the config directory which returns null when the config is cached, use ''config''\.$#'
+			identifier: larastan.noEnvCallsOutsideOfConfig
+			count: 2
+			path: app/Console/Commands/BackupDatabase.php
+
+		-
+			message: '#^Method App\\Console\\Commands\\ProjectScanCommand\:\:buildSummaryRows\(\) has parameter \$summary with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Console/Commands/ProjectScanCommand.php
+
+		-
+			message: '#^Method App\\Console\\Commands\\ProjectScanCommand\:\:buildSummaryRows\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Console/Commands/ProjectScanCommand.php
+
+		-
+			message: '#^Method App\\Console\\Commands\\ProjectScanCommand\:\:determineScanStatus\(\) has parameter \$result with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Console/Commands/ProjectScanCommand.php
+
+		-
+			message: '#^Method App\\Console\\Commands\\ProjectScanCommand\:\:generateSummary\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Console/Commands/ProjectScanCommand.php
+
+		-
+			message: '#^Property App\\Console\\Commands\\ProjectScanCommand\:\:\$results type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Console/Commands/ProjectScanCommand.php
+
+		-
+			message: '#^Access to an undefined property App\\Filament\\Pages\\SiteSettings\:\:\$form\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Filament/Pages/SiteSettings.php
+
+		-
+			message: '#^Property App\\Filament\\Pages\\SiteSettings\:\:\$data type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Filament/Pages/SiteSettings.php
+
+		-
+			message: '#^Method App\\Filament\\Support\\RichEditorToolbar\:\:buttons\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Filament/Support/RichEditorToolbar.php
+
+		-
+			message: '#^Cannot call method diffForHumans\(\) on string\.$#'
+			identifier: method.nonObject
+			count: 3
+			path: app/Filament/Widgets/IntegrationHealthWidget.php
+
+		-
+			message: '#^Class App\\Models\\Application uses generic trait Illuminate\\Database\\Eloquent\\Factories\\HasFactory but does not specify its types\: TFactory$#'
+			identifier: missingType.generics
+			count: 1
+			path: app/Models/Application.php
+
+		-
+			message: '#^Method App\\Models\\Application\:\:scopeActive\(\) has parameter \$query with generic class Illuminate\\Database\\Eloquent\\Builder but does not specify its types\: TModel$#'
+			identifier: missingType.generics
+			count: 1
+			path: app/Models/Application.php
+
+		-
+			message: '#^Method App\\Models\\Application\:\:scopeActive\(\) return type with generic class Illuminate\\Database\\Eloquent\\Builder does not specify its types\: TModel$#'
+			identifier: missingType.generics
+			count: 1
+			path: app/Models/Application.php
+
+		-
+			message: '#^Class App\\Models\\AuditLog uses generic trait Illuminate\\Database\\Eloquent\\Factories\\HasFactory but does not specify its types\: TFactory$#'
+			identifier: missingType.generics
+			count: 1
+			path: app/Models/AuditLog.php
+
+		-
+			message: '#^Method App\\Models\\AuditLog\:\:user\(\) return type with generic class Illuminate\\Database\\Eloquent\\Relations\\BelongsTo does not specify its types\: TRelatedModel, TDeclaringModel$#'
+			identifier: missingType.generics
+			count: 1
+			path: app/Models/AuditLog.php
+
+		-
+			message: '#^Class App\\Models\\CaseStatistic uses generic trait Illuminate\\Database\\Eloquent\\Factories\\HasFactory but does not specify its types\: TFactory$#'
+			identifier: missingType.generics
+			count: 1
+			path: app/Models/CaseStatistic.php
+
+		-
+			message: '#^Method App\\Models\\CaseStatistic\:\:scopeForFilters\(\) has parameter \$query with generic class Illuminate\\Database\\Eloquent\\Builder but does not specify its types\: TModel$#'
+			identifier: missingType.generics
+			count: 1
+			path: app/Models/CaseStatistic.php
+
+		-
+			message: '#^Method App\\Models\\CaseStatistic\:\:scopeForFilters\(\) return type with generic class Illuminate\\Database\\Eloquent\\Builder does not specify its types\: TModel$#'
+			identifier: missingType.generics
+			count: 1
+			path: app/Models/CaseStatistic.php
+
+		-
+			message: '#^Class App\\Models\\GalleryItem uses generic trait Illuminate\\Database\\Eloquent\\Factories\\HasFactory but does not specify its types\: TFactory$#'
+			identifier: missingType.generics
+			count: 1
+			path: app/Models/GalleryItem.php
+
+		-
+			message: '#^Method App\\Models\\GalleryItem\:\:scopePublic\(\) has parameter \$query with generic class Illuminate\\Database\\Eloquent\\Builder but does not specify its types\: TModel$#'
+			identifier: missingType.generics
+			count: 1
+			path: app/Models/GalleryItem.php
+
+		-
+			message: '#^Method App\\Models\\GalleryItem\:\:scopePublic\(\) return type with generic class Illuminate\\Database\\Eloquent\\Builder does not specify its types\: TModel$#'
+			identifier: missingType.generics
+			count: 1
+			path: app/Models/GalleryItem.php
+
+		-
+			message: '#^Method App\\Models\\GalleryItem\:\:sourcePost\(\) return type with generic class Illuminate\\Database\\Eloquent\\Relations\\BelongsTo does not specify its types\: TRelatedModel, TDeclaringModel$#'
+			identifier: missingType.generics
+			count: 1
+			path: app/Models/GalleryItem.php
+
+		-
+			message: '#^Class App\\Models\\ImportMapping uses generic trait Illuminate\\Database\\Eloquent\\Factories\\HasFactory but does not specify its types\: TFactory$#'
+			identifier: missingType.generics
+			count: 1
+			path: app/Models/ImportMapping.php
+
+		-
+			message: '#^Method App\\Models\\ImportMapping\:\:importRun\(\) return type with generic class Illuminate\\Database\\Eloquent\\Relations\\BelongsTo does not specify its types\: TRelatedModel, TDeclaringModel$#'
+			identifier: missingType.generics
+			count: 1
+			path: app/Models/ImportMapping.php
+
+		-
+			message: '#^Class App\\Models\\ImportRun uses generic trait Illuminate\\Database\\Eloquent\\Factories\\HasFactory but does not specify its types\: TFactory$#'
+			identifier: missingType.generics
+			count: 1
+			path: app/Models/ImportRun.php
+
+		-
+			message: '#^Method App\\Models\\ImportRun\:\:mappings\(\) return type with generic class Illuminate\\Database\\Eloquent\\Relations\\HasMany does not specify its types\: TRelatedModel, TDeclaringModel$#'
+			identifier: missingType.generics
+			count: 1
+			path: app/Models/ImportRun.php
+
+		-
+			message: '#^Class App\\Models\\IntegrationRun uses generic trait Illuminate\\Database\\Eloquent\\Factories\\HasFactory but does not specify its types\: TFactory$#'
+			identifier: missingType.generics
+			count: 1
+			path: app/Models/IntegrationRun.php
+
+		-
+			message: '#^Method App\\Models\\IntegrationRun\:\:scopeLatestFor\(\) has parameter \$query with generic class Illuminate\\Database\\Eloquent\\Builder but does not specify its types\: TModel$#'
+			identifier: missingType.generics
+			count: 1
+			path: app/Models/IntegrationRun.php
+
+		-
+			message: '#^Method App\\Models\\IntegrationRun\:\:scopeLatestFor\(\) return type with generic class Illuminate\\Database\\Eloquent\\Builder does not specify its types\: TModel$#'
+			identifier: missingType.generics
+			count: 1
+			path: app/Models/IntegrationRun.php
+
+		-
+			message: '#^Class App\\Models\\Menu uses generic trait Illuminate\\Database\\Eloquent\\Factories\\HasFactory but does not specify its types\: TFactory$#'
+			identifier: missingType.generics
+			count: 1
+			path: app/Models/Menu.php
+
+		-
+			message: '#^Method App\\Models\\Menu\:\:children\(\) return type with generic class Illuminate\\Database\\Eloquent\\Relations\\HasMany does not specify its types\: TRelatedModel, TDeclaringModel$#'
+			identifier: missingType.generics
+			count: 1
+			path: app/Models/Menu.php
+
+		-
+			message: '#^Method App\\Models\\Menu\:\:linkedPost\(\) return type with generic class Illuminate\\Database\\Eloquent\\Relations\\BelongsTo does not specify its types\: TRelatedModel, TDeclaringModel$#'
+			identifier: missingType.generics
+			count: 1
+			path: app/Models/Menu.php
+
+		-
+			message: '#^Method App\\Models\\Menu\:\:parent\(\) return type with generic class Illuminate\\Database\\Eloquent\\Relations\\BelongsTo does not specify its types\: TRelatedModel, TDeclaringModel$#'
+			identifier: missingType.generics
+			count: 1
+			path: app/Models/Menu.php
+
+		-
+			message: '#^Method App\\Models\\Menu\:\:scopeForLocation\(\) has parameter \$query with generic class Illuminate\\Database\\Eloquent\\Builder but does not specify its types\: TModel$#'
+			identifier: missingType.generics
+			count: 1
+			path: app/Models/Menu.php
+
+		-
+			message: '#^Method App\\Models\\Menu\:\:scopeForLocation\(\) return type with generic class Illuminate\\Database\\Eloquent\\Builder does not specify its types\: TModel$#'
+			identifier: missingType.generics
+			count: 1
+			path: app/Models/Menu.php
+
+		-
+			message: '#^Class App\\Models\\Post uses generic trait Illuminate\\Database\\Eloquent\\Factories\\HasFactory but does not specify its types\: TFactory$#'
+			identifier: missingType.generics
+			count: 1
+			path: app/Models/Post.php
+
+		-
+			message: '#^Method App\\Models\\Post\:\:author\(\) return type with generic class Illuminate\\Database\\Eloquent\\Relations\\BelongsTo does not specify its types\: TRelatedModel, TDeclaringModel$#'
+			identifier: missingType.generics
+			count: 1
+			path: app/Models/Post.php
+
+		-
+			message: '#^Method App\\Models\\Post\:\:galleryItems\(\) return type with generic class Illuminate\\Database\\Eloquent\\Relations\\HasMany does not specify its types\: TRelatedModel, TDeclaringModel$#'
+			identifier: missingType.generics
+			count: 1
+			path: app/Models/Post.php
+
+		-
+			message: '#^Method App\\Models\\Post\:\:media\(\) return type with generic class Illuminate\\Database\\Eloquent\\Relations\\HasMany does not specify its types\: TRelatedModel, TDeclaringModel$#'
+			identifier: missingType.generics
+			count: 1
+			path: app/Models/Post.php
+
+		-
+			message: '#^Method App\\Models\\Post\:\:scopePublished\(\) has parameter \$query with generic class Illuminate\\Database\\Eloquent\\Builder but does not specify its types\: TModel$#'
+			identifier: missingType.generics
+			count: 1
+			path: app/Models/Post.php
+
+		-
+			message: '#^Method App\\Models\\Post\:\:scopePublished\(\) return type with generic class Illuminate\\Database\\Eloquent\\Builder does not specify its types\: TModel$#'
+			identifier: missingType.generics
+			count: 1
+			path: app/Models/Post.php
+
+		-
+			message: '#^Class App\\Models\\PostMedia uses generic trait Illuminate\\Database\\Eloquent\\Factories\\HasFactory but does not specify its types\: TFactory$#'
+			identifier: missingType.generics
+			count: 1
+			path: app/Models/PostMedia.php
+
+		-
+			message: '#^Method App\\Models\\PostMedia\:\:post\(\) return type with generic class Illuminate\\Database\\Eloquent\\Relations\\BelongsTo does not specify its types\: TRelatedModel, TDeclaringModel$#'
+			identifier: missingType.generics
+			count: 1
+			path: app/Models/PostMedia.php
+
+		-
+			message: '#^Class App\\Models\\RssItem uses generic trait Illuminate\\Database\\Eloquent\\Factories\\HasFactory but does not specify its types\: TFactory$#'
+			identifier: missingType.generics
+			count: 1
+			path: app/Models/RssItem.php
+
+		-
+			message: '#^Method App\\Models\\RssItem\:\:scopePublic\(\) has parameter \$query with generic class Illuminate\\Database\\Eloquent\\Builder but does not specify its types\: TModel$#'
+			identifier: missingType.generics
+			count: 1
+			path: app/Models/RssItem.php
+
+		-
+			message: '#^Method App\\Models\\RssItem\:\:scopePublic\(\) return type with generic class Illuminate\\Database\\Eloquent\\Builder does not specify its types\: TModel$#'
+			identifier: missingType.generics
+			count: 1
+			path: app/Models/RssItem.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\ScanFinding\:\:\$location\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Models/ScanFinding.php
+
+		-
+			message: '#^Class App\\Models\\ScanFinding uses generic trait Illuminate\\Database\\Eloquent\\Factories\\HasFactory but does not specify its types\: TFactory$#'
+			identifier: missingType.generics
+			count: 1
+			path: app/Models/ScanFinding.php
+
+		-
+			message: '#^Method App\\Models\\ScanFinding\:\:createFromArray\(\) has parameter \$data with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Models/ScanFinding.php
+
+		-
+			message: '#^Method App\\Models\\ScanFinding\:\:location\(\) return type with generic class Illuminate\\Database\\Eloquent\\Casts\\Attribute does not specify its types\: TGet, TSet$#'
+			identifier: missingType.generics
+			count: 1
+			path: app/Models/ScanFinding.php
+
+		-
+			message: '#^Method App\\Models\\ScanFinding\:\:scanResult\(\) return type with generic class Illuminate\\Database\\Eloquent\\Relations\\BelongsTo does not specify its types\: TRelatedModel, TDeclaringModel$#'
+			identifier: missingType.generics
+			count: 1
+			path: app/Models/ScanFinding.php
+
+		-
+			message: '#^Method App\\Models\\ScanFinding\:\:scopeByCategory\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: app/Models/ScanFinding.php
+
+		-
+			message: '#^Method App\\Models\\ScanFinding\:\:scopeByCategory\(\) has parameter \$query with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: app/Models/ScanFinding.php
+
+		-
+			message: '#^Method App\\Models\\ScanFinding\:\:scopeBySeverity\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: app/Models/ScanFinding.php
+
+		-
+			message: '#^Method App\\Models\\ScanFinding\:\:scopeBySeverity\(\) has parameter \$query with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: app/Models/ScanFinding.php
+
+		-
+			message: '#^Method App\\Models\\ScanFinding\:\:scopeCritical\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: app/Models/ScanFinding.php
+
+		-
+			message: '#^Method App\\Models\\ScanFinding\:\:scopeCritical\(\) has parameter \$query with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: app/Models/ScanFinding.php
+
+		-
+			message: '#^Method App\\Models\\ScanFinding\:\:scopeHigh\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: app/Models/ScanFinding.php
+
+		-
+			message: '#^Method App\\Models\\ScanFinding\:\:scopeHigh\(\) has parameter \$query with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: app/Models/ScanFinding.php
+
+		-
+			message: '#^Method App\\Models\\ScanFinding\:\:scopeInFile\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: app/Models/ScanFinding.php
+
+		-
+			message: '#^Method App\\Models\\ScanFinding\:\:scopeInFile\(\) has parameter \$query with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: app/Models/ScanFinding.php
+
+		-
+			message: '#^Method App\\Models\\ScanFinding\:\:scopeRecent\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: app/Models/ScanFinding.php
+
+		-
+			message: '#^Method App\\Models\\ScanFinding\:\:scopeRecent\(\) has parameter \$query with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: app/Models/ScanFinding.php
+
+		-
+			message: '#^Method App\\Models\\ScanFinding\:\:scopeResolved\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: app/Models/ScanFinding.php
+
+		-
+			message: '#^Method App\\Models\\ScanFinding\:\:scopeResolved\(\) has parameter \$query with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: app/Models/ScanFinding.php
+
+		-
+			message: '#^Method App\\Models\\ScanFinding\:\:scopeUnresolved\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: app/Models/ScanFinding.php
+
+		-
+			message: '#^Method App\\Models\\ScanFinding\:\:scopeUnresolved\(\) has parameter \$query with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: app/Models/ScanFinding.php
+
+		-
+			message: '#^Method App\\Models\\ScanFinding\:\:severity\(\) return type with generic class Illuminate\\Database\\Eloquent\\Casts\\Attribute does not specify its types\: TGet, TSet$#'
+			identifier: missingType.generics
+			count: 1
+			path: app/Models/ScanFinding.php
+
+		-
+			message: '#^Method App\\Models\\ScanFinding\:\:toExportArray\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Models/ScanFinding.php
+
+		-
+			message: '#^Class App\\Models\\ScanResult uses generic trait Illuminate\\Database\\Eloquent\\Factories\\HasFactory but does not specify its types\: TFactory$#'
+			identifier: missingType.generics
+			count: 1
+			path: app/Models/ScanResult.php
+
+		-
+			message: '#^Method App\\Models\\ScanResult\:\:findingsList\(\) return type with generic class Illuminate\\Database\\Eloquent\\Relations\\HasMany does not specify its types\: TRelatedModel, TDeclaringModel$#'
+			identifier: missingType.generics
+			count: 1
+			path: app/Models/ScanResult.php
+
+		-
+			message: '#^Method App\\Models\\ScanResult\:\:getFindingsCountBySeverity\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Models/ScanResult.php
+
+		-
+			message: '#^Method App\\Models\\ScanResult\:\:markAsCompleted\(\) has parameter \$findings with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Models/ScanResult.php
+
+		-
+			message: '#^Method App\\Models\\ScanResult\:\:scopeBySeverity\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: app/Models/ScanResult.php
+
+		-
+			message: '#^Method App\\Models\\ScanResult\:\:scopeBySeverity\(\) has parameter \$query with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: app/Models/ScanResult.php
+
+		-
+			message: '#^Method App\\Models\\ScanResult\:\:scopeByType\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: app/Models/ScanResult.php
+
+		-
+			message: '#^Method App\\Models\\ScanResult\:\:scopeByType\(\) has parameter \$query with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: app/Models/ScanResult.php
+
+		-
+			message: '#^Method App\\Models\\ScanResult\:\:scopeRecent\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: app/Models/ScanResult.php
+
+		-
+			message: '#^Method App\\Models\\ScanResult\:\:scopeRecent\(\) has parameter \$query with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: app/Models/ScanResult.php
+
+		-
+			message: '#^Method App\\Models\\ScanResult\:\:scopeUnresolved\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: app/Models/ScanResult.php
+
+		-
+			message: '#^Method App\\Models\\ScanResult\:\:scopeUnresolved\(\) has parameter \$query with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: app/Models/ScanResult.php
+
+		-
+			message: '#^Method App\\Models\\ScanResult\:\:severity\(\) return type with generic class Illuminate\\Database\\Eloquent\\Casts\\Attribute does not specify its types\: TGet, TSet$#'
+			identifier: missingType.generics
+			count: 1
+			path: app/Models/ScanResult.php
+
+		-
+			message: '#^Class App\\Models\\Setting uses generic trait Illuminate\\Database\\Eloquent\\Factories\\HasFactory but does not specify its types\: TFactory$#'
+			identifier: missingType.generics
+			count: 1
+			path: app/Models/Setting.php
+
+		-
+			message: '#^Method App\\Models\\Setting\:\:publicMap\(\) return type with generic class Illuminate\\Support\\Collection does not specify its types\: TKey, TValue$#'
+			identifier: missingType.generics
+			count: 1
+			path: app/Models/Setting.php
+
+		-
+			message: '#^Class App\\Models\\SippSchedule uses generic trait Illuminate\\Database\\Eloquent\\Factories\\HasFactory but does not specify its types\: TFactory$#'
+			identifier: missingType.generics
+			count: 1
+			path: app/Models/SippSchedule.php
+
+		-
+			message: '#^Method App\\Models\\SippSchedule\:\:scopePublic\(\) has parameter \$query with generic class Illuminate\\Database\\Eloquent\\Builder but does not specify its types\: TModel$#'
+			identifier: missingType.generics
+			count: 1
+			path: app/Models/SippSchedule.php
+
+		-
+			message: '#^Method App\\Models\\SippSchedule\:\:scopePublic\(\) return type with generic class Illuminate\\Database\\Eloquent\\Builder does not specify its types\: TModel$#'
+			identifier: missingType.generics
+			count: 1
+			path: app/Models/SippSchedule.php
+
+		-
+			message: '#^Class App\\Models\\Survey uses generic trait Illuminate\\Database\\Eloquent\\Factories\\HasFactory but does not specify its types\: TFactory$#'
+			identifier: missingType.generics
+			count: 1
+			path: app/Models/Survey.php
+
+		-
+			message: '#^Method App\\Models\\Survey\:\:scopeLatestByType\(\) has parameter \$query with generic class Illuminate\\Database\\Eloquent\\Builder but does not specify its types\: TModel$#'
+			identifier: missingType.generics
+			count: 1
+			path: app/Models/Survey.php
+
+		-
+			message: '#^Method App\\Models\\Survey\:\:scopeLatestByType\(\) return type with generic class Illuminate\\Database\\Eloquent\\Builder does not specify its types\: TModel$#'
+			identifier: missingType.generics
+			count: 1
+			path: app/Models/Survey.php
+
+		-
+			message: '#^Method App\\Models\\User\:\:auditLogs\(\) return type with generic class Illuminate\\Database\\Eloquent\\Relations\\HasMany does not specify its types\: TRelatedModel, TDeclaringModel$#'
+			identifier: missingType.generics
+			count: 1
+			path: app/Models/User.php
+
+		-
+			message: '#^Method App\\Models\\User\:\:posts\(\) return type with generic class Illuminate\\Database\\Eloquent\\Relations\\HasMany does not specify its types\: TRelatedModel, TDeclaringModel$#'
+			identifier: missingType.generics
+			count: 1
+			path: app/Models/User.php
+
+		-
+			message: '#^Class App\\Models\\VisitorEvent uses generic trait Illuminate\\Database\\Eloquent\\Factories\\HasFactory but does not specify its types\: TFactory$#'
+			identifier: missingType.generics
+			count: 1
+			path: app/Models/VisitorEvent.php
+
+		-
+			message: '#^Class App\\Models\\VisitorStat uses generic trait Illuminate\\Database\\Eloquent\\Factories\\HasFactory but does not specify its types\: TFactory$#'
+			identifier: missingType.generics
+			count: 1
+			path: app/Models/VisitorStat.php
+
+		-
+			message: '#^Class App\\Models\\YoutubeItem uses generic trait Illuminate\\Database\\Eloquent\\Factories\\HasFactory but does not specify its types\: TFactory$#'
+			identifier: missingType.generics
+			count: 1
+			path: app/Models/YoutubeItem.php
+
+		-
+			message: '#^Method App\\Models\\YoutubeItem\:\:scopePublic\(\) has parameter \$query with generic class Illuminate\\Database\\Eloquent\\Builder but does not specify its types\: TModel$#'
+			identifier: missingType.generics
+			count: 1
+			path: app/Models/YoutubeItem.php
+
+		-
+			message: '#^Method App\\Models\\YoutubeItem\:\:scopePublic\(\) return type with generic class Illuminate\\Database\\Eloquent\\Builder does not specify its types\: TModel$#'
+			identifier: missingType.generics
+			count: 1
+			path: app/Models/YoutubeItem.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$disk\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Observers/PostObserver.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$embed_url\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Observers/PostObserver.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$file_path\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Observers/PostObserver.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$media_type\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Observers/PostObserver.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$sort_order\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Observers/PostObserver.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$title\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Observers/PostObserver.php
+
+		-
+			message: '#^Called ''env'' outside of the config directory which returns null when the config is cached, use ''config''\.$#'
+			identifier: larastan.noEnvCallsOutsideOfConfig
+			count: 2
+			path: app/Services/Scan/ConfigurationValidator.php
+
+		-
+			message: '#^Expression in empty\(\) is not falsy\.$#'
+			identifier: empty.expr
+			count: 1
+			path: app/Services/Scan/ConfigurationValidator.php
+
+		-
+			message: '#^Method App\\Services\\Scan\\ConfigurationValidator\:\:parseEnvContent\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Scan/ConfigurationValidator.php
+
+		-
+			message: '#^Method App\\Services\\Scan\\ConfigurationValidator\:\:validate\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Scan/ConfigurationValidator.php
+
+		-
+			message: '#^Method App\\Services\\Scan\\ConfigurationValidator\:\:validateCacheConfiguration\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Scan/ConfigurationValidator.php
+
+		-
+			message: '#^Method App\\Services\\Scan\\ConfigurationValidator\:\:validateDatabaseConnection\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Scan/ConfigurationValidator.php
+
+		-
+			message: '#^Method App\\Services\\Scan\\ConfigurationValidator\:\:validateEnvironmentConfiguration\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Scan/ConfigurationValidator.php
+
+		-
+			message: '#^Method App\\Services\\Scan\\ConfigurationValidator\:\:validateLoggingConfiguration\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Scan/ConfigurationValidator.php
+
+		-
+			message: '#^Method App\\Services\\Scan\\ConfigurationValidator\:\:validateQueueConfiguration\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Scan/ConfigurationValidator.php
+
+		-
+			message: '#^Method App\\Services\\Scan\\ConfigurationValidator\:\:validateRequiredEnvVars\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Scan/ConfigurationValidator.php
+
+		-
+			message: '#^Method App\\Services\\Scan\\ConfigurationValidator\:\:validateSecurityConfiguration\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Scan/ConfigurationValidator.php
+
+		-
+			message: '#^Method App\\Services\\Scan\\ConfigurationValidator\:\:validateSessionConfiguration\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Scan/ConfigurationValidator.php
+
+		-
+			message: '#^Property App\\Services\\Scan\\ConfigurationValidator\:\:\$findings type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Scan/ConfigurationValidator.php
+
+		-
+			message: '#^Property App\\Services\\Scan\\ConfigurationValidator\:\:\$productionRequiredEnvVars is never read, only written\.$#'
+			identifier: property.onlyWritten
+			count: 1
+			path: app/Services/Scan/ConfigurationValidator.php
+
+		-
+			message: '#^Property App\\Services\\Scan\\ConfigurationValidator\:\:\$productionRequiredEnvVars type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Scan/ConfigurationValidator.php
+
+		-
+			message: '#^Property App\\Services\\Scan\\ConfigurationValidator\:\:\$recommendedEnvVars type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Scan/ConfigurationValidator.php
+
+		-
+			message: '#^Property App\\Services\\Scan\\ConfigurationValidator\:\:\$requiredEnvVars type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Scan/ConfigurationValidator.php
+
+		-
+			message: '#^Property App\\Services\\Scan\\ConfigurationValidator\:\:\$securityCriticalVars is never read, only written\.$#'
+			identifier: property.onlyWritten
+			count: 1
+			path: app/Services/Scan/ConfigurationValidator.php
+
+		-
+			message: '#^Property App\\Services\\Scan\\ConfigurationValidator\:\:\$securityCriticalVars type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Scan/ConfigurationValidator.php
+
+		-
+			message: '#^Method App\\Services\\Scan\\DatabaseHealthService\:\:analyzePerformance\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Scan/DatabaseHealthService.php
+
+		-
+			message: '#^Method App\\Services\\Scan\\DatabaseHealthService\:\:checkConnection\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Scan/DatabaseHealthService.php
+
+		-
+			message: '#^Method App\\Services\\Scan\\DatabaseHealthService\:\:findDuplicateIndexes\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Scan/DatabaseHealthService.php
+
+		-
+			message: '#^Method App\\Services\\Scan\\DatabaseHealthService\:\:findMissingIndexes\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Scan/DatabaseHealthService.php
+
+		-
+			message: '#^Method App\\Services\\Scan\\DatabaseHealthService\:\:findUnusedIndexes\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Scan/DatabaseHealthService.php
+
+		-
+			message: '#^Method App\\Services\\Scan\\DatabaseHealthService\:\:generateIndexRecommendations\(\) has parameter \$missing with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Scan/DatabaseHealthService.php
+
+		-
+			message: '#^Method App\\Services\\Scan\\DatabaseHealthService\:\:generateIndexRecommendations\(\) has parameter \$unused with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Scan/DatabaseHealthService.php
+
+		-
+			message: '#^Method App\\Services\\Scan\\DatabaseHealthService\:\:generateIndexRecommendations\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Scan/DatabaseHealthService.php
+
+		-
+			message: '#^Method App\\Services\\Scan\\DatabaseHealthService\:\:getConnectionPoolStatus\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Scan/DatabaseHealthService.php
+
+		-
+			message: '#^Method App\\Services\\Scan\\DatabaseHealthService\:\:getInnodbStats\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Scan/DatabaseHealthService.php
+
+		-
+			message: '#^Method App\\Services\\Scan\\DatabaseHealthService\:\:getQueryCacheStats\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Scan/DatabaseHealthService.php
+
+		-
+			message: '#^Method App\\Services\\Scan\\DatabaseHealthService\:\:getSlowQueryStats\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Scan/DatabaseHealthService.php
+
+		-
+			message: '#^Method App\\Services\\Scan\\DatabaseHealthService\:\:getTableSizes\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Scan/DatabaseHealthService.php
+
+		-
+			message: '#^Method App\\Services\\Scan\\DatabaseHealthService\:\:healthCheck\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Scan/DatabaseHealthService.php
+
+		-
+			message: '#^Method App\\Services\\Scan\\DatabaseHealthService\:\:verifyIndexUsage\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Scan/DatabaseHealthService.php
+
+		-
+			message: '#^Method App\\Services\\Scan\\DependencyAuditService\:\:analyzeDependencies\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Scan/DependencyAuditService.php
+
+		-
+			message: '#^Method App\\Services\\Scan\\DependencyAuditService\:\:audit\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Scan/DependencyAuditService.php
+
+		-
+			message: '#^Method App\\Services\\Scan\\DependencyAuditService\:\:checkLicenseCompatibility\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Scan/DependencyAuditService.php
+
+		-
+			message: '#^Method App\\Services\\Scan\\DependencyAuditService\:\:checkSecurityAdvisories\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Scan/DependencyAuditService.php
+
+		-
+			message: '#^Method App\\Services\\Scan\\DependencyAuditService\:\:detectOutdatedPackages\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Scan/DependencyAuditService.php
+
+		-
+			message: '#^Method App\\Services\\Scan\\DependencyAuditService\:\:generateRecommendations\(\) has parameter \$licenses with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Scan/DependencyAuditService.php
+
+		-
+			message: '#^Method App\\Services\\Scan\\DependencyAuditService\:\:generateRecommendations\(\) has parameter \$outdated with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Scan/DependencyAuditService.php
+
+		-
+			message: '#^Method App\\Services\\Scan\\DependencyAuditService\:\:generateRecommendations\(\) has parameter \$security with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Scan/DependencyAuditService.php
+
+		-
+			message: '#^Method App\\Services\\Scan\\DependencyAuditService\:\:generateRecommendations\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Scan/DependencyAuditService.php
+
+		-
+			message: '#^Method App\\Services\\Scan\\DependencyAuditService\:\:generateSummary\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Scan/DependencyAuditService.php
+
+		-
+			message: '#^Method App\\Services\\Scan\\DependencyAuditService\:\:getDirectDependencies\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Scan/DependencyAuditService.php
+
+		-
+			message: '#^Method App\\Services\\Scan\\DependencyAuditService\:\:getInstalledPackages\(\) return type with generic class Illuminate\\Support\\Collection does not specify its types\: TKey, TValue$#'
+			identifier: missingType.generics
+			count: 1
+			path: app/Services/Scan/DependencyAuditService.php
+
+		-
+			message: '#^Method App\\Services\\Scan\\DependencyAuditService\:\:runComposerCommand\(\) has parameter \$arguments with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Scan/DependencyAuditService.php
+
+		-
+			message: '#^Property App\\Services\\Scan\\DependencyAuditService\:\:\$licenseCompatibility type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Scan/DependencyAuditService.php
+
+		-
+			message: '#^Property App\\Services\\Scan\\DependencyAuditService\:\:\$problematicLicenses type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Scan/DependencyAuditService.php
+
+		-
+			message: '#^Property App\\Services\\Scan\\DependencyAuditService\:\:\$securityAdvisoryPackages is never read, only written\.$#'
+			identifier: property.onlyWritten
+			count: 1
+			path: app/Services/Scan/DependencyAuditService.php
+
+		-
+			message: '#^Property App\\Services\\Scan\\DependencyAuditService\:\:\$securityAdvisoryPackages type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Scan/DependencyAuditService.php
+
+		-
+			message: '#^Unable to resolve the template type TKey in call to function collect$#'
+			identifier: argument.templateType
+			count: 3
+			path: app/Services/Scan/DependencyAuditService.php
+
+		-
+			message: '#^Unable to resolve the template type TValue in call to function collect$#'
+			identifier: argument.templateType
+			count: 3
+			path: app/Services/Scan/DependencyAuditService.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\ScanFinding\:\:\$count\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/Scan/ReportGeneratorService.php
+
+		-
+			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Relations\\HasMany\:\:unresolved\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: app/Services/Scan/ReportGeneratorService.php
+
+		-
+			message: '#^Method App\\Services\\Scan\\ReportGeneratorService\:\:calculateHealthScore\(\) has parameter \$findingsBySeverity with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Scan/ReportGeneratorService.php
+
+		-
+			message: '#^Method App\\Services\\Scan\\ReportGeneratorService\:\:collectFindings\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Scan/ReportGeneratorService.php
+
+		-
+			message: '#^Method App\\Services\\Scan\\ReportGeneratorService\:\:determineOverallStatus\(\) has parameter \$findingsBySeverity with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Scan/ReportGeneratorService.php
+
+		-
+			message: '#^Method App\\Services\\Scan\\ReportGeneratorService\:\:exportToMarkdown\(\) has parameter \$report with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Scan/ReportGeneratorService.php
+
+		-
+			message: '#^Method App\\Services\\Scan\\ReportGeneratorService\:\:generateFullReport\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Scan/ReportGeneratorService.php
+
+		-
+			message: '#^Method App\\Services\\Scan\\ReportGeneratorService\:\:generateRecommendations\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Scan/ReportGeneratorService.php
+
+		-
+			message: '#^Method App\\Services\\Scan\\ReportGeneratorService\:\:generateSummary\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Scan/ReportGeneratorService.php
+
+		-
+			message: '#^Method App\\Services\\Scan\\ReportGeneratorService\:\:getCategoryRecommendation\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Scan/ReportGeneratorService.php
+
+		-
+			message: '#^Method App\\Services\\Scan\\ReportGeneratorService\:\:getRecentScanHistory\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Scan/ReportGeneratorService.php
+
+		-
+			message: '#^Method App\\Services\\Scan\\ReportGeneratorService\:\:writeReportToFile\(\) has parameter \$report with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Scan/ReportGeneratorService.php
+
+		-
+			message: '#^Offset ''code_quality''\|''configuration''\|''database''\|''dependency''\|''performance''\|''security'' on array\{security\: ''Run security audit…'', database\: ''Review index usage,…'', configuration\: ''Update environment…'', dependency\: ''Run composer…'', code_quality\: ''Run static analysis…'', performance\: ''Profile application…''\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: app/Services/Scan/ReportGeneratorService.php
+
+		-
+			message: '#^Method App\\Services\\Scan\\SecurityAuditService\:\:addFinding\(\) has parameter \$finding with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Scan/SecurityAuditService.php
+
+		-
+			message: '#^Method App\\Services\\Scan\\SecurityAuditService\:\:analyzeMiddlewareCoverage\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Scan/SecurityAuditService.php
+
+		-
+			message: '#^Method App\\Services\\Scan\\SecurityAuditService\:\:audit\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Scan/SecurityAuditService.php
+
+		-
+			message: '#^Method App\\Services\\Scan\\SecurityAuditService\:\:auditInputValidation\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Scan/SecurityAuditService.php
+
+		-
+			message: '#^Method App\\Services\\Scan\\SecurityAuditService\:\:detectSqlInjectionVectors\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Scan/SecurityAuditService.php
+
+		-
+			message: '#^Method App\\Services\\Scan\\SecurityAuditService\:\:getPhpFiles\(\) return type with generic class Illuminate\\Support\\Collection does not specify its types\: TKey, TValue$#'
+			identifier: missingType.generics
+			count: 1
+			path: app/Services/Scan/SecurityAuditService.php
+
+		-
+			message: '#^Method App\\Services\\Scan\\SecurityAuditService\:\:parseEnvFile\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Scan/SecurityAuditService.php
+
+		-
+			message: '#^Method App\\Services\\Scan\\SecurityAuditService\:\:scanForHardcodedSecrets\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Scan/SecurityAuditService.php
+
+		-
+			message: '#^Method App\\Services\\Scan\\SecurityAuditService\:\:validateEnvironmentVariables\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Scan/SecurityAuditService.php
+
+		-
+			message: '#^Property App\\Services\\Scan\\SecurityAuditService\:\:\$allowedMiddleware is never read, only written\.$#'
+			identifier: property.onlyWritten
+			count: 1
+			path: app/Services/Scan/SecurityAuditService.php
+
+		-
+			message: '#^Property App\\Services\\Scan\\SecurityAuditService\:\:\$allowedMiddleware type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Scan/SecurityAuditService.php
+
+		-
+			message: '#^Property App\\Services\\Scan\\SecurityAuditService\:\:\$excludePaths type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Scan/SecurityAuditService.php
+
+		-
+			message: '#^Property App\\Services\\Scan\\SecurityAuditService\:\:\$findings type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Scan/SecurityAuditService.php
+
+		-
+			message: '#^Property App\\Services\\Scan\\SecurityAuditService\:\:\$secretPatterns type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Scan/SecurityAuditService.php
+
+		-
+			message: '#^Property App\\Services\\Scan\\SecurityAuditService\:\:\$sqlInjectionPatterns type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Scan/SecurityAuditService.php
+
+		-
+			message: '#^Method App\\Support\\AuditLogger\:\:log\(\) has parameter \$changes with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Support/AuditLogger.php
+
+		-
+			message: '#^Using nullsafe method call on non\-nullable type Illuminate\\Http\\Request\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 2
+			path: app/Support/AuditLogger.php
+
+		-
+			message: '#^Method App\\Support\\HomepagePayload\:\:latestPosts\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Support/HomepagePayload.php
+
+		-
+			message: '#^Method App\\Support\\HomepagePayload\:\:make\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Support/HomepagePayload.php
+
+		-
+			message: '#^Method App\\Support\\HomepagePayload\:\:makeSidebarPanel\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Support/HomepagePayload.php
+
+		-
+			message: '#^Method App\\Support\\HomepagePayload\:\:navigation\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Support/HomepagePayload.php
+
+		-
+			message: '#^Method App\\Support\\HomepagePayload\:\:serializeMenu\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Support/HomepagePayload.php
+
+		-
+			message: '#^Parameter \#1 \$callback of method Illuminate\\Database\\Eloquent\\Collection\<int,Illuminate\\Database\\Eloquent\\Model\>\:\:map\(\) expects callable\(Illuminate\\Database\\Eloquent\\Model, int\)\: array, Closure\(App\\Models\\Menu\)\: array given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Support/HomepagePayload.php
+
+		-
+			message: '#^Ternary operator condition is always true\.$#'
+			identifier: ternary.alwaysTrue
+			count: 1
+			path: app/Support/HomepagePayload.php
+
+		-
+			message: '#^Method App\\Support\\Imports\\WordPressImporter\:\:importAttachments\(\) has parameter \$items with generic class Illuminate\\Support\\Collection but does not specify its types\: TKey, TValue$#'
+			identifier: missingType.generics
+			count: 1
+			path: app/Support/Imports/WordPressImporter.php
+
+		-
+			message: '#^Method App\\Support\\Imports\\WordPressImporter\:\:importMenus\(\) has parameter \$items with generic class Illuminate\\Support\\Collection but does not specify its types\: TKey, TValue$#'
+			identifier: missingType.generics
+			count: 1
+			path: app/Support/Imports/WordPressImporter.php
+
+		-
+			message: '#^Method App\\Support\\Integrations\\IntegrationSettings\:\:rssSources\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Support/Integrations/IntegrationSettings.php
+
+		-
+			message: '#^Method App\\Support\\Integrations\\IntegrationSettings\:\:toggles\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Support/Integrations/IntegrationSettings.php
+
+		-
+			message: '#^Method App\\Support\\Integrations\\RssSyncService\:\:sync\(\) has parameter \$sources with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Support/Integrations/RssSyncService.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>item" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Support/Integrations/RssSyncService.php
+
+		-
+			message: '#^Offset 0 on non\-empty\-list\<string\> on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: app/Support/Integrations/SippSyncService.php
+
+		-
+			message: '#^Offset 1 on non\-empty\-list\<string\> on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: app/Support/Integrations/SippSyncService.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>description" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Support/Integrations/YoutubeSyncService.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>videoId" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Support/Integrations/YoutubeSyncService.php

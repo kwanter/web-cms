@@ -10,8 +10,8 @@ use App\Models\PostMedia;
 use App\Models\User;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
-use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
 use Throwable;
 
@@ -334,7 +334,7 @@ class WordPressImporter
     }
 
     /**
-     * @param array<string, string> $meta
+     * @param  array<string, string>  $meta
      */
     protected function resolveMenuUrl(array $meta): string
     {
@@ -360,7 +360,7 @@ class WordPressImporter
     }
 
     /**
-     * @param array<string, string> $meta
+     * @param  array<string, string>  $meta
      */
     protected function resolveLinkedPostId(array $meta): ?int
     {
@@ -374,7 +374,7 @@ class WordPressImporter
     }
 
     /**
-     * @param array<string, string> $meta
+     * @param  array<string, string>  $meta
      */
     protected function resolveMenuLinkType(array $meta): string
     {

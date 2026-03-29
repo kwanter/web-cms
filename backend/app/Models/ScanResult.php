@@ -39,7 +39,7 @@ final class ScanResult extends Model
     {
         parent::boot();
 
-        static::creating(function (self $model): void {
+        self::creating(function (self $model): void {
             if (empty($model->scan_id)) {
                 $model->scan_id = Str::uuid()->toString();
             }

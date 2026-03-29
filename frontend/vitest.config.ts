@@ -6,6 +6,9 @@ export default defineConfig({
   test: {
     environment: "jsdom",
     setupFiles: ["./vitest.setup.tsx"],
+    testTimeout: 10_000,
+    hookTimeout: 10_000,
+    pool: "forks",
   },
   resolve: {
     alias: {

@@ -57,7 +57,7 @@ class SippSyncService
     {
         libxml_use_internal_errors(true);
 
-        $document = new \DOMDocument();
+        $document = new \DOMDocument;
         $document->loadHTML($html);
         $xpath = new \DOMXPath($document);
         $rows = $xpath->query('//table//tr');
@@ -106,7 +106,7 @@ class SippSyncService
     }
 
     /**
-     * @param array<int, string> $cells
+     * @param  array<int, string>  $cells
      */
     protected function extractDate(array $cells): ?string
     {
@@ -126,7 +126,7 @@ class SippSyncService
     }
 
     /**
-     * @param array<int, string> $cells
+     * @param  array<int, string>  $cells
      */
     protected function extractTime(array $cells): ?string
     {

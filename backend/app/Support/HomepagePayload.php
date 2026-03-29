@@ -9,8 +9,8 @@ use App\Models\IntegrationRun;
 use App\Models\Menu;
 use App\Models\Post;
 use App\Models\RssItem;
-use App\Models\SippSchedule;
 use App\Models\Setting;
+use App\Models\SippSchedule;
 use App\Models\Survey;
 use App\Models\VisitorStat;
 use App\Models\YoutubeItem;
@@ -53,7 +53,7 @@ class HomepagePayload
                     self::makeSidebarPanel(
                         'Catatan Layanan',
                         $settings->get('sidebar_notes'),
-                        $settings->get('wa_number') ? 'WhatsApp Humas: +' . ltrim((string) $settings->get('wa_number'), '+') : null
+                        $settings->get('wa_number') ? 'WhatsApp Humas: +'.ltrim((string) $settings->get('wa_number'), '+') : null
                     ),
                 ])),
                 'innovation_banners' => $sidebarApplications,
@@ -93,6 +93,7 @@ class HomepagePayload
         return Menu::query()
             ->forLocation($location)
             ->whereNull('parent_id')
+            ->with('children')
             ->get()
             ->map(fn (Menu $menu): array => self::serializeMenu($menu))
             ->all();
@@ -103,6 +104,7 @@ class HomepagePayload
         return Post::query()
             ->published()
             ->where('type_category', $category)
+            ->with('media')
             ->latest('published_at')
             ->limit($limit)
             ->get()
@@ -111,11 +113,11 @@ class HomepagePayload
 
     protected static function serializeMenu(Menu $menu): array
     {
-        $children = $menu->children()
+        $children = $menu->children
             ->where('is_active', true)
-            ->get()
-            ->map(fn (Menu $child): array => self::serializeMenu($child))
+            ->sortBy('sort_order')
             ->values()
+            ->map(fn (Menu $child): array => self::serializeMenu($child))
             ->all();
 
         return [

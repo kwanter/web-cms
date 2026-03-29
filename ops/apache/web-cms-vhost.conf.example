@@ -53,6 +53,11 @@
         SetHandler "proxy:unix:/run/php/php8.3-fpm.sock|fcgi://localhost/"
     </FilesMatch>
 
+    Header always set X-Frame-Options "SAMEORIGIN"
+    Header always set X-Content-Type-Options "nosniff"
+    Header always set X-XSS-Protection "1; mode=block"
+    Header always set Referrer-Policy "strict-origin-when-cross-origin"
+
     ErrorLog ${APACHE_LOG_DIR}/web-cms-error.log
     CustomLog ${APACHE_LOG_DIR}/web-cms-access.log combined
 </VirtualHost>

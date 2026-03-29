@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Menu;
+use App\Models\Post;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -74,7 +75,7 @@ class PublicApiTest extends TestCase
 
     public function test_post_listing_filters_unpublished_content(): void
     {
-        \App\Models\Post::query()->create([
+        Post::query()->create([
             'title' => 'Hidden draft',
             'slug' => 'hidden-draft',
             'post_type' => 'post',
