@@ -48,6 +48,21 @@ import type {
 } from "@/lib/cms-types";
 import { resolveCmsAssetUrl } from "@/lib/cms-client";
 
+/**
+ * Maps CMS API responses to view models for the frontend.
+ *
+ * This module transforms raw API data from the Laravel backend into
+ * structured view models consumed by React components. It handles:
+ * - Site settings extraction and normalization
+ * - Navigation tree transformation
+ * - Post/page content mapping
+ * - Media asset URL resolution
+ * - Statistics data formatting for charts
+ *
+ * @module cms-mappers
+ */
+
+/** Fallback images for quick link cards when no icon is provided. */
 const quickLinkFallbackImages = [
   "/assets/quick-informasi-perkara.jpg",
   "/assets/quick-maklumat.jpg",
@@ -286,6 +301,16 @@ export function getSidebarPlaceholders() {
   };
 }
 
+/**
+ * Maps homepage and navigation API data to the Chrome view model.
+ *
+ * The Chrome view model contains site-wide UI elements including header/footer
+ * navigation, site settings, and visitor statistics displayed in the footer.
+ *
+ * @param homepage - Homepage API response containing settings and visitor stats
+ * @param navigation - Navigation API response with header and footer menus
+ * @returns Chrome view model for site-wide UI components
+ */
 export function mapChromeViewModel(
   homepage: ApiHomepageResponse | null,
   navigation: ApiNavigationResponse,
@@ -344,6 +369,16 @@ export function mapChromeViewModel(
   };
 }
 
+/**
+ * Maps homepage API response to the Home screen view model.
+ *
+ * Transforms the raw homepage payload into a structured format for the
+ * landing page, including hero section, topic tabs, sidebar slides,
+ * case statistics, and integration widgets (RSS, YouTube, SIPP).
+ *
+ * @param homepage - Homepage API response
+ * @returns Home screen data structured for the landing page components
+ */
 export function mapHomeScreenData(homepage: ApiHomepageResponse | null): HomeScreenData {
   const settings = homepage?.settings;
   const applicationSlides = (homepage?.hero?.quick_links ?? [])
@@ -499,8 +534,14 @@ export function mapListingScreenData(
   };
 }
 
+/**
+ * Maps post detail API response to the Post Detail screen view model.
+ *
+ * @param payload - Post detail API response containing post and related content
+ * @returns Post detail screen data with article content and related posts
+ */
 export function mapPostDetailScreenData(
-  payload: ApiPostDetailResponse,
+  payload: ApiPostDetailResponse | null,
 ): PostDetailScreenData {
   const { post, related } = payload;
 
@@ -591,6 +632,12 @@ export function mapGalleryScreenData(items: ApiGalleryItem[]): GalleryScreenData
   };
 }
 
+/**
+ * Maps search API response to the Search screen view model.
+ *
+ * @param response - Search API response with query and results
+ * @returns Search screen data with formatted result items
+ */
 export function mapSearchScreenData(response: ApiSearchResponse): SearchScreenData {
   const hasQuery = response.query.trim().length > 0;
 

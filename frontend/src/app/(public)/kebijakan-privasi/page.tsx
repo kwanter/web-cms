@@ -1,9 +1,4 @@
-import { getNavigation } from "@/lib/cms-client";
-import { mapChromeViewModel } from "@/lib/cms-mappers";
-
 export default async function PrivacyPolicyPage() {
-  const navigation = await getNavigation();
-
   return (
     <div className="mx-auto max-w-3xl px-4 py-12">
       <h1 className="text-3xl font-bold">Kebijakan Privasi</h1>

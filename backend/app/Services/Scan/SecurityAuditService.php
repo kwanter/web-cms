@@ -11,13 +11,31 @@ use RecursiveDirectoryIterator;
 use RecursiveIteratorIterator;
 use SplFileInfo;
 
+/**
+ * Service for performing security audits on the codebase.
+ *
+ * This service scans PHP files for security vulnerabilities including:
+ * - Hardcoded secrets (API keys, passwords, tokens)
+ * - SQL injection vectors
+ * - Missing middleware on routes
+ * - Input validation gaps
+ * - Environment configuration issues
+ */
 final class SecurityAuditService
 {
+    /** @var array<string, array<string, mixed>> Accumulated security findings */
     private array $findings = [];
 
+    /**
+     * Pattern definitions for detecting hardcoded secrets.
+     *
+     * Keys identify the secret type, values are regex patterns.
+     *
+     * @var array<string, string>
+     */
     private array $secretPatterns = [
         'aws_access_key' => '/AKIA[0-9A-Z]{16}/',
-        'aws_secret_key' => '/(?i)aws(.{0,20})?[\'\"][0-9a-zA-Z\/+]{40}[\'\"]/',
+        'aws_secret_key' => '/(?i)aws(.{0,20})?[\'"][0-9a-zA-Z\/+]{40}[\'"]/',
         'generic_api_key' => '/(?i)(api[_-]?key|apikey|api_secret)[\'"\s]*[:=][\'"\s]*[a-zA-Z0-9_\-]{20,}/',
         'private_key' => '/-----BEGIN (?:RSA |EC |DSA )?PRIVATE KEY-----/',
         'jwt_secret' => '/(?i)jwt[_-]?secret[\'"\s]*[:=][\'"\s]*[a-zA-Z0-9_\-]{16,}/',
@@ -30,6 +48,11 @@ final class SecurityAuditService
         'sendgrid_key' => '/SG\.[a-zA-Z0-9_\-]{22}\.[a-zA-Z0-9_\-]{43}/',
     ];
 
+    /**
+     * Pattern definitions for detecting SQL injection vulnerabilities.
+     *
+     * @var array<string, string>
+     */
     private array $sqlInjectionPatterns = [
         'raw_query_concat' => '/DB::(select|statement|unprepared)\s*\([^)]*\.\s*\$/',
         'where_raw_variable' => '/->whereRaw\s*\([^)]*\.\s*\$/',
@@ -40,6 +63,11 @@ final class SecurityAuditService
         'exec_with_input' => '/(exec|shell_exec|system|passthru|popen)\s*\([^)]*\$_(GET|POST|REQUEST)/',
     ];
 
+    /**
+     * Paths to exclude from security scanning.
+     *
+     * @var array<int, string>
+     */
     private array $excludePaths = [
         'vendor',
         'node_modules',
@@ -50,6 +78,11 @@ final class SecurityAuditService
         'tests/fixtures',
     ];
 
+    /**
+     * Middleware considered acceptable for route protection.
+     *
+     * @var array<int, string>
+     */
     private array $allowedMiddleware = [
         'auth',
         'auth:sanctum',
@@ -63,6 +96,12 @@ final class SecurityAuditService
         'guest',
     ];
 
+    /**
+     * Run a complete security audit.
+     *
+     * @param  string|null  $basePath  Base path to scan (defaults to base_path())
+     * @return array<string, mixed> Complete audit results with findings and summary
+     */
     public function audit(?string $basePath = null): array
     {
         $this->findings = [];
@@ -86,6 +125,12 @@ final class SecurityAuditService
         ];
     }
 
+    /**
+     * Scan PHP files for hardcoded secrets.
+     *
+     * @param  string  $basePath  Base path to scan
+     * @return array<int, array<string, mixed>> Findings for hardcoded secrets
+     */
     public function scanForHardcodedSecrets(string $basePath): array
     {
         $phpFiles = $this->getPhpFiles($basePath);
@@ -97,6 +142,15 @@ final class SecurityAuditService
         return array_filter($this->findings, fn ($f) => $f['category'] === 'hardcoded_secret');
     }
 
+    /**
+     * Validate environment variable configuration.
+     *
+     * Checks that required variables from .env.example are present
+     * and that sensitive settings are properly configured.
+     *
+     * @param  string  $basePath  Base path containing .env files
+     * @return array<int, array<string, mixed>> Findings for environment issues
+     */
     public function validateEnvironmentVariables(string $basePath): array
     {
         $envExample = $basePath.'/.env.example';
@@ -124,6 +178,12 @@ final class SecurityAuditService
         return array_filter($this->findings, fn ($f) => $f['category'] === 'environment');
     }
 
+    /**
+     * Analyze route definitions for middleware coverage.
+     *
+     * @param  string  $basePath  Base path containing routes directory
+     * @return array<int, array<string, mixed>> Findings for middleware issues
+     */
     public function analyzeMiddlewareCoverage(string $basePath): array
     {
         $routesPath = $basePath.'/routes';
@@ -141,6 +201,14 @@ final class SecurityAuditService
         return array_filter($this->findings, fn ($f) => $f['category'] === 'middleware');
     }
 
+    /**
+     * Audit controllers for input validation.
+     *
+     * Checks that store/update/destroy methods have proper validation.
+     *
+     * @param  string  $basePath  Base path containing app/Http/Controllers
+     * @return array<int, array<string, mixed>> Findings for validation issues
+     */
     public function auditInputValidation(string $basePath): array
     {
         $controllerPath = $basePath.'/app/Http/Controllers';
@@ -158,6 +226,12 @@ final class SecurityAuditService
         return array_filter($this->findings, fn ($f) => $f['category'] === 'input_validation');
     }
 
+    /**
+     * Detect potential SQL injection vectors in PHP files.
+     *
+     * @param  string  $basePath  Base path to scan
+     * @return array<int, array<string, mixed>> Findings for SQL injection risks
+     */
     public function detectSqlInjectionVectors(string $basePath): array
     {
         $phpFiles = $this->getPhpFiles($basePath);
@@ -169,6 +243,12 @@ final class SecurityAuditService
         return array_filter($this->findings, fn ($f) => $f['category'] === 'sql_injection');
     }
 
+    /**
+     * Get all PHP files in a directory recursively.
+     *
+     * @param  string  $path  Directory path to scan
+     * @return Collection<int, string> Collection of file paths
+     */
     private function getPhpFiles(string $path): Collection
     {
         $files = collect();
@@ -195,6 +275,12 @@ final class SecurityAuditService
         return $files;
     }
 
+    /**
+     * Check if a path should be excluded from scanning.
+     *
+     * @param  string  $path  Relative path to check
+     * @return bool True if path should be excluded
+     */
     private function shouldExcludePath(string $path): bool
     {
         foreach ($this->excludePaths as $excludePath) {
@@ -206,6 +292,12 @@ final class SecurityAuditService
         return false;
     }
 
+    /**
+     * Scan a single file for hardcoded secrets.
+     *
+     * @param  string  $filePath  Absolute path to the file
+     * @param  string  $basePath  Base path for generating relative paths
+     */
     private function scanFileForSecrets(string $filePath, string $basePath): void
     {
         $content = File::get($filePath);
@@ -230,6 +322,12 @@ final class SecurityAuditService
         }
     }
 
+    /**
+     * Scan a single file for SQL injection patterns.
+     *
+     * @param  string  $filePath  Absolute path to the file
+     * @param  string  $basePath  Base path for generating relative paths
+     */
     private function scanFileForSqlInjection(string $filePath, string $basePath): void
     {
         $content = File::get($filePath);
@@ -254,6 +352,12 @@ final class SecurityAuditService
         }
     }
 
+    /**
+     * Analyze a route file for middleware coverage.
+     *
+     * @param  string  $filePath  Absolute path to the route file
+     * @param  string  $basePath  Base path for generating relative paths
+     */
     private function analyzeRouteMiddleware(string $filePath, string $basePath): void
     {
         $content = File::get($filePath);
@@ -280,6 +384,12 @@ final class SecurityAuditService
         }
     }
 
+    /**
+     * Analyze a controller for input validation in mutable methods.
+     *
+     * @param  string  $filePath  Absolute path to the controller file
+     * @param  string  $basePath  Base path for generating relative paths
+     */
     private function analyzeControllerValidation(string $filePath, string $basePath): void
     {
         $content = File::get($filePath);
@@ -320,6 +430,11 @@ final class SecurityAuditService
         }
     }
 
+    /**
+     * Check for sensitive environment variable defaults.
+     *
+     * @param  string  $basePath  Base path containing .env file
+     */
     private function checkSensitiveEnvDefaults(string $basePath): void
     {
         $envFile = $basePath.'/.env';
@@ -329,13 +444,6 @@ final class SecurityAuditService
         }
 
         $content = File::get($envFile);
-
-        $sensitiveDefaults = [
-            'APP_KEY' => '/^APP_KEY=base64:[a-zA-Z0-9\/+=]+$/m',
-            'APP_DEBUG' => '/APP_DEBUG=true/i',
-            'DB_PASSWORD' => '/DB_PASSWORD=(?!.*\*\*\*)[^\s]+/i',
-            'MAIL_PASSWORD' => '/MAIL_PASSWORD=(?!.*\*\*\*)[^\s]+/i',
-        ];
 
         if (preg_match('/APP_DEBUG=true/i', $content)) {
             $this->addFinding([
@@ -358,6 +466,12 @@ final class SecurityAuditService
         }
     }
 
+    /**
+     * Parse an environment file into key-value pairs.
+     *
+     * @param  string  $filePath  Path to .env or .env.example file
+     * @return array<string, string> Environment variables
+     */
     private function parseEnvFile(string $filePath): array
     {
         $vars = [];
@@ -381,11 +495,25 @@ final class SecurityAuditService
         return $vars;
     }
 
+    /**
+     * Get line number from character offset in content.
+     *
+     * @param  string  $content  File content
+     * @param  int  $offset  Character offset
+     * @return int Line number (1-indexed)
+     */
     private function getLineNumber(string $content, int $offset): int
     {
         return substr_count(substr($content, 0, $offset), "\n") + 1;
     }
 
+    /**
+     * Find the end position of a method by matching braces.
+     *
+     * @param  string  $content  File content
+     * @param  int  $start  Starting position (at opening brace)
+     * @return int Ending position
+     */
     private function findMethodEnd(string $content, int $start): int
     {
         $braceCount = 0;
@@ -406,6 +534,12 @@ final class SecurityAuditService
         return $length;
     }
 
+    /**
+     * Get severity level for a secret type.
+     *
+     * @param  string  $type  Secret type identifier
+     * @return string Severity level (critical, high, medium, low)
+     */
     private function getSecretSeverity(string $type): string
     {
         return match ($type) {
@@ -416,6 +550,11 @@ final class SecurityAuditService
         };
     }
 
+    /**
+     * Add a finding to the findings collection.
+     *
+     * @param  array<string, mixed>  $finding  Finding details
+     */
     private function addFinding(array $finding): void
     {
         $this->findings[] = array_merge($finding, [
@@ -424,11 +563,22 @@ final class SecurityAuditService
         ]);
     }
 
+    /**
+     * Count findings by severity level.
+     *
+     * @param  string  $severity  Severity level to count
+     * @return int Number of findings
+     */
     private function countBySeverity(string $severity): int
     {
         return count(array_filter($this->findings, fn ($f) => ($f['severity'] ?? '') === $severity));
     }
 
+    /**
+     * Determine overall audit status based on findings.
+     *
+     * @return string Status: critical, at_risk, warning, or secure
+     */
     private function determineOverallStatus(): string
     {
         if ($this->countBySeverity('critical') > 0) {

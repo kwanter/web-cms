@@ -9,6 +9,18 @@ export default defineConfig({
     testTimeout: 10_000,
     hookTimeout: 10_000,
     pool: "forks",
+    coverage: {
+      provider: "v8",
+      reporter: ["text", "json", "html"],
+      exclude: [
+        "node_modules/",
+        "vitest.setup.tsx",
+        "**/*.d.ts",
+        "**/*.test.{ts,tsx}",
+        "**/app/**/page.tsx",
+        "**/app/layout.tsx",
+      ],
+    },
   },
   resolve: {
     alias: {
