@@ -5,6 +5,9 @@ import { ApplicationCarousel } from "@/components/application-carousel";
 import { CaseStatisticsChart } from "@/components/case-statistics-chart";
 import { HomeTabs } from "@/components/home-tabs";
 import { InnovationBannerSlider } from "@/components/innovation-banner-slider";
+import { MaklumatLightbox } from "@/components/maklumat-lightbox";
+import { SidebarInfoSlider } from "@/components/sidebar-info-slider";
+import { YoutubeCarousel } from "@/components/youtube-carousel";
 import {
   achievements as fallbackAchievements,
   heroPanels,
@@ -14,8 +17,8 @@ import {
   staticSidebar,
   unitContacts,
 } from "@/data/site-content";
-import { SidebarInfoSlider } from "@/components/sidebar-info-slider";
-import { YoutubeCarousel } from "@/components/youtube-carousel";
+import { sanitizeHtml } from "@/lib/sanitize-html";
+
 import type {
   ApplicationsScreenData,
   ContactScreenData,
@@ -34,7 +37,6 @@ import type {
   SurveyScreenData,
   SearchScreenData,
 } from "@/lib/cms-types";
-import { MaklumatLightbox } from "@/components/maklumat-lightbox";
 
 type ScreenIntroProps = {
   breadcrumb: string;
@@ -318,7 +320,7 @@ export function StaticPageScreen({ data }: { data: StaticPageScreenData }) {
           <SurfaceCard title="Konten halaman">
             <div
               className="article-body"
-              dangerouslySetInnerHTML={{ __html: data.bodyHtml }}
+              dangerouslySetInnerHTML={{ __html: sanitizeHtml(data.bodyHtml) }}
             />
           </SurfaceCard>
         </div>
@@ -402,7 +404,7 @@ export function NewsDetailScreen({ data }: { data: PostDetailScreenData }) {
           <SurfaceCard title="Body artikel panjang">
             <div
               className="article-body"
-              dangerouslySetInnerHTML={{ __html: data.bodyHtml }}
+              dangerouslySetInnerHTML={{ __html: sanitizeHtml(data.bodyHtml) }}
             />
           </SurfaceCard>
           {data.mediaItems.length > 0 ? (
@@ -766,7 +768,7 @@ export function ContactScreen({ data }: { data: ContactScreenData }) {
             {data.mapEmbed ? (
               <div
                 className="map-embed"
-                dangerouslySetInnerHTML={{ __html: data.mapEmbed }}
+                dangerouslySetInnerHTML={{ __html: sanitizeHtml(data.mapEmbed) }}
               />
             ) : (
               <div className="embed-placeholder embed-placeholder--map">

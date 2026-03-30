@@ -8,6 +8,8 @@ import {
   surveyIndicators,
   unitContacts,
 } from "@/data/site-content";
+import { resolveCmsAssetUrl } from "@/lib/cms-client";
+
 import type {
   ApiApplication,
   ApiCaseStatistic,
@@ -46,7 +48,6 @@ import type {
   TopicTab,
   VideoCard,
 } from "@/lib/cms-types";
-import { resolveCmsAssetUrl } from "@/lib/cms-client";
 
 /**
  * Maps CMS API responses to view models for the frontend.
@@ -543,6 +544,19 @@ export function mapListingScreenData(
 export function mapPostDetailScreenData(
   payload: ApiPostDetailResponse | null,
 ): PostDetailScreenData {
+  if (!payload) {
+    return {
+      breadcrumb: "Beranda / Berita / Detail",
+      title: "Postingan tidak ditemukan",
+      description: "",
+      metaItems: [],
+      bodyHtml: "<p>Postingan tidak ditemukan atau telah dihapus.</p>",
+      heroImage: "",
+      mediaItems: [],
+      relatedItems: [],
+    };
+  }
+
   const { post, related } = payload;
 
   const media = post.media ?? [];

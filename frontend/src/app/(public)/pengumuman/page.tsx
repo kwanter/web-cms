@@ -1,6 +1,6 @@
+import { AnnouncementScreen } from "@/components/public-pages";
 import { getPosts } from "@/lib/cms-client";
 import { mapListingScreenData } from "@/lib/cms-mappers";
-import { AnnouncementScreen } from "@/components/public-pages";
 
 export default async function AnnouncementPage() {
   const posts = await getPosts("pengumuman");

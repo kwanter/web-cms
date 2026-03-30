@@ -1,6 +1,6 @@
+import { AchievementScreen } from "@/components/public-pages";
 import { getPosts } from "@/lib/cms-client";
 import { mapListingScreenData } from "@/lib/cms-mappers";
-import { AchievementScreen } from "@/components/public-pages";
 
 export default async function AchievementPage() {
   const posts = await getPosts("prestasi");

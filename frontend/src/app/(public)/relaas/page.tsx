@@ -1,6 +1,6 @@
+import { RelaasScreen } from "@/components/public-pages";
 import { getPosts } from "@/lib/cms-client";
 import { mapListingScreenData } from "@/lib/cms-mappers";
-import { RelaasScreen } from "@/components/public-pages";
 
 export default async function RelaasPage() {
   const posts = await getPosts("relaas");

@@ -1,6 +1,6 @@
+import { MaklumatScreen } from "@/components/public-pages";
 import { getHomepage } from "@/lib/cms-client";
 import { mapChromeViewModel, mapMaklumatScreenData } from "@/lib/cms-mappers";
-import { MaklumatScreen } from "@/components/public-pages";
 
 export default async function MaklumatPage() {
   const homepage = await getHomepage();

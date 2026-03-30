@@ -1,8 +1,8 @@
 import { notFound } from "next/navigation";
 
+import { NewsDetailScreen } from "@/components/public-pages";
 import { getPost } from "@/lib/cms-client";
 import { mapPostDetailScreenData } from "@/lib/cms-mappers";
-import { NewsDetailScreen } from "@/components/public-pages";
 
 export default async function NewsDetailPage({
   params,

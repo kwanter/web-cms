@@ -15,7 +15,7 @@ use App\Http\Controllers\Api\V1\Public\SurveyController;
 use App\Http\Controllers\Api\V1\Public\VisitorController;
 use Illuminate\Support\Facades\Route;
 
-Route::prefix('v1/public')->middleware(['throttle:api'])->group(function (): void {
+Route::prefix('v1/public')->middleware(['throttle:api', 'cache.headers'])->group(function (): void {
     Route::get('/navigation', NavigationController::class);
     Route::get('/homepage', HomepageController::class);
     Route::get('/posts', [PostController::class, 'index']);

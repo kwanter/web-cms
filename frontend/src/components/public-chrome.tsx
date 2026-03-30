@@ -8,6 +8,8 @@ import { Suspense, useEffect, useState } from "react";
 import { AccessibilityControls } from "@/components/accessibility-controls";
 import { VisitorTracker } from "@/components/visitor-tracker";
 import { WhatsAppButton } from "@/components/whatsapp-button";
+import { sanitizeHtml } from "@/lib/sanitize-html";
+
 import type { ChromeViewModel, MenuItem } from "@/lib/cms-types";
 
 type PublicChromeProps = ChromeViewModel & {
@@ -259,7 +261,7 @@ export function PublicChrome({
               <h2>Lokasi Pengadilan</h2>
               <div
                 className="map-embed map-embed--footer"
-                dangerouslySetInnerHTML={{ __html: settings.footerMapEmbed }}
+                dangerouslySetInnerHTML={{ __html: sanitizeHtml(settings.footerMapEmbed) }}
               />
             </section>
           ) : null}

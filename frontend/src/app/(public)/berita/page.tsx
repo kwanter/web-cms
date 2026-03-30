@@ -1,6 +1,6 @@
+import { NewsListingScreen } from "@/components/public-pages";
 import { getPosts } from "@/lib/cms-client";
 import { mapListingScreenData } from "@/lib/cms-mappers";
-import { NewsListingScreen } from "@/components/public-pages";
 
 export default async function NewsListingPage() {
   const posts = await getPosts("berita");

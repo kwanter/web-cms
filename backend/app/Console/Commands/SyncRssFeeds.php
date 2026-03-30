@@ -5,6 +5,7 @@ namespace App\Console\Commands;
 use App\Support\Integrations\IntegrationSettings;
 use App\Support\Integrations\RssSyncService;
 use Illuminate\Console\Command;
+use Illuminate\Support\Facades\Cache;
 
 class SyncRssFeeds extends Command
 {
@@ -21,6 +22,7 @@ class SyncRssFeeds extends Command
         }
 
         $count = $service->sync();
+        Cache::forget('homepage:payload');
         $this->info("Synced {$count} RSS items.");
 
         return self::SUCCESS;

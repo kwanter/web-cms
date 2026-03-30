@@ -1,6 +1,6 @@
+import { ProcurementScreen } from "@/components/public-pages";
 import { getPosts } from "@/lib/cms-client";
 import { mapListingScreenData } from "@/lib/cms-mappers";
-import { ProcurementScreen } from "@/components/public-pages";
 
 export default async function ProcurementPage() {
   const posts = await getPosts("lelang");

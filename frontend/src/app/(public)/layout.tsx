@@ -1,6 +1,6 @@
+import { PublicChrome } from "@/components/public-chrome";
 import { getHomepage, getNavigation } from "@/lib/cms-client";
 import { mapChromeViewModel } from "@/lib/cms-mappers";
-import { PublicChrome } from "@/components/public-chrome";
 
 export default async function PublicLayout({
   children,

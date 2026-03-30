@@ -3,16 +3,17 @@
 namespace App\Http\Controllers\Api\V1\Public;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Api\V1\Public\SearchRequest;
 use App\Models\Application;
 use App\Models\Post;
 use Illuminate\Http\JsonResponse;
-use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 class SearchController extends Controller
 {
-    public function __invoke(Request $request): JsonResponse
+    public function __invoke(SearchRequest $request): JsonResponse
     {
-        $term = trim((string) $request->string('q')->value());
+        $term = $request->validated('q');
 
         if ($term === '') {
             return response()->json([
@@ -21,14 +22,19 @@ class SearchController extends Controller
             ]);
         }
 
+        $useFulltext = in_array(DB::getDriverName(), ['mysql', 'mariadb']);
+
         $posts = Post::query()
             ->published()
-            ->where(function ($query) use ($term): void {
-                $query
+            ->when(
+                $useFulltext,
+                fn ($query) => $query->whereRaw('MATCH(title, excerpt, content) AGAINST(? IN NATURAL LANGUAGE MODE)', [$term]),
+                fn ($query) => $query->where(fn ($q) => $q
                     ->where('title', 'like', "%{$term}%")
                     ->orWhere('excerpt', 'like', "%{$term}%")
-                    ->orWhere('content', 'like', "%{$term}%");
-            })
+                    ->orWhere('content', 'like', "%{$term}%")
+                ),
+            )
             ->limit(10)
             ->get()
             ->map(fn (Post $post) => [
@@ -40,11 +46,14 @@ class SearchController extends Controller
 
         $applications = Application::query()
             ->active()
-            ->where(function ($query) use ($term): void {
-                $query
+            ->when(
+                $useFulltext,
+                fn ($query) => $query->whereRaw('MATCH(name, description) AGAINST(? IN NATURAL LANGUAGE MODE)', [$term]),
+                fn ($query) => $query->where(fn ($q) => $q
                     ->where('name', 'like', "%{$term}%")
-                    ->orWhere('description', 'like', "%{$term}%");
-            })
+                    ->orWhere('description', 'like', "%{$term}%")
+                ),
+            )
             ->limit(5)
             ->get()
             ->map(fn (Application $application) => [

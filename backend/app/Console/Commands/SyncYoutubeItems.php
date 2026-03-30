@@ -5,6 +5,7 @@ namespace App\Console\Commands;
 use App\Support\Integrations\IntegrationSettings;
 use App\Support\Integrations\YoutubeSyncService;
 use Illuminate\Console\Command;
+use Illuminate\Support\Facades\Cache;
 
 class SyncYoutubeItems extends Command
 {
@@ -21,6 +22,7 @@ class SyncYoutubeItems extends Command
         }
 
         $count = $service->sync();
+        Cache::forget('homepage:payload');
         $this->info("Synced {$count} YouTube videos.");
 
         return self::SUCCESS;

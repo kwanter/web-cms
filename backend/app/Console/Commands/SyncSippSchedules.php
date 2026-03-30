@@ -5,6 +5,7 @@ namespace App\Console\Commands;
 use App\Support\Integrations\IntegrationSettings;
 use App\Support\Integrations\SippSyncService;
 use Illuminate\Console\Command;
+use Illuminate\Support\Facades\Cache;
 
 class SyncSippSchedules extends Command
 {
@@ -21,6 +22,7 @@ class SyncSippSchedules extends Command
         }
 
         $count = $service->sync();
+        Cache::forget('homepage:payload');
         $this->info("Synced {$count} SIPP schedule rows.");
 
         return self::SUCCESS;

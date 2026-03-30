@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 
+import { execSync } from "child_process";
 import { writeFileSync, existsSync, readdirSync, readFileSync, mkdirSync } from "fs";
 import { join, extname, relative } from "path";
-import { execSync } from "child_process";
 
 interface ScanOptions {
   includeApiHealth: boolean;

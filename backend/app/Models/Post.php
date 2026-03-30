@@ -14,6 +14,18 @@ class Post extends Model
     use HasFactory;
     use SoftDeletes;
 
+    protected static function booted(): void
+    {
+        static::saving(function (Post $post): void {
+            if ($post->isDirty('content')) {
+                $post->content = clean($post->content);
+            }
+            if ($post->isDirty('excerpt')) {
+                $post->excerpt = clean($post->excerpt);
+            }
+        });
+    }
+
     protected $fillable = [
         'title',
         'slug',

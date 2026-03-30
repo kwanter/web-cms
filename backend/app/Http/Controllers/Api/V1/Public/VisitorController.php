@@ -3,19 +3,16 @@
 namespace App\Http\Controllers\Api\V1\Public;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Api\V1\Public\TrackVisitorRequest;
 use App\Models\VisitorEvent;
 use Illuminate\Http\JsonResponse;
-use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 
 class VisitorController extends Controller
 {
-    public function store(Request $request): JsonResponse
+    public function store(TrackVisitorRequest $request): JsonResponse
     {
-        $data = $request->validate([
-            'path' => ['required', 'string', 'max:255'],
-            'referer' => ['nullable', 'string', 'max:255'],
-        ]);
+        $data = $request->validated();
 
         VisitorEvent::query()->create([
             'session_hash' => hash('sha256', implode('|', [

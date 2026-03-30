@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\SetCacheHeaders;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -21,6 +22,8 @@ return Application::configure(basePath: dirname(__DIR__))
         $schedule->command('database:backup')->dailyAt('01:30');
     })
     ->withMiddleware(function (Middleware $middleware): void {
+        $middleware->trustProxies(at: '*');
+        $middleware->alias(['cache.headers' => SetCacheHeaders::class]);
         $middleware->throttleApi();
     })
     ->withExceptions(function (Exceptions $exceptions): void {

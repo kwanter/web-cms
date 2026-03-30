@@ -2,8 +2,9 @@
 
 import Link from "next/link";
 
-import type { SidebarSlide } from "@/lib/cms-types";
 import { useRotatingIndex } from "@/components/use-rotating-index";
+
+import type { SidebarSlide } from "@/lib/cms-types";
 
 function isExternalHref(href: string) {
   return href.startsWith("http://") || href.startsWith("https://");

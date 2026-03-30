@@ -2,8 +2,9 @@
 
 import Image from "next/image";
 
-import type { VideoCard } from "@/lib/cms-types";
 import { useRotatingIndex } from "@/components/use-rotating-index";
+
+import type { VideoCard } from "@/lib/cms-types";
 
 export function YoutubeCarousel({ items }: { items: VideoCard[] }) {
   const { activeIndex, goTo } = useRotatingIndex(items.length);

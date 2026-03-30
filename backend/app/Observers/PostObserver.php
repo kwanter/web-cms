@@ -5,23 +5,27 @@ namespace App\Observers;
 use App\Models\GalleryItem;
 use App\Models\Post;
 use App\Support\AuditLogger;
+use Illuminate\Support\Facades\Cache;
 
 class PostObserver
 {
     public function created(Post $post): void
     {
+        Cache::forget('homepage:payload');
         AuditLogger::log('create', 'posts', $post, $post->getAttributes());
         $this->syncGallery($post);
     }
 
     public function updated(Post $post): void
     {
+        Cache::forget('homepage:payload');
         AuditLogger::log('update', 'posts', $post, $post->getChanges());
         $this->syncGallery($post);
     }
 
     public function deleted(Post $post): void
     {
+        Cache::forget('homepage:payload');
         AuditLogger::log('delete', 'posts', $post);
         GalleryItem::query()->where('source_post_id', $post->id)->delete();
     }

@@ -5,6 +5,7 @@ import {
   mapHomeScreenData,
   mapPostDetailScreenData,
 } from "@/lib/cms-mappers";
+
 import type { ApiHomepageResponse, ApiNavigationResponse, ApiPostDetailResponse } from "@/lib/cms-types";
 
 describe("cms mappers", () => {

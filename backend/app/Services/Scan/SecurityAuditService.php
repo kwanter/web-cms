@@ -139,7 +139,7 @@ final class SecurityAuditService
             $this->scanFileForSecrets($file, $basePath);
         }
 
-        return array_filter($this->findings, fn ($f) => $f['category'] === 'hardcoded_secret');
+        return array_values(array_filter($this->findings, fn ($f) => $f['category'] === 'hardcoded_secret'));
     }
 
     /**
@@ -175,7 +175,7 @@ final class SecurityAuditService
 
         $this->checkSensitiveEnvDefaults($basePath);
 
-        return array_filter($this->findings, fn ($f) => $f['category'] === 'environment');
+        return array_values(array_filter($this->findings, fn ($f) => $f['category'] === 'environment'));
     }
 
     /**
@@ -198,7 +198,7 @@ final class SecurityAuditService
             $this->analyzeRouteMiddleware($routeFile, $basePath);
         }
 
-        return array_filter($this->findings, fn ($f) => $f['category'] === 'middleware');
+        return array_values(array_filter($this->findings, fn ($f) => $f['category'] === 'middleware'));
     }
 
     /**
@@ -223,7 +223,7 @@ final class SecurityAuditService
             $this->analyzeControllerValidation($controller, $basePath);
         }
 
-        return array_filter($this->findings, fn ($f) => $f['category'] === 'input_validation');
+        return array_values(array_filter($this->findings, fn ($f) => $f['category'] === 'input_validation'));
     }
 
     /**
@@ -240,7 +240,7 @@ final class SecurityAuditService
             $this->scanFileForSqlInjection($file, $basePath);
         }
 
-        return array_filter($this->findings, fn ($f) => $f['category'] === 'sql_injection');
+        return array_values(array_filter($this->findings, fn ($f) => $f['category'] === 'sql_injection'));
     }
 
     /**
