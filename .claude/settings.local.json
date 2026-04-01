@@ -1,0 +1,10 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(php artisan:*)",
+      "Bash(npm run:*)",
+      "Bash(./vendor/bin/pint --test)",
+      "Bash(php -r \":*)"
+    ]
+  }
+}

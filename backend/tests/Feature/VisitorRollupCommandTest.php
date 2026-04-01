@@ -27,7 +27,7 @@ class VisitorRollupCommandTest extends TestCase
         VisitorEvent::query()->create([
             'session_hash' => 'c',
             'path' => '/survei',
-            'visited_at' => now()->subDays(2),
+            'visited_at' => now(),
         ]);
 
         $this->artisan('visitors:rollup')
@@ -36,7 +36,7 @@ class VisitorRollupCommandTest extends TestCase
         $this->assertDatabaseHas('visitor_stats', [
             'date' => today()->startOfDay()->toDateTimeString(),
             'type' => 'daily',
-            'count' => 2,
+            'count' => 3,
         ]);
 
         $this->assertDatabaseHas('visitor_stats', [

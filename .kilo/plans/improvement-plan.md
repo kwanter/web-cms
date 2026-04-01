@@ -1,4 +1,4 @@
-e# Web CMS Improvement Plan
+# Web CMS Improvement Plan
 
 Based on full codebase audit of the Laravel 12 + Next.js 16 headless CMS
 for PN Tanah Grogot (Indonesian district court website).
