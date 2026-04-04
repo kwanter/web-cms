@@ -9,5 +9,6 @@
 .auto-claude-status
 .claude_settings.json
 .worktrees/
+.remember/
 .security-key
 logs/security/
