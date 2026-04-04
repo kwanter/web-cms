@@ -10,5 +10,6 @@
 .claude_settings.json
 .worktrees/
 .remember/
+.remember/tmp/
 .security-key
 logs/security/
