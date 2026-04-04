@@ -1,0 +1,163 @@
+<?php
+
+namespace App\Http\Controllers\Api\V1\Admin;
+
+use App\Http\Controllers\Controller;
+use App\Http\Requests\Api\V1\Admin\StorePostRequest;
+use App\Http\Requests\Api\V1\Admin\UpdatePostRequest;
+use App\Http\Resources\Api\V1\Admin\PostResource;
+use App\Models\Post;
+use App\Models\PostMedia;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\URL;
+use Illuminate\Support\Str;
+use Symfony\Component\HttpFoundation\Response;
+
+class PostController extends Controller
+{
+    public function index(Request $request): JsonResponse
+    {
+        $posts = Post::query()
+            ->where('post_type', 'post')
+            ->when(
+                $request->filled('status'),
+                fn ($query) => $query->where('status', $request->string('status')->value())
+            )
+            ->when(
+                $request->filled('type_category'),
+                fn ($query) => $query->where('type_category', $request->string('type_category')->value())
+            )
+            ->when(
+                $request->filled('search'),
+                fn ($query) => $query->where('title', 'like', '%' . $request->string('search')->value() . '%')
+            )
+            ->when(
+                $request->filled('author_id'),
+                fn ($query) => $query->where('author_id', $request->integer('author_id'))
+            )
+            ->with('author')
+            ->latest('published_at')
+            ->latest('created_at')
+            ->paginate(15);
+
+        return response()->json([
+            'data' => PostResource::collection($posts->items()),
+            'links' => [
+                'first' => $posts->url(1),
+                'last' => $posts->url($posts->lastPage()),
+                'prev' => $posts->previousPageUrl(),
+                'next' => $posts->nextPageUrl(),
+            ],
+            'meta' => [
+                'current_page' => $posts->currentPage(),
+                'from' => $posts->firstItem(),
+                'last_page' => $posts->lastPage(),
+                'links' => $posts->linkCollection()->toArray(),
+                'path' => $posts->path(),
+                'per_page' => $posts->perPage(),
+                'to' => $posts->lastItem(),
+                'total' => $posts->total(),
+            ],
+        ]);
+    }
+
+    public function store(StorePostRequest $request): JsonResponse
+    {
+        $validated = $request->validated();
+        $validated['post_type'] = 'post';
+
+        $post = Post::query()->create($validated);
+
+        return response()->json(
+            PostResource::make($post->load('author')),
+            Response::HTTP_CREATED
+        );
+    }
+
+    public function show(Post $post): JsonResponse
+    {
+        abort_unless($post->post_type === 'post', Response::HTTP_NOT_FOUND);
+
+        return response()->json(
+            PostResource::make($post->load(['author', 'media']))
+        );
+    }
+
+    public function update(UpdatePostRequest $request, Post $post): JsonResponse
+    {
+        abort_unless($post->post_type === 'post', Response::HTTP_NOT_FOUND);
+
+        $post->update($request->validated());
+
+        return response()->json(
+            PostResource::make($post->load('author'))
+        );
+    }
+
+    public function destroy(Post $post): JsonResponse
+    {
+        abort_unless($post->post_type === 'post', Response::HTTP_NOT_FOUND);
+
+        $post->delete();
+
+        return response()->json(null, Response::HTTP_NO_CONTENT);
+    }
+
+    public function preview(Post $post): JsonResponse
+    {
+        abort_unless($post->post_type === 'post', Response::HTTP_NOT_FOUND);
+
+        $signedUrl = URL::temporarySignedRoute(
+            'api.v1.public.previews.posts',
+            now()->addMinutes(15),
+            ['post' => $post]
+        );
+
+        return response()->json([
+            'preview_url' => $signedUrl,
+        ]);
+    }
+
+    public function uploadMedia(Request $request, Post $post): JsonResponse
+    {
+        abort_unless($post->post_type === 'post', Response::HTTP_NOT_FOUND);
+
+        $request->validate([
+            'file' => ['required', 'file', 'mimes:jpg,jpeg,png,gif,webp,mp4,webm,mov', 'max:51200'],
+            'title' => ['nullable', 'string', 'max:255'],
+            'caption' => ['nullable', 'string', 'max:1000'],
+            'alt_text' => ['nullable', 'string', 'max:500'],
+        ]);
+
+        /** @var UploadedFile $file */
+        $file = $request->file('file');
+
+        $disk = config('filesystems.default', 'public');
+        $directory = 'posts/' . $post->id . '/media';
+        $path = $file->store($directory, $disk);
+
+        $mimeType = $file->getMimeType() ?: 'application/octet-stream';
+        $mediaType = Str::startsWith($mimeType, 'video/') ? 'video' : 'image';
+
+        $maxSortOrder = $post->media()->max('sort_order') ?? 0;
+
+        $media = PostMedia::query()->create([
+            'post_id' => $post->id,
+            'media_type' => $mediaType,
+            'title' => $request->input('title') ?: $file->getClientOriginalName(),
+            'file_path' => $path,
+            'disk' => $disk,
+            'caption' => $request->input('caption'),
+            'alt_text' => $request->input('alt_text'),
+            'mime_type' => $mimeType,
+            'size' => $file->getSize(),
+            'sort_order' => $maxSortOrder + 1,
+        ]);
+
+        return response()->json([
+            'data' => $media,
+        ], Response::HTTP_CREATED);
+    }
+}

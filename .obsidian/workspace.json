@@ -1,0 +1,226 @@
+{
+  "main": {
+    "id": "82b9bf95f485ed5f",
+    "type": "split",
+    "children": [
+      {
+        "id": "f61eae414376fa95",
+        "type": "tabs",
+        "children": [
+          {
+            "id": "7c250d9cf9c30fa8",
+            "type": "leaf",
+            "state": {
+              "type": "markdown",
+              "state": {
+                "file": "prd.md",
+                "mode": "source",
+                "source": false
+              },
+              "icon": "lucide-file",
+              "title": "prd"
+            }
+          }
+        ]
+      }
+    ],
+    "direction": "vertical"
+  },
+  "left": {
+    "id": "1344d116fff24acc",
+    "type": "split",
+    "children": [
+      {
+        "id": "41691062c1c010ce",
+        "type": "tabs",
+        "children": [
+          {
+            "id": "3a745e26d6ba393a",
+            "type": "leaf",
+            "state": {
+              "type": "file-explorer",
+              "state": {
+                "sortOrder": "alphabetical",
+                "autoReveal": true
+              },
+              "icon": "lucide-folder-closed",
+              "title": "Files"
+            }
+          },
+          {
+            "id": "9137489a45e2c1d4",
+            "type": "leaf",
+            "state": {
+              "type": "search",
+              "state": {
+                "query": "",
+                "matchingCase": false,
+                "explainSearch": false,
+                "collapseAll": false,
+                "extraContext": false,
+                "sortOrder": "alphabetical"
+              },
+              "icon": "lucide-search",
+              "title": "Search"
+            }
+          },
+          {
+            "id": "c70419254aa812f8",
+            "type": "leaf",
+            "state": {
+              "type": "bookmarks",
+              "state": {},
+              "icon": "lucide-bookmark",
+              "title": "Bookmarks"
+            }
+          }
+        ]
+      }
+    ],
+    "direction": "horizontal",
+    "width": 300
+  },
+  "right": {
+    "id": "4267a4b5916695ab",
+    "type": "split",
+    "children": [
+      {
+        "id": "3f1ba6c643dd2ac0",
+        "type": "tabs",
+        "children": [
+          {
+            "id": "6f09481d3161606b",
+            "type": "leaf",
+            "state": {
+              "type": "backlink",
+              "state": {
+                "file": "prd.md",
+                "collapseAll": false,
+                "extraContext": false,
+                "sortOrder": "alphabetical",
+                "showSearch": false,
+                "searchQuery": "",
+                "backlinkCollapsed": false,
+                "unlinkedCollapsed": true
+              },
+              "icon": "links-coming-in",
+              "title": "Backlinks for prd"
+            }
+          },
+          {
+            "id": "39d29647ded27d50",
+            "type": "leaf",
+            "state": {
+              "type": "outgoing-link",
+              "state": {
+                "file": "prd.md",
+                "linksCollapsed": false,
+                "unlinkedCollapsed": true
+              },
+              "icon": "links-going-out",
+              "title": "Outgoing links from prd"
+            }
+          },
+          {
+            "id": "9d6ee8d306294553",
+            "type": "leaf",
+            "state": {
+              "type": "tag",
+              "state": {
+                "sortOrder": "frequency",
+                "useHierarchy": true,
+                "showSearch": false,
+                "searchQuery": ""
+              },
+              "icon": "lucide-tags",
+              "title": "Tags"
+            }
+          },
+          {
+            "id": "a209cc39aa57427b",
+            "type": "leaf",
+            "state": {
+              "type": "all-properties",
+              "state": {
+                "sortOrder": "frequency",
+                "showSearch": false,
+                "searchQuery": ""
+              },
+              "icon": "lucide-archive",
+              "title": "All properties"
+            }
+          },
+          {
+            "id": "20e00cb6758f1f06",
+            "type": "leaf",
+            "state": {
+              "type": "outline",
+              "state": {
+                "file": "prd.md",
+                "followCursor": false,
+                "showSearch": false,
+                "searchQuery": ""
+              },
+              "icon": "lucide-list",
+              "title": "Outline of prd"
+            }
+          }
+        ]
+      }
+    ],
+    "direction": "horizontal",
+    "width": 300,
+    "collapsed": true
+  },
+  "left-ribbon": {
+    "hiddenItems": {
+      "switcher:Open quick switcher": false,
+      "graph:Open graph view": false,
+      "canvas:Create new canvas": false,
+      "daily-notes:Open today's daily note": false,
+      "templates:Insert template": false,
+      "command-palette:Open command palette": false,
+      "bases:Create new base": false,
+      "claude-code-mcp:Toggle Claude Terminal": false
+    }
+  },
+  "active": "3a745e26d6ba393a",
+  "lastOpenFiles": [
+    "backend/storage/app/backups/database-20260404-023943.sqlite",
+    "backend/storage/app/backups/database-20260404-013659.sqlite",
+    "backend/web-cms-journal",
+    "ops/BACKUP-RESTORE.md",
+    "AGENTS.md",
+    "CLAUDE.md",
+    "backend/storage/app/backups/database-20260404-002250.sqlite",
+    "backend/storage/app/backups/database-20260404-000621.sqlite",
+    "frontend/src/components/cms/rich-text-editor.tsx",
+    "frontend/node_modules/prosemirror-collab/README.md",
+    "frontend/node_modules/prosemirror-collab/CONTRIBUTING.md",
+    "frontend/node_modules/prosemirror-collab/CHANGELOG.md",
+    "frontend/node_modules/prosemirror-collab/src/collab.ts",
+    "frontend/node_modules/prosemirror-collab/src/README.md",
+    "frontend/node_modules/prosemirror-collab/src",
+    "frontend/node_modules/prosemirror-collab/package.json",
+    "frontend/node_modules/prosemirror-collab/LICENSE",
+    "frontend/node_modules/prosemirror-collab/dist/index.js",
+    "frontend/node_modules/linkifyjs/README.md",
+    "frontend/node_modules/prosemirror-changeset/README.md",
+    "frontend/node_modules/prosemirror-changeset/CHANGELOG.md",
+    "frontend/node_modules/prosemirror-changeset/src/README.md",
+    "frontend/node_modules/prosemirror-gapcursor/README.md",
+    "frontend/node_modules/prosemirror-gapcursor/src/README.md",
+    "frontend/node_modules/prosemirror-gapcursor/CONTRIBUTING.md",
+    "frontend/node_modules/prosemirror-gapcursor/CHANGELOG.md",
+    "frontend/node_modules/prosemirror-dropcursor/README.md",
+    "frontend/node_modules/prosemirror-dropcursor/CONTRIBUTING.md",
+    "frontend/node_modules/prosemirror-dropcursor/CHANGELOG.md",
+    "frontend/node_modules/prosemirror-commands/README.md",
+    "frontend/node_modules/prosemirror-commands/src/README.md",
+    "frontend/node_modules/prosemirror-commands/CONTRIBUTING.md",
+    "frontend/node_modules/prosemirror-commands/CHANGELOG.md",
+    "frontend/node_modules/prosemirror-history/README.md",
+    "frontend/node_modules/prosemirror-history/src/README.md",
+    "frontend/node_modules/prosemirror-history/CONTRIBUTING.md"
+  ]
+}

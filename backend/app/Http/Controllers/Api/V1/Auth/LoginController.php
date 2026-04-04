@@ -1,0 +1,40 @@
+<?php
+
+namespace App\Http\Controllers\Api\V1\Auth;
+
+use App\Http\Requests\Api\V1\Auth\LoginRequest;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Validation\ValidationException;
+
+class LoginController
+{
+    /**
+     * Authenticate user with NIP and password.
+     *
+     * @throws ValidationException
+     */
+    public function __invoke(LoginRequest $request): JsonResponse
+    {
+        if (! Auth::attempt($request->validated())) {
+            throw ValidationException::withMessages([
+                'nip' => ['NIP atau password tidak valid.'],
+            ]);
+        }
+
+        $request->session()->regenerate();
+
+        $user = Auth::user();
+
+        return response()->json([
+            'user' => [
+                'id' => $user->id,
+                'nip' => $user->nip,
+                'name' => $user->name,
+                'role' => $user->role,
+                'last_login_at' => $user->last_login_at?->toIso8601String(),
+            ],
+            'message' => 'Login berhasil.',
+        ]);
+    }
+}

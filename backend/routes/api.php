@@ -1,5 +1,8 @@
 <?php
 
+use App\Http\Controllers\Api\V1\Auth\LoginController;
+use App\Http\Controllers\Api\V1\Auth\LogoutController;
+use App\Http\Controllers\Api\V1\Auth\MeController;
 use App\Http\Controllers\Api\V1\Public\ApplicationController;
 use App\Http\Controllers\Api\V1\Public\CaseStatisticController;
 use App\Http\Controllers\Api\V1\Public\GalleryController;
@@ -15,6 +18,62 @@ use App\Http\Controllers\Api\V1\Public\SurveyController;
 use App\Http\Controllers\Api\V1\Public\VisitorController;
 use Illuminate\Support\Facades\Route;
 
+// Auth routes (stateful Sanctum SPA authentication - requires web middleware for sessions)
+Route::prefix('v1/auth')->middleware(['web', 'throttle:api'])->group(function (): void {
+    Route::post('/login', LoginController::class)->name('api.v1.auth.login');
+    Route::post('/logout', LogoutController::class)->middleware('auth:sanctum')->name('api.v1.auth.logout');
+    Route::get('/user', MeController::class)->middleware('auth:sanctum')->name('api.v1.auth.user');
+});
+
+// Admin API routes (requires Sanctum auth + admin role)
+Route::prefix('v1/admin')->middleware(['web', 'auth:sanctum', 'admin.role'])->group(function (): void {
+    // Dashboard
+    Route::get('/dashboard/stats', [\App\Http\Controllers\Api\V1\Admin\DashboardController::class, 'stats']);
+
+    // Posts CRUD
+    Route::apiResource('posts', \App\Http\Controllers\Api\V1\Admin\PostController::class)->except(['destroy']);
+    Route::delete('posts/{post}', [\App\Http\Controllers\Api\V1\Admin\PostController::class, 'destroy']);
+    Route::post('posts/{post}/media', [\App\Http\Controllers\Api\V1\Admin\PostController::class, 'uploadMedia']);
+    Route::get('posts/{post}/preview', [\App\Http\Controllers\Api\V1\Admin\PostController::class, 'preview']);
+
+    // Pages CRUD (reuses Post model, scoped to type=page)
+    Route::apiResource('pages', \App\Http\Controllers\Api\V1\Admin\PageController::class)->except(['destroy']);
+    Route::delete('pages/{post}', [\App\Http\Controllers\Api\V1\Admin\PageController::class, 'destroy']);
+    Route::get('pages/{page}/preview', [\App\Http\Controllers\Api\V1\Admin\PageController::class, 'preview']);
+
+    // Gallery CRUD
+    Route::apiResource('gallery', \App\Http\Controllers\Api\V1\Admin\GalleryController::class)->except(['destroy'])->parameter('gallery', 'gallery_item');
+    Route::delete('gallery/{gallery_item}', [\App\Http\Controllers\Api\V1\Admin\GalleryController::class, 'destroy']);
+
+    // Menus CRUD
+    Route::put('menus/reorder', [\App\Http\Controllers\Api\V1\Admin\MenuController::class, 'reorder']);
+    Route::apiResource('menus', \App\Http\Controllers\Api\V1\Admin\MenuController::class);
+
+    // Applications CRUD
+    Route::apiResource('applications', \App\Http\Controllers\Api\V1\Admin\ApplicationController::class)->except(['destroy']);
+    Route::delete('applications/{application}', [\App\Http\Controllers\Api\V1\Admin\ApplicationController::class, 'destroy']);
+
+    // Surveys CRUD
+    Route::apiResource('surveys', \App\Http\Controllers\Api\V1\Admin\SurveyController::class)->except(['destroy']);
+    Route::delete('surveys/{survey}', [\App\Http\Controllers\Api\V1\Admin\SurveyController::class, 'destroy']);
+
+    // Case Statistics CRUD
+    Route::apiResource('case-statistics', \App\Http\Controllers\Api\V1\Admin\CaseStatisticController::class)->except(['destroy']);
+    Route::delete('case-statistics/{case_statistic}', [\App\Http\Controllers\Api\V1\Admin\CaseStatisticController::class, 'destroy']);
+
+    // Users — admin_it only
+    Route::apiResource('users', \App\Http\Controllers\Api\V1\Admin\UserController::class)->middleware('admin.role:admin_it');
+
+    // Audit Logs — read-only
+    Route::get('audit-logs', [\App\Http\Controllers\Api\V1\Admin\AuditLogController::class, 'index']);
+    Route::get('audit-logs/{audit_log}', [\App\Http\Controllers\Api\V1\Admin\AuditLogController::class, 'show']);
+
+    // Settings — admin_it only
+    Route::get('settings', [\App\Http\Controllers\Api\V1\Admin\SettingController::class, 'index'])->middleware('admin.role:admin_it');
+    Route::put('settings', [\App\Http\Controllers\Api\V1\Admin\SettingController::class, 'update'])->middleware('admin.role:admin_it');
+});
+
+// Public API routes (no authentication required)
 Route::prefix('v1/public')->middleware(['throttle:api', 'cache.headers'])->group(function (): void {
     Route::get('/navigation', NavigationController::class);
     Route::get('/homepage', HomepageController::class);

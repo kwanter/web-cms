@@ -4,7 +4,24 @@
       "Bash(php artisan:*)",
       "Bash(npm run:*)",
       "Bash(./vendor/bin/pint --test)",
-      "Bash(php -r \":*)"
+      "Bash(php -r \":*)",
+      "Bash(ls:*)",
+      "Bash(: \"cd /Users/macbook/Documents/Developer/php/web-cms/frontend && find . -maxdepth 3 -type f -name \"*.ts\" -o -name \"*.tsx\" -o -name \"*.js\" -o -name \"*.json\" -o -name \".env*\" | grep -v node_modules | sort)",
+      "Bash(sleep:*)",
+      "Bash(curl:*)",
+      "Bash(echo:*)",
+      "Bash(npm list:*)",
+      "Bash(cd:*)",
+      "mcp__plugin_episodic-memory_episodic-memory__search",
+      "mcp__plugin_episodic-memory_episodic-memory__read",
+      "Bash(grep:*)",
+      "Bash(cd backend:*)",
+      "mcp__plugin_claude-mem_mcp-search__search",
+      "Skill(planning-with-files)",
+      "Bash(composer show:*)",
+      "Bash(composer require:*)",
+      "mcp__serena__list_dir",
+      "mcp__plugin_claude-mem_mcp-search__smart_search"
     ]
   }
 }

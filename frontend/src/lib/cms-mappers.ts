@@ -1,13 +1,3 @@
-import {
-  footerSections as fallbackFooterSections,
-  heroPanels,
-  latestAnnouncements,
-  relatedArticles,
-  relatedTopics,
-  staticSidebar,
-  surveyIndicators,
-  unitContacts,
-} from "@/data/site-content";
 import { resolveCmsAssetUrl } from "@/lib/cms-client";
 
 import type {
@@ -277,28 +267,6 @@ function mapSidebarSlide(
     title,
     description,
     items,
-  };
-}
-
-export function getFallbackFooterSections() {
-  return fallbackFooterSections;
-}
-
-export function getHomePlaceholders() {
-  return {
-    heroPanels,
-    relatedArticles,
-  };
-}
-
-export function getSidebarPlaceholders() {
-  return {
-    latestAnnouncements,
-    relatedArticles,
-    relatedTopics,
-    staticSidebar,
-    surveyIndicators,
-    unitContacts,
   };
 }
 
@@ -721,7 +689,7 @@ export function mapSurveyScreenData(
     description: "Nilai survei terbaru dari backend publik.",
     kpis,
     chartPoints,
-    details: surveyIndicators,
+    details: [],
   };
 }
 

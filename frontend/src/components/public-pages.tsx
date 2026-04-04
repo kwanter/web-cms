@@ -8,15 +8,6 @@ import { InnovationBannerSlider } from "@/components/innovation-banner-slider";
 import { MaklumatLightbox } from "@/components/maklumat-lightbox";
 import { SidebarInfoSlider } from "@/components/sidebar-info-slider";
 import { YoutubeCarousel } from "@/components/youtube-carousel";
-import {
-  achievements as fallbackAchievements,
-  heroPanels,
-  latestAnnouncements,
-  relatedArticles,
-  relatedTopics,
-  staticSidebar,
-  unitContacts,
-} from "@/data/site-content";
 import { sanitizeHtml } from "@/lib/sanitize-html";
 
 import type {
@@ -229,38 +220,20 @@ export function HomeScreen({
         </section>
       ) : null}
 
-      <section className="shell-inner home-hero">
-        <div className="surface hero-main">
-          <h1>{data.heroTitle}</h1>
-          <p className="plain-text">{data.heroTagline}</p>
-
-          <div className="hero-panels">
-            {heroPanels.map((panel, index) => (
-              <article key={panel.title} className="hero-panel">
-                <Image
-                  src="/assets/hero-cleaner.jpg"
-                  alt="Hero layanan publik"
-                  fill
-                  sizes="(max-width: 900px) 100vw, 66vw"
-                />
-                <div className="hero-panel__overlay">
-                  <span>{panel.eyebrow}</span>
-                  <h2>{panel.title}</h2>
-                  <p>{panel.description}</p>
-                </div>
-                {index === 0 ? <div className="hero-panel__glow" /> : null}
-              </article>
-            ))}
+      <section className="shell-inner">
+        <div className="home-hero-banner">
+          <div className="home-hero-text">
+            <h1>{data.heroTitle}</h1>
+            <p>{data.heroTagline}</p>
           </div>
+        </div>
+      </section>
 
+      <section className="shell-inner">
+        <div className="home-apps-section">
+          <p className="home-section-eyebrow">Layanan Publik</p>
           <ApplicationCarousel items={data.applicationSlides} />
         </div>
-
-        <aside className="sidebar-column">
-          <SurfaceCard compact>
-            <SidebarInfoSlider items={data.sidebarSlides} />
-          </SurfaceCard>
-        </aside>
       </section>
 
       <section className="shell-inner two-column-grid">
@@ -268,19 +241,26 @@ export function HomeScreen({
           <SurfaceCard title="Topik Terkini">
             <HomeTabs tabs={data.latestTopicTabs} />
           </SurfaceCard>
-          <SurfaceCard title="Statistik Perkara">
-            <StatGrid items={data.caseStatisticsHighlights} />
-            <CaseStatisticsChart data={data.caseStatisticsChart} />
-          </SurfaceCard>
+
+          <div className="home-stat-panel">
+            <SurfaceCard title="Statistik Perkara">
+              <StatGrid items={data.caseStatisticsHighlights} />
+              <CaseStatisticsChart data={data.caseStatisticsChart} />
+            </SurfaceCard>
+          </div>
+
           <SurfaceCard title="Galeri Foto/Video">
             <MediaGrid items={data.galleryItems} />
           </SurfaceCard>
         </div>
 
         <aside className="sidebar-column">
+          <SurfaceCard compact>
+            <SidebarInfoSlider items={data.sidebarSlides} />
+          </SurfaceCard>
           <SidebarStack title="RSS MA & Badilum" items={data.rssItems} />
           <SidebarStack title="Jadwal Sidang Terkini" items={data.scheduleItems} />
-          <SurfaceCard title="Banner Inovasi Sidebar" compact>
+          <SurfaceCard title="Inovasi & Program" compact>
             <InnovationBannerSlider items={data.innovationBanners} />
           </SurfaceCard>
         </aside>
@@ -295,7 +275,7 @@ export function HomeScreen({
         <aside className="sidebar-column">
           <SidebarStack
             title="Prestasi / Sertifikat"
-            items={data.achievementItems.length > 0 ? data.achievementItems : relatedArticles}
+            items={data.achievementItems}
           />
         </aside>
       </section>
@@ -312,21 +292,16 @@ export function StaticPageScreen({ data }: { data: StaticPageScreenData }) {
         description={data.description}
       />
 
-      <section className="shell-inner two-column-grid">
-        <div className="content-column">
-          <SurfaceCard>
-            <MetaList items={data.metaItems} />
-          </SurfaceCard>
-          <SurfaceCard title="Konten halaman">
-            <div
-              className="article-body"
-              dangerouslySetInnerHTML={{ __html: sanitizeHtml(data.bodyHtml) }}
-            />
-          </SurfaceCard>
-        </div>
-        <aside className="sidebar-column">
-          <SidebarStack title="Panel samping" items={staticSidebar} />
-        </aside>
+      <section className="shell-inner">
+        <SurfaceCard>
+          <MetaList items={data.metaItems} />
+        </SurfaceCard>
+        <SurfaceCard title="Konten halaman">
+          <div
+            className="article-body"
+            dangerouslySetInnerHTML={{ __html: sanitizeHtml(data.bodyHtml) }}
+          />
+        </SurfaceCard>
       </section>
     </div>
   );
@@ -341,7 +316,7 @@ export function NewsListingScreen({ data }: { data: ListingScreenData }) {
         description={data.description}
       />
 
-      <section className="shell-inner two-column-grid">
+      <section className="shell-inner">
         <div className="content-column">
           {data.featured ? (
             <SurfaceCard title="Featured Berita">
@@ -361,17 +336,16 @@ export function NewsListingScreen({ data }: { data: ListingScreenData }) {
             </SurfaceCard>
           ) : null}
           <SurfaceCard title="Arsip konten">
-            <LinkList items={data.items} variant="grid" />
+            {data.items.length > 0 ? (
+              <LinkList items={data.items} variant="grid" />
+            ) : (
+              <p className="plain-text">Belum ada konten dalam kategori ini.</p>
+            )}
           </SurfaceCard>
           <SurfaceCard compact>
             <div className="pagination-card">Pagination backend aktif</div>
           </SurfaceCard>
         </div>
-        <aside className="sidebar-column">
-          <SidebarStack title="Filter Kategori" items={relatedTopics} />
-          <SidebarStack title="Topik Terkait" items={relatedTopics} />
-          <SidebarStack title="Pengumuman Terbaru" items={latestAnnouncements} />
-        </aside>
       </section>
     </div>
   );
@@ -386,7 +360,7 @@ export function NewsDetailScreen({ data }: { data: PostDetailScreenData }) {
         description={data.description}
       />
 
-      <section className="shell-inner two-column-grid">
+      <section className="shell-inner">
         <div className="content-column">
           <SurfaceCard>
             <MetaList items={data.metaItems} />
@@ -412,18 +386,12 @@ export function NewsDetailScreen({ data }: { data: PostDetailScreenData }) {
               <LinkList items={data.mediaItems} variant="grid" />
             </SurfaceCard>
           ) : null}
-          <SurfaceCard title="Berita terkait">
-            <LinkList items={data.relatedItems} />
-          </SurfaceCard>
+          {data.relatedItems.length > 0 ? (
+            <SurfaceCard title="Berita terkait">
+              <LinkList items={data.relatedItems} />
+            </SurfaceCard>
+          ) : null}
         </div>
-        <aside className="sidebar-column">
-          <SidebarStack title="Info cepat artikel" items={data.relatedItems.slice(0, 2)} />
-          <SidebarStack title="Arsip berita" items={data.relatedItems.slice(0, 3)} />
-          <SidebarStack
-            title="CTA layanan publik"
-            items={relatedArticles}
-          />
-        </aside>
       </section>
     </div>
   );
@@ -474,7 +442,6 @@ export function StatisticsScreen({ data }: { data: StatisticsScreenData }) {
               { title: "Pembaruan berlangsung mengikuti refresh CMS." },
             ]}
           />
-          <SidebarStack title="Kontak bantuan" items={unitContacts} />
         </aside>
       </section>
     </div>
@@ -556,8 +523,8 @@ export function SearchScreen({ data }: { data: SearchScreenData }) {
           ) : null}
         </div>
         <aside className="sidebar-column">
-          <SidebarStack title="Filter tipe konten" items={relatedTopics} />
-          <SidebarStack title="Saran pencarian lain" items={relatedArticles} />
+          <SidebarStack title="Filter tipe konten" items={[]} />
+          <SidebarStack title="Saran pencarian lain" items={[]} />
         </aside>
       </section>
     </div>
@@ -611,7 +578,6 @@ export function ScheduleScreen({ data }: { data: ScheduleScreenData }) {
               { title: "Gunakan nama pihak bila nomor belum tersedia." },
             ]}
           />
-          <SidebarStack title="Kontak bantuan" items={unitContacts} />
         </aside>
       </section>
     </div>
@@ -671,7 +637,11 @@ export function ProcurementScreen({ data }: { data: ListingScreenData }) {
           <DataRows items={data.featured ? [data.featured, ...data.items] : data.items} />
         </SurfaceCard>
         <SurfaceCard title="Arsip lelang terdahulu">
-          <LinkList items={latestAnnouncements} />
+          {data.items.length > 0 ? (
+            <LinkList items={data.items} />
+          ) : (
+            <p className="plain-text">Belum ada arsip lelang yang dipublikasikan.</p>
+          )}
         </SurfaceCard>
       </section>
     </div>
@@ -700,17 +670,11 @@ export function AchievementScreen({ data }: { data: ListingScreenData }) {
           </SurfaceCard>
         ) : null}
         <SurfaceCard title="Daftar prestasi">
-          <LinkList
-            items={
-              data.items.length > 0
-                ? data.items
-                : fallbackAchievements
-            }
-            variant="grid"
-          />
-        </SurfaceCard>
-        <SurfaceCard title="Dokumentasi penghargaan & tautan detail">
-          <LinkList items={relatedArticles} />
+          {data.items.length > 0 ? (
+            <LinkList items={data.items} variant="grid" />
+          ) : (
+            <p className="plain-text">Belum ada prestasi yang dipublikasikan.</p>
+          )}
         </SurfaceCard>
       </section>
     </div>
@@ -777,7 +741,7 @@ export function ContactScreen({ data }: { data: ContactScreenData }) {
             )}
           </SurfaceCard>
           <SurfaceCard title="Link APH & instansi terkait">
-            <LinkList items={data.aphLinks.length > 0 ? data.aphLinks : unitContacts} />
+            <LinkList items={data.aphLinks.length > 0 ? data.aphLinks : []} />
           </SurfaceCard>
         </div>
         <aside className="sidebar-column">

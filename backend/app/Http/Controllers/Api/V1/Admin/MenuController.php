@@ -1,0 +1,179 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Controllers\Api\V1\Admin;
+
+use App\Http\Controllers\Controller;
+use App\Http\Resources\Api\V1\Admin\MenuResource;
+use App\Models\Menu;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
+use Symfony\Component\HttpFoundation\Response;
+
+class MenuController extends Controller
+{
+    public function index(Request $request): AnonymousResourceCollection
+    {
+        $menus = Menu::query()
+            ->when(
+                $request->has('menu_location'),
+                fn ($query) => $query->where('menu_location', $request->string('menu_location')->value())
+            )
+            ->orderBy('sort_order')
+            ->get();
+
+        $roots = $menus->whereNull('parent_id')->values();
+
+        $tree = $roots->map(function (Menu $menu) use ($menus) {
+            return $this->buildTreeNode($menu, $menus);
+        });
+
+        return MenuResource::collection($tree);
+    }
+
+    public function store(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'label' => ['required', 'string', 'max:255'],
+            'menu_location' => ['required', 'string', 'in:header,footer'],
+            'url' => ['nullable', 'string', 'max:2048'],
+            'target' => ['nullable', 'string', 'in:_self,_blank'],
+            'link_type' => ['nullable', 'string', 'in:post,page,route,external'],
+            'route_name' => ['nullable', 'string', 'max:255'],
+            'linked_post_id' => ['nullable', 'integer', 'exists:posts,id'],
+            'parent_id' => ['nullable', 'integer', 'exists:menus,id'],
+            'sort_order' => ['nullable', 'integer', 'min:0'],
+            'is_active' => ['nullable', 'boolean'],
+        ]);
+
+        $sortOrder = $validated['sort_order'] ?? null;
+        if ($sortOrder === null) {
+            $maxSort = Menu::query()
+                ->where('menu_location', $validated['menu_location'])
+                ->when(
+                    isset($validated['parent_id']),
+                    fn ($query) => $query->where('parent_id', $validated['parent_id'])
+                )
+                ->when(
+                    ! isset($validated['parent_id']),
+                    fn ($query) => $query->whereNull('parent_id')
+                )
+                ->max('sort_order');
+
+            $sortOrder = ($maxSort ?? -1) + 1;
+        }
+
+        $menu = Menu::query()->create([
+            'parent_id' => $validated['parent_id'] ?? null,
+            'label' => $validated['label'],
+            'url' => $validated['url'] ?? null,
+            'target' => $validated['target'] ?? '_self',
+            'menu_location' => $validated['menu_location'],
+            'link_type' => $validated['link_type'] ?? 'route',
+            'route_name' => $validated['route_name'] ?? null,
+            'linked_post_id' => $validated['linked_post_id'] ?? null,
+            'sort_order' => $sortOrder,
+            'is_active' => $validated['is_active'] ?? true,
+        ]);
+
+        return response()->json(
+            MenuResource::make($menu->load('children')),
+            Response::HTTP_CREATED
+        );
+    }
+
+    public function show(Menu $menu): MenuResource
+    {
+        return MenuResource::make($menu->load('children'));
+    }
+
+    public function update(Request $request, Menu $menu): JsonResponse
+    {
+        $validated = $request->validate([
+            'label' => ['sometimes', 'required', 'string', 'max:255'],
+            'menu_location' => ['sometimes', 'required', 'string', 'in:header,footer'],
+            'url' => ['nullable', 'string', 'max:2048'],
+            'target' => ['nullable', 'string', 'in:_self,_blank'],
+            'link_type' => ['nullable', 'string', 'in:post,page,route,external'],
+            'route_name' => ['nullable', 'string', 'max:255'],
+            'linked_post_id' => ['nullable', 'integer', 'exists:posts,id'],
+            'parent_id' => ['nullable', 'integer', 'exists:menus,id'],
+            'sort_order' => ['nullable', 'integer', 'min:0'],
+            'is_active' => ['nullable', 'boolean'],
+        ]);
+
+        $menu->update([
+            'label' => $validated['label'] ?? $menu->label,
+            'menu_location' => $validated['menu_location'] ?? $menu->menu_location,
+            'url' => $validated['url'] ?? $menu->url,
+            'target' => $validated['target'] ?? $menu->target,
+            'link_type' => $validated['link_type'] ?? $menu->link_type,
+            'route_name' => $validated['route_name'] ?? $menu->route_name,
+            'linked_post_id' => $validated['linked_post_id'] ?? $menu->linked_post_id,
+            'parent_id' => $validated['parent_id'] ?? $menu->parent_id,
+            'sort_order' => $validated['sort_order'] ?? $menu->sort_order,
+            'is_active' => $validated['is_active'] ?? $menu->is_active,
+        ]);
+
+        return response()->json(MenuResource::make($menu->load('children')));
+    }
+
+    public function destroy(Menu $menu): JsonResponse
+    {
+        $this->deleteMenuRecursive($menu);
+
+        return response()->json(null, Response::HTTP_NO_CONTENT);
+    }
+
+    public function reorder(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'items' => ['required', 'array'],
+            'items.*.id' => ['required', 'integer', 'exists:menus,id'],
+            'items.*.sort_order' => ['required', 'integer', 'min:0'],
+            'items.*.parent_id' => ['nullable', 'integer', 'exists:menus,id'],
+        ]);
+
+        DB::transaction(function () use ($validated) {
+            foreach ($validated['items'] as $item) {
+                Menu::query()
+                    ->where('id', $item['id'])
+                    ->update([
+                        'sort_order' => $item['sort_order'],
+                        'parent_id' => $item['parent_id'] ?? null,
+                    ]);
+            }
+        });
+
+        return response()->json(['message' => 'Menu order updated successfully']);
+    }
+
+    /**
+     * @param  Collection<int, Menu>  $allMenus
+     */
+    private function buildTreeNode(Menu $menu, Collection $allMenus): Menu
+    {
+        $children = $allMenus->where('parent_id', $menu->id)->sortBy('sort_order')->values();
+
+        foreach ($children as $child) {
+            $this->buildTreeNode($child, $allMenus);
+        }
+
+        $menu->setRelation('children', $children);
+
+        return $menu;
+    }
+
+    private function deleteMenuRecursive(Menu $menu): void
+    {
+        foreach ($menu->children as $child) {
+            $this->deleteMenuRecursive($child);
+        }
+
+        $menu->delete();
+    }
+}

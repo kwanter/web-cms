@@ -1,0 +1,118 @@
+"use client";
+
+import { useState, useEffect, useCallback } from "react";
+
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Separator } from "@/components/ui/separator";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { adminList, adminUpdate } from "@/lib/cms-admin-client";
+
+import type { AdminSettingGroup } from "@/lib/cms-admin-types";
+
+export default function SettingsPage() {
+  const [groups, setGroups] = useState<AdminSettingGroup[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [values, setValues] = useState<Record<string, string>>({});
+  const [message, setMessage] = useState<string | null>(null);
+
+  const fetchSettings = useCallback(async () => {
+    setLoading(true);
+    try {
+      const res = await adminList<AdminSettingGroup[]>("admin/settings");
+      setGroups(res);
+      const initial: Record<string, string> = {};
+      res.forEach((g) => g.settings.forEach((s) => { initial[s.key] = s.value; }));
+      setValues(initial);
+    } catch { /* handled */ } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => { fetchSettings(); }, [fetchSettings]);
+
+  const handleSave = async () => {
+    setSaving(true);
+    setMessage(null);
+    try {
+      await adminUpdate<Record<string, string>>("admin/settings", 0, { settings: values });
+      setMessage("Pengaturan berhasil disimpan.");
+    } catch {
+      setMessage("Gagal menyimpan pengaturan.");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  if (loading) return <div className="h-64 w-full bg-muted animate-pulse rounded" />;
+
+  return (
+    <div className="space-y-6">
+      <div className="flex items-center justify-between">
+        <div>
+          <h1 className="text-2xl font-bold tracking-tight">Pengaturan</h1>
+          <p className="text-sm text-muted-foreground">Kelola pengaturan situs.</p>
+        </div>
+        <Button onClick={handleSave} disabled={saving}>
+          {saving ? "Menyimpan..." : "Simpan Semua"}
+        </Button>
+      </div>
+
+      {message && (
+        <Card className={message.includes("berhasil") ? "border-green-500" : "border-destructive"}>
+          <CardContent className="pt-6">
+            <p className={`text-sm ${message.includes("berhasil") ? "text-green-700" : "text-destructive"}`}>
+              {message}
+            </p>
+          </CardContent>
+        </Card>
+      )}
+
+      {groups.length === 0 ? (
+        <Card>
+          <CardContent className="pt-6 text-center text-muted-foreground">
+            Tidak ada pengaturan ditemukan.
+          </CardContent>
+        </Card>
+      ) : (
+        <Tabs defaultValue={groups[0]?.group}>
+          <TabsList>
+            {groups.map((g) => (
+              <TabsTrigger key={g.group} value={g.group}>
+                {g.label}
+              </TabsTrigger>
+            ))}
+          </TabsList>
+
+          {groups.map((g) => (
+            <TabsContent key={g.group} value={g.group}>
+              <Card>
+                <CardHeader>
+                  <CardTitle>{g.label}</CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                  {g.settings.map((s, i) => (
+                    <div key={s.key}>
+                      <div className="space-y-2">
+                        <Label htmlFor={s.key}>{s.key.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase())}</Label>
+                        <Input
+                          id={s.key}
+                          value={values[s.key] ?? ""}
+                          onChange={(e) => setValues((prev) => ({ ...prev, [s.key]: e.target.value }))}
+                        />
+                      </div>
+                      {i < g.settings.length - 1 && <Separator className="mt-4" />}
+                    </div>
+                  ))}
+                </CardContent>
+              </Card>
+            </TabsContent>
+          ))}
+        </Tabs>
+      )}
+    </div>
+  );
+}

@@ -1,0 +1,278 @@
+// ── Auth types ──────────────────────────────────────────────
+
+export type UserRole = "admin_it" | "staff_humas";
+
+export type AuthUser = {
+  id: number;
+  nip: string;
+  name: string;
+  role: UserRole;
+  last_login_at: string | null;
+};
+
+export type LoginRequest = {
+  nip: string;
+  password: string;
+};
+
+export type ApiAuthResponse = {
+  user: AuthUser;
+};
+
+export type ApiLoginResponse = ApiAuthResponse & {
+  message: string;
+};
+
+export type AuthState = {
+  user: AuthUser | null;
+  isAuthenticated: boolean;
+  isLoading: boolean;
+};
+
+// ── Admin API response types ───────────────────────────────
+
+export type AdminPaginatedResponse<T> = {
+  data: T[];
+  meta: {
+    current_page: number;
+    last_page: number;
+    per_page: number;
+    total: number;
+  };
+};
+
+export type AdminResourceResponse<T> = {
+  data: T;
+  message?: string;
+};
+
+export type AdminErrorResponse = {
+  message: string;
+  errors?: Record<string, string[]>;
+};
+
+// ── Dashboard ──────────────────────────────────────────────
+
+export type DashboardStats = {
+  posts_count: number;
+  posts_draft: number;
+  posts_published: number;
+  posts_scheduled: number;
+  pages_count: number;
+  gallery_count: number;
+  applications_count: number;
+  recent_posts: Array<{
+    id: number;
+    title: string;
+    slug: string;
+    status: string;
+    published_at: string | null;
+  }>;
+};
+
+// ── Admin Post / Page ──────────────────────────────────────
+
+export type AdminPost = {
+  id: number;
+  title: string;
+  slug: string;
+  excerpt: string | null;
+  content: string | null;
+  post_type: "post" | "page";
+  type_category: string | null;
+  status: "draft" | "published" | "scheduled";
+  featured_image_path: string | null;
+  video_url: string | null;
+  published_at: string | null;
+  author: { id: number; name: string } | null;
+  media: Array<{
+    id: number;
+    title: string | null;
+    file_path: string | null;
+    embed_url: string | null;
+    caption: string | null;
+    media_type: string;
+  }>;
+  created_at: string;
+  updated_at: string;
+};
+
+export type AdminPostFormData = {
+  title: string;
+  slug?: string;
+  excerpt?: string;
+  content?: string;
+  type_category?: string;
+  status?: "draft" | "published" | "scheduled";
+  featured_image_path?: string | null;
+  video_url?: string | null;
+  published_at?: string | null;
+};
+
+// ── Admin Gallery Item ─────────────────────────────────────
+
+export type AdminGalleryItem = {
+  id: number;
+  title: string;
+  description: string | null;
+  media_type: "image" | "video_upload" | "youtube_embed";
+  file_path: string | null;
+  thumbnail_path: string | null;
+  embed_url: string | null;
+  sort_order: number;
+  is_active: boolean;
+  created_at: string;
+  updated_at: string;
+};
+
+export type AdminGalleryFormData = {
+  title: string;
+  description?: string;
+  media_type: "image" | "video_upload" | "youtube_embed";
+  embed_url?: string;
+  is_active?: boolean;
+  sort_order?: number;
+};
+
+// ── Admin Menu ─────────────────────────────────────────────
+
+export type AdminMenu = {
+  id: number;
+  label: string;
+  url: string;
+  target: string | null;
+  icon: string | null;
+  location: "header" | "footer";
+  parent_id: number | null;
+  sort_order: number;
+  is_active: boolean;
+  children: AdminMenu[];
+  created_at: string;
+  updated_at: string;
+};
+
+export type AdminMenuFormData = {
+  label: string;
+  url: string;
+  target?: string;
+  icon?: string | null;
+  location: "header" | "footer";
+  parent_id?: number | null;
+  sort_order?: number;
+  is_active?: boolean;
+};
+
+// ── Admin Application ──────────────────────────────────────
+
+export type AdminApplication = {
+  id: number;
+  name: string;
+  slug: string;
+  description: string | null;
+  url_link: string;
+  icon_path: string | null;
+  banner_path: string | null;
+  category: string;
+  location: string;
+  is_active: boolean;
+  created_at: string;
+  updated_at: string;
+};
+
+export type AdminApplicationFormData = {
+  name: string;
+  description?: string;
+  url_link: string;
+  category?: string;
+  location?: string;
+  is_active?: boolean;
+};
+
+// ── Admin Survey ───────────────────────────────────────────
+
+export type AdminSurvey = {
+  id: number;
+  survey_type: string;
+  period: string;
+  score: number | string | null;
+  link_detail: string | null;
+  summary: string | null;
+  created_at: string;
+  updated_at: string;
+};
+
+export type AdminSurveyFormData = {
+  survey_type: string;
+  period: string;
+  score?: number | string | null;
+  link_detail?: string | null;
+  summary?: string | null;
+};
+
+// ── Admin Case Statistic ───────────────────────────────────
+
+export type AdminCaseStatistic = {
+  id: number;
+  period: string;
+  case_type: string;
+  classification: string;
+  count: number;
+  created_at: string;
+  updated_at: string;
+};
+
+export type AdminCaseStatisticFormData = {
+  period: string;
+  case_type: string;
+  classification: string;
+  count: number;
+};
+
+// ── Admin User ─────────────────────────────────────────────
+
+export type AdminUser = {
+  id: number;
+  nip: string;
+  name: string;
+  role: UserRole;
+  is_active: boolean;
+  last_login_at: string | null;
+  created_at: string;
+  updated_at: string;
+};
+
+export type AdminUserFormData = {
+  nip: string;
+  name: string;
+  role: UserRole;
+  password?: string;
+  is_active?: boolean;
+};
+
+// ── Admin Audit Log ────────────────────────────────────────
+
+export type AdminAuditLog = {
+  id: number;
+  user_id: number | null;
+  user_name: string | null;
+  action: string;
+  model_type: string | null;
+  model_id: number | null;
+  properties: Record<string, unknown> | null;
+  created_at: string;
+};
+
+// ── Admin Setting ──────────────────────────────────────────
+
+export type AdminSetting = {
+  group: string;
+  key: string;
+  value: string;
+  is_public: boolean;
+};
+
+export type AdminSettingGroup = {
+  group: string;
+  label: string;
+  settings: AdminSetting[];
+};

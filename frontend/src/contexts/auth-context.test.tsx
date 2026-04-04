@@ -1,0 +1,329 @@
+import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { useState } from "react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import { AuthProvider } from "@/contexts/auth-context";
+/* eslint-disable import/order */
+import { useAuth } from "@/hooks/use-auth";
+/* eslint-enable import/order */
+// ── Mock the admin client module ────────────────────────────
+
+const { MockValidationError } = vi.hoisted(() => {
+  class MockValidationError extends Error {
+    fieldErrors: Record<string, string[]>;
+    constructor(fieldErrors: Record<string, string[]>) {
+      super("Validation error");
+      this.name = "ValidationError";
+      this.fieldErrors = fieldErrors;
+    }
+  }
+  return { MockValidationError };
+});
+
+vi.mock("@/lib/cms-admin-client", () => ({
+  getAuthUser: vi.fn(),
+  login: vi.fn(),
+  logout: vi.fn(),
+  ValidationError: MockValidationError,
+}));
+
+// ── Mock next/navigation ────────────────────────────────────
+
+const pushMock = vi.fn();
+const replaceMock = vi.fn();
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ push: pushMock, replace: replaceMock }),
+  usePathname: () => "/login",
+}));
+
+import { getAuthUser, login, logout } from "@/lib/cms-admin-client";
+
+afterEach(cleanup);
+
+// ── Test component that uses auth ───────────────────────────
+
+function AuthConsumer() {
+  const { user, isAuthenticated, isLoading, hasRole, isAdminIt, canManageContent } = useAuth();
+
+  return (
+    <div>
+      <span data-testid="loading">{String(isLoading)}</span>
+      <span data-testid="authenticated">{String(isAuthenticated)}</span>
+      <span data-testid="user-name">{user?.name ?? "none"}</span>
+      <span data-testid="user-role">{user?.role ?? "none"}</span>
+      <span data-testid="is-admin-it">{String(isAdminIt)}</span>
+      <span data-testid="can-manage">{String(canManageContent)}</span>
+      <span data-testid="has-role-admin">{String(hasRole("admin_it"))}</span>
+      <span data-testid="has-role-staff">{String(hasRole("staff_humas"))}</span>
+    </div>
+  );
+}
+
+describe("AuthContext", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it("starts in loading state and checks session", async () => {
+    vi.mocked(getAuthUser).mockResolvedValue(null);
+
+    render(
+      <AuthProvider>
+        <AuthConsumer />
+      </AuthProvider>,
+    );
+
+    expect(screen.getByTestId("loading").textContent).toBe("true");
+
+    await waitFor(() => {
+      expect(screen.getByTestId("loading").textContent).toBe("false");
+    });
+
+    expect(getAuthUser).toHaveBeenCalledOnce();
+    expect(screen.getByTestId("authenticated").textContent).toBe("false");
+    expect(screen.getByTestId("user-name").textContent).toBe("none");
+  });
+
+  it("restores authenticated user from session", async () => {
+    vi.mocked(getAuthUser).mockResolvedValue({
+      user: {
+        id: 1,
+        nip: "198501012010011001",
+        name: "Admin Test",
+        role: "admin_it",
+        last_login_at: null,
+      },
+    });
+
+    render(
+      <AuthProvider>
+        <AuthConsumer />
+      </AuthProvider>,
+    );
+
+    await waitFor(() => {
+      expect(screen.getByTestId("authenticated").textContent).toBe("true");
+    });
+
+    expect(screen.getByTestId("user-name").textContent).toBe("Admin Test");
+    expect(screen.getByTestId("user-role").textContent).toBe("admin_it");
+    expect(screen.getByTestId("is-admin-it").textContent).toBe("true");
+    expect(screen.getByTestId("can-manage").textContent).toBe("true");
+    expect(screen.getByTestId("has-role-admin").textContent).toBe("true");
+    expect(screen.getByTestId("has-role-staff").textContent).toBe("false");
+  });
+
+  it("handles staff_humas role correctly", async () => {
+    vi.mocked(getAuthUser).mockResolvedValue({
+      user: {
+        id: 2,
+        nip: "199001012015012001",
+        name: "Staff Test",
+        role: "staff_humas",
+        last_login_at: null,
+      },
+    });
+
+    render(
+      <AuthProvider>
+        <AuthConsumer />
+      </AuthProvider>,
+    );
+
+    await waitFor(() => {
+      expect(screen.getByTestId("authenticated").textContent).toBe("true");
+    });
+
+    expect(screen.getByTestId("is-admin-it").textContent).toBe("false");
+    expect(screen.getByTestId("can-manage").textContent).toBe("true");
+    expect(screen.getByTestId("has-role-admin").textContent).toBe("false");
+    expect(screen.getByTestId("has-role-staff").textContent).toBe("true");
+  });
+
+  it("stays logged out when session check fails", async () => {
+    vi.mocked(getAuthUser).mockRejectedValue(new Error("Network error"));
+
+    render(
+      <AuthProvider>
+        <AuthConsumer />
+      </AuthProvider>,
+    );
+
+    await waitFor(() => {
+      expect(screen.getByTestId("loading").textContent).toBe("false");
+    });
+
+    expect(screen.getByTestId("authenticated").textContent).toBe("false");
+  });
+});
+
+// ── Login flow test ─────────────────────────────────────────
+
+function LoginConsumer() {
+  const { isAuthenticated, isLoading, login: doLogin } = useAuth();
+  const [error, setError] = useState<string | null>(null);
+
+  const handleLogin = async () => {
+    try {
+      await doLogin({ nip: "198501012010011001", password: "secret" });
+    } catch (err: unknown) {
+      if (err instanceof MockValidationError) {
+        setError(err.fieldErrors.nip?.[0] ?? "Validation failed");
+      } else {
+        setError("Login failed");
+      }
+    }
+  };
+
+  if (isLoading) return <p>Loading...</p>;
+  if (isAuthenticated) return <p>Logged in!</p>;
+
+  return (
+    <div>
+      {error && <p role="alert">{error}</p>}
+      <button onClick={handleLogin}>Login</button>
+    </div>
+  );
+}
+
+describe("Login flow", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it("logs in successfully", async () => {
+    const user = userEvent.setup();
+    vi.mocked(getAuthUser).mockResolvedValue(null);
+    vi.mocked(login).mockResolvedValue({
+      user: {
+        id: 1,
+        nip: "198501012010011001",
+        name: "Admin Test",
+        role: "admin_it",
+        last_login_at: null,
+      },
+      message: "Login berhasil",
+    });
+
+    render(
+      <AuthProvider>
+        <LoginConsumer />
+      </AuthProvider>,
+    );
+
+    await waitFor(() => {
+      expect(screen.queryByText("Loading...")).toBeNull();
+    });
+
+    await user.click(screen.getByRole("button", { name: "Login" }));
+
+    await waitFor(() => {
+      expect(screen.getByText("Logged in!")).toBeInTheDocument();
+    });
+
+    expect(login).toHaveBeenCalledWith({
+      nip: "198501012010011001",
+      password: "secret",
+    });
+  });
+
+  it("handles validation errors", async () => {
+    const user = userEvent.setup();
+    vi.mocked(getAuthUser).mockResolvedValue(null);
+    vi.mocked(login).mockRejectedValue(
+      new MockValidationError({ nip: ["NIP tidak ditemukan"] }),
+    );
+
+    render(
+      <AuthProvider>
+        <LoginConsumer />
+      </AuthProvider>,
+    );
+
+    await waitFor(() => {
+      expect(screen.queryByText("Loading...")).toBeNull();
+    });
+
+    await user.click(screen.getByRole("button", { name: "Login" }));
+
+    await waitFor(() => {
+      expect(screen.getByRole("alert")).toHaveTextContent("NIP tidak ditemukan");
+    });
+  });
+
+  it("handles generic login failure", async () => {
+    const user = userEvent.setup();
+    vi.mocked(getAuthUser).mockResolvedValue(null);
+    vi.mocked(login).mockRejectedValue(new Error("Server error"));
+
+    render(
+      <AuthProvider>
+        <LoginConsumer />
+      </AuthProvider>,
+    );
+
+    await waitFor(() => {
+      expect(screen.queryByText("Loading...")).toBeNull();
+    });
+
+    await user.click(screen.getByRole("button", { name: "Login" }));
+
+    await waitFor(() => {
+      expect(screen.getByRole("alert")).toHaveTextContent("Login failed");
+    });
+  });
+});
+
+// ── Logout flow ─────────────────────────────────────────────
+
+function LogoutConsumer() {
+  const { isAuthenticated, isLoading, logout: doLogout } = useAuth();
+
+  if (isLoading) return <p>Loading...</p>;
+
+  return (
+    <div>
+      <span data-testid="auth">{String(isAuthenticated)}</span>
+      <button onClick={() => doLogout()}>Logout</button>
+    </div>
+  );
+}
+
+describe("Logout flow", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it("clears user on logout", async () => {
+    const user = userEvent.setup();
+    vi.mocked(getAuthUser).mockResolvedValue({
+      user: {
+        id: 1,
+        nip: "198501012010011001",
+        name: "Admin Test",
+        role: "admin_it",
+        last_login_at: null,
+      },
+    });
+    vi.mocked(logout).mockResolvedValue(undefined);
+
+    render(
+      <AuthProvider>
+        <LogoutConsumer />
+      </AuthProvider>,
+    );
+
+    await waitFor(() => {
+      expect(screen.getByTestId("auth").textContent).toBe("true");
+    });
+
+    await user.click(screen.getByRole("button", { name: "Logout" }));
+
+    await waitFor(() => {
+      expect(screen.getByTestId("auth").textContent).toBe("false");
+    });
+
+    expect(logout).toHaveBeenCalledOnce();
+  });
+});
