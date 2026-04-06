@@ -121,6 +121,8 @@ function categoryLabel(category: string | null | undefined) {
       return "Pengumuman";
     case "prestasi":
       return "Prestasi";
+    case "ucapan":
+      return "Ucapan";
     case "maklumat":
       return "Maklumat";
     case "lelang":
@@ -173,6 +175,8 @@ function categoryRoute(category: string | null | undefined) {
       return "/pengumuman";
     case "prestasi":
       return "/prestasi";
+    case "ucapan":
+      return "/ucapan";
     case "lelang":
       return "/lelang";
     case "relaas":

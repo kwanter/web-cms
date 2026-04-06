@@ -46,6 +46,8 @@ const CATEGORY_OPTIONS = [
   { value: "artikel", label: "Artikel" },
   { value: "liputan", label: "Liputan" },
   { value: "kegiatan", label: "Kegiatan" },
+  { value: "prestasi", label: "Prestasi" },
+  { value: "ucapan", label: "Ucapan" },
 ];
 
 type PostEditorProps = {
