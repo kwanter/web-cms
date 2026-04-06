@@ -84,8 +84,9 @@ export type AdminPost = {
   featured_image_path: string | null;
   video_url: string | null;
   published_at: string | null;
+  author_id?: number;
   author: { id: number; name: string } | null;
-  media: Array<{
+  media?: Array<{
     id: number;
     title: string | null;
     file_path: string | null;
@@ -93,8 +94,17 @@ export type AdminPost = {
     caption: string | null;
     media_type: string;
   }>;
-  created_at: string;
-  updated_at: string;
+  created_at?: string;
+  updated_at?: string;
+};
+
+export type AdminPostMedia = {
+  id: number;
+  title: string | null;
+  file_path: string | null;
+  embed_url: string | null;
+  caption: string | null;
+  media_type: string;
 };
 
 export type AdminPostFormData = {
@@ -106,6 +116,7 @@ export type AdminPostFormData = {
   status?: "draft" | "published" | "scheduled";
   featured_image_path?: string | null;
   video_url?: string | null;
+  sync_to_gallery?: boolean;
   published_at?: string | null;
 };
 
@@ -142,7 +153,7 @@ export type AdminMenu = {
   url: string;
   target: string | null;
   icon: string | null;
-  location: "header" | "footer";
+  menu_location: "header" | "footer";  // Note: API returns menu_location, not location
   parent_id: number | null;
   sort_order: number;
   is_active: boolean;
@@ -156,7 +167,7 @@ export type AdminMenuFormData = {
   url: string;
   target?: string;
   icon?: string | null;
-  location: "header" | "footer";
+  menu_location: "header" | "footer";  // Note: API expects menu_location
   parent_id?: number | null;
   sort_order?: number;
   is_active?: boolean;
@@ -181,11 +192,13 @@ export type AdminApplication = {
 
 export type AdminApplicationFormData = {
   name: string;
+  slug?: string;
   description?: string;
   url_link: string;
   category?: string;
   location?: string;
   is_active?: boolean;
+  banner?: File | null;
 };
 
 // ── Admin Survey ───────────────────────────────────────────

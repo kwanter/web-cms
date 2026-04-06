@@ -10,8 +10,10 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import {
   adminCreate,
+  adminRequest,
   adminShow,
   adminUpdate,
+  resolveAdminAssetUrl,
 } from "@/lib/cms-admin-client";
 
 import type {
@@ -20,10 +22,17 @@ import type {
   AdminResourceResponse,
 } from "@/lib/cms-admin-types";
 
-
 type ApplicationEditorProps = {
   applicationId?: number;
 };
+
+function titleToSlug(title: string): string {
+  return title
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 100);
+}
 
 export default function ApplicationEditor({ applicationId }: ApplicationEditorProps) {
   const router = useRouter();
@@ -32,9 +41,12 @@ export default function ApplicationEditor({ applicationId }: ApplicationEditorPr
   const [saving, setSaving] = useState(false);
   const [loading, setLoading] = useState(isEditing);
   const [error, setError] = useState<string | null>(null);
+  const [bannerPreview, setBannerPreview] = useState<string | null>(null);
+  const [bannerFile, setBannerFile] = useState<File | null>(null);
 
   const [form, setForm] = useState<AdminApplicationFormData>({
     name: "",
+    slug: "",
     description: "",
     url_link: "",
     category: "umum",
@@ -51,12 +63,17 @@ export default function ApplicationEditor({ applicationId }: ApplicationEditorPr
         const app = res.data;
         setForm({
           name: app.name,
+          slug: app.slug,
           description: app.description ?? "",
           url_link: app.url_link,
           category: app.category,
           location: app.location,
           is_active: app.is_active,
         });
+        // Load existing banner
+        if (app.banner_path) {
+          setBannerPreview(resolveAdminAssetUrl(app.banner_path));
+        }
       })
       .catch(() => setError("Gagal memuat aplikasi"))
       .finally(() => setLoading(false));
@@ -66,12 +83,60 @@ export default function ApplicationEditor({ applicationId }: ApplicationEditorPr
     setSaving(true);
     setError(null);
     try {
-      if (isEditing) {
-        await adminUpdate("admin/applications", applicationId!, form);
+      // Auto-generate slug from name if not set
+      const slug = form.slug || titleToSlug(form.name);
+
+      // Use FormData for banner upload
+      if (bannerFile) {
+        // Ensure CSRF token is present
+        const csrfToken = await (async () => {
+          const response = await fetch(
+            `${process.env.NEXT_PUBLIC_BACKEND_API_BASE_URL?.replace(/\/+$/, "") ?? "http://localhost:8000/api/v1"}/../sanctum/csrf-cookie`,
+            { credentials: "include" }
+          );
+          if (!response.ok) return null;
+          const match = document.cookie.match(/XSRF-TOKEN=([^;]+)/);
+          return match ? decodeURIComponent(match[1]) : null;
+        })();
+
+        const formData = new FormData();
+        formData.append("name", form.name);
+        formData.append("slug", slug);
+        formData.append("url_link", form.url_link);
+        if (form.description) formData.append("description", form.description);
+        if (form.category) formData.append("category", form.category);
+        if (form.location) formData.append("location", form.location);
+        formData.append("is_active", String(form.is_active ?? true));
+        formData.append("banner", bannerFile);
+        if (isEditing) formData.append("_method", "PUT");
+
+        const baseUrl =
+          process.env.NEXT_PUBLIC_BACKEND_API_BASE_URL?.replace(/\/+$/, "") ??
+          "http://localhost:8000/api/v1";
+        const url = `${baseUrl}/admin/applications${isEditing ? `/${applicationId}` : ""}`;
+
+        const headers: Record<string, string> = {};
+        if (csrfToken) headers["X-XSRF-TOKEN"] = csrfToken;
+
+        const response = await fetch(url, {
+          method: "POST",
+          credentials: "include",
+          headers,
+          body: formData,
+        });
+
+        if (!response.ok) {
+          const data = await response.json().catch(() => ({ message: "Gagal menyimpan" }));
+          throw new Error(data.message ?? "Gagal menyimpan");
+        }
       } else {
-        await adminCreate("admin/applications", form);
+        if (isEditing) {
+          await adminUpdate("admin/applications", applicationId!, { ...form, slug });
+        } else {
+          await adminCreate("admin/applications", { ...form, slug });
+        }
       }
-      router.push("/dashboard/applications");
+      router.push("/cms/dashboard/applications");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Gagal menyimpan");
     } finally {
@@ -104,7 +169,7 @@ export default function ApplicationEditor({ applicationId }: ApplicationEditorPr
         <div className="flex gap-2">
           <Button
             variant="outline"
-            onClick={() => router.push("/dashboard/applications")}
+            onClick={() => router.push("/cms/dashboard/applications")}
           >
             Batal
           </Button>
@@ -132,10 +197,33 @@ export default function ApplicationEditor({ applicationId }: ApplicationEditorPr
                 id="name"
                 value={form.name}
                 onChange={(e) =>
-                  setForm((prev) => ({ ...prev, name: e.target.value }))
+                  setForm((prev) => ({
+                    ...prev,
+                    name: e.target.value,
+                    // Auto-generate slug if not manually set
+                    slug:
+                      prev.slug === "" || prev.slug === titleToSlug(prev.name)
+                        ? titleToSlug(e.target.value)
+                        : prev.slug,
+                  }))
                 }
                 placeholder="Masukkan nama aplikasi"
               />
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="slug">Slug (URL)</Label>
+              <Input
+                id="slug"
+                value={form.slug ?? ""}
+                onChange={(e) =>
+                  setForm((prev) => ({ ...prev, slug: e.target.value }))
+                }
+                placeholder="url-dari-nama-aplikasi"
+              />
+              <p className="text-xs text-muted-foreground">
+                URL slug untuk aplikasi. Biarkan kosong untuk generate otomatis.
+              </p>
             </div>
 
             <div className="space-y-2">
@@ -210,6 +298,59 @@ export default function ApplicationEditor({ applicationId }: ApplicationEditorPr
                   Aplikasi aktif
                 </Label>
               </div>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-sm">Banner Gambar</CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              {(bannerPreview || bannerFile) && (
+                <div className="relative w-full aspect-video rounded-md overflow-hidden border bg-muted">
+                  <img
+                    src={bannerFile ? URL.createObjectURL(bannerFile) : bannerPreview ?? ""}
+                    alt="Banner preview"
+                    className="w-full h-full object-cover"
+                  />
+                </div>
+              )}
+              <div className="space-y-2">
+                <Label htmlFor="banner">Upload Banner</Label>
+                <Input
+                  id="banner"
+                  type="file"
+                  accept="image/*"
+                  onChange={(e) => {
+                    const file = e.target.files?.[0];
+                    if (file) {
+                      setBannerFile(file);
+                      setBannerPreview(URL.createObjectURL(file));
+                    }
+                  }}
+                  className="cursor-pointer"
+                />
+                <p className="text-xs text-muted-foreground">
+                  Format: JPG, PNG, WebP. Maks 2MB.
+                </p>
+              </div>
+              {(bannerPreview || bannerFile) && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => {
+                    setBannerFile(null);
+                    setBannerPreview(null);
+                    if (bannerPreview) {
+                      // Keep existing banner preview until save
+                      setBannerPreview(null);
+                    }
+                  }}
+                >
+                  Hapus Banner
+                </Button>
+              )}
             </CardContent>
           </Card>
         </div>

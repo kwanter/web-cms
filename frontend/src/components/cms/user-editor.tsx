@@ -36,7 +36,7 @@ export default function UserEditor({ userId }: UserEditorProps) {
     adminShow<AdminResourceResponse<AdminUser>>("admin/users", userId)
       .then((res) => {
         const u = res.data;
-        setForm({ nip: u.nip, name: u.name, role: u.role, password: "", is_active: u.is_active });
+        setForm({ nip: u.nip, name: u.name, role: u.role, password: "", is_active: u.is_active ?? true });
       })
       .catch(() => setError("Gagal memuat pengguna"))
       .finally(() => setLoading(false));
@@ -50,7 +50,7 @@ export default function UserEditor({ userId }: UserEditorProps) {
       if (isEditing && !payload.password) delete payload.password;
       if (isEditing) await adminUpdate("admin/users", userId!, payload);
       else await adminCreate("admin/users", payload);
-      router.push("/dashboard/users");
+      router.push("/cms/dashboard/users");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Gagal menyimpan");
     } finally {
@@ -65,7 +65,7 @@ export default function UserEditor({ userId }: UserEditorProps) {
       <div className="flex items-center justify-between">
         <h1 className="text-2xl font-bold tracking-tight">{isEditing ? "Edit Pengguna" : "Tambah Pengguna"}</h1>
         <div className="flex gap-2">
-          <Button variant="outline" onClick={() => router.push("/dashboard/users")}>Batal</Button>
+          <Button variant="outline" onClick={() => router.push("/cms/dashboard/users")}>Batal</Button>
           <Button onClick={handleSave} disabled={saving}>{saving ? "Menyimpan..." : "Simpan"}</Button>
         </div>
       </div>

@@ -22,6 +22,8 @@ import {
   adminShow,
   adminUpdate,
   resolveAdminAssetUrl,
+  ensureCsrfToken,
+  getCsrfTokenFromCookie,
 } from "@/lib/cms-admin-client";
 
 import type {
@@ -49,7 +51,6 @@ export default function GalleryEditor({ galleryId }: GalleryEditorProps) {
 
   const [saving, setSaving] = useState(false);
   const [loading, setLoading] = useState(isEditing);
-  const [uploading, setUploading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const [form, setForm] = useState<AdminGalleryFormData>({
@@ -144,12 +145,52 @@ export default function GalleryEditor({ galleryId }: GalleryEditorProps) {
     setError(null);
 
     try {
-      if (isEditing) {
-        await adminUpdate("admin/gallery", galleryId!, form);
+      // If there's a file to upload, use FormData
+      if (currentFile && (form.media_type === "image" || form.media_type === "video_upload")) {
+        await ensureCsrfToken();
+        const csrfToken = getCsrfTokenFromCookie();
+        const csrfHeaders: Record<string, string> = csrfToken
+          ? { "X-XSRF-TOKEN": csrfToken }
+          : {};
+
+        const formData = new FormData();
+        formData.append("title", form.title);
+        formData.append("media_type", form.media_type);
+        if (form.description) formData.append("description", form.description);
+        if (form.embed_url) formData.append("embed_url", form.embed_url);
+        formData.append("is_active", String(form.is_active ?? true));
+        formData.append("sort_order", String(form.sort_order ?? 0));
+        formData.append("file", currentFile);
+        if (isEditing) formData.append("_method", "PUT");
+
+        const baseUrl =
+          process.env.NEXT_PUBLIC_BACKEND_API_BASE_URL?.replace(/\/+$/, "") ??
+          "http://localhost:8000/api/v1";
+        const url = `${baseUrl}/admin/gallery${isEditing ? `/${galleryId}` : ""}`;
+
+        const response = await fetch(url, {
+          method: "POST",
+          credentials: "include",
+          headers: {
+            Accept: "application/json",
+            ...csrfHeaders,
+          },
+          body: formData,
+        });
+
+        if (!response.ok) {
+          const data = await response.json().catch(() => ({ message: "Gagal menyimpan" }));
+          throw new Error(data.message ?? "Gagal menyimpan");
+        }
       } else {
-        await adminCreate("admin/gallery", form);
+        // No file - use JSON
+        if (isEditing) {
+          await adminUpdate("admin/gallery", galleryId!, form);
+        } else {
+          await adminCreate("admin/gallery", form);
+        }
       }
-      router.push("/dashboard/gallery");
+      router.push("/cms/dashboard/gallery");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Gagal menyimpan");
     } finally {
@@ -186,11 +227,11 @@ export default function GalleryEditor({ galleryId }: GalleryEditorProps) {
         <div className="flex gap-2">
           <Button
             variant="outline"
-            onClick={() => router.push("/dashboard/gallery")}
+            onClick={() => router.push("/cms/dashboard/gallery")}
           >
             Batal
           </Button>
-          <Button onClick={handleSave} disabled={saving || uploading}>
+          <Button onClick={handleSave} disabled={saving}>
             {saving ? "Menyimpan..." : "Simpan"}
           </Button>
         </div>

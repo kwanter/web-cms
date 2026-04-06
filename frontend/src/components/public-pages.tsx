@@ -6,7 +6,6 @@ import { CaseStatisticsChart } from "@/components/case-statistics-chart";
 import { HomeTabs } from "@/components/home-tabs";
 import { InnovationBannerSlider } from "@/components/innovation-banner-slider";
 import { MaklumatLightbox } from "@/components/maklumat-lightbox";
-import { SidebarInfoSlider } from "@/components/sidebar-info-slider";
 import { YoutubeCarousel } from "@/components/youtube-carousel";
 import { sanitizeHtml } from "@/lib/sanitize-html";
 
@@ -242,6 +241,8 @@ export function HomeScreen({
             <HomeTabs tabs={data.latestTopicTabs} />
           </SurfaceCard>
 
+          <SidebarStack title="Jadwal Sidang Terkini" items={data.scheduleItems} />
+
           <div className="home-stat-panel">
             <SurfaceCard title="Statistik Perkara">
               <StatGrid items={data.caseStatisticsHighlights} />
@@ -255,11 +256,15 @@ export function HomeScreen({
         </div>
 
         <aside className="sidebar-column">
-          <SurfaceCard compact>
-            <SidebarInfoSlider items={data.sidebarSlides} />
+          <SurfaceCard title="Jam Layanan">
+            <div className="jam-layanan">
+              <p className="jam-layanan__hours">08.00 - 16.00 WITA</p>
+              <p className="jam-layanan__days">Senin - Jumat</p>
+            </div>
           </SurfaceCard>
           <SidebarStack title="RSS MA & Badilum" items={data.rssItems} />
-          <SidebarStack title="Jadwal Sidang Terkini" items={data.scheduleItems} />
+          <SidebarStack title="Survei" items={data.surveyItems} />
+          <SidebarStack title="Pengumuman Terkini" items={data.pengumumanItems} />
           <SurfaceCard title="Inovasi & Program" compact>
             <InnovationBannerSlider items={data.innovationBanners} />
           </SurfaceCard>

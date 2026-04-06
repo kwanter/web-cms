@@ -124,6 +124,8 @@ export type HomeScreenData = {
   youtubeItems: VideoCard[];
   scheduleItems: ListItem[];
   achievementItems: ListItem[];
+  pengumumanItems: ListItem[];  // Extracted from sidebarSlides
+  surveyItems: ListItem[];  // Extracted from sidebarSlides
 };
 
 export type ListingScreenData = {

@@ -17,7 +17,6 @@ import type {
   ChartDatum,
   ChromeViewModel,
   ContactScreenData,
-  DetailItem,
   GalleryScreenData,
   HomeScreenData,
   ListingScreenData,
@@ -473,6 +472,10 @@ export function mapHomeScreenData(homepage: ApiHomepageResponse | null): HomeScr
     achievementItems: (homepage?.sidebar?.achievements ?? []).map((post) =>
       mapPostListItem(post, categoryRoute(post.type_category)),
     ),
+    // Extract Pengumuman from sidebar slides for dedicated widget
+    pengumumanItems: announcementSlide?.items ?? [],
+    // Extract Survey from sidebar slides for dedicated widget
+    surveyItems: surveySlide?.items ?? [],
   };
 }
 

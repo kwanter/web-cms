@@ -36,7 +36,7 @@ export default function RootLayout({
       lang="id"
       className={`${sourceSans.variable} ${marcellus.variable} ${lora.variable}`}
     >
-      <body>{children}</body>
+      <body suppressHydrationWarning>{children}</body>
     </html>
   );
 }

@@ -29,7 +29,7 @@ class DatabaseSeeder extends Seeder
     public function run(): void
     {
         $admin = User::query()->updateOrCreate(
-            ['nip' => '198710102010011001'],
+            ['nip' => '199309172020121010'],
             [
                 'name' => 'Admin IT',
                 'role' => 'admin_it',

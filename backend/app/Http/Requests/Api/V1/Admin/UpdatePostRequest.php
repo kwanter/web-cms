@@ -16,7 +16,8 @@ class UpdatePostRequest extends FormRequest
      */
     public function rules(): array
     {
-        $postId = $this->route('post')?->id ?? $this->route('page')?->id;
+        // Route parameter can be 'page' (pages via apiResource) or 'post' (posts)
+        $postId = $this->route('page')?->id ?? $this->route('post')?->id;
 
         return [
             'title' => ['sometimes', 'string', 'max:255'],

@@ -66,7 +66,7 @@ export default function StatisticEditor({ statisticId }: StatisticEditorProps) {
       } else {
         await adminCreate("admin/case-statistics", form);
       }
-      router.push("/dashboard/statistics");
+      router.push("/cms/dashboard/statistics");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Gagal menyimpan");
     } finally {
@@ -99,7 +99,7 @@ export default function StatisticEditor({ statisticId }: StatisticEditorProps) {
         <div className="flex gap-2">
           <Button
             variant="outline"
-            onClick={() => router.push("/dashboard/statistics")}
+            onClick={() => router.push("/cms/dashboard/statistics")}
           >
             Batal
           </Button>

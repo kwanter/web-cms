@@ -16,6 +16,16 @@ class SurveyController extends Controller
     {
         $query = Survey::query()->orderByDesc('period');
 
+        // Generic search parameter
+        if ($request->filled('search')) {
+            $search = $request->input('search');
+            $query->where(function ($q) use ($search): void {
+                $q->where('survey_type', 'like', '%' . $search . '%')
+                    ->orWhere('period', 'like', '%' . $search . '%');
+            });
+        }
+
+        // Specific filters
         if ($request->filled('survey_type')) {
             $query->where('survey_type', $request->input('survey_type'));
         }

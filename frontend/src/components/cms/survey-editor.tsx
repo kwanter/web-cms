@@ -69,7 +69,7 @@ export default function SurveyEditor({ surveyId }: SurveyEditorProps) {
       } else {
         await adminCreate("admin/surveys", form);
       }
-      router.push("/dashboard/surveys");
+      router.push("/cms/dashboard/surveys");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Gagal menyimpan");
     } finally {
@@ -102,7 +102,7 @@ export default function SurveyEditor({ surveyId }: SurveyEditorProps) {
         <div className="flex gap-2">
           <Button
             variant="outline"
-            onClick={() => router.push("/dashboard/surveys")}
+            onClick={() => router.push("/cms/dashboard/surveys")}
           >
             Batal
           </Button>

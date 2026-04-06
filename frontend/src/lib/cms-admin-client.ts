@@ -23,18 +23,49 @@ function resolveBackendBaseUrl(): string {
 
 // ── CSRF ────────────────────────────────────────────────────
 
-let csrfPromise: Promise<void> | null = null;
+export let csrfPromise: Promise<void> | null = null;
 
-async function ensureCsrfToken(): Promise<void> {
+export async function ensureCsrfToken(): Promise<void> {
   if (csrfPromise) return csrfPromise;
+
+  console.log("[CSRF] Fetching CSRF cookie from:", `${resolveBackendBaseUrl()}/sanctum/csrf-cookie`);
 
   csrfPromise = fetch(`${resolveBackendBaseUrl()}/sanctum/csrf-cookie`, {
     method: "GET",
     credentials: "include",
     headers: { Accept: "application/json" },
-  }).then(() => undefined);
+  }).then(async (response) => {
+    // Note: In browser, we can't access Set-Cookie headers directly
+    // The cookie will be set automatically by the browser
+    // We verify by checking document.cookie after this call
+    console.log("[CSRF] Response status:", response.status);
+    console.log("[CSRF] Response headers:", Object.fromEntries(response.headers.entries()));
+    return undefined;
+  });
 
   return csrfPromise;
+}
+
+export function getCsrfTokenFromCookie(): string | null {
+  if (typeof document === "undefined") return null;
+
+  // Log all cookies for debugging (only in development)
+  if (SHOULD_LOG_ERRORS) {
+    console.log("[CSRF] All cookies:", document.cookie);
+  }
+
+  const match = document.cookie.match(/XSRF-TOKEN=([^;]+)/);
+  if (!match) {
+    if (SHOULD_LOG_ERRORS) {
+      console.warn("[CSRF] XSRF-TOKEN cookie not found");
+    }
+    return null;
+  }
+  const token = decodeURIComponent(match[1]);
+  if (SHOULD_LOG_ERRORS) {
+    console.log("[CSRF] Token extracted:", token.substring(0, 20) + "...");
+  }
+  return token;
 }
 
 // ── Error types ─────────────────────────────────────────────
@@ -60,7 +91,7 @@ export class ValidationError extends AdminApiError {
 
 // ── Core request ────────────────────────────────────────────
 
-async function adminRequest<T>(
+export async function adminRequest<T>(
   path: string,
   options?: {
     method?: string;
@@ -82,20 +113,33 @@ async function adminRequest<T>(
 
   const method = options?.method ?? "GET";
 
+  // For state-changing requests, ensure CSRF token is present
+  let csrfHeaders: Record<string, string> = {};
+  if (method !== "GET" && method !== "HEAD") {
+    await ensureCsrfToken();
+    const csrfToken = getCsrfTokenFromCookie();
+    if (csrfToken) {
+      csrfHeaders = { "X-XSRF-TOKEN": csrfToken };
+    }
+  }
+
   let response: Response;
   try {
+    console.log("[CSRF] Request:", method, url.toString(), "headers:", JSON.stringify(options?.headers));
     response = await fetch(url, {
       method,
       credentials: "include",
       headers: {
         Accept: "application/json",
         "Content-Type": "application/json",
+        ...csrfHeaders,
         ...options?.headers,
       },
       body: options?.body ? JSON.stringify(options.body) : undefined,
     });
   } catch (error) {
-    if (SHOULD_LOG_ERRORS) {
+    // Network errors during login/auth check are expected — don't spam console
+    if (SHOULD_LOG_ERRORS && path !== "auth/login" && path !== "auth/user") {
       console.error("Admin API fetch failed", { path, error });
     }
     throw error;
@@ -109,7 +153,11 @@ async function adminRequest<T>(
       // non-JSON error body
     }
 
-    if (SHOULD_LOG_ERRORS) {
+    // Only log unexpected server errors (5xx) or unexpected client errors (4xx except common auth/status codes)
+    // 401 = not authenticated, 403 = forbidden, 419 = CSRF mismatch, 422 = validation error
+    const isUnexpectedError = response.status >= 500 ||
+      (response.status >= 400 && ![401, 403, 419, 422].includes(response.status));
+    if (SHOULD_LOG_ERRORS && isUnexpectedError) {
       console.error("Admin API error", {
         path,
         status: response.status,
@@ -117,11 +165,7 @@ async function adminRequest<T>(
       });
     }
 
-    if (response.status === 401 && typeof window !== "undefined") {
-      window.location.href = "/login";
-      throw new AdminApiError(401, errorData);
-    }
-
+  
     if (response.status === 422 && errorData?.errors) {
       throw new ValidationError(errorData.errors);
     }
@@ -136,13 +180,18 @@ async function adminRequest<T>(
 
 export async function login(credentials: LoginRequest): Promise<ApiLoginResponse> {
   await ensureCsrfToken();
+  const csrfToken = getCsrfTokenFromCookie();
+  console.log("[CSRF] Login request - CSRF token present:", !!csrfToken);
+
   return adminRequest<ApiLoginResponse>("auth/login", {
     method: "POST",
     body: credentials,
+    headers: csrfToken ? { "X-XSRF-TOKEN": csrfToken } : undefined,
   });
 }
 
 export async function logout(): Promise<void> {
+  // adminRequest handles CSRF token automatically for POST requests
   await adminRequest<{ message: string }>("auth/logout", { method: "POST" });
   csrfPromise = null;
 }
@@ -168,7 +217,18 @@ export async function adminList<T>(
 }
 
 export async function adminShow<T>(resource: string, id: number): Promise<T> {
-  return adminRequest<T>(`${resource}/${id}`);
+  const url = `${ADMIN_API_BASE}/${resource}/${id}`;
+  console.log(`[adminShow] Fetching: ${url}`);
+  const response = await fetch(url, {
+    method: "GET",
+    credentials: "include",
+    headers: { Accept: "application/json" },
+  });
+  const text = await response.text();
+  console.log(`[adminShow] Status: ${response.status}, Body: ${text.substring(0, 500)}`);
+  const result = JSON.parse(text);
+  console.log(`[adminShow] Parsed:`, result);
+  return result as T;
 }
 
 export async function adminCreate<T>(resource: string, data: unknown): Promise<T> {
@@ -215,6 +275,13 @@ export async function adminUpload<T>(
   file: File,
   fieldName = "file",
 ): Promise<T> {
+  // Ensure CSRF token is present for file uploads (POST request)
+  await ensureCsrfToken();
+  const csrfToken = getCsrfTokenFromCookie();
+  const csrfHeaders: Record<string, string> = csrfToken
+    ? { "X-XSRF-TOKEN": csrfToken }
+    : {};
+
   const formData = new FormData();
   formData.append(fieldName, file);
 
@@ -226,11 +293,21 @@ export async function adminUpload<T>(
   const response = await fetch(url, {
     method: "POST",
     credentials: "include",
+    headers: {
+      Accept: "application/json",
+      ...csrfHeaders,
+    },
     body: formData,
   });
 
   if (!response.ok) {
-    throw new AdminApiError(response.status, await response.json().catch(() => null));
+    let errorData: AdminErrorResponse | null = null;
+    try {
+      errorData = await response.json();
+    } catch {
+      // non-JSON error body
+    }
+    throw new AdminApiError(response.status, errorData);
   }
 
   return (await response.json()) as T;

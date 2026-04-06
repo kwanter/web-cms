@@ -64,6 +64,8 @@ describe("public page screens", () => {
           ],
           scheduleItems: [{ title: "12/Pdt.G/2026/PN.Tgt", meta: "13 Maret 2026" }],
           achievementItems: [{ title: "Aplikasi Unggulan" }],
+          pengumumanItems: [{ title: "Pengumuman PTKA" }],
+          surveyItems: [{ title: "SKM 2026", meta: "Indeks Kepuasan" }],
         }}
       />,
     );

@@ -61,6 +61,8 @@ class PageController extends Controller
         $validated = $request->validated();
         $validated['post_type'] = 'page';
         $validated['type_category'] = null;
+        // Auto-assign the authenticated user as author
+        $validated['author_id'] = $request->user()->id;
 
         $page = Post::query()->create($validated);
 

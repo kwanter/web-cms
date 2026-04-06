@@ -10,6 +10,7 @@ import TextAlign from "@tiptap/extension-text-align";
 import Underline from "@tiptap/extension-underline";
 import { useEditor, EditorContent } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
+import DOMPurify from "dompurify";
 import {
   Bold,
   Italic,
@@ -30,6 +31,8 @@ import {
   Undo,
   Redo,
   Minus,
+  Eye,
+  EyeOff,
 } from "lucide-react";
 import { useCallback, useState } from "react";
 
@@ -89,6 +92,7 @@ interface RichTextEditorProps {
   placeholder?: string;
   className?: string;
   minHeight?: string;
+  showPreview?: boolean;
 }
 
 export function RichTextEditor({
@@ -97,11 +101,14 @@ export function RichTextEditor({
   placeholder = "Tulis konten di sini...",
   className,
   minHeight = "200px",
+  showPreview = false,
 }: RichTextEditorProps) {
   const [linkDialogOpen, setLinkDialogOpen] = useState(false);
   const [linkUrl, setLinkUrl] = useState("");
+  const [isPreviewActive, setIsPreviewActive] = useState(false);
 
   const editor = useEditor({
+    immediatelyRender: false,
     extensions: [
       StarterKit.configure({
         heading: {
@@ -350,6 +357,21 @@ export function RichTextEditor({
 
         <div className="flex-1" />
 
+        {/* Preview toggle - only show if enabled */}
+        {showPreview && (
+          <ToolbarButton
+            onClick={() => setIsPreviewActive(!isPreviewActive)}
+            isActive={isPreviewActive}
+            title={isPreviewActive ? "Sembunyikan Pratinjau" : "Tampilkan Pratinjau"}
+          >
+            {isPreviewActive ? (
+              <EyeOff className="w-4 h-4" />
+            ) : (
+              <Eye className="w-4 h-4" />
+            )}
+          </ToolbarButton>
+        )}
+
         {/* Undo/Redo */}
         <ToolbarButton
           onClick={() => editor.chain().focus().undo().run()}
@@ -370,10 +392,27 @@ export function RichTextEditor({
       </div>
 
       {/* Editor content */}
-      <EditorContent
-        editor={editor}
-        className="p-4 focus-within:ring-0 [&_.ProseMirror]:outline-none [&_.ProseMirror]:min-h-[200px]"
-      />
+      <div className="relative">
+        {isPreviewActive ? (
+          <div className="p-4 overflow-auto" style={{ minHeight }}>
+            {editor?.getHTML() || value ? (
+              <div
+                className="prose prose-sm sm:prose-base dark:prose-invert max-w-none"
+                dangerouslySetInnerHTML={{
+                  __html: DOMPurify.sanitize(editor?.getHTML() ?? value),
+                }}
+              />
+            ) : (
+              <p className="text-muted-foreground italic">Tidak ada konten untuk ditampilkan</p>
+            )}
+          </div>
+        ) : (
+          <EditorContent
+            editor={editor}
+            className="p-4 focus-within:ring-0 [&_.ProseMirror]:outline-none [&_.ProseMirror]:min-h-[200px]"
+          />
+        )}
+      </div>
 
       {/* Link dialog */}
       <Dialog open={linkDialogOpen} onOpenChange={setLinkDialogOpen}>

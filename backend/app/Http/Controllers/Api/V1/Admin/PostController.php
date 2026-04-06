@@ -67,6 +67,8 @@ class PostController extends Controller
     {
         $validated = $request->validated();
         $validated['post_type'] = 'post';
+        // Auto-assign the authenticated user as author
+        $validated['author_id'] = $request->user()->id;
 
         $post = Post::query()->create($validated);
 
@@ -159,5 +161,15 @@ class PostController extends Controller
         return response()->json([
             'data' => $media,
         ], Response::HTTP_CREATED);
+    }
+
+    public function deleteMedia(Post $post, PostMedia $media): JsonResponse
+    {
+        abort_unless($post->post_type === 'post', Response::HTTP_NOT_FOUND);
+        abort_unless($media->post_id === $post->id, Response::HTTP_NOT_FOUND);
+
+        $media->delete();
+
+        return response()->json(null, Response::HTTP_NO_CONTENT);
     }
 }

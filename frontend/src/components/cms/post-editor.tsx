@@ -19,13 +19,17 @@ import {
 import {
   adminCreate,
   adminPreview,
+  adminRequest,
   adminShow,
   adminUpdate,
+  adminUpload,
+  resolveAdminAssetUrl,
 } from "@/lib/cms-admin-client";
 
 import type {
   AdminPost,
   AdminPostFormData,
+  AdminPostMedia,
   AdminResourceResponse,
 } from "@/lib/cms-admin-types";
 
@@ -56,6 +60,9 @@ export default function PostEditor({ postId }: PostEditorProps) {
   const [previewing, setPreviewing] = useState(false);
   const [loading, setLoading] = useState(isEditing);
   const [error, setError] = useState<string | null>(null);
+  const [media, setMedia] = useState<AdminPostMedia[]>([]);
+  const [uploadingMedia, setUploadingMedia] = useState(false);
+  const [syncToGallery, setSyncToGallery] = useState(false);
 
   const [form, setForm] = useState<AdminPostFormData>({
     title: "",
@@ -73,9 +80,13 @@ export default function PostEditor({ postId }: PostEditorProps) {
   useEffect(() => {
     if (!postId) return;
     setLoading(true);
-    adminShow<AdminResourceResponse<AdminPost>>("admin/posts", postId)
-      .then((res) => {
-        const post = res.data;
+    adminShow<AdminPost>("admin/posts", postId)
+      .then((post) => {
+        console.log("Post data loaded:", post);
+        if (!post) {
+          setError("Data berita tidak ditemukan");
+          return;
+        }
         setForm({
           title: post.title,
           slug: post.slug,
@@ -87,8 +98,13 @@ export default function PostEditor({ postId }: PostEditorProps) {
           video_url: post.video_url,
           published_at: post.published_at,
         });
+        // Load media gallery
+        setMedia(post.media ?? []);
       })
-      .catch(() => setError("Gagal memuat berita"))
+      .catch((err) => {
+        console.error("Failed to load post:", err);
+        setError(err instanceof Error ? err.message : "Gagal memuat berita");
+      })
       .finally(() => setLoading(false));
   }, [postId]);
 
@@ -108,16 +124,53 @@ export default function PostEditor({ postId }: PostEditorProps) {
     setSaving(true);
     setError(null);
     try {
+      // Auto-generate slug from title if empty
+      const slug = form.slug || titleToSlug(form.title);
+      const postData = {
+        ...form,
+        slug,
+        sync_to_gallery: syncToGallery,
+      };
       if (isEditing) {
-        await adminUpdate("admin/posts", postId!, form);
+        await adminUpdate("admin/posts", postId!, postData);
       } else {
-        await adminCreate("admin/posts", form);
+        await adminCreate("admin/posts", postData);
       }
-      router.push("/dashboard/posts");
+      router.push("/cms/dashboard/posts");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Gagal menyimpan");
     } finally {
       setSaving(false);
+    }
+  };
+
+  const handleAddMedia = async (file: File) => {
+    if (!postId) return;
+    setUploadingMedia(true);
+    try {
+      const result = await adminUpload<AdminResourceResponse<AdminPostMedia>>(
+        "admin/posts",
+        postId,
+        file,
+        "file",
+      );
+      setMedia((prev) => [...prev, result.data]);
+    } catch {
+      setError("Gagal mengunggah media");
+    } finally {
+      setUploadingMedia(false);
+    }
+  };
+
+  const handleDeleteMedia = async (mediaId: number) => {
+    if (!postId) return;
+    try {
+      await adminRequest<void>(`admin/posts/${postId}/media/${mediaId}`, {
+        method: "DELETE",
+      });
+      setMedia((prev) => prev.filter((m) => m.id !== mediaId));
+    } catch {
+      setError("Gagal menghapus media");
     }
   };
 
@@ -126,9 +179,16 @@ export default function PostEditor({ postId }: PostEditorProps) {
       // For new posts, save first then preview
       try {
         setSaving(true);
+        // Auto-generate slug from title if empty
+        const slug = form.slug || titleToSlug(form.title);
+        const postData = {
+          ...form,
+          slug,
+          sync_to_gallery: syncToGallery,
+        };
         const result = isEditing
-          ? await adminUpdate("admin/posts", postId!, form)
-          : await adminCreate("admin/posts", form);
+          ? await adminUpdate("admin/posts", postId!, postData)
+          : await adminCreate("admin/posts", postData);
         // Use the returned post ID for preview
         const previewId = isEditing ? postId : (result as { data: { id: number } }).data.id;
         const { preview_url } = await adminPreview("admin/posts", previewId);
@@ -177,7 +237,7 @@ export default function PostEditor({ postId }: PostEditorProps) {
         <div className="flex gap-2">
           <Button
             variant="outline"
-            onClick={() => router.push("/dashboard/posts")}
+            onClick={() => router.push("/cms/dashboard/posts")}
           >
             Batal
           </Button>
@@ -250,6 +310,7 @@ export default function PostEditor({ postId }: PostEditorProps) {
                 }
                 placeholder="Tulis konten berita di sini..."
                 minHeight="300px"
+                showPreview={true}
               />
             </div>
           </CardContent>
@@ -350,9 +411,94 @@ export default function PostEditor({ postId }: PostEditorProps) {
                   }
                   placeholder="https://youtube.com/..."
                 />
+                <p className="text-xs text-muted-foreground">
+                  Tautan YouTube atau video lain
+                </p>
+              </div>
+
+              <div className="flex items-center gap-2 pt-2 border-t">
+                <input
+                  type="checkbox"
+                  id="sync_to_gallery"
+                  checked={syncToGallery}
+                  onChange={(e) => setSyncToGallery(e.target.checked)}
+                  className="rounded border-input"
+                />
+                <Label htmlFor="sync_to_gallery" className="font-normal cursor-pointer">
+                  Tampilkan di Galeri
+                </Label>
               </div>
             </CardContent>
           </Card>
+
+          {/* Gallery Media Card - only show when editing */}
+          {isEditing && (
+            <Card>
+              <CardHeader>
+                <CardTitle className="text-sm">Galeri Gambar</CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                {media.length > 0 ? (
+                  <div className="grid grid-cols-3 gap-2">
+                    {media.map((item) => (
+                      <div
+                        key={item.id}
+                        className="relative group aspect-square rounded-md overflow-hidden border bg-muted"
+                      >
+                        {item.file_path ? (
+                          <img
+                            src={resolveAdminAssetUrl(item.file_path) ?? ""}
+                            alt={item.title ?? "Media"}
+                            className="w-full h-full object-cover"
+                          />
+                        ) : (
+                          <div className="w-full h-full flex items-center justify-center">
+                            <span className="text-xs text-muted-foreground">
+                              {item.media_type}
+                            </span>
+                          </div>
+                        )}
+                        <button
+                          type="button"
+                          onClick={() => handleDeleteMedia(item.id)}
+                          className="absolute top-1 right-1 w-6 h-6 bg-destructive text-destructive-foreground rounded-full opacity-0 group-hover:opacity-100 transition-opacity text-xs font-bold"
+                          title="Hapus"
+                        >
+                          ×
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <p className="text-sm text-muted-foreground text-center py-4">
+                    Belum ada gambar
+                  </p>
+                )}
+                <div className="space-y-2">
+                  <Label htmlFor="add-media" className="sr-only">
+                    Tambah Gambar
+                  </Label>
+                  <Input
+                    id="add-media"
+                    type="file"
+                    accept="image/*"
+                    disabled={uploadingMedia}
+                    onChange={(e) => {
+                      const file = e.target.files?.[0];
+                      if (file) {
+                        handleAddMedia(file);
+                        e.target.value = "";
+                      }
+                    }}
+                    className="cursor-pointer"
+                  />
+                  <p className="text-xs text-muted-foreground">
+                    {uploadingMedia ? "Mengunggah..." : "Tambah gambar ke galeri"}
+                  </p>
+                </div>
+              </CardContent>
+            </Card>
+          )}
         </div>
       </div>
     </div>

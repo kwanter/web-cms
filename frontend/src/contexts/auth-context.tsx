@@ -62,8 +62,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const logout = useCallback(async () => {
-    await apiLogout();
-    setUser(null);
+    try {
+      await apiLogout();
+    } catch {
+      // Logout API failed — proceed to clear local state anyway
+    } finally {
+      setUser(null);
+    }
   }, []);
 
   const hasRole = useCallback(

@@ -18,6 +18,17 @@ class CaseStatisticController extends Controller
             ->orderByDesc('period')
             ->orderBy('classification');
 
+        // Generic search parameter
+        if ($request->filled('search')) {
+            $search = $request->input('search');
+            $query->where(function ($q) use ($search): void {
+                $q->where('period', 'like', '%' . $search . '%')
+                    ->orWhere('case_type', 'like', '%' . $search . '%')
+                    ->orWhere('classification', 'like', '%' . $search . '%');
+            });
+        }
+
+        // Specific filters
         if ($request->filled('period')) {
             $query->where('period', $request->input('period'));
         }

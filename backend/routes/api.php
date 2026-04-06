@@ -34,6 +34,7 @@ Route::prefix('v1/admin')->middleware(['web', 'auth:sanctum', 'admin.role'])->gr
     Route::apiResource('posts', \App\Http\Controllers\Api\V1\Admin\PostController::class)->except(['destroy']);
     Route::delete('posts/{post}', [\App\Http\Controllers\Api\V1\Admin\PostController::class, 'destroy']);
     Route::post('posts/{post}/media', [\App\Http\Controllers\Api\V1\Admin\PostController::class, 'uploadMedia']);
+    Route::delete('posts/{post}/media/{media}', [\App\Http\Controllers\Api\V1\Admin\PostController::class, 'deleteMedia']);
     Route::get('posts/{post}/preview', [\App\Http\Controllers\Api\V1\Admin\PostController::class, 'preview']);
 
     // Pages CRUD (reuses Post model, scoped to type=page)

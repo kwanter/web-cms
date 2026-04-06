@@ -61,9 +61,13 @@ export default function PageEditor({ pageId }: PageEditorProps) {
   useEffect(() => {
     if (!pageId) return;
     setLoading(true);
-    adminShow<AdminResourceResponse<AdminPost>>("admin/pages", pageId)
-      .then((res) => {
-        const page = res.data;
+    adminShow<AdminPost>("admin/pages", pageId)
+      .then((page) => {
+        console.log("Page data loaded:", page);
+        if (!page) {
+          setError("Data halaman tidak ditemukan");
+          return;
+        }
         setForm({
           title: page.title,
           slug: page.slug,
@@ -72,7 +76,10 @@ export default function PageEditor({ pageId }: PageEditorProps) {
           published_at: page.published_at,
         });
       })
-      .catch(() => setError("Gagal memuat halaman"))
+      .catch((err) => {
+        console.error("Failed to load page:", err);
+        setError(err instanceof Error ? err.message : "Gagal memuat halaman");
+      })
       .finally(() => setLoading(false));
   }, [pageId]);
 
@@ -92,12 +99,16 @@ export default function PageEditor({ pageId }: PageEditorProps) {
     setSaving(true);
     setError(null);
     try {
+      // Auto-generate slug from title if empty
+      const slug = form.slug || titleToSlug(form.title);
+      const pageData = { ...form, slug };
+
       if (isEditing) {
-        await adminUpdate("admin/pages", pageId!, form);
+        await adminUpdate("admin/pages", pageId!, pageData);
       } else {
-        await adminCreate("admin/pages", form);
+        await adminCreate("admin/pages", pageData);
       }
-      router.push("/dashboard/pages");
+      router.push("/cms/dashboard/pages");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Gagal menyimpan");
     } finally {
@@ -110,9 +121,12 @@ export default function PageEditor({ pageId }: PageEditorProps) {
       // For new pages, save first then preview
       try {
         setSaving(true);
+        // Auto-generate slug from title if empty
+        const slug = form.slug || titleToSlug(form.title);
+        const pageData = { ...form, slug };
         const result = isEditing
-          ? await adminUpdate("admin/pages", pageId!, form)
-          : await adminCreate("admin/pages", form);
+          ? await adminUpdate("admin/pages", pageId!, pageData)
+          : await adminCreate("admin/pages", pageData);
         // Use the returned page ID for preview
         const previewId = isEditing ? pageId : (result as { data: { id: number } }).data.id;
         const { preview_url } = await adminPreview("admin/pages", previewId);
@@ -161,7 +175,7 @@ export default function PageEditor({ pageId }: PageEditorProps) {
         <div className="flex gap-2">
           <Button
             variant="outline"
-            onClick={() => router.push("/dashboard/pages")}
+            onClick={() => router.push("/cms/dashboard/pages")}
           >
             Batal
           </Button>

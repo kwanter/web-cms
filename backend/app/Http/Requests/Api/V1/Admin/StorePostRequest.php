@@ -24,7 +24,7 @@ class StorePostRequest extends FormRequest
             'post_type' => ['sometimes', 'string', 'in:post,page'],
             'type_category' => ['nullable', 'string', 'max:100'],
             'status' => ['required', 'string', 'in:draft,published,scheduled'],
-            'author_id' => ['required', 'integer', 'exists:users,id'],
+            'author_id' => ['nullable', 'integer', 'exists:users,id'],
             'featured_image_path' => ['nullable', 'string', 'max:500'],
             'featured_image_disk' => ['nullable', 'string', 'max:50'],
             'video_url' => ['nullable', 'string', 'max:500'],
