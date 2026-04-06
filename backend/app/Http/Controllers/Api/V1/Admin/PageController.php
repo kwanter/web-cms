@@ -108,14 +108,27 @@ class PageController extends Controller
     {
         abort_unless($page->post_type === 'page', Response::HTTP_NOT_FOUND);
 
-        $signedUrl = URL::temporarySignedRoute(
+        $frontendBase = rtrim(config('app.frontend_url', 'http://localhost:3000'), '/');
+        $expiresAt = now()->addMinutes(15)->timestamp;
+
+        // Generate signed URL for API endpoint to get signature params
+        $apiSignedUrl = URL::temporarySignedRoute(
             'api.v1.public.previews.pages',
-            now()->addMinutes(15),
-            ['post' => $page]
+            $expiresAt,
+            ['post' => $page->id]
         );
 
+        // Extract signature params from API URL
+        $parsed = parse_url($apiSignedUrl);
+        parse_str($parsed['query'] ?? '', $params);
+
+        // Build frontend preview URL with same signature params
+        $previewUrl = $frontendBase . '/preview/pages/' . $page->id
+            . '?expires=' . ($params['expires'] ?? '')
+            . '&signature=' . ($params['signature'] ?? '');
+
         return response()->json([
-            'preview_url' => $signedUrl,
+            'preview_url' => $previewUrl,
         ]);
     }
 }
