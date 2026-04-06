@@ -21,7 +21,8 @@
       "Bash(composer show:*)",
       "Bash(composer require:*)",
       "mcp__serena__list_dir",
-      "mcp__plugin_claude-mem_mcp-search__smart_search"
+      "mcp__plugin_claude-mem_mcp-search__smart_search",
+      "mcp__serena__find_symbol"
     ]
   }
 }

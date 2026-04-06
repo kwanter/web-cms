@@ -1,0 +1,140 @@
+- generic:
+  - generic:
+    - complementary:
+      - generic:
+        - link:
+          - /url: /cms/dashboard
+          - text: CMS Admin
+      - navigation:
+        - link:
+          - /url: /cms/dashboard
+          - img
+          - generic: Dashboard
+        - link:
+          - /url: /cms/dashboard/posts
+          - img
+          - generic: Berita
+        - link:
+          - /url: /cms/dashboard/pages
+          - img
+          - generic: Halaman
+        - link:
+          - /url: /cms/dashboard/gallery
+          - img
+          - generic: Galeri
+        - link:
+          - /url: /cms/dashboard/menus
+          - img
+          - generic: Menu
+        - link:
+          - /url: /cms/dashboard/applications
+          - img
+          - generic: Aplikasi
+        - link:
+          - /url: /cms/dashboard/surveys
+          - img
+          - generic: Survei
+        - link:
+          - /url: /cms/dashboard/statistics
+          - img
+          - generic: Statistik
+        - link:
+          - /url: /cms/dashboard/users
+          - img
+          - generic: Pengguna
+        - link:
+          - /url: /cms/dashboard/audit-logs
+          - img
+          - generic: Log Audit
+        - link:
+          - /url: /cms/dashboard/settings
+          - img
+          - generic: Pengaturan
+    - generic:
+      - banner:
+        - generic:
+          - generic: Admin IT
+          - generic: Admin IT
+        - button: Keluar
+      - main:
+        - generic:
+          - generic:
+            - generic:
+              - heading [level=1]: Berita
+              - paragraph: 4 berita total
+            - link:
+              - /url: /cms/dashboard/posts/new
+              - button: + Tulis Berita
+          - generic:
+            - textbox:
+              - /placeholder: Cari judul...
+            - generic:
+              - button: Semua
+              - button: draft
+              - button: published
+              - button: scheduled
+          - generic:
+            - generic:
+              - table:
+                - rowgroup:
+                  - row:
+                    - columnheader: Judul
+                    - columnheader: Status
+                    - columnheader: Kategori
+                    - columnheader: Dibuat
+                    - columnheader
+                - rowgroup:
+                  - row:
+                    - cell:
+                      - link:
+                        - /url: /cms/dashboard/posts/1/edit
+                        - text: Pelayanan terpadu PN Tanah Grogot semakin ringkas melalui alur digital baru
+                      - paragraph: Portal publik dan dashboard CMS merangkum berita, pengumuman, statistik perkara, dan kontak bantuan.
+                    - cell:
+                      - generic: published
+                    - cell: berita
+                    - cell: 6 Apr 2026
+                    - cell:
+                      - button [expanded]: ...
+                  - row:
+                    - cell:
+                      - link:
+                        - /url: /cms/dashboard/posts/2/edit
+                        - text: Seleksi penyedia jasa tahun anggaran 2026
+                      - paragraph: Pengumuman resmi terkait seleksi penyedia jasa.
+                    - cell:
+                      - generic: published
+                    - cell: pengumuman
+                    - cell: 6 Apr 2026
+                    - cell:
+                      - button: ...
+                  - row:
+                    - cell:
+                      - link:
+                        - /url: /cms/dashboard/posts/3/edit
+                        - text: Relaas panggilan sidang perkara 12/Pdt.G/2026/PN.Tgt
+                      - paragraph: Panggilan sidang untuk pihak berperkara.
+                    - cell:
+                      - generic: published
+                    - cell: relaas
+                    - cell: 6 Apr 2026
+                    - cell:
+                      - button: ...
+                  - row:
+                    - cell:
+                      - link:
+                        - /url: /cms/dashboard/posts/5/edit
+                        - text: Dokumentasi kegiatan bulanan
+                      - paragraph: Dokumentasi kegiatan internal dan layanan publik.
+                    - cell:
+                      - generic: published
+                    - cell: prestasi
+                    - cell: 6 Apr 2026
+                    - cell:
+                      - button: ...
+  - button "Open Next.js Dev Tools" [ref=e57] [cursor=pointer]:
+    - img [ref=e58]
+  - alert
+  - menu "..." [active] [ref=e143]:
+    - menuitem "Edit" [ref=e144]
+    - menuitem "Hapus" [ref=e145]

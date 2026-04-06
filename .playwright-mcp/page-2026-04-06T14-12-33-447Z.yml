@@ -1,0 +1,111 @@
+- generic [ref=e1]:
+  - button "Open Next.js Dev Tools" [ref=e12] [cursor=pointer]:
+    - img [ref=e13]
+  - alert [ref=e16]
+  - generic [ref=e17]:
+    - complementary [ref=e18]:
+      - link "CMS Admin" [ref=e20] [cursor=pointer]:
+        - /url: /cms/dashboard
+      - navigation [ref=e21]:
+        - link "Dashboard" [ref=e22] [cursor=pointer]:
+          - /url: /cms/dashboard
+          - img [ref=e23]
+          - generic [ref=e25]: Dashboard
+        - link "Berita" [ref=e26] [cursor=pointer]:
+          - /url: /cms/dashboard/posts
+          - img [ref=e27]
+          - generic [ref=e29]: Berita
+        - link "Halaman" [active] [ref=e30] [cursor=pointer]:
+          - /url: /cms/dashboard/pages
+          - img [ref=e31]
+          - generic [ref=e33]: Halaman
+        - link "Galeri" [ref=e34] [cursor=pointer]:
+          - /url: /cms/dashboard/gallery
+          - img [ref=e35]
+          - generic [ref=e37]: Galeri
+        - link "Menu" [ref=e38] [cursor=pointer]:
+          - /url: /cms/dashboard/menus
+          - img [ref=e39]
+          - generic [ref=e41]: Menu
+        - link "Aplikasi" [ref=e42] [cursor=pointer]:
+          - /url: /cms/dashboard/applications
+          - img [ref=e43]
+          - generic [ref=e45]: Aplikasi
+        - link "Survei" [ref=e46] [cursor=pointer]:
+          - /url: /cms/dashboard/surveys
+          - img [ref=e47]
+          - generic [ref=e49]: Survei
+        - link "Statistik" [ref=e50] [cursor=pointer]:
+          - /url: /cms/dashboard/statistics
+          - img [ref=e51]
+          - generic [ref=e53]: Statistik
+        - link "Pengguna" [ref=e54] [cursor=pointer]:
+          - /url: /cms/dashboard/users
+          - img [ref=e55]
+          - generic [ref=e57]: Pengguna
+        - link "Log Audit" [ref=e58] [cursor=pointer]:
+          - /url: /cms/dashboard/audit-logs
+          - img [ref=e59]
+          - generic [ref=e61]: Log Audit
+        - link "Pengaturan" [ref=e62] [cursor=pointer]:
+          - /url: /cms/dashboard/settings
+          - img [ref=e63]
+          - generic [ref=e65]: Pengaturan
+    - generic [ref=e66]:
+      - banner [ref=e67]:
+        - generic [ref=e68]:
+          - generic [ref=e69]: Admin IT
+          - generic [ref=e70]: Admin IT
+        - button "Keluar" [ref=e71] [cursor=pointer]
+      - main [ref=e72]:
+        - generic [ref=e369]:
+          - generic [ref=e370]:
+            - generic [ref=e371]:
+              - heading "Halaman" [level=1] [ref=e372]
+              - paragraph [ref=e373]: 3 halaman total
+            - link "+ Tambah Halaman" [ref=e374] [cursor=pointer]:
+              - /url: /cms/dashboard/pages/new
+              - button "+ Tambah Halaman" [ref=e375]
+          - generic [ref=e376]:
+            - textbox "Cari judul..." [ref=e377]
+            - generic [ref=e378]:
+              - button "Semua" [ref=e379]
+              - button "draft" [ref=e380]
+              - button "published" [ref=e381]
+              - button "scheduled" [ref=e382]
+          - table [ref=e385]:
+            - rowgroup [ref=e386]:
+              - row "Judul Status Dibuat" [ref=e387]:
+                - columnheader "Judul" [ref=e388]
+                - columnheader "Status" [ref=e389]
+                - columnheader "Dibuat" [ref=e390]
+                - columnheader [ref=e391]
+            - rowgroup [ref=e392]:
+              - row "Profil Layanan Ringkasan layanan publik Pengadilan Negeri Tanah Grogot. published 6 Apr 2026 ..." [ref=e393]:
+                - cell "Profil Layanan Ringkasan layanan publik Pengadilan Negeri Tanah Grogot." [ref=e394]:
+                  - link "Profil Layanan" [ref=e395] [cursor=pointer]:
+                    - /url: /cms/dashboard/pages/4/edit
+                  - paragraph [ref=e396]: Ringkasan layanan publik Pengadilan Negeri Tanah Grogot.
+                - cell "published" [ref=e397]:
+                  - generic [ref=e398]: published
+                - cell "6 Apr 2026" [ref=e399]
+                - cell "..." [ref=e400]:
+                  - button "..." [ref=e401]
+              - row "asdasd draft 6 Apr 2026 ..." [ref=e402]:
+                - cell "asdasd" [ref=e403]:
+                  - link "asdasd" [ref=e404] [cursor=pointer]:
+                    - /url: /cms/dashboard/pages/7/edit
+                - cell "draft" [ref=e405]:
+                  - generic [ref=e406]: draft
+                - cell "6 Apr 2026" [ref=e407]
+                - cell "..." [ref=e408]:
+                  - button "..." [ref=e409]
+              - row "test draft 6 Apr 2026 ..." [ref=e410]:
+                - cell "test" [ref=e411]:
+                  - link "test" [ref=e412] [cursor=pointer]:
+                    - /url: /cms/dashboard/pages/6/edit
+                - cell "draft" [ref=e413]:
+                  - generic [ref=e414]: draft
+                - cell "6 Apr 2026" [ref=e415]
+                - cell "..." [ref=e416]:
+                  - button "..." [ref=e417]

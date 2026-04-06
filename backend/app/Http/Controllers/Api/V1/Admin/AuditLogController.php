@@ -18,6 +18,16 @@ class AuditLogController extends Controller
             ->with('user')
             ->orderByDesc('created_at');
 
+        if ($request->filled('search')) {
+            $search = $request->input('search');
+            $query->where(function ($q) use ($search): void {
+                $q->where('action_type', 'like', "%{$search}%")
+                    ->orWhere('module', 'like', "%{$search}%")
+                    ->orWhere('record_type', 'like', "%{$search}%")
+                    ->orWhereHas('user', fn ($uq) => $uq->where('name', 'like', "%{$search}%"));
+            });
+        }
+
         if ($request->filled('user_id')) {
             $query->where('user_id', $request->input('user_id'));
         }

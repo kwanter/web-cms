@@ -268,11 +268,15 @@ export type AdminAuditLog = {
   id: number;
   user_id: number | null;
   user_name: string | null;
-  action: string;
-  model_type: string | null;
-  model_id: number | null;
-  properties: Record<string, unknown> | null;
+  action_type: string;
+  module: string | null;
+  record_type: string | null;
+  record_id: number | null;
+  ip_address: string | null;
+  user_agent: string | null;
+  changes_json: Record<string, unknown> | null;
   created_at: string;
+  updated_at: string;
 };
 
 // ── Admin Setting ──────────────────────────────────────────

@@ -35,6 +35,7 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         Post::observe(PostObserver::class);
+        Post::observe(AuditObserver::class);
         Application::observe(AuditObserver::class);
         Menu::observe(AuditObserver::class);
         GalleryItem::observe(AuditObserver::class);

@@ -1,0 +1,170 @@
+- generic [active] [ref=e1]:
+  - generic [ref=e2]:
+    - complementary [ref=e3]:
+      - link "CMS Admin" [ref=e5] [cursor=pointer]:
+        - /url: /cms/dashboard
+      - navigation [ref=e6]:
+        - link "Dashboard" [ref=e7] [cursor=pointer]:
+          - /url: /cms/dashboard
+          - img [ref=e8]
+          - generic [ref=e10]: Dashboard
+        - link "Berita" [ref=e62] [cursor=pointer]:
+          - /url: /cms/dashboard/posts
+          - img [ref=e63]
+          - generic [ref=e65]: Berita
+        - link "Halaman" [ref=e66] [cursor=pointer]:
+          - /url: /cms/dashboard/pages
+          - img [ref=e67]
+          - generic [ref=e69]: Halaman
+        - link "Galeri" [ref=e70] [cursor=pointer]:
+          - /url: /cms/dashboard/gallery
+          - img [ref=e71]
+          - generic [ref=e73]: Galeri
+        - link "Menu" [ref=e74] [cursor=pointer]:
+          - /url: /cms/dashboard/menus
+          - img [ref=e75]
+          - generic [ref=e77]: Menu
+        - link "Aplikasi" [ref=e78] [cursor=pointer]:
+          - /url: /cms/dashboard/applications
+          - img [ref=e79]
+          - generic [ref=e81]: Aplikasi
+        - link "Survei" [ref=e82] [cursor=pointer]:
+          - /url: /cms/dashboard/surveys
+          - img [ref=e83]
+          - generic [ref=e85]: Survei
+        - link "Statistik" [ref=e86] [cursor=pointer]:
+          - /url: /cms/dashboard/statistics
+          - img [ref=e87]
+          - generic [ref=e89]: Statistik
+        - link "Pengguna" [ref=e90] [cursor=pointer]:
+          - /url: /cms/dashboard/users
+          - img [ref=e91]
+          - generic [ref=e93]: Pengguna
+        - link "Log Audit" [ref=e94] [cursor=pointer]:
+          - /url: /cms/dashboard/audit-logs
+          - img [ref=e95]
+          - generic [ref=e97]: Log Audit
+        - link "Pengaturan" [ref=e98] [cursor=pointer]:
+          - /url: /cms/dashboard/settings
+          - img [ref=e99]
+          - generic [ref=e101]: Pengaturan
+    - generic [ref=e11]:
+      - banner [ref=e12]:
+        - generic [ref=e13]:
+          - generic [ref=e102]: Admin IT
+          - generic [ref=e14]: Admin IT
+        - button "Keluar" [ref=e15] [cursor=pointer]
+      - main [ref=e16]:
+        - generic [ref=e146]:
+          - generic [ref=e147]:
+            - generic [ref=e148]:
+              - heading "Edit Berita" [level=1] [ref=e149]
+              - paragraph [ref=e150]: Mengedit berita yang sudah ada
+            - generic [ref=e151]:
+              - button "Batal" [ref=e152]
+              - button "Pratinjau" [ref=e153]:
+                - img
+                - text: Pratinjau
+              - button "Simpan" [ref=e154]
+          - paragraph [ref=e228]: "Failed to execute 'open' on 'Window': Unable to open a window with invalid URL 'http://localhost:3000:8000/api/v1/public/previews/posts/1?expires=3550970076&signature=5bb4cedccb33df982a2bd02c4e9b1499040a323ff4adbfa6f553fdf0726667c4'."
+          - generic [ref=e155]:
+            - generic [ref=e157]:
+              - generic [ref=e158]:
+                - generic [ref=e159]: Judul
+                - textbox "Judul" [ref=e160]:
+                  - /placeholder: Masukkan judul berita
+                  - text: Pelayanan terpadu PN Tanah Grogot semakin ringkas melalui alur digital baru
+              - generic [ref=e161]:
+                - generic [ref=e162]: Slug
+                - textbox "Slug" [ref=e163]:
+                  - /placeholder: url-otomatis-dari-judul
+                  - text: pelayanan-terpadu-pn-tanah-grogot-semakin-ringkas
+              - generic [ref=e164]:
+                - generic [ref=e165]: Ringkasan
+                - textbox "Ringkasan" [ref=e166]:
+                  - /placeholder: Ringkasan singkat berita
+                  - text: Portal publik dan dashboard CMS merangkum berita, pengumuman, statistik perkara, dan kontak bantuan.
+              - generic [ref=e167]:
+                - generic [ref=e168]: Konten
+                - generic [ref=e169]:
+                  - generic [ref=e170]:
+                    - button "Heading" [ref=e171]
+                    - button "Bold" [ref=e173]:
+                      - img
+                    - button "Italic" [ref=e174]:
+                      - img
+                    - button "Underline" [ref=e175]:
+                      - img
+                    - button "Strikethrough" [ref=e176]:
+                      - img
+                    - button "Align Left" [ref=e178]:
+                      - img
+                    - button "Align Center" [ref=e179]:
+                      - img
+                    - button "Align Right" [ref=e180]:
+                      - img
+                    - button "Bullet List" [ref=e182]:
+                      - img
+                    - button "Numbered List" [ref=e183]:
+                      - img
+                    - button "Blockquote" [ref=e184]:
+                      - img
+                    - button "Insert Link" [ref=e186]:
+                      - img
+                    - button "Remove Link" [disabled]:
+                      - img
+                    - button "Insert Table" [ref=e188]:
+                      - img
+                    - button "Horizontal Rule" [ref=e189]:
+                      - img
+                    - button "Tampilkan Pratinjau" [ref=e190]:
+                      - img
+                    - button "Undo" [disabled]:
+                      - img
+                    - button "Redo" [disabled]:
+                      - img
+                  - paragraph [ref=e194]: Pengadilan Negeri Tanah Grogot menata ulang pengalaman publik melalui portal baru.
+            - generic [ref=e195]:
+              - generic [ref=e196]:
+                - generic [ref=e198]: Pengaturan
+                - generic [ref=e199]:
+                  - generic [ref=e200]:
+                    - generic [ref=e201]: Status
+                    - combobox [ref=e202]:
+                      - generic: Terbit
+                      - img
+                  - generic [ref=e203]:
+                    - generic [ref=e204]: Kategori
+                    - combobox [ref=e205]:
+                      - img
+              - generic [ref=e206]:
+                - generic [ref=e208]: Media
+                - generic [ref=e209]:
+                  - generic [ref=e210]:
+                    - generic [ref=e211]: Video URL
+                    - textbox "Video URL" [ref=e212]:
+                      - /placeholder: https://youtube.com/...
+                    - paragraph [ref=e213]: Tautan YouTube atau video lain
+                  - generic [ref=e214]:
+                    - checkbox "Tampilkan di Galeri" [ref=e215]
+                    - generic [ref=e216] [cursor=pointer]: Tampilkan di Galeri
+              - generic [ref=e217]:
+                - generic [ref=e219]: Galeri Gambar
+                - generic [ref=e220]:
+                  - paragraph [ref=e221]: Belum ada gambar
+                  - generic [ref=e222]:
+                    - generic [ref=e223]: Tambah Gambar
+                    - button "Tambah Gambar" [ref=e224] [cursor=pointer]
+                    - paragraph [ref=e225]: Tambah gambar ke galeri
+  - generic [ref=e56] [cursor=pointer]:
+    - button "Open Next.js Dev Tools" [ref=e57]:
+      - img [ref=e58]
+    - generic [ref=e229]:
+      - button "Open issues overlay" [ref=e230]:
+        - generic [ref=e231]:
+          - generic [ref=e232]: "0"
+          - generic [ref=e233]: "1"
+        - generic [ref=e234]: Issue
+      - button "Collapse issues badge" [ref=e235]:
+        - img [ref=e236]
+  - alert [ref=e61]

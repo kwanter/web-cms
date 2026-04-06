@@ -1,0 +1,130 @@
+- generic [active] [ref=e1]:
+  - button "Open Next.js Dev Tools" [ref=e12] [cursor=pointer]:
+    - img [ref=e13]
+  - alert [ref=e16]
+  - generic [ref=e41]:
+    - complementary [ref=e42]:
+      - link "CMS Admin" [ref=e44] [cursor=pointer]:
+        - /url: /cms/dashboard
+      - navigation [ref=e45]:
+        - link "Dashboard" [ref=e46] [cursor=pointer]:
+          - /url: /cms/dashboard
+          - img [ref=e47]
+          - generic [ref=e49]: Dashboard
+        - link "Berita" [ref=e50] [cursor=pointer]:
+          - /url: /cms/dashboard/posts
+          - img [ref=e51]
+          - generic [ref=e53]: Berita
+        - link "Halaman" [ref=e54] [cursor=pointer]:
+          - /url: /cms/dashboard/pages
+          - img [ref=e55]
+          - generic [ref=e57]: Halaman
+        - link "Galeri" [ref=e58] [cursor=pointer]:
+          - /url: /cms/dashboard/gallery
+          - img [ref=e59]
+          - generic [ref=e61]: Galeri
+        - link "Menu" [ref=e62] [cursor=pointer]:
+          - /url: /cms/dashboard/menus
+          - img [ref=e63]
+          - generic [ref=e65]: Menu
+        - link "Aplikasi" [ref=e66] [cursor=pointer]:
+          - /url: /cms/dashboard/applications
+          - img [ref=e67]
+          - generic [ref=e69]: Aplikasi
+        - link "Survei" [ref=e70] [cursor=pointer]:
+          - /url: /cms/dashboard/surveys
+          - img [ref=e71]
+          - generic [ref=e73]: Survei
+        - link "Statistik" [ref=e74] [cursor=pointer]:
+          - /url: /cms/dashboard/statistics
+          - img [ref=e75]
+          - generic [ref=e77]: Statistik
+        - link "Pengguna" [ref=e78] [cursor=pointer]:
+          - /url: /cms/dashboard/users
+          - img [ref=e79]
+          - generic [ref=e81]: Pengguna
+        - link "Log Audit" [ref=e82] [cursor=pointer]:
+          - /url: /cms/dashboard/audit-logs
+          - img [ref=e83]
+          - generic [ref=e85]: Log Audit
+        - link "Pengaturan" [ref=e86] [cursor=pointer]:
+          - /url: /cms/dashboard/settings
+          - img [ref=e87]
+          - generic [ref=e89]: Pengaturan
+    - generic [ref=e90]:
+      - banner [ref=e91]:
+        - generic [ref=e92]:
+          - generic [ref=e93]: Admin IT
+          - generic [ref=e94]: Admin IT
+        - button "Keluar" [ref=e95] [cursor=pointer]
+      - main [ref=e96]:
+        - generic [ref=e97]:
+          - generic [ref=e98]:
+            - heading "Dashboard" [level=1] [ref=e99]
+            - paragraph [ref=e100]: Ringkasan konten dan aktivitas terbaru.
+          - generic [ref=e101]:
+            - link "Berita 4 4 terbit, 0 draf" [ref=e102] [cursor=pointer]:
+              - /url: /cms/dashboard/posts
+              - generic [ref=e103]:
+                - generic [ref=e105]: Berita
+                - generic [ref=e106]:
+                  - generic [ref=e107]: "4"
+                  - paragraph [ref=e108]: 4 terbit, 0 draf
+            - link "Halaman 3 Total halaman statis" [ref=e109] [cursor=pointer]:
+              - /url: /cms/dashboard/pages
+              - generic [ref=e110]:
+                - generic [ref=e112]: Halaman
+                - generic [ref=e113]:
+                  - generic [ref=e114]: "3"
+                  - paragraph [ref=e115]: Total halaman statis
+            - link "Galeri 0 Foto & video" [ref=e116] [cursor=pointer]:
+              - /url: /cms/dashboard/gallery
+              - generic [ref=e117]:
+                - generic [ref=e119]: Galeri
+                - generic [ref=e120]:
+                  - generic [ref=e121]: "0"
+                  - paragraph [ref=e122]: Foto & video
+            - link "Aplikasi 3 Link aplikasi layanan" [ref=e123] [cursor=pointer]:
+              - /url: /cms/dashboard/applications
+              - generic [ref=e124]:
+                - generic [ref=e126]: Aplikasi
+                - generic [ref=e127]:
+                  - generic [ref=e128]: "3"
+                  - paragraph [ref=e129]: Link aplikasi layanan
+          - generic [ref=e130]:
+            - generic [ref=e132]: Berita Terbaru
+            - generic [ref=e134]:
+              - link "Pelayanan terpadu PN Tanah Grogot semakin ringkas melalui alur digital baru 5 Apr 2026 published" [ref=e135] [cursor=pointer]:
+                - /url: /cms/dashboard/posts/1/edit
+                - generic [ref=e136]:
+                  - paragraph [ref=e137]: Pelayanan terpadu PN Tanah Grogot semakin ringkas melalui alur digital baru
+                  - paragraph [ref=e138]: 5 Apr 2026
+                - generic [ref=e139]: published
+              - link "Seleksi penyedia jasa tahun anggaran 2026 4 Apr 2026 published" [ref=e140] [cursor=pointer]:
+                - /url: /cms/dashboard/posts/2/edit
+                - generic [ref=e141]:
+                  - paragraph [ref=e142]: Seleksi penyedia jasa tahun anggaran 2026
+                  - paragraph [ref=e143]: 4 Apr 2026
+                - generic [ref=e144]: published
+              - link "Relaas panggilan sidang perkara 12/Pdt.G/2026/PN.Tgt 3 Apr 2026 published" [ref=e145] [cursor=pointer]:
+                - /url: /cms/dashboard/posts/3/edit
+                - generic [ref=e146]:
+                  - paragraph [ref=e147]: Relaas panggilan sidang perkara 12/Pdt.G/2026/PN.Tgt
+                  - paragraph [ref=e148]: 3 Apr 2026
+                - generic [ref=e149]: published
+              - link "Dokumentasi kegiatan bulanan 1 Apr 2026 published" [ref=e150] [cursor=pointer]:
+                - /url: /cms/dashboard/posts/5/edit
+                - generic [ref=e151]:
+                  - paragraph [ref=e152]: Dokumentasi kegiatan bulanan
+                  - paragraph [ref=e153]: 1 Apr 2026
+                - generic [ref=e154]: published
+          - generic [ref=e155]:
+            - link "+ Tulis Berita Baru" [ref=e156] [cursor=pointer]:
+              - /url: /cms/dashboard/posts/new
+              - paragraph [ref=e159]: + Tulis Berita Baru
+            - link "+ Buat Halaman Baru" [ref=e160] [cursor=pointer]:
+              - /url: /cms/dashboard/pages/new
+              - paragraph [ref=e163]: + Buat Halaman Baru
+            - link "+ Unggah ke Galeri" [ref=e164] [cursor=pointer]:
+              - /url: /cms/dashboard/gallery/new
+              - paragraph [ref=e167]: + Unggah ke Galeri

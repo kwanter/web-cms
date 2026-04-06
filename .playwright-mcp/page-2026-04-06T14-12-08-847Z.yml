@@ -1,0 +1,128 @@
+- generic [active] [ref=e1]:
+  - button "Open Next.js Dev Tools" [ref=e12] [cursor=pointer]:
+    - img [ref=e13]
+  - alert [ref=e16]
+  - generic [ref=e17]:
+    - complementary [ref=e18]:
+      - link "CMS Admin" [ref=e20] [cursor=pointer]:
+        - /url: /cms/dashboard
+      - navigation [ref=e21]:
+        - link "Dashboard" [ref=e22] [cursor=pointer]:
+          - /url: /cms/dashboard
+          - img [ref=e23]
+          - generic [ref=e25]: Dashboard
+        - link "Berita" [ref=e26] [cursor=pointer]:
+          - /url: /cms/dashboard/posts
+          - img [ref=e27]
+          - generic [ref=e29]: Berita
+        - link "Halaman" [ref=e30] [cursor=pointer]:
+          - /url: /cms/dashboard/pages
+          - img [ref=e31]
+          - generic [ref=e33]: Halaman
+        - link "Galeri" [ref=e34] [cursor=pointer]:
+          - /url: /cms/dashboard/gallery
+          - img [ref=e35]
+          - generic [ref=e37]: Galeri
+        - link "Menu" [ref=e38] [cursor=pointer]:
+          - /url: /cms/dashboard/menus
+          - img [ref=e39]
+          - generic [ref=e41]: Menu
+        - link "Aplikasi" [ref=e42] [cursor=pointer]:
+          - /url: /cms/dashboard/applications
+          - img [ref=e43]
+          - generic [ref=e45]: Aplikasi
+        - link "Survei" [ref=e46] [cursor=pointer]:
+          - /url: /cms/dashboard/surveys
+          - img [ref=e47]
+          - generic [ref=e49]: Survei
+        - link "Statistik" [ref=e50] [cursor=pointer]:
+          - /url: /cms/dashboard/statistics
+          - img [ref=e51]
+          - generic [ref=e53]: Statistik
+        - link "Pengguna" [ref=e54] [cursor=pointer]:
+          - /url: /cms/dashboard/users
+          - img [ref=e55]
+          - generic [ref=e57]: Pengguna
+        - link "Log Audit" [ref=e58] [cursor=pointer]:
+          - /url: /cms/dashboard/audit-logs
+          - img [ref=e59]
+          - generic [ref=e61]: Log Audit
+        - link "Pengaturan" [ref=e62] [cursor=pointer]:
+          - /url: /cms/dashboard/settings
+          - img [ref=e63]
+          - generic [ref=e65]: Pengaturan
+    - generic [ref=e66]:
+      - banner [ref=e67]:
+        - generic [ref=e68]:
+          - generic [ref=e69]: Admin IT
+          - generic [ref=e70]: Admin IT
+        - button "Keluar" [ref=e71] [cursor=pointer]
+      - main [ref=e72]:
+        - generic [ref=e224]:
+          - generic [ref=e225]:
+            - generic [ref=e226]:
+              - heading "Berita" [level=1] [ref=e227]
+              - paragraph [ref=e228]: 4 berita total
+            - link "+ Tulis Berita" [ref=e229] [cursor=pointer]:
+              - /url: /cms/dashboard/posts/new
+              - button "+ Tulis Berita" [ref=e230]
+          - generic [ref=e231]:
+            - textbox "Cari judul..." [ref=e232]
+            - generic [ref=e233]:
+              - button "Semua" [ref=e234]
+              - button "draft" [ref=e235]
+              - button "published" [ref=e236]
+              - button "scheduled" [ref=e237]
+          - table [ref=e240]:
+            - rowgroup [ref=e241]:
+              - row "Judul Status Kategori Dibuat" [ref=e242]:
+                - columnheader "Judul" [ref=e243]
+                - columnheader "Status" [ref=e244]
+                - columnheader "Kategori" [ref=e245]
+                - columnheader "Dibuat" [ref=e246]
+                - columnheader [ref=e247]
+            - rowgroup [ref=e248]:
+              - row "Pelayanan terpadu PN Tanah G [TEST EDIT]rogot semakin ringkas melalui alur digital baru Portal publik dan dashboard CMS merangkum berita, pengumuman, statistik perkara, dan kontak bantuan. published berita 6 Apr 2026 ..." [ref=e249]:
+                - cell "Pelayanan terpadu PN Tanah G [TEST EDIT]rogot semakin ringkas melalui alur digital baru Portal publik dan dashboard CMS merangkum berita, pengumuman, statistik perkara, dan kontak bantuan." [ref=e250]:
+                  - link "Pelayanan terpadu PN Tanah G [TEST EDIT]rogot semakin ringkas melalui alur digital baru" [ref=e251] [cursor=pointer]:
+                    - /url: /cms/dashboard/posts/1/edit
+                  - paragraph [ref=e252]: Portal publik dan dashboard CMS merangkum berita, pengumuman, statistik perkara, dan kontak bantuan.
+                - cell "published" [ref=e253]:
+                  - generic [ref=e254]: published
+                - cell "berita" [ref=e255]
+                - cell "6 Apr 2026" [ref=e256]
+                - cell "..." [ref=e257]:
+                  - button "..." [ref=e258]
+              - row "Seleksi penyedia jasa tahun anggaran 2026 Pengumuman resmi terkait seleksi penyedia jasa. published pengumuman 6 Apr 2026 ..." [ref=e259]:
+                - cell "Seleksi penyedia jasa tahun anggaran 2026 Pengumuman resmi terkait seleksi penyedia jasa." [ref=e260]:
+                  - link "Seleksi penyedia jasa tahun anggaran 2026" [ref=e261] [cursor=pointer]:
+                    - /url: /cms/dashboard/posts/2/edit
+                  - paragraph [ref=e262]: Pengumuman resmi terkait seleksi penyedia jasa.
+                - cell "published" [ref=e263]:
+                  - generic [ref=e264]: published
+                - cell "pengumuman" [ref=e265]
+                - cell "6 Apr 2026" [ref=e266]
+                - cell "..." [ref=e267]:
+                  - button "..." [ref=e268]
+              - row "Relaas panggilan sidang perkara 12/Pdt.G/2026/PN.Tgt Panggilan sidang untuk pihak berperkara. published relaas 6 Apr 2026 ..." [ref=e269]:
+                - cell "Relaas panggilan sidang perkara 12/Pdt.G/2026/PN.Tgt Panggilan sidang untuk pihak berperkara." [ref=e270]:
+                  - link "Relaas panggilan sidang perkara 12/Pdt.G/2026/PN.Tgt" [ref=e271] [cursor=pointer]:
+                    - /url: /cms/dashboard/posts/3/edit
+                  - paragraph [ref=e272]: Panggilan sidang untuk pihak berperkara.
+                - cell "published" [ref=e273]:
+                  - generic [ref=e274]: published
+                - cell "relaas" [ref=e275]
+                - cell "6 Apr 2026" [ref=e276]
+                - cell "..." [ref=e277]:
+                  - button "..." [ref=e278]
+              - row "Dokumentasi kegiatan bulanan Dokumentasi kegiatan internal dan layanan publik. published prestasi 6 Apr 2026 ..." [ref=e279]:
+                - cell "Dokumentasi kegiatan bulanan Dokumentasi kegiatan internal dan layanan publik." [ref=e280]:
+                  - link "Dokumentasi kegiatan bulanan" [ref=e281] [cursor=pointer]:
+                    - /url: /cms/dashboard/posts/5/edit
+                  - paragraph [ref=e282]: Dokumentasi kegiatan internal dan layanan publik.
+                - cell "published" [ref=e283]:
+                  - generic [ref=e284]: published
+                - cell "prestasi" [ref=e285]
+                - cell "6 Apr 2026" [ref=e286]
+                - cell "..." [ref=e287]:
+                  - button "..." [ref=e288]

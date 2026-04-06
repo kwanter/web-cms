@@ -1,0 +1,128 @@
+- generic [active] [ref=e1]:
+  - generic [ref=e2]:
+    - complementary [ref=e3]:
+      - link "CMS Admin" [ref=e5] [cursor=pointer]:
+        - /url: /cms/dashboard
+      - navigation [ref=e6]:
+        - link "Dashboard" [ref=e7] [cursor=pointer]:
+          - /url: /cms/dashboard
+          - img [ref=e8]
+          - generic [ref=e10]: Dashboard
+        - link "Berita" [ref=e30] [cursor=pointer]:
+          - /url: /cms/dashboard/posts
+          - img [ref=e31]
+          - generic [ref=e33]: Berita
+        - link "Halaman" [ref=e34] [cursor=pointer]:
+          - /url: /cms/dashboard/pages
+          - img [ref=e35]
+          - generic [ref=e37]: Halaman
+        - link "Galeri" [ref=e38] [cursor=pointer]:
+          - /url: /cms/dashboard/gallery
+          - img [ref=e39]
+          - generic [ref=e41]: Galeri
+        - link "Menu" [ref=e42] [cursor=pointer]:
+          - /url: /cms/dashboard/menus
+          - img [ref=e43]
+          - generic [ref=e45]: Menu
+        - link "Aplikasi" [ref=e46] [cursor=pointer]:
+          - /url: /cms/dashboard/applications
+          - img [ref=e47]
+          - generic [ref=e49]: Aplikasi
+        - link "Survei" [ref=e50] [cursor=pointer]:
+          - /url: /cms/dashboard/surveys
+          - img [ref=e51]
+          - generic [ref=e53]: Survei
+        - link "Statistik" [ref=e54] [cursor=pointer]:
+          - /url: /cms/dashboard/statistics
+          - img [ref=e55]
+          - generic [ref=e57]: Statistik
+        - link "Pengguna" [ref=e58] [cursor=pointer]:
+          - /url: /cms/dashboard/users
+          - img [ref=e59]
+          - generic [ref=e61]: Pengguna
+        - link "Log Audit" [ref=e62] [cursor=pointer]:
+          - /url: /cms/dashboard/audit-logs
+          - img [ref=e63]
+          - generic [ref=e65]: Log Audit
+        - link "Pengaturan" [ref=e66] [cursor=pointer]:
+          - /url: /cms/dashboard/settings
+          - img [ref=e67]
+          - generic [ref=e69]: Pengaturan
+    - generic [ref=e11]:
+      - banner [ref=e12]:
+        - generic [ref=e13]:
+          - generic [ref=e70]: Admin IT
+          - generic [ref=e14]: Admin IT
+        - button "Keluar" [ref=e15] [cursor=pointer]
+      - main [ref=e16]:
+        - generic [ref=e17]:
+          - generic [ref=e18]:
+            - generic [ref=e71]:
+              - heading "Edit Halaman" [level=1] [ref=e72]
+              - paragraph [ref=e73]: Mengedit halaman yang sudah ada
+            - generic [ref=e74]:
+              - button "Batal" [ref=e75]
+              - button "Pratinjau" [ref=e76]:
+                - img
+                - text: Pratinjau
+              - button "Simpan" [ref=e77]
+          - generic [ref=e78]:
+            - generic [ref=e80]:
+              - generic [ref=e81]:
+                - generic [ref=e82]: Judul
+                - textbox "Judul" [ref=e83]:
+                  - /placeholder: Masukkan judul halaman
+                  - text: Profil Layanan [TEST EDIT]
+              - generic [ref=e84]:
+                - generic [ref=e85]: Slug
+                - textbox "Slug" [ref=e86]:
+                  - /placeholder: url-otomatis-dari-judul
+                  - text: profil-layanan-test-edit
+              - generic [ref=e87]:
+                - generic [ref=e88]: Konten
+                - generic [ref=e89]:
+                  - generic [ref=e90]:
+                    - button "Heading" [ref=e91]
+                    - button "Bold" [ref=e93]:
+                      - img
+                    - button "Italic" [ref=e94]:
+                      - img
+                    - button "Underline" [ref=e95]:
+                      - img
+                    - button "Strikethrough" [ref=e96]:
+                      - img
+                    - button "Align Left" [ref=e98]:
+                      - img
+                    - button "Align Center" [ref=e99]:
+                      - img
+                    - button "Align Right" [ref=e100]:
+                      - img
+                    - button "Bullet List" [ref=e102]:
+                      - img
+                    - button "Numbered List" [ref=e103]:
+                      - img
+                    - button "Blockquote" [ref=e104]:
+                      - img
+                    - button "Insert Link" [ref=e106]:
+                      - img
+                    - button "Remove Link" [disabled]:
+                      - img
+                    - button "Insert Table" [ref=e108]:
+                      - img
+                    - button "Horizontal Rule" [ref=e109]:
+                      - img
+                    - button "Undo" [disabled]:
+                      - img
+                    - button "Redo" [disabled]:
+                      - img
+                  - paragraph [ref=e113]: Halaman profil layanan menampilkan visi layanan publik, kontak, dan agenda penting.
+            - generic [ref=e115]:
+              - generic [ref=e117]: Pengaturan
+              - generic [ref=e119]:
+                - generic [ref=e120]: Status
+                - combobox [ref=e121]:
+                  - generic: Terbit
+                  - img
+  - button "Open Next.js Dev Tools" [ref=e25] [cursor=pointer]:
+    - img [ref=e26]
+  - alert [ref=e29]
