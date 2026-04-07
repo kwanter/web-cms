@@ -293,3 +293,45 @@ export type AdminSettingGroup = {
   label: string;
   settings: AdminSetting[];
 };
+
+// ── Admin SIPP Schedule ─────────────────────────────────────
+
+export type AdminSippSchedule = {
+  id: number;
+  external_id: string;
+  hearing_date: string;
+  hearing_time: string;
+  case_number: string;
+  agenda: string;
+  courtroom: string | null;
+  parties_summary: string | null;
+  source_url: string | null;
+  is_active: boolean;
+  created_at: string;
+  updated_at: string;
+};
+
+export type AdminIntegrationRun = {
+  id: number;
+  integration_name: string;
+  source: string | null;
+  status: "running" | "success" | "failed";
+  items_synced: number | null;
+  error_message: string | null;
+  started_at: string;
+  finished_at: string | null;
+};
+
+export type AdminSippStatusResponse = {
+  data: AdminIntegrationRun | null;
+  stats: {
+    total: number;
+    active: number;
+  };
+};
+
+export type AdminSippSyncResponse = {
+  data: AdminIntegrationRun | null;
+  synced_count: number;
+  message?: string;
+};

@@ -1,5 +1,7 @@
 import type {
   AdminErrorResponse,
+  AdminSippStatusResponse,
+  AdminSippSyncResponse,
   ApiAuthResponse,
   ApiLoginResponse,
   LoginRequest,
@@ -321,4 +323,16 @@ export function resolveAdminAssetUrl(path: string | null | undefined): string | 
     return path;
   }
   return `${resolveBackendBaseUrl()}/storage/${path.replace(/^\/+/, "")}`;
+}
+
+// ── SIPP Schedule sync ──────────────────────────────────────
+
+export async function syncSippSchedules(): Promise<AdminSippSyncResponse> {
+  return adminRequest<AdminSippSyncResponse>("admin/sipp-schedules/sync", {
+    method: "POST",
+  });
+}
+
+export async function getSippScheduleStatus(): Promise<AdminSippStatusResponse> {
+  return adminRequest<AdminSippStatusResponse>("admin/sipp-schedules/status");
 }
