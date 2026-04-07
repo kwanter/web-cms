@@ -209,7 +209,6 @@ export default function SippSchedulesPage() {
             <TableHeader>
               <TableRow>
                 <TableHead>Tanggal</TableHead>
-                <TableHead>Jam</TableHead>
                 <TableHead>Nomor Perkara</TableHead>
                 <TableHead>Agenda</TableHead>
                 <TableHead>Ruang Sidang</TableHead>
@@ -218,14 +217,14 @@ export default function SippSchedulesPage() {
             <TableBody>
               {loading ? (
                 <TableRow>
-                  <TableCell colSpan={5} className="h-12 text-muted-foreground">
+                  <TableCell colSpan={4} className="h-12 text-muted-foreground">
                     Memuat...
                   </TableCell>
                 </TableRow>
               ) : schedules.length === 0 ? (
                 <TableRow>
                   <TableCell
-                    colSpan={5}
+                    colSpan={4}
                     className="h-24 text-center text-muted-foreground"
                   >
                     Tidak ada jadwal ditemukan.
@@ -241,7 +240,6 @@ export default function SippSchedulesPage() {
                         year: "numeric",
                       })}
                     </TableCell>
-                    <TableCell>{s.hearing_time}</TableCell>
                     <TableCell className="font-medium">{s.case_number}</TableCell>
                     <TableCell>{s.agenda}</TableCell>
                     <TableCell>{s.courtroom ?? "-"}</TableCell>
