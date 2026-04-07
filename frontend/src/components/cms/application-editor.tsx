@@ -7,10 +7,16 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import {
   adminCreate,
-  adminRequest,
   adminShow,
   adminUpdate,
   resolveAdminAssetUrl,
@@ -49,7 +55,7 @@ export default function ApplicationEditor({ applicationId }: ApplicationEditorPr
     slug: "",
     description: "",
     url_link: "",
-    category: "umum",
+    category: "layanan",
     location: "homepage",
     is_active: true,
   });
@@ -106,7 +112,7 @@ export default function ApplicationEditor({ applicationId }: ApplicationEditorPr
         if (form.description) formData.append("description", form.description);
         if (form.category) formData.append("category", form.category);
         if (form.location) formData.append("location", form.location);
-        formData.append("is_active", String(form.is_active ?? true));
+        if (form.is_active) formData.append("is_active", "1");
         formData.append("banner", bannerFile);
         if (isEditing) formData.append("_method", "PUT");
 
@@ -262,26 +268,40 @@ export default function ApplicationEditor({ applicationId }: ApplicationEditorPr
             <CardContent className="space-y-4">
               <div className="space-y-2">
                 <Label htmlFor="category">Kategori</Label>
-                <Input
-                  id="category"
-                  value={form.category ?? ""}
-                  onChange={(e) =>
-                    setForm((prev) => ({ ...prev, category: e.target.value }))
+                <Select
+                  value={form.category}
+                  onValueChange={(val) =>
+                    setForm((prev) => ({ ...prev, category: val }))
                   }
-                  placeholder="umum"
-                />
+                >
+                  <SelectTrigger id="category">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="mahkamah_agung">Mahkamah Agung</SelectItem>
+                    <SelectItem value="pn">PN</SelectItem>
+                    <SelectItem value="layanan">Layanan</SelectItem>
+                    <SelectItem value="inovasi_internal">Inovasi Internal</SelectItem>
+                  </SelectContent>
+                </Select>
               </div>
 
               <div className="space-y-2">
                 <Label htmlFor="location">Lokasi</Label>
-                <Input
-                  id="location"
-                  value={form.location ?? ""}
-                  onChange={(e) =>
-                    setForm((prev) => ({ ...prev, location: e.target.value }))
+                <Select
+                  value={form.location}
+                  onValueChange={(val) =>
+                    setForm((prev) => ({ ...prev, location: val }))
                   }
-                  placeholder="homepage"
-                />
+                >
+                  <SelectTrigger id="location">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="homepage">Homepage</SelectItem>
+                    <SelectItem value="sidebar">Sidebar</SelectItem>
+                  </SelectContent>
+                </Select>
               </div>
 
               <div className="flex items-center gap-2">
