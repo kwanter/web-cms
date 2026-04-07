@@ -25,7 +25,25 @@ class UserController extends Controller
             });
         }
 
-        return response()->json(UserResource::collection($query->paginate(15)));
+        $users = $query->paginate(15);
+
+        return response()->json([
+            'data' => UserResource::collection($users->items()),
+            'links' => [
+                'first' => $users->url(1),
+                'last' => $users->url($users->lastPage()),
+                'prev' => $users->previousPageUrl(),
+                'next' => $users->nextPageUrl(),
+            ],
+            'meta' => [
+                'current_page' => $users->currentPage(),
+                'from' => $users->firstItem(),
+                'last_page' => $users->lastPage(),
+                'per_page' => $users->perPage(),
+                'to' => $users->lastItem(),
+                'total' => $users->total(),
+            ],
+        ]);
     }
 
     public function store(Request $request): JsonResponse
