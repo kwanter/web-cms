@@ -25,6 +25,7 @@ class User extends Authenticatable implements FilamentUser
         'nip',
         'name',
         'role',
+        'is_active',
         'password',
         'last_login_at',
     ];
@@ -49,6 +50,7 @@ class User extends Authenticatable implements FilamentUser
         return [
             'last_login_at' => 'datetime',
             'password' => 'hashed',
+            'is_active' => 'boolean',
         ];
     }
 
