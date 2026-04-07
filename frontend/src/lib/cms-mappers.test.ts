@@ -245,7 +245,7 @@ describe("cms mappers", () => {
     expect(home.caseStatisticsChart[0]?.value).toBe(148);
     expect(home.youtubeItems[0]?.title).toBe("Video Layanan");
     expect(home.youtubeItems[0]?.embedUrl).toContain("/embed/1");
-    expect(home.scheduleItems[0]?.title).toBe("12/Pdt.G/2026/PN.Tgt");
+    expect(home.scheduleItems[0]?.case_number).toBe("12/Pdt.G/2026/PN.Tgt");
     expect(home.innovationBanners[0]?.title).toBe("Jadwal Sidang");
   });
 

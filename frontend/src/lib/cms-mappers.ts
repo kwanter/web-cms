@@ -468,10 +468,12 @@ export function mapHomeScreenData(homepage: ApiHomepageResponse | null): HomeScr
       meta: formatDate(item.published_at),
     })),
     scheduleItems: (homepage?.integrations?.sipp_items ?? []).map((item: ApiSippSchedule) => ({
-      title: item.case_number,
-      description: item.parties_summary ?? item.agenda ?? undefined,
-      meta: [formatDate(item.hearing_date), item.hearing_time, item.courtroom].filter(Boolean).join(" • "),
-      href: "/jadwal-sidang",
+      case_number: item.case_number,
+      agenda: item.agenda ?? "-",
+      hearing_date: item.hearing_date,
+      hearing_time: item.hearing_time ?? null,
+      courtroom: item.courtroom ?? null,
+      parties_summary: item.parties_summary ?? null,
     })),
     achievementItems: (homepage?.sidebar?.achievements ?? []).map((post) =>
       mapPostListItem(post, categoryRoute(post.type_category)),
@@ -669,9 +671,12 @@ export function mapScheduleScreenData(
     keyword,
     hasFilters: date.trim().length > 0 || keyword.trim().length > 0,
     items: schedules.map((item) => ({
-      title: item.case_number,
-      description: item.parties_summary ?? item.agenda ?? "Agenda sidang",
-      meta: [formatDate(item.hearing_date), item.hearing_time, item.courtroom].filter(Boolean).join(" • "),
+      case_number: item.case_number,
+      agenda: item.agenda ?? "-",
+      hearing_date: item.hearing_date,
+      hearing_time: item.hearing_time ?? null,
+      courtroom: item.courtroom ?? null,
+      parties_summary: item.parties_summary ?? null,
     })),
   };
 }
