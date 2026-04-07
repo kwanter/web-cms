@@ -1,0 +1,86 @@
+- generic [ref=e1]:
+  - button "Open Next.js Dev Tools" [ref=e12] [cursor=pointer]:
+    - img [ref=e13]
+  - alert [ref=e16]
+  - generic [ref=e17]:
+    - complementary [ref=e18]:
+      - link "CMS Admin" [ref=e20] [cursor=pointer]:
+        - /url: /cms/dashboard
+      - navigation [ref=e21]:
+        - link "Dashboard" [ref=e22] [cursor=pointer]:
+          - /url: /cms/dashboard
+          - img [ref=e23]
+          - generic [ref=e25]: Dashboard
+        - link "Berita" [ref=e26] [cursor=pointer]:
+          - /url: /cms/dashboard/posts
+          - img [ref=e27]
+          - generic [ref=e29]: Berita
+        - link "Halaman" [ref=e30] [cursor=pointer]:
+          - /url: /cms/dashboard/pages
+          - img [ref=e31]
+          - generic [ref=e33]: Halaman
+        - link "Galeri" [ref=e34] [cursor=pointer]:
+          - /url: /cms/dashboard/gallery
+          - img [ref=e35]
+          - generic [ref=e37]: Galeri
+        - link "Menu" [ref=e38] [cursor=pointer]:
+          - /url: /cms/dashboard/menus
+          - img [ref=e39]
+          - generic [ref=e41]: Menu
+        - link "Aplikasi" [ref=e42] [cursor=pointer]:
+          - /url: /cms/dashboard/applications
+          - img [ref=e43]
+          - generic [ref=e45]: Aplikasi
+        - link "Survei" [ref=e46] [cursor=pointer]:
+          - /url: /cms/dashboard/surveys
+          - img [ref=e47]
+          - generic [ref=e49]: Survei
+        - link "Statistik" [ref=e50] [cursor=pointer]:
+          - /url: /cms/dashboard/statistics
+          - img [ref=e51]
+          - generic [ref=e53]: Statistik
+        - link "Pengguna" [ref=e54] [cursor=pointer]:
+          - /url: /cms/dashboard/users
+          - img [ref=e55]
+          - generic [ref=e57]: Pengguna
+        - link "Log Audit" [active] [ref=e58] [cursor=pointer]:
+          - /url: /cms/dashboard/audit-logs
+          - img [ref=e59]
+          - generic [ref=e61]: Log Audit
+        - link "Pengaturan" [ref=e62] [cursor=pointer]:
+          - /url: /cms/dashboard/settings
+          - img [ref=e63]
+          - generic [ref=e65]: Pengaturan
+    - generic [ref=e66]:
+      - banner [ref=e67]:
+        - generic [ref=e68]:
+          - generic [ref=e69]: Admin IT
+          - generic [ref=e70]: Admin IT
+        - button "Keluar" [ref=e71] [cursor=pointer]
+      - main [ref=e72]:
+        - generic [ref=e139]:
+          - generic [ref=e140]:
+            - heading "Log Audit" [level=1] [ref=e141]
+            - paragraph [ref=e142]: 0 catatan aktivitas
+          - generic [ref=e143]:
+            - textbox "Cari aksi, modul, atau pengguna..." [ref=e145]
+            - combobox [ref=e146]:
+              - generic: Semua Aksi
+              - img
+            - generic [ref=e147]:
+              - textbox [ref=e148]
+              - generic [ref=e149]: s/d
+              - textbox [ref=e150]
+            - button "Reset" [ref=e151]
+          - table [ref=e154]:
+            - rowgroup [ref=e155]:
+              - row "Waktu Pengguna Aksi Modul Record ID" [ref=e156]:
+                - columnheader "Waktu" [ref=e157]
+                - columnheader "Pengguna" [ref=e158]
+                - columnheader "Aksi" [ref=e159]
+                - columnheader "Modul" [ref=e160]
+                - columnheader "Record ID" [ref=e161]
+                - columnheader [ref=e162]
+            - rowgroup [ref=e163]:
+              - row "Tidak ada log audit ditemukan." [ref=e164]:
+                - cell "Tidak ada log audit ditemukan." [ref=e165]

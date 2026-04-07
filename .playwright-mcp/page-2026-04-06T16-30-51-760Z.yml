@@ -1,0 +1,97 @@
+- generic [active] [ref=e1]:
+  - generic [ref=e2]:
+    - complementary [ref=e3]:
+      - link "CMS Admin" [ref=e5] [cursor=pointer]:
+        - /url: /cms/dashboard
+      - navigation [ref=e6]:
+        - link "Dashboard" [ref=e7] [cursor=pointer]:
+          - /url: /cms/dashboard
+          - img [ref=e8]
+          - generic [ref=e10]: Dashboard
+        - link "Berita" [ref=e63] [cursor=pointer]:
+          - /url: /cms/dashboard/posts
+          - img [ref=e64]
+          - generic [ref=e66]: Berita
+        - link "Halaman" [ref=e67] [cursor=pointer]:
+          - /url: /cms/dashboard/pages
+          - img [ref=e68]
+          - generic [ref=e70]: Halaman
+        - link "Galeri" [ref=e71] [cursor=pointer]:
+          - /url: /cms/dashboard/gallery
+          - img [ref=e72]
+          - generic [ref=e74]: Galeri
+        - link "Menu" [ref=e75] [cursor=pointer]:
+          - /url: /cms/dashboard/menus
+          - img [ref=e76]
+          - generic [ref=e78]: Menu
+        - link "Aplikasi" [ref=e79] [cursor=pointer]:
+          - /url: /cms/dashboard/applications
+          - img [ref=e80]
+          - generic [ref=e82]: Aplikasi
+        - link "Survei" [ref=e83] [cursor=pointer]:
+          - /url: /cms/dashboard/surveys
+          - img [ref=e84]
+          - generic [ref=e86]: Survei
+        - link "Statistik" [ref=e87] [cursor=pointer]:
+          - /url: /cms/dashboard/statistics
+          - img [ref=e88]
+          - generic [ref=e90]: Statistik
+        - link "Pengguna" [ref=e91] [cursor=pointer]:
+          - /url: /cms/dashboard/users
+          - img [ref=e92]
+          - generic [ref=e94]: Pengguna
+        - link "Log Audit" [ref=e95] [cursor=pointer]:
+          - /url: /cms/dashboard/audit-logs
+          - img [ref=e96]
+          - generic [ref=e98]: Log Audit
+        - link "Pengaturan" [ref=e99] [cursor=pointer]:
+          - /url: /cms/dashboard/settings
+          - img [ref=e100]
+          - generic [ref=e102]: Pengaturan
+    - generic [ref=e11]:
+      - banner [ref=e12]:
+        - generic [ref=e13]:
+          - generic [ref=e103]: Admin IT
+          - generic [ref=e14]: Admin IT
+        - button "Keluar" [ref=e15] [cursor=pointer]
+      - main [ref=e16]:
+        - generic [ref=e17]:
+          - generic [ref=e18]:
+            - heading "Log Audit" [level=1] [ref=e19]
+            - paragraph [ref=e20]: 0 catatan aktivitas
+          - generic [ref=e104]: "Error: TypeError: Cannot read properties of undefined (reading 'total')"
+          - generic [ref=e21]:
+            - textbox "Cari aksi, modul, atau pengguna..." [ref=e23]
+            - combobox [ref=e24]:
+              - generic: Semua Aksi
+              - img
+            - generic [ref=e25]:
+              - textbox [ref=e26]
+              - generic [ref=e27]: s/d
+              - textbox [ref=e28]
+            - button "Filter" [ref=e29]
+            - button "Reset" [ref=e30]
+          - table [ref=e33]:
+            - rowgroup [ref=e34]:
+              - row "Waktu Pengguna Aksi Modul Record ID" [ref=e35]:
+                - columnheader "Waktu" [ref=e36]
+                - columnheader "Pengguna" [ref=e37]
+                - columnheader "Aksi" [ref=e38]
+                - columnheader "Modul" [ref=e39]
+                - columnheader "Record ID" [ref=e40]
+                - columnheader [ref=e41]
+            - rowgroup [ref=e42]:
+              - row "Gagal memuat data" [ref=e105]:
+                - cell "Gagal memuat data" [ref=e106]
+  - generic [ref=e57] [cursor=pointer]:
+    - button "Open Next.js Dev Tools" [ref=e58]:
+      - img [ref=e59]
+    - generic [ref=e107]:
+      - button "Open issues overlay" [ref=e108]:
+        - generic [ref=e109]:
+          - generic [ref=e110]: "0"
+          - generic [ref=e111]: "1"
+        - generic [ref=e112]: Issue
+      - button "Collapse issues badge" [ref=e113]:
+        - img [ref=e114]
+  - alert [ref=e62]

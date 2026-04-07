@@ -9,4 +9,7 @@ Route::get('/', function () {
         'admin' => url('/admin'),
         'api' => url('/api/v1/public/homepage'),
     ]);
-});
+})->name('home');
+
+// Auth redirect route — prevents Sanctum's "Route [login] not defined" error
+Route::get('/login', fn () => redirect('/admin/login'))->name('login');
