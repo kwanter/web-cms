@@ -20,6 +20,7 @@ class UserResource extends JsonResource
             'nip' => $this->nip,
             'name' => $this->name,
             'role' => $this->role,
+            'is_active' => (bool) $this->is_active,
             'last_login_at' => $this->last_login_at,
             'created_at' => $this->created_at,
             'updated_at' => $this->updated_at,
