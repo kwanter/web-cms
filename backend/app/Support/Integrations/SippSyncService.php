@@ -85,7 +85,12 @@ class SippSyncService
             $agenda = $cells[count($cells) - 2] ?? null;
             $courtroom = $cells[count($cells) - 1] ?? null;
             $parties = collect($cells)
-                ->filter(fn (string $cell): bool => $cell !== $caseNumber && $cell !== $agenda && $cell !== $courtroom)
+                ->filter(fn (string $cell): bool =>
+                    $cell !== $caseNumber
+                    && $cell !== $agenda
+                    && $cell !== $courtroom
+                    && ! in_array(mb_strtoupper($cell), ['TIDAK', 'YA'], true)
+                )
                 ->implode(' | ');
 
             $items[] = [
