@@ -34,10 +34,12 @@ class UserController extends Controller
             'nip' => ['required', 'string', 'max:255', 'unique:users,nip'],
             'name' => ['required', 'string', 'max:255'],
             'role' => ['required', 'string', 'in:admin_it,staff_humas'],
+            'is_active' => ['sometimes', 'boolean'],
             'password' => ['required', 'string', 'min:8'],
         ]);
 
         $validated['password'] = Hash::make($validated['password']);
+        $validated['is_active'] = (bool) ($validated['is_active'] ?? true);
 
         $user = User::query()->create($validated);
 
@@ -55,6 +57,7 @@ class UserController extends Controller
             'nip' => ['sometimes', 'required', 'string', 'max:255', 'unique:users,nip,' . $user->id],
             'name' => ['sometimes', 'required', 'string', 'max:255'],
             'role' => ['sometimes', 'required', 'string', 'in:admin_it,staff_humas'],
+            'is_active' => ['sometimes', 'boolean'],
             'password' => ['nullable', 'string', 'min:8'],
         ]);
 
@@ -64,8 +67,19 @@ class UserController extends Controller
             unset($validated['password']);
         }
 
+        if (isset($validated['is_active'])) {
+            $validated['is_active'] = (bool) $validated['is_active'];
+        }
+
         $user->update($validated);
 
         return response()->json(['data' => new UserResource($user)]);
+    }
+
+    public function destroy(User $user): JsonResponse
+    {
+        $user->delete();
+
+        return response()->json(null, 204);
     }
 }
