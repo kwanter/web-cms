@@ -3,6 +3,7 @@
 use App\Http\Controllers\Api\V1\Auth\LoginController;
 use App\Http\Controllers\Api\V1\Auth\LogoutController;
 use App\Http\Controllers\Api\V1\Auth\MeController;
+use App\Http\Controllers\Api\V1\Admin\AdminSippScheduleController;
 use App\Http\Controllers\Api\V1\Public\ApplicationController;
 use App\Http\Controllers\Api\V1\Public\CaseStatisticController;
 use App\Http\Controllers\Api\V1\Public\GalleryController;
@@ -72,6 +73,13 @@ Route::prefix('v1/admin')->middleware(['web', 'auth:sanctum', 'admin.role'])->gr
     // Settings — admin_it only
     Route::get('settings', [\App\Http\Controllers\Api\V1\Admin\SettingController::class, 'index'])->middleware('admin.role:admin_it');
     Route::put('settings', [\App\Http\Controllers\Api\V1\Admin\SettingController::class, 'update'])->middleware('admin.role:admin_it');
+
+    // SIPP Schedules — sync and view
+    Route::prefix('sipp-schedules')->group(function (): void {
+        Route::get('/', [AdminSippScheduleController::class, 'index']);
+        Route::get('/status', [AdminSippScheduleController::class, 'status']);
+        Route::post('/sync', [AdminSippScheduleController::class, 'sync']);
+    });
 });
 
 // Public API routes (no authentication required)
