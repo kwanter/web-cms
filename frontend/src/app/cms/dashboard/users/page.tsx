@@ -128,8 +128,8 @@ export default function UsersPage() {
                     </Badge>
                   </TableCell>
                   <TableCell>
-                    <Badge variant="default">
-                      Aktif
+                    <Badge variant={user.is_active ? "default" : "secondary"}>
+                      {user.is_active ? "Aktif" : "Nonaktif"}
                     </Badge>
                   </TableCell>
                   <TableCell className="text-sm text-muted-foreground">
