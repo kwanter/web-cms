@@ -103,14 +103,23 @@ class SippSyncService
             $caseNumber = $caseNumberCandidate;
             $dateValue = $this->extractDate($cells);
             $hearingTime = $this->extractTime($cells);
-            $agenda = $cells[count($cells) - 2] ?? null;
-            $courtroom = $cells[count($cells) - 1] ?? null;
+            // Pattern A (date in cells[1]): cells[0]=No, cells[1]=date, cells[2]=case,
+            //   cells[3]=SidangKeliling, cells[4]=Ruangan, cells[5]=Agenda, cells[6]=Detil
+            //   → agenda=cells[5], courtroom=cells[4]
+            // Pattern B (no date): agenda=cells[count-2], courtroom=cells[count-1]
+            $agenda = $hasDateInSecondCell
+                ? ($cells[5] ?? null)
+                : ($cells[count($cells) - 2] ?? null);
+            $courtroom = $hasDateInSecondCell
+                ? ($cells[4] ?? null)
+                : ($cells[count($cells) - 1] ?? null);
             $parties = collect($cells)
                 ->filter(fn (string $cell): bool =>
                     $cell !== $caseNumber
                     && $cell !== $agenda
                     && $cell !== $courtroom
                     && $cell !== ''
+                    && $cell !== '[Detil]'
                     && ! in_array(mb_strtoupper($cell), ['TIDAK', 'YA'], true)
                 )
                 ->implode(' | ');
@@ -140,8 +149,8 @@ class SippSyncService
 
     protected function isCaseNumber(string $value): bool
     {
-        // Matches: "31/Pdt.G/2025/PN Tgt", "01/Pid.B/2024/PN TNG"
-        return (bool) preg_match('/\/\w{2,4}\.\w+\//i', $value);
+        // Matches: "31/Pdt.G/2025/PN Tgt", "1/Pid.Sus-Anak/2026/PN Tgt"
+        return (bool) preg_match('/\/[\w-]{2,4}\.[\w-]+\//i', $value);
     }
 
     /**
