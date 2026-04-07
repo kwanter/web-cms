@@ -122,7 +122,7 @@ export type HomeScreenData = {
   galleryItems: MediaCard[];
   rssItems: ListItem[];
   youtubeItems: VideoCard[];
-  scheduleItems: ListItem[];
+  scheduleItems: SippScheduleItem[];
   achievementItems: ListItem[];
   pengumumanItems: ListItem[];  // Extracted from sidebarSlides
   surveyItems: ListItem[];  // Extracted from sidebarSlides
@@ -194,7 +194,7 @@ export type ScheduleScreenData = {
   date: string;
   keyword: string;
   hasFilters: boolean;
-  items: ListItem[];
+  items: SippScheduleItem[];
 };
 
 export type SurveyScreenData = {
@@ -328,6 +328,15 @@ export type ApiSippSchedule = {
   hearing_time: string | null;
   case_number: string;
   agenda: string | null;
+  courtroom: string | null;
+  parties_summary: string | null;
+};
+
+export type SippScheduleItem = {
+  case_number: string;
+  agenda: string;
+  hearing_date: string;
+  hearing_time: string | null;
   courtroom: string | null;
   parties_summary: string | null;
 };
