@@ -134,8 +134,8 @@ class SippSyncService
 
     protected function isDateString(string $value): bool
     {
-        // Matches: "07 Apr. 2026", "Kamis, 15 Jan. 2026", "15 Jan. 2026"
-        return (bool) preg_match('/^\d{1,2}\s+\w{3,4}\.?\s+\d{4}$/i', trim($value));
+        // Matches: "07 Apr. 2026", "Selasa, 15 Jan. 2026", "Kamis, 15 Jan. 2026"
+        return (bool) preg_match('/^(?:\w+,\s+)?\d{1,2}\s+\w{3,4}\.?\s+\d{4}$/i', trim($value));
     }
 
     protected function isCaseNumber(string $value): bool
@@ -162,7 +162,7 @@ class SippSyncService
                 return "{$year}-{$month}-{$day}";
             }
 
-            // Indonesian: "15 Jan. 2026" or "Kamis, 15 Jan. 2026"
+            // Indonesian: "15 Jan. 2026" or "Selasa, 07 Apr. 2026"
             if (preg_match('/(\d{1,2})\s+(\w{3,4})\.?\s+(\d{4})/i', $cell, $matches) === 1) {
                 $day = $matches[1];
                 $monthRaw = $matches[2];
