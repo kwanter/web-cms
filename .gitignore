@@ -13,3 +13,4 @@
 .remember/tmp/
 .security-key
 logs/security/
+.remember/tmp/save-session.pid
