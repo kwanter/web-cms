@@ -11,7 +11,7 @@ export default async function AnnouncementPage() {
         breadcrumb: "Beranda / Pengumuman",
         title: "Pengumuman resmi",
         description: "Daftar pengumuman formal dengan penekanan pada tanggal dan kategori.",
-        prefix: "/berita",
+        prefix: "/pengumuman",
         featuredLabel: "Pengumuman terbaru",
       })}
     />

@@ -1,5 +1,5 @@
-import { render, screen } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { cleanup, render, screen } from "@testing-library/react";
+import { afterEach, describe, expect, it } from "vitest";
 
 import {
   HomeScreen,
@@ -8,12 +8,15 @@ import {
 } from "@/components/public-pages";
 
 describe("public page screens", () => {
+  afterEach(cleanup);
+
   it("renders home screen with API-backed hero and quick links", () => {
     render(
       <HomeScreen
         data={{
           heroTitle: "Melayani Transparan",
           heroTagline: "Portal publik aktif",
+          heroImage: "/assets/hero-cleaner.jpg",
           applicationSlides: [
             {
               title: "PTSP Online",
@@ -62,7 +65,7 @@ describe("public page screens", () => {
               embedUrl: "https://youtube.test/embed/1",
             },
           ],
-          scheduleItems: [{ title: "12/Pdt.G/2026/PN.Tgt", meta: "13 Maret 2026" }],
+          scheduleItems: [{ case_number: "12/Pdt.G/2026/PN.Tgt", agenda: "Persidangan", hearing_date: "2026-03-13", hearing_time: null, courtroom: "Ruang 1", parties_summary: null }],
           achievementItems: [{ title: "Aplikasi Unggulan" }],
           pengumumanItems: [{ title: "Pengumuman PTKA" }],
           surveyItems: [{ title: "SKM 2026", meta: "Indeks Kepuasan" }],
@@ -70,11 +73,72 @@ describe("public page screens", () => {
       />,
     );
 
-    expect(screen.getByRole("heading", { name: "Melayani Transparan" })).toBeInTheDocument();
+    expect(screen.getByRole("img", { name: "Banner utama Pengadilan Negeri Tanah Grogot" })).toBeInTheDocument();
     expect(screen.getByText("PTSP Online")).toBeInTheDocument();
     expect(screen.getByText("Berita utama")).toBeInTheDocument();
     expect(screen.getByRole("tab", { name: "Pengumuman" })).toBeInTheDocument();
     expect(screen.getByTitle("Video")).toBeInTheDocument();
+  });
+
+  it("renders schedule cards with correct data", () => {
+    render(
+      <HomeScreen
+        data={{
+          heroTitle: "PN Tanah Grogot",
+          heroTagline: "Portal Resmi",
+          heroImage: "/assets/hero-cleaner.jpg",
+          applicationSlides: [
+            {
+              title: "PTSP Online",
+              href: "/ptsp-online",
+              image: "/assets/quick-survei.jpg",
+              description: "Layanan publik utama",
+            },
+          ],
+          innovationBanners: [
+            {
+              title: "Inovasi Banner",
+              href: "/jadwal-sidang",
+              image: "/assets/quick-galeri.jpg",
+              description: "Banner resmi",
+            },
+          ],
+          sidebarSlides: [
+            {
+              id: "jam-kerja",
+              title: "Jam Kerja",
+              description: "08.00 - 16.00 WITA",
+              items: [{ title: "Pelayanan PTSP aktif" }],
+            },
+          ],
+          latestTopicTabs: [],
+          caseStatisticsHighlights: [],
+          caseStatisticsChart: [],
+          galleryItems: [],
+          rssItems: [],
+          youtubeItems: [],
+          scheduleItems: [
+            {
+              case_number: "12/Pdt.G/2026/PN.Tgt",
+              agenda: "Mediasi",
+              hearing_date: "2026-03-13",
+              hearing_time: "09:00",
+              courtroom: "Ruang Sidang 1",
+              parties_summary: null,
+            },
+          ],
+          achievementItems: [],
+          pengumumanItems: [],
+          surveyItems: [],
+        }}
+      />
+    );
+    // Should render the case number
+    expect(screen.getByText("12/Pdt.G/2026/PN.Tgt")).toBeInTheDocument();
+    // Should render the agenda
+    expect(screen.getByText("Mediasi")).toBeInTheDocument();
+    // Should render the date formatted in Indonesian
+    expect(screen.getByText(/13 Maret 2026/)).toBeInTheDocument();
   });
 
   it("renders static page HTML and metadata", () => {
@@ -109,6 +173,6 @@ describe("public page screens", () => {
       />,
     );
 
-    expect(screen.getByText(/Ketik kata kunci pada URL/i)).toBeInTheDocument();
+    expect(screen.getByPlaceholderText(/cari berita/i)).toBeInTheDocument();
   });
 });

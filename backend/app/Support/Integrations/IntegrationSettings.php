@@ -9,8 +9,8 @@ class IntegrationSettings
     public static function rssSources(): array
     {
         $sources = Setting::value('rss_sources', [
-            'Mahkamah Agung' => 'https://www.mahkamahagung.go.id/id/feed/berita',
-            'Badilum' => 'https://badilum.mahkamahagung.go.id/feed',
+            'Pengumuman Badilum' => 'https://rss.pt-yogyakarta.go.id/?badilumpengumuman',
+            'Pengumuman Mahkamah Agung RI' => 'https://rss.pt-yogyakarta.go.id/?maripengumuman',
         ]);
 
         return is_array($sources) ? array_filter($sources) : [];

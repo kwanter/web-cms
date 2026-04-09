@@ -14,9 +14,19 @@ export default async function SchedulePage({
     page: page ? Number(page) : undefined,
   });
 
+  const pagination =
+    "current_page" in schedules
+      ? {
+          currentPage: schedules.current_page,
+          lastPage: schedules.last_page,
+          perPage: schedules.per_page,
+          total: schedules.total,
+        }
+      : null;
+
   return (
     <ScheduleScreen
-      data={mapScheduleScreenData(schedules.data, { date, keyword })}
+      data={mapScheduleScreenData(schedules.data, { date, keyword }, pagination)}
     />
   );
 }

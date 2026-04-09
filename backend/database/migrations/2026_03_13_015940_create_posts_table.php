@@ -18,7 +18,7 @@ return new class extends Migration
             $table->string('excerpt', 500)->nullable();
             $table->longText('content')->nullable();
             $table->enum('post_type', ['post', 'page'])->default('post');
-            $table->enum('type_category', ['berita', 'pengumuman', 'prestasi', 'maklumat', 'lelang', 'relaas'])->nullable();
+            $table->enum('type_category', ["berita","pengumuman", "artikel", "liputan", "kegiatan","prestasi","ucapan", "relaas","maklumat", "lelang"])->nullable();
             $table->enum('status', ['draft', 'scheduled', 'published'])->default('draft');
             $table->foreignId('author_id')->nullable()->constrained('users')->nullOnDelete();
             $table->string('featured_image_path')->nullable();

@@ -8,7 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { adminRequest, adminUpdate } from "@/lib/cms-admin-client";
+import { adminRequest, adminUpdateSettings } from "@/lib/cms-admin-client";
 
 import type { AdminSettingGroup } from "@/lib/cms-admin-types";
 
@@ -44,7 +44,7 @@ export default function SettingsPage() {
     setSaving(true);
     setMessage(null);
     try {
-      await adminUpdate<Record<string, string>>("admin/settings", 0, { settings: values });
+      await adminUpdateSettings(values);
       setMessage("Pengaturan berhasil disimpan.");
     } catch {
       setMessage("Gagal menyimpan pengaturan.");

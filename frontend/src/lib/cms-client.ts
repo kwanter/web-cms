@@ -248,7 +248,7 @@ export async function getGallery(page?: number) {
   }
 }
 
-export async function getJadwalSidang(params?: { date?: string; keyword?: string; page?: number }) {
+export async function getJadwalSidang(params?: { date?: string; keyword?: string; page?: number; per_page?: number }) {
   try {
     return (
       (await requestJson<ApiScheduleResponse>("jadwal-sidang", {
@@ -257,6 +257,7 @@ export async function getJadwalSidang(params?: { date?: string; keyword?: string
         data: [],
         current_page: 1,
         last_page: 1,
+        per_page: 20,
         total: 0,
       }
     );
@@ -265,6 +266,7 @@ export async function getJadwalSidang(params?: { date?: string; keyword?: string
       data: [],
       current_page: 1,
       last_page: 1,
+      per_page: 20,
       total: 0,
     };
   }
@@ -330,4 +332,40 @@ export async function trackVisitor(path: string, referer?: string) {
       }),
     },
   });
+}
+
+export type ApiRssFeedResponse = {
+  data: {
+    id: number;
+    source_name: string;
+    title: string;
+    link_url: string;
+    summary: string | null;
+    published_at: string | null;
+  }[];
+  meta: {
+    total: number;
+    per_page: number;
+    current_page: number;
+    last_page: number;
+    has_more: boolean;
+  };
+};
+
+export async function getRssFeed(params?: { source?: string; page?: number; per_page?: number }): Promise<ApiRssFeedResponse> {
+  try {
+    return (
+      (await requestJson<ApiRssFeedResponse>("rss", {
+        searchParams: params,
+      })) ?? {
+        data: [],
+        meta: { total: 0, per_page: 10, current_page: 1, last_page: 1, has_more: false },
+      }
+    );
+  } catch {
+    return {
+      data: [],
+      meta: { total: 0, per_page: 10, current_page: 1, last_page: 1, has_more: false },
+    };
+  }
 }

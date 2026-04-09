@@ -6,6 +6,7 @@ import { CaseStatisticsChart } from "@/components/case-statistics-chart";
 import { HomeTabs } from "@/components/home-tabs";
 import { InnovationBannerSlider } from "@/components/innovation-banner-slider";
 import { MaklumatLightbox } from "@/components/maklumat-lightbox";
+import { RssSidebarWidget } from "@/components/rss-sidebar-widget";
 import { YoutubeCarousel } from "@/components/youtube-carousel";
 import { sanitizeHtml } from "@/lib/sanitize-html";
 
@@ -21,6 +22,7 @@ import type {
   MediaCard,
   PostDetailScreenData,
   ScheduleScreenData,
+  SippScheduleItem,
   StatItem,
   StaticPageScreenData,
   StatisticsScreenData,
@@ -187,6 +189,93 @@ function SidebarStack({ title, items }: { title: string; items: ListItem[] }) {
   );
 }
 
+function formatDateId(dateStr: string): string {
+  if (!dateStr) return "—";
+  // API returns ISO timestamps like "2026-03-13T00:00:00.000000Z"
+  // Extract just the date part to avoid corruption
+  const datePart = dateStr.split("T")[0];
+  const d = new Date(datePart + "T00:00:00");
+  const dayName = d.toLocaleDateString("id-ID", { weekday: "short" });
+  const dateFormatted = d.toLocaleDateString("id-ID", {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+  });
+  return `${dayName}, ${dateFormatted}`;
+}
+
+function ScheduleCard({ item }: { item: SippScheduleItem }) {
+  return (
+    <article className="schedule-card">
+      <div className="schedule-card__case">
+        <span className="schedule-card__label">Nomor Perkara</span>
+        <strong className="schedule-card__case-number">{item.case_number}</strong>
+      </div>
+      <div className="schedule-card__agenda">
+        <span className="schedule-card__label">Agenda</span>
+        <p className="schedule-card__agenda-text">{item.agenda}</p>
+      </div>
+      <div className="schedule-card__meta">
+        <span className="schedule-card__date">{formatDateId(item.hearing_date)}</span>
+        {item.courtroom && (
+          <span className="schedule-card__room">{item.courtroom}</span>
+        )}
+      </div>
+    </article>
+  );
+}
+
+export function ScheduleCardList({ items }: { items: SippScheduleItem[] }) {
+  if (items.length === 0) {
+    return (
+      <div className="schedule-empty">
+        <p>Belum ada jadwal sidang tersinkronkan.</p>
+      </div>
+    );
+  }
+  return (
+    <div className="schedule-list">
+      {items.map((item, i) => (
+        <ScheduleCard key={`${item.case_number}-${i}`} item={item} />
+      ))}
+    </div>
+  );
+}
+
+function Pagination({
+  currentPage,
+  lastPage,
+}: {
+  currentPage: number;
+  lastPage: number;
+}) {
+  if (lastPage <= 1) return null;
+
+  const prevParams = new URLSearchParams();
+  if (currentPage > 2) prevParams.set("page", String(currentPage - 1));
+  const prevHref = prevParams.toString() ? `?${prevParams.toString()}` : "";
+
+  return (
+    <div className="schedule-pagination">
+      <span className="schedule-pagination__info">
+        Halaman {currentPage} dari {lastPage}
+      </span>
+      <div className="schedule-pagination__controls">
+        {currentPage > 1 && (
+          <a href={prevHref || "/jadwal-sidang"} className="schedule-pagination__btn">
+            ← Sebelumnya
+          </a>
+        )}
+        {currentPage < lastPage && (
+          <a href={`/jadwal-sidang?page=${currentPage + 1}`} className="schedule-pagination__btn">
+            Berikutnya →
+          </a>
+        )}
+      </div>
+    </div>
+  );
+}
+
 function MediaGrid({ items }: { items: MediaCard[] }) {
   return (
     <div className="media-grid media-grid--large">
@@ -207,9 +296,11 @@ function MediaGrid({ items }: { items: MediaCard[] }) {
 export function HomeScreen({
   data,
   forceStickyPreview = false,
+  scheduleWidget,
 }: {
   data: HomeScreenData;
   forceStickyPreview?: boolean;
+  scheduleWidget?: React.ReactNode;
 }) {
   return (
     <div className="page-stack">
@@ -221,10 +312,14 @@ export function HomeScreen({
 
       <section className="shell-inner">
         <div className="home-hero-banner">
-          <div className="home-hero-text">
-            <h1>{data.heroTitle}</h1>
-            <p>{data.heroTagline}</p>
-          </div>
+          <Image
+            src={data.heroImage}
+            alt="Banner utama Pengadilan Negeri Tanah Grogot"
+            fill
+            priority
+            sizes="(max-width: 1400px) 100vw, 1400px"
+            className="home-hero-banner__image"
+          />
         </div>
       </section>
 
@@ -241,7 +336,9 @@ export function HomeScreen({
             <HomeTabs tabs={data.latestTopicTabs} />
           </SurfaceCard>
 
-          <SidebarStack title="Jadwal Sidang Terkini" items={data.scheduleItems} />
+          <SurfaceCard title="Jadwal Sidang Terkini" compact>
+            {scheduleWidget ?? <ScheduleCardList items={data.scheduleItems} />}
+          </SurfaceCard>
 
           <div className="home-stat-panel">
             <SurfaceCard title="Statistik Perkara">
@@ -262,9 +359,11 @@ export function HomeScreen({
               <p className="jam-layanan__days">Senin - Jumat</p>
             </div>
           </SurfaceCard>
-          <SidebarStack title="RSS MA & Badilum" items={data.rssItems} />
+          <SurfaceCard title="Pengumuman MA & Badilum" compact>
+            <RssSidebarWidget />
+          </SurfaceCard>
           <SidebarStack title="Survei" items={data.surveyItems} />
-          <SidebarStack title="Pengumuman Terkini" items={data.pengumumanItems} />
+          <SidebarStack title="Ucapan Terkini" items={data.pengumumanItems} />
           <SurfaceCard title="Inovasi & Program" compact>
             <InnovationBannerSlider items={data.innovationBanners} />
           </SurfaceCard>
@@ -512,24 +611,46 @@ export function SearchScreen({ data }: { data: SearchScreenData }) {
       />
       <section className="shell-inner two-column-grid">
         <div className="content-column">
-          <SurfaceCard title="Hasil pencarian">
-            {data.hasQuery ? (
-              <DataRows items={data.results} />
-            ) : (
-              <p className="plain-text">
-                Ketik kata kunci pada URL `?q=` untuk menjalankan pencarian publik.
-              </p>
-            )}
+          <SurfaceCard title="Cari konten">
+            <form method="get" action="/pencarian" className="search-page-form">
+              <div className="search-page-form__row">
+                <input
+                  type="text"
+                  name="q"
+                  defaultValue={data.query}
+                  placeholder="Cari berita, pengumuman, aplikasi..."
+                  className="search-page-form__input"
+                  autoComplete="off"
+                />
+                <button type="submit" className="button button--primary">
+                  Cari
+                </button>
+              </div>
+            </form>
           </SurfaceCard>
+
           {data.hasQuery ? (
-            <SurfaceCard compact>
-              <div className="pagination-card">Hasil pencarian live dari backend</div>
-            </SurfaceCard>
+            <>
+              <SurfaceCard title={`Hasil pencarian "${data.query}"`}>
+                {data.results.length > 0 ? (
+                  <DataRows items={data.results} />
+                ) : (
+                  <p className="plain-text">
+                    Tidak ada hasil untuk &ldquo;{data.query}&rdquo;. Coba kata kunci lain.
+                  </p>
+                )}
+              </SurfaceCard>
+              <SurfaceCard compact>
+                <div className="pagination-card">
+                  {data.results.length} hasil ditemukan
+                </div>
+              </SurfaceCard>
+            </>
           ) : null}
         </div>
         <aside className="sidebar-column">
           <SidebarStack title="Filter tipe konten" items={[]} />
-          <SidebarStack title="Saran pencarian lain" items={[]} />
+          <SidebarStack title="Saran pencarian" items={[]} />
         </aside>
       </section>
     </div>
@@ -563,7 +684,26 @@ export function ScheduleScreen({ data }: { data: ScheduleScreenData }) {
           </SurfaceCard>
           <SurfaceCard title="Hasil integrasi SIPP">
             {data.items.length > 0 ? (
-              <DataRows items={data.items} />
+              <>
+                <div className="schedule-results-header">
+                  {data.pagination ? (
+                    <span className="schedule-results-count">
+                      {data.pagination.total} jadwal sidang
+                    </span>
+                  ) : (
+                    <span className="schedule-results-count">
+                      {data.items.length} jadwal sidang
+                    </span>
+                  )}
+                </div>
+                <ScheduleCardList items={data.items} />
+                {data.pagination && data.pagination.lastPage > 1 && (
+                  <Pagination
+                    currentPage={data.pagination.currentPage}
+                    lastPage={data.pagination.lastPage}
+                  />
+                )}
+              </>
             ) : (
               <div className="embed-placeholder">
                 <p>

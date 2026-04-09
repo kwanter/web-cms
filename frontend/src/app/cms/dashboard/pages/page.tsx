@@ -139,7 +139,7 @@ export default function PagesPage() {
             <TableRow>
               <TableHead className="w-[50%]">Judul</TableHead>
               <TableHead>Status</TableHead>
-              <TableHead>Dibuat</TableHead>
+              <TableHead>Tanggal Terbit</TableHead>
               <TableHead className="w-12" />
             </TableRow>
           </TableHeader>
@@ -169,7 +169,7 @@ export default function PagesPage() {
                       {p.title}
                     </Link>
                     {p.excerpt && (
-                      <p className="text-xs text-muted-foreground mt-0.5 line-clamp-1">
+                      <p className="text-xs text-muted-foreground mt-0.5 whitespace-normal">
                         {p.excerpt}
                       </p>
                     )}
@@ -180,11 +180,13 @@ export default function PagesPage() {
                     </Badge>
                   </TableCell>
                   <TableCell className="text-sm text-muted-foreground">
-                    {p.created_at ? new Date(p.created_at).toLocaleDateString("id-ID", {
-                      day: "numeric",
-                      month: "short",
-                      year: "numeric",
-                    }) : "-"}
+                    {p.published_at
+                      ? new Date(p.published_at).toLocaleDateString("id-ID", {
+                          day: "numeric",
+                          month: "short",
+                          year: "numeric",
+                        })
+                      : "-"}
                   </TableCell>
                   <TableCell>
                     <DropdownMenu>

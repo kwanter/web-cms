@@ -46,6 +46,7 @@ class SiteSettings extends Page
             'formal_title' => Setting::value('formal_title', 'Mahkamah Agung Republik Indonesia'),
             'tagline' => Setting::value('tagline', 'Transparan, akuntabel, dan responsif untuk layanan peradilan publik.'),
             'hero_title' => Setting::value('hero_title', 'Melayani Transparan, Akuntabel, dan Responsif'),
+            'hero_image' => Setting::value('hero_image'),
             'phone' => Setting::value('phone'),
             'email' => Setting::value('email'),
             'address' => Setting::value('address'),
@@ -87,6 +88,12 @@ class SiteSettings extends Page
                                         TextInput::make('formal_title')->required(),
                                         TextInput::make('tagline'),
                                         TextInput::make('hero_title'),
+                                        FileUpload::make('hero_image')
+                                            ->disk('public')
+                                            ->directory('settings/hero')
+                                            ->image()
+                                            ->visibility('public')
+                                            ->helperText('Gambar banner utama di halaman depan.'),
                                         TextInput::make('active_case_period')
                                             ->helperText('Used by homepage case highlights.'),
                                     ])

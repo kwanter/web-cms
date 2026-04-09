@@ -41,13 +41,16 @@ const STATUS_OPTIONS = [
 ] as const;
 
 const CATEGORY_OPTIONS = [
-  { value: "berita_umum", label: "Berita Umum" },
+  { value: "berita", label: "Berita" },
   { value: "pengumuman", label: "Pengumuman" },
   { value: "artikel", label: "Artikel" },
   { value: "liputan", label: "Liputan" },
   { value: "kegiatan", label: "Kegiatan" },
   { value: "prestasi", label: "Prestasi" },
   { value: "ucapan", label: "Ucapan" },
+  { value: "relaas", label: "Relaas" },
+  { value: "maklumat", label: "Maklumat" },
+  { value: "lelang", label: "Lelang" },
 ];
 
 type PostEditorProps = {
@@ -370,28 +373,26 @@ export default function PostEditor({ postId }: PostEditorProps) {
                 </Select>
               </div>
 
-              {form.status === "scheduled" && (
-                <div className="space-y-2">
-                  <Label htmlFor="published_at">Tanggal Terbit</Label>
-                  <Input
-                    id="published_at"
-                    type="datetime-local"
-                    value={
-                      form.published_at
-                        ? new Date(form.published_at).toISOString().slice(0, 16)
-                        : ""
-                    }
-                    onChange={(e) =>
-                      setForm((prev) => ({
-                        ...prev,
-                        published_at: e.target.value
-                          ? new Date(e.target.value).toISOString()
-                          : null,
-                      }))
-                    }
-                  />
-                </div>
-              )}
+              <div className="space-y-2">
+                <Label htmlFor="published_at">Tanggal Terbit</Label>
+                <Input
+                  id="published_at"
+                  type="datetime-local"
+                  value={
+                    form.published_at
+                      ? new Date(form.published_at).toISOString().slice(0, 16)
+                      : ""
+                  }
+                  onChange={(e) =>
+                    setForm((prev) => ({
+                      ...prev,
+                      published_at: e.target.value
+                        ? new Date(e.target.value).toISOString()
+                        : null,
+                    }))
+                  }
+                />
+              </div>
             </CardContent>
           </Card>
 

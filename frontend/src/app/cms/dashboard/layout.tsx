@@ -38,7 +38,7 @@ export default function DashboardLayout({
 
   // Redirect to login when session is cleared (not loading + no user)
   if (!isLoading && !user) {
-    // eslint-disable-next-line @next/next/no-html-link-for-pages -- Navigation via JS required
+     
     router.push("/cms/login");
     return (
       <div className="dashboard-shell dashboard-shell--loading">

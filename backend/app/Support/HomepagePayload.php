@@ -34,6 +34,7 @@ class HomepagePayload
                 'hero' => [
                     'title' => $settings->get('hero_title', 'Melayani Transparan, Akuntabel, dan Responsif'),
                     'tagline' => $settings->get('tagline'),
+                    'image' => $settings->get('hero_image'),
                     'quick_links' => Application::query()
                         ->active()
                         ->where('location', 'homepage')
@@ -60,7 +61,7 @@ class HomepagePayload
                     ])),
                     'innovation_banners' => $sidebarApplications,
                     'survey_links' => Survey::query()->latestByType()->limit(3)->get(),
-                    'announcements' => self::latestPosts('pengumuman', 3),
+                    'ucapan' => self::latestPosts('ucapan', 3),
                     'achievements' => self::latestPosts('prestasi', 3),
                 ],
                 'statistics' => [
@@ -79,7 +80,7 @@ class HomepagePayload
                 ],
                 'integrations' => [
                     'rss_items' => RssItem::query()->public()->limit(5)->get(),
-                    'youtube_items' => YoutubeItem::query()->public()->limit(4)->get(),
+                    'youtube_items' => YoutubeItem::query()->public()->limit(15)->get(),
                     'sipp_items' => SippSchedule::query()->public()->limit(5)->get(),
                     'health' => [
                         'rss' => IntegrationRun::query()->latestFor('rss')->first(),

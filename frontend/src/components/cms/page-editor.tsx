@@ -52,6 +52,7 @@ export default function PageEditor({ pageId }: PageEditorProps) {
   const [form, setForm] = useState<AdminPostFormData>({
     title: "",
     slug: "",
+    excerpt: "",
     content: "",
     status: "draft",
     published_at: null,
@@ -71,6 +72,7 @@ export default function PageEditor({ pageId }: PageEditorProps) {
         setForm({
           title: page.title,
           slug: page.slug,
+          excerpt: page.excerpt ?? "",
           content: page.content ?? "",
           status: page.status,
           published_at: page.published_at,
@@ -228,6 +230,20 @@ export default function PageEditor({ pageId }: PageEditorProps) {
             </div>
 
             <div className="space-y-2">
+              <Label htmlFor="excerpt">Ringkasan</Label>
+              <textarea
+                id="excerpt"
+                value={form.excerpt ?? ""}
+                onChange={(e) =>
+                  setForm((prev) => ({ ...prev, excerpt: e.target.value }))
+                }
+                placeholder="Ringkasan singkat halaman (opsional)"
+                className="w-full min-h-[72px] rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
+                rows={3}
+              />
+            </div>
+
+            <div className="space-y-2">
               <Label htmlFor="content">Konten</Label>
               <RichTextEditor
                 value={form.content ?? ""}
@@ -272,28 +288,26 @@ export default function PageEditor({ pageId }: PageEditorProps) {
                 </Select>
               </div>
 
-              {form.status === "scheduled" && (
-                <div className="space-y-2">
-                  <Label htmlFor="published_at">Tanggal Terbit</Label>
-                  <Input
-                    id="published_at"
-                    type="datetime-local"
-                    value={
-                      form.published_at
-                        ? new Date(form.published_at).toISOString().slice(0, 16)
-                        : ""
-                    }
-                    onChange={(e) =>
-                      setForm((prev) => ({
-                        ...prev,
-                        published_at: e.target.value
-                          ? new Date(e.target.value).toISOString()
-                          : null,
-                      }))
-                    }
-                  />
-                </div>
-              )}
+              <div className="space-y-2">
+                <Label htmlFor="published_at">Tanggal Terbit</Label>
+                <Input
+                  id="published_at"
+                  type="datetime-local"
+                  value={
+                    form.published_at
+                      ? new Date(form.published_at).toISOString().slice(0, 16)
+                      : ""
+                  }
+                  onChange={(e) =>
+                    setForm((prev) => ({
+                      ...prev,
+                      published_at: e.target.value
+                        ? new Date(e.target.value).toISOString()
+                        : null,
+                    }))
+                  }
+                />
+              </div>
             </CardContent>
           </Card>
         </div>

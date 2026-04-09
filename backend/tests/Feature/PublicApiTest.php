@@ -26,9 +26,9 @@ class PublicApiTest extends TestCase
             ->assertJsonStructure([
                 'settings',
                 'navigation',
-                'hero' => ['title', 'tagline', 'quick_links'],
+                'hero' => ['title', 'tagline', 'image', 'quick_links'],
                 'latest_topics',
-                'sidebar' => ['office_panels', 'innovation_banners', 'survey_links', 'announcements', 'achievements'],
+                'sidebar' => ['office_panels', 'innovation_banners', 'survey_links', 'ucapan', 'achievements'],
                 'statistics' => ['highlights'],
                 'gallery',
                 'surveys',

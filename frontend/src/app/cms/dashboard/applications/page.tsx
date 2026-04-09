@@ -148,7 +148,7 @@ export default function ApplicationsPage() {
                       {item.name}
                     </Link>
                     {item.description && (
-                      <p className="text-xs text-muted-foreground mt-0.5 line-clamp-1">
+                      <p className="text-xs text-muted-foreground mt-0.5 whitespace-normal">
                         {item.description}
                       </p>
                     )}

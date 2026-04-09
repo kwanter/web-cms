@@ -248,6 +248,16 @@ export async function adminUpdate<T>(
   });
 }
 
+export async function adminUpdateSettings(
+  settings: Record<string, string>,
+): Promise<{ message: string }> {
+  const payload = Object.entries(settings).map(([key, value]) => ({ key, value }));
+  return adminRequest<{ message: string }>("admin/settings", {
+    method: "PUT",
+    body: { settings: payload },
+  });
+}
+
 export async function adminDelete(resource: string, id: number): Promise<void> {
   await adminRequest<{ message: string }>(`${resource}/${id}`, {
     method: "DELETE",

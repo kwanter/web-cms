@@ -128,6 +128,16 @@ class DatabaseSeeder extends Seeder
                 'author_id' => $staff->id,
                 'published_at' => now()->subDays(3),
             ],
+            [
+                'title' => 'Jadwal Sidang Terbatas minggu ini',
+                'slug' => 'jadwal-sidang-terbatas',
+                'excerpt' => 'Pengumuman pembatasan jadwal sidang selama seminggu.',
+                'content' => '<p>Pengumuman pembatasan jadwal sidang untuk minggu ini.</p>',
+                'type_category' => 'pengumuman',
+                'status' => 'scheduled',
+                'author_id' => $staff->id,
+                'published_at' => now()->addDays(3),
+            ],
         ])->map(fn (array $attributes) => Post::query()->updateOrCreate(
             ['slug' => $attributes['slug']],
             array_merge($attributes, ['post_type' => 'post'])

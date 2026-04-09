@@ -36,6 +36,7 @@ describe("cms mappers", () => {
       hero: {
         title: "Melayani Transparan",
         tagline: "Cepat dan akuntabel",
+        image: null,
         quick_links: [],
       },
       latest_topics: {},
@@ -43,7 +44,7 @@ describe("cms mappers", () => {
         office_panels: [],
         innovation_banners: [],
         survey_links: [],
-        announcements: [],
+        ucapan: [],
         achievements: [],
       },
       statistics: {
@@ -110,6 +111,7 @@ describe("cms mappers", () => {
       hero: {
         title: "Melayani Transparan",
         tagline: "Cepat dan akuntabel",
+        image: "/assets/hero-custom.jpg",
         quick_links: [
           {
             name: "PTSP Online",
@@ -173,7 +175,7 @@ describe("cms mappers", () => {
             summary: "Kepuasan publik meningkat.",
           },
         ],
-        announcements: [],
+        ucapan: [],
         achievements: [],
       },
       statistics: {

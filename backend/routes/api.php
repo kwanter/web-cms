@@ -14,6 +14,7 @@ use App\Http\Controllers\Api\V1\Public\PageController;
 use App\Http\Controllers\Api\V1\Public\PostController;
 use App\Http\Controllers\Api\V1\Public\PreviewPageController;
 use App\Http\Controllers\Api\V1\Public\PreviewPostController;
+use App\Http\Controllers\Api\V1\Public\RssController;
 use App\Http\Controllers\Api\V1\Public\SearchController;
 use App\Http\Controllers\Api\V1\Public\SurveyController;
 use App\Http\Controllers\Api\V1\Public\VisitorController;
@@ -95,6 +96,7 @@ Route::prefix('v1/public')->middleware(['throttle:api', 'cache.headers'])->group
     Route::get('/surveys/latest', SurveyController::class);
     Route::get('/search', SearchController::class)->middleware('throttle:30,1');
     Route::get('/jadwal-sidang', JadwalSidangController::class);
+    Route::get('/rss', [RssController::class, 'index']);
     Route::get('/previews/posts/{post}', PreviewPostController::class)
         ->name('api.v1.public.previews.posts');
     Route::get('/previews/pages/{post}', PreviewPageController::class)

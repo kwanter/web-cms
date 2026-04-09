@@ -207,10 +207,9 @@ export default function MenusPage() {
   // Handle drag end
   const handleDragEnd = useCallback(async (event: DragEndEvent) => {
     const { active, over } = event;
-
     if (!over || active.id === over.id) return;
 
-    // Find the menu being dragged
+    // Find the dragged menu in the tree
     const findMenu = (items: AdminMenu[], id: number): AdminMenu | null => {
       for (const item of items) {
         if (item.id === id) return item;
@@ -223,7 +222,7 @@ export default function MenusPage() {
     const draggedMenu = findMenu(menus, Number(active.id));
     if (!draggedMenu) return;
 
-    // Get siblings (same parent level)
+    // Get siblings (same parent + location)
     const siblings =
       draggedMenu.parent_id === null
         ? menus.filter((m) => m.menu_location === draggedMenu.menu_location)
@@ -231,57 +230,20 @@ export default function MenusPage() {
 
     const oldIndex = siblings.findIndex((m) => m.id === Number(active.id));
     const newIndex = siblings.findIndex((m) => m.id === Number(over.id));
-
     if (oldIndex === -1 || newIndex === -1) return;
 
-    // Reorder locally
+    // Build new order payload (re-indexed from 0)
     const newSiblings = [...siblings];
     const [removed] = newSiblings.splice(oldIndex, 1);
     newSiblings.splice(newIndex, 0, removed);
+    const newOrder = newSiblings.map((m, i) => ({ id: m.id, sort_order: i }));
 
-    // Build new order with sort_order values
-    const newOrder = newSiblings.map((m, i) => ({
-      id: m.id,
-      sort_order: i,
-    }));
-
-    // Optimistic update
-    setMenus((prev) => {
-      const updateInTree = (items: AdminMenu[]): AdminMenu[] => {
-        return items.map((item) => {
-          if (item.id === draggedMenu.parent_id) {
-            return {
-              ...item,
-              children: updateInTree(item.children).map((child, idx) => ({
-                ...child,
-                sort_order: idx,
-              })),
-            };
-          }
-          return {
-            ...item,
-            sort_order: newSiblings.findIndex((s) => s.id === item.id),
-            children: updateInTree(item.children),
-          };
-        });
-      };
-
-      if (draggedMenu.parent_id === null) {
-        return prev.map((item) => ({
-          ...item,
-          sort_order: newSiblings.findIndex((s) => s.id === item.id),
-          children: updateInTree(item.children),
-        }));
-      }
-      return updateInTree(prev);
-    });
-
-    // Persist to server
+    // Persist: fetchMenus() on success — avoids stale-closure revert from async CSRF
     try {
       await adminReorder("admin/menus", newOrder);
-    } catch {
-      // Revert on error
       fetchMenus();
+    } catch {
+      // Error handled by admin client (401 redirect)
     }
   }, [menus, fetchMenus]);
 
@@ -366,44 +328,6 @@ export default function MenusPage() {
     }
   };
 
-  const handleReorder = async (menuId: number, direction: "up" | "down") => {
-    const findMenu = (items: AdminMenu[], id: number): AdminMenu | null => {
-      for (const item of items) {
-        if (item.id === id) return item;
-        const found = findMenu(item.children, id);
-        if (found) return found;
-      }
-      return null;
-    };
-
-    const menu = findMenu(menus, menuId);
-    if (!menu) return;
-
-    // Find siblings in same parent
-    const parentItems =
-      menu.parent_id === null
-        ? menus.filter((m) => m.menu_location === menu.menu_location)
-        : (menus.find((m) => m.id === menu.parent_id)?.children ?? []);
-
-    const idx = parentItems.findIndex((m) => m.id === menuId);
-    if (idx === -1) return;
-
-    const swapIdx = direction === "up" ? idx - 1 : idx + 1;
-    if (swapIdx < 0 || swapIdx >= parentItems.length) return;
-
-    const newOrder = parentItems.map((m, i) => {
-      if (i === idx) return { id: parentItems[swapIdx].id, sort_order: m.sort_order };
-      if (i === swapIdx) return { id: parentItems[idx].id, sort_order: m.sort_order };
-      return { id: m.id, sort_order: m.sort_order };
-    });
-
-    try {
-      await adminReorder("admin/menus", newOrder);
-      fetchMenus();
-    } catch {
-      // Error handled by admin client
-    }
-  };
 
   const parentOptions = buildParentOptions(menus);
 

@@ -29,6 +29,7 @@ import type {
   QuickLink,
   SearchScreenData,
   SidebarSlide,
+  SippScheduleItem,
   SiteSettingsView,
   StaticPageScreenData,
   StatItem,
@@ -409,13 +410,13 @@ export function mapHomeScreenData(homepage: ApiHomepageResponse | null): HomeScr
     "Indikator mutu layanan dan integritas terbaru dari CMS.",
   );
 
-  const announcementSlide = mapSidebarSlide(
-    "pengumuman",
-    "Pengumuman Terkini",
-    (homepage?.sidebar?.announcements ?? []).map((post) =>
+  const ucapanSlide = mapSidebarSlide(
+    "ucapan",
+    "Ucapan",
+    (homepage?.sidebar?.ucapan ?? []).map((post) =>
       mapPostListItem(post, categoryRoute(post.type_category)),
     ),
-    "Pembaruan cepat yang perlu diketahui publik.",
+    "Ucapan dan perayaan dari Pengadilan Negeri.",
   );
 
   const achievementSlide = mapSidebarSlide(
@@ -430,7 +431,7 @@ export function mapHomeScreenData(homepage: ApiHomepageResponse | null): HomeScr
   const sidebarSlides = [
     ...officeSlides.filter((slide): slide is SidebarSlide => slide !== null),
     surveySlide,
-    announcementSlide,
+    ucapanSlide,
     achievementSlide,
   ].filter((slide): slide is SidebarSlide => slide !== null);
 
@@ -439,6 +440,7 @@ export function mapHomeScreenData(homepage: ApiHomepageResponse | null): HomeScr
     heroTagline:
       homepage?.hero?.tagline ??
       "Portal publik dan dashboard CMS kini merangkum berita, pengumuman, statistik perkara, dan kontak bantuan.",
+    heroImage: resolvePublicMedia(homepage?.hero?.image, "/assets/hero-cleaner.jpg"),
     applicationSlides,
     innovationBanners: (homepage?.sidebar?.innovation_banners ?? []).map(mapApplicationSlide),
     sidebarSlides:
@@ -467,10 +469,13 @@ export function mapHomeScreenData(homepage: ApiHomepageResponse | null): HomeScr
       description: item.summary ?? undefined,
       meta: formatDate(item.published_at),
     })),
-    scheduleItems: (homepage?.integrations?.sipp_items ?? []).map((item: ApiSippSchedule) => ({
+    scheduleItems: (homepage?.integrations?.sipp_items ?? [])
+      .slice()
+      .sort((a, b) => (a.hearing_date ?? "") < (b.hearing_date ?? "") ? 1 : -1)
+      .map((item: ApiSippSchedule): SippScheduleItem => ({
       case_number: item.case_number,
       agenda: item.agenda ?? "-",
-      hearing_date: item.hearing_date,
+      hearing_date: item.hearing_date ?? "",
       hearing_time: item.hearing_time ?? null,
       courtroom: item.courtroom ?? null,
       parties_summary: item.parties_summary ?? null,
@@ -478,8 +483,8 @@ export function mapHomeScreenData(homepage: ApiHomepageResponse | null): HomeScr
     achievementItems: (homepage?.sidebar?.achievements ?? []).map((post) =>
       mapPostListItem(post, categoryRoute(post.type_category)),
     ),
-    // Extract Pengumuman from sidebar slides for dedicated widget
-    pengumumanItems: announcementSlide?.items ?? [],
+    // Extract Ucapan from sidebar slides for dedicated widget
+    pengumumanItems: ucapanSlide?.items ?? [],
     // Extract Survey from sidebar slides for dedicated widget
     surveyItems: surveySlide?.items ?? [],
   };
@@ -659,6 +664,7 @@ export function mapSearchScreenData(response: ApiSearchResponse): SearchScreenDa
 export function mapScheduleScreenData(
   schedules: ApiSippSchedule[],
   filters: { date?: string; keyword?: string },
+  pagination: { currentPage: number; lastPage: number; perPage: number; total: number } | null,
 ): ScheduleScreenData {
   const date = filters.date ?? "";
   const keyword = filters.keyword ?? "";
@@ -673,11 +679,12 @@ export function mapScheduleScreenData(
     items: schedules.map((item) => ({
       case_number: item.case_number,
       agenda: item.agenda ?? "-",
-      hearing_date: item.hearing_date,
+      hearing_date: item.hearing_date ?? "",
       hearing_time: item.hearing_time ?? null,
       courtroom: item.courtroom ?? null,
       parties_summary: item.parties_summary ?? null,
     })),
+    pagination,
   };
 }
 

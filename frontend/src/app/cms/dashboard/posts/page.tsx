@@ -2,9 +2,22 @@
 
 import Link from "next/link";
 import { useState, useEffect, useCallback } from "react";
+import {
+  FileText,
+  MoreHorizontal,
+  PenLine,
+  Plus,
+  Search,
+  Trash2,
+} from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import {
+  Card,
+  CardContent,
+  CardHeader,
+} from "@/components/ui/card";
 import {
   Dialog,
   DialogContent,
@@ -20,6 +33,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
+import { Skeleton } from "@/components/ui/skeleton";
 import {
   Table,
   TableBody,
@@ -36,6 +50,12 @@ const STATUS_VARIANT: Record<string, "default" | "secondary" | "outline"> = {
   published: "default",
   draft: "secondary",
   scheduled: "outline",
+};
+
+const STATUS_LABEL: Record<string, string> = {
+  published: "Diterbitkan",
+  draft: "Draf",
+  scheduled: "Dijadwalkan",
 };
 
 export default function PostsPage() {
@@ -90,8 +110,13 @@ export default function PostsPage() {
     }
   };
 
+  const publishedCount = posts.filter((p) => p.status === "published").length;
+  const draftCount = posts.filter((p) => p.status === "draft").length;
+  const scheduledCount = posts.filter((p) => p.status === "scheduled").length;
+
   return (
     <div className="space-y-4">
+      {/* Header + Create */}
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-2xl font-bold tracking-tight">Berita</h1>
@@ -100,124 +125,178 @@ export default function PostsPage() {
           </p>
         </div>
         <Link href="/cms/dashboard/posts/new">
-          <Button>+ Tulis Berita</Button>
+          <Button>
+            <Plus className="mr-2 h-4 w-4" />
+            Tulis Berita
+          </Button>
         </Link>
       </div>
 
-      {/* Filters */}
-      <div className="flex items-center gap-3">
-        <Input
-          placeholder="Cari judul..."
-          value={search}
-          onChange={(e) => {
-            setSearch(e.target.value);
-            setPage(1);
-          }}
-          className="max-w-xs"
-        />
-        <div className="flex gap-1">
-          {["", "draft", "published", "scheduled"].map((s) => (
-            <Button
-              key={s}
-              variant={statusFilter === s ? "default" : "outline"}
-              size="sm"
-              onClick={() => {
-                setStatusFilter(s);
-                setPage(1);
-              }}
-            >
-              {s || "Semua"}
-            </Button>
+      {/* Stats Strip */}
+      {!loading && total > 0 && (
+        <div className="flex gap-2">
+          {[
+            { label: "Diterbitkan", count: publishedCount, variant: "default" as const },
+            { label: "Draf", count: draftCount, variant: "secondary" as const },
+            { label: "Dijadwalkan", count: scheduledCount, variant: "outline" as const },
+          ].map(({ label, count, variant }) => (
+            <Badge key={label} variant={variant} className="text-sm px-3 py-1">
+              {count} {label}
+            </Badge>
           ))}
         </div>
-      </div>
+      )}
 
-      {/* Table */}
-      <div className="border rounded-lg">
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead className="w-[40%]">Judul</TableHead>
-              <TableHead>Status</TableHead>
-              <TableHead>Kategori</TableHead>
-              <TableHead>Dibuat</TableHead>
-              <TableHead className="w-12" />
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {loading ? (
-              Array.from({ length: 5 }).map((_, i) => (
-                <TableRow key={i}>
-                  <TableCell colSpan={5} className="h-12 text-muted-foreground">
-                    Memuat...
-                  </TableCell>
-                </TableRow>
-              ))
-            ) : posts.length === 0 ? (
+      {/* Table Card */}
+      <Card>
+        {/* Filters */}
+        <CardHeader className="pb-0">
+          <div className="flex items-center gap-3">
+            <div className="relative flex-1 max-w-xs">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+              <Input
+                placeholder="Cari judul..."
+                value={search}
+                onChange={(e) => {
+                  setSearch(e.target.value);
+                  setPage(1);
+                }}
+                className="pl-9"
+              />
+            </div>
+            <div className="flex gap-1">
+              {["", "draft", "published", "scheduled"].map((s) => (
+                <Button
+                  key={s}
+                  variant={statusFilter === s ? "default" : "outline"}
+                  size="sm"
+                  onClick={() => {
+                    setStatusFilter(s);
+                    setPage(1);
+                  }}
+                >
+                  {s ? STATUS_LABEL[s] : "Semua"}
+                </Button>
+              ))}
+            </div>
+          </div>
+        </CardHeader>
+
+        {/* Table */}
+        <CardContent className="p-0">
+          <Table>
+            <TableHeader>
               <TableRow>
-                <TableCell colSpan={5} className="h-24 text-center text-muted-foreground">
-                  Tidak ada berita ditemukan.
-                </TableCell>
+                <TableHead className="w-[40%]">Judul</TableHead>
+                <TableHead>Status</TableHead>
+                <TableHead>Kategori</TableHead>
+                <TableHead>Dibuat</TableHead>
+                <TableHead className="w-12" />
               </TableRow>
-            ) : (
-              posts.map((post) => (
-                <TableRow key={post.id}>
-                  <TableCell>
-                    <Link
-                      href={`/cms/dashboard/posts/${post.id}/edit`}
-                      className="font-medium hover:underline"
-                    >
-                      {post.title}
-                    </Link>
-                    {post.excerpt && (
-                      <p className="text-xs text-muted-foreground mt-0.5 line-clamp-1">
-                        {post.excerpt}
-                      </p>
-                    )}
-                  </TableCell>
-                  <TableCell>
-                    <Badge variant={STATUS_VARIANT[post.status] ?? "secondary"}>
-                      {post.status}
-                    </Badge>
-                  </TableCell>
-                  <TableCell className="text-sm text-muted-foreground">
-                    {post.type_category ?? "-"}
-                  </TableCell>
-                  <TableCell className="text-sm text-muted-foreground">
-                    {new Date(post.created_at).toLocaleDateString("id-ID", {
-                      day: "numeric",
-                      month: "short",
-                      year: "numeric",
-                    })}
-                  </TableCell>
-                  <TableCell>
-                    <DropdownMenu>
-                      <DropdownMenuTrigger asChild>
-                        <Button variant="ghost" size="sm">
-                          ...
-                        </Button>
-                      </DropdownMenuTrigger>
-                      <DropdownMenuContent align="end">
-                        <DropdownMenuItem asChild>
-                          <Link href={`/cms/dashboard/posts/${post.id}/edit`}>
-                            Edit
-                          </Link>
-                        </DropdownMenuItem>
-                        <DropdownMenuItem
-                          className="text-destructive"
-                          onClick={() => setDeleteTarget(post)}
-                        >
-                          Hapus
-                        </DropdownMenuItem>
-                      </DropdownMenuContent>
-                    </DropdownMenu>
+            </TableHeader>
+            <TableBody>
+              {loading ? (
+                Array.from({ length: 5 }).map((_, i) => (
+                  <TableRow key={i}>
+                    <TableCell>
+                      <Skeleton className="h-4 w-48" />
+                      <Skeleton className="mt-1 h-3 w-32" />
+                    </TableCell>
+                    <TableCell>
+                      <Skeleton className="h-5 w-20 rounded-full" />
+                    </TableCell>
+                    <TableCell>
+                      <Skeleton className="h-4 w-24" />
+                    </TableCell>
+                    <TableCell>
+                      <Skeleton className="h-4 w-24" />
+                    </TableCell>
+                    <TableCell>
+                      <Skeleton className="h-8 w-8 rounded" />
+                    </TableCell>
+                  </TableRow>
+                ))
+              ) : posts.length === 0 ? (
+                <TableRow>
+                  <TableCell colSpan={5}>
+                    <div className="flex flex-col items-center justify-center py-12 gap-3 text-muted-foreground">
+                      <FileText className="h-10 w-10 opacity-30" />
+                      <div className="text-center">
+                        <p className="font-medium">Tidak ada berita ditemukan</p>
+                        <p className="text-sm">
+                          {search || statusFilter
+                            ? "Coba ubah filter pencarian"
+                            : "Tulis berita baru untuk memulai"}
+                        </p>
+                      </div>
+                    </div>
                   </TableCell>
                 </TableRow>
-              ))
-            )}
-          </TableBody>
-        </Table>
-      </div>
+              ) : (
+                posts.map((post) => (
+                  <TableRow
+                    key={post.id}
+                    className="hover:bg-muted/50 transition-colors"
+                  >
+                    <TableCell>
+                      <Link
+                        href={`/cms/dashboard/posts/${post.id}/edit`}
+                        className="font-medium hover:underline"
+                      >
+                        {post.title}
+                      </Link>
+                      {post.excerpt && (
+                        <p className="text-xs text-muted-foreground mt-0.5 whitespace-normal line-clamp-1">
+                          {post.excerpt}
+                        </p>
+                      )}
+                    </TableCell>
+                    <TableCell>
+                      <Badge variant={STATUS_VARIANT[post.status] ?? "secondary"}>
+                        {STATUS_LABEL[post.status] ?? post.status}
+                      </Badge>
+                    </TableCell>
+                    <TableCell className="text-sm text-muted-foreground">
+                      {post.type_category ?? "—"}
+                    </TableCell>
+                    <TableCell className="text-sm text-muted-foreground">
+                      {new Date(post.created_at ?? "").toLocaleDateString("id-ID", {
+                        day: "numeric",
+                        month: "short",
+                        year: "numeric",
+                      })}
+                    </TableCell>
+                    <TableCell>
+                      <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                          <Button variant="ghost" size="icon" className="h-8 w-8">
+                            <MoreHorizontal className="h-4 w-4" />
+                          </Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end">
+                          <DropdownMenuItem asChild>
+                            <Link href={`/cms/dashboard/posts/${post.id}/edit`}>
+                              <PenLine className="mr-2 h-4 w-4" />
+                              Edit
+                            </Link>
+                          </DropdownMenuItem>
+                          <DropdownMenuItem
+                            className="text-destructive focus:text-destructive"
+                            onClick={() => setDeleteTarget(post)}
+                          >
+                            <Trash2 className="mr-2 h-4 w-4" />
+                            Hapus
+                          </DropdownMenuItem>
+                        </DropdownMenuContent>
+                      </DropdownMenu>
+                    </TableCell>
+                  </TableRow>
+                ))
+              )}
+            </TableBody>
+          </Table>
+        </CardContent>
+      </Card>
 
       {/* Pagination */}
       {totalPages > 1 && (

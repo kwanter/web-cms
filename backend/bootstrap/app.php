@@ -15,6 +15,7 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withSchedule(function (Schedule $schedule): void {
         $schedule->command('visitors:rollup')->hourly();
+        $schedule->command('posts:publish-scheduled')->everyMinute();
         $schedule->command('visitors:purge')->dailyAt('03:00');
         $schedule->command('integrations:sync-rss')->hourly();
         $schedule->command('integrations:sync-sipp')->everyThirtyMinutes();

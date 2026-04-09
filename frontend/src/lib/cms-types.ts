@@ -113,6 +113,7 @@ export type ChromeViewModel = {
 export type HomeScreenData = {
   heroTitle: string;
   heroTagline: string;
+  heroImage: string;
   applicationSlides: QuickLink[];
   innovationBanners: QuickLink[];
   sidebarSlides: SidebarSlide[];
@@ -195,6 +196,12 @@ export type ScheduleScreenData = {
   keyword: string;
   hasFilters: boolean;
   items: SippScheduleItem[];
+  pagination: {
+    currentPage: number;
+    lastPage: number;
+    perPage: number;
+    total: number;
+  } | null;
 };
 
 export type SurveyScreenData = {
@@ -352,6 +359,7 @@ export type ApiPaginatedResponse<T> = {
   data: T[];
   current_page: number;
   last_page: number;
+  per_page: number;
   total: number;
 };
 
@@ -361,6 +369,7 @@ export type ApiHomepageResponse = {
   hero: {
     title: string;
     tagline: string | null;
+    image: string | null;
     quick_links: ApiApplication[];
   };
   latest_topics: Record<string, ApiPost[]>;
@@ -372,7 +381,7 @@ export type ApiHomepageResponse = {
     }>;
     innovation_banners: ApiApplication[];
     survey_links: ApiSurvey[];
-    announcements: ApiPost[];
+    ucapan: ApiPost[];
     achievements: ApiPost[];
   };
   statistics: {
