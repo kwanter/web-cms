@@ -1,11 +1,12 @@
 "use client";
 
-import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 
+import { ScheduleCardList } from "@/components/public-pages";
 import { getJadwalSidang } from "@/lib/cms-client";
 import { mapScheduleScreenData } from "@/lib/cms-mappers";
-import type { ScheduleScreenData, SippScheduleItem } from "@/lib/cms-types";
+import type { ScheduleScreenData } from "@/lib/cms-types";
 
 function Pagination({
   currentPage,
@@ -51,27 +52,6 @@ function Pagination({
   );
 }
 
-function ScheduleCard({ item }: { item: SippScheduleItem }) {
-  return (
-    <div className="jadwal-widget__card">
-      <div className="jadwal-widget__card-header">
-        <h3 className="jadwal-widget__card-title">{item.case_number}</h3>
-        {item.courtroom && (
-          <span className="jadwal-widget__card-badge">{item.courtroom}</span>
-        )}
-      </div>
-      <p className="jadwal-widget__card-agenda">{item.agenda}</p>
-      <div className="jadwal-widget__card-meta">
-        <span>{item.hearing_date}</span>
-        {item.hearing_time && <span> &middot; {item.hearing_time}</span>}
-      </div>
-      {item.parties_summary && (
-        <p className="jadwal-widget__card-parties">{item.parties_summary}</p>
-      )}
-    </div>
-  );
-}
-
 export function JadwalSidangWidget() {
   const [items, setItems] = useState<ScheduleScreenData | null>(null);
   const [loading, setLoading] = useState(true);
@@ -88,12 +68,10 @@ export function JadwalSidangWidget() {
       setLoading(true);
       try {
         const res = await getJadwalSidang({ date, page });
-        const mapped = mapScheduleScreenData(res.data, { date }, {
-          currentPage: res.current_page,
-          lastPage: res.last_page,
-          perPage: res.per_page,
-          total: res.total,
-        });
+        const pagination = "current_page" in res
+          ? { currentPage: res.current_page, lastPage: res.last_page, perPage: res.per_page, total: res.total }
+          : null;
+        const mapped = mapScheduleScreenData(res.data, { date }, pagination);
         setItems(mapped);
         setLastPage(res.last_page);
       } catch {
@@ -135,14 +113,7 @@ export function JadwalSidangWidget() {
           <p className="jadwal-widget__loading">Memuat...</p>
         ) : items && items.items.length > 0 ? (
           <>
-            <div className="schedule-results-header">
-              <span className="schedule-results-count">
-                {items.items.length} jadwal sidang
-              </span>
-            </div>
-            {items.items.map((item, i) => (
-              <ScheduleCard key={`${item.case_number}-${i}`} item={item} />
-            ))}
+            <ScheduleCardList items={items.items} />
             {lastPage > 1 && (
               <Pagination
                 currentPage={currentPage}
