@@ -38,7 +38,17 @@ class CaseStatisticController extends Controller
             $query->where('case_type', $request->input('case_type'));
         }
 
-        return response()->json($query->paginate(15));
+        $paginated = $query->paginate((int) $request->input('per_page', 15));
+
+        return response()->json([
+            'data' => $paginated->items(),
+            'meta' => [
+                'current_page' => $paginated->currentPage(),
+                'last_page' => $paginated->lastPage(),
+                'per_page' => $paginated->perPage(),
+                'total' => $paginated->total(),
+            ],
+        ]);
     }
 
     public function store(Request $request): JsonResponse

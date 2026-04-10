@@ -4,6 +4,7 @@ use App\Http\Controllers\Api\V1\Auth\LoginController;
 use App\Http\Controllers\Api\V1\Auth\LogoutController;
 use App\Http\Controllers\Api\V1\Auth\MeController;
 use App\Http\Controllers\Api\V1\Admin\AdminSippScheduleController;
+use App\Http\Controllers\Api\V1\Admin\AdminRssController;
 use App\Http\Controllers\Api\V1\Public\ApplicationController;
 use App\Http\Controllers\Api\V1\Public\CaseStatisticController;
 use App\Http\Controllers\Api\V1\Public\GalleryController;
@@ -81,6 +82,13 @@ Route::prefix('v1/admin')->middleware(['web', 'auth:sanctum', 'admin.role'])->gr
         Route::get('/', [AdminSippScheduleController::class, 'index']);
         Route::get('/status', [AdminSippScheduleController::class, 'status']);
         Route::post('/sync', [AdminSippScheduleController::class, 'sync']);
+    });
+
+    // RSS Feeds — sync and view
+    Route::prefix('rss-feeds')->group(function (): void {
+        Route::get('/', [AdminRssController::class, 'index']);
+        Route::get('/status', [AdminRssController::class, 'status']);
+        Route::post('/sync', [AdminRssController::class, 'sync']);
     });
 });
 

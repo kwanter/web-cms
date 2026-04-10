@@ -1,5 +1,6 @@
 import type {
   AdminErrorResponse,
+  AdminIntegrationRun,
   AdminSippStatusResponse,
   AdminSippSyncResponse,
   ApiAuthResponse,
@@ -345,6 +346,25 @@ export async function syncSippSchedules(): Promise<AdminSippSyncResponse> {
 
 export async function getSippScheduleStatus(): Promise<AdminSippStatusResponse> {
   return adminRequest<AdminSippStatusResponse>("admin/sipp-schedules/status");
+}
+
+// ── RSS Feed sync ────────────────────────────────────────────
+
+export interface AdminRssStatusResponse {
+  data: AdminIntegrationRun | null;
+  stats: {
+    total: number;
+  };
+}
+
+export async function getRssStatus(): Promise<AdminRssStatusResponse> {
+  return adminRequest<AdminRssStatusResponse>("admin/rss-feeds/status");
+}
+
+export async function syncRssFeeds(): Promise<{ data: AdminIntegrationRun | null; synced_count: number }> {
+  return adminRequest<{ data: AdminIntegrationRun | null; synced_count: number }>("admin/rss-feeds/sync", {
+    method: "POST",
+  });
 }
 
 // ── Case Statistics sync ────────────────────────────────────

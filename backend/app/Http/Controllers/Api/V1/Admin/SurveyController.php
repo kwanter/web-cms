@@ -30,7 +30,17 @@ class SurveyController extends Controller
             $query->where('survey_type', $request->input('survey_type'));
         }
 
-        return response()->json($query->paginate(15));
+        $paginated = $query->paginate(15);
+
+        return response()->json([
+            'data' => $paginated->items(),
+            'meta' => [
+                'current_page' => $paginated->currentPage(),
+                'last_page' => $paginated->lastPage(),
+                'per_page' => $paginated->perPage(),
+                'total' => $paginated->total(),
+            ],
+        ]);
     }
 
     public function store(Request $request): JsonResponse
