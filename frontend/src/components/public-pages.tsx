@@ -273,6 +273,53 @@ function SidebarStack({ title, items }: { title: string; items: ListItem[] }) {
   );
 }
 
+function SurveySidebarWidget({ items }: { items: ListItem[] }) {
+  function getStripClass(title: string): string {
+    const lower = title.toLowerCase();
+    if (lower.includes("skm")) return "survey-widget__strip--skm";
+    if (lower.includes("ipk")) return "survey-widget__strip--ipk";
+    if (lower.includes("spkp")) return "survey-widget__strip--spkp";
+    return "survey-widget__strip--default";
+  }
+
+  function getAcronym(title: string): string {
+    const lower = title.toLowerCase();
+    if (lower.includes("skm")) return "SKM";
+    if (lower.includes("ipk")) return "IPK";
+    if (lower.includes("spkp")) return "SPKP";
+    return title.replace(/\s+/g, "").slice(0, 3).toUpperCase();
+  }
+
+  function getScore(title: string): string | null {
+    const match = title.match(/\d+[.,]\d+/);
+    return match ? match[0].replace(",", ".") : null;
+  }
+
+  return (
+    <div className="survey-widget">
+      <p className="survey-widget__title">Survei</p>
+      {items.map((item, i) => {
+        const score = getScore(item.title);
+        return (
+          <div key={`survey-${i}`} className="survey-widget__card">
+            <div className={`survey-widget__strip ${getStripClass(item.title)}`} />
+            <div className="survey-widget__body">
+              <span className="survey-widget__acronym">{getAcronym(item.title)}</span>
+              {score && <span className="survey-widget__score">{score}</span>}
+              {item.description && (
+                <p className="survey-widget__desc">{item.description}</p>
+              )}
+              {item.meta && (
+                <span className="survey-widget__period">{item.meta}</span>
+              )}
+            </div>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
 function formatDateId(dateStr: string): string {
   if (!dateStr) return "—";
   // API returns ISO timestamps like "2026-03-13T00:00:00.000000Z"
@@ -443,7 +490,7 @@ export function HomeScreen({
           <SurfaceCard title="Pengumuman MA & Badilum" compact>
             <RssSidebarWidget />
           </SurfaceCard>
-          <SidebarStack title="Survei" items={data.surveyItems} />
+          <SurveySidebarWidget items={data.surveyItems} />
           <SidebarStack title="Ucapan Terkini" items={data.pengumumanItems} />
           <SurfaceCard title="Inovasi & Program" compact>
             <InnovationBannerSlider items={data.innovationBanners} />

@@ -1,37 +1,40 @@
-# Plan: Add RSS Synchronization Menu in CMS Admin
+# Plan: Redesain Widget Survei Sidebar Homepage
 
 **Date:** 2026-04-10
 
 ## Objective
 
-Add a "RSS Feed" menu in the CMS admin sidebar that lets staff view synced RSS items from MA/Badilum and trigger a manual sync — mirroring the existing SIPP Schedules page pattern.
+Mengganti `SidebarStack` generic untuk section survei dengan komponen kustom `SurveySidebarWidget` yang menampilkan skor tiap jenis survei (SKM, IPK, SPKP) secara visual — badge skor besar, warna aksen per jenis, dan strip kiri berwarna.
+
+## Look & Feel (dari screenshot)
+- Container utama: latar beige hangat (`#FBF5E6`), rounded
+- Tiap kartu survei: putih, rounded, **strip kiri berwarna** mengikuti jenis survei
+- Warna aksen per jenis:
+  - **SKM** → hijau (`#15743b`)
+  - **IPK** → biru tua
+  - **SPKP** → ungu/abu
+- Layout dalam kartu: 3 kolom — [akronim] [skor + ringkasan] [periode]
+- Tipografi: akronim kecil, skor besar bold, periode kanan atas
 
 ## Affected Files / Areas
 
-- `backend/app/Http/Controllers/Api/V1/Admin/AdminRssController.php` — new controller
-- `backend/routes/api.php` — new routes group
-- `backend/app/Http/Resources/Api/V1/Admin/RssItemResource.php` — new API resource
-- `frontend/src/lib/cms-admin-client.ts` — `getRssStatus()`, `syncRssFeeds()`
-- `frontend/src/app/cms/dashboard/rss-feeds/page.tsx` — new page
-- `frontend/src/app/cms/dashboard/layout.tsx` — nav item
+- `frontend/src/components/public-pages.tsx` — tambahkan `SurveySidebarWidget`, ganti `SidebarStack` di `HomePage`
+- `frontend/src/app/globals.css` — tambahkan `.survey-widget*` CSS classes
 
 ## Steps
 
-- [ ] 1. Create `AdminRssController.php` — `status()`, `sync()`, `index()` endpoints (mirrors `AdminSippScheduleController`)
-- [ ] 2. Create `RssItemResource.php` — serializes `RssItem` model for the API
-- [ ] 3. Add `admin/rss-feeds` routes to `api.php` — GET `/`, GET `/status`, POST `/sync`
-- [ ] 4. Add `getRssStatus()`, `syncRssFeeds()` to `cms-admin-client.ts`
-- [ ] 5. Create `rss-feeds/page.tsx` — shows sync status card + paginated RSS item table (no filters needed)
-- [ ] 6. Add RSS Feeds nav item to `dashboard/layout.tsx` sidebar — icon from Lucide, accessible to both roles
+- [ ] 1. Tambahkan CSS `.survey-widget*` di `globals.css` (container beige, card styling, accent strip, 3-column layout)
+- [ ] 2. Buat component `SurveySidebarWidget` di `public-pages.tsx` — render tiap survei dengan warna aksen berdasarkan `survey_type`
+- [ ] 3. Ganti `<SidebarStack title="Survei" items={data.surveyItems} />` dengan `<SurveySidebarWidget items={data.surveyItems} />` di `HomePage`
+- [ ] 4. Verifikasi tampilan dan responsiveness
 
-## Design Decisions
+## Decisions & Constraints
 
-- **No filters on RSS list**: Unlike SIPP schedules, RSS items are not date-filtered — staff just browse latest items. Simple table with pagination only.
-- **Both roles access it**: Same as SIPP schedules — `staff_humas` manages public-facing RSS content too.
-- **Sync busts homepage cache**: Backend `sync()` calls `Cache::forget('homepage:payload')` after sync.
-- **API Resource**: `RssItemResource` wraps the model with proper field names for the frontend.
+- Widget menampilkan maksimal 3 survei (sesuai data existing)
+- Warna aksen di-hardcode per `survey_type` lowercase: skm/ipk/spkp
+- Tidak mengubah struktur data `surveyItems` dari API
 
 ## Out of Scope
 
-- Configuring RSS source URLs (managed via Settings, already works)
-- Editing/deleting individual RSS items (read-only, data sourced from MA/Badilum)
+- Halaman `/survei` terpisah redesign — hanya sidebar widget homepage
+- Backend changes
