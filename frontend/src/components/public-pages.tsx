@@ -559,7 +559,7 @@ export function HomeScreen({
 
       <section className="shell-inner">
         <div className="home-apps-section">
-          <p className="home-section-eyebrow">Layanan Publik</p>
+          <p className="home-section-eyebrow">Layanan Bagi Masyarakat Umum</p>
           <ApplicationCarousel items={data.applicationSlides} />
         </div>
       </section>
@@ -1209,9 +1209,6 @@ export function NotFoundScreen() {
           </Link>
           <Link href="/pencarian" className="button button--ghost">
             Buka Pencarian
-          </Link>
-          <Link href="/jadwal-sidang" className="button button--ghost">
-            Layanan Publik
           </Link>
         </div>
       </div>

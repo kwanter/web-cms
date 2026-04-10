@@ -48,7 +48,6 @@ export function ApplicationCarousel({ items }: { items: QuickLink[] }) {
       <div className="spotlight-carousel__header">
         <div>
           <p className="eyebrow">Aplikasi Publik</p>
-          <h2>Slider aplikasi dan layanan utama</h2>
         </div>
         <div className="carousel-actions">
           <button type="button" className="carousel-arrow" onClick={goPrevious} aria-label="Slide sebelumnya">

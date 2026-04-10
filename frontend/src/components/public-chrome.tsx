@@ -216,8 +216,8 @@ export function PublicChrome({
             <Image
               src="/assets/pn-tanah-grogot-logo.png"
               alt="Logo Pengadilan Negeri Tanah Grogot"
-              width={70}
-              height={90}
+              width={50}
+              height={70}
               priority
               className="site-header__logo"
             />
