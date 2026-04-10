@@ -67,7 +67,7 @@ class HomepagePayload
                 'statistics' => [
                     'highlights' => CaseStatistic::query()
                         ->forFilters($settings->get('active_case_period'), null)
-                        ->limit(6)
+                        ->limit(40)
                         ->get(),
                 ],
                 'gallery' => GalleryItem::query()->public()->limit(8)->get(),

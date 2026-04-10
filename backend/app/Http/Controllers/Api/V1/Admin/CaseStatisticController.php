@@ -78,6 +78,9 @@ class CaseStatisticController extends Controller
 
         $period = "{$validated['year']}-{$validated['month']}";
 
+        // Bust homepage cache so new stats appear immediately
+        \Illuminate\Support\Facades\Cache::forget('homepage:payload');
+
         return response()->json([
             'synced' => $synced,
             'period' => $period,

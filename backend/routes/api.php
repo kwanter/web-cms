@@ -61,9 +61,9 @@ Route::prefix('v1/admin')->middleware(['web', 'auth:sanctum', 'admin.role'])->gr
     Route::delete('surveys/{survey}', [\App\Http\Controllers\Api\V1\Admin\SurveyController::class, 'destroy']);
 
     // Case Statistics CRUD
+    Route::post('case-statistics/sync', [\App\Http\Controllers\Api\V1\Admin\CaseStatisticController::class, 'sync']);
     Route::apiResource('case-statistics', \App\Http\Controllers\Api\V1\Admin\CaseStatisticController::class)->except(['destroy']);
     Route::delete('case-statistics/{case_statistic}', [\App\Http\Controllers\Api\V1\Admin\CaseStatisticController::class, 'destroy']);
-    Route::post('case-statistics/sync', [\App\Http\Controllers\Api\V1\Admin\CaseStatisticController::class, 'sync']);
 
     // Users — admin_it only
     Route::apiResource('users', \App\Http\Controllers\Api\V1\Admin\UserController::class)->middleware('admin.role:admin_it');
