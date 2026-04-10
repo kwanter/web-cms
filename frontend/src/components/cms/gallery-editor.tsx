@@ -81,11 +81,10 @@ export default function GalleryEditor({ galleryId }: GalleryEditorProps) {
           sort_order: item.sort_order,
         });
 
-        // Set preview for existing images/videos
-        if (item.media_type === "image" && item.thumbnail_path) {
-          setPreviewUrl(resolveAdminAssetUrl(item.thumbnail_path));
-        } else if (item.media_type === "video_upload" && item.thumbnail_path) {
-          setPreviewUrl(resolveAdminAssetUrl(item.thumbnail_path));
+        // Set preview for existing images/videos (fallback to file_path when no thumbnail)
+        const mediaPath = item.thumbnail_path ?? item.file_path;
+        if (mediaPath && (item.media_type === "image" || item.media_type === "video_upload")) {
+          setPreviewUrl(resolveAdminAssetUrl(mediaPath));
         }
       })
       .catch(() => setError("Gagal memuat galeri"))
@@ -158,7 +157,7 @@ export default function GalleryEditor({ galleryId }: GalleryEditorProps) {
         formData.append("media_type", form.media_type);
         if (form.description) formData.append("description", form.description);
         if (form.embed_url) formData.append("embed_url", form.embed_url);
-        formData.append("is_active", String(form.is_active ?? true));
+        formData.append("is_active", form.is_active ? "1" : "0");
         formData.append("sort_order", String(form.sort_order ?? 0));
         formData.append("file", currentFile);
         if (isEditing) formData.append("_method", "PUT");
