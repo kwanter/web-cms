@@ -11,9 +11,19 @@ use Throwable;
 
 class SippSyncService
 {
-    public function sync(?string $sourceUrl = null): int
+    public function sync(?string $sourceUrl = null, ?string $date = null): int
     {
         $sourceUrl ??= IntegrationSettings::sippScheduleUrl();
+
+        // If date provided, use the SIPP search endpoint: /list_jadwal_sidang/search/1/{DD/MM/YYYY}
+        if ($date !== null && $date !== '') {
+            // SIPP expects DD/MM/YYYY format in the URL path
+            $parts = explode('-', $date);
+            if (count($parts) === 3) {
+                $date = $parts[2] . '/' . $parts[1] . '/' . $parts[0]; // DD/MM/YYYY
+            }
+            $sourceUrl = rtrim($sourceUrl, '/') . '/search/1/' . $date;
+        }
 
         $run = IntegrationRun::query()->create([
             'integration_name' => 'sipp',

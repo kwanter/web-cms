@@ -338,9 +338,10 @@ export function resolveAdminAssetUrl(path: string | null | undefined): string | 
 
 // ── SIPP Schedule sync ──────────────────────────────────────
 
-export async function syncSippSchedules(): Promise<AdminSippSyncResponse> {
+export async function syncSippSchedules(date?: string): Promise<AdminSippSyncResponse> {
   return adminRequest<AdminSippSyncResponse>("admin/sipp-schedules/sync", {
     method: "POST",
+    body: date ? { date } : undefined,
   });
 }
 

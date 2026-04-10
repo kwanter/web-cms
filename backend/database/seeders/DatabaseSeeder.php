@@ -72,6 +72,7 @@ class DatabaseSeeder extends Seeder
             'footer_map_embed' => '<iframe src="https://www.google.com/maps?q=Tanah%20Grogot&output=embed" loading="lazy"></iframe>',
             'social_links' => ['instagram' => 'https://instagram.com/pntanahgrogot', 'youtube' => 'https://youtube.com/@pntanahgrogot'],
             'sidebar_links' => ['Jadwal Sidang' => '/jadwal-sidang', 'Survei' => '/survei'],
+            'survey_form_url' => 'https://forms.gle/example-survey',
             'rss_sources' => [
                 'Mahkamah Agung' => 'https://www.mahkamahagung.go.id/id/feed/berita',
                 'Badilum' => 'https://badilum.mahkamahagung.go.id/feed',

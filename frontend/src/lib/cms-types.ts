@@ -99,6 +99,7 @@ export type SiteSettingsView = {
   footerContactItems: Record<string, string>;
   footerMapEmbed: string;
   sidebarLinks: Record<string, string>;
+  surveyFormUrl: string;
   maklumatAssets: Record<string, string>;
   accessibilityDefaults: Record<string, string>;
   visitorStats: VisitorStats;
@@ -128,6 +129,7 @@ export type HomeScreenData = {
   achievementItems: ListItem[];
   pengumumanItems: ListItem[];  // Extracted from sidebarSlides
   surveyItems: ListItem[];  // Extracted from sidebarSlides
+  surveyFormUrl: string;
 };
 
 export type ListingScreenData = {

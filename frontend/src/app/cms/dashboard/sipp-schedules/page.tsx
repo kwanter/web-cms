@@ -5,9 +5,22 @@ import { useCallback, useEffect, useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import {
-  Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
 } from "@/components/ui/table";
 import {
   getSippScheduleStatus,
@@ -15,6 +28,21 @@ import {
 } from "@/lib/cms-admin-client";
 
 import type { AdminIntegrationRun, AdminSippSchedule } from "@/lib/cms-admin-types";
+
+const INDONESIAN_MONTHS = [
+  { value: "01", label: "Januari" },
+  { value: "02", label: "Februari" },
+  { value: "03", label: "Maret" },
+  { value: "04", label: "April" },
+  { value: "05", label: "Mei" },
+  { value: "06", label: "Juni" },
+  { value: "07", label: "Juli" },
+  { value: "08", label: "Agustus" },
+  { value: "09", label: "September" },
+  { value: "10", label: "Oktober" },
+  { value: "11", label: "November" },
+  { value: "12", label: "Desember" },
+];
 
 function formatDateTime(dt: string | null): string {
   if (!dt) return "-";
@@ -94,6 +122,95 @@ function ScheduleStats({
   );
 }
 
+function SyncModal({
+  open,
+  onClose,
+  month,
+  year,
+  date,
+  onMonthChange,
+  onYearChange,
+  onDateChange,
+  onConfirm,
+  syncing,
+}: {
+  open: boolean;
+  onClose: () => void;
+  month: string;
+  year: string;
+  date: string;
+  onMonthChange: (v: string) => void;
+  onYearChange: (v: string) => void;
+  onDateChange: (v: string) => void;
+  onConfirm: () => void;
+  syncing: boolean;
+}) {
+  const currentYear = new Date().getFullYear();
+  const years = Array.from({ length: 5 }, (_, i) => String(currentYear - 2 + i));
+
+  return (
+    <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>Sinkronisasi Jadwal Sidang</DialogTitle>
+          <DialogDescription>
+            Pilih periode untuk menyinkronkan jadwal dari SIPP.
+          </DialogDescription>
+        </DialogHeader>
+        <div className="space-y-4 py-2">
+          <div className="space-y-2">
+            <label className="text-sm font-medium">Tanggal</label>
+            <input
+              type="date"
+              value={date}
+              onChange={(e) => onDateChange(e.target.value)}
+              className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+            />
+          </div>
+          <div className="grid grid-cols-2 gap-3">
+            <div className="space-y-2">
+              <label className="text-sm font-medium">Bulan</label>
+              <select
+                value={month}
+                onChange={(e) => onMonthChange(e.target.value)}
+                className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+              >
+                {INDONESIAN_MONTHS.map((m) => (
+                  <option key={m.value} value={m.value}>
+                    {m.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div className="space-y-2">
+              <label className="text-sm font-medium">Tahun</label>
+              <select
+                value={year}
+                onChange={(e) => onYearChange(e.target.value)}
+                className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+              >
+                {years.map((y) => (
+                  <option key={y} value={y}>
+                    {y}
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
+        </div>
+        <DialogFooter>
+          <Button variant="outline" onClick={onClose} disabled={syncing}>
+            Batal
+          </Button>
+          <Button onClick={onConfirm} disabled={syncing}>
+            {syncing ? "Menyinkronkan..." : "Sinkronkan"}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
 export default function SippSchedulesPage() {
   const [status, setStatus] = useState<AdminIntegrationRun | null>(null);
   const [stats, setStats] = useState({ total: 0, active: 0 });
@@ -105,6 +222,12 @@ export default function SippSchedulesPage() {
   const [total, setTotal] = useState(0);
   const [date, setDate] = useState("");
   const [search, setSearch] = useState("");
+  const [syncOpen, setSyncOpen] = useState(false);
+  const [syncMonth, setSyncMonth] = useState(
+    new Date().toLocaleDateString("id-ID", { month: "2-digit" }).replace(/\D/g, "").padStart(2, "0"),
+  );
+  const [syncYear, setSyncYear] = useState(new Date().getFullYear().toString());
+  const [syncDate, setSyncDate] = useState(new Date().toISOString().split("T")[0]);
 
   const fetchStatus = useCallback(async () => {
     try {
@@ -156,13 +279,14 @@ export default function SippSchedulesPage() {
   const handleSync = async () => {
     setSyncing(true);
     try {
-      await syncSippSchedules();
+      await syncSippSchedules(syncDate);
       await fetchStatus();
       await fetchSchedules();
     } catch (e) {
       console.error(e);
     } finally {
       setSyncing(false);
+      setSyncOpen(false);
     }
   };
 
@@ -178,7 +302,11 @@ export default function SippSchedulesPage() {
         <ScheduleStats stats={stats} />
       </div>
 
-      <SyncStatusCard run={status} syncing={syncing} onSync={handleSync} />
+      <SyncStatusCard
+        run={status}
+        syncing={syncing}
+        onSync={() => setSyncOpen(true)}
+      />
 
       <Card>
         <CardHeader>
@@ -276,6 +404,19 @@ export default function SippSchedulesPage() {
           )}
         </CardContent>
       </Card>
+
+      <SyncModal
+        open={syncOpen}
+        onClose={() => setSyncOpen(false)}
+        month={syncMonth}
+        year={syncYear}
+        date={syncDate}
+        onMonthChange={setSyncMonth}
+        onYearChange={setSyncYear}
+        onDateChange={setSyncDate}
+        onConfirm={handleSync}
+        syncing={syncing}
+      />
     </div>
   );
 }

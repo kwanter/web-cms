@@ -338,6 +338,7 @@ export function mapChromeViewModel(
     footerContactItems: getRecordSetting(settings, "footer_contact_items"),
     footerMapEmbed: getStringSetting(settings, "footer_map_embed", ""),
     sidebarLinks: getRecordSetting(settings, "sidebar_links"),
+    surveyFormUrl: getStringSetting(settings, "survey_form_url", ""),
     maklumatAssets: Object.fromEntries(
       Object.entries({
         publik: getStringSetting(settings, "maklumat_publik_image", ""),
@@ -503,6 +504,7 @@ export function mapHomeScreenData(homepage: ApiHomepageResponse | null): HomeScr
     pengumumanItems: ucapanSlide?.items ?? [],
     // Extract Survey from sidebar slides for dedicated widget
     surveyItems: surveySlide?.items ?? [],
+    surveyFormUrl: getStringSetting(settings, "survey_form_url", ""),
   };
 }
 

@@ -273,7 +273,8 @@ function SidebarStack({ title, items }: { title: string; items: ListItem[] }) {
   );
 }
 
-function SurveySidebarWidget({ items }: { items: ListItem[] }) {
+function SurveySidebarWidget({ items, formUrl }: { items: ListItem[]; formUrl?: string }) {
+  const href = formUrl || "/survei";
   function getStripClass(title: string): string {
     const lower = title.toLowerCase();
     if (lower.includes("skm")) return "survey-widget__strip--skm";
@@ -316,6 +317,110 @@ function SurveySidebarWidget({ items }: { items: ListItem[] }) {
           </div>
         );
       })}
+      <a
+        href={href}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="survey-widget__cta"
+      >
+        <svg
+          width="16"
+          height="16"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        >
+          <path d="M16 4h2a2 2 0 012 2v14a2 2 0 01-2 2H6a2 2 0 01-2-2V6a2 2 0 012-2h2" />
+          <rect x="8" y="2" width="8" height="4" rx="1" ry="1" />
+          <path d="M9 14l2 2 4-4" />
+        </svg>
+        Isi Survei
+        <svg
+          width="14"
+          height="14"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2.5"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          className="survey-widget__cta-arrow"
+        >
+          <path d="M5 12h14M12 5l7 7-7 7" />
+        </svg>
+      </a>
+    </div>
+  );
+}
+
+function AchievementWidget({ items }: { items: ListItem[] }) {
+  return (
+    <div className="achievement-widget">
+      <p className="achievement-widget__title">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+          <circle cx="12" cy="8" r="7" />
+          <polyline points="8.21 13.89 7 23 12 20 17 23 15.79 13.88" />
+        </svg>
+        Prestasi / Sertifikat
+      </p>
+      {items.map((item, i) => (
+        <a
+          key={`ach-${i}`}
+          href={item.href}
+          className="achievement-widget__card"
+        >
+          <div className="achievement-widget__strip" />
+          <div className="achievement-widget__body">
+            <span className="achievement-widget__name">{item.title}</span>
+            {item.meta && <span className="achievement-widget__meta">{item.meta}</span>}
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className="achievement-widget__arrow">
+              <path d="M5 12h14M12 5l7 7-7 7" />
+            </svg>
+          </div>
+        </a>
+      ))}
+      <a href="/prestasi" className="achievement-widget__cta">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+          <circle cx="12" cy="8" r="7" />
+          <polyline points="8.21 13.89 7 23 12 20 17 23 15.79 13.88" />
+        </svg>
+        Lihat Semua
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className="achievement-widget__cta-arrow">
+          <path d="M5 12h14M12 5l7 7-7 7" />
+        </svg>
+      </a>
+    </div>
+  );
+}
+
+function UcapanWidget({ items }: { items: ListItem[] }) {
+  return (
+    <div className="ucapan-widget">
+      <p className="ucapan-widget__title">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z" />
+        </svg>
+        Ucapan Terkini
+      </p>
+      {items.map((item, i) => (
+        <a
+          key={`ucp-${i}`}
+          href={item.href}
+          className="ucapan-widget__card"
+        >
+          <div className="ucapan-widget__strip" />
+          <div className="ucapan-widget__body">
+            <span className="ucapan-widget__name">{item.title}</span>
+            {item.meta && <span className="ucapan-widget__meta">{item.meta}</span>}
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className="ucapan-widget__arrow">
+              <path d="M5 12h14M12 5l7 7-7 7" />
+            </svg>
+          </div>
+        </a>
+      ))}
     </div>
   );
 }
@@ -490,8 +595,8 @@ export function HomeScreen({
           <SurfaceCard title="Pengumuman MA & Badilum" compact>
             <RssSidebarWidget />
           </SurfaceCard>
-          <SurveySidebarWidget items={data.surveyItems} />
-          <SidebarStack title="Ucapan Terkini" items={data.pengumumanItems} />
+          <SurveySidebarWidget items={data.surveyItems} formUrl={data.surveyFormUrl} />
+          <UcapanWidget items={data.pengumumanItems} />
           <SurfaceCard title="Inovasi & Program" compact>
             <InnovationBannerSlider items={data.innovationBanners} />
           </SurfaceCard>
@@ -505,10 +610,7 @@ export function HomeScreen({
           </SurfaceCard>
         </div>
         <aside className="sidebar-column">
-          <SidebarStack
-            title="Prestasi / Sertifikat"
-            items={data.achievementItems}
-          />
+          <AchievementWidget items={data.achievementItems} />
         </aside>
       </section>
     </div>

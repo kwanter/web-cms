@@ -33,12 +33,13 @@ class AdminSippScheduleController extends Controller
         ]);
     }
 
-    public function sync(): JsonResponse
+    public function sync(Request $request): JsonResponse
     {
+        $date = $request->input('date'); // YYYY-MM-DD format
         $service = app(SippSyncService::class);
 
         try {
-            $count = $service->sync();
+            $count = $service->sync(null, $date);
             $lastRun = IntegrationRun::where('integration_name', 'sipp')
                 ->orderByDesc('started_at')
                 ->first();
