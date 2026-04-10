@@ -1,5 +1,8 @@
+"use client";
+
 import Image from "next/image";
 import Link from "next/link";
+import { useState } from "react";
 
 import { ApplicationCarousel } from "@/components/application-carousel";
 import { CaseStatisticsChart } from "@/components/case-statistics-chart";
@@ -15,6 +18,7 @@ import type {
   ContactScreenData,
   DetailItem,
   GalleryScreenData,
+  GroupedStats,
   HomeScreenData,
   ListItem,
   ListingScreenData,
@@ -91,6 +95,54 @@ function StatGrid({ items }: { items: StatItem[] }) {
         </article>
       ))}
     </div>
+  );
+}
+
+function categoryLabel(category: string | null | undefined) {
+  switch (category) {
+    case "pidana": return "Pidana";
+    case "perdata": return "Perdata";
+    case "hukum": return "Hukum";
+    default: return category ?? "—";
+  }
+}
+
+function StatSection({ groups }: { groups: GroupedStats }) {
+  const [selected, setSelected] = useState(groups.keys[0] ?? "");
+  if (groups.keys.length === 0) return null;
+
+  const items = groups.stats[selected] ?? [];
+  const highlights = items.slice(0, 3).map((s) => ({
+    label: s.classification,
+    value: String(s.count),
+    helper: `${s.period} • ${categoryLabel(s.case_type)}`,
+  }));
+  const chartData = items.slice(0, 6).map((s) => ({
+    label: s.classification,
+    value: s.count,
+    helper: `${s.period} • ${categoryLabel(s.case_type)}`,
+  }));
+
+  return (
+    <>
+      {groups.keys.length > 1 && (
+        <div className="stat-section__tabs">
+          {groups.keys.map((key) => (
+            <button
+              key={key}
+              type="button"
+              className={`stat-section__tab ${key === selected ? "stat-section__tab--active" : ""}`}
+              onClick={() => setSelected(key)}
+            >
+              {categoryLabel(key)}
+              <span className="stat-section__tab-count">{groups.stats[key].length}</span>
+            </button>
+          ))}
+        </div>
+      )}
+      <StatGrid items={highlights} />
+      <CaseStatisticsChart data={chartData} />
+    </>
   );
 }
 
@@ -342,8 +394,7 @@ export function HomeScreen({
 
           <div className="home-stat-panel">
             <SurfaceCard title="Statistik Perkara">
-              <StatGrid items={data.caseStatisticsHighlights} />
-              <CaseStatisticsChart data={data.caseStatisticsChart} />
+              <StatSection groups={data.caseStatisticGroups} />
             </SurfaceCard>
           </div>
 

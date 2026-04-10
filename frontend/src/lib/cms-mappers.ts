@@ -18,6 +18,7 @@ import type {
   ChromeViewModel,
   ContactScreenData,
   GalleryScreenData,
+  GroupedStats,
   HomeScreenData,
   ListingScreenData,
   ListItem,
@@ -228,6 +229,18 @@ function mapCaseChartDatum(item: ApiCaseStatistic): ChartDatum {
   };
 }
 
+function groupHighlightsByCaseType(highlights: ApiCaseStatistic[]): GroupedStats {
+  const stats: Record<string, ApiCaseStatistic[]> = {};
+  for (const item of highlights) {
+    const key = item.case_type;
+    if (!stats[key]) stats[key] = [];
+    stats[key].push(item);
+  }
+  // Filter empty groups, sort keys alphabetically
+  const keys = Object.keys(stats).filter((k) => stats[k].length > 0).sort();
+  return { keys, stats };
+}
+
 function mapApplicationSlide(application: ApiApplication, index: number): QuickLink {
   return {
     title: application.name,
@@ -364,12 +377,14 @@ export function mapHomeScreenData(homepage: ApiHomepageResponse | null): HomeScr
     mapTopicTab("relaas", "Relaas", homepage?.latest_topics?.relaas),
   ].filter((tab): tab is TopicTab => tab !== null);
 
-  const caseStatisticsHighlights = (homepage?.statistics?.highlights ?? [])
+  const allHighlights = homepage?.statistics?.highlights ?? [];
+  const caseStatisticsHighlights = allHighlights
     .slice(0, 3)
     .map(mapCaseStatItem);
-  const caseStatisticsChart = (homepage?.statistics?.highlights ?? [])
+  const caseStatisticsChart = allHighlights
     .slice(0, 6)
     .map(mapCaseChartDatum);
+  const caseStatisticGroups = groupHighlightsByCaseType(allHighlights);
 
   const galleryItems: MediaCard[] = (homepage?.gallery ?? []).slice(0, 4).map((item, index) => ({
     title: item.title,
@@ -459,6 +474,7 @@ export function mapHomeScreenData(homepage: ApiHomepageResponse | null): HomeScr
     latestTopicTabs,
     caseStatisticsHighlights,
     caseStatisticsChart,
+    caseStatisticGroups,
     galleryItems,
     rssItems,
     youtubeItems: (homepage?.integrations?.youtube_items ?? []).map((item, index): VideoCard => ({

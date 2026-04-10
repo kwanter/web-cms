@@ -851,6 +851,44 @@ input {
   grid-template-columns: repeat(4, minmax(0, 1fr));
 }
 
+
+.stat-section__tabs {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+}
+
+.stat-section__tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 12px;
+  border-radius: 20px;
+  border: 1.5px solid;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  background: transparent;
+  color: var(--foreground);
+  border-color: var(--border);
+  transition: background 0.15s, color 0.15s, border-color 0.15s;
+}
+
+.stat-section__tab:hover {
+  background: var(--accent);
+}
+
+.stat-section__tab--active {
+  background: var(--primary);
+  color: var(--primary-foreground);
+  border-color: var(--primary);
+}
+
+.stat-section__tab-count {
+  font-size: 11px;
+  opacity: 0.75;
+}
 .tabbed-module,
 .spotlight-carousel,
 .sidebar-slider,

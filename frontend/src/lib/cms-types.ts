@@ -120,6 +120,7 @@ export type HomeScreenData = {
   latestTopicTabs: TopicTab[];
   caseStatisticsHighlights: StatItem[];
   caseStatisticsChart: ChartDatum[];
+  caseStatisticGroups: GroupedStats;
   galleryItems: MediaCard[];
   rssItems: ListItem[];
   youtubeItems: VideoCard[];
@@ -289,6 +290,11 @@ export type ApiCaseStatistic = {
   case_type: string;
   classification: string;
   count: number;
+};
+
+export type GroupedStats = {
+  keys: string[];
+  stats: Record<string, ApiCaseStatistic[]>;
 };
 
 export type ApiSurvey = {
