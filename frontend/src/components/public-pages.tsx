@@ -8,6 +8,7 @@ import { ApplicationCarousel } from "@/components/application-carousel";
 import { CaseStatisticsChart } from "@/components/case-statistics-chart";
 import { HomeTabs } from "@/components/home-tabs";
 import { InnovationBannerSlider } from "@/components/innovation-banner-slider";
+import { JadwalSidangWidget } from "@/components/jadwal-sidang-widget";
 import { MaklumatLightbox } from "@/components/maklumat-lightbox";
 import { RssSidebarWidget } from "@/components/rss-sidebar-widget";
 import { YoutubeCarousel } from "@/components/youtube-carousel";
@@ -348,11 +349,9 @@ function MediaGrid({ items }: { items: MediaCard[] }) {
 export function HomeScreen({
   data,
   forceStickyPreview = false,
-  scheduleWidget,
 }: {
   data: HomeScreenData;
   forceStickyPreview?: boolean;
-  scheduleWidget?: React.ReactNode;
 }) {
   return (
     <div className="page-stack">
@@ -389,7 +388,7 @@ export function HomeScreen({
           </SurfaceCard>
 
           <SurfaceCard title="Jadwal Sidang Terkini" compact>
-            {scheduleWidget ?? <ScheduleCardList items={data.scheduleItems} />}
+            <JadwalSidangWidget />
           </SurfaceCard>
 
           <div className="home-stat-panel">
