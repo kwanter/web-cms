@@ -216,7 +216,7 @@ function mapApplicationListItem(application: ApiApplication): ListItem {
 function mapCaseStatItem(item: ApiCaseStatistic): StatItem {
   return {
     label: item.classification,
-    value: String(item.count),
+    value: String(item.sisa),
     helper: `${item.period} • ${categoryLabel(item.case_type)}`,
   };
 }
@@ -224,7 +224,7 @@ function mapCaseStatItem(item: ApiCaseStatistic): StatItem {
 function mapCaseChartDatum(item: ApiCaseStatistic): ChartDatum {
   return {
     label: item.classification,
-    value: item.count,
+    value: item.perkara_masuk,
     helper: `${item.period} • ${categoryLabel(item.case_type)}`,
   };
 }
@@ -236,8 +236,8 @@ function groupHighlightsByCaseType(highlights: ApiCaseStatistic[]): GroupedStats
     if (!stats[key]) stats[key] = [];
     stats[key].push(item);
   }
-  // Filter empty groups, sort keys alphabetically
-  const keys = Object.keys(stats).filter((k) => stats[k].length > 0).sort();
+  // Filter empty groups, keep perdata before pidana
+  const keys = Object.keys(stats).filter((k) => stats[k].length > 0);
   return { keys, stats };
 }
 
@@ -611,20 +611,47 @@ export function mapApplicationsScreenData(
 export function mapStatisticsScreenData(
   statistics: ApiCaseStatistic[],
 ): StatisticsScreenData {
-  const kpis = statistics.slice(0, 3).map(mapCaseStatItem);
+  // Group by case_type
+  const groups = groupHighlightsByCaseType(statistics);
+  const kpis: StatItem[] = [];
+  for (const key of groups.keys) {
+    const items = groups.stats[key] ?? [];
+    const t = items.reduce(
+      (acc, s) => ({
+        masuk: acc.masuk + s.perkara_masuk,
+        putus: acc.putus + s.putus,
+        sisa: acc.sisa + s.sisa,
+      }),
+      { masuk: 0, putus: 0, sisa: 0 },
+    );
+    kpis.push(
+      {
+        label: `${categoryLabel(key)} — Masuk`,
+        value: String(t.masuk),
+        helper: "",
+      },
+      {
+        label: `${categoryLabel(key)} — Putus`,
+        value: String(t.putus),
+        helper: "",
+      },
+    );
+  }
   const chartPoints = statistics.map(mapCaseChartDatum);
+  // Full detail rows for the table
   const details = statistics.map((item) => ({
     label: `${item.classification} (${categoryLabel(item.case_type)})`,
-    value: `${item.count} • ${item.period}`,
+    value: `M:${item.perkara_masuk} P:${item.putus} Sisa:${item.sisa}`,
   }));
 
   return {
     breadcrumb: "Beranda / Statistik Perkara",
-    title: "Ringkasan statistik perkara",
-    description: "KPI summary dan rincian statistik perkara dari backend publik.",
+    title: "Statistik Perkara PN Tanah Grogot",
+    description: "Data statistik perkara yang disinkronkan dari SIPP PN Tanah Grogot.",
     kpis,
     chartPoints,
     details,
+    rawStats: statistics,
   };
 }
 

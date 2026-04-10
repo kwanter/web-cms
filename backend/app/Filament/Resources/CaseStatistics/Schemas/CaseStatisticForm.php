@@ -13,11 +13,11 @@ class CaseStatisticForm
     {
         return $schema
             ->components([
-                Section::make('Statistic')
+                Section::make('Identitas')
                     ->schema([
                         TextInput::make('period')
                             ->required()
-                            ->helperText('Example: 2026-03 or Semester I 2026'),
+                            ->helperText('Contoh: 2026-04'),
                         Select::make('case_type')
                             ->options([
                                 'pidana' => 'Pidana',
@@ -26,12 +26,36 @@ class CaseStatisticForm
                             ->required(),
                         TextInput::make('classification')
                             ->required(),
-                        TextInput::make('count')
-                            ->numeric()
-                            ->required()
-                            ->default(0),
                     ])
-                    ->columns(2),
+                    ->columns(3),
+                Section::make('Data Statistik (dari SIPP)')
+                    ->schema([
+                        TextInput::make('sisa_bulan_lalu')
+                            ->numeric()
+                            ->default(0)
+                            ->label('Sisa Bulan Lalu'),
+                        TextInput::make('perkara_masuk')
+                            ->numeric()
+                            ->default(0)
+                            ->label('Perkara Masuk'),
+                        TextInput::make('putus')
+                            ->numeric()
+                            ->default(0)
+                            ->label('Putus'),
+                        TextInput::make('minutasi')
+                            ->numeric()
+                            ->default(0)
+                            ->label('Minutasi'),
+                        TextInput::make('belum_minutasi')
+                            ->numeric()
+                            ->default(0)
+                            ->label('Belum Minutasi'),
+                        TextInput::make('sisa')
+                            ->numeric()
+                            ->default(0)
+                            ->label('Sisa'),
+                    ])
+                    ->columns(3),
             ]);
     }
 }

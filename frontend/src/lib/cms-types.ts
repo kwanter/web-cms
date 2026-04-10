@@ -171,6 +171,7 @@ export type StatisticsScreenData = {
   kpis: StatItem[];
   chartPoints: ChartDatum[];
   details: DetailItem[];
+  rawStats: ApiCaseStatistic[];
 };
 
 export type GalleryScreenData = {
@@ -289,7 +290,12 @@ export type ApiCaseStatistic = {
   period: string;
   case_type: string;
   classification: string;
-  count: number;
+  sisa_bulan_lalu: number;
+  perkara_masuk: number;
+  putus: number;
+  minutasi: number;
+  belum_minutasi: number;
+  sisa: number;
 };
 
 export type GroupedStats = {

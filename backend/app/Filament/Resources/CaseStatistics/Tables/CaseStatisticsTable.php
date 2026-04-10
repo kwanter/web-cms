@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\CaseStatistics\Tables;
 
+use App\Models\CaseStatistic;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
@@ -19,10 +20,27 @@ class CaseStatisticsTable
                     ->sortable()
                     ->searchable(),
                 TextColumn::make('case_type')
-                    ->badge(),
+                    ->badge()
+                    ->sortable(),
                 TextColumn::make('classification')
                     ->searchable(),
-                TextColumn::make('count')
+                TextColumn::make('sisa_bulan_lalu')
+                    ->label('Sisa')
+                    ->sortable(),
+                TextColumn::make('perkara_masuk')
+                    ->label('Masuk')
+                    ->sortable(),
+                TextColumn::make('putus')
+                    ->label('Putus')
+                    ->sortable(),
+                TextColumn::make('minutasi')
+                    ->label('Minutasi')
+                    ->sortable(),
+                TextColumn::make('belum_minutasi')
+                    ->label('Belum Min.')
+                    ->sortable(),
+                TextColumn::make('sisa')
+                    ->label('Sisa Akhir')
                     ->sortable(),
             ])
             ->filters([
@@ -31,6 +49,13 @@ class CaseStatisticsTable
                         'pidana' => 'Pidana',
                         'perdata' => 'Perdata',
                     ]),
+                SelectFilter::make('period')
+                    ->options(fn () => CaseStatistic::query()
+                        ->select('period')
+                        ->distinct()
+                        ->orderByDesc('period')
+                        ->pluck('period', 'period')
+                        ->toArray()),
             ])
             ->recordActions([
                 EditAction::make(),

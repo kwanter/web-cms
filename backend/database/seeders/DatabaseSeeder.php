@@ -235,10 +235,19 @@ class DatabaseSeeder extends Seeder
         }
 
         foreach ([
-            ['2026-03', 'pidana', 'Perkara Masuk', 148],
-            ['2026-03', 'pidana', 'Perkara Putus', 133],
-            ['2026-03', 'perdata', 'Sisa Perkara', 29],
-        ] as [$period, $caseType, $classification, $count]) {
+            ['2026-03', 'pidana', 'Pidana Biasa',     10, 3, 9, 7, 2, 4],
+            ['2026-03', 'pidana', 'Pidana Singkat',   0, 0, 0, 0, 0, 0],
+            ['2026-03', 'pidana', 'Pidana Cepat',     0, 0, 0, 0, 0, 0],
+            ['2026-03', 'pidana', 'Perkara Lalu-Lintas', 5, 0, 5, 5, 0, 0],
+            ['2026-03', 'pidana', 'Tindak Pidana Korupsi', 0, 0, 0, 0, 0, 0],
+            ['2026-03', 'pidana', 'Pidana Anak',       2, 1, 2, 2, 0, 1],
+            ['2026-03', 'pidana', 'Pidana Praperadilan', 1, 0, 1, 1, 0, 0],
+            ['2026-03', 'pidana', 'Permohonan Restitusi', 0, 0, 0, 0, 0, 0],
+            ['2026-03', 'pidana', 'Permohonan Kompensasi', 0, 0, 0, 0, 0, 0],
+            ['2026-03', 'perdata', 'Gugatan',           12, 2, 5, 5, 0, 7],
+            ['2026-03', 'perdata', 'Permohonan',         3, 0, 3, 3, 0, 0],
+            ['2026-03', 'perdata', 'Gugatan Sederhana',  2, 0, 2, 2, 0, 0],
+        ] as [$period, $caseType, $classification, $sisa_bulan_lalu, $perkara_masuk, $putus, $minutasi, $belum_minutasi, $sisa]) {
             CaseStatistic::query()->updateOrCreate(
                 [
                     'period' => $period,
@@ -246,10 +255,12 @@ class DatabaseSeeder extends Seeder
                     'classification' => $classification,
                 ],
                 [
-                    'period' => $period,
-                    'case_type' => $caseType,
-                    'classification' => $classification,
-                    'count' => $count,
+                    'sisa_bulan_lalu' => $sisa_bulan_lalu,
+                    'perkara_masuk' => $perkara_masuk,
+                    'putus' => $putus,
+                    'minutasi' => $minutasi,
+                    'belum_minutasi' => $belum_minutasi,
+                    'sisa' => $sisa,
                 ]
             );
         }

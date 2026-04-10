@@ -6,6 +6,7 @@ namespace App\Http\Controllers\Api\V1\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\CaseStatistic;
+use App\Support\Integrations\SippSyncService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -46,12 +47,41 @@ class CaseStatisticController extends Controller
             'period' => ['required', 'string', 'max:255'],
             'case_type' => ['required', 'string', 'max:255'],
             'classification' => ['required', 'string', 'max:255'],
-            'count' => ['required', 'integer', 'min:0'],
+            'sisa_bulan_lalu' => ['sometimes', 'integer', 'min:0'],
+            'perkara_masuk' => ['sometimes', 'integer', 'min:0'],
+            'putus' => ['sometimes', 'integer', 'min:0'],
+            'minutasi' => ['sometimes', 'integer', 'min:0'],
+            'belum_minutasi' => ['sometimes', 'integer', 'min:0'],
+            'sisa' => ['sometimes', 'integer', 'min:0'],
         ]);
 
         $caseStatistic = CaseStatistic::query()->create($validated);
 
         return response()->json(['data' => $caseStatistic], 201);
+    }
+
+    /**
+     * Sync statistics from SIPP for a given month/year.
+     * Uses upsert — existing records are updated, not duplicated.
+     */
+    public function sync(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'month' => ['required', 'string', 'size:2'],
+            'year' => ['required', 'string', 'digits:4'],
+        ]);
+
+        $synced = app(SippSyncService::class)->syncStatistics(
+            $validated['month'],
+            $validated['year'],
+        );
+
+        $period = "{$validated['year']}-{$validated['month']}";
+
+        return response()->json([
+            'synced' => $synced,
+            'period' => $period,
+        ]);
     }
 
     public function show(CaseStatistic $caseStatistic): JsonResponse

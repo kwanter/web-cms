@@ -108,40 +108,71 @@ function categoryLabel(category: string | null | undefined) {
   }
 }
 
+type CaseTypeMetric = {
+  sisa_bulan_lalu: number;
+  perkara_masuk: number;
+  putus: number;
+  minutasi: number;
+  belum_minutasi: number;
+  sisa: number;
+};
+
+function sumMetrics(items: GroupedStats["stats"][string]): CaseTypeMetric {
+  return items.reduce(
+    (acc, s) => ({
+      sisa_bulan_lalu: acc.sisa_bulan_lalu + s.sisa_bulan_lalu,
+      perkara_masuk: acc.perkara_masuk + s.perkara_masuk,
+      putus: acc.putus + s.putus,
+      minutasi: acc.minutasi + s.minutasi,
+      belum_minutasi: acc.belum_minutasi + s.belum_minutasi,
+      sisa: acc.sisa + s.sisa,
+    }),
+    { sisa_bulan_lalu: 0, perkara_masuk: 0, putus: 0, minutasi: 0, belum_minutasi: 0, sisa: 0 },
+  );
+}
+
 function StatSection({ groups }: { groups: GroupedStats }) {
   const [selected, setSelected] = useState(groups.keys[0] ?? "");
   if (groups.keys.length === 0) return null;
 
   const items = groups.stats[selected] ?? [];
-  const highlights = items.slice(0, 3).map((s) => ({
+  const totals = sumMetrics(items);
+  const kpis: StatItem[] = [
+    { label: "Sisa Bulan Lalu", value: String(totals.sisa_bulan_lalu), helper: "" },
+    { label: "Masuk", value: String(totals.perkara_masuk), helper: "" },
+    { label: "Putus", value: String(totals.putus), helper: "" },
+    { label: "Minutasi", value: String(totals.minutasi), helper: "" },
+    { label: "Belum Min.", value: String(totals.belum_minutasi), helper: "" },
+    { label: "Sisa", value: String(totals.sisa), helper: "" },
+  ].filter((k) => k.value !== "0" || k.label === "Sisa");
+
+  const chartData = items.map((s) => ({
     label: s.classification,
-    value: String(s.count),
-    helper: `${s.period} • ${categoryLabel(s.case_type)}`,
-  }));
-  const chartData = items.slice(0, 6).map((s) => ({
-    label: s.classification,
-    value: s.count,
-    helper: `${s.period} • ${categoryLabel(s.case_type)}`,
+    value: s.perkara_masuk,
+    helper: `${s.period}`,
   }));
 
   return (
     <>
       {groups.keys.length > 1 && (
         <div className="stat-section__tabs">
-          {groups.keys.map((key) => (
-            <button
-              key={key}
-              type="button"
-              className={`stat-section__tab ${key === selected ? "stat-section__tab--active" : ""}`}
-              onClick={() => setSelected(key)}
-            >
-              {categoryLabel(key)}
-              <span className="stat-section__tab-count">{groups.stats[key].length}</span>
-            </button>
-          ))}
+          {groups.keys.map((key) => {
+            const t = sumMetrics(groups.stats[key] ?? []);
+            return (
+              <button
+                key={key}
+                type="button"
+                className={`stat-section__tab ${key === selected ? "stat-section__tab--active" : ""}`}
+                onClick={() => setSelected(key)}
+              >
+                {categoryLabel(key)}
+                <span className="stat-section__tab-count">{t.perkara_masuk} masuk</span>
+              </button>
+            );
+          })}
         </div>
       )}
-      <StatGrid items={highlights} />
+      <StatGrid items={kpis} />
       <CaseStatisticsChart data={chartData} />
     </>
   );
@@ -568,7 +599,60 @@ export function ApplicationsScreen({ data }: { data: ApplicationsScreenData }) {
   );
 }
 
+type StatsTableRow = {
+  classification: string;
+  sisa_bulan_lalu: number;
+  perkara_masuk: number;
+  putus: number;
+  minutasi: number;
+  belum_minutasi: number;
+  sisa: number;
+};
+
+function StatisticsTable({ rows }: { rows: StatsTableRow[] }) {
+  return (
+    <div className="stats-table-wrapper">
+      <table className="stats-table">
+        <thead>
+          <tr>
+            <th>Klasifikasi</th>
+            <th>Sisa Bulan Lalu</th>
+            <th>Masuk</th>
+            <th>Putus</th>
+            <th>Minutasi</th>
+            <th>Belum Min.</th>
+            <th>Sisa</th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((row) => (
+            <tr key={row.classification}>
+              <td>{row.classification}</td>
+              <td>{row.sisa_bulan_lalu}</td>
+              <td>{row.perkara_masuk}</td>
+              <td>{row.putus}</td>
+              <td>{row.minutasi}</td>
+              <td>{row.belum_minutasi}</td>
+              <td>{row.sisa}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
 export function StatisticsScreen({ data }: { data: StatisticsScreenData }) {
+  const tableRows = data.rawStats.map((s) => ({
+    classification: s.classification,
+    sisa_bulan_lalu: s.sisa_bulan_lalu,
+    perkara_masuk: s.perkara_masuk,
+    putus: s.putus,
+    minutasi: s.minutasi,
+    belum_minutasi: s.belum_minutasi,
+    sisa: s.sisa,
+  }));
+
   return (
     <div className="page-stack">
       <ScreenIntro
@@ -578,22 +662,28 @@ export function StatisticsScreen({ data }: { data: StatisticsScreenData }) {
       />
       <section className="shell-inner two-column-grid">
         <div className="content-column">
-          <SurfaceCard title="KPI summary">
+          <SurfaceCard title="Statistik Per Kasus">
             <StatGrid items={data.kpis} />
           </SurfaceCard>
-          <SurfaceCard title="Chart utama">
+          <SurfaceCard title="Grafik perkara masuk">
             <CaseStatisticsChart data={data.chartPoints} />
           </SurfaceCard>
-          <SurfaceCard title="Tabel rincian statistik">
-            <MetaList items={data.details} />
-          </SurfaceCard>
+          {tableRows.length > 0 && (
+            <SurfaceCard title="Tabel Rincian Perkara">
+              <StatisticsTable rows={tableRows} />
+            </SurfaceCard>
+          )}
         </div>
         <aside className="sidebar-column">
           <SidebarStack
-            title="Keterangan sumber data"
+            title="Keterangan Kolom"
             items={[
-              { title: "Data bersumber dari endpoint statistik publik Laravel." },
-              { title: "Pembaruan berlangsung mengikuti refresh CMS." },
+              { title: "Sisa Bulan Lalu: perkara carry-over dari bulan sebelumnya." },
+              { title: "Masuk: perkara baru yang регистрация bulan ini." },
+              { title: "Putus: perkara yang telah diputus hakim." },
+              { title: "Minutasi: berkas yang telah dimintakan minutasi ke panitera." },
+              { title: "Belum Minutasi: putusan yang belum dimintakan minutasi." },
+              { title: "Sisa: perkara yang belum putus dan belumerminutasi." },
             ]}
           />
         </aside>

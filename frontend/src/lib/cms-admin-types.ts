@@ -229,7 +229,12 @@ export type AdminCaseStatistic = {
   period: string;
   case_type: string;
   classification: string;
-  count: number;
+  sisa_bulan_lalu: number;
+  perkara_masuk: number;
+  putus: number;
+  minutasi: number;
+  belum_minutasi: number;
+  sisa: number;
   created_at: string;
   updated_at: string;
 };
@@ -238,7 +243,12 @@ export type AdminCaseStatisticFormData = {
   period: string;
   case_type: string;
   classification: string;
-  count: number;
+  sisa_bulan_lalu: number;
+  perkara_masuk: number;
+  putus: number;
+  minutasi: number;
+  belum_minutasi: number;
+  sisa: number;
 };
 
 // ── Admin User ─────────────────────────────────────────────

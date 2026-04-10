@@ -14,7 +14,21 @@ class CaseStatistic extends Model
         'period',
         'case_type',
         'classification',
-        'count',
+        'sisa_bulan_lalu',
+        'perkara_masuk',
+        'putus',
+        'minutasi',
+        'belum_minutasi',
+        'sisa',
+    ];
+
+    protected $casts = [
+        'sisa_bulan_lalu' => 'integer',
+        'perkara_masuk' => 'integer',
+        'putus' => 'integer',
+        'minutasi' => 'integer',
+        'belum_minutasi' => 'integer',
+        'sisa' => 'integer',
     ];
 
     public function scopeForFilters(Builder $query, ?string $period, ?string $caseType): Builder

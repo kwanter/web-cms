@@ -346,3 +346,20 @@ export async function syncSippSchedules(): Promise<AdminSippSyncResponse> {
 export async function getSippScheduleStatus(): Promise<AdminSippStatusResponse> {
   return adminRequest<AdminSippStatusResponse>("admin/sipp-schedules/status");
 }
+
+// ── Case Statistics sync ────────────────────────────────────
+
+export interface SyncStatisticsResponse {
+  synced: number;
+  period: string;
+}
+
+export async function syncCaseStatistics(
+  month: string,
+  year: string,
+): Promise<SyncStatisticsResponse> {
+  return adminRequest<SyncStatisticsResponse>("admin/case-statistics/sync", {
+    method: "POST",
+    body: { month, year },
+  });
+}

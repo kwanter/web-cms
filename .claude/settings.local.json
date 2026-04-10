@@ -22,7 +22,9 @@
       "Bash(composer require:*)",
       "mcp__serena__list_dir",
       "mcp__plugin_claude-mem_mcp-search__smart_search",
-      "mcp__serena__find_symbol"
+      "mcp__serena__find_symbol",
+      "Bash(cat)",
+      "Bash(python3 /tmp/edit_statsection.py)"
     ]
   }
 }

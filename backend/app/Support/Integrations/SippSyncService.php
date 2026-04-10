@@ -2,6 +2,7 @@
 
 namespace App\Support\Integrations;
 
+use App\Models\CaseStatistic;
 use App\Models\IntegrationRun;
 use App\Models\SippSchedule;
 use Illuminate\Support\Facades\Http;
@@ -210,5 +211,132 @@ class SippSyncService
         }
 
         return null;
+    }
+
+    /**
+     * Scrape statistik perkara from SIPP and upsert into case_statistics.
+     *
+     * @return int Number of rows synced
+     */
+    public function syncStatistics(string $month, string $year): int
+    {
+        $baseUrl = IntegrationSettings::sippScheduleUrl();
+        // Derive stats URL from schedule URL: replace /list_jadwal_sidang with /statistik_perkara
+        $statsUrl = Str::replaceLast('/list_jadwal_sidang', '/statistik_perkara', $baseUrl);
+
+        $run = IntegrationRun::query()->create([
+            'integration_name' => 'sipp_stats',
+            'source' => $statsUrl,
+            'status' => 'running',
+            'started_at' => now(),
+        ]);
+
+        try {
+            $response = Http::timeout(20)->asForm()->post($statsUrl, [
+                'bulan' => $month,
+                'tahun' => $year,
+            ])->throw();
+
+            $period = "{$year}-{$month}";
+            $rows = $this->extractStatisticRows($response->body());
+            $synced = 0;
+
+            foreach ($rows as $row) {
+                CaseStatistic::query()->upsert(
+                    array_merge($row, ['period' => $period]),
+                    ['period', 'case_type', 'classification'],
+                    [
+                        'sisa_bulan_lalu' => $row['sisa_bulan_lalu'],
+                        'perkara_masuk' => $row['perkara_masuk'],
+                        'putus' => $row['putus'],
+                        'minutasi' => $row['minutasi'],
+                        'belum_minutasi' => $row['belum_minutasi'],
+                        'sisa' => $row['sisa'],
+                    ],
+                );
+                $synced++;
+            }
+
+            $run->update([
+                'status' => 'success',
+                'items_synced' => $synced,
+                'finished_at' => now(),
+            ]);
+
+            return $synced;
+        } catch (Throwable $exception) {
+            $run->update([
+                'status' => 'failed',
+                'error_message' => $exception->getMessage(),
+                'finished_at' => now(),
+            ]);
+
+            throw $exception;
+        }
+    }
+
+    /**
+     * Parse the SIPP statistik_perkara HTML table.
+     *
+     * The table has 31 fixed rows:
+     *   Rows 1-22  = perdata classifications
+     *   Rows 23-31 = pidana classifications
+     *
+     * Columns: No, Klasifikasi, Sisa Bulan Lalu, Perkara Masuk, Putus, Minutasi, Belum Minutasi, Sisa
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    protected function extractStatisticRows(string $html): array
+    {
+        libxml_use_internal_errors(true);
+
+        $document = new \DOMDocument;
+        $document->loadHTML($html);
+        $xpath = new \DOMXPath($document);
+
+        $rows = $xpath->query('//table[@id="tablePerkaraAll"]//tr');
+        $items = [];
+
+        foreach ($rows as $row) {
+            $cells = [];
+            foreach ($xpath->query('./th|./td', $row) as $cell) {
+                $cells[] = trim(preg_replace('/\s+/', ' ', $cell->textContent));
+            }
+
+            // Skip header rows
+            $firstCell = mb_strtolower($cells[0] ?? '');
+            if ($firstCell === 'no' || $firstCell === '' || ! is_numeric($cells[0] ?? null)) {
+                continue;
+            }
+
+            // Need at least 8 columns: No, Klasifikasi, + 6 numeric fields
+            if (\count($cells) < 8) {
+                continue;
+            }
+
+            $classification = $cells[1] ?? '';
+            if ($classification === '' || $classification === 'Total') {
+                continue;
+            }
+
+            // SIPP table row numbers are in the first cell:
+            //   1-22  = perdata
+            //   23-31 = pidana
+            $rowNum = (int) ($cells[0] ?? 0);
+            $caseType = $rowNum >= 23 ? 'pidana' : 'perdata';
+
+            $items[] = [
+                'case_type' => $caseType,
+                'classification' => $classification,
+                'sisa_bulan_lalu' => (int) ($cells[2] ?? 0),
+                'perkara_masuk' => (int) ($cells[3] ?? 0),
+                'putus' => (int) ($cells[4] ?? 0),
+                'minutasi' => (int) ($cells[5] ?? 0),
+                'belum_minutasi' => (int) ($cells[6] ?? 0),
+                'sisa' => (int) ($cells[7] ?? 0),
+            ];
+        }
+
+        return $items;
     }
 }

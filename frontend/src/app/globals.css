@@ -2948,3 +2948,41 @@ input {
     display: none;
   }
 }
+
+/* ── Statistics Table ─────────────────────────────────── */
+.stats-table-wrapper {
+  overflow-x: auto;
+}
+
+.stats-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.875rem;
+}
+
+.stats-table th,
+.stats-table td {
+  padding: 0.5rem 0.75rem;
+  text-align: right;
+  border-bottom: 1px solid var(--color-border, #e5e0d8);
+}
+
+.stats-table th {
+  background: var(--color-surface-alt, #f5f0e8);
+  font-weight: 600;
+  color: var(--color-text-muted, #6f5648);
+  white-space: nowrap;
+}
+
+.stats-table th:first-child,
+.stats-table td:first-child {
+  text-align: left;
+}
+
+.stats-table tbody tr:hover {
+  background: rgba(141, 31, 22, 0.04);
+}
+
+.stats-table tbody tr:last-child td {
+  border-bottom: none;
+}
