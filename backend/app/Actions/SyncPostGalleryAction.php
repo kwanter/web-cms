@@ -9,14 +9,16 @@ class SyncPostGalleryAction
 {
     public function execute(Post $post): void
     {
-        if ($post->sync_to_gallery !== true || $post->post_type !== 'post' || $post->status !== 'published') {
+        if ($post->post_type !== 'post' || $post->status !== 'published') {
             GalleryItem::query()->where('source_post_id', $post->id)->delete();
 
             return;
         }
 
+        $syncedIds = [];
+
         foreach ($post->media()->where('sync_to_gallery', true)->get() as $item) {
-            GalleryItem::query()->updateOrCreate(
+            $galleryItem = GalleryItem::query()->updateOrCreate(
                 [
                     'source_post_id' => $post->id,
                     'file_path' => $item->file_path,
@@ -36,6 +38,14 @@ class SyncPostGalleryAction
                     'is_active' => true,
                 ]
             );
+
+            $syncedIds[] = $galleryItem->id;
         }
+
+        // Delete gallery items for media that are no longer synced
+        GalleryItem::query()
+            ->where('source_post_id', $post->id)
+            ->whereNotIn('id', $syncedIds)
+            ->delete();
     }
 }
