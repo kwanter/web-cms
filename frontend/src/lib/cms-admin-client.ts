@@ -176,6 +176,11 @@ export async function adminRequest<T>(
     throw new AdminApiError(response.status, errorData);
   }
 
+  // 204 No Content — nothing to parse
+  if (response.status === 204) {
+    return undefined as T;
+  }
+
   return (await response.json()) as T;
 }
 

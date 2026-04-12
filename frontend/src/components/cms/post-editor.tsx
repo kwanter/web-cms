@@ -24,6 +24,7 @@ import {
   adminUpdate,
   adminUpload,
   resolveAdminAssetUrl,
+  ValidationError,
 } from "@/lib/cms-admin-client";
 
 import type {
@@ -66,6 +67,7 @@ export default function PostEditor({ postId }: PostEditorProps) {
   const [loading, setLoading] = useState(isEditing);
   const [error, setError] = useState<string | null>(null);
   const [media, setMedia] = useState<AdminPostMedia[]>([]);
+  const [pendingDeleteIds, setPendingDeleteIds] = useState<Set<number>>(new Set());
   const [uploadingMedia, setUploadingMedia] = useState(false);
   const [syncToGallery, setSyncToGallery] = useState(false);
 
@@ -74,7 +76,7 @@ export default function PostEditor({ postId }: PostEditorProps) {
     slug: "",
     excerpt: "",
     content: "",
-    type_category: "berita_umum",
+    type_category: "berita",
     status: "draft",
     featured_image_path: null,
     video_url: null,
@@ -97,7 +99,7 @@ export default function PostEditor({ postId }: PostEditorProps) {
           slug: post.slug,
           excerpt: post.excerpt ?? "",
           content: post.content ?? "",
-          type_category: post.type_category ?? "berita_umum",
+          type_category: post.type_category ?? "berita",
           status: post.status,
           featured_image_path: post.featured_image_path,
           video_url: post.video_url,
@@ -105,6 +107,8 @@ export default function PostEditor({ postId }: PostEditorProps) {
         });
         // Load media gallery
         setMedia(post.media ?? []);
+        // Load sync_to_gallery state
+        setSyncToGallery(post.sync_to_gallery ?? false);
       })
       .catch((err) => {
         console.error("Failed to load post:", err);
@@ -138,12 +142,30 @@ export default function PostEditor({ postId }: PostEditorProps) {
       };
       if (isEditing) {
         await adminUpdate("admin/posts", postId!, postData);
+        // Delete staged media items after post is saved
+        if (pendingDeleteIds.size > 0) {
+          await Promise.all(
+            [...pendingDeleteIds].map((mediaId) =>
+              adminRequest<void>(`admin/posts/${postId}/media/${mediaId}`, {
+                method: "DELETE",
+              }),
+            ),
+          );
+          setPendingDeleteIds(new Set());
+        }
+        router.push("/cms/dashboard/posts");
       } else {
-        await adminCreate("admin/posts", postData);
+        const result = await adminCreate<AdminPost>("admin/posts", postData);
+        // Redirect to edit page so media can be added
+        router.push(`/cms/dashboard/posts/${result.id}/edit`);
       }
-      router.push("/cms/dashboard/posts");
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Gagal menyimpan");
+      if (err instanceof ValidationError) {
+        const details = Object.values(err.fieldErrors).flat().join(", ");
+        setError(details || "Validation error");
+      } else {
+        setError(err instanceof Error ? err.message : "Gagal menyimpan");
+      }
     } finally {
       setSaving(false);
     }
@@ -167,15 +189,33 @@ export default function PostEditor({ postId }: PostEditorProps) {
     }
   };
 
-  const handleDeleteMedia = async (mediaId: number) => {
+  const handleDeleteMedia = (mediaId: number) => {
+    // Stage for deletion — actual delete happens on save
+    setPendingDeleteIds((prev) => {
+      const next = new Set(prev);
+      next.add(mediaId);
+      return next;
+    });
+    setMedia((prev) => prev.filter((m) => m.id !== mediaId));
+  };
+
+  const handleToggleMediaSync = async (mediaId: number, syncToGallery: boolean) => {
     if (!postId) return;
+    // Optimistic update
+    setMedia((prev) =>
+      prev.map((m) => (m.id === mediaId ? { ...m, sync_to_gallery: syncToGallery } : m)),
+    );
     try {
       await adminRequest<void>(`admin/posts/${postId}/media/${mediaId}`, {
-        method: "DELETE",
+        method: "PUT",
+        body: { sync_to_gallery: syncToGallery },
       });
-      setMedia((prev) => prev.filter((m) => m.id !== mediaId));
     } catch {
-      setError("Gagal menghapus media");
+      // Revert on failure
+      setMedia((prev) =>
+        prev.map((m) => (m.id === mediaId ? { ...m, sync_to_gallery: !syncToGallery } : m)),
+      );
+      setError("Gagal mengubah status galeri");
     }
   };
 
@@ -192,10 +232,10 @@ export default function PostEditor({ postId }: PostEditorProps) {
           sync_to_gallery: syncToGallery,
         };
         const result = isEditing
-          ? await adminUpdate("admin/posts", postId!, postData)
-          : await adminCreate("admin/posts", postData);
+          ? await adminUpdate<AdminPost>("admin/posts", postId!, postData)
+          : await adminCreate<AdminPost>("admin/posts", postData);
         // Use the returned post ID for preview
-        const previewId = isEditing ? postId : (result as { data: { id: number } }).data.id;
+        const previewId = isEditing ? postId : result.id;
         const { preview_url } = await adminPreview("admin/posts", previewId);
         window.open(preview_url, "_blank");
       } catch (err) {
@@ -242,7 +282,7 @@ export default function PostEditor({ postId }: PostEditorProps) {
         <div className="flex gap-2">
           <Button
             variant="outline"
-            onClick={() => router.push("/cms/dashboard/posts")}
+            onClick={() => { setPendingDeleteIds(new Set()); router.push("/cms/dashboard/posts"); }}
           >
             Batal
           </Button>
@@ -355,7 +395,7 @@ export default function PostEditor({ postId }: PostEditorProps) {
               <div className="space-y-2">
                 <Label>Kategori</Label>
                 <Select
-                  value={form.type_category ?? "berita_umum"}
+                  value={form.type_category ?? "berita"}
                   onValueChange={(val) =>
                     setForm((prev) => ({ ...prev, type_category: val }))
                   }
@@ -434,74 +474,93 @@ export default function PostEditor({ postId }: PostEditorProps) {
             </CardContent>
           </Card>
 
-          {/* Gallery Media Card - only show when editing */}
-          {isEditing && (
-            <Card>
-              <CardHeader>
+          {/* Gallery Media Card */}
+          <Card>
+            <CardHeader>
+              <div className="flex items-center justify-between">
                 <CardTitle className="text-sm">Galeri Gambar</CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                {media.length > 0 ? (
-                  <div className="grid grid-cols-3 gap-2">
-                    {media.map((item) => (
-                      <div
-                        key={item.id}
-                        className="relative group aspect-square rounded-md overflow-hidden border bg-muted"
-                      >
-                        {item.file_path ? (
-                          <img
-                            src={resolveAdminAssetUrl(item.file_path) ?? ""}
-                            alt={item.title ?? "Media"}
-                            className="w-full h-full object-cover"
-                          />
-                        ) : (
-                          <div className="w-full h-full flex items-center justify-center">
-                            <span className="text-xs text-muted-foreground">
-                              {item.media_type}
-                            </span>
-                          </div>
-                        )}
-                        <button
-                          type="button"
-                          onClick={() => handleDeleteMedia(item.id)}
-                          className="absolute top-1 right-1 w-6 h-6 bg-destructive text-destructive-foreground rounded-full opacity-0 group-hover:opacity-100 transition-opacity text-xs font-bold"
-                          title="Hapus"
-                        >
-                          ×
-                        </button>
-                      </div>
-                    ))}
-                  </div>
-                ) : (
-                  <p className="text-sm text-muted-foreground text-center py-4">
-                    Belum ada gambar
-                  </p>
+                {pendingDeleteIds.size > 0 && (
+                  <span className="text-xs text-muted-foreground">
+                    {pendingDeleteIds.size} akan dihapus saat menyimpan
+                  </span>
                 )}
-                <div className="space-y-2">
-                  <Label htmlFor="add-media" className="sr-only">
-                    Tambah Gambar
-                  </Label>
-                  <Input
-                    id="add-media"
-                    type="file"
-                    accept="image/*"
-                    disabled={uploadingMedia}
-                    onChange={(e) => {
-                      const file = e.target.files?.[0];
-                      if (file) {
-                        handleAddMedia(file);
-                        e.target.value = "";
-                      }
-                    }}
-                    className="cursor-pointer"
-                  />
-                  <p className="text-xs text-muted-foreground">
-                    {uploadingMedia ? "Mengunggah..." : "Tambah gambar ke galeri"}
-                  </p>
+              </div>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              {media.length > 0 ? (
+                <div className="grid grid-cols-3 gap-2">
+                  {media.map((item) => (
+                    <div
+                      key={item.id}
+                      className="relative group aspect-square rounded-md overflow-hidden border bg-muted"
+                    >
+                      {item.file_path ? (
+                        <img
+                          src={resolveAdminAssetUrl(item.file_path) ?? ""}
+                          alt={item.title ?? "Media"}
+                          className="w-full h-full object-cover"
+                        />
+                      ) : (
+                        <div className="w-full h-full flex items-center justify-center">
+                          <span className="text-xs text-muted-foreground">
+                            {item.media_type}
+                          </span>
+                        </div>
+                      )}
+                      {/* Sync toggle */}
+                      <button
+                        type="button"
+                        onClick={() => handleToggleMediaSync(item.id, !item.sync_to_gallery)}
+                        title={item.sync_to_gallery ? "Hapus dari galeri" : "Tampilkan di galeri"}
+                        className={`absolute top-1 left-1 w-6 h-6 rounded-full text-xs font-bold transition-opacity ${
+                          item.sync_to_gallery
+                            ? "bg-green-500 text-white opacity-0 group-hover:opacity-100"
+                            : "bg-yellow-500 text-black opacity-100"
+                        }`}
+                      >
+                        ★
+                      </button>
+                      {/* Delete button */}
+                      <button
+                        type="button"
+                        onClick={() => handleDeleteMedia(item.id)}
+                        className="absolute top-1 right-1 w-6 h-6 bg-destructive text-destructive-foreground rounded-full opacity-0 group-hover:opacity-100 transition-opacity text-xs font-bold"
+                        title="Hapus"
+                      >
+                        ×
+                      </button>
+                    </div>
+                  ))}
                 </div>
-              </CardContent>
-            </Card>
-          )}
+              ) : (
+                <p className="text-sm text-muted-foreground text-center py-4">
+                  {isEditing ? "Belum ada gambar" : "Simpan berita dulu untuk menambahkan gambar"}
+                </p>
+              )}
+              <div className="space-y-2">
+                <Label htmlFor="add-media" className="sr-only">
+                  Tambah Gambar
+                </Label>
+                <Input
+                  id="add-media"
+                  type="file"
+                  accept="image/*,video/*"
+                  disabled={uploadingMedia || !isEditing}
+                  onChange={(e) => {
+                    const file = e.target.files?.[0];
+                    if (file) {
+                      handleAddMedia(file);
+                      e.target.value = "";
+                    }
+                  }}
+                  className="cursor-pointer"
+                />
+                <p className="text-xs text-muted-foreground">
+                  {uploadingMedia ? "Mengunggah..." : isEditing ? "Tambah gambar ke galeri" : "Simpan berita terlebih dahulu"}
+                </p>
+              </div>
+            </CardContent>
+          </Card>
         </div>
       </div>
     </div>

@@ -12,6 +12,20 @@ import { adminRequest, adminUpdateSettings } from "@/lib/cms-admin-client";
 
 import type { AdminSettingGroup } from "@/lib/cms-admin-types";
 
+const FRIENDLY_LABELS: Record<string, string> = {
+  service_hours_mon_thu: "Jam Layanan Senin — Kamis",
+  break_hours_mon_thu:   "Jam Istirahat Senin — Kamis",
+  service_hours_fri:     "Jam Layanan Jumat",
+  break_hours_fri:       "Jam Istirahat Jumat",
+};
+
+const GROUP_LABELS: Record<string, string> = {
+  general:  "Umum",
+  contact:  "Kontak",
+  seo:      "SEO",
+  social:   "Sosial Media",
+};
+
 export default function SettingsPage() {
   const [groups, setGroups] = useState<AdminSettingGroup[]>([]);
   const [loading, setLoading] = useState(true);
@@ -26,7 +40,7 @@ export default function SettingsPage() {
       const raw = await adminRequest<Record<string, Array<{ group: string; key: string; value: string; is_public: boolean }>>>("admin/settings");
       const grouped: AdminSettingGroup[] = Object.entries(raw).map(([group, settings]) => ({
         group,
-        label: group.charAt(0).toUpperCase() + group.slice(1).replace(/_/g, " "),
+        label: GROUP_LABELS[group] ?? group.charAt(0).toUpperCase() + group.slice(1).replace(/_/g, " "),
         settings,
       }));
       setGroups(grouped);
@@ -103,7 +117,7 @@ export default function SettingsPage() {
                   {g.settings.map((s, i) => (
                     <div key={s.key}>
                       <div className="space-y-2">
-                        <Label htmlFor={s.key}>{s.key.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase())}</Label>
+                        <Label htmlFor={s.key}>{FRIENDLY_LABELS[s.key] ?? s.key.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase())}</Label>
                         <Input
                           id={s.key}
                           value={values[s.key] ?? ""}

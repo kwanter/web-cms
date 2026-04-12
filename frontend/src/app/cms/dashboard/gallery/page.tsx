@@ -78,8 +78,9 @@ export default function GalleryPage() {
   };
 
   const getThumbnailUrl = (item: AdminGalleryItem): string | null => {
-    if (item.thumbnail_path) {
-      return resolveAdminAssetUrl(item.thumbnail_path);
+    const imagePath = item.thumbnail_path || item.file_path;
+    if (imagePath) {
+      return resolveAdminAssetUrl(imagePath);
     }
     if (item.media_type === "youtube_embed" && item.embed_url) {
       // Extract YouTube video ID and create thumbnail URL

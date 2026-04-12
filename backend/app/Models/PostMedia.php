@@ -22,7 +22,15 @@ class PostMedia extends Model
         'mime_type',
         'size',
         'sort_order',
+        'sync_to_gallery',
     ];
+
+    protected function casts(): array
+    {
+        return [
+            'sync_to_gallery' => 'boolean',
+        ];
+    }
 
     public function post(): BelongsTo
     {

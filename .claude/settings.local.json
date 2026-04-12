@@ -24,7 +24,8 @@
       "mcp__plugin_claude-mem_mcp-search__smart_search",
       "mcp__serena__find_symbol",
       "Bash(cat)",
-      "Bash(python3 /tmp/edit_statsection.py)"
+      "Bash(python3 /tmp/edit_statsection.py)",
+      "mcp__MiniMax__understand_image"
     ]
   }
 }

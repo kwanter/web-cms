@@ -84,6 +84,7 @@ export type AdminPost = {
   featured_image_path: string | null;
   video_url: string | null;
   published_at: string | null;
+  sync_to_gallery: boolean;
   author_id?: number;
   author: { id: number; name: string } | null;
   media?: Array<{
@@ -93,6 +94,7 @@ export type AdminPost = {
     embed_url: string | null;
     caption: string | null;
     media_type: string;
+    sync_to_gallery: boolean;
   }>;
   created_at?: string;
   updated_at?: string;
@@ -105,6 +107,7 @@ export type AdminPostMedia = {
   embed_url: string | null;
   caption: string | null;
   media_type: string;
+  sync_to_gallery: boolean;
 };
 
 export type AdminPostFormData = {

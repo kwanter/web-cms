@@ -505,6 +505,7 @@ export function mapHomeScreenData(homepage: ApiHomepageResponse | null): HomeScr
     // Extract Survey from sidebar slides for dedicated widget
     surveyItems: surveySlide?.items ?? [],
     surveyFormUrl: getStringSetting(settings, "survey_form_url", ""),
+    settings: settings ?? {},
   };
 }
 

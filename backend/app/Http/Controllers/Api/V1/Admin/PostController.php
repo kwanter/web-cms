@@ -2,15 +2,18 @@
 
 namespace App\Http\Controllers\Api\V1\Admin;
 
+use App\Actions\SyncPostGalleryAction;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Api\V1\Admin\StorePostRequest;
 use App\Http\Requests\Api\V1\Admin\UpdatePostRequest;
+use App\Http\Resources\Api\V1\Admin\PostMediaResource;
 use App\Http\Resources\Api\V1\Admin\PostResource;
 use App\Models\Post;
 use App\Models\PostMedia;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Str;
 use Symfony\Component\HttpFoundation\Response;
@@ -172,7 +175,7 @@ class PostController extends Controller
         ]);
 
         return response()->json([
-            'data' => $media,
+            'data' => new PostMediaResource($media),
         ], Response::HTTP_CREATED);
     }
 
@@ -184,5 +187,29 @@ class PostController extends Controller
         $media->delete();
 
         return response()->json(null, Response::HTTP_NO_CONTENT);
+    }
+
+    public function updateMedia(Request $request, Post $post, PostMedia $media): JsonResponse
+    {
+        abort_unless($post->post_type === 'post', Response::HTTP_NOT_FOUND);
+        abort_unless($media->post_id === $post->id, Response::HTTP_NOT_FOUND);
+
+        $data = $request->validate([
+            'sync_to_gallery' => ['boolean'],
+            'title' => ['nullable', 'string', 'max:255'],
+            'caption' => ['nullable', 'string', 'max:1000'],
+        ]);
+
+        $media->update($data);
+
+        // Re-sync gallery since per-media sync flag changed
+        if (array_key_exists('sync_to_gallery', $data)) {
+            Cache::forget('homepage:payload');
+            app(SyncPostGalleryAction::class)->execute($post->fresh());
+        }
+
+        return response()->json([
+            'data' => new PostMediaResource($media->fresh()),
+        ]);
     }
 }

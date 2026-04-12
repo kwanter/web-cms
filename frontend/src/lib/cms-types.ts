@@ -130,6 +130,7 @@ export type HomeScreenData = {
   pengumumanItems: ListItem[];  // Extracted from sidebarSlides
   surveyItems: ListItem[];  // Extracted from sidebarSlides
   surveyFormUrl: string;
+  settings: Record<string, unknown>;
 };
 
 export type ListingScreenData = {
