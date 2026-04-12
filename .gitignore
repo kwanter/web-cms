@@ -1,6 +1,10 @@
 .env
 .env.*
 
+# Playwright MCP browser artifacts (auto-generated, not committed)
+.playwright-mcp/
+.playwright/
+
 # Auto Claude data directory
 .auto-claude/
 

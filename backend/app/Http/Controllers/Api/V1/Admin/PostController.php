@@ -212,4 +212,50 @@ class PostController extends Controller
             'data' => new PostMediaResource($media->fresh()),
         ]);
     }
+
+    public function uploadMediaBatch(Request $request, Post $post): JsonResponse
+    {
+        abort_unless($post->post_type === 'post', Response::HTTP_NOT_FOUND);
+
+        $request->validate([
+            'files'   => ['required', 'array', 'max:20'],
+            'files.*' => ['required', 'file', 'mimes:jpg,jpeg,png,gif,webp,mp4,webm,mov', 'max:51200'],
+            'title'   => ['nullable', 'string', 'max:255'],
+            'caption' => ['nullable', 'string', 'max:1000'],
+            'alt_text' => ['nullable', 'string', 'max:500'],
+        ]);
+
+        $disk = config('filesystems.default', 'public');
+        $directory = 'posts/' . $post->id . '/media';
+        $maxSortOrder = $post->media()->max('sort_order') ?? 0;
+
+        $mediaItems = [];
+        foreach ($request->file('files') as $index => $file) {
+            /** @var UploadedFile $file */
+            $mimeType = $file->getMimeType() ?: 'application/octet-stream';
+            $mediaType = Str::startsWith($mimeType, 'video/') ? 'video' : 'image';
+            $path = $file->store($directory, $disk);
+
+            $media = PostMedia::query()->create([
+                'post_id'    => $post->id,
+                'media_type' => $mediaType,
+                'title'      => $request->input("files.{$index}.title")
+                    ?: $request->input('title')
+                    ?: $file->getClientOriginalName(),
+                'file_path'  => $path,
+                'disk'       => $disk,
+                'caption'    => $request->input('caption'),
+                'alt_text'   => $request->input('alt_text'),
+                'mime_type'  => $mimeType,
+                'size'       => $file->getSize(),
+                'sort_order' => $maxSortOrder + $index + 1,
+            ]);
+
+            $mediaItems[] = new PostMediaResource($media);
+        }
+
+        return response()->json([
+            'data' => $mediaItems,
+        ], Response::HTTP_CREATED);
+    }
 }

@@ -1,7 +1,5 @@
-"use client";
-
-import GalleryEditor from "@/components/cms/gallery-editor";
+import GalleryBatchEditor from "@/components/cms/gallery-batch-editor";
 
 export default function NewGalleryPage() {
-  return <GalleryEditor />;
+  return <GalleryBatchEditor />;
 }

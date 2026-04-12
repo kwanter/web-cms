@@ -22,3 +22,6 @@
 Homestead.json
 Homestead.yaml
 Thumbs.db
+# Local PHP dev server overrides — required for video/image uploads > 2MB
+/server.php
+/.user.ini

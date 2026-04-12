@@ -22,7 +22,6 @@ import {
   adminRequest,
   adminShow,
   adminUpdate,
-  adminUpload,
   resolveAdminAssetUrl,
   ValidationError,
 } from "@/lib/cms-admin-client";
@@ -31,7 +30,6 @@ import type {
   AdminPost,
   AdminPostFormData,
   AdminPostMedia,
-  AdminResourceResponse,
 } from "@/lib/cms-admin-types";
 
 
@@ -171,19 +169,39 @@ export default function PostEditor({ postId }: PostEditorProps) {
     }
   };
 
-  const handleAddMedia = async (file: File) => {
+  const handleAddMedia = async (files: FileList | File[]) => {
     if (!postId) return;
+    const fileArray = Array.from(files);
+    if (fileArray.length === 0) return;
+
     setUploadingMedia(true);
+    setError(null);
     try {
-      const result = await adminUpload<AdminResourceResponse<AdminPostMedia>>(
-        "admin/posts",
-        postId,
-        file,
-        "file",
+      const formData = new FormData();
+      fileArray.forEach((file) => formData.append("files[]", file));
+
+      const response = await fetch(
+        `${process.env.NEXT_PUBLIC_BACKEND_API_BASE_URL ?? "http://localhost:8000/api/v1"}/admin/posts/${postId}/media/batch`,
+        {
+          method: "POST",
+          credentials: "include",
+          headers: {
+            Accept: "application/json",
+            "X-XSRF-TOKEN": (await import("@/lib/cms-admin-client")).getCsrfTokenFromCookie() ?? "",
+          },
+          body: formData,
+        },
       );
-      setMedia((prev) => [...prev, result.data]);
-    } catch {
-      setError("Gagal mengunggah media");
+
+      if (!response.ok) {
+        const body = await response.json().catch(() => ({}));
+        throw new Error(body.message ?? `Upload failed (${response.status})`);
+      }
+
+      const result: { data: AdminPostMedia[] } = await response.json();
+      setMedia((prev) => [...prev, ...result.data.flat()]);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Gagal mengunggah media");
     } finally {
       setUploadingMedia(false);
     }
@@ -545,18 +563,22 @@ export default function PostEditor({ postId }: PostEditorProps) {
                   id="add-media"
                   type="file"
                   accept="image/*,video/*"
+                  multiple
                   disabled={uploadingMedia || !isEditing}
                   onChange={(e) => {
-                    const file = e.target.files?.[0];
-                    if (file) {
-                      handleAddMedia(file);
+                    if (e.target.files && e.target.files.length > 0) {
+                      handleAddMedia(e.target.files);
                       e.target.value = "";
                     }
                   }}
                   className="cursor-pointer"
                 />
                 <p className="text-xs text-muted-foreground">
-                  {uploadingMedia ? "Mengunggah..." : isEditing ? "Tambah gambar ke galeri" : "Simpan berita terlebih dahulu"}
+                  {uploadingMedia
+                    ? "Mengunggah..."
+                    : isEditing
+                      ? "Pilih beberapa gambar/video sekaligus"
+                      : "Simpan berita terlebih dahulu"}
                 </p>
               </div>
             </CardContent>

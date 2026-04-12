@@ -18,13 +18,25 @@ PN Tanah Grogot Web CMS — a headless CMS for an Indonesian district court. Lar
 
 ```bash
 composer install              # Install PHP dependencies
-php artisan serve             # Dev server (port 8000)
+php artisan serve             # Dev server (port 8000) — video uploads require server.php override
 php artisan migrate --seed    # Run migrations with seeders
 composer dev                  # Concurrent: server + queue + pail + vite
 composer test                 # Clear config + run tests
 php artisan test              # Run all tests
 php artisan test --filter=TestClassName          # Single test class
 php artisan test tests/Feature/SpecificTest.php  # Single test file
+./vendor/bin/pint             # Lint (PSR-12)
+./vendor/bin/pint --fix       # Auto-fix lint issues
+php artisan config:clear       # Clear config cache
+php artisan cache:clear        # Clear application cache
+```
+
+> **Video upload note:** The default `upload_max_filesize` is 2MB which blocks video uploads. A custom `backend/server.php` overrides this to 100MB. This file is gitignored — recreate it if missing:
+> ```php
+> // backend/server.php — place in Laravel root
+> ini_set('upload_max_filesize', '100M');
+> ini_set('post_max_size', '100M');
+> ```
 ./vendor/bin/pint             # Lint (PSR-12)
 ./vendor/bin/pint --fix       # Auto-fix lint issues
 php artisan config:clear      # Clear config cache

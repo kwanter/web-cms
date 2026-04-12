@@ -24,6 +24,7 @@ import {
   resolveAdminAssetUrl,
   ensureCsrfToken,
   getCsrfTokenFromCookie,
+  ValidationError,
 } from "@/lib/cms-admin-client";
 
 import type {
@@ -144,19 +145,18 @@ export default function GalleryEditor({ galleryId }: GalleryEditorProps) {
     setError(null);
 
     try {
-      // If there's a file to upload, use FormData
       if (currentFile && (form.media_type === "image" || form.media_type === "video_upload")) {
+        // File upload: must use FormData + custom fetch so Content-Type is
+        // multipart/form-data with the correct boundary (JSON body can't encode Files)
         await ensureCsrfToken();
         const csrfToken = getCsrfTokenFromCookie();
-        const csrfHeaders: Record<string, string> = csrfToken
-          ? { "X-XSRF-TOKEN": csrfToken }
-          : {};
 
         const formData = new FormData();
         formData.append("title", form.title);
         formData.append("media_type", form.media_type);
         if (form.description) formData.append("description", form.description);
         if (form.embed_url) formData.append("embed_url", form.embed_url);
+        // Laravel boolean validation accepts integer 1/0 natively
         formData.append("is_active", form.is_active ? "1" : "0");
         formData.append("sort_order", String(form.sort_order ?? 0));
         formData.append("file", currentFile);
@@ -172,17 +172,23 @@ export default function GalleryEditor({ galleryId }: GalleryEditorProps) {
           credentials: "include",
           headers: {
             Accept: "application/json",
-            ...csrfHeaders,
+            ...(csrfToken ? { "X-XSRF-TOKEN": csrfToken } : {}),
           },
           body: formData,
         });
 
         if (!response.ok) {
-          const data = await response.json().catch(() => ({ message: "Gagal menyimpan" }));
-          throw new Error(data.message ?? "Gagal menyimpan");
+          const body = await response.json().catch(() => null);
+          console.error("[Gallery save] HTTP", response.status, body);
+          if (response.status === 422 && body?.errors) {
+            const details = Object.values(body.errors as Record<string, string[]>).flat().join(", ");
+            throw new Error(details);
+          }
+          const msg = body?.message ?? `Gagal menyimpan (HTTP ${response.status})`;
+          throw new Error(msg);
         }
       } else {
-        // No file - use JSON
+        // No file — JSON payload via adminRequest (handles CSRF + ValidationError automatically)
         if (isEditing) {
           await adminUpdate("admin/gallery", galleryId!, form);
         } else {
@@ -191,7 +197,12 @@ export default function GalleryEditor({ galleryId }: GalleryEditorProps) {
       }
       router.push("/cms/dashboard/gallery");
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Gagal menyimpan");
+      if (err instanceof ValidationError) {
+        const details = Object.values(err.fieldErrors).flat().join(", ");
+        setError(details || "Validasi gagal");
+      } else {
+        setError(err instanceof Error ? err.message : "Gagal menyimpan");
+      }
     } finally {
       setSaving(false);
     }

@@ -101,8 +101,11 @@ export default function GalleryPage() {
             {total} item galeri total
           </p>
         </div>
-        <Link href="/cms/dashboard/gallery/new">
+        <Link href="/cms/dashboard/gallery/new-single">
           <Button>+ Tambah Item</Button>
+        </Link>
+        <Link href="/cms/dashboard/gallery/new">
+          <Button variant="outline">+ Tambah Beberapa</Button>
         </Link>
       </div>
 
@@ -170,7 +173,7 @@ export default function GalleryPage() {
             />
           </svg>
           <p className="text-muted-foreground">Tidak ada item galeri ditemukan.</p>
-          <Link href="/cms/dashboard/gallery/new" className="mt-4 inline-block">
+          <Link href="/cms/dashboard/gallery/new-single" className="mt-4 inline-block">
             <Button variant="outline" size="sm">
               Tambah Item Pertama
             </Button>

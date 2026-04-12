@@ -37,6 +37,7 @@ Route::prefix('v1/admin')->middleware(['web', 'auth:sanctum', 'admin.role'])->gr
     Route::apiResource('posts', \App\Http\Controllers\Api\V1\Admin\PostController::class)->except(['destroy']);
     Route::delete('posts/{post}', [\App\Http\Controllers\Api\V1\Admin\PostController::class, 'destroy']);
     Route::post('posts/{post}/media', [\App\Http\Controllers\Api\V1\Admin\PostController::class, 'uploadMedia']);
+    Route::post('posts/{post}/media/batch', [\App\Http\Controllers\Api\V1\Admin\PostController::class, 'uploadMediaBatch']);
     Route::delete('posts/{post}/media/{media}', [\App\Http\Controllers\Api\V1\Admin\PostController::class, 'deleteMedia']);
     Route::put('posts/{post}/media/{media}', [\App\Http\Controllers\Api\V1\Admin\PostController::class, 'updateMedia']);
     Route::get('posts/{post}/preview', [\App\Http\Controllers\Api\V1\Admin\PostController::class, 'preview']);
@@ -48,6 +49,7 @@ Route::prefix('v1/admin')->middleware(['web', 'auth:sanctum', 'admin.role'])->gr
 
     // Gallery CRUD
     Route::apiResource('gallery', \App\Http\Controllers\Api\V1\Admin\GalleryController::class)->except(['destroy'])->parameter('gallery', 'gallery_item');
+    Route::post('gallery/batch', [\App\Http\Controllers\Api\V1\Admin\GalleryController::class, 'storeBatch']);
     Route::delete('gallery/{gallery_item}', [\App\Http\Controllers\Api\V1\Admin\GalleryController::class, 'destroy']);
 
     // Menus CRUD

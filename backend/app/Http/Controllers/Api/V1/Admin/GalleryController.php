@@ -9,8 +9,10 @@ use App\Http\Resources\Api\V1\Admin\GalleryItemResource;
 use App\Models\GalleryItem;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Symfony\Component\HttpFoundation\Response;
 
 class GalleryController extends Controller
@@ -136,5 +138,46 @@ class GalleryController extends Controller
         $gallery_item->delete();
 
         return response()->json(null, Response::HTTP_NO_CONTENT);
+    }
+
+    public function storeBatch(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'files'       => ['required', 'array', 'max:20'],
+            'files.*'     => ['required', 'file', 'mimes:jpg,jpeg,png,gif,webp,mp4,webm,mov', 'max:51200'],
+            'title'       => ['required', 'string', 'max:255'],
+            'description' => ['nullable', 'string', 'max:2000'],
+            'is_active'   => ['required', 'boolean'],
+        ]);
+
+        $titleBase   = $validated['title'];
+        $description = $validated['description'] ?? null;
+        $isActive    = $validated['is_active'];
+
+        $maxSortOrder = GalleryItem::query()->max('sort_order') ?? 0;
+        $items = [];
+
+        foreach ($request->file('files') as $index => $file) {
+            /** @var UploadedFile $file */
+            $mimeType  = $file->getMimeType() ?: 'application/octet-stream';
+            $mediaType = Str::startsWith($mimeType, 'video/') ? 'video_upload' : 'image';
+            $path      = $file->store('gallery', 'public');
+
+            $item = GalleryItem::query()->create([
+                'title'        => $titleBase . ($index > 0 ? ' (' . ($index + 1) . ')' : ''),
+                'description'  => $description,
+                'media_type'   => $mediaType,
+                'is_active'    => $isActive,
+                'file_path'    => $path,
+                'disk'         => 'public',
+                'sort_order'   => $maxSortOrder + $index + 1,
+            ]);
+
+            $items[] = new GalleryItemResource($item);
+        }
+
+        return response()->json([
+            'data' => $items,
+        ], Response::HTTP_CREATED);
     }
 }
