@@ -200,6 +200,13 @@ class PostController extends Controller
             'caption' => ['nullable', 'string', 'max:1000'],
         ]);
 
+        // Auto-name with post title + timestamp when toggling sync ON
+        $togglingOn = ($data['sync_to_gallery'] ?? null) === true
+            && $media->sync_to_gallery !== true;
+        if ($togglingOn && ! array_key_exists('title', $data)) {
+            $data['title'] = $post->title . ' - ' . now()->format('d M Y H:i');
+        }
+
         $media->update($data);
 
         // Re-sync gallery since per-media sync flag changed

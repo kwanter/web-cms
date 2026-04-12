@@ -298,4 +298,77 @@ class PostSyncGalleryTest extends TestCase
 
         $this->assertSame(0, GalleryItem::where('source_post_id', $this->post->id)->count());
     }
+
+    public function test_toggling_sync_on_auto_names_media_with_post_title(): void
+    {
+        $this->actingAs($this->admin, 'sanctum');
+
+        $media = PostMedia::create([
+            'post_id' => $this->post->id,
+            'media_type' => 'image',
+            'file_path' => 'posts/photo1.jpg',
+            'disk' => 'public',
+            'title' => 'original_file.jpg',
+            'sync_to_gallery' => false,
+            'sort_order' => 0,
+        ]);
+
+        $response = $this->putJson("/api/v1/admin/posts/{$this->post->id}/media/{$media->id}", [
+            'sync_to_gallery' => true,
+        ]);
+
+        $response->assertOk();
+        $freshMedia = $media->fresh();
+
+        // Title should be "Post Title - DD Mon YYYY HH:MM"
+        $this->assertStringStartsWith($this->post->title . ' - ', $freshMedia->title);
+        $this->assertNotEquals('original_file.jpg', $freshMedia->title);
+    }
+
+    public function test_auto_name_does_not_overwrite_custom_title(): void
+    {
+        $this->actingAs($this->admin, 'sanctum');
+
+        $media = PostMedia::create([
+            'post_id' => $this->post->id,
+            'media_type' => 'image',
+            'file_path' => 'posts/photo1.jpg',
+            'disk' => 'public',
+            'title' => 'original_file.jpg',
+            'sync_to_gallery' => false,
+            'sort_order' => 0,
+        ]);
+
+        $response = $this->putJson("/api/v1/admin/posts/{$this->post->id}/media/{$media->id}", [
+            'sync_to_gallery' => true,
+            'title' => 'My Custom Title',
+        ]);
+
+        $response->assertOk();
+        $this->assertSame('My Custom Title', $media->fresh()->title);
+    }
+
+    public function test_already_synced_media_does_not_get_renamed(): void
+    {
+        $this->actingAs($this->admin, 'sanctum');
+
+        $media = PostMedia::create([
+            'post_id' => $this->post->id,
+            'media_type' => 'image',
+            'file_path' => 'posts/photo1.jpg',
+            'disk' => 'public',
+            'title' => 'My Custom Title',
+            'sync_to_gallery' => true,
+            'sort_order' => 0,
+        ]);
+
+        // Update caption while already synced — title should NOT change
+        $response = $this->putJson("/api/v1/admin/posts/{$this->post->id}/media/{$media->id}", [
+            'sync_to_gallery' => true,
+            'caption' => 'New caption',
+        ]);
+
+        $response->assertOk();
+        $this->assertSame('My Custom Title', $media->fresh()->title);
+    }
 }
