@@ -141,15 +141,20 @@ export type ListingScreenData = {
   items: ListItem[];
 };
 
+export type MediaGalleryItem =
+  | { type: "image"; src: string; alt: string }
+  | { type: "video_upload"; src: string; alt: string }
+  | { type: "video_embed"; embedUrl: string; alt: string };
+
 export type PostDetailScreenData = {
   breadcrumb: string;
   title: string;
   description: string;
   metaItems: DetailItem[];
   bodyHtml: string;
-  mediaItems: ListItem[];
+  mediaItems: MediaGalleryItem[];
   relatedItems: ListItem[];
-  heroImage: string;
+  heroImage: string | null;
 };
 
 export type StaticPageScreenData = {
@@ -267,6 +272,7 @@ export type ApiPost = {
   published_at: string | null;
   author?: ApiAuthor | null;
   media?: ApiPostMedia[];
+  created_at?: string | null;
 };
 
 export type ApiApplication = {

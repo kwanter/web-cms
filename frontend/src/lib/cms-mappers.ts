@@ -24,6 +24,7 @@ import type {
   ListItem,
   MaklumatScreenData,
   MediaCard,
+  MediaGalleryItem,
   MenuItem,
   ScheduleScreenData,
   PostDetailScreenData,
@@ -172,7 +173,7 @@ function mapMenu(menu: ApiMenu): MenuItem {
 }
 
 function mapPostMeta(post: ApiPost) {
-  return [formatDate(post.published_at), post.author?.name, categoryLabel(post.type_category)]
+  return [formatDate(post.published_at ?? post.created_at), post.author?.name, categoryLabel(post.type_category)]
     .filter(Boolean)
     .join(" • ");
 }
@@ -564,7 +565,7 @@ export function mapPostDetailScreenData(
       description: "",
       metaItems: [],
       bodyHtml: "<p>Postingan tidak ditemukan atau telah dihapus.</p>",
-      heroImage: "",
+      heroImage: null,
       mediaItems: [],
       relatedItems: [],
     };
@@ -584,13 +585,25 @@ export function mapPostDetailScreenData(
       { label: "Kategori", value: categoryLabel(post.type_category) },
     ],
     bodyHtml: post.content ?? "<p>Konten belum tersedia.</p>",
-    mediaItems: media.map((item) => ({
-      title: item.title ?? item.caption ?? "Media terkait",
-      description: item.caption ?? undefined,
-      meta: item.media_type,
-    })),
+    mediaItems: media
+      .filter((item) => item.file_path !== null || item.embed_url !== null)
+      .map((item) => {
+        if (item.media_type === "video_embed" && item.embed_url) {
+          return { type: "video_embed" as const, embedUrl: item.embed_url, alt: item.title ?? item.caption ?? "Video" };
+        }
+        const src = resolveCmsAssetUrl(item.file_path) ?? "";
+        if (!src) return null;
+        if (item.media_type === "video_upload") {
+          return { type: "video_upload" as const, src, alt: item.title ?? item.caption ?? "Video" };
+        }
+        return { type: "image" as const, src, alt: item.title ?? item.caption ?? "Gambar" };
+      })
+      .filter((item): item is MediaGalleryItem => item !== null),
     relatedItems: related.map((item) => mapPostListItem(item, categoryRoute(item.type_category))),
-    heroImage: resolvePublicMedia(post.featured_image_path, "/assets/hero-cleaner.jpg"),
+    heroImage: (() => {
+      const firstImage = media.find((m) => m.media_type === "image" && m.file_path);
+      return firstImage ? resolveCmsAssetUrl(firstImage.file_path) ?? null : null;
+    })(),
   };
 }
 

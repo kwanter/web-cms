@@ -25,6 +25,7 @@ import type {
   ListingScreenData,
   MaklumatScreenData,
   MediaCard,
+  MediaGalleryItem,
   PostDetailScreenData,
   ScheduleScreenData,
   SippScheduleItem,
@@ -34,6 +35,9 @@ import type {
   SurveyScreenData,
   SearchScreenData,
 } from "@/lib/cms-types";
+
+import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
+import { Play } from "lucide-react";
 
 type ScreenIntroProps = {
   breadcrumb: string;
@@ -740,6 +744,74 @@ export function NewsListingScreen({ data }: { data: ListingScreenData }) {
   );
 }
 
+function MediaGallery({ items }: { items: MediaGalleryItem[] }) {
+  const [activeVideo, setActiveVideo] = useState<string | null>(null);
+
+  return (
+    <>
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4">
+        {items.map((item, i) => {
+          if (item.type === "video_embed") {
+            return (
+              <button
+                key={`media-${i}`}
+                type="button"
+                onClick={() => setActiveVideo(item.embedUrl)}
+                className="relative aspect-video overflow-hidden rounded-md bg-gray-900 flex items-center justify-center"
+              >
+                <Play className="h-8 w-8 text-white" />
+                <span className="absolute bottom-1 left-1 text-xs text-white/80 truncate max-w-[90%]">{item.alt}</span>
+              </button>
+            );
+          }
+
+          if (item.type === "video_upload") {
+            return (
+              <button
+                key={`media-${i}`}
+                type="button"
+                onClick={() => setActiveVideo(item.src)}
+                className="relative aspect-video overflow-hidden rounded-md bg-gray-900 flex items-center justify-center"
+              >
+                <Play className="h-8 w-8 text-white" />
+                <span className="absolute bottom-1 left-1 text-xs text-white/80 truncate max-w-[90%]">{item.alt}</span>
+              </button>
+            );
+          }
+
+          return (
+            <div key={`media-${i}`} className="relative aspect-square overflow-hidden rounded-md">
+              <Image src={item.src} alt={item.alt} fill sizes="(max-width: 640px) 50vw, 25vw" className="object-cover" />
+            </div>
+          );
+        })}
+      </div>
+
+      <Dialog open={activeVideo !== null} onOpenChange={(open) => { if (!open) setActiveVideo(null); }}>
+        <DialogContent className="max-w-3xl p-0 overflow-hidden">
+          <DialogTitle className="sr-only">Video player</DialogTitle>
+          {activeVideo && (
+            activeVideo.includes("youtube.com") || activeVideo.includes("youtu.be") ? (
+              <iframe
+                src={activeVideo}
+                className="aspect-video w-full"
+                allowFullScreen
+              />
+            ) : (
+              <video
+                src={activeVideo}
+                controls
+                autoPlay
+                className="aspect-video w-full"
+              />
+            )
+          )}
+        </DialogContent>
+      </Dialog>
+    </>
+  );
+}
+
 export function NewsDetailScreen({ data }: { data: PostDetailScreenData }) {
   return (
     <div className="page-stack">
@@ -754,17 +826,19 @@ export function NewsDetailScreen({ data }: { data: PostDetailScreenData }) {
           <SurfaceCard>
             <MetaList items={data.metaItems} />
           </SurfaceCard>
-          <SurfaceCard title="Hero image / media utama">
-            <div className="article-hero-image">
-              <Image
-                src={data.heroImage}
-                alt={data.title}
-                fill
-                sizes="(max-width: 900px) 100vw, 66vw"
-              />
-            </div>
-          </SurfaceCard>
-          <SurfaceCard title="Body artikel panjang">
+          {data.heroImage !== null ? (
+            <SurfaceCard>
+              <div className="article-hero-image">
+                <Image
+                  src={data.heroImage}
+                  alt={data.title}
+                  fill
+                  sizes="(max-width: 900px) 100vw, 66vw"
+                />
+              </div>
+            </SurfaceCard>
+          ) : null}
+          <SurfaceCard>
             <div
               className="article-body"
               dangerouslySetInnerHTML={{ __html: sanitizeHtml(data.bodyHtml) }}
@@ -772,7 +846,7 @@ export function NewsDetailScreen({ data }: { data: PostDetailScreenData }) {
           </SurfaceCard>
           {data.mediaItems.length > 0 ? (
             <SurfaceCard title="Galeri media terkait">
-              <LinkList items={data.mediaItems} variant="grid" />
+              <MediaGallery items={data.mediaItems} />
             </SurfaceCard>
           ) : null}
           {data.relatedItems.length > 0 ? (

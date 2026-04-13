@@ -284,6 +284,6 @@ describe("cms mappers", () => {
     expect(detail.title).toBe("Pelayanan terpadu");
     expect(detail.metaItems[1]?.value).toBe("Tim Humas");
     expect(detail.bodyHtml).toContain("Isi artikel");
-    expect(detail.mediaItems[0]?.title).toBe("Dokumentasi");
+    expect(detail.mediaItems[0]?.alt).toBe("Dokumentasi");
   });
 });

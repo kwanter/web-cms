@@ -31,6 +31,7 @@ import type {
   AdminPost,
   AdminPostFormData,
   AdminPostMedia,
+  AdminResourceResponse,
 } from "@/lib/cms-admin-types";
 
 
@@ -56,6 +57,25 @@ const CATEGORY_OPTIONS = [
 type PostEditorProps = {
   postId?: number;
 };
+
+function resolveContentImageUrls(html: string): string {
+  if (!html || !html.includes("<img")) return html;
+  try {
+    const parser = new DOMParser();
+    const doc = parser.parseFromString(html, "text/html");
+    const imgElements = doc.querySelectorAll("img[src]");
+    imgElements.forEach((img) => {
+      const src = img.getAttribute("src");
+      if (src && (src.startsWith("/storage/") || src.startsWith("storage/"))) {
+        const resolved = resolveAdminAssetUrl(src);
+        if (resolved) img.setAttribute("src", resolved);
+      }
+    });
+    return doc.body.innerHTML;
+  } catch {
+    return html;
+  }
+}
 
 export default function PostEditor({ postId }: PostEditorProps) {
   const router = useRouter();
@@ -86,9 +106,9 @@ export default function PostEditor({ postId }: PostEditorProps) {
   useEffect(() => {
     if (!postId) return;
     setLoading(true);
-    adminShow<AdminPost>("admin/posts", postId)
-      .then((post) => {
-        console.log("Post data loaded:", post);
+    adminShow<AdminResourceResponse<AdminPost>>("admin/posts", postId)
+      .then((response) => {
+        const post = response.data;
         if (!post) {
           setError("Data berita tidak ditemukan");
           return;
@@ -97,7 +117,7 @@ export default function PostEditor({ postId }: PostEditorProps) {
           title: post.title,
           slug: post.slug,
           excerpt: post.excerpt ?? "",
-          content: post.content ?? "",
+          content: resolveContentImageUrls(post.content ?? ""),
           type_category: post.type_category ?? "berita",
           status: post.status,
           featured_image_path: post.featured_image_path,

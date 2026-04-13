@@ -64,9 +64,9 @@ export default function PageEditor({ pageId }: PageEditorProps) {
   useEffect(() => {
     if (!pageId) return;
     setLoading(true);
-    adminShow<AdminPost>("admin/pages", pageId)
-      .then((page) => {
-        console.log("Page data loaded:", page);
+    adminShow<AdminResourceResponse<AdminPost>>("admin/pages", pageId)
+      .then((response) => {
+        const page = response.data;
         if (!page) {
           setError("Data halaman tidak ditemukan");
           return;

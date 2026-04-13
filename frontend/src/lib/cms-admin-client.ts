@@ -377,8 +377,11 @@ export async function adminUploadImage(
 
 export function resolveAdminAssetUrl(path: string | null | undefined): string | null {
   if (!path) return null;
-  if (path.startsWith("http://") || path.startsWith("https://") || path.startsWith("/")) {
+  if (path.startsWith("http://") || path.startsWith("https://")) {
     return path;
+  }
+  if (path.startsWith("/")) {
+    return `${resolveBackendBaseUrl()}${path}`;
   }
   return `${resolveBackendBaseUrl()}/storage/${path.replace(/^\/+/, "")}`;
 }
