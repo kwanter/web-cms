@@ -81,13 +81,11 @@ class PostController extends Controller
         );
     }
 
-    public function show(Post $post): JsonResponse
+    public function show(Post $post): PostResource
     {
         abort_unless($post->post_type === 'post', Response::HTTP_NOT_FOUND);
 
-        return response()->json(
-            PostResource::make($post->load(['author', 'media']))
-        );
+        return PostResource::make($post->load(['author', 'media']));
     }
 
     public function update(UpdatePostRequest $request, Post $post): JsonResponse

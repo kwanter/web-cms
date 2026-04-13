@@ -72,13 +72,11 @@ class PageController extends Controller
         );
     }
 
-    public function show(Post $page): JsonResponse
+    public function show(Post $page): PostResource
     {
         abort_unless($page->post_type === 'page', Response::HTTP_NOT_FOUND);
 
-        return response()->json(
-            PostResource::make($page->load('author'))
-        );
+        return PostResource::make($page->load('author'));
     }
 
     public function update(UpdatePostRequest $request, Post $page): JsonResponse
