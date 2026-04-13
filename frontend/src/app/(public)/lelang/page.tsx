@@ -11,7 +11,7 @@ export default async function ProcurementPage() {
         breadcrumb: "Beranda / Lelang",
         title: "Lelang aktif",
         description: "Ringkasan status pengadaan dan arsip lelang dari backend CMS.",
-        prefix: "/berita",
+        prefix: "/lelang",
         featuredLabel: "Lelang terbaru",
       })}
     />

@@ -11,7 +11,7 @@ export default async function RelaasPage() {
         breadcrumb: "Beranda / Relaas",
         title: "Relaas panggilan sidang",
         description: "Daftar relaas aktif yang dipublikasikan melalui backend CMS.",
-        prefix: "/berita",
+        prefix: "/relaas",
         featuredLabel: "Relaas terbaru",
       })}
     />

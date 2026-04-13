@@ -147,6 +147,12 @@ function categoryLabel(category: string | null | undefined) {
       return "Layanan";
     case "inovasi_internal":
       return "Inovasi Internal";
+    case "artikel":
+      return "Artikel";
+    case "liputan":
+      return "Liputan";
+    case "kegiatan":
+      return "Kegiatan";
     default:
       return "Konten";
   }
@@ -185,6 +191,12 @@ function categoryRoute(category: string | null | undefined) {
       return "/relaas";
     case "maklumat":
       return "/maklumat-pelayanan";
+    case "artikel":
+      return "/artikel";
+    case "liputan":
+      return "/liputan";
+    case "kegiatan":
+      return "/kegiatan";
     default:
       return "/berita";
   }
@@ -577,7 +589,7 @@ export function mapPostDetailScreenData(
       description: item.caption ?? undefined,
       meta: item.media_type,
     })),
-    relatedItems: related.map((item) => mapPostListItem(item, "/berita")),
+    relatedItems: related.map((item) => mapPostListItem(item, categoryRoute(item.type_category))),
     heroImage: resolvePublicMedia(post.featured_image_path, "/assets/hero-cleaner.jpg"),
   };
 }
