@@ -21,6 +21,8 @@ import {
   adminPreview,
   adminShow,
   adminUpdate,
+  adminUploadImage,
+  resolveAdminAssetUrl,
 } from "@/lib/cms-admin-client";
 
 import type {
@@ -152,6 +154,12 @@ export default function PageEditor({ pageId }: PageEditorProps) {
     }
   };
 
+  // Image upload for RichTextEditor in pages
+  const handleEditorImageUpload = async (file: File): Promise<string> => {
+    const result = await adminUploadImage(file);
+    return resolveAdminAssetUrl(result.data.url) ?? result.data.url;
+  };
+
   if (loading) {
     return (
       <div className="space-y-4">
@@ -252,6 +260,7 @@ export default function PageEditor({ pageId }: PageEditorProps) {
                 }
                 placeholder="Tulis konten halaman di sini..."
                 minHeight="400px"
+                onImageUpload={handleEditorImageUpload}
               />
             </div>
           </CardContent>

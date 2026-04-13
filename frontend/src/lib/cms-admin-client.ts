@@ -331,6 +331,48 @@ export async function adminUpload<T>(
   return (await response.json()) as T;
 }
 
+// ── Image upload helper ─────────────────────────────────-
+export async function adminUploadImage(
+  file: File,
+): Promise<{ data: { url: string } }> {
+  // Ensure CSRF token is present for file uploads (POST request)
+  await ensureCsrfToken();
+  const csrfToken = getCsrfTokenFromCookie();
+  const csrfHeaders: Record<string, string> = csrfToken
+    ? { "X-XSRF-TOKEN": csrfToken }
+    : {};
+
+  const formData = new FormData();
+  formData.append("file", file);
+
+  const baseUrl = ADMIN_API_BASE.endsWith("/")
+    ? ADMIN_API_BASE
+    : `${ADMIN_API_BASE}/`;
+  const url = new URL(`admin/uploads/image`, baseUrl);
+
+  const response = await fetch(url, {
+    method: "POST",
+    credentials: "include",
+    headers: {
+      Accept: "application/json",
+      ...csrfHeaders,
+    },
+    body: formData,
+  });
+
+  if (!response.ok) {
+    let errorData: AdminErrorResponse | null = null;
+    try {
+      errorData = await response.json();
+    } catch {
+      // non-JSON error body
+    }
+    throw new AdminApiError(response.status, errorData);
+  }
+
+  return (await response.json()) as { data: { url: string } };
+}
+
 // ── Asset URL helper ────────────────────────────────────────
 
 export function resolveAdminAssetUrl(path: string | null | undefined): string | null {

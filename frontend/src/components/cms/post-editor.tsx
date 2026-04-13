@@ -22,6 +22,7 @@ import {
   adminRequest,
   adminShow,
   adminUpdate,
+  adminUploadImage,
   resolveAdminAssetUrl,
   ValidationError,
 } from "@/lib/cms-admin-client";
@@ -178,7 +179,7 @@ export default function PostEditor({ postId }: PostEditorProps) {
     setError(null);
     try {
       const formData = new FormData();
-      fileArray.forEach((file) => formData.append("files[]", file));
+      fileArray.forEach((file) => { formData.append("files[]", file); });
 
       const response = await fetch(
         `${process.env.NEXT_PUBLIC_BACKEND_API_BASE_URL ?? "http://localhost:8000/api/v1"}/admin/posts/${postId}/media/batch`,
@@ -205,6 +206,12 @@ export default function PostEditor({ postId }: PostEditorProps) {
     } finally {
       setUploadingMedia(false);
     }
+  };
+
+  // Image upload for RichTextEditor
+  const handleEditorImageUpload = async (file: File): Promise<string> => {
+    const result = await adminUploadImage(file);
+    return resolveAdminAssetUrl(result.data.url) ?? result.data.url;
   };
 
   const handleDeleteMedia = (mediaId: number) => {
@@ -374,6 +381,7 @@ export default function PostEditor({ postId }: PostEditorProps) {
                 placeholder="Tulis konten berita di sini..."
                 minHeight="300px"
                 showPreview={true}
+                onImageUpload={handleEditorImageUpload}
               />
             </div>
           </CardContent>

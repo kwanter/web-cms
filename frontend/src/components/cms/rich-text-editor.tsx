@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "@tiptap/extension-link";
+import Image from "@tiptap/extension-image";
 import Placeholder from "@tiptap/extension-placeholder";
 import { Table } from "@tiptap/extension-table";
 import { TableCell } from "@tiptap/extension-table-cell";
@@ -16,6 +17,7 @@ import {
   Italic,
   Underline as UnderlineIcon,
   Strikethrough,
+  ImagePlus,
   Heading1,
   Heading2,
   Heading3,
@@ -93,6 +95,7 @@ interface RichTextEditorProps {
   className?: string;
   minHeight?: string;
   showPreview?: boolean;
+  onImageUpload?: (file: File) => Promise<string>;
 }
 
 export function RichTextEditor({
@@ -102,10 +105,15 @@ export function RichTextEditor({
   className,
   minHeight = "200px",
   showPreview = false,
+  onImageUpload,
 }: RichTextEditorProps) {
   const [linkDialogOpen, setLinkDialogOpen] = useState(false);
   const [linkUrl, setLinkUrl] = useState("");
   const [isPreviewActive, setIsPreviewActive] = useState(false);
+  const [imageDialogOpen, setImageDialogOpen] = useState(false);
+  const [imageFile, setImageFile] = useState<File | null>(null);
+  const [imageAlt, setImageAlt] = useState("");
+  const [uploadingImage, setUploadingImage] = useState(false);
 
   const editor = useEditor({
     immediatelyRender: false,
@@ -122,6 +130,11 @@ export function RichTextEditor({
         openOnClick: false,
         HTMLAttributes: {
           class: "text-primary underline cursor-pointer",
+        },
+      }),
+      Image.configure({
+        HTMLAttributes: {
+          class: "max-w-full h-auto rounded-md",
         },
       }),
       TextAlign.configure({
@@ -179,6 +192,23 @@ export function RichTextEditor({
       .insertTable({ rows: 3, cols: 3, withHeaderRow: true })
       .run();
   }, [editor]);
+
+  // Image upload flow
+  const handleImageUpload = useCallback(async () => {
+    if (!editor || !imageFile || !onImageUpload) return;
+    setUploadingImage(true);
+    try {
+      const url = await onImageUpload(imageFile);
+      editor.chain().focus().setImage({ src: url, alt: imageAlt || undefined }).run();
+      setImageDialogOpen(false);
+      setImageFile(null);
+      setImageAlt("");
+    } catch {
+      // Let parent handle errors; no-op here
+    } finally {
+      setUploadingImage(false);
+    }
+  }, [editor, imageFile, imageAlt, onImageUpload]);
 
   if (!editor) {
     return (
@@ -337,6 +367,16 @@ export function RichTextEditor({
 
         <div className="w-px h-6 bg-border mx-1" />
 
+        {/* Image upload button */}
+        <ToolbarButton
+          onClick={() => setImageDialogOpen(true)}
+          isActive={editor.isActive("image")}
+          disabled={!onImageUpload}
+          title="Sisipkan Gambar"
+        >
+          <ImagePlus className="w-4 h-4" />
+        </ToolbarButton>
+
         {/* Table */}
         <ToolbarButton
           onClick={insertTable}
@@ -443,6 +483,47 @@ export function RichTextEditor({
               Batal
             </Button>
             <Button onClick={handleSetLink}>Simpan</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Image dialog */}
+      <Dialog open={imageDialogOpen} onOpenChange={setImageDialogOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Sisipkan Gambar</DialogTitle>
+          </DialogHeader>
+          <div className="py-4 space-y-4">
+            <div className="space-y-2">
+              <Label htmlFor="image-file">Pilih Gambar</Label>
+              <Input
+                id="image-file"
+                type="file"
+                accept="image/jpeg,image/png,image/gif,image/webp"
+                onChange={(e) => {
+                  if (e.target.files?.[0]) {
+                    setImageFile(e.target.files[0]);
+                  }
+                }}
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="image-alt">Teks Alternatif (opsional)</Label>
+              <Input
+                id="image-alt"
+                value={imageAlt}
+                onChange={(e) => setImageAlt(e.target.value)}
+                placeholder="Deskripsi gambar untuk aksesibilitas"
+              />
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => { setImageDialogOpen(false); setImageFile(null); setImageAlt(""); }}>
+              Batal
+            </Button>
+            <Button onClick={handleImageUpload} disabled={!imageFile || uploadingImage}>
+              {uploadingImage ? "Mengunggah..." : "Sisipkan"}
+            </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
