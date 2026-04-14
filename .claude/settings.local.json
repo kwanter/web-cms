@@ -27,5 +27,6 @@
       "Bash(python3 /tmp/edit_statsection.py)",
       "mcp__MiniMax__understand_image"
     ]
-  }
+  },
+  "outputStyle": "Explanatory"
 }
