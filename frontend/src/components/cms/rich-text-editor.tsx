@@ -12,36 +12,10 @@ import Underline from "@tiptap/extension-underline";
 import { useEditor, EditorContent } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
 import DOMPurify from "dompurify";
-import {
-  Bold,
-  Italic,
-  Underline as UnderlineIcon,
-  Strikethrough,
-  ImagePlus,
-  Heading1,
-  Heading2,
-  Heading3,
-  List,
-  ListOrdered,
-  Quote,
-  AlignLeft,
-  AlignCenter,
-  AlignRight,
-  Link as LinkIcon,
-  Link2Off,
-  Table as TableIcon,
-  Undo,
-  Redo,
-  Minus,
-  Eye,
-  EyeOff,
-  Crop,
-  MoveHorizontal,
-  TextCursorInput,
-} from "lucide-react";
 import { useCallback, useState } from "react";
 import { ImageResize } from "tiptap-extension-resize-image";
 
+import { EditorToolbar } from "@/components/cms/editor-toolbar";
 import { ImageAltDialog } from "@/components/cms/image-alt-dialog";
 import { ImageCropDialog } from "@/components/cms/image-crop-dialog";
 import { ImageResizeDialog } from "@/components/cms/image-resize-dialog";
@@ -53,47 +27,9 @@ import {
   DialogTitle,
   DialogFooter,
 } from "@/components/ui/dialog";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
-
-// Toolbar button component
-function ToolbarButton({
-  onClick,
-  isActive = false,
-  disabled = false,
-  children,
-  title,
-}: {
-  onClick: () => void;
-  isActive?: boolean;
-  disabled?: boolean;
-  children: React.ReactNode;
-  title: string;
-}) {
-  return (
-    <Button
-      type="button"
-      variant="ghost"
-      size="sm"
-      onClick={onClick}
-      disabled={disabled}
-      title={title}
-      className={cn(
-        "h-8 w-8 p-0",
-        isActive && "bg-muted text-foreground"
-      )}
-    >
-      {children}
-    </Button>
-  );
-}
 
 interface RichTextEditorProps {
   value: string;
@@ -331,232 +267,16 @@ export function RichTextEditor({
   return (
     <div className={cn("border border-input rounded-md overflow-hidden", className)}>
       {/* Toolbar */}
-      <div className="flex flex-wrap items-center gap-1 p-2 border-b bg-muted/50">
-        {/* Heading dropdown */}
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button variant="ghost" size="sm" className="h-8 text-xs font-medium">
-              Heading
-            </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="start">
-            <DropdownMenuItem
-              onClick={() => editor.chain().focus().toggleHeading({ level: 1 }).run()}
-              className={cn(editor.isActive("heading", { level: 1 }) && "bg-muted")}
-            >
-              <Heading1 className="w-4 h-4 mr-2" />
-              Heading 1
-            </DropdownMenuItem>
-            <DropdownMenuItem
-              onClick={() => editor.chain().focus().toggleHeading({ level: 2 }).run()}
-              className={cn(editor.isActive("heading", { level: 2 }) && "bg-muted")}
-            >
-              <Heading2 className="w-4 h-4 mr-2" />
-              Heading 2
-            </DropdownMenuItem>
-            <DropdownMenuItem
-              onClick={() => editor.chain().focus().toggleHeading({ level: 3 }).run()}
-              className={cn(editor.isActive("heading", { level: 3 }) && "bg-muted")}
-            >
-              <Heading3 className="w-4 h-4 mr-2" />
-              Heading 3
-            </DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
-
-        <div className="w-px h-6 bg-border mx-1" />
-
-        {/* Text formatting */}
-        <ToolbarButton
-          onClick={() => editor.chain().focus().toggleBold().run()}
-          isActive={editor.isActive("bold")}
-          title="Bold"
-        >
-          <Bold className="w-4 h-4" />
-        </ToolbarButton>
-        <ToolbarButton
-          onClick={() => editor.chain().focus().toggleItalic().run()}
-          isActive={editor.isActive("italic")}
-          title="Italic"
-        >
-          <Italic className="w-4 h-4" />
-        </ToolbarButton>
-        <ToolbarButton
-          onClick={() => editor.chain().focus().toggleUnderline().run()}
-          isActive={editor.isActive("underline")}
-          title="Underline"
-        >
-          <UnderlineIcon className="w-4 h-4" />
-        </ToolbarButton>
-        <ToolbarButton
-          onClick={() => editor.chain().focus().toggleStrike().run()}
-          isActive={editor.isActive("strike")}
-          title="Strikethrough"
-        >
-          <Strikethrough className="w-4 h-4" />
-        </ToolbarButton>
-
-        <div className="w-px h-6 bg-border mx-1" />
-
-        {/* Text alignment */}
-        <ToolbarButton
-          onClick={() => editor.chain().focus().setTextAlign("left").run()}
-          isActive={editor.isActive({ textAlign: "left" })}
-          title="Align Left"
-        >
-          <AlignLeft className="w-4 h-4" />
-        </ToolbarButton>
-        <ToolbarButton
-          onClick={() => editor.chain().focus().setTextAlign("center").run()}
-          isActive={editor.isActive({ textAlign: "center" })}
-          title="Align Center"
-        >
-          <AlignCenter className="w-4 h-4" />
-        </ToolbarButton>
-        <ToolbarButton
-          onClick={() => editor.chain().focus().setTextAlign("right").run()}
-          isActive={editor.isActive({ textAlign: "right" })}
-          title="Align Right"
-        >
-          <AlignRight className="w-4 h-4" />
-        </ToolbarButton>
-
-        <div className="w-px h-6 bg-border mx-1" />
-
-        {/* Lists */}
-        <ToolbarButton
-          onClick={() => editor.chain().focus().toggleBulletList().run()}
-          isActive={editor.isActive("bulletList")}
-          title="Bullet List"
-        >
-          <List className="w-4 h-4" />
-        </ToolbarButton>
-        <ToolbarButton
-          onClick={() => editor.chain().focus().toggleOrderedList().run()}
-          isActive={editor.isActive("orderedList")}
-          title="Numbered List"
-        >
-          <ListOrdered className="w-4 h-4" />
-        </ToolbarButton>
-        <ToolbarButton
-          onClick={() => editor.chain().focus().toggleBlockquote().run()}
-          isActive={editor.isActive("blockquote")}
-          title="Blockquote"
-        >
-          <Quote className="w-4 h-4" />
-        </ToolbarButton>
-
-        <div className="w-px h-6 bg-border mx-1" />
-
-        {/* Links */}
-        <ToolbarButton
-          onClick={openLinkDialog}
-          isActive={editor.isActive("link")}
-          title="Insert Link"
-        >
-          <LinkIcon className="w-4 h-4" />
-        </ToolbarButton>
-        <ToolbarButton
-          onClick={() => editor.chain().focus().unsetLink().run()}
-          isActive={false}
-          disabled={!editor.isActive("link")}
-          title="Remove Link"
-        >
-          <Link2Off className="w-4 h-4" />
-        </ToolbarButton>
-
-        <div className="w-px h-6 bg-border mx-1" />
-
-        {/* Image upload button */}
-        <ToolbarButton
-          onClick={() => setImageDialogOpen(true)}
-          isActive={false}
-          disabled={!onImageUpload}
-          title="Sisipkan Gambar"
-        >
-          <ImagePlus className="w-4 h-4" />
-        </ToolbarButton>
-
-        {/* Image editing buttons — visible when image selected */}
-        {editor.isActive("image") && (
-          <>
-            <ToolbarButton
-              onClick={() => openImageEditDialog("resize")}
-              isActive={false}
-              title="Ubah Ukuran Gambar"
-            >
-              <MoveHorizontal className="w-4 h-4" />
-            </ToolbarButton>
-            <ToolbarButton
-              onClick={() => openImageEditDialog("alt")}
-              isActive={false}
-              title="Edit Teks Alternatif"
-            >
-              <TextCursorInput className="w-4 h-4" />
-            </ToolbarButton>
-            <ToolbarButton
-              onClick={() => openImageEditDialog("crop")}
-              isActive={false}
-              title="Potong Gambar"
-            >
-              <Crop className="w-4 h-4" />
-            </ToolbarButton>
-          </>
-        )}
-
-        {/* Table */}
-        <ToolbarButton
-          onClick={insertTable}
-          isActive={false}
-          title="Insert Table"
-        >
-          <TableIcon className="w-4 h-4" />
-        </ToolbarButton>
-
-        {/* Horizontal rule */}
-        <ToolbarButton
-          onClick={() => editor.chain().focus().setHorizontalRule().run()}
-          isActive={false}
-          title="Horizontal Rule"
-        >
-          <Minus className="w-4 h-4" />
-        </ToolbarButton>
-
-        <div className="flex-1" />
-
-        {/* Preview toggle - only show if enabled */}
-        {showPreview && (
-          <ToolbarButton
-            onClick={() => setIsPreviewActive(!isPreviewActive)}
-            isActive={isPreviewActive}
-            title={isPreviewActive ? "Sembunyikan Pratinjau" : "Tampilkan Pratinjau"}
-          >
-            {isPreviewActive ? (
-              <EyeOff className="w-4 h-4" />
-            ) : (
-              <Eye className="w-4 h-4" />
-            )}
-          </ToolbarButton>
-        )}
-
-        {/* Undo/Redo */}
-        <ToolbarButton
-          onClick={() => editor.chain().focus().undo().run()}
-          isActive={false}
-          disabled={!editor.can().undo()}
-          title="Undo"
-        >
-          <Undo className="w-4 h-4" />
-        </ToolbarButton>
-        <ToolbarButton
-          onClick={() => editor.chain().focus().redo().run()}
-          isActive={false}
-          disabled={!editor.can().redo()}
-          title="Redo"
-        >
-          <Redo className="w-4 h-4" />
-        </ToolbarButton>
-      </div>
+      <EditorToolbar
+        editor={editor}
+        showPreview={showPreview}
+        isPreviewActive={isPreviewActive}
+        onPreviewToggle={() => setIsPreviewActive(!isPreviewActive)}
+        onLinkDialog={openLinkDialog}
+        onImageDialog={() => setImageDialogOpen(true)}
+        onInsertTable={insertTable}
+        onImageEdit={openImageEditDialog}
+      />
 
       {/* Editor content */}
       <div className="relative">
