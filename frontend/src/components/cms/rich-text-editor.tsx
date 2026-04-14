@@ -149,6 +149,7 @@ export function RichTextEditor({
           class: "text-primary underline cursor-pointer",
         },
       }),
+      Image,
       ImageResize.configure({
         minWidth: 50,
         maxWidth: 800,
