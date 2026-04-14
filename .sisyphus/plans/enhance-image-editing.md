@@ -159,7 +159,7 @@ Wave FINAL (After ALL tasks — 4 parallel reviews):
 
 ## TODOs
 
-- [ ] 1. Install dependencies
+- [x] 1. Install dependencies
 
   **What to do**:
   - Run `cd frontend && npm install tiptap-extension-resize-image react-easy-crop`
@@ -220,7 +220,7 @@ Wave FINAL (After ALL tasks — 4 parallel reviews):
 
 ---
 
-- [ ] 2. Swap Image → ImageResize extension + validate
+- [x] 2. Swap Image → ImageResize extension + validate
 
   **What to do**:
   - In `frontend/src/components/cms/rich-text-editor.tsx`:
@@ -299,7 +299,7 @@ Wave FINAL (After ALL tasks — 4 parallel reviews):
 
 ---
 
-- [ ] 3. Add image alignment toolbar buttons
+- [x] 3. Add image alignment toolbar buttons
 
   **What to do**:
   - In `frontend/src/components/cms/rich-text-editor.tsx`, add image alignment buttons that appear when an image is selected:
@@ -373,7 +373,7 @@ Wave FINAL (After ALL tasks — 4 parallel reviews):
 
 ---
 
-- [ ] 4. Create image-resize-dialog component
+- [x] 4. Create image-resize-dialog component
 
   **What to do**:
   - Create `frontend/src/components/cms/image-resize-dialog.tsx`
@@ -447,7 +447,7 @@ Wave FINAL (After ALL tasks — 4 parallel reviews):
 
 ---
 
-- [ ] 5. Create image-alt-dialog component
+- [x] 5. Create image-alt-dialog component
 
   **What to do**:
   - Create `frontend/src/components/cms/image-alt-dialog.tsx`
@@ -501,7 +501,7 @@ Wave FINAL (After ALL tasks — 4 parallel reviews):
 
 ---
 
-- [ ] 6. Create image-crop-dialog component
+- [x] 6. Create image-crop-dialog component
 
   **What to do**:
   - Create `frontend/src/components/cms/image-crop-dialog.tsx`
@@ -588,7 +588,7 @@ Wave FINAL (After ALL tasks — 4 parallel reviews):
 
 ---
 
-- [ ] 7. Wire all dialogs into rich-text-editor + final integration
+- [x] 7. Wire all dialogs into rich-text-editor + final integration
 
   **What to do**:
   - In `frontend/src/components/cms/rich-text-editor.tsx`:
@@ -708,19 +708,19 @@ Wave FINAL (After ALL tasks — 4 parallel reviews):
 
 > 4 review agents run in PARALLEL. ALL must APPROVE.
 
-- [ ] F1. **Plan Compliance Audit** — `oracle`
+- [x] F1. **Plan Compliance Audit** — `oracle`
   Read the plan end-to-end. For each "Must Have": verify implementation exists (read file, check component). For each "Must NOT Have": search codebase for forbidden patterns. Check evidence files exist in .sisyphus/evidence/.
   Output: `Must Have [N/N] | Must NOT Have [N/N] | Tasks [N/N] | VERDICT: APPROVE/REJECT`
 
-- [ ] F2. **Code Quality Review** — `unspecified-high`
+- [x] F2. **Code Quality Review** — `unspecified-high`
   Run `cd frontend && npm run build && npm run lint && npm run test`. Review all changed files for: `any` types, empty catches, console.log in prod, unused imports. Check AI slop: excessive comments, over-abstraction.
   Output: `Build [PASS/FAIL] | Lint [PASS/FAIL] | Tests [N pass/N fail] | VERDICT`
 
-- [ ] F3. **Real Manual QA** — `unspecified-high` (+ `playwright` skill if UI)
+- [x] F3. **Real Manual QA** — `unspecified-high` (+ `playwright` skill if UI)
   Start dev server. Navigate to Post 68 editor. Test: click image shows resize handles, drag resize works, alignment buttons work, crop dialog opens and produces new image, alt text dialog works. Capture screenshots.
   Output: `Scenarios [N/N pass] | VERDICT`
 
-- [ ] F4. **Scope Fidelity Check** — `deep`
+- [x] F4. **Scope Fidelity Check** — `deep`
   For each task: read "What to do", read actual diff. Verify 1:1 — everything in spec was built, nothing beyond spec was built. Detect cross-task contamination.
   Output: `Tasks [N/N compliant] | VERDICT`
 
