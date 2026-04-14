@@ -26,7 +26,6 @@ return [
     'settings' => [
         'default' => [
             'HTML.Doctype' => 'HTML 4.01 Transitional',
-            'HTML.Allowed' => 'div,b,strong,i,em,u,a[href|title],ul,ol,li,p[style],br,span[style],img[width|height|alt|src]',
             'CSS.AllowedProperties' => 'font,font-size,font-weight,font-style,font-family,text-decoration,padding-left,color,background-color,text-align',
             'AutoFormat.AutoParagraph' => true,
             'AutoFormat.RemoveEmpty' => true,
@@ -42,6 +41,7 @@ return [
             'id' => 'html5-definitions',
             'rev' => 1,
             'debug' => false,
+            'allowed' => 'div,b,strong,i,em,u,a[href|title],ul,ol,li,p[style],br,span[style|containerstyle|wrapperstyle],img[width|height|alt|src|containerstyle|wrapperstyle]',
             'elements' => [
                 // http://developers.whatwg.org/sections.html
                 ['section', 'Block', 'Flow', 'Common'],
@@ -85,6 +85,21 @@ return [
                 // http://developers.whatwg.org/edits.html
                 ['ins', 'Block', 'Flow', 'Common', ['cite' => 'URI', 'datetime' => 'CDATA']],
                 ['del', 'Block', 'Flow', 'Common', ['cite' => 'URI', 'datetime' => 'CDATA']],
+
+                // Custom elements with extended attributes
+                ['img', 'Block', 'Empty', 'Common', [
+                    'src' => 'URI',
+                    'alt' => 'Text',
+                    'width' => 'Length',
+                    'height' => 'Length',
+                    'containerstyle' => 'Text',
+                    'wrapperstyle' => 'Text',
+                ]],
+                ['span', 'Inline', 'Inline', 'Common', [
+                    'style' => 'Text',
+                    'containerstyle' => 'Text',
+                    'wrapperstyle' => 'Text',
+                ]],
             ],
             'attributes' => [
                 ['iframe', 'allowfullscreen', 'Bool'],
@@ -94,10 +109,18 @@ return [
                 ['tr', 'width', 'Text'],
                 ['tr', 'height', 'Text'],
                 ['tr', 'border', 'Text'],
+                ['img', 'containerstyle', 'Text'],
+                ['img', 'wrapperstyle', 'Text'],
+                ['span', 'containerstyle', 'Text'],
+                ['span', 'wrapperstyle', 'Text'],
             ],
         ],
         'custom_attributes' => [
             ['a', 'target', 'Enum#_blank,_self,_target,_top'],
+            ['img', 'containerstyle', 'Text'],
+            ['img', 'wrapperstyle', 'Text'],
+            ['span', 'containerstyle', 'Text'],
+            ['span', 'wrapperstyle', 'Text'],
         ],
         'custom_elements' => [
             ['u', 'Inline', 'Inline', 'Common'],
