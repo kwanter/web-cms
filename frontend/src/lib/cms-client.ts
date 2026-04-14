@@ -226,11 +226,11 @@ export async function getApplications(location?: string): Promise<ApiApplication
   }
 }
 
-export async function getGallery(page?: number) {
+export async function getGallery(page?: number, perPage?: number) {
   try {
     return (
       (await requestJson<ApiPaginatedResponse<ApiGalleryItem>>("gallery", {
-        searchParams: { page },
+        searchParams: { page, per_page: perPage },
       })) ?? {
         data: [],
         current_page: 1,

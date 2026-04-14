@@ -17,6 +17,7 @@ import type {
   ChartDatum,
   ChromeViewModel,
   ContactScreenData,
+  GalleryItemCard,
   GalleryScreenData,
   GroupedStats,
   HomeScreenData,
@@ -686,15 +687,17 @@ export function mapStatisticsScreenData(
 export function mapGalleryScreenData(items: ApiGalleryItem[]): GalleryScreenData {
   return {
     breadcrumb: "Beranda / Galeri",
-    title: "Featured media",
-    description: "Grid foto dan video kelembagaan dari galeri publik.",
+    title: "Galeri",
+    description: "Dokumentasi kegiatan dan media pengadilan.",
     items: items.map((item, index) => ({
       title: item.title,
       image: resolvePublicMedia(
         item.thumbnail_path ?? item.file_path,
         galleryFallbackImages[index % galleryFallbackImages.length],
       ),
-      href: "/galeri",
+      mediaType: (item.media_type as GalleryItemCard["mediaType"]) ?? "image",
+      embedUrl: item.embed_url,
+      href: item.embed_url ?? undefined,
     })),
   };
 }

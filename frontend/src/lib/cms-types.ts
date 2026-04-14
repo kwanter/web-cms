@@ -182,11 +182,20 @@ export type StatisticsScreenData = {
   rawStats: ApiCaseStatistic[];
 };
 
+export type GalleryItemCard = {
+  title: string;
+  image: string;
+  mediaType: "image" | "video_upload" | "youtube_embed";
+  href?: string;
+  embedUrl?: string | null;
+  meta?: string;
+};
+
 export type GalleryScreenData = {
   breadcrumb: string;
   title: string;
   description: string;
-  items: MediaCard[];
+  items: GalleryItemCard[];
 };
 
 export type SearchScreenData = {

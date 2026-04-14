@@ -6,6 +6,7 @@ import { useState } from "react";
 
 import { ApplicationCarousel } from "@/components/application-carousel";
 import { CaseStatisticsChart } from "@/components/case-statistics-chart";
+import { GalleryViewer } from "@/components/gallery-viewer";
 import { HomeTabs } from "@/components/home-tabs";
 import { InnovationBannerSlider } from "@/components/innovation-banner-slider";
 import { JadwalSidangWidget } from "@/components/jadwal-sidang-widget";
@@ -1011,9 +1012,7 @@ export function GalleryScreen({ data }: { data: GalleryScreenData }) {
         description={data.description}
       />
       <section className="shell-inner">
-        <SurfaceCard title="Galeri foto dan video">
-          <MediaGrid items={data.items} />
-        </SurfaceCard>
+        <GalleryViewer items={data.items} />
       </section>
     </div>
   );
