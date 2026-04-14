@@ -1,37 +1,14 @@
 {
-  "active_plan": "/Users/macbook/Documents/Developer/php/web-cms/.sisyphus/plans/fix-post-media.md",
-  "started_at": "2026-04-13T12:05:21.070Z",
+  "active_plan": "/Users/macbook/Documents/Developer/php/web-cms/.sisyphus/plans/enhance-image-editing.md",
+  "started_at": "2026-04-14T00:23:00.000Z",
   "session_ids": [
-    "ses_27968fb70ffe0ssA2O9bK3VWUs",
-    "ses_279320c45ffeaYNzNpfMz36khg",
-    "ses_279312b28ffeXCh6KXL0lnQAhw"
+    "ses_27968fb70ffe0ssA2O9bK3VWUs"
   ],
-  "plan_name": "fix-post-media",
+  "plan_name": "enhance-image-editing",
   "agent": "atlas",
   "worktree_path": "/Users/macbook/Documents/Developer/php/web-cms",
   "session_origins": {
-    "ses_27968fb70ffe0ssA2O9bK3VWUs": "direct",
-    "ses_279320c45ffeaYNzNpfMz36khg": "appended",
-    "ses_279312b28ffeXCh6KXL0lnQAhw": "appended"
+    "ses_27968fb70ffe0ssA2O9bK3VWUs": "start-work"
   },
-  "task_sessions": {
-    "todo:1": {
-      "task_key": "todo:1",
-      "task_label": "1",
-      "task_title": "Fix PostController::show() to return resource directly",
-      "session_id": "ses_27937a965ffevxoQXMDx8C11yk",
-      "agent": "Sisyphus-Junior",
-      "category": "quick",
-      "updated_at": "2026-04-13T12:21:06.319Z"
-    },
-    "final-wave:f1": {
-      "task_key": "final-wave:f1",
-      "task_label": "F1",
-      "task_title": "**Plan Compliance Audit** — `oracle`",
-      "session_id": "ses_279312b28ffeXCh6KXL0lnQAhw",
-      "agent": "Sisyphus-Junior",
-      "category": "unspecified-high",
-      "updated_at": "2026-04-13T12:30:04.797Z"
-    }
-  }
+  "task_sessions": {}
 }

@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "@tiptap/extension-link";
+import { ImageResize } from "tiptap-extension-resize-image";
 import Image from "@tiptap/extension-image";
 import Placeholder from "@tiptap/extension-placeholder";
 import { Table } from "@tiptap/extension-table";
@@ -35,6 +36,9 @@ import {
   Minus,
   Eye,
   EyeOff,
+  Crop,
+  MoveHorizontal,
+  TextCursorInput,
 } from "lucide-react";
 import { useCallback, useState } from "react";
 
@@ -55,6 +59,10 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
+
+import { ImageResizeDialog } from "@/components/cms/image-resize-dialog";
+import { ImageAltDialog } from "@/components/cms/image-alt-dialog";
+import { ImageCropDialog } from "@/components/cms/image-crop-dialog";
 
 // Toolbar button component
 function ToolbarButton({
@@ -115,6 +123,15 @@ export function RichTextEditor({
   const [imageAlt, setImageAlt] = useState("");
   const [uploadingImage, setUploadingImage] = useState(false);
 
+  // Image editing state
+  const [resizeDialogOpen, setResizeDialogOpen] = useState(false);
+  const [altDialogOpen, setAltDialogOpen] = useState(false);
+  const [cropDialogOpen, setCropDialogOpen] = useState(false);
+  const [selectedImageSrc, setSelectedImageSrc] = useState("");
+  const [selectedImageAlt, setSelectedImageAlt] = useState("");
+  const [selectedImageWidth, setSelectedImageWidth] = useState(0);
+  const [selectedImageHeight, setSelectedImageHeight] = useState(0);
+
   const editor = useEditor({
     immediatelyRender: false,
     extensions: [
@@ -132,10 +149,9 @@ export function RichTextEditor({
           class: "text-primary underline cursor-pointer",
         },
       }),
-      Image.configure({
-        HTMLAttributes: {
-          class: "max-w-full h-auto rounded-md",
-        },
+      ImageResize.configure({
+        minWidth: 50,
+        maxWidth: 800,
       }),
       TextAlign.configure({
         types: ["heading", "paragraph"],
@@ -209,6 +225,90 @@ export function RichTextEditor({
       setUploadingImage(false);
     }
   }, [editor, imageFile, imageAlt, onImageUpload]);
+
+  const getSelectedImageAttrs = useCallback(() => {
+    if (!editor) return null;
+    const { state } = editor;
+    const { from } = state.selection;
+    const node = state.doc.nodeAt(from);
+    if (node && node.type.name === "image") {
+      return {
+        src: node.attrs.src || "",
+        alt: node.attrs.alt || "",
+        width: node.attrs.width || 0,
+        height: node.attrs.height || 0,
+      };
+    }
+    return null;
+  }, [editor]);
+
+  const openImageEditDialog = useCallback(
+    (dialog: "resize" | "alt" | "crop") => {
+      const attrs = getSelectedImageAttrs();
+      if (!attrs) return;
+      setSelectedImageSrc(attrs.src);
+      setSelectedImageAlt(attrs.alt);
+      setSelectedImageWidth(attrs.width);
+      setSelectedImageHeight(attrs.height);
+      if (dialog === "resize") setResizeDialogOpen(true);
+      else if (dialog === "alt") setAltDialogOpen(true);
+      else setCropDialogOpen(true);
+    },
+    [getSelectedImageAttrs]
+  );
+
+  const handleImageResize = useCallback(
+    (width: number, height: number) => {
+      if (!editor) return;
+      editor.chain().focus().setNodeSelection(editor.state.selection.from).run();
+      const attrs = getSelectedImageAttrs();
+      if (!attrs) return;
+      editor
+        .chain()
+        .focus()
+        .setImage({ src: attrs.src, alt: attrs.alt || undefined, width, height })
+        .run();
+      setResizeDialogOpen(false);
+    },
+    [editor, getSelectedImageAttrs]
+  );
+
+  const handleImageAltSave = useCallback(
+    (alt: string) => {
+      if (!editor) return;
+      const attrs = getSelectedImageAttrs();
+      if (!attrs) return;
+      editor
+        .chain()
+        .focus()
+        .setImage({ src: attrs.src, alt: alt || undefined })
+        .run();
+      setAltDialogOpen(false);
+    },
+    [editor, getSelectedImageAttrs]
+  );
+
+  const handleImageCropComplete = useCallback(
+    async (file: File) => {
+      if (!editor || !onImageUpload) return;
+      try {
+        const url = await onImageUpload(file);
+        const attrs = getSelectedImageAttrs();
+        editor
+          .chain()
+          .focus()
+          .setImage({
+            src: url,
+            alt: attrs?.alt || undefined,
+          })
+          .run();
+      } catch {
+        // Parent handles errors
+      }
+      setCropDialogOpen(false);
+    },
+    [editor, onImageUpload, getSelectedImageAttrs]
+  );
 
   if (!editor) {
     return (
@@ -370,12 +470,39 @@ export function RichTextEditor({
         {/* Image upload button */}
         <ToolbarButton
           onClick={() => setImageDialogOpen(true)}
-          isActive={editor.isActive("image")}
+          isActive={false}
           disabled={!onImageUpload}
           title="Sisipkan Gambar"
         >
           <ImagePlus className="w-4 h-4" />
         </ToolbarButton>
+
+        {/* Image editing buttons — visible when image selected */}
+        {editor.isActive("image") && (
+          <>
+            <ToolbarButton
+              onClick={() => openImageEditDialog("resize")}
+              isActive={false}
+              title="Ubah Ukuran Gambar"
+            >
+              <MoveHorizontal className="w-4 h-4" />
+            </ToolbarButton>
+            <ToolbarButton
+              onClick={() => openImageEditDialog("alt")}
+              isActive={false}
+              title="Edit Teks Alternatif"
+            >
+              <TextCursorInput className="w-4 h-4" />
+            </ToolbarButton>
+            <ToolbarButton
+              onClick={() => openImageEditDialog("crop")}
+              isActive={false}
+              title="Potong Gambar"
+            >
+              <Crop className="w-4 h-4" />
+            </ToolbarButton>
+          </>
+        )}
 
         {/* Table */}
         <ToolbarButton
@@ -527,6 +654,31 @@ export function RichTextEditor({
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      {/* Image resize dialog */}
+      <ImageResizeDialog
+        open={resizeDialogOpen}
+        onOpenChange={setResizeDialogOpen}
+        currentWidth={selectedImageWidth}
+        currentHeight={selectedImageHeight}
+        onResize={handleImageResize}
+      />
+
+      {/* Image alt text dialog */}
+      <ImageAltDialog
+        open={altDialogOpen}
+        onOpenChange={setAltDialogOpen}
+        currentAlt={selectedImageAlt}
+        onSave={handleImageAltSave}
+      />
+
+      {/* Image crop dialog */}
+      <ImageCropDialog
+        open={cropDialogOpen}
+        onOpenChange={setCropDialogOpen}
+        imageSrc={selectedImageSrc}
+        onCropComplete={handleImageCropComplete}
+      />
     </div>
   );
 }
