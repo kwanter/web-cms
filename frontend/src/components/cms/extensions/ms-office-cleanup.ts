@@ -25,7 +25,7 @@ export const MsOfficeCleanup = Extension.create({
     cleaned = cleaned.replace(/\s+xmlns:w="[^"]*"/gi, "");
 
     // Step 3: Remove Word conditional comments
-    cleaned = cleaned.replace(/<!--\[if[^\]]*\]>.*?<!\[endif\]-->/gs, "");
+    cleaned = cleaned.replace(/<!--\[if[^\]]*\]>[\s\S]*?<!\[endif\]-->/gi, "");
 
     // Step 4: Remove all inline style attributes
     cleaned = cleaned.replace(/\s+style="[^"]*"/gi, "");
