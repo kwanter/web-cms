@@ -1,8 +1,7 @@
 "use client";
 
-import Link from "@tiptap/extension-link";
-import { ImageResize } from "tiptap-extension-resize-image";
 import Image from "@tiptap/extension-image";
+import Link from "@tiptap/extension-link";
 import Placeholder from "@tiptap/extension-placeholder";
 import { Table } from "@tiptap/extension-table";
 import { TableCell } from "@tiptap/extension-table-cell";
@@ -41,7 +40,11 @@ import {
   TextCursorInput,
 } from "lucide-react";
 import { useCallback, useState } from "react";
+import { ImageResize } from "tiptap-extension-resize-image";
 
+import { ImageAltDialog } from "@/components/cms/image-alt-dialog";
+import { ImageCropDialog } from "@/components/cms/image-crop-dialog";
+import { ImageResizeDialog } from "@/components/cms/image-resize-dialog";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -59,10 +62,6 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
-
-import { ImageResizeDialog } from "@/components/cms/image-resize-dialog";
-import { ImageAltDialog } from "@/components/cms/image-alt-dialog";
-import { ImageCropDialog } from "@/components/cms/image-crop-dialog";
 
 // Toolbar button component
 function ToolbarButton({

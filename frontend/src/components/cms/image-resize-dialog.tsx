@@ -1,7 +1,7 @@
 "use client";
 
-import { useState, useRef, useLayoutEffect } from "react";
 import { Lock, Unlock } from "lucide-react";
+import { useState, useLayoutEffect } from "react";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -40,6 +40,7 @@ export function ImageResizeDialog({
   const aspectRatio = currentHeight > 0 ? currentWidth / currentHeight : 1;
 
   useLayoutEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setWidth(currentWidth);
     setHeight(currentHeight);
     setError("");

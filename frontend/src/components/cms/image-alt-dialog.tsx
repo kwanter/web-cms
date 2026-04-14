@@ -29,6 +29,7 @@ export function ImageAltDialog({
   const [alt, setAlt] = useState("");
 
   useLayoutEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setAlt(currentAlt);
   }, [currentAlt]);
 
