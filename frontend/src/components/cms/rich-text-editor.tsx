@@ -1,21 +1,41 @@
 "use client";
 
+import CodeBlockLowlight from "@tiptap/extension-code-block-lowlight";
+import Color from "@tiptap/extension-color";
+import Highlight from "@tiptap/extension-highlight";
 import Image from "@tiptap/extension-image";
 import Link from "@tiptap/extension-link";
 import Placeholder from "@tiptap/extension-placeholder";
+import Subscript from "@tiptap/extension-subscript";
+import Superscript from "@tiptap/extension-superscript";
 import { Table } from "@tiptap/extension-table";
 import { TableCell } from "@tiptap/extension-table-cell";
 import { TableHeader } from "@tiptap/extension-table-header";
 import { TableRow } from "@tiptap/extension-table-row";
+import TaskItem from "@tiptap/extension-task-item";
+import TaskList from "@tiptap/extension-task-list";
 import TextAlign from "@tiptap/extension-text-align";
+import { TextStyle } from "@tiptap/extension-text-style";
+import Typography from "@tiptap/extension-typography";
 import Underline from "@tiptap/extension-underline";
+import Youtube from "@tiptap/extension-youtube";
+import CharacterCount from "@tiptap/extension-character-count";
 import { useEditor, EditorContent } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
 import DOMPurify from "dompurify";
+import { createLowlight } from "lowlight";
+import css from "highlight.js/lib/languages/css";
+import javascript from "highlight.js/lib/languages/javascript";
+import json from "highlight.js/lib/languages/json";
+import php from "highlight.js/lib/languages/php";
+import sql from "highlight.js/lib/languages/sql";
+import typescript from "highlight.js/lib/languages/typescript";
+import xml from "highlight.js/lib/languages/xml";
 import { useCallback, useState } from "react";
 import { ImageResize } from "tiptap-extension-resize-image";
 
 import { EditorToolbar } from "@/components/cms/editor-toolbar";
+import { MsOfficeCleanup } from "@/components/cms/extensions/ms-office-cleanup";
 import { ImageAltDialog } from "@/components/cms/image-alt-dialog";
 import { ImageCropDialog } from "@/components/cms/image-crop-dialog";
 import { ImageResizeDialog } from "@/components/cms/image-resize-dialog";
@@ -30,6 +50,29 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
+
+const lowlight = createLowlight();
+lowlight.register("javascript", javascript);
+lowlight.register("typescript", typescript);
+lowlight.register("css", css);
+lowlight.register("html", xml);
+lowlight.register("xml", xml);
+lowlight.register("sql", sql);
+lowlight.register("json", json);
+lowlight.register("php", php);
+
+const TEXT_COLORS = [
+  "#000000", "#FFFFFF", "#E53935", "#D81B60", "#8E24AA", "#5E35B1",
+  "#3949AB", "#1E88E5", "#039BE5", "#00ACC1", "#00897B", "#43A047",
+  "#7CB342", "#C0CA33", "#FDD835", "#FFB300", "#FB8C00", "#F4511E",
+  "#6D4C41", "#546E7A",
+];
+
+const HIGHLIGHT_COLORS = [
+  "#FFFF00", "#FFEB3B", "#FFF59D", "#FF9800", "#FF5722", "#F44336",
+  "#E91E63", "#9C27B0", "#673AB7", "#3F51B5", "#2196F3", "#03A9F4",
+  "#00BCD4", "#009688", "#4CAF50", "#8BC34A", "#CDDC39", "#FFC107", "#FF9800",
+];
 
 interface RichTextEditorProps {
   value: string;
@@ -58,6 +101,20 @@ export function RichTextEditor({
   const [imageAlt, setImageAlt] = useState("");
   const [uploadingImage, setUploadingImage] = useState(false);
 
+  // Character count
+  const [charCount, setCharCount] = useState(0);
+  const [wordCount, setWordCount] = useState(0);
+
+  // YouTube dialog
+  const [youtubeDialogOpen, setYoutubeDialogOpen] = useState(false);
+  const [youtubeUrl, setYoutubeUrl] = useState("");
+
+  // Color dialogs
+  const [colorDialogOpen, setColorDialogOpen] = useState(false);
+  const [highlightDialogOpen, setHighlightDialogOpen] = useState(false);
+  const [selectedColor, setSelectedColor] = useState("#000000");
+  const [selectedHighlight, setSelectedHighlight] = useState("#FFFF00");
+
   // Image editing state
   const [resizeDialogOpen, setResizeDialogOpen] = useState(false);
   const [altDialogOpen, setAltDialogOpen] = useState(false);
@@ -71,20 +128,20 @@ export function RichTextEditor({
     immediatelyRender: false,
     extensions: [
       StarterKit.configure({
-        heading: {
-          levels: [1, 2, 3],
-        },
+        heading: { levels: [1, 2, 3] },
+        codeBlock: false,
       }),
-      Placeholder.configure({
-        placeholder,
-      }),
+      Placeholder.configure({ placeholder }),
       Link.configure({
         openOnClick: false,
         HTMLAttributes: {
           class: "text-primary underline cursor-pointer",
         },
       }),
-      Image,
+      Image.configure({
+        inline: false,
+        allowBase64: false,
+      }),
       ImageResize.configure({
         minWidth: 50,
         maxWidth: 800,
@@ -93,16 +150,41 @@ export function RichTextEditor({
         types: ["heading", "paragraph"],
       }),
       Underline,
-      Table.configure({
-        resizable: false,
-      }),
+      Typography,
+      Highlight.configure({ multicolor: true }),
+      TextStyle,
+      Color,
+      Subscript,
+      Superscript,
+      TaskList,
+      TaskItem.configure({ nested: true }),
+      Table.configure({ resizable: true }),
       TableRow,
       TableHeader,
       TableCell,
+      Youtube.configure({
+        controls: true,
+        nocookie: true,
+        width: 640,
+        height: 360,
+      }),
+      CharacterCount,
+      CodeBlockLowlight.configure({
+        lowlight,
+        defaultLanguage: "html",
+        HTMLAttributes: {
+          class: "not-prose bg-muted rounded-md p-4 my-2 overflow-x-auto text-sm",
+        },
+      }),
+      MsOfficeCleanup,
     ],
     content: value || "",
     onUpdate: ({ editor: ed }) => {
       onChange(ed.getHTML());
+      if (ed.storage.characterCount) {
+        setCharCount(ed.storage.characterCount.characters());
+        setWordCount(ed.storage.characterCount.words());
+      }
     },
     editorProps: {
       attributes: {
@@ -143,6 +225,36 @@ export function RichTextEditor({
       .focus()
       .insertTable({ rows: 3, cols: 3, withHeaderRow: true })
       .run();
+  }, [editor]);
+
+  const insertYoutube = useCallback(() => {
+    if (!editor || !youtubeUrl) return;
+    const isYoutube = /youtube\.com|youtu\.be/.test(youtubeUrl);
+    if (!isYoutube) {
+      alert("Hanya tautan YouTube yang didukung");
+      return;
+    }
+    editor.chain().focus().setYoutubeVideo({ src: youtubeUrl }).run();
+    setYoutubeDialogOpen(false);
+    setYoutubeUrl("");
+  }, [editor, youtubeUrl]);
+
+  const applyTextColor = useCallback(() => {
+    if (!editor) return;
+    editor.chain().focus().setColor(selectedColor).run();
+    setColorDialogOpen(false);
+  }, [editor, selectedColor]);
+
+  const applyHighlight = useCallback(() => {
+    if (!editor) return;
+    editor.chain().focus().setHighlight({ color: selectedHighlight }).run();
+    setHighlightDialogOpen(false);
+  }, [editor, selectedHighlight]);
+
+  const clearColor = useCallback(() => {
+    if (!editor) return;
+    editor.chain().focus().unsetColor().run();
+    setColorDialogOpen(false);
   }, [editor]);
 
   // Image upload flow
@@ -275,7 +387,19 @@ export function RichTextEditor({
         onLinkDialog={openLinkDialog}
         onImageDialog={() => setImageDialogOpen(true)}
         onInsertTable={insertTable}
+        onYoutubeDialog={() => setYoutubeDialogOpen(true)}
+        onColorDialog={() => setColorDialogOpen(true)}
+        onHighlightDialog={() => setHighlightDialogOpen(true)}
+        onClearFormatting={() => editor.chain().focus().clearNodes().unsetAllMarks().run()}
+        onTableAddRowBefore={() => editor.chain().focus().addRowBefore().run()}
+        onTableAddRowAfter={() => editor.chain().focus().addRowAfter().run()}
+        onTableAddColBefore={() => editor.chain().focus().addColumnBefore().run()}
+        onTableAddColAfter={() => editor.chain().focus().addColumnAfter().run()}
+        onTableDelete={() => editor.chain().focus().deleteTable().run()}
+        onTableToggleHeader={() => editor.chain().focus().toggleHeaderRow().run()}
         onImageEdit={openImageEditDialog}
+        wordCount={wordCount}
+        charCount={charCount}
       />
 
       {/* Editor content */}
@@ -399,6 +523,127 @@ export function RichTextEditor({
         imageSrc={selectedImageSrc}
         onCropComplete={handleImageCropComplete}
       />
+
+      {/* Character count footer */}
+      <div className="flex items-center justify-between px-4 py-2 border-t text-xs text-muted-foreground">
+        <span>{wordCount.toLocaleString("id-ID")} kata | {charCount.toLocaleString("id-ID")} karakter</span>
+        <span>
+          {wordCount > 0
+            ? `${Math.ceil(wordCount / 200)} menit baca`
+            : ""}
+        </span>
+      </div>
+
+      {/* YouTube dialog */}
+      <Dialog open={youtubeDialogOpen} onOpenChange={setYoutubeDialogOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Sisipkan Video YouTube</DialogTitle>
+          </DialogHeader>
+          <div className="py-4 space-y-2">
+            <Label htmlFor="youtube-url">URL Video</Label>
+            <Input
+              id="youtube-url"
+              type="url"
+              placeholder="https://youtube.com/watch?v=..."
+              value={youtubeUrl}
+              onChange={(e) => setYoutubeUrl(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") {
+                  e.preventDefault();
+                  insertYoutube();
+                }
+              }}
+            />
+            <p className="text-xs text-muted-foreground">
+              Tempelkan tautan YouTube atau youtu.be
+            </p>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setYoutubeDialogOpen(false)}>Batal</Button>
+            <Button onClick={insertYoutube} disabled={!youtubeUrl}>Sisipkan</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Text color dialog */}
+      <Dialog open={colorDialogOpen} onOpenChange={setColorDialogOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Pilih Warna Teks</DialogTitle>
+          </DialogHeader>
+          <div className="py-4">
+            <div className="grid grid-cols-5 gap-2">
+              {TEXT_COLORS.map((c) => (
+                <button
+                  key={c}
+                  type="button"
+                  onClick={() => setSelectedColor(c)}
+                  className={cn(
+                    "w-8 h-8 rounded border-2 transition-colors",
+                    selectedColor === c ? "border-foreground" : "border-border hover:border-foreground"
+                  )}
+                  style={{ backgroundColor: c }}
+                  title={c}
+                />
+              ))}
+            </div>
+            <div className="mt-3 flex items-center gap-2">
+              <Input
+                type="color"
+                value={selectedColor}
+                onChange={(e) => setSelectedColor(e.target.value)}
+                className="w-12 h-8 p-0 cursor-pointer"
+              />
+              <span className="text-sm font-mono">{selectedColor}</span>
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setColorDialogOpen(false)}>Batal</Button>
+            <Button variant="outline" onClick={clearColor}>Hapus Warna</Button>
+            <Button onClick={applyTextColor}>Terapkan</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Highlight dialog */}
+      <Dialog open={highlightDialogOpen} onOpenChange={setHighlightDialogOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Pilih Warna Sorotan</DialogTitle>
+          </DialogHeader>
+          <div className="py-4">
+            <div className="grid grid-cols-5 gap-2">
+              {HIGHLIGHT_COLORS.map((c) => (
+                <button
+                  key={c}
+                  type="button"
+                  onClick={() => setSelectedHighlight(c)}
+                  className={cn(
+                    "w-8 h-8 rounded border-2 transition-colors",
+                    selectedHighlight === c ? "border-foreground" : "border-border hover:border-foreground"
+                  )}
+                  style={{ backgroundColor: c }}
+                  title={c}
+                />
+              ))}
+            </div>
+            <div className="mt-3 flex items-center gap-2">
+              <Input
+                type="color"
+                value={selectedHighlight}
+                onChange={(e) => setSelectedHighlight(e.target.value)}
+                className="w-12 h-8 p-0 cursor-pointer"
+              />
+              <span className="text-sm font-mono">{selectedHighlight}</span>
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setHighlightDialogOpen(false)}>Batal</Button>
+            <Button onClick={applyHighlight}>Terapkan</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
