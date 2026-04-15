@@ -1,6 +1,7 @@
 "use client";
 
 import { Editor } from "@tiptap/react";
+import { useState, useEffect } from "react";
 import { cn } from "@/lib/utils";
 import {
   Bold,
@@ -32,6 +33,7 @@ import {
   Crop,
   MoveHorizontal,
   TextCursorInput,
+  RefreshCw,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -73,6 +75,17 @@ function ToolbarDivider() {
   return <div className="w-px h-6 bg-border mx-1" />;
 }
 
+/** Returns true when the cursor is inside or immediately after an image node. */
+function isImageSelected(editor: Editor): boolean {
+  const { $from } = editor.state.selection;
+  const node = $from.node();
+  if (node.type.name === "image") return true;
+  if ($from.parent.type.name === "image") return true;
+  // Cursor right after an image in a paragraph — check the node just before the cursor
+  if ($from.pos > 0 && $from.nodeBefore?.type.name === "image") return true;
+  return false;
+}
+
 interface EditorToolbarProps {
   editor: Editor;
   showPreview?: boolean;
@@ -92,6 +105,8 @@ interface EditorToolbarProps {
   onTableDelete?: () => void;
   onTableToggleHeader?: () => void;
   onImageEdit?: (action: "resize" | "alt" | "crop") => void;
+  onImageReplace?: () => void;
+  onImageDelete?: () => void;
   wordCount?: number;
   charCount?: number;
 }
@@ -115,11 +130,24 @@ export function EditorToolbar({
   onTableDelete,
   onTableToggleHeader,
   onImageEdit,
+  onImageReplace,
+  onImageDelete,
   wordCount,
   charCount,
 }: EditorToolbarProps) {
+  const [isImage, setIsImage] = useState(false);
+
+  // Reactively update isImage when the selection changes.
+  // Tiptap fires "selectionUpdate" for all selection changes including clicks on images.
+  useEffect(() => {
+    if (!editor) return;
+    const update = () => setIsImage(isImageSelected(editor));
+    update();
+    editor.on("selectionUpdate", update);
+    return () => { editor.off("selectionUpdate", update); };
+  }, [editor]);
+
   const isTable = editor.isActive("table");
-  const isImage = editor.isActive("image");
 
   return (
     <div className="flex flex-wrap items-center gap-1 p-2 border-b bg-muted/50">
@@ -280,18 +308,28 @@ export function EditorToolbar({
       )}
 
       {/* Image editing — shown only when image is selected */}
-      {isImage && onImageEdit && (
+      {isImage && (
         <>
           <ToolbarDivider />
-          <ToolbarButton onClick={() => onImageEdit("resize")} title="Ubah Ukuran">
+          <ToolbarButton onClick={() => onImageEdit?.("resize")} title="Ubah Ukuran">
             <MoveHorizontal className="w-4 h-4" />
           </ToolbarButton>
-          <ToolbarButton onClick={() => onImageEdit("alt")} title="Edit Alt Text">
+          <ToolbarButton onClick={() => onImageEdit?.("alt")} title="Edit Alt Text">
             <TextCursorInput className="w-4 h-4" />
           </ToolbarButton>
-          <ToolbarButton onClick={() => onImageEdit("crop")} title="Potong">
+          <ToolbarButton onClick={() => onImageEdit?.("crop")} title="Potong">
             <Crop className="w-4 h-4" />
           </ToolbarButton>
+          {onImageReplace && (
+            <ToolbarButton onClick={onImageReplace} title="Ganti Gambar">
+              <RefreshCw className="w-4 h-4" />
+            </ToolbarButton>
+          )}
+          {onImageDelete && (
+            <ToolbarButton onClick={onImageDelete} title="Hapus Gambar">
+              <Trash2 className="w-4 h-4" />
+            </ToolbarButton>
+          )}
         </>
       )}
 

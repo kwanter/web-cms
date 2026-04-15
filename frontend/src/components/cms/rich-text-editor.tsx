@@ -8,6 +8,8 @@ import Link from "@tiptap/extension-link";
 import Placeholder from "@tiptap/extension-placeholder";
 import Subscript from "@tiptap/extension-subscript";
 import Superscript from "@tiptap/extension-superscript";
+import { Extension } from "@tiptap/core";
+import { Plugin, PluginKey, NodeSelection } from "@tiptap/pm/state";
 import { Table } from "@tiptap/extension-table";
 import { TableCell } from "@tiptap/extension-table-cell";
 import { TableHeader } from "@tiptap/extension-table-header";
@@ -39,6 +41,7 @@ import { MsOfficeCleanup } from "@/components/cms/extensions/ms-office-cleanup";
 import { ImageAltDialog } from "@/components/cms/image-alt-dialog";
 import { ImageCropDialog } from "@/components/cms/image-crop-dialog";
 import { ImageResizeDialog } from "@/components/cms/image-resize-dialog";
+import { ImageReplaceDialog } from "@/components/cms/image-replace-dialog";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -60,6 +63,56 @@ lowlight.register("xml", xml);
 lowlight.register("sql", sql);
 lowlight.register("json", json);
 lowlight.register("php", php);
+
+const IMAGE_SELECTION_PLUGIN_KEY = new PluginKey("imageSelection");
+
+/**
+ * ProseMirror plugin that converts clicks on image nodes into NodeSelections.
+ * This is necessary because the default behaviour creates a TextSelection
+ * immediately after the image node, which hides the toolbar's image controls.
+ */
+const ImageSelectionPlugin = Extension.create({
+  name: "imageSelection",
+  addProseMirrorPlugins() {
+    return [
+      new Plugin({
+        key: IMAGE_SELECTION_PLUGIN_KEY,
+        props: {
+          handleClick(_view, pos) {
+            const { doc } = _view.state;
+            const $pos = doc.resolve(pos);
+            const node = $pos.node();
+            if (node.type.name === "image") {
+              // If the image has no width/height set (common for images loaded from saved HTML),
+              // ImageResize won't show handles — we need to set a NodeSelection ourselves so the
+              // toolbar controls appear. Return true to claim the click (ImageResize won't run).
+              // If width/height exist, return false and let ImageResize handle it normally.
+              const { width, height } = node.attrs as { width?: number; height?: number };
+              if (!width && !height) {
+                _view.dispatch(
+                  _view.state.tr.setSelection(NodeSelection.create(doc, pos)),
+                );
+                return true;
+              }
+              return false;
+            }
+            if ($pos.parent.type.name === "image") {
+              const { width, height } = $pos.parent.attrs as { width?: number; height?: number };
+              if (!width && !height) {
+                _view.dispatch(
+                  _view.state.tr.setSelection(NodeSelection.create(doc, $pos.before())),
+                );
+                return true;
+              }
+              return false;
+            }
+            return false;
+          },
+        },
+      }),
+    ];
+  },
+});
 
 const TEXT_COLORS = [
   "#000000", "#FFFFFF", "#E53935", "#D81B60", "#8E24AA", "#5E35B1",
@@ -119,6 +172,7 @@ export function RichTextEditor({
   const [resizeDialogOpen, setResizeDialogOpen] = useState(false);
   const [altDialogOpen, setAltDialogOpen] = useState(false);
   const [cropDialogOpen, setCropDialogOpen] = useState(false);
+  const [replaceDialogOpen, setReplaceDialogOpen] = useState(false);
   const [selectedImageSrc, setSelectedImageSrc] = useState("");
   const [selectedImageAlt, setSelectedImageAlt] = useState("");
   const [selectedImageWidth, setSelectedImageWidth] = useState(0);
@@ -177,6 +231,7 @@ export function RichTextEditor({
         },
       }),
       MsOfficeCleanup,
+      ImageSelectionPlugin,
     ],
     content: value || "",
     onUpdate: ({ editor: ed }) => {
@@ -358,6 +413,36 @@ export function RichTextEditor({
     [editor, onImageUpload, getSelectedImageAttrs]
   );
 
+  const handleImageReplace = useCallback(
+    async (file: File, alt: string) => {
+      if (!editor || !onImageUpload) return;
+      try {
+        const url = await onImageUpload(file);
+        const attrs = getSelectedImageAttrs();
+        editor
+          .chain()
+          .focus()
+          .setImage({
+            src: url,
+            alt: alt || undefined,
+            width: attrs?.width || undefined,
+            height: attrs?.height || undefined,
+          })
+          .run();
+      } catch {
+        // Parent handles errors
+      }
+      setReplaceDialogOpen(false);
+    },
+    [editor, onImageUpload, getSelectedImageAttrs]
+  );
+
+  const handleImageDelete = useCallback(() => {
+    if (!editor) return;
+    if (!window.confirm("Hapus gambar ini?")) return;
+    editor.chain().focus().deleteSelection().run();
+  }, [editor]);
+
   if (!editor) {
     return (
       <div
@@ -398,6 +483,8 @@ export function RichTextEditor({
         onTableDelete={() => editor.chain().focus().deleteTable().run()}
         onTableToggleHeader={() => editor.chain().focus().toggleHeaderRow().run()}
         onImageEdit={openImageEditDialog}
+        onImageReplace={() => setReplaceDialogOpen(true)}
+        onImageDelete={handleImageDelete}
         wordCount={wordCount}
         charCount={charCount}
       />
@@ -522,6 +609,14 @@ export function RichTextEditor({
         onOpenChange={setCropDialogOpen}
         imageSrc={selectedImageSrc}
         onCropComplete={handleImageCropComplete}
+      />
+
+      {/* Image replace dialog */}
+      <ImageReplaceDialog
+        open={replaceDialogOpen}
+        onOpenChange={setReplaceDialogOpen}
+        currentAlt={selectedImageAlt}
+        onReplace={handleImageReplace}
       />
 
       {/* Character count footer */}
