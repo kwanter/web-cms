@@ -40,12 +40,15 @@ Route::prefix('v1/admin')->middleware(['web', 'auth:sanctum', 'admin.role'])->gr
     Route::post('posts/{post}/media/batch', [\App\Http\Controllers\Api\V1\Admin\PostController::class, 'uploadMediaBatch']);
     Route::delete('posts/{post}/media/{media}', [\App\Http\Controllers\Api\V1\Admin\PostController::class, 'deleteMedia']);
     Route::put('posts/{post}/media/{media}', [\App\Http\Controllers\Api\V1\Admin\PostController::class, 'updateMedia']);
+    Route::post('posts/{post}/media/inline', [\App\Http\Controllers\Api\V1\Admin\PostController::class, 'uploadInlineAttachment']);
     Route::get('posts/{post}/preview', [\App\Http\Controllers\Api\V1\Admin\PostController::class, 'preview']);
     Route::post('uploads/image', [\App\Http\Controllers\Api\V1\Admin\UploadController::class, 'uploadImage']);
+    Route::post('uploads/attachment', [\App\Http\Controllers\Api\V1\Admin\UploadController::class, 'uploadAttachment']);
 
     // Pages CRUD (reuses Post model, scoped to type=page)
     Route::apiResource('pages', \App\Http\Controllers\Api\V1\Admin\PageController::class)->except(['destroy']);
     Route::delete('pages/{post}', [\App\Http\Controllers\Api\V1\Admin\PageController::class, 'destroy']);
+    Route::post('pages/{page}/media/inline', [\App\Http\Controllers\Api\V1\Admin\PageController::class, 'uploadInlineAttachment']);
     Route::get('pages/{page}/preview', [\App\Http\Controllers\Api\V1\Admin\PageController::class, 'preview']);
 
     // Gallery CRUD

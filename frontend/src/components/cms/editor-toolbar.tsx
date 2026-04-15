@@ -34,6 +34,7 @@ import {
   MoveHorizontal,
   TextCursorInput,
   RefreshCw,
+  Paperclip,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -93,6 +94,7 @@ interface EditorToolbarProps {
   onPreviewToggle?: () => void;
   onLinkDialog?: () => void;
   onImageDialog?: () => void;
+  onAttachmentDialog?: () => void;
   onInsertTable?: () => void;
   onYoutubeDialog?: () => void;
   onColorDialog?: () => void;
@@ -118,6 +120,7 @@ export function EditorToolbar({
   onPreviewToggle,
   onLinkDialog,
   onImageDialog,
+  onAttachmentDialog,
   onInsertTable,
   onYoutubeDialog,
   onColorDialog,
@@ -262,6 +265,9 @@ export function EditorToolbar({
       {/* Media */}
       <ToolbarButton onClick={onImageDialog ?? (() => {})} title="Sisipkan Gambar">
         <ImagePlus className="w-4 h-4" />
+      </ToolbarButton>
+      <ToolbarButton onClick={onAttachmentDialog ?? (() => {})} title="Lampirkan File">
+        <Paperclip className="w-4 h-4" />
       </ToolbarButton>
       <ToolbarButton onClick={onYoutubeDialog ?? (() => {})} title="Sisipkan YouTube">
         <span className="text-xs font-bold">YT</span>

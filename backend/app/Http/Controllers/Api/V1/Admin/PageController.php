@@ -5,11 +5,16 @@ namespace App\Http\Controllers\Api\V1\Admin;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Api\V1\Admin\StorePostRequest;
 use App\Http\Requests\Api\V1\Admin\UpdatePostRequest;
+use App\Http\Resources\Api\V1\Admin\PostMediaResource;
 use App\Http\Resources\Api\V1\Admin\PostResource;
 use App\Models\Post;
+use App\Services\PostMediaCleanupService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\URL;
+use Illuminate\Support\Str;
 use Symfony\Component\HttpFoundation\Response;
 
 class PageController extends Controller
@@ -86,11 +91,62 @@ class PageController extends Controller
         $validated = $request->validated();
         $validated['type_category'] = null;
 
+        $oldContent = $page->content;
         $page->update($validated);
+
+        // If content changed, diff it against tracked PostMedia and clean up orphans
+        if ($page->isDirty('content') && $oldContent !== null) {
+            $cleanup = app(PostMediaCleanupService::class);
+            $filePaths = $cleanup->extractFilePathsFromContent($page->content);
+            $orphans = $cleanup->findOrphansByFilePaths($page, $filePaths);
+            foreach ($orphans as $media) {
+                $cleanup->deleteMediaAndFile($media);
+            }
+        }
 
         return response()->json(
             PostResource::make($page->load('author'))
         );
+    }
+
+    /**
+     * Upload a file as an inline attachment embedded in the rich text editor.
+     * Stores the file and creates a PostMedia record so the backend can track
+     * it for future cleanup when the file is removed from the content.
+     */
+    public function uploadInlineAttachment(Request $request, Post $page): JsonResponse
+    {
+        abort_unless($page->post_type === 'page', Response::HTTP_NOT_FOUND);
+
+        $request->validate([
+            'file'  => ['required', 'file', 'max:51200'],
+            'title' => ['nullable', 'string', 'max:255'],
+        ]);
+
+        /** @var UploadedFile $file */
+        $file = $request->file('file');
+
+        $disk = config('filesystems.default', 'public');
+        $directory = 'posts/' . $page->id . '/attachments';
+        $path = $file->store($directory, $disk);
+
+        $mimeType = $file->getMimeType() ?: 'application/octet-stream';
+        $maxSortOrder = $page->media()->max('sort_order') ?? 0;
+
+        $media = \App\Models\PostMedia::query()->create([
+            'post_id'    => $page->id,
+            'media_type' => 'attachment',
+            'title'      => $request->input('title') ?: $file->getClientOriginalName(),
+            'file_path'  => $path,
+            'disk'       => $disk,
+            'mime_type'  => $mimeType,
+            'size'       => $file->getSize(),
+            'sort_order' => $maxSortOrder + 1,
+        ]);
+
+        return response()->json([
+            'data' => new PostMediaResource($media),
+        ], Response::HTTP_CREATED);
     }
 
     public function destroy(Post $page): JsonResponse

@@ -36,4 +36,33 @@ class UploadController extends Controller
             ],
         ], Response::HTTP_CREATED);
     }
+
+    /**
+     * Upload a file attachment for inline editor use (PDF, DOCX, XLSX, ZIP, etc.).
+     * Stores file to attachments/ and returns a URL the editor can use.
+     */
+    public function uploadAttachment(Request $request): JsonResponse
+    {
+        $request->validate([
+            'file' => ['required', 'file', 'mimes:pdf,doc,docx,xls,xlsx,ppt,pptx,zip,rar,7z,txt,csv,jpg,jpeg,png,gif,webp,mp3,mp4,webm', 'max:51200'],
+        ]);
+
+        /** @var UploadedFile $file */
+        $file = $request->file('file');
+
+        $disk = config('filesystems.default', 'public');
+        $directory = 'attachments';
+        $path = $file->store($directory, $disk);
+
+        $url = "/storage/{$path}";
+
+        return response()->json([
+            'data' => [
+                'url' => $url,
+                'name' => $file->getClientOriginalName(),
+                'size' => $file->getSize(),
+                'mime_type' => $file->getMimeType(),
+            ],
+        ], Response::HTTP_CREATED);
+    }
 }

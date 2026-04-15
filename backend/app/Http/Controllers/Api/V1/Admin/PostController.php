@@ -10,10 +10,12 @@ use App\Http\Resources\Api\V1\Admin\PostMediaResource;
 use App\Http\Resources\Api\V1\Admin\PostResource;
 use App\Models\Post;
 use App\Models\PostMedia;
+use App\Services\PostMediaCleanupService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Str;
 use Symfony\Component\HttpFoundation\Response;
@@ -92,7 +94,18 @@ class PostController extends Controller
     {
         abort_unless($post->post_type === 'post', Response::HTTP_NOT_FOUND);
 
+        $oldContent = $post->content;
         $post->update($request->validated());
+
+        // If content changed, diff it against tracked PostMedia and clean up orphans
+        if ($post->isDirty('content') && $oldContent !== null) {
+            $cleanup = app(PostMediaCleanupService::class);
+            $filePaths = $cleanup->extractFilePathsFromContent($post->content);
+            $orphans = $cleanup->findOrphansByFilePaths($post, $filePaths);
+            foreach ($orphans as $media) {
+                $cleanup->deleteMediaAndFile($media);
+            }
+        }
 
         return response()->json(
             PostResource::make($post->load('author'))
@@ -182,9 +195,53 @@ class PostController extends Controller
         abort_unless($post->post_type === 'post', Response::HTTP_NOT_FOUND);
         abort_unless($media->post_id === $post->id, Response::HTTP_NOT_FOUND);
 
+        // Delete physical file before removing DB record — same pattern as GalleryController
+        if ($media->file_path && $media->disk) {
+            Storage::disk($media->disk)->delete($media->file_path);
+        }
         $media->delete();
 
         return response()->json(null, Response::HTTP_NO_CONTENT);
+    }
+
+    /**
+     * Upload a file as an inline attachment embedded in the rich text editor.
+     * Stores the file and creates a PostMedia record so the backend can track
+     * it for future cleanup when the file is removed from the content.
+     */
+    public function uploadInlineAttachment(Request $request, Post $post): JsonResponse
+    {
+        abort_unless($post->post_type === 'post', Response::HTTP_NOT_FOUND);
+
+        $request->validate([
+            'file'  => ['required', 'file', 'max:51200'],
+            'title' => ['nullable', 'string', 'max:255'],
+        ]);
+
+        /** @var UploadedFile $file */
+        $file = $request->file('file');
+
+        $disk = config('filesystems.default', 'public');
+        $directory = 'posts/' . $post->id . '/attachments';
+        $path = $file->store($directory, $disk);
+
+        $mimeType = $file->getMimeType() ?: 'application/octet-stream';
+        $maxSortOrder = $post->media()->max('sort_order') ?? 0;
+
+        $media = PostMedia::query()->create([
+            'post_id'    => $post->id,
+            'media_type' => 'attachment',
+            'title'      => $request->input('title') ?: $file->getClientOriginalName(),
+            'file_path'  => $path,
+            'disk'       => $disk,
+            'mime_type'  => $mimeType,
+            'size'       => $file->getSize(),
+            'sort_order' => $maxSortOrder + 1,
+        ]);
+
+        return response()->json([
+            'data' => new PostMediaResource($media),
+        ], Response::HTTP_CREATED);
     }
 
     public function updateMedia(Request $request, Post $post, PostMedia $media): JsonResponse

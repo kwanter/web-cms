@@ -22,7 +22,9 @@ import {
   adminRequest,
   adminShow,
   adminUpdate,
+  adminUploadAttachment,
   adminUploadImage,
+  adminUploadPostMedia,
   resolveAdminAssetUrl,
   ValidationError,
 } from "@/lib/cms-admin-client";
@@ -234,6 +236,19 @@ export default function PostEditor({ postId }: PostEditorProps) {
     return resolveAdminAssetUrl(result.data.url) ?? result.data.url;
   };
 
+  // Attachment upload for RichTextEditor
+  // Uses adminUploadPostMedia() when postId is known — backend links the file
+  // to a PostMedia record for future cleanup. Falls back to adminUploadAttachment()
+  // for unsaved posts (no tracking until first save).
+  const handleEditorAttachmentUpload = async (file: File, postId?: number): Promise<string> => {
+    if (postId) {
+      const url = await adminUploadPostMedia(postId, file);
+      return resolveAdminAssetUrl(url) ?? url;
+    }
+    const url = await adminUploadAttachment(file);
+    return resolveAdminAssetUrl(url) ?? url;
+  };
+
   const handleDeleteMedia = (mediaId: number) => {
     // Stage for deletion — actual delete happens on save
     setPendingDeleteIds((prev) => {
@@ -402,6 +417,8 @@ export default function PostEditor({ postId }: PostEditorProps) {
                 minHeight="300px"
                 showPreview={true}
                 onImageUpload={handleEditorImageUpload}
+                onAttachmentUpload={handleEditorAttachmentUpload}
+                postId={postId}
               />
             </div>
           </CardContent>

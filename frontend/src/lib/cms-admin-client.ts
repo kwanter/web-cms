@@ -287,6 +287,59 @@ export async function adminReorder(
   });
 }
 
+/**
+ * Upload a file as a PostMedia record linked to a specific post.
+ * The backend stores the file and creates a PostMedia DB entry so it can
+ * be cleaned up when the file is removed from the content.
+ *
+ * Returns the full resolved URL of the uploaded file.
+ */
+export async function adminUploadPostMedia(
+  postId: number,
+  file: File,
+  title?: string,
+): Promise<string> {
+  await ensureCsrfToken();
+  const csrfToken = getCsrfTokenFromCookie();
+  const csrfHeaders: Record<string, string> = csrfToken
+    ? { "X-XSRF-TOKEN": csrfToken }
+    : {};
+
+  const formData = new FormData();
+  formData.append("file", file);
+  if (title) formData.append("title", title);
+
+  const baseUrl = ADMIN_API_BASE.endsWith("/")
+    ? ADMIN_API_BASE
+    : `${ADMIN_API_BASE}/`;
+  const url = new URL(`admin/posts/${postId}/media/inline`, baseUrl);
+
+  const response = await fetch(url, {
+    method: "POST",
+    credentials: "include",
+    headers: {
+      Accept: "application/json",
+      ...csrfHeaders,
+    },
+    body: formData,
+  });
+
+  if (!response.ok) {
+    let errorData: AdminErrorResponse | null = null;
+    try {
+      errorData = await response.json();
+    } catch {
+      // non-JSON error body
+    }
+    throw new AdminApiError(response.status, errorData);
+  }
+
+  const result = await response.json();
+  // PostMediaResource returns { id, title, file_path, disk, ... }
+  // file_path is relative — resolve it like we do for images
+  return resolveAdminAssetUrl(result.data.file_path) ?? `/storage/${result.data.file_path}`;
+}
+
 export async function adminUpload<T>(
   resource: string,
   id: number,
@@ -371,6 +424,46 @@ export async function adminUploadImage(
   }
 
   return (await response.json()) as { data: { url: string } };
+}
+
+// ── File attachment upload helper ────────────────────────────
+export async function adminUploadAttachment(file: File): Promise<string> {
+  await ensureCsrfToken();
+  const csrfToken = getCsrfTokenFromCookie();
+  const csrfHeaders: Record<string, string> = csrfToken
+    ? { "X-XSRF-TOKEN": csrfToken }
+    : {};
+
+  const formData = new FormData();
+  formData.append("file", file);
+
+  const baseUrl = ADMIN_API_BASE.endsWith("/")
+    ? ADMIN_API_BASE
+    : `${ADMIN_API_BASE}/`;
+  const url = new URL(`admin/uploads/attachment`, baseUrl);
+
+  const response = await fetch(url, {
+    method: "POST",
+    credentials: "include",
+    headers: {
+      Accept: "application/json",
+      ...csrfHeaders,
+    },
+    body: formData,
+  });
+
+  if (!response.ok) {
+    let errorData: AdminErrorResponse | null = null;
+    try {
+      errorData = await response.json();
+    } catch {
+      // non-JSON error body
+    }
+    throw new AdminApiError(response.status, errorData);
+  }
+
+  const result = await response.json();
+  return result.data.url;
 }
 
 // ── Asset URL helper ────────────────────────────────────────

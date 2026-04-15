@@ -41,6 +41,8 @@ import { ImageAltDialog } from "@/components/cms/image-alt-dialog";
 import { ImageCropDialog } from "@/components/cms/image-crop-dialog";
 import { ImageResizeDialog } from "@/components/cms/image-resize-dialog";
 import { ImageReplaceDialog } from "@/components/cms/image-replace-dialog";
+import { AttachmentDialog } from "@/components/cms/attachment-dialog";
+import { PdfEmbedDialog } from "@/components/cms/pdf-embed-dialog";
 import { FloatingImageEditor } from "@/components/cms/floating-image-editor";
 import { Button } from "@/components/ui/button";
 import {
@@ -63,6 +65,18 @@ lowlight.register("xml", xml);
 lowlight.register("sql", sql);
 lowlight.register("json", json);
 lowlight.register("php", php);
+
+// Allow <iframe> for PDF embed viewer in the editor content
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+const dp = DOMPurify as any;
+if (dp.addHook) {
+  dp.addHook("afterSanitizeAttributes", (node: Element) => {
+    if (node.tagName === "IFRAME") {
+      node.setAttribute("sandbox", "allow-scripts allow-same-origin");
+    }
+  });
+  dp.setConfig({ ADD_TAGS: ["iframe"], ADD_ATTR: ["sandbox"] });
+}
 
 
 /**
@@ -139,6 +153,16 @@ interface RichTextEditorProps {
   minHeight?: string;
   showPreview?: boolean;
   onImageUpload?: (file: File) => Promise<string>;
+  /**
+   * Called with the file — parent uploads via adminUploadPostMedia() when
+   * postId is provided (tracked for cleanup), or adminUploadAttachment() for
+   * unsaved posts (no cleanup tracking until first save).
+   */
+  onAttachmentUpload?: (file: File, postId?: number) => Promise<string>;
+  /** Post ID for tracked inline attachment uploads (enables backend cleanup). */
+  postId?: number;
+  /** Page ID for tracked inline attachment uploads on pages. */
+  pagePostId?: number;
 }
 
 export function RichTextEditor({
@@ -149,6 +173,8 @@ export function RichTextEditor({
   minHeight = "200px",
   showPreview = false,
   onImageUpload,
+  onAttachmentUpload,
+  postId,
 }: RichTextEditorProps) {
   const [linkDialogOpen, setLinkDialogOpen] = useState(false);
   const [linkUrl, setLinkUrl] = useState("");
@@ -184,6 +210,12 @@ export function RichTextEditor({
   /** Ref to the <img> DOM element — populated when resize dialog opens so the
    *  dialog can directly mutate it for zero-lag live preview. */
   const imgPreviewRef = useRef<HTMLImageElement | null>(null);
+
+  // Attachment state
+  const [attachmentDialogOpen, setAttachmentDialogOpen] = useState(false);
+  const [pdfEmbedDialogOpen, setPdfEmbedDialogOpen] = useState(false);
+  const [pendingFileUrl, setPendingFileUrl] = useState("");
+  const [pendingFileName, setPendingFileName] = useState("");
 
   const editor = useEditor({
     immediatelyRender: false,
@@ -485,6 +517,59 @@ export function RichTextEditor({
     editor.chain().focus().deleteSelection().run();
   }, [editor]);
 
+  const openAttachmentDialog = useCallback(() => {
+    if (!editor) return;
+    setAttachmentDialogOpen(true);
+  }, [editor]);
+
+  const handleAttachmentUpload = useCallback(
+    async (file: File, title: string) => {
+      if (!editor || !onAttachmentUpload) return;
+      // Pass postId so parent can use adminUploadPostMedia() (tracked for cleanup)
+      // or adminUploadAttachment() (fallback for unsaved posts)
+      const url = await onAttachmentUpload(file, postId);
+      setPendingFileUrl(url);
+      setPendingFileName(title || file.name);
+      setAttachmentDialogOpen(false);
+      if (file.type === "application/pdf" || file.name.toLowerCase().endsWith(".pdf")) {
+        setPdfEmbedDialogOpen(true);
+      } else {
+        editor.chain().focus().insertContent({
+          type: "text",
+          marks: [{ type: "link", attrs: { href: url } }],
+          text: title || file.name,
+        }).run();
+      }
+    },
+    [editor, onAttachmentUpload, postId]
+  );
+
+  const insertAsLink = useCallback(() => {
+    if (!editor) return;
+    editor.chain().focus().insertContent({
+      type: "text",
+      marks: [{ type: "link", attrs: { href: pendingFileUrl } }],
+      text: pendingFileName,
+    }).run();
+    setPendingFileUrl("");
+    setPendingFileName("");
+  }, [editor, pendingFileUrl, pendingFileName]);
+
+  const insertAsEmbed = useCallback(() => {
+    if (!editor) return;
+    const escapedName = pendingFileName.replace(/"/g, "&quot;");
+    const embedHtml = `<div class="pdf-embed-wrapper" style="border:1px solid #e5e7eb;border-radius:8px;overflow:hidden;max-width:800px;margin:1rem 0;">
+  <div style="background:#f3f4f6;padding:8px 12px;font-size:13px;font-weight:600;display:flex;align-items:center;gap:6px;border-bottom:1px solid #e5e7eb;">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#dc2626" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>
+    ${escapedName}
+  </div>
+  <iframe src="${pendingFileUrl}" width="100%" height="600" style="display:block;border:none;" title="${escapedName}" />
+</div>`;
+    editor.chain().focus().insertContent(embedHtml).run();
+    setPendingFileUrl("");
+    setPendingFileName("");
+  }, [editor, pendingFileUrl, pendingFileName]);
+
   if (!editor) {
     return (
       <div
@@ -513,6 +598,7 @@ export function RichTextEditor({
         onPreviewToggle={() => setIsPreviewActive(!isPreviewActive)}
         onLinkDialog={openLinkDialog}
         onImageDialog={() => setImageDialogOpen(true)}
+        onAttachmentDialog={openAttachmentDialog}
         onInsertTable={insertTable}
         onYoutubeDialog={() => setYoutubeDialogOpen(true)}
         onColorDialog={() => setColorDialogOpen(true)}
@@ -791,6 +877,23 @@ export function RichTextEditor({
         onCrop={() => openImageEditDialog("crop")}
         onReplace={() => setReplaceDialogOpen(true)}
         onDelete={handleImageDelete}
+      />
+
+      {/* Attachment upload dialog */}
+      <AttachmentDialog
+        open={attachmentDialogOpen}
+        onOpenChange={setAttachmentDialogOpen}
+        onUpload={handleAttachmentUpload}
+      />
+
+      {/* PDF embed choice dialog */}
+      <PdfEmbedDialog
+        open={pdfEmbedDialogOpen}
+        onOpenChange={setPdfEmbedDialogOpen}
+        fileUrl={pendingFileUrl}
+        fileName={pendingFileName}
+        onInsertAsLink={insertAsLink}
+        onInsertAsEmbed={insertAsEmbed}
       />
     </div>
   );

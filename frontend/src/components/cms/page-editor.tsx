@@ -21,7 +21,9 @@ import {
   adminPreview,
   adminShow,
   adminUpdate,
+  adminUploadAttachment,
   adminUploadImage,
+  adminUploadPostMedia,
   resolveAdminAssetUrl,
 } from "@/lib/cms-admin-client";
 
@@ -160,6 +162,19 @@ export default function PageEditor({ pageId }: PageEditorProps) {
     return resolveAdminAssetUrl(result.data.url) ?? result.data.url;
   };
 
+  // Attachment upload for RichTextEditor
+  // Uses adminUploadPostMedia() when pageId is known — backend links the file
+  // to a PostMedia record for future cleanup. Falls back to adminUploadAttachment()
+  // for unsaved pages (no tracking until first save).
+  const handleEditorAttachmentUpload = async (file: File, pageId?: number): Promise<string> => {
+    if (pageId) {
+      const url = await adminUploadPostMedia(pageId, file);
+      return resolveAdminAssetUrl(url) ?? url;
+    }
+    const url = await adminUploadAttachment(file);
+    return resolveAdminAssetUrl(url) ?? url;
+  };
+
   if (loading) {
     return (
       <div className="space-y-4">
@@ -261,6 +276,7 @@ export default function PageEditor({ pageId }: PageEditorProps) {
                 placeholder="Tulis konten halaman di sini..."
                 minHeight="400px"
                 onImageUpload={handleEditorImageUpload}
+                onAttachmentUpload={handleEditorAttachmentUpload}
               />
             </div>
           </CardContent>
