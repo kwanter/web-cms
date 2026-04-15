@@ -8,8 +8,7 @@ import Link from "@tiptap/extension-link";
 import Placeholder from "@tiptap/extension-placeholder";
 import Subscript from "@tiptap/extension-subscript";
 import Superscript from "@tiptap/extension-superscript";
-import { Extension } from "@tiptap/core";
-import { Plugin, PluginKey, NodeSelection } from "@tiptap/pm/state";
+import { useEditor, EditorContent } from "@tiptap/react";
 import { Table } from "@tiptap/extension-table";
 import { TableCell } from "@tiptap/extension-table-cell";
 import { TableHeader } from "@tiptap/extension-table-header";
@@ -22,7 +21,6 @@ import Typography from "@tiptap/extension-typography";
 import Underline from "@tiptap/extension-underline";
 import Youtube from "@tiptap/extension-youtube";
 import CharacterCount from "@tiptap/extension-character-count";
-import { useEditor, EditorContent } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
 import DOMPurify from "dompurify";
 import { createLowlight } from "lowlight";
@@ -33,7 +31,8 @@ import php from "highlight.js/lib/languages/php";
 import sql from "highlight.js/lib/languages/sql";
 import typescript from "highlight.js/lib/languages/typescript";
 import xml from "highlight.js/lib/languages/xml";
-import { useCallback, useState } from "react";
+import { useCallback, useState, useRef } from "react";
+import { Extension } from "@tiptap/core";
 import { ImageResize } from "tiptap-extension-resize-image";
 
 import { EditorToolbar } from "@/components/cms/editor-toolbar";
@@ -42,6 +41,7 @@ import { ImageAltDialog } from "@/components/cms/image-alt-dialog";
 import { ImageCropDialog } from "@/components/cms/image-crop-dialog";
 import { ImageResizeDialog } from "@/components/cms/image-resize-dialog";
 import { ImageReplaceDialog } from "@/components/cms/image-replace-dialog";
+import { FloatingImageEditor } from "@/components/cms/floating-image-editor";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -64,49 +64,53 @@ lowlight.register("sql", sql);
 lowlight.register("json", json);
 lowlight.register("php", php);
 
-const IMAGE_SELECTION_PLUGIN_KEY = new PluginKey("imageSelection");
 
 /**
- * ProseMirror plugin that converts clicks on image nodes into NodeSelections.
- * This is necessary because the default behaviour creates a TextSelection
- * immediately after the image node, which hides the toolbar's image controls.
+ * Tiptap extension that converts clicks on image nodes into NodeSelections.
+ * Uses mousedown (not mouseup) so the NodeSelection is set before ProseMirror's
+ * default click handling creates a TextSelection. posAtCoords reliably maps the
+ * click coordinates to a document position for both inline and block images.
  */
-const ImageSelectionPlugin = Extension.create({
-  name: "imageSelection",
+import { Plugin, NodeSelection } from "@tiptap/pm/state";
+
+const ImageNodeSelection = Extension.create({
+  name: "imageNodeSelection",
   addProseMirrorPlugins() {
     return [
       new Plugin({
-        key: IMAGE_SELECTION_PLUGIN_KEY,
         props: {
-          handleClick(_view, pos) {
-            const { doc } = _view.state;
-            const $pos = doc.resolve(pos);
-            const node = $pos.node();
-            if (node.type.name === "image") {
-              // If the image has no width/height set (common for images loaded from saved HTML),
-              // ImageResize won't show handles — we need to set a NodeSelection ourselves so the
-              // toolbar controls appear. Return true to claim the click (ImageResize won't run).
-              // If width/height exist, return false and let ImageResize handle it normally.
-              const { width, height } = node.attrs as { width?: number; height?: number };
-              if (!width && !height) {
-                _view.dispatch(
-                  _view.state.tr.setSelection(NodeSelection.create(doc, pos)),
-                );
-                return true;
+          handleDOMEvents: {
+            mousedown(view, event) {
+              // Only handle left-click (button 0)
+              if (event.button !== 0) return false;
+
+              const coords = { left: event.clientX, top: event.clientY };
+              const resolved = view.posAtCoords(coords);
+              if (!resolved) return false;
+
+              const $pos = view.state.doc.resolve(resolved.pos);
+              const node = $pos.node();
+
+              // Direct hit on an image node
+              if (node.type.name === "image") {
+                const sel = NodeSelection.create(view.state.doc, resolved.pos);
+                if (!view.state.selection.eq(sel)) {
+                  view.dispatch(view.state.tr.setSelection(sel));
+                }
+                return false;
               }
-              return false;
-            }
-            if ($pos.parent.type.name === "image") {
-              const { width, height } = $pos.parent.attrs as { width?: number; height?: number };
-              if (!width && !height) {
-                _view.dispatch(
-                  _view.state.tr.setSelection(NodeSelection.create(doc, $pos.before())),
-                );
-                return true;
+
+              // Cursor landed inside an image node (e.g. click on the closing edge)
+              if ($pos.parent.type.name === "image") {
+                const sel = NodeSelection.create(view.state.doc, $pos.before());
+                if (!view.state.selection.eq(sel)) {
+                  view.dispatch(view.state.tr.setSelection(sel));
+                }
+                return false;
               }
+
               return false;
-            }
-            return false;
+            },
           },
         },
       }),
@@ -177,6 +181,9 @@ export function RichTextEditor({
   const [selectedImageAlt, setSelectedImageAlt] = useState("");
   const [selectedImageWidth, setSelectedImageWidth] = useState(0);
   const [selectedImageHeight, setSelectedImageHeight] = useState(0);
+  /** Ref to the <img> DOM element — populated when resize dialog opens so the
+   *  dialog can directly mutate it for zero-lag live preview. */
+  const imgPreviewRef = useRef<HTMLImageElement | null>(null);
 
   const editor = useEditor({
     immediatelyRender: false,
@@ -231,7 +238,7 @@ export function RichTextEditor({
         },
       }),
       MsOfficeCleanup,
-      ImageSelectionPlugin,
+      ImageNodeSelection,
     ],
     content: value || "",
     onUpdate: ({ editor: ed }) => {
@@ -329,66 +336,104 @@ export function RichTextEditor({
     }
   }, [editor, imageFile, imageAlt, onImageUpload]);
 
+  /**
+   * Reads the currently selected image's attributes.
+   * Uses editor.getAttributes() which reads directly from the NodeSelection's
+   * stored attrs — reliable even when the document cursor position is ambiguous.
+   */
   const getSelectedImageAttrs = useCallback(() => {
     if (!editor) return null;
-    const { state } = editor;
-    const { from } = state.selection;
-    const node = state.doc.nodeAt(from);
-    if (node && node.type.name === "image") {
-      return {
-        src: node.attrs.src || "",
-        alt: node.attrs.alt || "",
-        width: node.attrs.width || 0,
-        height: node.attrs.height || 0,
-      };
-    }
-    return null;
+    if (!editor.isActive("image")) return null;
+    const attrs = editor.getAttributes("image");
+    if (!attrs.src) return null;
+    return {
+      src: attrs.src || "",
+      alt: attrs.alt || "",
+      width: attrs.width || 0,
+      height: attrs.height || 0,
+    };
   }, [editor]);
 
   const openImageEditDialog = useCallback(
     (dialog: "resize" | "alt" | "crop") => {
+      if (!editor) return;
       const attrs = getSelectedImageAttrs();
       if (!attrs) return;
       setSelectedImageSrc(attrs.src);
       setSelectedImageAlt(attrs.alt);
       setSelectedImageWidth(attrs.width);
       setSelectedImageHeight(attrs.height);
-      if (dialog === "resize") setResizeDialogOpen(true);
-      else if (dialog === "alt") setAltDialogOpen(true);
-      else setCropDialogOpen(true);
+
+      // Capture the <img> DOM element so the resize dialog can directly mutate
+      // it for zero-lag live preview without touching ProseMirror transactions.
+      if (dialog === "resize") {
+        const { from } = editor.state.selection;
+        const nodeDom = editor.view.nodeDOM(from);
+        // The image is wrapped by ImageResize's NodeView container — find the <img> inside
+        imgPreviewRef.current = nodeDom instanceof HTMLElement
+          ? (nodeDom.querySelector("img") ?? nodeDom as HTMLImageElement)
+          : (nodeDom as HTMLImageElement | null);
+        setResizeDialogOpen(true);
+      } else if (dialog === "alt") {
+        setAltDialogOpen(true);
+      } else {
+        setCropDialogOpen(true);
+      }
     },
-    [getSelectedImageAttrs]
+    [editor, getSelectedImageAttrs]
   );
 
   const handleImageResize = useCallback(
     (width: number, height: number) => {
-      if (!editor) return;
-      editor.chain().focus().setNodeSelection(editor.state.selection.from).run();
-      const attrs = getSelectedImageAttrs();
-      if (!attrs) return;
-      editor
-        .chain()
-        .focus()
-        .setImage({ src: attrs.src, alt: attrs.alt || undefined, width, height })
-        .run();
-      setResizeDialogOpen(false);
+      if (!editor || !editor.isActive("image")) return;
+      const ed = editor;
+      const currentAttrs = ed.getAttributes("image");
+      // Read src/alt BEFORE the setTimeout so they're captured at the right moment
+      // (before the user modified them in the dialog, but after the dialog opened).
+      // Width/height come directly from the dialog input parameters.
+      const src = (currentAttrs.src as string) || "";
+      const alt = (currentAttrs.alt as string) || "";
+      // Defer the editor command so React's re-render (from setResizeDialogOpen)
+      // doesn't interrupt ProseMirror's DOM commit.
+      setTimeout(() => {
+        ed.chain().setImage({ src, alt, width, height }).run();
+        setResizeDialogOpen(false);
+      }, 0);
     },
-    [editor, getSelectedImageAttrs]
+    [editor]
+  );
+
+  /**
+   * Live preview: updates the image size in real-time as the user types.
+   * Captures the NodeSelection position before setImage, then restores it
+   * afterward so the selection is never lost and keystrokes keep flowing.
+   */
+  const handleImageResizePreview = useCallback(
+    (width: number, height: number) => {
+      if (!editor || !editor.isActive("image")) return;
+      const pos = editor.state.selection.from;
+      const attrs = editor.getAttributes("image");
+      const src = (attrs.src as string) || "";
+      const alt = (attrs.alt as string) || "";
+      editor.chain().setImage({ src, alt, width, height }).run();
+      // Restore NodeSelection immediately after so the image stays selected
+      editor.chain().setNodeSelection(pos).run();
+    },
+    [editor]
   );
 
   const handleImageAltSave = useCallback(
     (alt: string) => {
-      if (!editor) return;
-      const attrs = getSelectedImageAttrs();
-      if (!attrs) return;
+      if (!editor || !editor.isActive("image")) return;
+      const attrs = editor.getAttributes("image");
       editor
         .chain()
         .focus()
-        .setImage({ src: attrs.src, alt: alt || undefined })
+        .setImage({ src: attrs.src || "", alt: alt || undefined })
         .run();
       setAltDialogOpen(false);
     },
-    [editor, getSelectedImageAttrs]
+    [editor]
   );
 
   const handleImageCropComplete = useCallback(
@@ -396,21 +441,18 @@ export function RichTextEditor({
       if (!editor || !onImageUpload) return;
       try {
         const url = await onImageUpload(file);
-        const attrs = getSelectedImageAttrs();
+        const attrs = editor.isActive("image") ? editor.getAttributes("image") : {};
         editor
           .chain()
           .focus()
-          .setImage({
-            src: url,
-            alt: attrs?.alt || undefined,
-          })
+          .setImage({ src: url, alt: attrs.alt || undefined })
           .run();
       } catch {
         // Parent handles errors
       }
       setCropDialogOpen(false);
     },
-    [editor, onImageUpload, getSelectedImageAttrs]
+    [editor, onImageUpload]
   );
 
   const handleImageReplace = useCallback(
@@ -418,15 +460,15 @@ export function RichTextEditor({
       if (!editor || !onImageUpload) return;
       try {
         const url = await onImageUpload(file);
-        const attrs = getSelectedImageAttrs();
+        const attrs = editor.isActive("image") ? editor.getAttributes("image") : {};
         editor
           .chain()
           .focus()
           .setImage({
             src: url,
             alt: alt || undefined,
-            width: attrs?.width || undefined,
-            height: attrs?.height || undefined,
+            width: attrs.width || undefined,
+            height: attrs.height || undefined,
           })
           .run();
       } catch {
@@ -434,7 +476,7 @@ export function RichTextEditor({
       }
       setReplaceDialogOpen(false);
     },
-    [editor, onImageUpload, getSelectedImageAttrs]
+    [editor, onImageUpload]
   );
 
   const handleImageDelete = useCallback(() => {
@@ -592,6 +634,8 @@ export function RichTextEditor({
         onOpenChange={setResizeDialogOpen}
         currentWidth={selectedImageWidth}
         currentHeight={selectedImageHeight}
+        previewRef={imgPreviewRef}
+        onPreview={handleImageResizePreview}
         onResize={handleImageResize}
       />
 
@@ -739,6 +783,15 @@ export function RichTextEditor({
           </DialogFooter>
         </DialogContent>
       </Dialog>
+      {/* Floating image editor bar — appears below selected image */}
+      <FloatingImageEditor
+        editor={editor}
+        onResize={() => openImageEditDialog("resize")}
+        onAltText={() => openImageEditDialog("alt")}
+        onCrop={() => openImageEditDialog("crop")}
+        onReplace={() => setReplaceDialogOpen(true)}
+        onDelete={handleImageDelete}
+      />
     </div>
   );
 }
