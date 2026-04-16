@@ -72,7 +72,7 @@ const dp = DOMPurify as any;
 if (dp.addHook) {
   dp.addHook("afterSanitizeAttributes", (node: Element) => {
     if (node.tagName === "IFRAME") {
-      node.setAttribute("sandbox", "allow-scripts allow-same-origin");
+      node.setAttribute("sandbox", "allow-scripts allow-same-origin allow-popups allow-forms");
     }
   });
   dp.setConfig({ ADD_TAGS: ["iframe"], ADD_ATTR: ["sandbox"] });
@@ -557,13 +557,16 @@ export function RichTextEditor({
 
   const insertAsEmbed = useCallback(() => {
     if (!editor) return;
-    const escapedName = pendingFileName.replace(/"/g, "&quot;");
+    // Escape quotes only for use inside HTML attribute values
+    const attrEscaped = pendingFileName.replace(/"/g, "&quot;");
+    // Use actual quotes (valid inside template literals) for text content
+    const textContent = pendingFileName;
     const embedHtml = `<div class="pdf-embed-wrapper" style="border:1px solid #e5e7eb;border-radius:8px;overflow:hidden;max-width:800px;margin:1rem 0;">
   <div style="background:#f3f4f6;padding:8px 12px;font-size:13px;font-weight:600;display:flex;align-items:center;gap:6px;border-bottom:1px solid #e5e7eb;">
-    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#dc2626" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>
-    ${escapedName}
+    <svg width="16" height="16" viewBox="0 0 24 24" fill='none' stroke='#dc2626' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z'/><polyline points='14 2 14 8 20 8'/><line x1='16' y1='13' x2='8' y2='13'/><line x1='16' y1='17' x2='8' y2='17'/><polyline points='10 9 9 9 8 9'/></svg>
+    ${textContent}
   </div>
-  <iframe src="${pendingFileUrl}" width="100%" height="600" style="display:block;border:none;" title="${escapedName}" />
+  <iframe src="${pendingFileUrl}" width="100%" height="600" style="display:block;border:none;" sandbox="allow-scripts allow-same-origin allow-popups allow-forms" title="${attrEscaped}"></iframe>
 </div>`;
     editor.chain().focus().insertContent(embedHtml).run();
     setPendingFileUrl("");

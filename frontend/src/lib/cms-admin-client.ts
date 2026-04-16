@@ -476,7 +476,8 @@ export function resolveAdminAssetUrl(path: string | null | undefined): string | 
   if (path.startsWith("/")) {
     return `${resolveBackendBaseUrl()}${path}`;
   }
-  return `${resolveBackendBaseUrl()}/storage/${path.replace(/^\/+/, "")}`;
+  // For admin assets, storage is served from /storage/, not /api/v1/public/storage/
+  return `${resolveBackendBaseUrl().replace(/\/api\/v1\/public$/, "")}/storage/${path.replace(/^\/+/, "")}`;
 }
 
 // ── SIPP Schedule sync ──────────────────────────────────────
