@@ -60,8 +60,24 @@ export function AttachmentDialog({ open, onOpenChange, onUpload }: AttachmentDia
     setUploading(true);
     try {
       await onUpload(file, title || file.name);
-    } catch {
-      setError("Gagal mengunggah file.");
+    } catch (err: unknown) {
+      // Surface the HTTP status + server message so the next failure is immediately diagnostic
+      if (err instanceof Error) {
+        const adminErr = err as { status?: number; message?: string };
+        const msg = adminErr.message ?? "";
+        const status = adminErr.status;
+        if (status && msg) {
+          setError(`(${status}) ${msg}`);
+        } else if (status) {
+          setError(`Gagal mengunggah file (${status}).`);
+        } else if (msg) {
+          setError(msg.length > 60 ? `${msg.slice(0, 57)}…` : msg);
+        } else {
+          setError("Gagal mengunggah file.");
+        }
+      } else {
+        setError("Gagal mengunggah file.");
+      }
     } finally {
       setUploading(false);
     }
