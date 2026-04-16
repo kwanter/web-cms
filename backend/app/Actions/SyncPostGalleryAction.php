@@ -17,7 +17,7 @@ class SyncPostGalleryAction
 
         $syncedIds = [];
 
-        foreach ($post->media()->where('sync_to_gallery', true)->get() as $item) {
+        foreach ($post->media()->where('sync_to_gallery', true)->whereIn('media_type', ['image', 'video_embed', 'video_upload'])->get() as $item) {
             $galleryItem = GalleryItem::query()->updateOrCreate(
                 [
                     'source_post_id' => $post->id,

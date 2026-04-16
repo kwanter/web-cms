@@ -557,16 +557,16 @@ export default function PostEditor({ postId }: PostEditorProps) {
                       key={item.id}
                       className="relative group aspect-square rounded-md overflow-hidden border bg-muted"
                     >
-                      {item.file_path ? (
+                      {item.file_path && item.media_type === 'image' ? (
                         <img
                           src={resolveAdminAssetUrl(item.file_path) ?? ""}
                           alt={item.title ?? "Media"}
                           className="w-full h-full object-cover"
                         />
                       ) : (
-                        <div className="w-full h-full flex items-center justify-center">
-                          <span className="text-xs text-muted-foreground">
-                            {item.media_type}
+                        <div className="w-full h-full flex items-center justify-center bg-muted">
+                          <span className="text-xs text-muted-foreground truncate px-1">
+                            {item.media_type === 'attachment' ? '📄 PDF' : item.media_type}
                           </span>
                         </div>
                       )}

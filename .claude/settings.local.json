@@ -27,7 +27,8 @@
       "Bash(python3 /tmp/edit_statsection.py)",
       "mcp__MiniMax__understand_image",
       "Bash(php -l app/Http/Controllers/Api/V1/Admin/PostController.php)",
-      "Bash(php -l app/Services/PostMediaCleanupService.php)"
+      "Bash(php -l app/Services/PostMediaCleanupService.php)",
+      "Bash(node -e ' *)"
     ]
   },
   "outputStyle": "Explanatory"

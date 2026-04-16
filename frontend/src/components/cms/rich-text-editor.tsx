@@ -37,6 +37,7 @@ import { ImageResize } from "tiptap-extension-resize-image";
 
 import { EditorToolbar } from "@/components/cms/editor-toolbar";
 import { MsOfficeCleanup } from "@/components/cms/extensions/ms-office-cleanup";
+import { IframeExtension } from "@/components/cms/extensions/iframe";
 import { ImageAltDialog } from "@/components/cms/image-alt-dialog";
 import { ImageCropDialog } from "@/components/cms/image-crop-dialog";
 import { ImageResizeDialog } from "@/components/cms/image-resize-dialog";
@@ -270,6 +271,7 @@ export function RichTextEditor({
         },
       }),
       MsOfficeCleanup,
+      IframeExtension,
       ImageNodeSelection,
     ],
     content: value || "",
@@ -557,18 +559,41 @@ export function RichTextEditor({
 
   const insertAsEmbed = useCallback(() => {
     if (!editor) return;
-    // Escape quotes only for use inside HTML attribute values
-    const attrEscaped = pendingFileName.replace(/"/g, "&quot;");
-    // Use actual quotes (valid inside template literals) for text content
-    const textContent = pendingFileName;
-    const embedHtml = `<div class="pdf-embed-wrapper" style="border:1px solid #e5e7eb;border-radius:8px;overflow:hidden;max-width:800px;margin:1rem 0;">
-  <div style="background:#f3f4f6;padding:8px 12px;font-size:13px;font-weight:600;display:flex;align-items:center;gap:6px;border-bottom:1px solid #e5e7eb;">
-    <svg width="16" height="16" viewBox="0 0 24 24" fill='none' stroke='#dc2626' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z'/><polyline points='14 2 14 8 20 8'/><line x1='16' y1='13' x2='8' y2='13'/><line x1='16' y1='17' x2='8' y2='17'/><polyline points='10 9 9 9 8 9'/></svg>
-    ${textContent}
-  </div>
-  <iframe src="${pendingFileUrl}" width="100%" height="600" style="display:block;border:none;" sandbox="allow-scripts allow-same-origin allow-popups allow-forms" title="${attrEscaped}"></iframe>
-</div>`;
-    editor.chain().focus().insertContent(embedHtml).run();
+    // Insert as a typed JSON node (like the YouTube extension does).
+    // This bypasses HTML parsing entirely — ProseMirror creates the node
+    // directly from the schema, guaranteeing it survives insertContent().
+    console.log("[PDF DEBUG] insertAsEmbed called");
+    console.log("[PDF DEBUG] pendingFileUrl:", pendingFileUrl);
+    console.log("[PDF DEBUG] pendingFileName:", pendingFileName);
+    console.log("[PDF DEBUG] editor schema has 'iframe' node?:", !!editor.schema.nodes.iframe);
+    const result = editor.chain().focus().insertContent({
+      type: "iframe",
+      attrs: {
+        src: pendingFileUrl,
+        width: "100%",
+        height: "600",
+        style: "display:block;border:none;",
+        sandbox: "allow-scripts allow-same-origin allow-popups allow-forms",
+        title: pendingFileName,
+      },
+    }).run();
+    console.log("[PDF DEBUG] insertContent result:", result);
+    console.log("[PDF DEBUG] editor.getHTML() after insert:", editor.getHTML());
+    // Check DOM rendering
+    setTimeout(() => {
+      const iframes = document.querySelectorAll('.ProseMirror iframe');
+      console.log("[PDF DEBUG] iframe elements in ProseMirror DOM:", iframes.length);
+      iframes.forEach((iframe, i) => {
+        const el = iframe as HTMLIFrameElement;
+        console.log(`[PDF DEBUG] iframe[${i}] src:`, el.src);
+        console.log(`[PDF DEBUG] iframe[${i}] width:`, el.width, "height:", el.height);
+        console.log(`[PDF DEBUG] iframe[${i}] offsetWidth:`, el.offsetWidth, "offsetHeight:", el.offsetHeight);
+        console.log(`[PDF DEBUG] iframe[${i}] sandbox:`, el.getAttribute('sandbox'));
+        console.log(`[PDF DEBUG] iframe[${i}] parent element:`, el.parentElement?.tagName, el.parentElement?.getAttribute('data-pdf-embed'));
+        const rect = el.getBoundingClientRect();
+        console.log(`[PDF DEBUG] iframe[${i}] getBoundingClientRect:`, { top: rect.top, left: rect.left, width: rect.width, height: rect.height });
+      });
+    }, 500);
     setPendingFileUrl("");
     setPendingFileName("");
   }, [editor, pendingFileUrl, pendingFileName]);
