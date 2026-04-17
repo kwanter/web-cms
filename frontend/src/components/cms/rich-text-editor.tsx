@@ -56,6 +56,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
+import { sanitizeHtml } from "@/lib/sanitize-html";
 
 const lowlight = createLowlight();
 lowlight.register("javascript", javascript);
@@ -625,7 +626,7 @@ export function RichTextEditor({
               <div
                 className="prose prose-sm sm:prose-base dark:prose-invert max-w-none"
                 dangerouslySetInnerHTML={{
-                  __html: DOMPurify.sanitize(editor?.getHTML() ?? value),
+                  __html: sanitizeHtml(editor?.getHTML() ?? value),
                 }}
               />
             ) : (

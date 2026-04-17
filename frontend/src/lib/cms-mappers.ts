@@ -587,7 +587,11 @@ export function mapPostDetailScreenData(
     ],
     bodyHtml: post.content ?? "<p>Konten belum tersedia.</p>",
     mediaItems: media
-      .filter((item) => item.file_path !== null || item.embed_url !== null)
+      .filter((item) => {
+        const hasValidContent = item.file_path !== null || item.embed_url !== null;
+        const isGalleryType = ['image', 'video_upload', 'youtube_embed'].includes(item.media_type);
+        return hasValidContent && isGalleryType;
+      })
       .map((item) => {
         if (item.media_type === "video_embed" && item.embed_url) {
           return { type: "video_embed" as const, embedUrl: item.embed_url, alt: item.title ?? item.caption ?? "Video" };

@@ -555,9 +555,9 @@ export default function PostEditor({ postId }: PostEditorProps) {
               </div>
             </CardHeader>
             <CardContent className="space-y-4">
-              {media.filter((m) => m.media_type !== 'attachment').length > 0 ? (
+              {media.filter((m) => ['image', 'video_upload', 'youtube_embed'].includes(m.media_type)).length > 0 ? (
                 <div className="grid grid-cols-3 gap-2">
-                  {media.filter((m) => m.media_type !== 'attachment').map((item) => (
+                  {media.filter((m) => ['image', 'video_upload', 'youtube_embed'].includes(m.media_type)).map((item) => (
                     <div
                       key={item.id}
                       className="relative group aspect-square rounded-md overflow-hidden border bg-muted"
@@ -576,7 +576,7 @@ export default function PostEditor({ postId }: PostEditorProps) {
                         </div>
                       )}
                       {/* Sync toggle — only for image/video, not attachments */}
-                      {item.media_type !== 'attachment' && (
+                      {(['image', 'video_upload', 'youtube_embed'].includes(item.media_type)) && (
                       <button
                         type="button"
                         onClick={() => handleToggleMediaSync(item.id, !item.sync_to_gallery)}
