@@ -168,8 +168,8 @@ export default function PageEditor({ pageId }: PageEditorProps) {
   // for unsaved pages (no tracking until first save).
   const handleEditorAttachmentUpload = async (file: File, pageId?: number): Promise<string> => {
     if (pageId) {
-      const url = await adminUploadPostMedia(pageId, file);
-      return resolveAdminAssetUrl(url) ?? url;
+      const { url } = await adminUploadPostMedia(pageId, file);
+      return url;
     }
     const url = await adminUploadAttachment(file);
     return resolveAdminAssetUrl(url) ?? url;

@@ -1,6 +1,7 @@
 import type {
   AdminErrorResponse,
   AdminIntegrationRun,
+  AdminPostMedia,
   AdminSippStatusResponse,
   AdminSippSyncResponse,
   ApiAuthResponse,
@@ -298,7 +299,7 @@ export async function adminUploadPostMedia(
   postId: number,
   file: File,
   title?: string,
-): Promise<string> {
+): Promise<{ url: string; media: AdminPostMedia }> {
   await ensureCsrfToken();
   const csrfToken = getCsrfTokenFromCookie();
   const csrfHeaders: Record<string, string> = csrfToken
@@ -335,9 +336,9 @@ export async function adminUploadPostMedia(
   }
 
   const result = await response.json();
-  // PostMediaResource returns { id, title, file_path, disk, ... }
-  // file_path is relative — resolve it like we do for images
-  return resolveAdminAssetUrl(result.data.file_path) ?? `/storage/${result.data.file_path}`;
+  const media: AdminPostMedia = result.data;
+  const resolvedUrl = resolveAdminAssetUrl(media.file_path) ?? `/storage/${media.file_path}`;
+  return { url: resolvedUrl, media };
 }
 
 export async function adminUpload<T>(

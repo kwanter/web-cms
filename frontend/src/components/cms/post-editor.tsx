@@ -60,17 +60,20 @@ type PostEditorProps = {
   postId?: number;
 };
 
-function resolveContentImageUrls(html: string): string {
-  if (!html || !html.includes("<img")) return html;
+function resolveContentAssetUrls(html: string): string {
+  if (!html) return html;
+  const hasRelativeAssets = html.includes('src="/storage/') || html.includes("src='/storage/") || html.includes('src=storage/');
+  if (!hasRelativeAssets) return html;
   try {
     const parser = new DOMParser();
     const doc = parser.parseFromString(html, "text/html");
-    const imgElements = doc.querySelectorAll("img[src]");
-    imgElements.forEach((img) => {
-      const src = img.getAttribute("src");
+    // Resolve relative URLs for both <img> and <iframe> elements
+    const elements = doc.querySelectorAll("img[src], iframe[src]");
+    elements.forEach((el) => {
+      const src = el.getAttribute("src");
       if (src && (src.startsWith("/storage/") || src.startsWith("storage/"))) {
         const resolved = resolveAdminAssetUrl(src);
-        if (resolved) img.setAttribute("src", resolved);
+        if (resolved) el.setAttribute("src", resolved);
       }
     });
     return doc.body.innerHTML;
@@ -119,7 +122,7 @@ export default function PostEditor({ postId }: PostEditorProps) {
           title: post.title,
           slug: post.slug,
           excerpt: post.excerpt ?? "",
-          content: resolveContentImageUrls(post.content ?? ""),
+          content: resolveContentAssetUrls(post.content ?? ""),
           type_category: post.type_category ?? "berita",
           status: post.status,
           featured_image_path: post.featured_image_path,
@@ -242,8 +245,10 @@ export default function PostEditor({ postId }: PostEditorProps) {
   // for unsaved posts (no tracking until first save).
   const handleEditorAttachmentUpload = async (file: File, postId?: number): Promise<string> => {
     if (postId) {
-      const url = await adminUploadPostMedia(postId, file);
-      return resolveAdminAssetUrl(url) ?? url;
+      const { url, media: newMedia } = await adminUploadPostMedia(postId, file);
+      // Add the new attachment to the local media list so it appears in the sidebar
+      setMedia((prev) => [...prev, newMedia]);
+      return url;
     }
     const url = await adminUploadAttachment(file);
     return resolveAdminAssetUrl(url) ?? url;
@@ -550,9 +555,9 @@ export default function PostEditor({ postId }: PostEditorProps) {
               </div>
             </CardHeader>
             <CardContent className="space-y-4">
-              {media.length > 0 ? (
+              {media.filter((m) => m.media_type !== 'attachment').length > 0 ? (
                 <div className="grid grid-cols-3 gap-2">
-                  {media.map((item) => (
+                  {media.filter((m) => m.media_type !== 'attachment').map((item) => (
                     <div
                       key={item.id}
                       className="relative group aspect-square rounded-md overflow-hidden border bg-muted"
@@ -570,7 +575,8 @@ export default function PostEditor({ postId }: PostEditorProps) {
                           </span>
                         </div>
                       )}
-                      {/* Sync toggle */}
+                      {/* Sync toggle — only for image/video, not attachments */}
+                      {item.media_type !== 'attachment' && (
                       <button
                         type="button"
                         onClick={() => handleToggleMediaSync(item.id, !item.sync_to_gallery)}
@@ -583,6 +589,7 @@ export default function PostEditor({ postId }: PostEditorProps) {
                       >
                         ★
                       </button>
+                      )}
                       {/* Delete button */}
                       <button
                         type="button"

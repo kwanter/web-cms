@@ -68,15 +68,12 @@ lowlight.register("json", json);
 lowlight.register("php", php);
 
 // Allow <iframe> for PDF embed viewer in the editor content
+// Note: Do NOT add sandbox attribute — Chrome blocks its built-in PDF viewer
+// in sandboxed iframes, even with allow-scripts allow-same-origin.
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const dp = DOMPurify as any;
 if (dp.addHook) {
-  dp.addHook("afterSanitizeAttributes", (node: Element) => {
-    if (node.tagName === "IFRAME") {
-      node.setAttribute("sandbox", "allow-scripts allow-same-origin allow-popups allow-forms");
-    }
-  });
-  dp.setConfig({ ADD_TAGS: ["iframe"], ADD_ATTR: ["sandbox"] });
+  dp.setConfig({ ADD_TAGS: ["iframe"] });
 }
 
 
@@ -559,41 +556,16 @@ export function RichTextEditor({
 
   const insertAsEmbed = useCallback(() => {
     if (!editor) return;
-    // Insert as a typed JSON node (like the YouTube extension does).
-    // This bypasses HTML parsing entirely — ProseMirror creates the node
-    // directly from the schema, guaranteeing it survives insertContent().
-    console.log("[PDF DEBUG] insertAsEmbed called");
-    console.log("[PDF DEBUG] pendingFileUrl:", pendingFileUrl);
-    console.log("[PDF DEBUG] pendingFileName:", pendingFileName);
-    console.log("[PDF DEBUG] editor schema has 'iframe' node?:", !!editor.schema.nodes.iframe);
-    const result = editor.chain().focus().insertContent({
+    editor.chain().focus().insertContent({
       type: "iframe",
       attrs: {
         src: pendingFileUrl,
         width: "100%",
         height: "600",
         style: "display:block;border:none;",
-        sandbox: "allow-scripts allow-same-origin allow-popups allow-forms",
         title: pendingFileName,
       },
     }).run();
-    console.log("[PDF DEBUG] insertContent result:", result);
-    console.log("[PDF DEBUG] editor.getHTML() after insert:", editor.getHTML());
-    // Check DOM rendering
-    setTimeout(() => {
-      const iframes = document.querySelectorAll('.ProseMirror iframe');
-      console.log("[PDF DEBUG] iframe elements in ProseMirror DOM:", iframes.length);
-      iframes.forEach((iframe, i) => {
-        const el = iframe as HTMLIFrameElement;
-        console.log(`[PDF DEBUG] iframe[${i}] src:`, el.src);
-        console.log(`[PDF DEBUG] iframe[${i}] width:`, el.width, "height:", el.height);
-        console.log(`[PDF DEBUG] iframe[${i}] offsetWidth:`, el.offsetWidth, "offsetHeight:", el.offsetHeight);
-        console.log(`[PDF DEBUG] iframe[${i}] sandbox:`, el.getAttribute('sandbox'));
-        console.log(`[PDF DEBUG] iframe[${i}] parent element:`, el.parentElement?.tagName, el.parentElement?.getAttribute('data-pdf-embed'));
-        const rect = el.getBoundingClientRect();
-        console.log(`[PDF DEBUG] iframe[${i}] getBoundingClientRect:`, { top: rect.top, left: rect.left, width: rect.width, height: rect.height });
-      });
-    }, 500);
     setPendingFileUrl("");
     setPendingFileName("");
   }, [editor, pendingFileUrl, pendingFileName]);

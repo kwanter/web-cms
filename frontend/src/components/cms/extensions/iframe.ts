@@ -21,7 +21,6 @@ export const IframeExtension = Node.create({
       width: { default: null },
       height: { default: null },
       style: { default: null },
-      sandbox: { default: null },
       title: { default: null },
     };
   },
