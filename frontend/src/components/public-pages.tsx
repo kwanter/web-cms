@@ -38,7 +38,7 @@ import type {
 } from "@/lib/cms-types";
 
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
-import { Play } from "lucide-react";
+import { Play, FileText } from "lucide-react";
 
 type ScreenIntroProps = {
   breadcrumb: string;
@@ -746,7 +746,7 @@ export function NewsListingScreen({ data }: { data: ListingScreenData }) {
 }
 
 function MediaGallery({ items }: { items: MediaGalleryItem[] }) {
-  const [activeVideo, setActiveVideo] = useState<string | null>(null);
+  const [activeMedia, setActiveMedia] = useState<{ type: 'video' | 'pdf'; src: string; title?: string } | null>(null);
 
   return (
     <>
@@ -757,7 +757,7 @@ function MediaGallery({ items }: { items: MediaGalleryItem[] }) {
               <button
                 key={`media-${i}`}
                 type="button"
-                onClick={() => setActiveVideo(item.embedUrl)}
+                onClick={() => setActiveMedia({ type: 'video', src: item.embedUrl })}
                 className="relative aspect-video overflow-hidden rounded-md bg-gray-900 flex items-center justify-center"
               >
                 <Play className="h-8 w-8 text-white" />
@@ -771,11 +771,25 @@ function MediaGallery({ items }: { items: MediaGalleryItem[] }) {
               <button
                 key={`media-${i}`}
                 type="button"
-                onClick={() => setActiveVideo(item.src)}
+                onClick={() => setActiveMedia({ type: 'video', src: item.src })}
                 className="relative aspect-video overflow-hidden rounded-md bg-gray-900 flex items-center justify-center"
               >
                 <Play className="h-8 w-8 text-white" />
                 <span className="absolute bottom-1 left-1 text-xs text-white/80 truncate max-w-[90%]">{item.alt}</span>
+              </button>
+            );
+          }
+
+          if (item.type === "pdf_viewer") {
+            return (
+              <button
+                key={`media-${i}`}
+                type="button"
+                onClick={() => setActiveMedia({ type: 'pdf', src: item.src, title: item.title })}
+                className="relative aspect-video overflow-hidden rounded-md bg-red-50 flex items-center justify-center border border-red-200"
+              >
+                <FileText className="h-8 w-8 text-red-600" />
+                <span className="absolute bottom-1 left-1 text-xs text-red-700 truncate max-w-[90%]">{item.alt}</span>
               </button>
             );
           }
@@ -788,24 +802,32 @@ function MediaGallery({ items }: { items: MediaGalleryItem[] }) {
         })}
       </div>
 
-      <Dialog open={activeVideo !== null} onOpenChange={(open) => { if (!open) setActiveVideo(null); }}>
-        <DialogContent className="max-w-3xl p-0 overflow-hidden">
-          <DialogTitle className="sr-only">Video player</DialogTitle>
-          {activeVideo && (
-            activeVideo.includes("youtube.com") || activeVideo.includes("youtu.be") ? (
+      <Dialog open={activeMedia !== null} onOpenChange={(open) => { if (!open) setActiveMedia(null); }}>
+        <DialogContent className="max-w-4xl p-0 overflow-hidden">
+          <DialogTitle className="sr-only">Media viewer</DialogTitle>
+          {activeMedia && activeMedia.type === 'video' && (
+            activeMedia.src.includes("youtube.com") || activeMedia.src.includes("youtu.be") ? (
               <iframe
-                src={activeVideo}
+                src={activeMedia.src}
                 className="aspect-video w-full"
                 allowFullScreen
               />
             ) : (
               <video
-                src={activeVideo}
+                src={activeMedia.src}
                 controls
                 autoPlay
                 className="aspect-video w-full"
               />
             )
+          )}
+          {activeMedia && activeMedia.type === 'pdf' && (
+            <iframe
+              src={activeMedia.src}
+              className="w-full h-[70vh]"
+              style={{ border: 'none' }}
+              title={activeMedia.title || 'PDF viewer'}
+            />
           )}
         </DialogContent>
       </Dialog>

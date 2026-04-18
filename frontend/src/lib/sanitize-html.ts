@@ -1,13 +1,4 @@
-import DOMPurify from "isomorphic-dompurify";
-
-// DOMPurify v3 rejects attributes containing "style" in their name.
-// Force-allow the custom attributes used by tiptap-extension-resize-image.
-DOMPurify.addHook('uponSanitizeAttribute', (node, data) => {
-    if (data.attrName === 'containerstyle' || data.attrName === 'wrapperstyle') {
-        data.forceKeepAttr = true;
-        data.keepAttr = true;
-    }
-});
+import sanitize from 'sanitize-html';
 
 const ALLOWED_TAGS = [
     "a", "abbr", "address", "article", "aside", "b", "blockquote", "br", "button",
@@ -20,21 +11,23 @@ const ALLOWED_TAGS = [
     "table", "tbody", "time", "ul", "video",
 ];
 
-const ALLOWED_ATTR = [
-    "href", "target", "alt", "class", "id", "title", "width", "height",
-    "loading", "allow", "allowfullscreen", "frameborder",
-    "style", "src", "sandbox",
-    "viewbox", "fill", "stroke", "stroke-width", "stroke-linecap", "stroke-linejoin",
-    "points", "x1", "x2", "y1", "y2", "d",
-    "containerstyle", "wrapperstyle",
-];
-
 export function sanitizeHtml(dirty: string | null | undefined): string {
     if (!dirty) return "";
 
-    return DOMPurify.sanitize(dirty, {
-        ALLOWED_TAGS,
-        ALLOWED_ATTR,
-        ADD_ATTR: ["data-src", "src"],
+    return sanitize(dirty, {
+        allowedTags: ALLOWED_TAGS,
+        allowedAttributes: {
+            'a': ['href', 'target', 'title'],
+            'iframe': ['src', 'width', 'height', 'style', 'title', 'allow', 'allowfullscreen', 'frameborder', 'sandbox'],
+            'img': ['src', 'alt', 'width', 'height', 'loading', 'style'],
+            '*': ['class', 'id', 'title', 'style', 'data-pdf-embed', 'containerstyle', 'wrapperstyle'],
+        },
+        allowedStyles: {
+            '*': {
+                // Allow all CSS properties and values
+                '*': [/.*/],
+            },
+        },
+        allowVulnerableTags: false,
     });
 }

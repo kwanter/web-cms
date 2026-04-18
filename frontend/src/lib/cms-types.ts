@@ -144,7 +144,8 @@ export type ListingScreenData = {
 export type MediaGalleryItem =
   | { type: "image"; src: string; alt: string }
   | { type: "video_upload"; src: string; alt: string }
-  | { type: "video_embed"; embedUrl: string; alt: string };
+  | { type: "video_embed"; embedUrl: string; alt: string }
+  | { type: "pdf_viewer"; src: string; alt: string; title?: string };
 
 export type PostDetailScreenData = {
   breadcrumb: string;
@@ -264,7 +265,8 @@ export type ApiPostMedia = {
   file_path: string | null;
   embed_url: string | null;
   caption: string | null;
-  media_type: "image" | "video_upload" | "video_embed";
+  media_type: "image" | "video_upload" | "video_embed" | "attachment";
+  mime_type: string | null;
 };
 
 export type ApiPost = {

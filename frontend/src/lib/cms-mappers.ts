@@ -589,7 +589,7 @@ export function mapPostDetailScreenData(
     mediaItems: media
       .filter((item) => {
         const hasValidContent = item.file_path !== null || item.embed_url !== null;
-        const isGalleryType = ['image', 'video_upload', 'youtube_embed'].includes(item.media_type);
+        const isGalleryType = ['image', 'video_upload', 'youtube_embed', 'attachment'].includes(item.media_type);
         return hasValidContent && isGalleryType;
       })
       .map((item) => {
@@ -598,6 +598,9 @@ export function mapPostDetailScreenData(
         }
         const src = resolveCmsAssetUrl(item.file_path) ?? "";
         if (!src) return null;
+        if (item.media_type === "attachment" && item.mime_type === "application/pdf") {
+          return { type: "pdf_viewer" as const, src, alt: item.title ?? item.caption ?? "Dokumen PDF", title: item.title ?? undefined };
+        }
         if (item.media_type === "video_upload") {
           return { type: "video_upload" as const, src, alt: item.title ?? item.caption ?? "Video" };
         }

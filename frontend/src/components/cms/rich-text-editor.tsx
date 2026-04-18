@@ -22,7 +22,6 @@ import Underline from "@tiptap/extension-underline";
 import Youtube from "@tiptap/extension-youtube";
 import CharacterCount from "@tiptap/extension-character-count";
 import StarterKit from "@tiptap/starter-kit";
-import DOMPurify from "dompurify";
 import { createLowlight } from "lowlight";
 import css from "highlight.js/lib/languages/css";
 import javascript from "highlight.js/lib/languages/javascript";
@@ -71,11 +70,7 @@ lowlight.register("php", php);
 // Allow <iframe> for PDF embed viewer in the editor content
 // Note: Do NOT add sandbox attribute — Chrome blocks its built-in PDF viewer
 // in sandboxed iframes, even with allow-scripts allow-same-origin.
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-const dp = DOMPurify as any;
-if (dp.addHook) {
-  dp.setConfig({ ADD_TAGS: ["iframe"] });
-}
+// The IframeExtension controls iframe support in the editor.
 
 
 /**
