@@ -92,6 +92,12 @@ Route::prefix('v1/admin')->middleware(['web', 'auth:sanctum', 'admin.role'])->gr
         Route::post('/sync', [AdminSippScheduleController::class, 'sync']);
     });
 
+    // File Manager — both roles can view/upload, only admin_it can delete
+    Route::get('media-files/stats', [\App\Http\Controllers\Api\V1\Admin\MediaFileController::class, 'stats']);
+    Route::apiResource('media-files', \App\Http\Controllers\Api\V1\Admin\MediaFileController::class)->except(['destroy']);
+    Route::delete('media-files/{media_file}', [\App\Http\Controllers\Api\V1\Admin\MediaFileController::class, 'destroy'])->middleware('admin.role:admin_it');
+    Route::post('media-files/bulk-delete', [\App\Http\Controllers\Api\V1\Admin\MediaFileController::class, 'bulkDelete'])->middleware('admin.role:admin_it');
+
     // RSS Feeds — sync and view
     Route::prefix('rss-feeds')->group(function (): void {
         Route::get('/', [AdminRssController::class, 'index']);

@@ -1,7 +1,11 @@
 import type {
   AdminErrorResponse,
   AdminIntegrationRun,
+  AdminMediaFile,
+  AdminMediaFileStats,
+  AdminPaginatedResponse,
   AdminPostMedia,
+  AdminResourceResponse,
   AdminSippStatusResponse,
   AdminSippSyncResponse,
   ApiAuthResponse,
@@ -551,3 +555,88 @@ export async function syncCaseStatistics(
     body: { month, year },
   });
 }
+
+// ── Media Files ───────────────────────────────────────────────
+
+export interface MediaFilesListParams {
+  page?: number;
+  per_page?: number;
+  type?: "image" | "video" | "pdf" | "document";
+  search?: string;
+}
+
+export async function listMediaFiles(
+  params?: MediaFilesListParams,
+): Promise<AdminPaginatedResponse<AdminMediaFile>> {
+  const searchParams = new URLSearchParams();
+  if (params?.page) searchParams.append("page", params.page.toString());
+  if (params?.per_page) searchParams.append("per_page", params.per_page.toString());
+  if (params?.type) searchParams.append("type", params.type);
+  if (params?.search) searchParams.append("search", params.search);
+
+  const query = searchParams.toString();
+  return adminRequest<AdminPaginatedResponse<AdminMediaFile>>(
+    `admin/media-files${query ? `?${query}` : ""}`,
+  );
+}
+
+export async function getMediaFileStats(): Promise<AdminMediaFileStats> {
+  return adminRequest<AdminMediaFileStats>("admin/media-files/stats");
+}
+
+export async function getMediaFile(id: number): Promise<AdminResourceResponse<AdminMediaFile>> {
+  return adminRequest<AdminResourceResponse<AdminMediaFile>>(`admin/media-files/${id}`);
+}
+
+export async function uploadMediaFile(file: File): Promise<AdminMediaFile> {
+  await ensureCsrfToken();
+  const csrfToken = getCsrfTokenFromCookie();
+  const csrfHeaders: Record<string, string> = csrfToken
+    ? { "X-XSRF-TOKEN": csrfToken }
+    : {};
+
+  const formData = new FormData();
+  formData.append("file", file);
+
+  const baseUrl = ADMIN_API_BASE.endsWith("/")
+    ? ADMIN_API_BASE
+    : `${ADMIN_API_BASE}/`;
+  const url = new URL(`admin/media-files`, baseUrl);
+
+  const response = await fetch(url, {
+    method: "POST",
+    credentials: "include",
+    headers: {
+      Accept: "application/json",
+      ...csrfHeaders,
+    },
+    body: formData,
+  });
+
+  if (!response.ok) {
+    let errorData: AdminErrorResponse | null = null;
+    try {
+      errorData = await response.json();
+    } catch {
+      // non-JSON error body
+    }
+    throw new AdminApiError(response.status, errorData);
+  }
+
+  const result = await response.json();
+  return result.data;
+}
+
+export async function deleteMediaFile(id: number): Promise<void> {
+  return adminRequest<void>(`admin/media-files/${id}`, {
+    method: "DELETE",
+  });
+}
+
+export async function bulkDeleteMediaFiles(ids: number[]): Promise<{ deleted: number }> {
+  return adminRequest<{ deleted: number }>("admin/media-files/bulk-delete", {
+    method: "POST",
+    body: { ids },
+  });
+}
+

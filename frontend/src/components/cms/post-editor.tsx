@@ -3,6 +3,7 @@
 import { Eye } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState, useEffect, useCallback } from "react";
+import { toast } from "sonner";
 
 import { RichTextEditor } from "@/components/cms/rich-text-editor";
 import { Button } from "@/components/ui/button";
@@ -80,6 +81,42 @@ function resolveContentAssetUrls(html: string): string {
     return doc.body.innerHTML;
   } catch {
     return html;
+  }
+}
+
+// Helper functions for WITA (Central Indonesia Time, UTC+8) timezone handling
+// Laravel stores datetime in UTC, we display/edit in WITA
+
+function formatDateTimeLocal(isoString: string | null | undefined): string {
+  if (!isoString) return "";
+  try {
+    // Parse the ISO string as UTC
+    const date = new Date(isoString);
+    // Convert to WITA (UTC+8) by adding 8 hours
+    const witaDate = new Date(date.getTime() + 8 * 60 * 60 * 1000);
+    // Format as YYYY-MM-DDTHH:MM for datetime-local input
+    const year = witaDate.getUTCFullYear();
+    const month = String(witaDate.getUTCMonth() + 1).padStart(2, "0");
+    const day = String(witaDate.getUTCDate()).padStart(2, "0");
+    const hours = String(witaDate.getUTCHours()).padStart(2, "0");
+    const minutes = String(witaDate.getUTCMinutes()).padStart(2, "0");
+    return `${year}-${month}-${day}T${hours}:${minutes}`;
+  } catch {
+    return "";
+  }
+}
+
+function parseDateTimeLocal(localString: string): string {
+  // Parse datetime-local input (which is in WITA) and convert to UTC ISO string
+  try {
+    const [datePart, timePart] = localString.split("T");
+    const [year, month, day] = datePart.split("-").map(Number);
+    const [hours, minutes] = timePart.split(":").map(Number);
+    // Create date in WITA by subtracting 8 hours to get UTC
+    const utcDate = new Date(Date.UTC(year, month - 1, day, hours - 8, minutes, 0, 0));
+    return utcDate.toISOString();
+  } catch {
+    return "";
   }
 }
 
@@ -178,9 +215,11 @@ export default function PostEditor({ postId }: PostEditorProps) {
           );
           setPendingDeleteIds(new Set());
         }
+        toast.success("Berita berhasil disimpan");
         router.push("/cms/dashboard/posts");
       } else {
         const result = await adminCreate<AdminPost>("admin/posts", postData);
+        toast.success("Berita berhasil disimpan");
         // Redirect to edit page so media can be added
         router.push(`/cms/dashboard/posts/${result.id}/edit`);
       }
@@ -488,20 +527,19 @@ export default function PostEditor({ postId }: PostEditorProps) {
                 <Input
                   id="published_at"
                   type="datetime-local"
-                  value={
-                    form.published_at
-                      ? new Date(form.published_at).toISOString().slice(0, 16)
-                      : ""
-                  }
+                  value={formatDateTimeLocal(form.published_at)}
                   onChange={(e) =>
                     setForm((prev) => ({
                       ...prev,
                       published_at: e.target.value
-                        ? new Date(e.target.value).toISOString()
+                        ? parseDateTimeLocal(e.target.value)
                         : null,
                     }))
                   }
                 />
+                <p className="text-xs text-muted-foreground">
+                  Format: Tanggal dan jam terbit (WITA, UTC+8)
+                </p>
               </div>
             </CardContent>
           </Card>

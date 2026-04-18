@@ -369,3 +369,8 @@ export async function getRssFeed(params?: { source?: string; page?: number; per_
     };
   }
 }
+
+export async function getLatestMaklumatPosts(limit: number = 2) {
+  const posts = await getPosts("maklumat");
+  return posts.data.slice(0, limit);
+}

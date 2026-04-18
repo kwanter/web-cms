@@ -348,3 +348,38 @@ export type AdminSippSyncResponse = {
   synced_count: number;
   message?: string;
 };
+
+// ── Admin Media File ────────────────────────────────────────
+
+export type AdminMediaFile = {
+  id: number;
+  filename: string;
+  original_name: string;
+  mime_type: string;
+  size: number;
+  disk: string;
+  path: string;
+  uploaded_by: number | null;
+  created_at: string;
+  updated_at: string;
+  uploader?: { id: number; name: string } | null;
+  url?: string;
+  is_image?: boolean;
+  is_pdf?: boolean;
+  is_video?: boolean;
+  formatted_size?: string;
+};
+
+export type AdminMediaFileStats = {
+  total: number;
+  total_size: number;
+  images: number;
+  videos: number;
+  pdfs: number;
+  documents: number;
+};
+
+export type AdminMediaFileFormData = {
+  file: File;
+};
+

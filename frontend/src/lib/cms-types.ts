@@ -131,6 +131,7 @@ export type HomeScreenData = {
   surveyItems: ListItem[];  // Extracted from sidebarSlides
   surveyFormUrl: string;
   settings: Record<string, unknown>;
+  maklumatCards: MaklumatCard[];
 };
 
 export type ListingScreenData = {
@@ -247,6 +248,14 @@ export type MaklumatAsset = {
   title: string;
   image: string;
   href: string;
+};
+
+export type MaklumatCard = {
+  id: number;
+  title: string;
+  image: string;
+  href: string;
+  description?: string;
 };
 
 export type MaklumatScreenData = {

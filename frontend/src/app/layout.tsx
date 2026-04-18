@@ -2,6 +2,8 @@ import { Lora, Marcellus, Source_Sans_3 } from "next/font/google";
 
 import type { Metadata } from "next";
 
+import { Toaster } from "@/components/ui/sonner";
+
 import "./globals.css";
 
 const sourceSans = Source_Sans_3({
@@ -36,7 +38,10 @@ export default function RootLayout({
       lang="id"
       className={`${sourceSans.variable} ${marcellus.variable} ${lora.variable}`}
     >
-      <body suppressHydrationWarning>{children}</body>
+      <body suppressHydrationWarning>
+        <Toaster />
+        {children}
+      </body>
     </html>
   );
 }

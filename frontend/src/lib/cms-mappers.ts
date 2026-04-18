@@ -23,6 +23,7 @@ import type {
   HomeScreenData,
   ListingScreenData,
   ListItem,
+  MaklumatCard,
   MaklumatScreenData,
   MediaCard,
   MediaGalleryItem,
@@ -301,6 +302,20 @@ function mapSidebarSlide(
   };
 }
 
+const maklumatFallbackImage = "/assets/quick-maklumat.jpg";
+
+function mapMaklumatCard(post: ApiPost): MaklumatCard {
+  const href = `${categoryRoute(post.type_category)}/${post.slug}`.replace("//", "/");
+
+  return {
+    id: post.id,
+    title: post.title,
+    image: resolveCmsAssetUrl(post.featured_image_path) ?? maklumatFallbackImage,
+    href,
+    description: post.excerpt ?? undefined,
+  };
+}
+
 /**
  * Maps homepage and navigation API data to the Chrome view model.
  *
@@ -380,7 +395,10 @@ export function mapChromeViewModel(
  * @param homepage - Homepage API response
  * @returns Home screen data structured for the landing page components
  */
-export function mapHomeScreenData(homepage: ApiHomepageResponse | null): HomeScreenData {
+export function mapHomeScreenData(
+  homepage: ApiHomepageResponse | null,
+  maklumatPosts?: ApiPost[],
+): HomeScreenData {
   const settings = homepage?.settings;
   const applicationSlides = (homepage?.hero?.quick_links ?? [])
     .slice(0, 6)
@@ -520,6 +538,7 @@ export function mapHomeScreenData(homepage: ApiHomepageResponse | null): HomeScr
     surveyItems: surveySlide?.items ?? [],
     surveyFormUrl: getStringSetting(settings, "survey_form_url", ""),
     settings: settings ?? {},
+    maklumatCards: (maklumatPosts ?? []).map(mapMaklumatCard),
   };
 }
 

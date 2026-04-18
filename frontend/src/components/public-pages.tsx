@@ -24,6 +24,7 @@ import type {
   HomeScreenData,
   ListItem,
   ListingScreenData,
+  MaklumatCard,
   MaklumatScreenData,
   MediaCard,
   MediaGalleryItem,
@@ -534,6 +535,27 @@ function MediaGrid({ items }: { items: MediaCard[] }) {
   );
 }
 
+function MaklumatCards({ cards }: { cards: MaklumatCard[] }) {
+  if (cards.length === 0) {
+    return null;
+  }
+
+  return (
+    <div className="maklumat-cards">
+      {cards.map((card) => (
+        <a key={card.id} href={card.href} className="maklumat-card">
+          <div className="maklumat-card__image">
+            <Image src={card.image} alt={card.title} fill sizes="(max-width: 768px) 100vw, 50vw" />
+          </div>
+          <div className="maklumat-card__overlay">
+            <h3>{card.title}</h3>
+          </div>
+        </a>
+      ))}
+    </div>
+  );
+}
+
 export function HomeScreen({
   data,
   forceStickyPreview = false,
@@ -574,6 +596,12 @@ export function HomeScreen({
           <SurfaceCard title="Topik Terkini">
             <HomeTabs tabs={data.latestTopicTabs} />
           </SurfaceCard>
+
+          {data.maklumatCards.length > 0 && (
+            <SurfaceCard title="Maklumat Pelayanan">
+              <MaklumatCards cards={data.maklumatCards} />
+            </SurfaceCard>
+          )}
 
           <SurfaceCard title="Jadwal Sidang Terkini" compact>
             <JadwalSidangWidget />
