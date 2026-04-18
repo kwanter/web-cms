@@ -18,10 +18,10 @@ class Post extends Model
     {
         static::saving(function (Post $post): void {
             if ($post->isDirty('content')) {
-                $post->content = clean($post->content);
+                $post->content = clean($post->content, 'post-content');
             }
             if ($post->isDirty('excerpt')) {
-                $post->excerpt = clean($post->excerpt);
+                $post->excerpt = clean($post->excerpt, 'default');
             }
         });
     }
@@ -43,6 +43,8 @@ class Post extends Model
         'seo_title',
         'seo_description',
         'published_at',
+        'is_temporary',
+        'temp_expires_at',
     ];
 
     protected function casts(): array
@@ -51,6 +53,8 @@ class Post extends Model
             'published_at' => 'datetime',
             'sync_to_gallery' => 'boolean',
             'is_featured' => 'boolean',
+            'is_temporary' => 'boolean',
+            'temp_expires_at' => 'datetime',
         ];
     }
 
@@ -78,5 +82,15 @@ class Post extends Model
                     ->whereNull('published_at')
                     ->orWhere('published_at', '<=', now());
             });
+    }
+
+    public function scopeTemporary(Builder $query): Builder
+    {
+        return $query->where('is_temporary', true);
+    }
+
+    public function isTemporary(): bool
+    {
+        return $this->is_temporary === true;
     }
 }

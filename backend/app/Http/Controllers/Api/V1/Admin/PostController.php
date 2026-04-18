@@ -320,4 +320,32 @@ class PostController extends Controller
             'data' => $mediaItems,
         ], Response::HTTP_CREATED);
     }
+
+    /**
+     * Create a temporary draft for preview purposes.
+     * Temporary drafts auto-expire after 30 minutes and are cleaned up automatically.
+     */
+    public function createTempDraft(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'title' => ['nullable', 'string', 'max:255'],
+            'body' => ['nullable', 'string'],
+            'category' => ['nullable', 'in:news,information,announcement'],
+        ]);
+
+        $tempDraft = Post::query()->create([
+            'title' => $validated['title'] ?? 'Tanpa Judul',
+            'content' => $validated['body'] ?? '',
+            'type_category' => $validated['category'] ?? 'news',
+            'post_type' => 'post',
+            'status' => 'draft',
+            'is_temporary' => true,
+            'temp_expires_at' => now()->addMinutes(30),
+            'author_id' => $request->user()->id,
+        ]);
+
+        return response()->json([
+            'data' => new PostResource($tempDraft),
+        ], Response::HTTP_CREATED);
+    }
 }

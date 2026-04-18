@@ -37,6 +37,14 @@ return [
             'HTML.SafeIframe' => 'true',
             'URI.SafeIframeRegexp' => '%^(http://|https://|//)(www.youtube.com/embed/|player.vimeo.com/video/)%',
         ],
+        'post-content' => [
+            'HTML.SafeIframe' => 'true',
+            'URI.SafeIframeRegexp' => '%^https?://(www\.youtube\.com/embed/|player\.vimeo\.com/video/|localhost:[0-9]+/storage/|[^/]+/storage/)%',
+            'HTML.Allowed' => 'p[style],br,strong[style],em[style],a[href|title|style],ul[style],ol[style],li[style],code[style],pre[style],blockquote[style],h1[style],h2[style],h3[style],h4[style],h5[style],h6[style],iframe[src|width|height|style|title],img[src|alt|style],div[class|style|data-pdf-embed|data-drag-handle],span[class|style],sub[style],sup[style],mark[style],u[style],s[style],var[style],ins[style],del[style]',
+            'AutoFormat.AutoParagraph' => true,
+            'AutoFormat.RemoveEmpty' => true,
+            'Attr.AllowedFrameTargets' => ['_self', '_blank'],
+        ],
         'custom_definition' => [
             'id' => 'html5-definitions',
             'rev' => 1,
@@ -121,6 +129,8 @@ return [
             ['img', 'wrapperstyle', 'Text'],
             ['span', 'containerstyle', 'Text'],
             ['span', 'wrapperstyle', 'Text'],
+            ['div', 'data-pdf-embed', 'Text'],
+            ['div', 'data-drag-handle', 'Text'],
         ],
         'custom_elements' => [
             ['u', 'Inline', 'Inline', 'Common'],

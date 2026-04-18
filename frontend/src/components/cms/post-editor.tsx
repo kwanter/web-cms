@@ -18,6 +18,7 @@ import {
 } from "@/components/ui/select";
 import {
   adminCreate,
+  adminCreateTempDraft,
   adminPreview,
   adminRequest,
   adminShow,
@@ -286,27 +287,24 @@ export default function PostEditor({ postId }: PostEditorProps) {
 
   const handlePreview = async () => {
     if (!isEditing || !postId) {
-      // For new posts, save first then preview
+      // For new posts, create temporary draft for preview
       try {
-        setSaving(true);
-        // Auto-generate slug from title if empty
-        const slug = form.slug || titleToSlug(form.title);
-        const postData = {
-          ...form,
-          slug,
-          sync_to_gallery: syncToGallery,
-        };
-        const result = isEditing
-          ? await adminUpdate<AdminPost>("admin/posts", postId!, postData)
-          : await adminCreate<AdminPost>("admin/posts", postData);
-        // Use the returned post ID for preview
-        const previewId = isEditing ? postId : result.id;
-        const { preview_url } = await adminPreview("admin/posts", previewId);
+        setPreviewing(true);
+        // Get content from form state
+        const body = form.content || "";
+        // Create temporary draft without saving permanently
+        const { data: tempDraft } = await adminCreateTempDraft({
+          title: form.title,
+          body,
+          category: form.type_category,
+        });
+        // Use the temp draft ID for preview
+        const { preview_url } = await adminPreview("admin/posts", tempDraft.id);
         window.open(preview_url, "_blank");
       } catch (err) {
         setError(err instanceof Error ? err.message : "Gagal memuat pratinjau");
       } finally {
-        setSaving(false);
+        setPreviewing(false);
       }
       return;
     }
@@ -357,7 +355,11 @@ export default function PostEditor({ postId }: PostEditorProps) {
             disabled={previewing || saving}
           >
             <Eye className="w-4 h-4 mr-2" />
-            {previewing ? "Membuka..." : "Pratinjau"}
+            {previewing
+              ? "Membuka..."
+              : isEditing
+                ? "Pratinjau"
+                : "Pratinjau (Simpan Sementara)"}
           </Button>
           <Button onClick={handleSave} disabled={saving || previewing}>
             {saving ? "Menyimpan..." : "Simpan"}

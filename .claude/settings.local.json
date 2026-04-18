@@ -28,7 +28,12 @@
       "mcp__MiniMax__understand_image",
       "Bash(php -l app/Http/Controllers/Api/V1/Admin/PostController.php)",
       "Bash(php -l app/Services/PostMediaCleanupService.php)",
-      "Bash(node -e ' *)"
+      "Bash(node -e ' *)",
+      "mcp__MiniMax__web_search",
+      "mcp__web-search-prime__web_search_prime",
+      "mcp__zread__read_file",
+      "WebSearch",
+      "mcp__web-reader__webReader"
     ]
   },
   "outputStyle": "Explanatory"

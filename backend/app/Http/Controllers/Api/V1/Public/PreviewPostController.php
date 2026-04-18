@@ -12,6 +12,7 @@ class PreviewPostController extends Controller
     {
         abort_unless(request()->hasValidSignature(), 403);
         abort_unless($post->post_type === 'post', 404);
+        abort_unless($post->status === 'published' || $post->isTemporary(), 404);
 
         return response()->json([
             'post' => $post->load('media', 'author'),

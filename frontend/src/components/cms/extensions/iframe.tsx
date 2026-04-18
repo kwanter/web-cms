@@ -1,4 +1,4 @@
-import { Node, ReactNodeViewRenderer } from '@tiptap/react';
+import { Node, NodeViewWrapper, ReactNodeViewRenderer } from '@tiptap/react';
 import React from 'react';
 
 /**
@@ -28,38 +28,39 @@ const IframeComponent = ({ node }: { node: any }) => {
   const iframeStyle = parseStyle(node.attrs.style);
 
   return (
-    <div
-      style={{
-        position: 'relative' as const,
-        width: '100%',
-        margin: '1rem 0',
-        border: '1px solid #e2e8f0',
-        borderRadius: '0.375rem',
-        overflow: 'hidden',
-        backgroundColor: '#f8fafc',
-      }}
-      data-drag-handle
-    >
+    <NodeViewWrapper className="pdf-embed-wrapper" data-drag-handle>
       <div
         style={{
-          padding: '0.5rem',
-          backgroundColor: '#f1f5f9',
-          borderBottom: '1px solid #e2e8f0',
-          fontSize: '0.875rem',
-          color: '#64748b',
-          fontWeight: 500,
+          position: 'relative' as const,
+          width: '100%',
+          margin: '1rem 0',
+          border: '1px solid #e2e8f0',
+          borderRadius: '0.375rem',
+          overflow: 'hidden',
+          backgroundColor: '#f8fafc',
         }}
       >
-        📄 PDF Viewer
+        <div
+          style={{
+            padding: '0.5rem',
+            backgroundColor: '#f1f5f9',
+            borderBottom: '1px solid #e2e8f0',
+            fontSize: '0.875rem',
+            color: '#64748b',
+            fontWeight: 500,
+          }}
+        >
+          📄 PDF Viewer
+        </div>
+        <iframe
+          src={node.attrs.src}
+          width={node.attrs.width || '100%'}
+          height={node.attrs.height || '600'}
+          style={iframeStyle}
+          title={node.attrs.title || 'PDF viewer'}
+        />
       </div>
-      <iframe
-        src={node.attrs.src}
-        width={node.attrs.width || '100%'}
-        height={node.attrs.height || '600'}
-        style={iframeStyle}
-        title={node.attrs.title || 'PDF viewer'}
-      />
-    </div>
+    </NodeViewWrapper>
   );
 };
 

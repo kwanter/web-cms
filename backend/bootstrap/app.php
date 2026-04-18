@@ -21,6 +21,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $schedule->command('integrations:sync-sipp')->everyThirtyMinutes();
         $schedule->command('integrations:sync-youtube')->everySixHours();
         $schedule->command('database:backup')->dailyAt('01:30');
+        $schedule->command('posts:cleanup-temp')->everyFiveMinutes();
     })
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->trustProxies(at: '*');

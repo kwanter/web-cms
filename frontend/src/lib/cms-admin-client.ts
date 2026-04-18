@@ -169,7 +169,14 @@ export async function adminRequest<T>(
       });
     }
 
-  
+    // Log 422 validation errors for debugging (helpful during development)
+    if (SHOULD_LOG_ERRORS && response.status === 422 && errorData) {
+      console.warn("Admin API validation error", {
+        path,
+        errorData,
+      });
+    }
+
     if (response.status === 422 && errorData?.errors) {
       throw new ValidationError(errorData.errors);
     }
@@ -276,6 +283,21 @@ export async function adminPreview(
   id: number
 ): Promise<{ preview_url: string }> {
   return adminRequest<{ preview_url: string }>(`${resource}/${id}/preview`);
+}
+
+export async function adminCreateTempDraft(data: {
+  title?: string;
+  body?: string;
+  category?: string;
+}): Promise<{ data: { id: number } }> {
+  return adminRequest<{ data: { id: number } }>("posts/temp-draft", {
+    method: "POST",
+    body: {
+      title: data.title || "Tanpa Judul",
+      body: data.body || "",
+      category: data.category || "news",
+    },
+  });
 }
 
 export async function adminReorder(

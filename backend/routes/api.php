@@ -42,6 +42,7 @@ Route::prefix('v1/admin')->middleware(['web', 'auth:sanctum', 'admin.role'])->gr
     Route::put('posts/{post}/media/{media}', [\App\Http\Controllers\Api\V1\Admin\PostController::class, 'updateMedia']);
     Route::post('posts/{post}/media/inline', [\App\Http\Controllers\Api\V1\Admin\PostController::class, 'uploadInlineAttachment']);
     Route::get('posts/{post}/preview', [\App\Http\Controllers\Api\V1\Admin\PostController::class, 'preview']);
+    Route::post('posts/temp-draft', [\App\Http\Controllers\Api\V1\Admin\PostController::class, 'createTempDraft']);
     Route::post('uploads/image', [\App\Http\Controllers\Api\V1\Admin\UploadController::class, 'uploadImage']);
     Route::post('uploads/attachment', [\App\Http\Controllers\Api\V1\Admin\UploadController::class, 'uploadAttachment']);
 
