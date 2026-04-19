@@ -5,10 +5,12 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\SoftDeletes;
 
 class MediaFile extends Model
 {
-    use HasFactory;
+    use HasFactory, SoftDeletes;
 
     protected $fillable = [
         'filename',
@@ -18,18 +20,31 @@ class MediaFile extends Model
         'disk',
         'path',
         'uploaded_by',
+        'alt_text',
+        'description',
+        'is_favorite',
     ];
 
     protected function casts(): array
     {
         return [
             'size' => 'integer',
+            'is_favorite' => 'boolean',
+            'deleted_at' => 'datetime',
+            'trash_expires_at' => 'datetime',
         ];
     }
 
     public function uploader(): BelongsTo
     {
         return $this->belongsTo(User::class, 'uploaded_by');
+    }
+
+    public function collections(): BelongsToMany
+    {
+        return $this->belongsToMany(Collection::class, 'collection_media')
+            ->withPivot('sort_order', 'added_at')
+            ->orderBy('sort_order');
     }
 
     public function getUrlAttribute(): string
@@ -64,5 +79,10 @@ class MediaFile extends Model
         }
 
         return round($size, 1) . ' ' . $units[$unit];
+    }
+
+    public function scopeFavorites($query)
+    {
+        return $query->where('is_favorite', true);
     }
 }
