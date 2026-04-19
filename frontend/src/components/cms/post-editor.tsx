@@ -6,6 +6,7 @@ import { useState, useEffect, useCallback } from "react";
 import { toast } from "sonner";
 
 import { RichTextEditor } from "@/components/cms/rich-text-editor";
+import { CollectionSelector } from "@/components/cms/collection-selector";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -132,6 +133,7 @@ export default function PostEditor({ postId }: PostEditorProps) {
   const [pendingDeleteIds, setPendingDeleteIds] = useState<Set<number>>(new Set());
   const [uploadingMedia, setUploadingMedia] = useState(false);
   const [syncToGallery, setSyncToGallery] = useState(false);
+  const [selectedCollectionId, setSelectedCollectionId] = useState<number | null>(null);
 
   const [form, setForm] = useState<AdminPostFormData>({
     title: "",
@@ -245,6 +247,9 @@ export default function PostEditor({ postId }: PostEditorProps) {
     try {
       const formData = new FormData();
       fileArray.forEach((file) => { formData.append("files[]", file); });
+      if (selectedCollectionId) {
+        formData.append("collection_id", selectedCollectionId.toString());
+      }
 
       const response = await fetch(
         `${process.env.NEXT_PUBLIC_BACKEND_API_BASE_URL ?? "http://localhost:8000/api/v1"}/admin/posts/${postId}/media/batch`,
@@ -651,20 +656,27 @@ export default function PostEditor({ postId }: PostEditorProps) {
                 <Label htmlFor="add-media" className="sr-only">
                   Tambah Gambar
                 </Label>
-                <Input
-                  id="add-media"
-                  type="file"
-                  accept="image/*,video/*"
-                  multiple
-                  disabled={uploadingMedia || !isEditing}
-                  onChange={(e) => {
-                    if (e.target.files && e.target.files.length > 0) {
-                      handleAddMedia(e.target.files);
-                      e.target.value = "";
-                    }
-                  }}
-                  className="cursor-pointer"
-                />
+                <div className="space-y-2">
+                  <CollectionSelector
+                    value={selectedCollectionId}
+                    onChange={setSelectedCollectionId}
+                    disabled={uploadingMedia || !isEditing}
+                  />
+                  <Input
+                    id="add-media"
+                    type="file"
+                    accept="image/*,video/*"
+                    multiple
+                    disabled={uploadingMedia || !isEditing}
+                    onChange={(e) => {
+                      if (e.target.files && e.target.files.length > 0) {
+                        handleAddMedia(e.target.files);
+                        e.target.value = "";
+                      }
+                    }}
+                    className="cursor-pointer"
+                  />
+                </div>
                 <p className="text-xs text-muted-foreground">
                   {uploadingMedia
                     ? "Mengunggah..."
