@@ -2,12 +2,15 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { Star } from "lucide-react";
 
 import { FilePreview } from "./file-preview";
 import { FileFilters } from "./file-filters";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 
 import type { AdminMediaFile } from "@/lib/cms-admin-types";
-import { resolveAdminAssetUrl, bulkDeleteMediaFiles } from "@/lib/cms-admin-client";
+import { resolveAdminAssetUrl, bulkDeleteMediaFiles, toggleFileFavorite } from "@/lib/cms-admin-client";
 
 interface FileGridProps {
   files: { data: AdminMediaFile[]; meta: { current_page: number; last_page: number; total: number } };
@@ -21,6 +24,7 @@ export function FileGrid({ files, currentPage, currentType, currentSearch }: Fil
   const [selectedFiles, setSelectedFiles] = useState<Set<number>>(new Set());
   const [previewFile, setPreviewFile] = useState<AdminMediaFile | null>(null);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
+  const [favoriteUpdating, setFavoriteUpdating] = useState<Set<number>>(new Set());
 
   const toggleSelect = (id: number) => {
     const newSelected = new Set(selectedFiles);
@@ -74,6 +78,22 @@ export function FileGrid({ files, currentPage, currentType, currentSearch }: Fil
       router.refresh();
     } catch {
       // Error handling - could show toast notification
+    }
+  };
+
+  const handleToggleFavorite = async (id: number) => {
+    setFavoriteUpdating((prev) => new Set(prev).add(id));
+    try {
+      await toggleFileFavorite(id);
+      router.refresh();
+    } catch {
+      // Error handling - could show toast notification
+    } finally {
+      setFavoriteUpdating((prev) => {
+        const newSet = new Set(prev);
+        newSet.delete(id);
+        return newSet;
+      });
     }
   };
 
@@ -142,6 +162,34 @@ export function FileGrid({ files, currentPage, currentType, currentSearch }: Fil
                   <span className="file-card__meta">
                     {file.mime_type.split("/")[1]?.toUpperCase() || "FILE"}
                   </span>
+
+                  {/* Collection badges */}
+                  {file.collections && file.collections.length > 0 && (
+                    <div className="flex gap-1 mt-2 flex-wrap">
+                      {file.collections.map((c) => (
+                        <Badge key={c.id} variant="secondary" className="text-xs">
+                          {c.name}
+                        </Badge>
+                      ))}
+                    </div>
+                  )}
+
+                  {/* Favorite button */}
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="h-8 w-8 mt-2"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      handleToggleFavorite(file.id);
+                    }}
+                    disabled={favoriteUpdating.has(file.id)}
+                    title={file.is_favorite ? "Hapus dari Favorit" : "Tambah ke Favorit"}
+                  >
+                    <Star
+                      className={`h-4 w-4 ${file.is_favorite ? "fill-yellow-400 text-yellow-400" : ""}`}
+                    />
+                  </Button>
                 </div>
               </div>
             ))}

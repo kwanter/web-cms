@@ -1,7 +1,9 @@
 "use client";
 
-import { resolveAdminAssetUrl } from "@/lib/cms-admin-client";
+import { useState } from "react";
 
+import { resolveAdminAssetUrl } from "@/lib/cms-admin-client";
+import { MetadataPanel } from "./metadata-panel";
 import type { AdminMediaFile } from "@/lib/cms-admin-types";
 
 interface FilePreviewProps {
@@ -10,6 +12,7 @@ interface FilePreviewProps {
 }
 
 export function FilePreview({ file, onClose }: FilePreviewProps) {
+  const [refreshKey, setRefreshKey] = useState(0);
   const formatBytes = (bytes: number): string => {
     const units = ["B", "KB", "MB", "GB"];
     let size = bytes;
@@ -73,6 +76,17 @@ export function FilePreview({ file, onClose }: FilePreviewProps) {
               Diunggah oleh {file.uploader.name}
             </p>
           )}
+
+          {/* Metadata editing panel */}
+          <div className="file-preview__metadata">
+            <h4 className="text-sm font-medium mb-3">Metadata</h4>
+            <MetadataPanel
+              key={refreshKey}
+              file={file}
+              onUpdate={() => setRefreshKey((prev) => prev + 1)}
+            />
+          </div>
+
           <a
             href={fileUrl}
             download={file.original_name}
