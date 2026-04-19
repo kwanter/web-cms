@@ -99,11 +99,17 @@ Route::prefix('v1/admin')->middleware(['web', 'auth:sanctum', 'admin.role'])->gr
     Route::get('collections/{collection}/media', [\App\Http\Controllers\Api\V1\Admin\CollectionController::class, 'media']);
 
     // File Manager — both roles can view/upload, only admin_it can delete
-    Route::patch('media-files/{media_file}', [\App\Http\Controllers\Api\V1\Admin\MediaFileController::class, 'update']);
+    Route::patch('media-files/{mediaFile}', [\App\Http\Controllers\Api\V1\Admin\MediaFileController::class, 'update']);
     Route::get('media-files/stats', [\App\Http\Controllers\Api\V1\Admin\MediaFileController::class, 'stats']);
     Route::apiResource('media-files', \App\Http\Controllers\Api\V1\Admin\MediaFileController::class)->only(['index', 'store', 'show'])->except(['destroy']);
-    Route::delete('media-files/{media_file}', [\App\Http\Controllers\Api\V1\Admin\MediaFileController::class, 'destroy'])->middleware('admin.role:admin_it');
+    Route::delete('media-files/{mediaFile}', [\App\Http\Controllers\Api\V1\Admin\MediaFileController::class, 'destroy'])->middleware('admin.role:admin_it');
     Route::post('media-files/bulk-delete', [\App\Http\Controllers\Api\V1\Admin\MediaFileController::class, 'bulkDelete'])->middleware('admin.role:admin_it');
+    Route::post('media-files/{mediaFile}/trash', [\App\Http\Controllers\Api\V1\Admin\MediaFileController::class, 'trash'])
+        ->withTrashed();
+    Route::post('media-files/{mediaFile}/restore', [\App\Http\Controllers\Api\V1\Admin\MediaFileController::class, 'restore'])
+        ->withTrashed();
+    Route::get('media-files/trash', [\App\Http\Controllers\Api\V1\Admin\MediaFileController::class, 'getTrash']);
+    Route::post('media-files/empty-trash', [\App\Http\Controllers\Api\V1\Admin\MediaFileController::class, 'emptyTrash'])->middleware('admin.role:admin_it');
 
     // RSS Feeds — sync and view
     Route::prefix('rss-feeds')->group(function (): void {

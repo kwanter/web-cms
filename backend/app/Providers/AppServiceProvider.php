@@ -5,6 +5,7 @@ namespace App\Providers;
 use App\Models\Application;
 use App\Models\CaseStatistic;
 use App\Models\GalleryItem;
+use App\Models\MediaFile;
 use App\Models\Menu;
 use App\Models\Post;
 use App\Models\Setting;
@@ -12,10 +13,12 @@ use App\Models\Survey;
 use App\Models\User;
 use App\Observers\AuditObserver;
 use App\Observers\PostObserver;
+use App\Policies\MediaFilePolicy;
 use App\Support\AuditLogger;
 use Illuminate\Auth\Events\Login;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 
@@ -61,5 +64,7 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('api', function (object $request): Limit {
             return Limit::perMinute(60)->by($request->ip());
         });
+
+        Gate::policy(MediaFile::class, MediaFilePolicy::class);
     }
 }

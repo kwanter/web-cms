@@ -23,6 +23,8 @@ class MediaFile extends Model
         'alt_text',
         'description',
         'is_favorite',
+        'deleted_at',
+        'trash_expires_at',
     ];
 
     protected function casts(): array

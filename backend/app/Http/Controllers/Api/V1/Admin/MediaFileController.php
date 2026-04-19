@@ -47,6 +47,8 @@ class MediaFileController extends Controller
     {
         $request->validate([
             'file' => ['required', 'file', 'max:51200'],
+            'alt_text' => ['nullable', 'string', 'max:255'],
+            'description' => ['nullable', 'string', 'max:1000'],
         ]);
 
         /** @var UploadedFile $file */
@@ -63,7 +65,9 @@ class MediaFileController extends Controller
             'size' => $file->getSize(),
             'disk' => $disk,
             'path' => $path,
-            'uploaded_by' => auth()->id(),
+            'uploaded_by' => $request->user()->id,
+            'alt_text' => $request->input('alt_text'),
+            'description' => $request->input('description'),
         ]);
 
         return response()->json($mediaFile->load('uploader:id,name'), Response::HTTP_CREATED);
@@ -136,5 +140,63 @@ class MediaFileController extends Controller
             ->first();
 
         return response()->json($stats);
+    }
+
+    public function trash(MediaFile $mediaFile): JsonResponse
+    {
+        Gate::authorize('trash', $mediaFile);
+
+        $mediaFile->update([
+            'deleted_at' => now(),
+            'trash_expires_at' => now()->addDays(30),
+        ]);
+
+        return response()->json($mediaFile->fresh());
+    }
+
+    public function restore(MediaFile $mediaFile): JsonResponse
+    {
+        Gate::authorize('restore', $mediaFile);
+
+        $mediaFile->update([
+            'deleted_at' => null,
+            'trash_expires_at' => null,
+        ]);
+
+        return response()->json($mediaFile->fresh()->load('uploader:id,name'));
+    }
+
+    public function getTrash(Request $request): JsonResponse
+    {
+        $perPage = min($request->query('per_page', 24), 100);
+        $files = MediaFile::onlyTrashed()
+            ->with('uploader:id,name')
+            ->latest('deleted_at')
+            ->paginate($perPage);
+
+        return response()->json($files);
+    }
+
+    public function emptyTrash(): JsonResponse
+    {
+        Gate::authorize('bulkDelete', MediaFile::class);
+
+        $expiredFiles = MediaFile::onlyTrashed()
+            ->where('trash_expires_at', '<', now())
+            ->get();
+
+        $count = DB::transaction(function () use ($expiredFiles) {
+            $deleted = 0;
+            foreach ($expiredFiles as $file) {
+                if (Storage::disk($file->disk)->exists($file->path)) {
+                    Storage::disk($file->disk)->delete($file->path);
+                }
+                $file->forceDelete();
+                $deleted++;
+            }
+            return $deleted;
+        });
+
+        return response()->json(['deleted' => $count]);
     }
 }
