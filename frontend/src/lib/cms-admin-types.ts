@@ -33,10 +33,13 @@ export type AuthState = {
 
 export type AdminPaginatedResponse<T> = {
   data: T[];
+  links?: Record<string, string>;
   meta: {
     current_page: number;
+    from?: number;
     last_page: number;
     per_page: number;
+    to?: number;
     total: number;
   };
 };
@@ -349,6 +352,25 @@ export type AdminSippSyncResponse = {
   message?: string;
 };
 
+// ── Admin Collection ────────────────────────────────────────
+
+export type AdminCollection = {
+  id: number;
+  name: string;
+  slug: string;
+  description: string | null;
+  created_by: number | null;
+  creator?: AdminUser;
+  media_count?: number;
+  created_at: string;
+  updated_at: string;
+};
+
+export type AdminCollectionDetail = AdminCollection & {
+  media_files: AdminPaginatedResponse<AdminMediaFile>;
+  media_files_count?: number;
+};
+
 // ── Admin Media File ────────────────────────────────────────
 
 export type AdminMediaFile = {
@@ -357,17 +379,23 @@ export type AdminMediaFile = {
   original_name: string;
   mime_type: string;
   size: number;
+  formatted_size?: string;
   disk: string;
   path: string;
+  url: string;
+  alt_text?: string;
+  description?: string;
+  is_favorite: boolean;
+  deleted_at?: string | null;
+  trash_expires_at?: string | null;
   uploaded_by: number | null;
+  uploader?: { id: number; name: string } | null;
+  collections?: AdminCollection[];
   created_at: string;
   updated_at: string;
-  uploader?: { id: number; name: string } | null;
-  url?: string;
   is_image?: boolean;
   is_pdf?: boolean;
   is_video?: boolean;
-  formatted_size?: string;
 };
 
 export type AdminMediaFileStats = {
@@ -381,5 +409,21 @@ export type AdminMediaFileStats = {
 
 export type AdminMediaFileFormData = {
   file: File;
+};
+
+// ── File Usage ─────────────────────────────────────────────
+
+export type FileUsage = {
+  file: {
+    id: number;
+    filename: string;
+  };
+  usage: {
+    posts: Array<{ id: number; title: string }>;
+    pages: Array<{ id: number; title: string }>;
+    collections: Array<{ id: number; name: string }>;
+  };
+  total_references: number;
+  safe_to_delete: boolean;
 };
 
