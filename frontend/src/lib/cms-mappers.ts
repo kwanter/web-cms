@@ -608,7 +608,7 @@ export function mapPostDetailScreenData(
     mediaItems: media
       .filter((item) => {
         const hasValidContent = item.file_path !== null || item.embed_url !== null;
-        const isGalleryType = ['image', 'video_upload', 'youtube_embed', 'attachment'].includes(item.media_type);
+        const isGalleryType = ['image', 'video_upload', 'youtube_embed'].includes(item.media_type);
         return hasValidContent && isGalleryType;
       })
       .map((item) => {

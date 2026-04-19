@@ -4,6 +4,8 @@ import { FileHeader } from "@/components/cms/file-header";
 import { listMediaFiles, getMediaFileStats } from "@/lib/cms-admin-client";
 import type { AdminMediaFile, AdminMediaFileStats } from "@/lib/cms-admin-types";
 
+export const dynamic = "force-dynamic";
+
 type FileSearchParams = {
   page?: string;
   type?: string;
@@ -24,7 +26,6 @@ export default async function FilesPage({
     getMediaFileStats().catch(() => null),
   ]);
 
-  const files = filesResult.data;
   const stats = statsResult;
 
   return (
@@ -32,7 +33,7 @@ export default async function FilesPage({
       <FileHeader stats={stats} />
 
       <FileGrid
-        files={files}
+        files={filesResult}
         currentPage={page}
         currentType={type}
         currentSearch={search}

@@ -14,7 +14,7 @@ return new class extends Migration
         Schema::create('post_media', function (Blueprint $table) {
             $table->id();
             $table->foreignId('post_id')->constrained()->cascadeOnDelete();
-            $table->enum('media_type', ['image', 'video_upload', 'video_embed'])->default('image');
+            $table->string('media_type')->default('image');
             $table->string('title')->nullable();
             $table->string('file_path')->nullable();
             $table->string('disk')->default('public');

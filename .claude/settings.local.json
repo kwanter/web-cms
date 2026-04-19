@@ -33,7 +33,9 @@
       "mcp__web-search-prime__web_search_prime",
       "mcp__zread__read_file",
       "WebSearch",
-      "mcp__web-reader__webReader"
+      "mcp__web-reader__webReader",
+      "Bash(rtk git *)",
+      "Bash(rtk find *)"
     ]
   },
   "outputStyle": "Explanatory"

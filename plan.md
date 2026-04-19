@@ -123,3 +123,73 @@ All core phases completed! The file manager is functional with:
 - Backend: MediaFile model, controller, routes, policy
 - Frontend: File browser, upload page, preview modal, filters
 - Role-based access control implemented
+
+---
+
+## Task 1: Collections Migration 
+Date: 2026-04-19
+
+### Objective
+Create collections/albums system for organizing media files into virtual folders.
+
+### Steps
+- [ ] Create migration for collections table using `php artisan make:migration create_collections_table`
+- [ ] Write the schema with exact specifications
+- [ ] Run the migration using `php artisan migrate`
+- [ ] Verify table structure with `php artisan schema:dump --prune`
+- [ ] Commit changes with proper message
+
+### Collection Schema
+```php
+Schema::create('collections', function (Blueprint $table) {
+    $table->id();
+    $table->string('name');
+    $table->string('slug')->unique();
+    $table->text('description')->nullable();
+    $table->foreignId('created_by')->nullable()->constrained('users')->nullOnDelete();
+    $table->timestamps();
+
+    $table->index('slug');
+    $table->index('created_by');
+});
+```
+
+### Important Notes
+- Use exact migration filename pattern: `2026_04_19_000002_create_collections_table.php`
+- Migration must be in `backend/database/migrations/` directory
+- Follow Laravel 12 conventions with strict types and return types
+- The migration filename should be auto-generated, but the content must match exactly
+
+### Progress
+- [ ] Task 1: Create Collections Migration
+
+---
+
+## Task: Collections Migration (NEW)
+Date: 2026-04-19
+
+### Objective
+Create collections/albums system for organizing media files into virtual folders.
+
+### Steps
+- [ ] Create migration for collections table
+- [ ] Run migration and verify structure
+- [ ] Commit changes
+
+### Collection Schema
+```php
+Schema::create('collections', function (Blueprint $table) {
+    $table->id();
+    $table->string('name');
+    $table->string('slug')->unique();
+    $table->text('description')->nullable();
+    $table->foreignId('created_by')->nullable()->constrained('users')->nullOnDelete();
+    $table->timestamps();
+
+    $table->index('slug');
+    $table->index('created_by');
+});
+```
+
+### Progress
+- [ ] Task 1: Create Collections Migration
