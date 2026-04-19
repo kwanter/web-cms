@@ -3,11 +3,15 @@
 namespace App\Http\Controllers\Api\V1\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Api\V1\Admin\UpdateMediaFileRequest;
+use App\Http\Resources\Api\V1\Admin\MediaFileResource;
 use App\Models\MediaFile;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Storage;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -67,6 +71,15 @@ class MediaFileController extends Controller
 
     public function show(MediaFile $mediaFile): JsonResponse
     {
+        return response()->json($mediaFile->load('uploader:id,name'));
+    }
+
+    public function update(UpdateMediaFileRequest $request, MediaFile $mediaFile): JsonResponse
+    {
+        Gate::authorize('update', $mediaFile);
+
+        $mediaFile->update($request->validated());
+
         return response()->json($mediaFile->load('uploader:id,name'));
     }
 
