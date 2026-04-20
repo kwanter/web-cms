@@ -432,3 +432,17 @@ export type FileUsage = {
   safe_to_delete: boolean;
 };
 
+// ── Media File Filters ─────────────────────────────────────
+
+export type MediaFileFilters = {
+  type?: string;
+  search?: string;
+  favorites?: boolean;
+  date_from?: string;
+  date_to?: string;
+  size_min?: number;
+  size_max?: number;
+  uploader?: number;
+  collections?: number[];
+};
+
