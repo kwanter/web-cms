@@ -916,3 +916,26 @@ export async function downloadMediaFile(id: number, filename: string): Promise<v
   window.URL.revokeObjectURL(downloadUrl);
 }
 
+export type BulkRenameMode = 'pattern' | 'replace';
+
+export interface BulkRenameResult {
+  id: number;
+  old_name: string;
+  new_name: string;
+}
+
+export async function bulkRenameFiles(
+  ids: number[],
+  mode: BulkRenameMode,
+  options: {
+    pattern?: string;
+    find?: string;
+    replace?: string;
+  }
+): Promise<{ results: BulkRenameResult[] }> {
+  return adminRequest<{ results: BulkRenameResult[] }>('admin/media-files/bulk-rename', {
+    method: 'POST',
+    body: { ids, mode, ...options },
+  });
+}
+
