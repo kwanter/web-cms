@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Api\V1\Admin;
 
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use App\Models\MediaFile;
 use App\Models\Post;
 use App\Models\User;
@@ -9,15 +10,19 @@ use Tests\TestCase;
 
 class MediaFileUsageTest extends TestCase
 {
+    use RefreshDatabase;
+
     public function test_returns_usage_in_posts_and_pages()
     {
         $user = User::factory()->create();
         $file = MediaFile::factory()->create(['uploaded_by' => $user->id]);
-        $post = Post::factory()->create([
+        $slug = 'test-post-media-' . uniqid();
+        Post::factory()->create([
+            'slug' => $slug,
             'media_items' => [['id' => $file->id, 'title' => 'Test', 'file_path' => '/test.jpg']]
         ]);
 
-        $response = $this->actingAs($user, 'api')
+        $response = $this->actingAs($user)
             ->getJson("/api/v1/admin/media-files/{$file->id}/usage");
 
         $response->assertStatus(200);
@@ -29,7 +34,7 @@ class MediaFileUsageTest extends TestCase
         $user = User::factory()->create();
         $file = MediaFile::factory()->create(['uploaded_by' => $user->id]);
 
-        $response = $this->actingAs($user, 'api')
+        $response = $this->actingAs($user)
             ->getJson("/api/v1/admin/media-files/{$file->id}/usage");
 
         $response->assertStatus(200);
@@ -44,7 +49,7 @@ class MediaFileUsageTest extends TestCase
         $file = MediaFile::factory()->create(['uploaded_by' => $user->id]);
         $file->collections()->attach($collection->id);
 
-        $response = $this->actingAs($user, 'api')
+        $response = $this->actingAs($user)
             ->getJson("/api/v1/admin/media-files/{$file->id}/usage");
 
         $response->assertStatus(200);
