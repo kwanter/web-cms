@@ -790,6 +790,51 @@ export async function bulkRestoreMediaFiles(ids: number[]): Promise<{ restored: 
   });
 }
 
+export async function bulkToggleFileFavorite(ids: number[], isFavorite: boolean): Promise<void> {
+  await adminRequest<void>('admin/media-files/bulk-favorite', {
+    method: 'POST',
+    body: { ids, is_favorite: isFavorite },
+  });
+}
+
+export async function bulkTrashMediaFiles(ids: number[]): Promise<void> {
+  await adminRequest<void>('admin/media-files/bulk-trash', {
+    method: 'POST',
+    body: { ids },
+  });
+}
+
+export async function bulkDownloadMediaFiles(ids: number[]): Promise<void> {
+  const baseUrl = ADMIN_API_BASE.endsWith("/")
+    ? ADMIN_API_BASE
+    : `${ADMIN_API_BASE}/`;
+  const url = new URL(`admin/media-files/bulk-download`, baseUrl);
+
+  const response = await fetch(url, {
+    method: 'POST',
+    credentials: 'include',
+    headers: {
+      'Content-Type': 'application/json',
+      Accept: 'application/zip',
+    },
+    body: JSON.stringify({ ids }),
+  });
+
+  if (!response.ok) {
+    throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+  }
+
+  const blob = await response.blob();
+  const downloadUrl = window.URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = downloadUrl;
+  a.download = `media-files-${Date.now()}.zip`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  window.URL.revokeObjectURL(downloadUrl);
+}
+
 export async function emptyTrash(): Promise<{ deleted: number }> {
   return adminRequest<{ deleted: number }>('admin/media-files/empty-trash', {
     method: 'POST',
