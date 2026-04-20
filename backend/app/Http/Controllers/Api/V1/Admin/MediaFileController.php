@@ -333,4 +333,68 @@ class MediaFileController extends Controller
 
         return response()->download($zipPath)->deleteFileAfterSend();
     }
+
+    public function rename(Request $request, MediaFile $mediaFile): JsonResponse
+    {
+        $request->validate([
+            'filename' => ['required', 'string', 'max:255'],
+        ]);
+
+        $extension = pathinfo($mediaFile->original_name, PATHINFO_EXTENSION);
+        $newFilename = $request->input('filename');
+
+        if (!str_ends_with($newFilename, ".{$extension}")) {
+            $newFilename = "{$newFilename}.{$extension}";
+        }
+
+        $mediaFile->update(['original_name' => $newFilename]);
+
+        return response()->json([
+            'message' => 'File renamed',
+            'file' => $mediaFile->fresh()->load('uploader:id,name'),
+        ]);
+    }
+
+    public function replace(Request $request, MediaFile $mediaFile): JsonResponse
+    {
+        $request->validate([
+            'file' => ['required', 'file', 'mimes:jpg,jpeg,png,gif,webp,pdf,doc,docx'],
+            'keep_metadata' => ['boolean'],
+        ]);
+
+        $oldPath = $mediaFile->path;
+        $file = $request->file('file');
+        $keepMetadata = $request->boolean('keep_metadata', true);
+
+        $disk = $mediaFile->disk;
+        $directory = 'media/' . date('Y/m');
+        $newPath = $file->store($directory, $disk);
+
+        Storage::disk($disk)->delete($oldPath);
+
+        $updateData = [
+            'path' => $newPath,
+            'size' => $file->getSize(),
+            'mime_type' => $file->getMimeType(),
+        ];
+
+        if (!$keepMetadata) {
+            $updateData['alt_text'] = null;
+            $updateData['description'] = null;
+        }
+
+        $mediaFile->update($updateData);
+
+        return response()->json([
+            'message' => 'File replaced',
+            'file' => $mediaFile->fresh()->load('uploader:id,name'),
+        ]);
+    }
+
+    public function download(MediaFile $mediaFile): BinaryFileResponse
+    {
+        $filePath = Storage::disk($mediaFile->disk)->path($mediaFile->path);
+
+        return response()->download($filePath, $mediaFile->original_name);
+    }
 }
