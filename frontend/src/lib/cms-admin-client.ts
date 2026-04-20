@@ -852,3 +852,67 @@ export async function toggleFileFavorite(id: number): Promise<AdminMediaFile> {
   });
 }
 
+export async function renameMediaFile(id: number, filename: string): Promise<void> {
+  await adminRequest<void>(`admin/media-files/${id}/rename`, {
+    method: 'PATCH',
+    body: { filename },
+  });
+}
+
+export async function replaceMediaFile(id: number, file: File, keepMetadata: boolean): Promise<void> {
+  await ensureCsrfToken();
+  const csrfToken = getCsrfTokenFromCookie();
+  const csrfHeaders: Record<string, string> = csrfToken
+    ? { "X-XSRF-TOKEN": csrfToken }
+    : {};
+
+  const formData = new FormData();
+  formData.append('file', file);
+  formData.append('keep_metadata', keepMetadata.toString());
+
+  const baseUrl = ADMIN_API_BASE.endsWith("/")
+    ? ADMIN_API_BASE
+    : `${ADMIN_API_BASE}/`;
+  const url = new URL(`admin/media-files/${id}/replace`, baseUrl);
+
+  const response = await fetch(url, {
+    method: 'POST',
+    credentials: 'include',
+    headers: {
+      Accept: 'application/json',
+      ...csrfHeaders,
+    },
+    body: formData,
+  });
+
+  if (!response.ok) {
+    throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+  }
+}
+
+export async function downloadMediaFile(id: number, filename: string): Promise<void> {
+  const baseUrl = ADMIN_API_BASE.endsWith("/")
+    ? ADMIN_API_BASE
+    : `${ADMIN_API_BASE}/`;
+  const url = new URL(`admin/media-files/${id}/download`, baseUrl);
+
+  const response = await fetch(url, {
+    method: 'GET',
+    credentials: 'include',
+  });
+
+  if (!response.ok) {
+    throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+  }
+
+  const blob = await response.blob();
+  const downloadUrl = window.URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = downloadUrl;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  window.URL.revokeObjectURL(downloadUrl);
+}
+
