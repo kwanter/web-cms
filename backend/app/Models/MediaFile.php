@@ -49,6 +49,31 @@ class MediaFile extends Model
             ->orderBy('sort_order');
     }
 
+    public function getIsUsedAttribute(): bool
+    {
+        return $this->posts()->exists() ||
+               $this->pages()->exists() ||
+               $this->collections()->exists();
+    }
+
+    public function posts()
+    {
+        return $this->morphedByMany(Post::class, 'media', 'media_items');
+    }
+
+    public function pages()
+    {
+        return $this->morphedByMany(Post::class, 'media', 'media_items')
+                    ->where('post_type', 'page');
+    }
+
+    public function getUsageCountAttribute(): int
+    {
+        return $this->posts()->count() +
+               $this->pages()->count() +
+               $this->collections()->count();
+    }
+
     public function getUrlAttribute(): string
     {
         return "/storage/{$this->path}";

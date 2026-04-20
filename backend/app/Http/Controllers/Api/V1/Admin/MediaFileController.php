@@ -78,6 +78,29 @@ class MediaFileController extends Controller
         return response()->json($mediaFile->load('uploader:id,name'));
     }
 
+    public function usage(MediaFile $mediaFile): JsonResponse
+    {
+        $mediaFile->load(['collections', 'uploader:id,name']);
+
+        // Get posts using this file
+        $posts = \App\Models\Post::whereJsonContains('media_items', [['id' => $mediaFile->id]])
+            ->get(['id', 'title', 'post_type']);
+
+        // Get pages using this file
+        $pages = \App\Models\Post::where('post_type', 'page')
+            ->whereJsonContains('media_items', [['id' => $mediaFile->id]])
+            ->get(['id', 'title', 'post_type']);
+
+        return response()->json([
+            'file' => $mediaFile,
+            'usage' => [
+                'posts' => $posts->map(fn ($post) => ['id' => $post->id, 'title' => $post->title]),
+                'pages' => $pages->map(fn ($page) => ['id' => $page->id, 'title' => $page->title]),
+                'collections' => $mediaFile->collections->map(fn ($col) => ['id' => $col->id, 'name' => $col->name]),
+            ],
+        ]);
+    }
+
     public function update(UpdateMediaFileRequest $request, MediaFile $mediaFile): JsonResponse
     {
         Gate::authorize('update', $mediaFile);
