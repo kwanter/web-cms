@@ -407,6 +407,11 @@ export type AdminMediaFileStats = {
   documents: number;
 };
 
+export type TrashStats = AdminMediaFileStats & {
+  trash_count: number;
+  expiring_soon: number;
+};
+
 export type AdminMediaFileFormData = {
   file: File;
 };

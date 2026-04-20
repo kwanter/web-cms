@@ -758,18 +758,36 @@ export async function restoreFile(id: number): Promise<AdminMediaFile> {
   });
 }
 
-export async function listTrash(params?: {
+// Trash management with enhanced filters
+export async function getTrashedMediaFiles(params?: {
   page?: number;
   per_page?: number;
+  type?: string;
+  search?: string;
 }): Promise<AdminPaginatedResponse<AdminMediaFile>> {
   const searchParams = new URLSearchParams();
   if (params?.page) searchParams.set('page', params.page.toString());
   if (params?.per_page) searchParams.set('per_page', params.per_page.toString());
+  if (params?.type) searchParams.set('type', params.type);
+  if (params?.search) searchParams.set('search', params.search);
 
   const query = searchParams.toString();
   return adminRequest<AdminPaginatedResponse<AdminMediaFile>>(
     `admin/media-files/trash${query ? `?${query}` : ''}`,
   );
+}
+
+export async function restoreMediaFile(id: number): Promise<void> {
+  await adminRequest<void>(`admin/media-files/${id}/restore`, {
+    method: 'POST',
+  });
+}
+
+export async function bulkRestoreMediaFiles(ids: number[]): Promise<{ restored: number }> {
+  return adminRequest<{ restored: number }>('admin/media-files/bulk-restore', {
+    method: 'POST',
+    body: { ids },
+  });
 }
 
 export async function emptyTrash(): Promise<{ deleted: number }> {
