@@ -139,7 +139,14 @@ class MediaFileController extends Controller
             ")
             ->first();
 
-        return response()->json($stats);
+        $trashStats = MediaFile::onlyTrashed()
+            ->selectRaw("
+                COUNT(*) as trash_count,
+                COUNT(CASE WHEN trash_expires_at <= NOW() + INTERVAL 7 DAY THEN 1 END) as expiring_soon
+            ")
+            ->first();
+
+        return response()->json(array_merge($stats->toArray(), $trashStats->toArray()));
     }
 
     public function trash(MediaFile $mediaFile): JsonResponse
@@ -166,13 +173,55 @@ class MediaFileController extends Controller
         return response()->json($mediaFile->fresh()->load('uploader:id,name'));
     }
 
+    public function bulkRestore(Request $request): JsonResponse
+    {
+        $request->validate([
+            'ids' => ['required', 'array', 'min:1'],
+            'ids.*' => ['integer', 'exists:media_files,id'],
+        ]);
+
+        $files = MediaFile::onlyTrashed()
+            ->whereIn('id', $request->input('ids'))
+            ->get();
+
+        DB::transaction(function () use ($files) {
+            foreach ($files as $file) {
+                $file->update([
+                    'deleted_at' => null,
+                    'trash_expires_at' => null,
+                ]);
+            }
+        });
+
+        return response()->json([
+            'message' => 'Files restored',
+            'restored' => $files->count(),
+        ]);
+    }
+
     public function getTrash(Request $request): JsonResponse
     {
+        $query = MediaFile::onlyTrashed()->with('uploader:id,name');
+
+        // Apply same filters as index()
+        $type = $request->query('type');
+        if ($type) {
+            $query->where('mime_type', 'like', match ($type) {
+                'image' => 'image/%',
+                'video' => 'video/%',
+                'pdf' => 'application/pdf',
+                'document' => 'application/%',
+                default => "%{$type}%",
+            });
+        }
+
+        $search = $request->query('search');
+        if ($search) {
+            $query->where('original_name', 'like', "%{$search}%");
+        }
+
         $perPage = min($request->query('per_page', 24), 100);
-        $files = MediaFile::onlyTrashed()
-            ->with('uploader:id,name')
-            ->latest('deleted_at')
-            ->paginate($perPage);
+        $files = $query->latest('deleted_at')->paginate($perPage);
 
         return response()->json($files);
     }
