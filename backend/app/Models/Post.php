@@ -45,6 +45,7 @@ class Post extends Model
         'published_at',
         'is_temporary',
         'temp_expires_at',
+        'media_items',
     ];
 
     protected function casts(): array
@@ -55,6 +56,7 @@ class Post extends Model
             'is_featured' => 'boolean',
             'is_temporary' => 'boolean',
             'temp_expires_at' => 'datetime',
+            'media_items' => 'array',
         ];
     }
 

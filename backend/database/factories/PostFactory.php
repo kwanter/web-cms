@@ -19,7 +19,7 @@ class PostFactory extends Factory
 
         return [
             'title' => $title,
-            'slug' => Str::slug($title),
+            'slug' => Str::slug($title) . '-' . fake()->unique()->randomNumber(5),
             'excerpt' => fake()->sentence(),
             'content' => collect(fake()->paragraphs(3))
                 ->map(fn (string $p): string => "<p>{$p}</p>")
@@ -38,6 +38,7 @@ class PostFactory extends Factory
             'seo_title' => null,
             'seo_description' => null,
             'published_at' => $status === 'published' ? now()->subDays(rand(1, 30)) : null,
+            'media_items' => [],
         ];
     }
 }

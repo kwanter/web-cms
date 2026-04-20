@@ -84,19 +84,24 @@ class MediaFileController extends Controller
         $mediaFile->load(['collections', 'uploader:id,name']);
 
         // Get posts using this file
-        $posts = \App\Models\Post::whereJsonContains('media_items', [['id' => $mediaFile->id]])
-            ->get(['id', 'title', 'post_type']);
+        $posts = \App\Models\Post::all()->filter(function ($post) use ($mediaFile) {
+            if (!is_array($post->media_items)) return false;
+            foreach ($post->media_items as $item) {
+                if (is_array($item) && ($item['id'] ?? null) === $mediaFile->id) {
+                    return true;
+                }
+            }
+            return false;
+        })->map(fn ($post) => ['id' => $post->id, 'title' => $post->title, 'post_type' => $post->post_type]);
 
-        // Get pages using this file
-        $pages = \App\Models\Post::where('post_type', 'page')
-            ->whereJsonContains('media_items', [['id' => $mediaFile->id]])
-            ->get(['id', 'title', 'post_type']);
+        // Get pages using this file (subset of posts filtered by type)
+        $pages = $posts->filter(fn ($post) => ($post['post_type'] ?? '') === 'page');
 
         return response()->json([
             'file' => $mediaFile,
             'usage' => [
-                'posts' => $posts->map(fn ($post) => ['id' => $post->id, 'title' => $post->title]),
-                'pages' => $pages->map(fn ($page) => ['id' => $page->id, 'title' => $page->title]),
+                'posts' => $posts->values(),
+                'pages' => $pages->values(),
                 'collections' => $mediaFile->collections->map(fn ($col) => ['id' => $col->id, 'name' => $col->name]),
             ],
         ]);

@@ -16,10 +16,10 @@ class MediaFileUsageTest extends TestCase
     {
         $user = User::factory()->create();
         $file = MediaFile::factory()->create(['uploaded_by' => $user->id]);
-        $slug = 'test-post-media-' . uniqid();
+
         Post::factory()->create([
-            'slug' => $slug,
-            'media_items' => [['id' => $file->id, 'title' => 'Test', 'file_path' => '/test.jpg']]
+            'slug' => 'test-post-media-' . uniqid(),
+            'media_items' => [['id' => $file->id, 'title' => 'Test', 'file_path' => '/test.jpg']],
         ]);
 
         $response = $this->actingAs($user)
