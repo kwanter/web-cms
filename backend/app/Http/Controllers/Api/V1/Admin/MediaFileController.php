@@ -397,4 +397,54 @@ class MediaFileController extends Controller
 
         return response()->download($filePath, $mediaFile->original_name);
     }
+
+    public function bulkRename(Request $request): JsonResponse
+    {
+        $request->validate([
+            'ids' => ['required', 'array', 'min:1'],
+            'ids.*' => ['integer', 'exists:media_files,id'],
+            'mode' => ['required', 'in:pattern,replace'],
+            'pattern' => ['required_if:mode,pattern', 'string'],
+            'find' => ['required_if:mode,replace', 'string'],
+            'replace' => ['required_if:mode,replace', 'string'],
+        ]);
+
+        $files = MediaFile::whereIn('id', $request->input('ids'))->get();
+        $mode = $request->input('mode');
+        $results = [];
+
+        foreach ($files as $index => $file) {
+            $extension = pathinfo($file->original_name, PATHINFO_EXTENSION);
+            $basename = pathinfo($file->original_name, PATHINFO_FILENAME);
+
+            if ($mode === 'pattern') {
+                $pattern = $request->input('pattern');
+                $newName = str_replace(
+                    ['{name}', '{counter}', '{date}'],
+                    [$basename, str_pad($index + 1, 3, '0', STR_PAD_LEFT), date('Y-m-d')],
+                    $pattern
+                );
+            } else {
+                $newName = str_replace(
+                    $request->input('find'),
+                    $request->input('replace'),
+                    $basename
+                );
+            }
+
+            $newName = "{$newName}.{$extension}";
+            $file->update(['original_name' => $newName]);
+
+            $results[] = [
+                'id' => $file->id,
+                'old_name' => $file->getOriginal('original_name'),
+                'new_name' => $newName,
+            ];
+        }
+
+        return response()->json([
+            'message' => 'Files renamed',
+            'results' => $results,
+        ]);
+    }
 }

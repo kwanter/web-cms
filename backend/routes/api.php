@@ -116,6 +116,7 @@ Route::prefix('v1/admin')->middleware(['web', 'auth:sanctum', 'admin.role'])->gr
     Route::patch('media-files/{mediaFile}/rename', [\App\Http\Controllers\Api\V1\Admin\MediaFileController::class, 'rename']);
     Route::post('media-files/{mediaFile}/replace', [\App\Http\Controllers\Api\V1\Admin\MediaFileController::class, 'replace']);
     Route::get('media-files/{mediaFile}/download', [\App\Http\Controllers\Api\V1\Admin\MediaFileController::class, 'download']);
+    Route::post('media-files/bulk-rename', [\App\Http\Controllers\Api\V1\Admin\MediaFileController::class, 'bulkRename']);
     Route::get('media-files/trash', [\App\Http\Controllers\Api\V1\Admin\MediaFileController::class, 'getTrash']);
     Route::post('media-files/empty-trash', [\App\Http\Controllers\Api\V1\Admin\MediaFileController::class, 'emptyTrash'])->middleware('admin.role:admin_it');
 
