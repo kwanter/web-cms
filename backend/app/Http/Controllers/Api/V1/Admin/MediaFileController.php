@@ -13,6 +13,7 @@ use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Storage;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Symfony\Component\HttpFoundation\Response;
 
 class MediaFileController extends Controller
@@ -270,5 +271,66 @@ class MediaFileController extends Controller
         });
 
         return response()->json(['deleted' => $count]);
+    }
+
+    public function bulkFavorite(Request $request): JsonResponse
+    {
+        $request->validate([
+            'ids' => ['required', 'array', 'min:1'],
+            'ids.*' => ['integer', 'exists:media_files,id'],
+            'is_favorite' => ['required', 'boolean'],
+        ]);
+
+        MediaFile::whereIn('id', $request->input('ids'))
+            ->update(['is_favorite' => $request->input('is_favorite')]);
+
+        return response()->json([
+            'message' => 'Favorites updated',
+            'updated' => count($request->input('ids')),
+        ]);
+    }
+
+    public function bulkTrash(Request $request): JsonResponse
+    {
+        $request->validate([
+            'ids' => ['required', 'array', 'min:1'],
+            'ids.*' => ['integer', 'exists:media_files,id'],
+        ]);
+
+        MediaFile::whereIn('id', $request->input('ids'))
+            ->update([
+                'deleted_at' => now(),
+                'trash_expires_at' => now()->addDays(30),
+            ]);
+
+        return response()->json([
+            'message' => 'Files moved to trash',
+            'trashed' => count($request->input('ids')),
+        ]);
+    }
+
+    public function bulkDownload(Request $request): BinaryFileResponse
+    {
+        $request->validate([
+            'ids' => ['required', 'array', 'min:1'],
+            'ids.*' => ['integer', 'exists:media_files,id'],
+        ]);
+
+        $files = MediaFile::whereIn('id', $request->input('ids'))->get();
+
+        $zip = new \ZipArchive();
+        $zipPath = storage_path('app/temp/bulk-download-' . time() . '.zip');
+
+        if ($zip->open($zipPath, \ZipArchive::CREATE) === TRUE) {
+            foreach ($files as $file) {
+                $filePath = Storage::disk($file->disk)->path($file->path);
+                if (file_exists($filePath)) {
+                    $zip->addFile($filePath, $file->original_name);
+                }
+            }
+            $zip->close();
+        }
+
+        return response()->download($zipPath)->deleteFileAfterSend();
     }
 }

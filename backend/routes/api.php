@@ -110,6 +110,9 @@ Route::prefix('v1/admin')->middleware(['web', 'auth:sanctum', 'admin.role'])->gr
         ->withTrashed();
     Route::get('media-files/{mediaFile}/usage', [\App\Http\Controllers\Api\V1\Admin\MediaFileController::class, 'usage']);
     Route::post('media-files/bulk-restore', [\App\Http\Controllers\Api\V1\Admin\MediaFileController::class, 'bulkRestore']);
+    Route::post('media-files/bulk-favorite', [\App\Http\Controllers\Api\V1\Admin\MediaFileController::class, 'bulkFavorite']);
+    Route::post('media-files/bulk-trash', [\App\Http\Controllers\Api\V1\Admin\MediaFileController::class, 'bulkTrash']);
+    Route::post('media-files/bulk-download', [\App\Http\Controllers\Api\V1\Admin\MediaFileController::class, 'bulkDownload']);
     Route::get('media-files/trash', [\App\Http\Controllers\Api\V1\Admin\MediaFileController::class, 'getTrash']);
     Route::post('media-files/empty-trash', [\App\Http\Controllers\Api\V1\Admin\MediaFileController::class, 'emptyTrash'])->middleware('admin.role:admin_it');
 
