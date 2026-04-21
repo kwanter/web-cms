@@ -31,7 +31,7 @@ class SyncPostGalleryAction
                         'video_upload' => 'video_upload',
                         default => 'image',
                     },
-                    'disk' => $item->disk,
+                    'disk' => $item->disk ?? 'public',
                     'thumbnail_path' => $post->featured_image_path,
                     'published_at' => $post->published_at,
                     'sort_order' => $item->sort_order,

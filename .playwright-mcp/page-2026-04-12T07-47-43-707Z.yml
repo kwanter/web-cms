@@ -1,0 +1,175 @@
+- generic [active] [ref=e1]:
+  - button "Open Next.js Dev Tools" [ref=e12] [cursor=pointer]:
+    - img [ref=e13]
+  - alert [ref=e16]
+  - generic [ref=e17]:
+    - complementary [ref=e18]:
+      - link "CMS Admin" [ref=e20] [cursor=pointer]:
+        - /url: /cms/dashboard
+      - navigation [ref=e21]:
+        - link "Dashboard" [ref=e22] [cursor=pointer]:
+          - /url: /cms/dashboard
+          - img [ref=e23]
+          - generic [ref=e25]: Dashboard
+        - link "Berita" [ref=e26] [cursor=pointer]:
+          - /url: /cms/dashboard/posts
+          - img [ref=e27]
+          - generic [ref=e29]: Berita
+        - link "Halaman" [ref=e30] [cursor=pointer]:
+          - /url: /cms/dashboard/pages
+          - img [ref=e31]
+          - generic [ref=e33]: Halaman
+        - link "Galeri" [ref=e34] [cursor=pointer]:
+          - /url: /cms/dashboard/gallery
+          - img [ref=e35]
+          - generic [ref=e37]: Galeri
+        - link "Menu" [ref=e38] [cursor=pointer]:
+          - /url: /cms/dashboard/menus
+          - img [ref=e39]
+          - generic [ref=e41]: Menu
+        - link "Aplikasi" [ref=e42] [cursor=pointer]:
+          - /url: /cms/dashboard/applications
+          - img [ref=e43]
+          - generic [ref=e45]: Aplikasi
+        - link "Survei" [ref=e46] [cursor=pointer]:
+          - /url: /cms/dashboard/surveys
+          - img [ref=e47]
+          - generic [ref=e49]: Survei
+        - link "Statistik" [ref=e50] [cursor=pointer]:
+          - /url: /cms/dashboard/statistics
+          - img [ref=e51]
+          - generic [ref=e53]: Statistik
+        - link "Jadwal Sidang" [ref=e54] [cursor=pointer]:
+          - /url: /cms/dashboard/sipp-schedules
+          - img [ref=e55]
+          - generic [ref=e57]: Jadwal Sidang
+        - link "RSS Feed" [ref=e58] [cursor=pointer]:
+          - /url: /cms/dashboard/rss-feeds
+          - img [ref=e59]
+          - generic [ref=e61]: RSS Feed
+        - link "Pengguna" [ref=e62] [cursor=pointer]:
+          - /url: /cms/dashboard/users
+          - img [ref=e63]
+          - generic [ref=e65]: Pengguna
+        - link "Log Audit" [ref=e66] [cursor=pointer]:
+          - /url: /cms/dashboard/audit-logs
+          - img [ref=e67]
+          - generic [ref=e69]: Log Audit
+        - link "Pengaturan" [ref=e70] [cursor=pointer]:
+          - /url: /cms/dashboard/settings
+          - img [ref=e71]
+          - generic [ref=e73]: Pengaturan
+    - generic [ref=e74]:
+      - banner [ref=e75]:
+        - generic [ref=e76]:
+          - generic [ref=e77]: Admin IT
+          - generic [ref=e78]: Admin IT
+        - button "Keluar" [ref=e79] [cursor=pointer]
+      - main [ref=e80]:
+        - generic [ref=e240]:
+          - generic [ref=e241]:
+            - generic [ref=e242]:
+              - heading "Galeri" [level=1] [ref=e243]
+              - paragraph [ref=e244]: 9 item galeri total
+            - link "+ Tambah Item" [ref=e245] [cursor=pointer]:
+              - /url: /cms/dashboard/gallery/new-single
+              - button "+ Tambah Item" [ref=e246]
+            - link "+ Tambah Beberapa" [ref=e247] [cursor=pointer]:
+              - /url: /cms/dashboard/gallery/new
+              - button "+ Tambah Beberapa" [ref=e248]
+          - generic [ref=e249]:
+            - generic [ref=e250]: "Status:"
+            - button "Semua" [ref=e251]
+            - button "Aktif" [ref=e252]
+            - button "Nonaktif" [ref=e253]
+          - generic [ref=e254]:
+            - generic [ref=e255]:
+              - generic [ref=e256]:
+                - img [ref=e258]
+                - generic [ref=e260]:
+                  - link "Edit" [ref=e261] [cursor=pointer]:
+                    - /url: /cms/dashboard/gallery/26/edit
+                    - button "Edit" [ref=e262]
+                  - button "Hapus" [ref=e263]
+                - generic [ref=e264]: Video
+              - paragraph [ref=e267]: Test Video Upload
+            - generic [ref=e268]:
+              - generic [ref=e269]:
+                - img "test2" [ref=e270]
+                - generic [ref=e271]:
+                  - link "Edit" [ref=e272] [cursor=pointer]:
+                    - /url: /cms/dashboard/gallery/22/edit
+                    - button "Edit" [ref=e273]
+                  - button "Hapus" [ref=e274]
+                - generic [ref=e275]: Gambar
+              - paragraph [ref=e278]: test2
+            - generic [ref=e279]:
+              - generic [ref=e280]:
+                - img "test" [ref=e281]
+                - generic [ref=e282]:
+                  - link "Edit" [ref=e283] [cursor=pointer]:
+                    - /url: /cms/dashboard/gallery/14/edit
+                    - button "Edit" [ref=e284]
+                  - button "Hapus" [ref=e285]
+                - generic [ref=e286]: Gambar
+              - paragraph [ref=e289]: test
+            - generic [ref=e290]:
+              - generic [ref=e291]:
+                - img "test" [ref=e292]
+                - generic [ref=e293]:
+                  - link "Edit" [ref=e294] [cursor=pointer]:
+                    - /url: /cms/dashboard/gallery/13/edit
+                    - button "Edit" [ref=e295]
+                  - button "Hapus" [ref=e296]
+                - generic [ref=e297]: Gambar
+              - paragraph [ref=e300]: test
+            - generic [ref=e301]:
+              - generic [ref=e302]:
+                - img "IMG_20260410_091405 Large.jpeg" [ref=e303]
+                - generic [ref=e304]:
+                  - link "Edit" [ref=e305] [cursor=pointer]:
+                    - /url: /cms/dashboard/gallery/21/edit
+                    - button "Edit" [ref=e306]
+                  - button "Hapus" [ref=e307]
+                - generic [ref=e308]: Gambar
+              - paragraph [ref=e311]: IMG_20260410_091405 Large.jpeg
+            - generic [ref=e312]:
+              - generic [ref=e313]:
+                - img "WhatsApp Image 2026-04-10 at 10.51.52.jpeg" [ref=e314]
+                - generic [ref=e315]:
+                  - link "Edit" [ref=e316] [cursor=pointer]:
+                    - /url: /cms/dashboard/gallery/18/edit
+                    - button "Edit" [ref=e317]
+                  - button "Hapus" [ref=e318]
+                - generic [ref=e319]: Gambar
+              - paragraph [ref=e322]: WhatsApp Image 2026-04-10 at 10.51.52.jpeg
+            - generic [ref=e323]:
+              - generic [ref=e324]:
+                - img "TEST3" [ref=e325]
+                - generic [ref=e326]:
+                  - link "Edit" [ref=e327] [cursor=pointer]:
+                    - /url: /cms/dashboard/gallery/23/edit
+                    - button "Edit" [ref=e328]
+                  - button "Hapus" [ref=e329]
+                - generic [ref=e330]: Gambar
+              - paragraph [ref=e333]: TEST3
+            - generic [ref=e334]:
+              - generic [ref=e335]:
+                - img "TEST3 (2)" [ref=e336]
+                - generic [ref=e337]:
+                  - link "Edit" [ref=e338] [cursor=pointer]:
+                    - /url: /cms/dashboard/gallery/24/edit
+                    - button "Edit" [ref=e339]
+                  - button "Hapus" [ref=e340]
+                - generic [ref=e341]: Gambar
+              - paragraph [ref=e344]: TEST3 (2)
+            - generic [ref=e345]:
+              - generic [ref=e346]:
+                - img "TEST3 (3)" [ref=e347]
+                - generic [ref=e348]:
+                  - link "Edit" [ref=e349] [cursor=pointer]:
+                    - /url: /cms/dashboard/gallery/25/edit
+                    - button "Edit" [ref=e350]
+                  - button "Hapus" [ref=e351]
+                - generic [ref=e352]: Gambar
+              - paragraph [ref=e355]: TEST3 (3)

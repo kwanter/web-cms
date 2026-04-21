@@ -16,6 +16,7 @@ class PostMediaResource extends JsonResource
             'id' => $this->id,
             'title' => $this->title,
             'file_path' => $this->file_path,
+            'original_name' => $this->original_name,
             'disk' => $this->disk,
             'embed_url' => $this->embed_url,
             'caption' => $this->caption,
@@ -25,6 +26,8 @@ class PostMediaResource extends JsonResource
             'size' => $this->size,
             'sort_order' => $this->sort_order,
             'sync_to_gallery' => $this->sync_to_gallery,
+            'created_at' => $this->created_at,
+            'updated_at' => $this->updated_at,
         ];
     }
 }

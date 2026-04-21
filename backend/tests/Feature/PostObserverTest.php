@@ -36,9 +36,10 @@ class PostObserverTest extends TestCase
         PostMedia::query()->create([
             'post_id' => $post->id,
             'media_type' => 'image',
-            'title' => 'Kegiatan',
             'file_path' => 'tests/gallery/kegiatan.jpg',
-            'disk' => 'public',
+            'original_name' => 'kegiatan.jpg',
+            'mime_type' => 'image/jpeg',
+            'size' => 102400,
             'sort_order' => 1,
         ]);
 

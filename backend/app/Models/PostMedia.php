@@ -13,22 +13,25 @@ class PostMedia extends Model
     protected $fillable = [
         'post_id',
         'media_type',
-        'title',
         'file_path',
+        'original_name',
+        'title',
         'disk',
         'embed_url',
         'caption',
         'alt_text',
         'mime_type',
         'size',
-        'sort_order',
         'sync_to_gallery',
+        'sort_order',
     ];
 
     protected function casts(): array
     {
         return [
+            'size' => 'integer',
             'sync_to_gallery' => 'boolean',
+            'sort_order' => 'integer',
         ];
     }
 

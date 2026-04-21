@@ -1,0 +1,44 @@
+[     128ms] [INFO] %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_115brz8._.js:2431
+[     143ms] [LOG] [HMR] connected @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_115brz8._.js:2431
+[     185ms] [LOG] [adminShow] Fetching: http://localhost:8000/api/v1/admin/posts/68 @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_115brz8._.js:2431
+[     186ms] [LOG] [CSRF] Request: GET http://localhost:8000/api/v1/auth/user headers: undefined @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_115brz8._.js:2431
+[     248ms] [ERROR] Failed to load resource: the server responded with a status of 401 (Unauthorized) @ http://localhost:8000/api/v1/admin/posts/68:0
+[     249ms] [LOG] [adminShow] Status: 401, Body: {"message":"Unauthenticated."} @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_115brz8._.js:2431
+[     249ms] [LOG] [adminShow] Parsed: {message: Unauthenticated.} @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_115brz8._.js:2431
+[     263ms] [WARNING] [tiptap warn]: Duplicate extension names found: ['link', 'underline']. This can lead to issues. @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_115brz8._.js:2431
+[     336ms] [ERROR] Failed to load resource: the server responded with a status of 401 (Unauthorized) @ http://localhost:8000/api/v1/auth/user:0
+[     337ms] [ERROR] Cannot update a component (`%s`) while rendering a different component (`%s`). To locate the bad setState() call inside `%s`, follow the stack trace as described in https://react.dev/link/setstate-in-render Router DashboardLayout DashboardLayout @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_115brz8._.js:3272
+[     438ms] [WARNING] Detected `scroll-behavior: smooth` on the `<html>` element. To disable smooth scrolling during route transitions, add `data-scroll-behavior="smooth"` to your <html> element. Learn more: https://nextjs.org/docs/messages/missing-data-scroll-behavior @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_115brz8._.js:2431
+[   21751ms] [LOG] [CSRF] Fetching CSRF cookie from: http://localhost:8000/sanctum/csrf-cookie @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_115brz8._.js:2431
+[   21809ms] [LOG] [CSRF] Response status: 204 @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_115brz8._.js:2431
+[   21810ms] [LOG] [CSRF] Response headers: {cache-control: no-cache, private} @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_115brz8._.js:2431
+[   21811ms] [LOG] [CSRF] All cookies: XSRF-TOKEN=eyJpdiI6ImVmOFdoZS9FQ2wxMmUwejBVS2cvVVE9PSIsInZhbHVlIjoiaGxaYTRmcVVYUi9jUDI1RW5aLzZpTm5Ra0NNSThvblZTNExZVFRKbTExWXRrOXJFTXNkYWdrdmF0OE9KbE5vQ3R3S0hNZGpDWFR5UnJlTmRGcGF2UUk1cVRIZmo3cDJzdlN6SWlhZjQvd1kwZGY2M3c1ditRUEtxR2M2TnNNMGwiLCJtYWMiOiI3MjdhYjI1YWI3YTVhYzAyMWNhYTZkZGUxODU2MTEwOTQyOWQ1ODBhYzQ1NGU0MjE5MGVlMDBkYTAyYTdmMTE1IiwidGFnIjoiIn0%3D @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_115brz8._.js:2431
+[   21811ms] [LOG] [CSRF] Token extracted: eyJpdiI6ImVmOFdoZS9F... @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_115brz8._.js:2431
+[   21811ms] [LOG] [CSRF] Login request - CSRF token present: true @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_115brz8._.js:2431
+[   21811ms] [LOG] [CSRF] All cookies: XSRF-TOKEN=eyJpdiI6ImVmOFdoZS9FQ2wxMmUwejBVS2cvVVE9PSIsInZhbHVlIjoiaGxaYTRmcVVYUi9jUDI1RW5aLzZpTm5Ra0NNSThvblZTNExZVFRKbTExWXRrOXJFTXNkYWdrdmF0OE9KbE5vQ3R3S0hNZGpDWFR5UnJlTmRGcGF2UUk1cVRIZmo3cDJzdlN6SWlhZjQvd1kwZGY2M3c1ditRUEtxR2M2TnNNMGwiLCJtYWMiOiI3MjdhYjI1YWI3YTVhYzAyMWNhYTZkZGUxODU2MTEwOTQyOWQ1ODBhYzQ1NGU0MjE5MGVlMDBkYTAyYTdmMTE1IiwidGFnIjoiIn0%3D @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_115brz8._.js:2431
+[   21811ms] [LOG] [CSRF] Token extracted: eyJpdiI6ImVmOFdoZS9F... @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_115brz8._.js:2431
+[   21811ms] [LOG] [CSRF] Request: POST http://localhost:8000/api/v1/auth/login headers: {"X-XSRF-TOKEN":"eyJpdiI6ImVmOFdoZS9FQ2wxMmUwejBVS2cvVVE9PSIsInZhbHVlIjoiaGxaYTRmcVVYUi9jUDI1RW5aLzZpTm5Ra0NNSThvblZTNExZVFRKbTExWXRrOXJFTXNkYWdrdmF0OE9KbE5vQ3R3S0hNZGpDWFR5UnJlTmRGcGF2UUk1cVRIZmo3cDJzdlN6SWlhZjQvd1kwZGY2M3c1ditRUEtxR2M2TnNNMGwiLCJtYWMiOiI3MjdhYjI1YWI3YTVhYzAyMWNhYTZkZGUxODU2MTEwOTQyOWQ1ODBhYzQ1NGU0MjE5MGVlMDBkYTAyYTdmMTE1IiwidGFnIjoiIn0="} @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_115brz8._.js:2431
+[   22245ms] [LOG] [CSRF] Request: GET http://localhost:8000/api/v1/admin/dashboard/stats headers: undefined @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_115brz8._.js:2431
+[   22247ms] [LOG] [CSRF] Request: GET http://localhost:8000/api/v1/admin/dashboard/stats headers: undefined @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_115brz8._.js:2431
+[  205113ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_115brz8._.js:2431
+[  205511ms] [WARNING] [Fast Refresh] performing full reload
+
+Fast Refresh will perform a full reload when you edit a file that's imported by modules outside of the React rendering tree.
+You might have a file which exports a React component but also exports a value that is imported by a non-React component file.
+Consider migrating the non-React component export to a separate file and importing it into both files.
+
+It is also possible the parent component of the component you edited is a class component, which disables Fast Refresh.
+Fast Refresh requires at least one parent function component in your React tree. @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_115brz8._.js:2431
+[  205549ms] [LOG] [Fast Refresh] done in 497ms @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_115brz8._.js:2431
+[  205757ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_115brz8._.js:2431
+[  205763ms] [LOG] [Fast Refresh] done in 107ms @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_115brz8._.js:2431
+[  205905ms] [INFO] %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_115brz8._.js:2431
+[  205955ms] [LOG] [HMR] connected @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_115brz8._.js:2431
+[  205985ms] [LOG] [CSRF] Request: GET http://localhost:8000/api/v1/admin/dashboard/stats headers: undefined @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_115brz8._.js:2431
+[  205987ms] [LOG] [CSRF] Request: GET http://localhost:8000/api/v1/auth/user headers: undefined @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_115brz8._.js:2431
+[  216450ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_115brz8._.js:2431
+[  219908ms] [LOG] [Fast Refresh] done in 3559ms @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_115brz8._.js:2431
+[  227097ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_115brz8._.js:2431
+[  227118ms] [LOG] [Fast Refresh] done in 124ms @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_115brz8._.js:2431
+[  234068ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_115brz8._.js:2431
+[  236030ms] [LOG] [Fast Refresh] done in 2064ms @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_115brz8._.js:2431

@@ -137,6 +137,7 @@ class PageController extends Controller
             'post_id'    => $page->id,
             'media_type' => 'attachment',
             'title'      => $request->input('title') ?: $file->getClientOriginalName(),
+            'original_name' => $file->getClientOriginalName(),
             'file_path'  => $path,
             'disk'       => $disk,
             'mime_type'  => $mimeType,

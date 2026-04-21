@@ -176,6 +176,7 @@ class PostController extends Controller
             'post_id' => $post->id,
             'media_type' => $mediaType,
             'title' => $request->input('title') ?: $file->getClientOriginalName(),
+            'original_name' => $file->getClientOriginalName(),
             'file_path' => $path,
             'disk' => $disk,
             'caption' => $request->input('caption'),
@@ -232,6 +233,7 @@ class PostController extends Controller
             'post_id'    => $post->id,
             'media_type' => 'attachment',
             'title'      => $request->input('title') ?: $file->getClientOriginalName(),
+            'original_name' => $file->getClientOriginalName(),
             'file_path'  => $path,
             'disk'       => $disk,
             'mime_type'  => $mimeType,
@@ -304,6 +306,7 @@ class PostController extends Controller
                 'title'      => $request->input("files.{$index}.title")
                     ?: $request->input('title')
                     ?: $file->getClientOriginalName(),
+                'original_name' => $file->getClientOriginalName(),
                 'file_path'  => $path,
                 'disk'       => $disk,
                 'caption'    => $request->input('caption'),

@@ -275,9 +275,9 @@ class WordPressImporter
             ],
             [
                 'media_type' => 'image',
-                'title' => trim((string) $item->title) ?: $post->title,
-                'disk' => 'public',
-                'caption' => trim((string) $item->title) ?: null,
+                'original_name' => pathinfo($attachmentUrl, PATHINFO_BASENAME),
+                'mime_type' => 'image/jpeg',
+                'size' => 0,
                 'sort_order' => 0,
             ]
         );

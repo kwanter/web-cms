@@ -35,7 +35,14 @@
       "WebSearch",
       "mcp__web-reader__webReader",
       "Bash(rtk git *)",
-      "Bash(rtk find *)"
+      "Bash(rtk find *)",
+      "Bash(php -v)",
+      "Bash(rtk grep *)",
+      "Bash(brew shellenv *)",
+      "Bash(brew unlink *)",
+      "Bash(brew link *)",
+      "Bash(php /Users/macbook/Documents/Developer/php/web-cms/backend/artisan --version)",
+      "Bash(python3)"
     ]
   },
   "outputStyle": "Explanatory"
