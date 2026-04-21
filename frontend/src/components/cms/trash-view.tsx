@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { listTrash, restoreFile, emptyTrash } from "@/lib/cms-admin-client";
+import { getTrashedMediaFiles, restoreMediaFile, emptyTrash } from "@/lib/cms-admin-client";
 import type { AdminMediaFile } from "@/lib/cms-admin-types";
 import { Button } from "@/components/ui/button";
 import { Loader2, RotateCcw, Trash2 } from "lucide-react";
@@ -19,7 +19,7 @@ export function TrashView() {
   async function loadTrash() {
     setIsLoading(true);
     try {
-      const result = await listTrash({ per_page: 100 });
+      const result = await getTrashedMediaFiles({ per_page: 100 });
       setFiles(result.data);
     } catch (error) {
       toast.error("Gagal memuat sampah");
@@ -31,7 +31,7 @@ export function TrashView() {
   async function handleRestore(id: number) {
     setRestoringIds(prev => new Set(prev).add(id));
     try {
-      await restoreFile(id);
+      await restoreMediaFile(id);
       setFiles(files.filter(f => f.id !== id));
       toast.success("File dipulihkan");
     } catch (error) {
