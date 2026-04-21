@@ -1,0 +1,145 @@
+- generic [active] [ref=e1]:
+  - region "Notifications alt+T"
+  - generic [ref=e2]:
+    - complementary [ref=e3]:
+      - link "CMS Admin" [ref=e5] [cursor=pointer]:
+        - /url: /cms/dashboard
+      - navigation [ref=e6]:
+        - link "Dashboard" [ref=e7] [cursor=pointer]:
+          - /url: /cms/dashboard
+          - img [ref=e8]
+          - generic [ref=e10]: Dashboard
+    - generic [ref=e11]:
+      - banner [ref=e12]:
+        - generic [ref=e14]: Staff Humas
+        - button "Keluar" [ref=e15] [cursor=pointer]
+      - main [ref=e16]:
+        - generic [ref=e17]:
+          - generic [ref=e18]:
+            - heading "Tulis Berita Baru" [level=1] [ref=e20]
+            - generic [ref=e21]:
+              - button "Batal" [ref=e22]
+              - button "Pratinjau (Simpan Sementara)" [ref=e23]:
+                - img
+                - text: Pratinjau (Simpan Sementara)
+              - button "Simpan" [ref=e24]
+          - generic [ref=e25]:
+            - generic [ref=e27]:
+              - generic [ref=e28]:
+                - generic [ref=e29]: Judul
+                - textbox "Judul" [ref=e30]:
+                  - /placeholder: Masukkan judul berita
+              - generic [ref=e31]:
+                - generic [ref=e32]: Slug
+                - textbox "Slug" [ref=e33]:
+                  - /placeholder: url-otomatis-dari-judul
+              - generic [ref=e34]:
+                - generic [ref=e35]: Ringkasan
+                - textbox "Ringkasan" [ref=e36]:
+                  - /placeholder: Ringkasan singkat berita
+              - generic [ref=e37]:
+                - generic [ref=e38]: Konten
+                - generic [ref=e39]:
+                  - generic [ref=e40]:
+                    - button "Heading" [ref=e41]
+                    - button "Bold (Ctrl+B)" [ref=e43]:
+                      - img
+                    - button "Italic (Ctrl+I)" [ref=e44]:
+                      - img
+                    - button "Underline (Ctrl+U)" [ref=e45]:
+                      - img
+                    - button "Strikethrough" [ref=e46]:
+                      - img
+                    - button "x2" [ref=e47]:
+                      - generic [ref=e48]:
+                        - text: x
+                        - subscript [ref=e49]: "2"
+                    - button "x2" [ref=e50]:
+                      - generic [ref=e51]:
+                        - text: x
+                        - superscript [ref=e52]: "2"
+                    - button "Tx" [ref=e53]:
+                      - generic [ref=e54]:
+                        - text: T
+                        - subscript [ref=e55]: x
+                    - button "Rata Kiri" [ref=e57]:
+                      - img
+                    - button "Rata Tengah" [ref=e58]:
+                      - img
+                    - button "Rata Kanan" [ref=e59]:
+                      - img
+                    - button "Daftar Bullet" [ref=e61]:
+                      - img
+                    - button "Daftar Nomor" [ref=e62]:
+                      - img
+                    - button "☐" [ref=e63]:
+                      - generic [ref=e64]: ☐
+                    - button "Warna Teks" [ref=e66]:
+                      - img
+                    - button "Sorotan" [ref=e67]:
+                      - img
+                    - button "Sisipkan Link" [ref=e69]:
+                      - img
+                    - button "Hapus Link" [disabled]:
+                      - img
+                    - button "Sisipkan Gambar" [ref=e71]:
+                      - img
+                    - button "Lampirkan File" [ref=e72]:
+                      - img
+                    - button "YT" [ref=e73]:
+                      - generic [ref=e74]: YT
+                    - button "Kutipan" [ref=e75]:
+                      - img
+                    - button "Garis Horisontal" [ref=e76]:
+                      - img
+                    - button "Sisipkan Tabel" [ref=e78]:
+                      - img
+                    - button "Tampilkan Pratinjau" [ref=e79]:
+                      - img
+                    - button "Undo" [disabled]:
+                      - img
+                    - button "Redo" [disabled]:
+                      - img
+                    - generic [ref=e80]: 0 kata | 0 karakter
+                  - paragraph [ref=e84]
+                  - generic [ref=e86]: 0 kata | 0 karakter
+            - generic [ref=e87]:
+              - generic [ref=e88]:
+                - generic [ref=e90]: Pengaturan
+                - generic [ref=e91]:
+                  - generic [ref=e92]:
+                    - generic [ref=e93]: Status
+                    - combobox [ref=e94]:
+                      - generic: Draf
+                      - img
+                  - generic [ref=e95]:
+                    - generic [ref=e96]: Kategori
+                    - combobox [ref=e97]:
+                      - generic: Berita
+                      - img
+                  - generic [ref=e98]:
+                    - generic [ref=e99]: Tanggal Terbit
+                    - textbox "Tanggal Terbit" [ref=e100]
+                    - paragraph [ref=e101]: "Format: Tanggal dan jam terbit (WITA, UTC+8)"
+              - generic [ref=e102]:
+                - generic [ref=e104]: Media
+                - generic [ref=e105]:
+                  - generic [ref=e106]:
+                    - generic [ref=e107]: Video URL
+                    - textbox "Video URL" [ref=e108]:
+                      - /placeholder: https://youtube.com/...
+                    - paragraph [ref=e109]: Tautan YouTube atau video lain
+                  - generic [ref=e110]:
+                    - checkbox "Tampilkan di Galeri" [ref=e111]
+                    - generic [ref=e112] [cursor=pointer]: Tampilkan di Galeri
+              - generic [ref=e113]:
+                - generic [ref=e116]: Galeri Gambar
+                - generic [ref=e117]:
+                  - paragraph [ref=e118]: Simpan berita dulu untuk menambahkan gambar
+                  - generic [ref=e119]:
+                    - generic [ref=e120]: Tambah Gambar
+                    - button "Tambah Gambar" [disabled]
+                    - paragraph [ref=e121]: Simpan berita terlebih dahulu
+  - button "Open Next.js Dev Tools" [ref=e127] [cursor=pointer]:
+    - img [ref=e128]
+  - alert [ref=e131]

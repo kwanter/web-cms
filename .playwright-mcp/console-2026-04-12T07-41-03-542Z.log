@@ -1,0 +1,14 @@
+[     338ms] [INFO] %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_115brz8._.js:2431
+[     353ms] [LOG] [HMR] connected @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_115brz8._.js:2431
+[     409ms] [LOG] [CSRF] Request: GET http://localhost:8000/api/v1/admin/gallery?page=1 headers: undefined @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_115brz8._.js:2431
+[     411ms] [LOG] [CSRF] Request: GET http://localhost:8000/api/v1/auth/user headers: undefined @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_115brz8._.js:2431
+[     414ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_REFUSED @ http://localhost:8000/api/v1/admin/gallery?page=1:0
+[     414ms] [ERROR] Admin API fetch failed {path: admin/gallery, error: TypeError: Failed to fetch
+    at adminRequest (http://localhost:3000/_next/static/chunks/_0m3sgj_.…} @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_115brz8._.js:3272
+[     420ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_REFUSED @ http://localhost:8000/api/v1/auth/user:0
+[     429ms] [ERROR] Cannot update a component (`%s`) while rendering a different component (`%s`). To locate the bad setState() call inside `%s`, follow the stack trace as described in https://react.dev/link/setstate-in-render Router DashboardLayout DashboardLayout @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_115brz8._.js:3272
+[     540ms] [WARNING] Detected `scroll-behavior: smooth` on the `<html>` element. To disable smooth scrolling during route transitions, add `data-scroll-behavior="smooth"` to your <html> element. Learn more: https://nextjs.org/docs/messages/missing-data-scroll-behavior @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_115brz8._.js:2431
+[     543ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_115brz8._.js:2431
+[     579ms] [LOG] [Fast Refresh] done in 140ms @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_115brz8._.js:2431
+[   78086ms] [LOG] [CSRF] Fetching CSRF cookie from: http://localhost:8000/sanctum/csrf-cookie @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_115brz8._.js:2431
+[   78094ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_REFUSED @ http://localhost:8000/sanctum/csrf-cookie:0

@@ -1,0 +1,124 @@
+- generic:
+  - generic:
+    - complementary:
+      - generic:
+        - link:
+          - /url: /cms/dashboard
+          - text: CMS Admin
+      - navigation:
+        - link:
+          - /url: /cms/dashboard
+          - img
+          - generic: Dashboard
+        - link:
+          - /url: /cms/dashboard/posts
+          - img
+          - generic: Berita
+        - link:
+          - /url: /cms/dashboard/pages
+          - img
+          - generic: Halaman
+        - link:
+          - /url: /cms/dashboard/gallery
+          - img
+          - generic: Galeri
+        - link:
+          - /url: /cms/dashboard/menus
+          - img
+          - generic: Menu
+        - link:
+          - /url: /cms/dashboard/applications
+          - img
+          - generic: Aplikasi
+        - link:
+          - /url: /cms/dashboard/surveys
+          - img
+          - generic: Survei
+        - link:
+          - /url: /cms/dashboard/statistics
+          - img
+          - generic: Statistik
+        - link:
+          - /url: /cms/dashboard/sipp-schedules
+          - img
+          - generic: Jadwal Sidang
+        - link:
+          - /url: /cms/dashboard/rss-feeds
+          - img
+          - generic: RSS Feed
+        - link:
+          - /url: /cms/dashboard/users
+          - img
+          - generic: Pengguna
+        - link:
+          - /url: /cms/dashboard/audit-logs
+          - img
+          - generic: Log Audit
+        - link:
+          - /url: /cms/dashboard/settings
+          - img
+          - generic: Pengaturan
+    - generic:
+      - banner:
+        - generic:
+          - generic: Admin IT
+          - generic: Admin IT
+        - button: Keluar
+      - main:
+        - generic:
+          - generic:
+            - generic:
+              - heading [level=1]: Tambah Galeri Baru
+            - generic:
+              - button: Batal
+              - button: Simpan
+          - generic:
+            - generic:
+              - generic:
+                - generic:
+                  - generic: Judul
+                  - textbox:
+                    - /placeholder: Masukkan judul galeri
+                - generic:
+                  - generic: Deskripsi
+                  - textbox:
+                    - /placeholder: Deskripsi opsional untuk item galeri
+                - generic:
+                  - generic: Tipe Media
+                  - combobox [expanded]:
+                    - generic: Gambar
+                    - img
+                - generic:
+                  - generic: Gambar
+                  - button
+            - generic:
+              - generic:
+                - generic:
+                  - generic: Pratinjau
+                - generic:
+                  - generic:
+                    - generic:
+                      - img
+              - generic:
+                - generic:
+                  - generic: Pengaturan
+                - generic:
+                  - generic:
+                    - generic: Aktif
+                    - button
+                  - generic:
+                    - generic: Urutan
+                    - spinbutton: "0"
+                    - paragraph: Angka lebih kecil muncul lebih dulu
+  - button "Open Next.js Dev Tools" [ref=e65] [cursor=pointer]:
+    - img [ref=e66]
+  - alert
+  - listbox [ref=e119]:
+    - option "Gambar" [active] [selected] [ref=e120]:
+      - generic [ref=e122]:
+        - img
+      - generic [ref=e123]: Gambar
+    - option "Unggah Video" [ref=e124]:
+      - generic [ref=e126]: Unggah Video
+    - option "YouTube Embed" [ref=e127]:
+      - generic [ref=e129]: YouTube Embed

@@ -155,23 +155,21 @@ class DatabaseSeeder extends Seeder
                 'status' => 'published',
                 'author_id' => $staff->id,
                 'published_at' => now()->subDays(5),
-                'sync_to_gallery' => false,
             ]
         );
 
         PostMedia::query()->updateOrCreate(
-            ['post_id' => $galleryPost->id, 'title' => 'Ruang layanan terpadu'],
+            ['post_id' => $galleryPost->id, 'file_path' => 'seed/gallery/ruang-layanan.jpg'],
             [
                 'media_type' => 'image',
-                'file_path' => 'seed/gallery/ruang-layanan.jpg',
-                'disk' => 'public',
-                'caption' => 'Dokumentasi ruang layanan terpadu',
-                'sort_order' => 1,
+                'original_name' => 'ruang-layanan.jpg',
+                'mime_type' => 'image/jpeg',
+                'size' => 102400, // 100KB placeholder
+                'sync_to_gallery' => true,
             ]
         );
 
         $galleryPost->update([
-            'sync_to_gallery' => true,
             'featured_image_path' => 'seed/gallery/ruang-layanan.jpg',
         ]);
 
