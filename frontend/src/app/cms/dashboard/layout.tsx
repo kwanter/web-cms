@@ -17,6 +17,9 @@ const NAV_ITEMS: NavItem[] = [
   { href: "/cms/dashboard/posts", label: "Berita", icon: "M19 20H5a2 2 0 01-2-2V6a2 2 0 012-2h10a2 2 0 012 2v1m2 13a2 2 0 01-2-2V7m2 13a2 2 0 002-2V9a2 2 0 00-2-2h-2m-4-3H9M7 16h6M7 8h6v4H7V8z", roles: ["admin_it", "staff_humas"] },
   { href: "/cms/dashboard/pages", label: "Halaman", icon: "M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z", roles: ["admin_it", "staff_humas"] },
   { href: "/cms/dashboard/gallery", label: "Galeri", icon: "M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z", roles: ["admin_it", "staff_humas"] },
+  { href: "/cms/dashboard/files", label: "Berkas", icon: "M5 19a2 2 0 01-2-2V7a2 2 0 012-2h4l2 2h4a2 2 0 012 2v1M5 19h14a2 2 0 002-2v-5a2 2 0 00-2-2H9a2 2 0 00-2 2v5a2 2 0 01-2 2z", roles: ["admin_it", "staff_humas"] },
+  { href: "/cms/dashboard/files/trash", label: "Sampah", icon: "M19 7l-.867 14.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6a1 1 0 001 1h6a1 1 0 001-1v-6m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10", roles: ["admin_it", "staff_humas"] },
+  { href: "/cms/dashboard/collections", label: "Koleksi", icon: "M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10", roles: ["admin_it", "staff_humas"] },
   { href: "/cms/dashboard/menus", label: "Menu", icon: "M4 6h16M4 12h16M4 18h16", roles: ["admin_it", "staff_humas"] },
   { href: "/cms/dashboard/applications", label: "Aplikasi", icon: "M4 5a1 1 0 011-1h14a1 1 0 011 1v2a1 1 0 01-1 1H5a1 1 0 01-1-1V5zM4 13a1 1 0 011-1h6a1 1 0 011 1v6a1 1 0 01-1 1H5a1 1 0 01-1-1v-6zM16 13a1 1 0 011-1h2a1 1 0 011 1v6a1 1 0 01-1 1h-2a1 1 0 01-1-1v-6z", roles: ["admin_it", "staff_humas"] },
   { href: "/cms/dashboard/surveys", label: "Survei", icon: "M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z", roles: ["admin_it", "staff_humas"] },
@@ -63,7 +66,10 @@ export default function DashboardLayout({
 
         <nav className="dashboard-sidebar__nav">
           {visibleNavItems.map((item) => {
-            const isActive = pathname === item.href;
+            const isActive =
+              item.href === "/cms/dashboard"
+                ? pathname === "/cms/dashboard"
+                : pathname.startsWith(item.href);
 
             return (
               <Link
