@@ -67,8 +67,12 @@ export function TrashGrid({ files, currentPage, currentType, currentSearch }: Tr
         </div>
       )}
 
+      {!files.data?.length && (
+        <p className="text-center text-muted-foreground py-8">Tidak ada berkas di sampah.</p>
+      )}
+
       <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-4">
-        {files.data.map((file) => (
+        {files.data?.map((file) => (
           <TrashCard
             key={file.id}
             file={file}
@@ -78,7 +82,7 @@ export function TrashGrid({ files, currentPage, currentType, currentSearch }: Tr
         ))}
       </div>
 
-      {files.meta.last_page > 1 && (
+      {files.meta && files.meta.last_page > 1 && (
         <div className="flex justify-center">
           <div className="flex gap-2">
             {currentPage > 1 && (

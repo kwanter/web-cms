@@ -627,7 +627,7 @@ export async function uploadMediaFile(file: File): Promise<AdminMediaFile> {
   }
 
   const result = await response.json();
-  return result.data;
+  return result.data ?? result;
 }
 
 export async function deleteMediaFile(id: number): Promise<void> {
@@ -845,10 +845,10 @@ export async function getFileUsage(id: number): Promise<FileUsage> {
   return adminRequest<FileUsage>(`admin/media-files/${id}/usage`);
 }
 
-export async function toggleFileFavorite(id: number): Promise<AdminMediaFile> {
+export async function toggleFileFavorite(id: number, isFavorite: boolean): Promise<AdminMediaFile> {
   return adminRequest<AdminMediaFile>(`admin/media-files/${id}`, {
     method: 'PATCH',
-    body: { is_favorite: true },
+    body: { is_favorite: !isFavorite },
   });
 }
 

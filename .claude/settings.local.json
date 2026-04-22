@@ -42,7 +42,8 @@
       "Bash(brew unlink *)",
       "Bash(brew link *)",
       "Bash(php /Users/macbook/Documents/Developer/php/web-cms/backend/artisan --version)",
-      "Bash(python3)"
+      "Bash(python3)",
+      "Bash(rtk lint *)"
     ]
   },
   "outputStyle": "Explanatory"

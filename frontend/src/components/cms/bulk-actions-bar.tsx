@@ -1,15 +1,27 @@
 'use client';
 
+import { Star, StarOff, Download, Trash2, RefreshCw, FolderPlus } from 'lucide-react';
 import { useState } from 'react';
-import { Button } from '@/components/ui/button';
+
 import { Badge } from '@/components/ui/badge';
-import { Star, StarOff, Download, Trash2, RefreshCw } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
 import {
   bulkToggleFileFavorite,
   bulkTrashMediaFiles,
   bulkRestoreMediaFiles,
   bulkDownloadMediaFiles,
+  addFilesToCollection,
+  listCollections,
 } from '@/lib/cms-admin-client';
+
+import type { AdminCollection } from '@/lib/cms-admin-types';
+
 
 interface BulkActionsBarProps {
   selectedCount: number;
@@ -27,7 +39,29 @@ export function BulkActionsBar({
   view,
 }: BulkActionsBarProps) {
   const [isLoading, setIsLoading] = useState(false);
+  const [showCollectionDialog, setShowCollectionDialog] = useState(false);
+  const [collections, setCollections] = useState<AdminCollection[]>([]);
+  const [selectedCollectionId, setSelectedCollectionId] = useState<number | null>(null);
   const fileIds = selectedFiles.map((f) => f.id);
+
+  const handleOpenCollectionDialog = async () => {
+    const result = await listCollections({ per_page: 100 });
+    setCollections(result.data);
+    setSelectedCollectionId(null);
+    setShowCollectionDialog(true);
+  };
+
+  const handleAddToCollection = async () => {
+    if (!selectedCollectionId) return;
+    setIsLoading(true);
+    try {
+      await addFilesToCollection(selectedCollectionId, fileIds);
+      setShowCollectionDialog(false);
+      onActionComplete();
+    } finally {
+      setIsLoading(false);
+    }
+  };
 
   const handleBulkFavorite = async (isFavorite: boolean) => {
     setIsLoading(true);
@@ -107,6 +141,15 @@ export function BulkActionsBar({
               <Trash2 className="h-4 w-4 mr-2" />
               Trash
             </Button>
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={handleOpenCollectionDialog}
+              disabled={isLoading}
+            >
+              <FolderPlus className="h-4 w-4 mr-2" />
+              Koleksi
+            </Button>
           </>
         )}
 
@@ -140,6 +183,50 @@ export function BulkActionsBar({
       {isLoading && (
         <div className="text-sm text-muted-foreground">Processing...</div>
       )}
+
+      <Dialog open={showCollectionDialog} onOpenChange={setShowCollectionDialog}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Tambah ke Koleksi</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4">
+            {collections.length === 0 ? (
+              <p className="text-sm text-muted-foreground text-center py-4">
+                Belum ada koleksi. Buat koleksi terlebih dahulu.
+              </p>
+            ) : (
+              <div className="space-y-2">
+                {collections.map((col) => (
+                  <Button
+                    key={col.id}
+                    variant={selectedCollectionId === col.id ? "default" : "outline"}
+                    className="w-full justify-start"
+                    onClick={() => setSelectedCollectionId(col.id)}
+                  >
+                    {col.name}
+                    {col.media_count !== undefined && (
+                      <Badge variant="secondary" className="ml-auto">
+                        {col.media_count}
+                      </Badge>
+                    )}
+                  </Button>
+                ))}
+              </div>
+            )}
+            <div className="flex justify-end gap-2 pt-2">
+              <Button variant="outline" onClick={() => setShowCollectionDialog(false)}>
+                Batal
+              </Button>
+              <Button
+                onClick={handleAddToCollection}
+                disabled={!selectedCollectionId || isLoading}
+              >
+                Tambah
+              </Button>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

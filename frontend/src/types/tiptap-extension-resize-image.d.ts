@@ -1,8 +1,8 @@
 declare module "tiptap-extension-resize-image" {
-  import type { Node, HTMLAttributes } from "@tiptap/core";
+  import type { Node } from "@tiptap/core";
 
   interface ImageResizeOptions {
-    HTMLAttributes: HTMLAttributes<Record<string, unknown>>;
+    HTMLAttributes: Record<string, unknown>;
     minWidth: number;
     maxWidth: number;
     inline: boolean;

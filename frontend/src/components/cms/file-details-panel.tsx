@@ -1,11 +1,12 @@
 'use client';
 
-import { AdminMediaFile, FileUsage } from '@/lib/cms-admin-types';
-import { getFileUsage } from '@/lib/cms-admin-client';
-import { useEffect, useState } from 'react';
 import { Loader2, FileText, Link as LinkIcon, FolderOpen, Clock } from 'lucide-react';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { useEffect, useState } from 'react';
+
 import { Badge } from '@/components/ui/badge';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { getFileUsage } from '@/lib/cms-admin-client';
+import { AdminMediaFile, FileUsage } from '@/lib/cms-admin-types';
 import { formatBytes, formatDate } from '@/lib/file-utils';
 
 interface FileDetailsPanelProps {
@@ -149,7 +150,7 @@ function UsageContent({ usage }: { usage: FileUsage }) {
           icon={<FileText className="h-4 w-4" />}
           title="Posts"
           items={usage.usage.posts}
-          hrefPattern="/dashboard/posts/[id]/edit"
+          hrefPattern="/cms/dashboard/posts/[id]/edit"
         />
       )}
 
@@ -158,7 +159,7 @@ function UsageContent({ usage }: { usage: FileUsage }) {
           icon={<FileText className="h-4 w-4" />}
           title="Pages"
           items={usage.usage.pages}
-          hrefPattern="/dashboard/pages/[id]/edit"
+          hrefPattern="/cms/dashboard/pages/[id]/edit"
         />
       )}
 
@@ -167,7 +168,7 @@ function UsageContent({ usage }: { usage: FileUsage }) {
           icon={<FolderOpen className="h-4 w-4" />}
           title="Collections"
           items={usage.usage.collections}
-          hrefPattern="/dashboard/collections/[id]"
+          hrefPattern="/cms/dashboard/collections/[id]"
         />
       )}
 

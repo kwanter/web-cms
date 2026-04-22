@@ -5,7 +5,8 @@ interface FileHeaderProps {
 }
 
 export function FileHeader({ stats }: FileHeaderProps) {
-  const formatBytes = (bytes: number): string => {
+  const formatBytes = (bytes: number | null | undefined): string => {
+    if (bytes == null) return "0 B";
     const units = ["B", "KB", "MB", "GB"];
     let size = bytes;
     let unit = 0;

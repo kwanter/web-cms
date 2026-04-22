@@ -39,7 +39,7 @@ export function QuickActionsDropdown({
   const handleToggleFavorite = async () => {
     setIsLoading(true);
     try {
-      await toggleFileFavorite(file.id);
+      await toggleFileFavorite(file.id, file.is_favorite);
       onActionComplete();
     } finally {
       setIsLoading(false);

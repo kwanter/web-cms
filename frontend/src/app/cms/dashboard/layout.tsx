@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect } from "react";
 import Link from "next/link";
 import { useRouter, usePathname } from "next/navigation";
 
@@ -41,12 +42,24 @@ export default function DashboardLayout({
   const router = useRouter();
 
   // Redirect to login when session is cleared (not loading + no user)
-  if (!isLoading && !user) {
-     
-    router.push("/cms/login");
+  useEffect(() => {
+    if (!isLoading && !user) {
+      router.push("/cms/login");
+    }
+  }, [isLoading, user, router]);
+
+  if (isLoading) {
     return (
       <div className="dashboard-shell dashboard-shell--loading">
         <p>Memuat...</p>
+      </div>
+    );
+  }
+
+  if (!user) {
+    return (
+      <div className="dashboard-shell dashboard-shell--loading">
+        <p>Mengalihkan...</p>
       </div>
     );
   }
@@ -66,10 +79,15 @@ export default function DashboardLayout({
 
         <nav className="dashboard-sidebar__nav">
           {visibleNavItems.map((item) => {
-            const isActive =
-              item.href === "/cms/dashboard"
-                ? pathname === "/cms/dashboard"
-                : pathname.startsWith(item.href);
+            let isActive = false;
+            if (item.href === "/cms/dashboard") {
+              isActive = pathname === "/cms/dashboard";
+            } else if (item.href === "/cms/dashboard/files") {
+              // Exact match only — /files/trash has its own nav item
+              isActive = pathname === "/cms/dashboard/files";
+            } else {
+              isActive = pathname.startsWith(item.href);
+            }
 
             return (
               <Link

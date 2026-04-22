@@ -193,3 +193,47 @@ Schema::create('collections', function (Blueprint $table) {
 
 ### Progress
 - [ ] Task 1: Create Collections Migration
+
+---
+
+## Task: Fix TrashGrid TypeError — `files.meta` is undefined
+Date: 2026-04-22
+
+### Objective
+Fix runtime crash in `TrashGrid` where `files.meta.last_page` throws TypeError because `meta` is undefined.
+
+### Root Cause Analysis
+The frontend expects `AdminPaginatedResponse<AdminMediaFile>` with `{ data, meta: { last_page, ... } }`.
+The backend `getTrash()` returns Laravel's `paginate()` which includes `meta`. The crash means either:
+1. `adminRequest` unwraps/transforms the response and loses the `meta` field
+2. The API call fails (auth, route issue) and returns a non-paginated shape passed to TrashGrid
+
+### Affected Files
+- `frontend/src/components/cms/trash-grid.tsx` — crash site (lines 81, 94, 96)
+- `frontend/src/app/cms/dashboard/files/trash/page.tsx` — data fetching
+- `frontend/src/lib/cms-admin-client.ts` — `adminRequest` wrapper may unwrap response
+
+### Steps
+1. Investigate `adminRequest` to check if it unwraps paginated responses
+2. Add optional chaining on `files.meta` in `trash-grid.tsx` (`files.meta?.last_page`)
+3. Add guard clause — skip pagination section if no `meta`
+4. Verify fix handles: empty trash, single page, multi-page, error states
+
+### Verification
+- `npm run build` — no type errors
+- Load `/cms/dashboard/files/trash` in browser
+- Confirm pagination shows when meta exists, hides when it doesn't
+
+### Notes
+- Don't break existing pagination when API returns correct shape
+- Keep fix minimal — guard access, don't restructure component
+
+### Out of Scope
+- Refactoring the trash feature
+- Changing the API response structure
+- Adding new error UI
+
+### Progress
+- [x] Step 1: Investigate adminRequest
+- [x] Step 2: Add guards in trash-grid.tsx
+- [x] Step 3: Verify build + manual test

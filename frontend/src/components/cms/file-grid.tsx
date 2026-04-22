@@ -1,16 +1,18 @@
 "use client";
 
+import { Star } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { Star } from "lucide-react";
 
-import { FilePreview } from "./file-preview";
-import { FileFilters } from "./file-filters";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { resolveAdminAssetUrl, bulkDeleteMediaFiles, toggleFileFavorite } from "@/lib/cms-admin-client";
+
+import { FileFilters } from "./file-filters";
+import { FilePreview } from "./file-preview";
 
 import type { AdminMediaFile } from "@/lib/cms-admin-types";
-import { resolveAdminAssetUrl, bulkDeleteMediaFiles, toggleFileFavorite } from "@/lib/cms-admin-client";
+
 
 interface FileGridProps {
   files: { data: AdminMediaFile[]; meta: { current_page: number; last_page: number; total: number } };
@@ -25,6 +27,14 @@ export function FileGrid({ files, currentPage, currentType, currentSearch }: Fil
   const [previewFile, setPreviewFile] = useState<AdminMediaFile | null>(null);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [favoriteUpdating, setFavoriteUpdating] = useState<Set<number>>(new Set());
+
+  if (!files?.meta) {
+    return (
+      <div className="flex items-center justify-center py-12">
+        <p className="text-muted-foreground">Memuat berkas...</p>
+      </div>
+    );
+  }
 
   const toggleSelect = (id: number) => {
     const newSelected = new Set(selectedFiles);
@@ -81,10 +91,10 @@ export function FileGrid({ files, currentPage, currentType, currentSearch }: Fil
     }
   };
 
-  const handleToggleFavorite = async (id: number) => {
+  const handleToggleFavorite = async (id: number, currentFavorite: boolean) => {
     setFavoriteUpdating((prev) => new Set(prev).add(id));
     try {
-      await toggleFileFavorite(id);
+      await toggleFileFavorite(id, currentFavorite);
       router.refresh();
     } catch {
       // Error handling - could show toast notification
@@ -181,7 +191,7 @@ export function FileGrid({ files, currentPage, currentType, currentSearch }: Fil
                     className="h-8 w-8 mt-2"
                     onClick={(e) => {
                       e.stopPropagation();
-                      handleToggleFavorite(file.id);
+                      handleToggleFavorite(file.id, file.is_favorite);
                     }}
                     disabled={favoriteUpdating.has(file.id)}
                     title={file.is_favorite ? "Hapus dari Favorit" : "Tambah ke Favorit"}

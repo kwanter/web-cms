@@ -43,11 +43,15 @@ class CollectionController extends Controller
 
     public function show(Collection $collection): JsonResponse
     {
+        $this->authorize('view', $collection);
+
         return response()->json($collection->load('creator:id,name')->loadCount('mediaFiles'));
     }
 
     public function update(UpdateCollectionRequest $request, Collection $collection): JsonResponse
     {
+        $this->authorize('update', $collection);
+
         $collection->update($request->validated());
 
         return response()->json($collection);

@@ -18,7 +18,7 @@ use Symfony\Component\HttpFoundation\Response;
 
 class MediaFileController extends Controller
 {
-    public function index(Request $request): JsonResponse
+    public function index(Request $request): AnonymousResourceCollection
     {
         $query = MediaFile::with('uploader:id,name');
 
@@ -41,7 +41,7 @@ class MediaFileController extends Controller
         $perPage = min($request->query('per_page', 24), 100);
         $files = $query->latest()->paginate($perPage);
 
-        return response()->json($files);
+        return MediaFileResource::collection($files);
     }
 
     public function store(Request $request): JsonResponse
@@ -96,14 +96,19 @@ class MediaFileController extends Controller
 
         // Get pages using this file (subset of posts filtered by type)
         $pages = $posts->filter(fn ($post) => ($post['post_type'] ?? '') === 'page');
+        $collections = $mediaFile->collections->map(fn ($col) => ['id' => $col->id, 'name' => $col->name]);
+
+        $totalReferences = $posts->count() + $collections->count();
 
         return response()->json([
             'file' => $mediaFile,
             'usage' => [
                 'posts' => $posts->values(),
                 'pages' => $pages->values(),
-                'collections' => $mediaFile->collections->map(fn ($col) => ['id' => $col->id, 'name' => $col->name]),
+                'collections' => $collections,
             ],
+            'total_references' => $totalReferences,
+            'safe_to_delete' => $totalReferences === 0,
         ]);
     }
 
@@ -228,7 +233,7 @@ class MediaFileController extends Controller
         ]);
     }
 
-    public function getTrash(Request $request): JsonResponse
+    public function getTrash(Request $request): AnonymousResourceCollection
     {
         $query = MediaFile::onlyTrashed()->with('uploader:id,name');
 
@@ -252,7 +257,7 @@ class MediaFileController extends Controller
         $perPage = min($request->query('per_page', 24), 100);
         $files = $query->latest('deleted_at')->paginate($perPage);
 
-        return response()->json($files);
+        return MediaFileResource::collection($files);
     }
 
     public function emptyTrash(): JsonResponse

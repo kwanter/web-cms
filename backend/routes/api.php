@@ -99,26 +99,27 @@ Route::prefix('v1/admin')->middleware(['web', 'auth:sanctum', 'admin.role'])->gr
     Route::get('collections/{collection}/media', [\App\Http\Controllers\Api\V1\Admin\CollectionController::class, 'media']);
 
     // File Manager — both roles can view/upload, only admin_it can delete
-    Route::patch('media-files/{mediaFile}', [\App\Http\Controllers\Api\V1\Admin\MediaFileController::class, 'update']);
+    // Static routes MUST come before apiResource to avoid {mediaFile} matching "trash"/"stats"
     Route::get('media-files/stats', [\App\Http\Controllers\Api\V1\Admin\MediaFileController::class, 'stats']);
-    Route::apiResource('media-files', \App\Http\Controllers\Api\V1\Admin\MediaFileController::class)->only(['index', 'store', 'show'])->except(['destroy']);
-    Route::delete('media-files/{mediaFile}', [\App\Http\Controllers\Api\V1\Admin\MediaFileController::class, 'destroy'])->middleware('admin.role:admin_it');
+    Route::get('media-files/trash', [\App\Http\Controllers\Api\V1\Admin\MediaFileController::class, 'getTrash']);
+    Route::post('media-files/empty-trash', [\App\Http\Controllers\Api\V1\Admin\MediaFileController::class, 'emptyTrash'])->middleware('admin.role:admin_it');
     Route::post('media-files/bulk-delete', [\App\Http\Controllers\Api\V1\Admin\MediaFileController::class, 'bulkDelete'])->middleware('admin.role:admin_it');
+    Route::post('media-files/bulk-restore', [\App\Http\Controllers\Api\V1\Admin\MediaFileController::class, 'bulkRestore']);
+    Route::post('media-files/bulk-favorite', [\App\Http\Controllers\Api\V1\Admin\MediaFileController::class, 'bulkFavorite']);
+    Route::post('media-files/bulk-trash', [\App\Http\Controllers\Api\V1\Admin\MediaFileController::class, 'bulkTrash']);
+    Route::post('media-files/bulk-download', [\App\Http\Controllers\Api\V1\Admin\MediaFileController::class, 'bulkDownload']);
+    Route::post('media-files/bulk-rename', [\App\Http\Controllers\Api\V1\Admin\MediaFileController::class, 'bulkRename']);
+    Route::apiResource('media-files', \App\Http\Controllers\Api\V1\Admin\MediaFileController::class)->only(['index', 'store', 'show'])->except(['destroy']);
+    Route::patch('media-files/{mediaFile}', [\App\Http\Controllers\Api\V1\Admin\MediaFileController::class, 'update']);
+    Route::delete('media-files/{mediaFile}', [\App\Http\Controllers\Api\V1\Admin\MediaFileController::class, 'destroy'])->middleware('admin.role:admin_it');
     Route::post('media-files/{mediaFile}/trash', [\App\Http\Controllers\Api\V1\Admin\MediaFileController::class, 'trash'])
         ->withTrashed();
     Route::post('media-files/{mediaFile}/restore', [\App\Http\Controllers\Api\V1\Admin\MediaFileController::class, 'restore'])
         ->withTrashed();
     Route::get('media-files/{mediaFile}/usage', [\App\Http\Controllers\Api\V1\Admin\MediaFileController::class, 'usage']);
-    Route::post('media-files/bulk-restore', [\App\Http\Controllers\Api\V1\Admin\MediaFileController::class, 'bulkRestore']);
-    Route::post('media-files/bulk-favorite', [\App\Http\Controllers\Api\V1\Admin\MediaFileController::class, 'bulkFavorite']);
-    Route::post('media-files/bulk-trash', [\App\Http\Controllers\Api\V1\Admin\MediaFileController::class, 'bulkTrash']);
-    Route::post('media-files/bulk-download', [\App\Http\Controllers\Api\V1\Admin\MediaFileController::class, 'bulkDownload']);
     Route::patch('media-files/{mediaFile}/rename', [\App\Http\Controllers\Api\V1\Admin\MediaFileController::class, 'rename']);
     Route::post('media-files/{mediaFile}/replace', [\App\Http\Controllers\Api\V1\Admin\MediaFileController::class, 'replace']);
     Route::get('media-files/{mediaFile}/download', [\App\Http\Controllers\Api\V1\Admin\MediaFileController::class, 'download']);
-    Route::post('media-files/bulk-rename', [\App\Http\Controllers\Api\V1\Admin\MediaFileController::class, 'bulkRename']);
-    Route::get('media-files/trash', [\App\Http\Controllers\Api\V1\Admin\MediaFileController::class, 'getTrash']);
-    Route::post('media-files/empty-trash', [\App\Http\Controllers\Api\V1\Admin\MediaFileController::class, 'emptyTrash'])->middleware('admin.role:admin_it');
 
     // RSS Feeds — sync and view
     Route::prefix('rss-feeds')->group(function (): void {

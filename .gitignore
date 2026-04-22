@@ -12,6 +12,7 @@
 .auto-claude-security.json
 .auto-claude-status
 .claude_settings.json
+Claude.local.md
 .worktrees/
 .remember/
 .remember/tmp/
