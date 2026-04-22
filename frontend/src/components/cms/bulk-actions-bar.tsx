@@ -74,7 +74,7 @@ export function BulkActionsBar({
   };
 
   const handleBulkTrash = async () => {
-    const confirmed = confirm(`Move ${selectedCount} files to trash?`);
+    const confirmed = confirm(`Pindahkan ${selectedCount} berkas ke sampah?`);
     if (!confirmed) return;
 
     setIsLoading(true);
@@ -108,7 +108,7 @@ export function BulkActionsBar({
   return (
     <div className="flex items-center gap-4 p-4 bg-muted/50 rounded-lg border">
       <Badge variant="secondary" className="text-sm">
-        {selectedCount} selected
+        {selectedCount} dipilih
       </Badge>
 
       <div className="flex items-center gap-2 flex-1">
@@ -121,7 +121,7 @@ export function BulkActionsBar({
               disabled={isLoading}
             >
               <Star className="h-4 w-4 mr-2" />
-              Favorite
+              Favoritkan
             </Button>
             <Button
               size="sm"
@@ -130,7 +130,7 @@ export function BulkActionsBar({
               disabled={isLoading}
             >
               <StarOff className="h-4 w-4 mr-2" />
-              Unfavorite
+              Hapus Favorit
             </Button>
             <Button
               size="sm"
@@ -139,7 +139,7 @@ export function BulkActionsBar({
               disabled={isLoading}
             >
               <Trash2 className="h-4 w-4 mr-2" />
-              Trash
+              Sampah
             </Button>
             <Button
               size="sm"
@@ -161,7 +161,7 @@ export function BulkActionsBar({
             disabled={isLoading}
           >
             <RefreshCw className="h-4 w-4 mr-2" />
-            Restore
+            Kembalikan
           </Button>
         )}
 
@@ -172,16 +172,16 @@ export function BulkActionsBar({
           disabled={isLoading}
         >
           <Download className="h-4 w-4 mr-2" />
-          Download
+          Unduh
         </Button>
       </div>
 
       <Button size="sm" variant="ghost" onClick={onClearSelection}>
-        Clear
+        Batalkan
       </Button>
 
       {isLoading && (
-        <div className="text-sm text-muted-foreground">Processing...</div>
+        <div className="text-sm text-muted-foreground">Memproses...</div>
       )}
 
       <Dialog open={showCollectionDialog} onOpenChange={setShowCollectionDialog}>

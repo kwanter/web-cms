@@ -1,6 +1,8 @@
 'use client';
 
 import { useState } from 'react';
+
+import { Button } from '@/components/ui/button';
 import {
   Dialog,
   DialogContent,
@@ -8,10 +10,10 @@ import {
   DialogTitle,
   DialogFooter,
 } from '@/components/ui/dialog';
-import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { renameMediaFile } from '@/lib/cms-admin-client';
+
 import type { AdminMediaFile } from '@/lib/cms-admin-types';
 
 interface FileRenameModalProps {
@@ -47,12 +49,12 @@ export function FileRenameModal({ file, isOpen, onClose, onUpdate }: FileRenameM
     <Dialog open={isOpen} onOpenChange={onClose}>
       <DialogContent className="max-w-md">
         <DialogHeader>
-          <DialogTitle>Rename File</DialogTitle>
+          <DialogTitle>Ganti Nama</DialogTitle>
         </DialogHeader>
 
         <div className="space-y-4">
           <div>
-            <Label htmlFor="filename">Filename</Label>
+            <Label htmlFor="filename">Nama Berkas</Label>
             <div className="flex items-center gap-2">
               <Input
                 id="filename"
@@ -64,17 +66,17 @@ export function FileRenameModal({ file, isOpen, onClose, onUpdate }: FileRenameM
               <span className="text-muted-foreground">.{extension}</span>
             </div>
             <p className="text-xs text-muted-foreground mt-1">
-              File extension will be preserved
+              Ekstensi berkas akan dipertahankan
             </p>
           </div>
         </div>
 
         <DialogFooter>
           <Button variant="outline" onClick={onClose} disabled={isSaving}>
-            Cancel
+            Batal
           </Button>
           <Button onClick={handleSave} disabled={isSaving || !filename.trim()}>
-            {isSaving ? 'Saving...' : 'Save'}
+            {isSaving ? 'Menyimpan...' : 'Simpan'}
           </Button>
         </DialogFooter>
       </DialogContent>

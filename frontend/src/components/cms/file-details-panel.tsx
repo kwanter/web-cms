@@ -45,8 +45,9 @@ export function FileDetailsPanel({ file, onClose }: FileDetailsPanelProps) {
             <button
               onClick={onClose}
               className="ml-4 text-sm text-muted-foreground hover:text-foreground"
+              aria-label="Tutup"
             >
-              Close
+              ✕
             </button>
           )}
         </div>
@@ -57,26 +58,26 @@ export function FileDetailsPanel({ file, onClose }: FileDetailsPanelProps) {
         <Tabs defaultValue="details" className="w-full">
           <TabsList className="w-full justify-start border-b rounded-none h-auto p-0">
             <TabsTrigger value="details" className="border-b-2 border-transparent data-[state=active]:border-primary">
-              Details
+              Detail
             </TabsTrigger>
             <TabsTrigger value="usage" className="border-b-2 border-transparent data-[state=active]:border-primary">
-              Usage {usage && `(${usage.total_references})`}
+              Penggunaan {usage && `(${usage.total_references})`}
             </TabsTrigger>
           </TabsList>
 
           <TabsContent value="details" className="p-4 space-y-4">
-            <DetailRow label="Type" value={file.mime_type} />
-            <DetailRow label="Size" value={formatBytes(file.size)} />
-            <DetailRow label="Uploaded" value={formatDate(file.created_at)} />
+            <DetailRow label="Tipe" value={file.mime_type} />
+            <DetailRow label="Ukuran" value={formatBytes(file.size)} />
+            <DetailRow label="Diunggah" value={formatDate(file.created_at)} />
             <DetailRow
-              label="Uploader"
-              value={file.uploader?.name || 'Unknown'}
+              label="Pengunggah"
+              value={file.uploader?.name || 'Tidak diketahui'}
             />
             {file.alt_text && (
               <DetailRow label="Alt Text" value={file.alt_text} />
             )}
             {file.description && (
-              <DetailRow label="Description" value={file.description} />
+              <DetailRow label="Deskripsi" value={file.description} />
             )}
             <DetailRow
               label="Disk"
@@ -93,7 +94,7 @@ export function FileDetailsPanel({ file, onClose }: FileDetailsPanelProps) {
             {usage ? (
               <UsageContent usage={usage} />
             ) : (
-              <p className="text-sm text-muted-foreground">No usage data available</p>
+              <p className="text-sm text-muted-foreground">Tidak ada data penggunaan</p>
             )}
           </TabsContent>
         </Tabs>
@@ -132,11 +133,11 @@ function UsageContent({ usage }: { usage: FileUsage }) {
       <div className="text-center py-8">
         <FileText className="h-12 w-12 mx-auto text-muted-foreground mb-4" />
         <p className="text-sm text-muted-foreground">
-          This file is not used anywhere
+          Berkas ini tidak digunakan di mana pun
         </p>
         {usage.safe_to_delete && (
           <Badge variant="outline" className="mt-2">
-            Safe to delete
+            Aman dihapus
           </Badge>
         )}
       </div>
@@ -148,7 +149,7 @@ function UsageContent({ usage }: { usage: FileUsage }) {
       {usage.usage.posts.length > 0 && (
         <UsageSection
           icon={<FileText className="h-4 w-4" />}
-          title="Posts"
+          title="Artikel"
           items={usage.usage.posts}
           hrefPattern="/cms/dashboard/posts/[id]/edit"
         />
@@ -157,7 +158,7 @@ function UsageContent({ usage }: { usage: FileUsage }) {
       {usage.usage.pages.length > 0 && (
         <UsageSection
           icon={<FileText className="h-4 w-4" />}
-          title="Pages"
+          title="Halaman"
           items={usage.usage.pages}
           hrefPattern="/cms/dashboard/pages/[id]/edit"
         />
@@ -166,7 +167,7 @@ function UsageContent({ usage }: { usage: FileUsage }) {
       {usage.usage.collections.length > 0 && (
         <UsageSection
           icon={<FolderOpen className="h-4 w-4" />}
-          title="Collections"
+          title="Koleksi"
           items={usage.usage.collections}
           hrefPattern="/cms/dashboard/collections/[id]"
         />
@@ -175,7 +176,7 @@ function UsageContent({ usage }: { usage: FileUsage }) {
       {!usage.safe_to_delete && (
         <div className="flex items-center gap-2 text-sm text-amber-600 dark:text-amber-500 pt-2 border-t">
           <Clock className="h-4 w-4" />
-          <span>This file is in use and should not be deleted</span>
+          <span>Berkas ini sedang digunakan dan tidak boleh dihapus</span>
         </div>
       )}
     </div>

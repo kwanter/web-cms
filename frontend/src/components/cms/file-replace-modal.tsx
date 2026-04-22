@@ -1,6 +1,8 @@
 'use client';
 
 import { useState } from 'react';
+
+import { Button } from '@/components/ui/button';
 import {
   Dialog,
   DialogContent,
@@ -8,10 +10,10 @@ import {
   DialogTitle,
   DialogFooter,
 } from '@/components/ui/dialog';
-import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { replaceMediaFile } from '@/lib/cms-admin-client';
+
 import type { AdminMediaFile } from '@/lib/cms-admin-types';
 
 interface FileReplaceModalProps {
@@ -45,12 +47,12 @@ export function FileReplaceModal({ file, isOpen, onClose, onUpdate }: FileReplac
     <Dialog open={isOpen} onOpenChange={onClose}>
       <DialogContent className="max-w-md">
         <DialogHeader>
-          <DialogTitle>Replace File</DialogTitle>
+          <DialogTitle>Ganti Berkas</DialogTitle>
         </DialogHeader>
 
         <div className="space-y-4">
           <div>
-            <Label htmlFor="file">New File</Label>
+            <Label htmlFor="file">Berkas Baru</Label>
             <Input
               id="file"
               type="file"
@@ -59,7 +61,7 @@ export function FileReplaceModal({ file, isOpen, onClose, onUpdate }: FileReplac
             />
             {selectedFile && (
               <p className="text-xs text-muted-foreground mt-1">
-                Selected: {selectedFile.name}
+                Dipilih: {selectedFile.name}
               </p>
             )}
           </div>
@@ -73,17 +75,17 @@ export function FileReplaceModal({ file, isOpen, onClose, onUpdate }: FileReplac
               className="rounded border-input"
             />
             <Label htmlFor="keep_metadata" className="text-sm font-normal">
-              Keep metadata (alt text, description)
+              Pertahankan metadata (alt text, deskripsi)
             </Label>
           </div>
         </div>
 
         <DialogFooter>
           <Button variant="outline" onClick={onClose} disabled={isReplacing}>
-            Cancel
+            Batal
           </Button>
           <Button onClick={handleReplace} disabled={isReplacing || !selectedFile}>
-            {isReplacing ? 'Replacing...' : 'Replace'}
+            {isReplacing ? 'Mengganti...' : 'Ganti'}
           </Button>
         </DialogFooter>
       </DialogContent>

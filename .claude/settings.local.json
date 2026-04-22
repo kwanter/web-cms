@@ -43,7 +43,16 @@
       "Bash(brew link *)",
       "Bash(php /Users/macbook/Documents/Developer/php/web-cms/backend/artisan --version)",
       "Bash(python3)",
-      "Bash(rtk lint *)"
+      "Bash(rtk lint *)",
+      "Bash(rtk tsc *)",
+      "Bash(awk -F: '{print NR\": line \"$1\": \"$2}')",
+      "Bash(awk 'NR>=3685 && NR<=4135 {print NR\": \"$0}' /Users/macbook/Documents/Developer/php/web-cms/frontend/src/app/globals.css)",
+      "Bash(awk *)",
+      "Bash(rtk wc *)",
+      "Bash(git rm *)",
+      "Bash(sed -i '' '3694,4158d' src/app/globals.css)",
+      "Bash(php -l app/Http/Controllers/Controller.php)",
+      "Bash(php *)"
     ]
   },
   "outputStyle": "Explanatory"

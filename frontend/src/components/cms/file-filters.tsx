@@ -1,6 +1,10 @@
 "use client";
 
 import { useState } from "react";
+import { Search, Image, Video, FileText, File, Trash2 } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Badge } from "@/components/ui/badge";
 
 interface FileFiltersProps {
   currentType?: string;
@@ -10,6 +14,14 @@ interface FileFiltersProps {
   selectedCount: number;
   onDeleteClick: () => void;
 }
+
+const TYPE_FILTERS = [
+  { key: "all", label: "Semua", icon: File },
+  { key: "image", label: "Gambar", icon: Image },
+  { key: "video", label: "Video", icon: Video },
+  { key: "pdf", label: "PDF", icon: FileText },
+  { key: "document", label: "Dokumen", icon: File },
+] as const;
 
 export function FileFilters({
   currentType,
@@ -27,61 +39,48 @@ export function FileFilters({
   };
 
   return (
-    <div className="file-filters">
-      <form onSubmit={handleSearchSubmit} className="file-filters__search">
-        <input
-          type="text"
-          placeholder="Cari berkas..."
-          value={searchInput}
-          onChange={(e) => setSearchInput(e.target.value)}
-          className="input"
-        />
-        <button type="submit" className="btn btn--secondary">
-          Cari
-        </button>
-      </form>
+    <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex items-center gap-3">
+        <form onSubmit={handleSearchSubmit} className="relative">
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+          <Input
+            type="text"
+            placeholder="Cari berkas..."
+            value={searchInput}
+            onChange={(e) => setSearchInput(e.target.value)}
+            className="pl-9 w-[200px] lg:w-[280px]"
+          />
+        </form>
 
-      <div className="file-filters__types">
-        <button
-          className={!currentType ? "btn btn--primary" : "btn btn--secondary"}
-          onClick={() => onTypeChange("all")}
-        >
-          Semua
-        </button>
-        <button
-          className={currentType === "image" ? "btn btn--primary" : "btn btn--secondary"}
-          onClick={() => onTypeChange("image")}
-        >
-          Gambar
-        </button>
-        <button
-          className={currentType === "video" ? "btn btn--primary" : "btn btn--secondary"}
-          onClick={() => onTypeChange("video")}
-        >
-          Video
-        </button>
-        <button
-          className={currentType === "pdf" ? "btn btn--primary" : "btn btn--secondary"}
-          onClick={() => onTypeChange("pdf")}
-        >
-          PDF
-        </button>
-        <button
-          className={currentType === "document" ? "btn btn--primary" : "btn btn--secondary"}
-          onClick={() => onTypeChange("document")}
-        >
-          Dokumen
-        </button>
+        <div className="flex gap-1">
+          {TYPE_FILTERS.map(({ key, label, icon: Icon }) => (
+            <Button
+              key={key}
+              variant={
+                (key === "all" && !currentType) || currentType === key
+                  ? "default"
+                  : "outline"
+              }
+              size="sm"
+              onClick={() => onTypeChange(key)}
+              className="hidden sm:inline-flex gap-1.5"
+            >
+              <Icon className="h-3.5 w-3.5" />
+              {label}
+            </Button>
+          ))}
+        </div>
       </div>
 
       {selectedCount > 0 && (
-        <div className="file-filters__actions">
-          <span className="file-filters__selected">
+        <div className="flex items-center gap-2">
+          <Badge variant="secondary" className="text-sm">
             {selectedCount} dipilih
-          </span>
-          <button onClick={onDeleteClick} className="btn btn--danger">
+          </Badge>
+          <Button variant="destructive" size="sm" onClick={onDeleteClick}>
+            <Trash2 className="h-4 w-4 mr-1" />
             Hapus
-          </button>
+          </Button>
         </div>
       )}
     </div>

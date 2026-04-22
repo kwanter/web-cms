@@ -1,9 +1,22 @@
 "use client";
 
+import { Download, FileText } from "lucide-react";
 import { useState } from "react";
 
+import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+} from "@/components/ui/dialog";
+import { Separator } from "@/components/ui/separator";
 import { resolveAdminAssetUrl } from "@/lib/cms-admin-client";
+import { formatBytes } from "@/lib/file-utils";
+
 import { MetadataPanel } from "./metadata-panel";
+
 import type { AdminMediaFile } from "@/lib/cms-admin-types";
 
 interface FilePreviewProps {
@@ -13,89 +26,104 @@ interface FilePreviewProps {
 
 export function FilePreview({ file, onClose }: FilePreviewProps) {
   const [refreshKey, setRefreshKey] = useState(0);
-  const formatBytes = (bytes: number): string => {
-    const units = ["B", "KB", "MB", "GB"];
-    let size = bytes;
-    let unit = 0;
-
-    while (size >= 1024 && unit < 3) {
-      size /= 1024;
-      unit++;
-    }
-
-    return `${size.toFixed(1)} ${units[unit]}`;
-  };
-
   const fileUrl = resolveAdminAssetUrl(file.path) || "#";
 
   return (
-    <div className="file-preview-overlay" onClick={onClose}>
-      <div className="file-preview" onClick={(e) => e.stopPropagation()}>
-        <button className="file-preview__close" onClick={onClose}>
-          ×
-        </button>
-
-        <div className="file-preview__content">
-          {file.mime_type.startsWith("image/") ? (
-            <img
-              src={fileUrl}
-              alt={file.original_name}
-              className="file-preview__image"
-            />
-          ) : file.mime_type === "application/pdf" ? (
-            <iframe
-              src={fileUrl}
-              className="file-preview__pdf"
-              title={file.original_name}
-            />
-          ) : file.mime_type.startsWith("video/") ? (
-            <video
-              src={fileUrl}
-              controls
-              className="file-preview__video"
-            />
-          ) : (
-            <div className="file-preview__placeholder">
-              <span className="file-preview__icon">📎</span>
-              <p>Pratinjau tidak tersedia untuk jenis berkas ini</p>
-            </div>
-          )}
-        </div>
-
-        <div className="file-preview__info">
-          <h3 className="file-preview__name">{file.original_name}</h3>
-          <div className="file-preview__meta">
+    <Dialog open onOpenChange={(open) => !open && onClose()}>
+      <DialogContent
+        className="sm:max-w-4xl max-h-[90vh] flex flex-col p-0 gap-0"
+        showCloseButton
+      >
+        {/* Header */}
+        <DialogHeader className="px-6 pt-6 pb-3 shrink-0">
+          <DialogTitle className="truncate pr-8">
+            {file.original_name}
+          </DialogTitle>
+          <DialogDescription className="flex items-center gap-2 text-xs">
             <span>{formatBytes(file.size)}</span>
-            <span>•</span>
+            <span className="text-muted-foreground/50">•</span>
             <span>{file.mime_type}</span>
-            <span>•</span>
+            <span className="text-muted-foreground/50">•</span>
             <span>{new Date(file.created_at).toLocaleDateString("id-ID")}</span>
-          </div>
-          {file.uploader && (
-            <p className="file-preview__uploader">
-              Diunggah oleh {file.uploader.name}
-            </p>
-          )}
+            {file.uploader && (
+              <>
+                <span className="text-muted-foreground/50">•</span>
+                <span>Diunggah oleh {file.uploader.name}</span>
+              </>
+            )}
+          </DialogDescription>
+        </DialogHeader>
 
-          {/* Metadata editing panel */}
-          <div className="file-preview__metadata">
-            <h4 className="text-sm font-medium mb-3">Metadata</h4>
-            <MetadataPanel
-              key={refreshKey}
-              file={file}
-              onUpdate={() => setRefreshKey((prev) => prev + 1)}
-            />
-          </div>
+        <Separator />
 
-          <a
-            href={fileUrl}
-            download={file.original_name}
-            className="btn btn--primary"
-          >
-            Unduh Berkas
-          </a>
+        {/* Body — scrollable */}
+        <div className="flex-1 overflow-y-auto min-h-0">
+          <div className="grid grid-cols-1 lg:grid-cols-[1fr_320px] divide-y lg:divide-y-0 lg:divide-x">
+            {/* Preview area */}
+            <div className="flex items-center justify-center bg-muted/50 p-4 min-h-[300px]">
+              {file.mime_type.startsWith("image/") ? (
+                <img
+                  src={fileUrl}
+                  alt={file.alt_text || file.original_name}
+                  className="max-h-[60vh] max-w-full object-contain rounded"
+                />
+              ) : file.mime_type === "application/pdf" ? (
+                <iframe
+                  src={fileUrl}
+                  className="w-full h-[60vh] rounded border"
+                  title={file.original_name}
+                />
+              ) : file.mime_type.startsWith("video/") ? (
+                <video
+                  src={fileUrl}
+                  controls
+                  className="max-h-[60vh] max-w-full rounded"
+                />
+              ) : (
+                <div className="flex flex-col items-center justify-center gap-3 py-12 text-muted-foreground">
+                  <FileText className="h-16 w-16" />
+                  <p className="text-sm">
+                    Pratinjau tidak tersedia untuk jenis berkas ini
+                  </p>
+                  <Button asChild variant="outline" size="sm">
+                    <a href={fileUrl} download={file.original_name}>
+                      <Download className="h-4 w-4 mr-2" />
+                      Unduh Berkas
+                    </a>
+                  </Button>
+                </div>
+              )}
+            </div>
+
+            {/* Metadata sidebar */}
+            <div className="p-4 space-y-4">
+              <h4 className="text-sm font-medium">Metadata</h4>
+              <MetadataPanel
+                key={refreshKey}
+                file={file}
+                onUpdate={() => setRefreshKey((prev) => prev + 1)}
+              />
+
+              {/* Download for previewable files */}
+              {file.mime_type.startsWith("image/") ||
+                file.mime_type.startsWith("video/") ||
+                (file.mime_type === "application/pdf" && (
+                  <Separator className="my-2" />
+                ))}
+              {(file.mime_type.startsWith("image/") ||
+                file.mime_type.startsWith("video/") ||
+                file.mime_type === "application/pdf") && (
+                <Button asChild variant="outline" className="w-full">
+                  <a href={fileUrl} download={file.original_name}>
+                    <Download className="h-4 w-4 mr-2" />
+                    Unduh Berkas
+                  </a>
+                </Button>
+              )}
+            </div>
+          </div>
         </div>
-      </div>
-    </div>
+      </DialogContent>
+    </Dialog>
   );
 }
