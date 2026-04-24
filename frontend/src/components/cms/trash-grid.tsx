@@ -1,24 +1,40 @@
 "use client";
 
-import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Button } from "@/components/ui/button";
-import { TrashCard } from "./trash-card";
-import type { AdminMediaFile, AdminPaginatedResponse } from "@/lib/cms-admin-types";
-import { bulkRestoreMediaFiles } from "@/lib/cms-admin-client";
+import { useState } from "react";
 import { toast } from "sonner";
+
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import { Button } from "@/components/ui/button";
+import { bulkDeleteMediaFiles, bulkRestoreMediaFiles } from "@/lib/cms-admin-client";
+
+import { TrashCard } from "./trash-card";
+
+import type { AdminMediaFile, AdminPaginatedResponse } from "@/lib/cms-admin-types";
 
 interface TrashGridProps {
   files: AdminPaginatedResponse<AdminMediaFile>;
   currentPage: number;
   currentType?: string;
   currentSearch?: string;
+  onActionComplete?: () => void;
 }
 
-export function TrashGrid({ files, currentPage, currentType, currentSearch }: TrashGridProps) {
+export function TrashGrid({ files, currentPage, currentType, currentSearch, onActionComplete }: TrashGridProps) {
   const router = useRouter();
   const [selectedFiles, setSelectedFiles] = useState<Set<number>>(new Set());
   const [isRestoring, setIsRestoring] = useState(false);
+  const [isDeleting, setIsDeleting] = useState(false);
+  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
 
   const toggleSelect = (id: number) => {
     const newSelected = new Set(selectedFiles);
@@ -36,10 +52,26 @@ export function TrashGrid({ files, currentPage, currentType, currentSearch }: Tr
       const result = await bulkRestoreMediaFiles(Array.from(selectedFiles));
       toast.success(`${result.restored} berkas dipulihkan`);
       setSelectedFiles(new Set());
-      router.refresh();
+      onActionComplete?.();
     } catch (error) {
       toast.error("Gagal memulihkan berkas");
       setIsRestoring(false);
+    }
+  };
+
+  const handleBulkDelete = async () => {
+    if (selectedFiles.size === 0) return;
+    setIsDeleting(true);
+    try {
+      await bulkDeleteMediaFiles(Array.from(selectedFiles));
+      toast.success(`${selectedFiles.size} berkas dihapus permanen`);
+      setSelectedFiles(new Set());
+      setShowDeleteConfirm(false);
+      onActionComplete?.();
+    } catch (error) {
+      toast.error("Gagal menghapus berkas");
+      setIsDeleting(false);
+      setShowDeleteConfirm(false);
     }
   };
 
@@ -54,16 +86,31 @@ export function TrashGrid({ files, currentPage, currentType, currentSearch }: Tr
   };
 
   return (
+    <>
     <div className="space-y-4">
       {selectedFiles.size > 0 && (
         <div className="flex items-center justify-between p-4 bg-muted rounded-lg">
           <span>{selectedFiles.size} dipilih</span>
-          <Button
-            onClick={handleBulkRestore}
-            disabled={isRestoring}
-          >
-            {isRestoring ? 'Memulihkan...' : 'Pulihkan Semua'}
-          </Button>
+          <div className="flex gap-2">
+            <Button
+              variant="outline"
+              onClick={() => setShowDeleteConfirm(true)}
+            >
+              Hapus Permanen
+            </Button>
+            <Button
+              onClick={handleBulkRestore}
+              disabled={isRestoring}
+            >
+              {isRestoring ? 'Memulihkan...' : 'Pulihkan Semua'}
+            </Button>
+          </div>
+        </div>
+      )}
+
+      {selectedFiles.size === 0 && files.data?.length > 0 && (
+        <div className="flex items-center justify-end p-4 bg-muted rounded-lg">
+          <span className="text-sm text-muted-foreground">Pilih berkas untuk menghapus atau memulihkan</span>
         </div>
       )}
 
@@ -78,6 +125,7 @@ export function TrashGrid({ files, currentPage, currentType, currentSearch }: Tr
             file={file}
             selected={selectedFiles.has(file.id)}
             onSelect={() => toggleSelect(file.id)}
+            onRestore={onActionComplete}
           />
         ))}
       </div>
@@ -110,5 +158,31 @@ export function TrashGrid({ files, currentPage, currentType, currentSearch }: Tr
         </div>
       )}
     </div>
+
+    {/* Permanent Delete Confirmation */}
+    <AlertDialog
+      open={showDeleteConfirm}
+      onOpenChange={setShowDeleteConfirm}
+    >
+      <AlertDialogContent>
+        <AlertDialogHeader>
+          <AlertDialogTitle>Hapus Permanen {selectedFiles.size} Berkas?</AlertDialogTitle>
+          <AlertDialogDescription>
+            Tindakan ini tidak dapat dibatalkan. Berkas akan dihapus secara permanen dan tidak dapat dipulihkan.
+          </AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogCancel>Batal</AlertDialogCancel>
+          <AlertDialogAction
+            className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+            onClick={handleBulkDelete}
+            disabled={isDeleting}
+          >
+            {isDeleting ? 'Menghapus...' : 'Hapus Permanen'}
+          </AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
+    </>
   );
 }

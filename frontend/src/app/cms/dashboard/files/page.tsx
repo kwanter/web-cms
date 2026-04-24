@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 
 import { FileGrid } from "@/components/cms/file-grid";
 import { FileHeader } from "@/components/cms/file-header";
@@ -17,25 +17,36 @@ export default function FilesPage() {
   } | null>(null);
   const [stats, setStats] = useState<AdminMediaFileStats | null>(null);
   const [loading, setLoading] = useState(true);
+  const [refetchKey, setRefetchKey] = useState(0);
+
+  const fetchData = useCallback(async () => {
+    setLoading(true);
+    try {
+      const [files, s] = await Promise.all([
+        listMediaFiles({ page: 1, per_page: 24 }),
+        getMediaFileStats().catch(() => null),
+      ]);
+      setFilesResult(files as typeof filesResult);
+      setStats(s as AdminMediaFileStats | null);
+    } catch {
+      // handled by null state
+    } finally {
+      setLoading(false);
+    }
+  }, []);
 
   useEffect(() => {
-    Promise.all([
-      listMediaFiles({ page: 1, per_page: 24 }),
-      getMediaFileStats().catch(() => null),
-    ])
-      .then(([files, s]) => {
-        setFilesResult(files as typeof filesResult);
-        setStats(s as AdminMediaFileStats | null);
-      })
-      .finally(() => setLoading(false));
-  }, []);
+    fetchData();
+  }, [fetchData, refetchKey]);
+
+  const handleActionComplete = () => {
+    setRefetchKey((k) => k + 1);
+  };
 
   if (loading) {
     return (
       <div className="space-y-6">
         <FileHeader stats={null} />
-
-        {/* Filter skeleton */}
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-center gap-3">
             <Skeleton className="h-9 w-[200px] lg:w-[280px]" />
@@ -46,8 +57,6 @@ export default function FilesPage() {
             </div>
           </div>
         </div>
-
-        {/* Card grid skeleton */}
         <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-4">
           {Array.from({ length: 24 }).map((_, i) => (
             <div
@@ -79,10 +88,12 @@ export default function FilesPage() {
     <div className="space-y-6">
       <FileHeader stats={stats} />
       <FileGrid
+        key={refetchKey}
         files={filesResult}
         currentPage={1}
         currentType={undefined}
         currentSearch={undefined}
+        onActionComplete={handleActionComplete}
       />
     </div>
   );

@@ -1,24 +1,26 @@
 "use client";
 
-import { useState } from "react";
-import { Card, CardContent, CardFooter, CardHeader } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
-import { Checkbox } from "@/components/ui/checkbox";
 import { RefreshCw, File, FileVideo, FileText } from "lucide-react";
-import { restoreMediaFile } from "@/lib/cms-admin-client";
-import { useRouter } from "next/navigation";
-import type { AdminMediaFile } from "@/lib/cms-admin-types";
+import { useState } from "react";
 import { toast } from "sonner";
+
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardFooter, CardHeader } from "@/components/ui/card";
+import { Checkbox } from "@/components/ui/checkbox";
+import { restoreMediaFile } from "@/lib/cms-admin-client";
+
+import type { AdminMediaFile } from "@/lib/cms-admin-types";
+
 
 interface TrashCardProps {
   file: AdminMediaFile;
   selected: boolean;
   onSelect: () => void;
+  onRestore?: () => void;
 }
 
-export function TrashCard({ file, selected, onSelect }: TrashCardProps) {
-  const router = useRouter();
+export function TrashCard({ file, selected, onSelect, onRestore }: TrashCardProps) {
   const [isRestoring, setIsRestoring] = useState(false);
 
   const daysUntilExpiry = file.trash_expires_at
@@ -32,7 +34,7 @@ export function TrashCard({ file, selected, onSelect }: TrashCardProps) {
     try {
       await restoreMediaFile(file.id);
       toast.success("Berkas dipulihkan");
-      router.refresh();
+      onRestore?.();
     } catch (error) {
       toast.error("Gagal memulihkan berkas");
       setIsRestoring(false);

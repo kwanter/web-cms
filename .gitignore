@@ -19,3 +19,5 @@ Claude.local.md
 .security-key
 logs/security/
 .remember/tmp/save-session.pid
+# Added by code-review-graph
+.code-review-graph/

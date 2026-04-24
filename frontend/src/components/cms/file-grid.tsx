@@ -13,10 +13,6 @@ import {
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardFooter } from "@/components/ui/card";
-import { Checkbox } from "@/components/ui/checkbox";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -27,8 +23,12 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardFooter } from "@/components/ui/card";
+import { Checkbox } from "@/components/ui/checkbox";
 import {
-  bulkDeleteMediaFiles,
+  bulkTrashMediaFiles,
   toggleFileFavorite,
   resolveAdminAssetUrl,
 } from "@/lib/cms-admin-client";
@@ -48,6 +48,7 @@ interface FileGridProps {
   currentPage: number;
   currentType?: string;
   currentSearch?: string;
+  onActionComplete?: () => void;
 }
 
 export function FileGrid({
@@ -55,6 +56,7 @@ export function FileGrid({
   currentPage,
   currentType,
   currentSearch,
+  onActionComplete,
 }: FileGridProps) {
   const router = useRouter();
   const [selectedFiles, setSelectedFiles] = useState<Set<number>>(new Set());
@@ -113,10 +115,10 @@ export function FileGrid({
   const handleDelete = async () => {
     if (selectedFiles.size === 0) return;
     try {
-      await bulkDeleteMediaFiles(Array.from(selectedFiles));
+      await bulkTrashMediaFiles(Array.from(selectedFiles));
       setSelectedFiles(new Set());
       setShowDeleteConfirm(false);
-      router.refresh();
+      onActionComplete?.();
     } catch {
       // handled by UI state
     }
@@ -126,7 +128,7 @@ export function FileGrid({
     setFavoriteUpdating((prev) => new Set(prev).add(id));
     try {
       await toggleFileFavorite(id, current);
-      router.refresh();
+      onActionComplete?.();
     } catch {
       // handled by UI state
     } finally {

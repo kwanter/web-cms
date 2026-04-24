@@ -13,6 +13,7 @@ use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -47,7 +48,12 @@ class MediaFileController extends Controller
     public function store(Request $request): JsonResponse
     {
         $request->validate([
-            'file' => ['required', 'file', 'max:51200'],
+            'file' => [
+                'required',
+                'file',
+                'max:51200',
+                'mimes:jpg,jpeg,png,gif,webp,mp4,mpeg,avi,mov,pdf,doc,docx,xls,xlsx,ppt,pptx,zip,rar,7z,txt,csv,mp3,ogg,wav',
+            ],
             'alt_text' => ['nullable', 'string', 'max:255'],
             'description' => ['nullable', 'string', 'max:1000'],
         ]);
@@ -56,7 +62,8 @@ class MediaFileController extends Controller
         $file = $request->file('file');
 
         $disk = config('filesystems.default', 'local');
-        $directory = 'media/' . date('Y/m');
+        $subdir = Str::random(8);
+        $directory = "media/{$subdir}/" . date('Y/m');
         $path = $file->store($directory, $disk);
 
         $mediaFile = MediaFile::create([
@@ -411,16 +418,17 @@ class MediaFileController extends Controller
     public function bulkRename(Request $request): JsonResponse
     {
         $request->validate([
-            'ids' => ['required', 'array', 'min:1'],
+            'ids' => ['required', 'array', 'min:1', 'max:100'],
             'ids.*' => ['integer', 'exists:media_files,id'],
             'mode' => ['required', 'in:pattern,replace'],
-            'pattern' => ['required_if:mode,pattern', 'string'],
-            'find' => ['required_if:mode,replace', 'string'],
-            'replace' => ['required_if:mode,replace', 'string'],
+            'pattern' => ['required_if:mode,pattern', 'string', 'max:255'],
+            'find' => ['required_if:mode,replace', 'string', 'max:255'],
+            'replace' => ['required_if:mode,replace', 'string', 'max:255'],
         ]);
 
         $files = MediaFile::whereIn('id', $request->input('ids'))->get();
         $mode = $request->input('mode');
+        $replaceMaxLen = 255;
         $results = [];
 
         foreach ($files as $index => $file) {
@@ -435,14 +443,18 @@ class MediaFileController extends Controller
                     $pattern
                 );
             } else {
-                $newName = str_replace(
-                    $request->input('find'),
-                    $request->input('replace'),
-                    $basename
-                );
+                $find = $request->input('find');
+                $replace = $request->input('replace');
+                $newName = str_replace($find, $replace, $basename);
             }
 
             $newName = "{$newName}.{$extension}";
+
+            // Sanitize — allow only word chars, dash, underscore, dot, space, and limited length
+            if (!preg_match('/^[\w\-. ]+$/', $newName) || strlen($newName) > $replaceMaxLen) {
+                throw new \InvalidArgumentException("Invalid filename generated for file {$file->id}");
+            }
+
             $file->update(['original_name' => $newName]);
 
             $results[] = [

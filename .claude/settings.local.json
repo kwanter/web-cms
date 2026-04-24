@@ -52,7 +52,16 @@
       "Bash(git rm *)",
       "Bash(sed -i '' '3694,4158d' src/app/globals.css)",
       "Bash(php -l app/Http/Controllers/Controller.php)",
-      "Bash(php *)"
+      "Bash(php *)",
+      "Bash(python3 -c \"import json,sys; data=json.load\\(sys.stdin\\); [print\\(m.get\\('line'\\), m.get\\('message'\\)\\) for r in data for m in r.get\\('messages',[]\\)]\")",
+      "mcp__code-review-graph__build_or_update_graph_tool",
+      "mcp__plugin_context-mode_context-mode__ctx_batch_execute",
+      "mcp__code-review-graph__list_graph_stats_tool",
+      "mcp__plugin_context-mode_context-mode__ctx_execute_file",
+      "mcp__plugin_context-mode_context-mode__ctx_execute",
+      "Bash(npx tsc *)",
+      "Bash(semgrep --config=auto --json --output=/tmp/semgrep-report.json .)",
+      "Bash(node *)"
     ]
   },
   "outputStyle": "Explanatory"

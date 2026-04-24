@@ -186,6 +186,7 @@
   },
   "active": "3a745e26d6ba393a",
   "lastOpenFiles": [
+    "backend/public/hot 2",
     "backend/public/hot",
     "backend/storage/pail/69e886ab822a3.pail",
     "docs/plan copy.md",
@@ -225,7 +226,6 @@
     "frontend/src/app/cms/dashboard/collections/[id]/page.tsx",
     "frontend/src/app/cms/dashboard/collections/[id]/edit",
     "frontend/src/app/cms/dashboard/collections/[id]",
-    "backend/storage/app/public/media/2026/04/NXsUEnJpE8Hyai7ug0Jzyov5EvURrIImqoZgrvZy.pdf",
     "audit-logs-working.png"
   ]
 }
