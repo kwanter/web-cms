@@ -179,7 +179,6 @@ class DatabaseSeeder extends Seeder
             ['post_id' => $galleryPost->id, 'file_path' => 'seed/gallery/ruang-layanan.jpg'],
             [
                 'media_type' => 'image',
-                'original_name' => 'ruang-layanan.jpg',
                 'mime_type' => 'image/jpeg',
                 'size' => 102400, // 100KB placeholder
                 'sync_to_gallery' => true,

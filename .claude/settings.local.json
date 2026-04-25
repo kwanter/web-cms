@@ -61,7 +61,11 @@
       "mcp__plugin_context-mode_context-mode__ctx_execute",
       "Bash(npx tsc *)",
       "Bash(semgrep --config=auto --json --output=/tmp/semgrep-report.json .)",
-      "Bash(node *)"
+      "Bash(node *)",
+      "Bash(xargs -I{} basename {})",
+      "Bash(xargs -I{} bash -c 'echo \"=== {} ===\" && grep \"Schema::create\" {} | grep -o \"'\\\\''[^'\\\\'']*'\\\\''\"')",
+      "Bash(cp \"2026_03_13_015941_create_post_media_table.php\" \"2026_04_15_000000_consolidate_post_media_table.php\")",
+      "Bash(rm \"2026_04_19_125408_fix_post_media_media_type_column.php\")"
     ]
   },
   "outputStyle": "Explanatory"

@@ -1,21 +1,56 @@
 "use client";
 
-import { useRouter } from "next/navigation";
-
+import Link from "next/link";
 import { useState, useCallback } from "react";
+import {
+  UploadCloud,
+  Image,
+  Video,
+  FileText,
+  File,
+  ArrowLeft,
+  CheckCircle,
+  XCircle,
+  X,
+  Loader2,
+} from "lucide-react";
 
 import { uploadMediaFile } from "@/lib/cms-admin-client";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { Progress } from "@/components/ui/progress";
+import { Separator } from "@/components/ui/separator";
+import { FileUploadDropzone } from "@/components/cms/file-upload-dropzone";
+
+type FileItem = {
+  file: File;
+  progress: number;
+  error?: string;
+  completed?: boolean;
+};
+
+function FileIcon({ type }: { type: string }) {
+  if (type.startsWith("image/")) return <Image className="h-4 w-4 text-blue-500" />;
+  if (type.startsWith("video/")) return <Video className="h-4 w-4 text-purple-500" />;
+  if (type.startsWith("application/pdf")) return <FileText className="h-4 w-4 text-red-500" />;
+  return <File className="h-4 w-4 text-muted-foreground" />;
+}
+
+function formatBytes(bytes: number): string {
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+}
 
 export default function NewFilePage() {
-  const router = useRouter();
   const [isDragging, setIsDragging] = useState(false);
   const [uploading, setUploading] = useState(false);
-  const [files, setFiles] = useState<Array<{ file: File; progress: number; error?: string }>>([]);
+  const [files, setFiles] = useState<FileItem[]>([]);
 
   const handleDrop = useCallback((e: React.DragEvent) => {
     e.preventDefault();
     setIsDragging(false);
-
     const droppedFiles = Array.from(e.dataTransfer.files);
     setFiles((prev) => [
       ...prev,
@@ -40,31 +75,23 @@ export default function NewFilePage() {
     ]);
   };
 
+  const removeFile = (index: number) => {
+    setFiles((prev) => prev.filter((_, i) => i !== index));
+  };
+
   const uploadFile = async (file: File, index: number) => {
     try {
       setFiles((prev) =>
-        prev.map((item, i) =>
-          i === index ? { ...item, progress: 10 } : item
-        )
+        prev.map((item, i) => (i === index ? { ...item, progress: 10 } : item))
       );
-
       await uploadMediaFile(file);
-
       setFiles((prev) =>
-        prev.map((item, i) =>
-          i === index ? { ...item, progress: 100 } : item
-        )
+        prev.map((item, i) => (i === index ? { ...item, progress: 100, completed: true } : item))
       );
-
-      setTimeout(() => {
-        setFiles((prev) => prev.filter((_, i) => i !== index));
-      }, 500);
-    } catch (error) {
+    } catch {
       setFiles((prev) =>
         prev.map((item, i) =>
-          i === index
-            ? { ...item, error: "Gagal mengunggah" }
-            : item
+          i === index ? { ...item, error: "Gagal mengunggah", progress: 0 } : item
         )
       );
     }
@@ -73,104 +100,130 @@ export default function NewFilePage() {
   const uploadAll = async () => {
     setUploading(true);
     for (let i = 0; i < files.length; i++) {
-      if (!files[i].error) {
+      if (!files[i].error && !files[i].completed) {
         await uploadFile(files[i].file, i);
       }
     }
     setUploading(false);
   };
 
+  const clearCompleted = () => {
+    setFiles((prev) => prev.filter((f) => !f.completed && !f.error));
+  };
+
   return (
-    <div className="upload-page">
-      <div className="file-header">
-        <div className="file-header__top">
-          <h1 className="file-header__title">Unggah Berkas</h1>
-          <button
-            onClick={() => router.push("/cms/dashboard/files")}
-            className="btn btn--secondary"
-          >
+    <div className="space-y-6 max-w-2xl">
+      {/* Header */}
+      <div className="flex items-center gap-4">
+        <Button variant="outline" size="sm" asChild>
+          <Link href="/cms/dashboard/files">
+            <ArrowLeft className="h-4 w-4 mr-2" />
             Kembali
-          </button>
-        </div>
-      </div>
-
-      <div
-        className={`upload-zone ${isDragging ? "upload-zone--dragging" : ""}`}
-        onDrop={handleDrop}
-        onDragOver={handleDragOver}
-        onDragLeave={handleDragLeave}
-      >
-        <input
-          type="file"
-          id="file-input"
-          multiple
-          onChange={handleFileInput}
-          className="upload-zone__input"
-        />
-        <label htmlFor="file-input" className="upload-zone__label">
-          <span className="upload-zone__icon">📁</span>
-          <p className="upload-zone__text">
-            Seret berkas ke sini atau klik untuk memilih
+          </Link>
+        </Button>
+        <div>
+          <h1 className="text-2xl font-bold tracking-tight">Unggah Berkas</h1>
+          <p className="text-sm text-muted-foreground">
+            Pilih atau seret berkas untuk diunggah ke server
           </p>
-          <span className="upload-zone__hint">
-            Maksimal 50MB per berkas
-          </span>
-        </label>
+        </div>
       </div>
 
-      {files.length > 0 && (
-        <div className="upload-list">
-          <div className="upload-list__header">
-            <h3>{files.length} Berkas</h3>
-            <button
-              onClick={uploadAll}
-              disabled={uploading}
-              className="btn btn--primary"
-            >
-              {uploading ? "Mengunggah..." : "Unggah Semua"}
-            </button>
-          </div>
+      {/* Dropzone */}
+      <Card>
+        <CardContent className="p-4">
+          <FileUploadDropzone
+            isDragging={isDragging}
+            onDrop={handleDrop}
+            onDragOver={handleDragOver}
+            onDragLeave={handleDragLeave}
+            onFileInput={handleFileInput}
+          />
+        </CardContent>
+      </Card>
 
-          <ul className="upload-list__items">
-            {files.map((item, index) => (
-              <li key={index} className="upload-item">
-                <span className="upload-item__icon">
-                  {item.file.type.startsWith("image/")
-                    ? "🖼️"
-                    : item.file.type.startsWith("video/")
-                    ? "🎬"
-                    : "📎"}
-                </span>
-                <span className="upload-item__name">{item.file.name}</span>
-                <span className="upload-item__size">
-                  {(item.file.size / 1024 / 1024).toFixed(2)} MB
-                </span>
-                {item.progress > 0 && !item.error && (
-                  <div className="upload-item__progress">
-                    <div
-                      className="upload-item__progress-bar"
-                      style={{ width: `${item.progress}%` }}
-                    />
-                  </div>
+      {/* File list */}
+      {files.length > 0 && (
+        <Card>
+          <CardHeader className="pb-3">
+            <div className="flex items-center justify-between">
+              <CardTitle className="text-base font-semibold">
+                {files.length} Berkas
+              </CardTitle>
+              <div className="flex gap-2">
+                {files.some((f) => f.completed || f.error) && (
+                  <Button variant="ghost" size="sm" onClick={clearCompleted}>
+                    Bersihkan
+                  </Button>
                 )}
-                {item.error && (
-                  <span className="upload-item__error">{item.error}</span>
-                )}
-                {item.progress === 100 && (
-                  <span className="upload-item__success">✓ Selesai</span>
-                )}
-                <button
-                  onClick={() =>
-                    setFiles((prev) => prev.filter((_, i) => i !== index))
-                  }
-                  className="upload-item__remove"
+                <Button
+                  size="sm"
+                  onClick={uploadAll}
+                  disabled={uploading || files.every((f) => f.completed || f.error)}
                 >
-                  ×
-                </button>
-              </li>
-            ))}
-          </ul>
-        </div>
+                  {uploading ? (
+                    <>
+                      <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                      Mengunggah...
+                    </>
+                  ) : (
+                    <>
+                      <UploadCloud className="h-4 w-4 mr-2" />
+                      Unggah Semua
+                    </>
+                  )}
+                </Button>
+              </div>
+            </div>
+          </CardHeader>
+          <Separator />
+          <CardContent className="pt-4 pb-4">
+            <ul className="space-y-2">
+              {files.map((item, index) => (
+                <li
+                  key={index}
+                  className={`
+                    flex items-center gap-3 p-3 rounded-lg border transition-colors
+                    ${item.error ? "border-destructive/50 bg-destructive/5" : "border-border"}
+                  `}
+                >
+                  <FileIcon type={item.file.type} />
+                  <div className="flex-1 min-w-0">
+                    <p className="text-sm font-medium truncate">{item.file.name}</p>
+                    <p className="text-xs text-muted-foreground">
+                      {formatBytes(item.file.size)}
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-2 shrink-0">
+                    {item.completed && (
+                      <Badge variant="default" className="gap-1 text-xs">
+                        <CheckCircle className="h-3 w-3" />
+                        Selesai
+                      </Badge>
+                    )}
+                    {item.error && (
+                      <Badge variant="destructive" className="gap-1 text-xs">
+                        <XCircle className="h-3 w-3" />
+                        {item.error}
+                      </Badge>
+                    )}
+                    {item.progress > 0 && !item.completed && !item.error && (
+                      <Progress value={item.progress} className="w-20 h-2" />
+                    )}
+                    {!item.completed && !item.error && (
+                      <button
+                        onClick={() => removeFile(index)}
+                        className="text-muted-foreground hover:text-destructive transition-colors"
+                      >
+                        <X className="h-4 w-4" />
+                      </button>
+                    )}
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </CardContent>
+        </Card>
       )}
     </div>
   );

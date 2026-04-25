@@ -6,19 +6,15 @@ use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
 {
-    /**
-     * Run the migrations.
-     */
     public function up(): void
     {
-        Schema::table('post_media', function (Blueprint $table) {
-            $table->boolean('sync_to_gallery')->default(true)->after('size');
-        });
+        if (Schema::hasTable('post_media') && !Schema::hasColumn('post_media', 'sync_to_gallery')) {
+            Schema::table('post_media', function (Blueprint $table) {
+                $table->boolean('sync_to_gallery')->default(true)->after('sort_order');
+            });
+        }
     }
 
-    /**
-     * Reverse the migrations.
-     */
     public function down(): void
     {
         Schema::table('post_media', function (Blueprint $table) {

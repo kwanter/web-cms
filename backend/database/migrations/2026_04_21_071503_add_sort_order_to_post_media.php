@@ -6,23 +6,21 @@ use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
 {
-    /**
-     * Run the migrations.
-     */
     public function up(): void
     {
-        Schema::table('post_media', function (Blueprint $table) {
-            $table->unsignedInteger('sort_order')->default(0)->after('size');
-        });
+        if (Schema::hasTable('post_media') && !Schema::hasColumn('post_media', 'sort_order')) {
+            Schema::table('post_media', function (Blueprint $table) {
+                $table->unsignedInteger('sort_order')->default(0)->after('size');
+            });
+        }
     }
 
-    /**
-     * Reverse the migrations.
-     */
     public function down(): void
     {
-        Schema::table('post_media', function (Blueprint $table) {
-            $table->dropColumn('sort_order');
-        });
+        if (Schema::hasColumn('post_media', 'sort_order')) {
+            Schema::table('post_media', function (Blueprint $table) {
+                $table->dropColumn('sort_order');
+            });
+        }
     }
 };
