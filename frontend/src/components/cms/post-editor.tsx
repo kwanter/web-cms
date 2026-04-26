@@ -85,36 +85,35 @@ function resolveContentAssetUrls(html: string): string {
   }
 }
 
-// Helper functions for WITA (Central Indonesia Time, UTC+8) timezone handling
-// Laravel stores datetime in UTC, we display/edit in WITA
+// WITA offset: UTC+8 = 8 hours ahead of UTC
+const WITA_OFFSET_MS = 8 * 60 * 60 * 1000;
 
 function formatDateTimeLocal(isoString: string | null | undefined): string {
   if (!isoString) return "";
   try {
-    // Parse the ISO string as UTC
     const date = new Date(isoString);
-    // Convert to WITA (UTC+8) by adding 8 hours
-    const witaDate = new Date(date.getTime() + 8 * 60 * 60 * 1000);
-    // Format as YYYY-MM-DDTHH:MM for datetime-local input
-    const year = witaDate.getUTCFullYear();
-    const month = String(witaDate.getUTCMonth() + 1).padStart(2, "0");
-    const day = String(witaDate.getUTCDate()).padStart(2, "0");
-    const hours = String(witaDate.getUTCHours()).padStart(2, "0");
-    const minutes = String(witaDate.getUTCMinutes()).padStart(2, "0");
-    return `${year}-${month}-${day}T${hours}:${minutes}`;
+    // Convert UTC → WITA via fixed offset (not browser timezone methods)
+    const witaMs = date.getTime() + WITA_OFFSET_MS;
+    const wita = new Date(witaMs);
+    const y = wita.getUTCFullYear();
+    const mo = String(wita.getUTCMonth() + 1).padStart(2, "0");
+    const d = String(wita.getUTCDate()).padStart(2, "0");
+    const h = String(wita.getUTCHours()).padStart(2, "0");
+    const mi = String(wita.getUTCMinutes()).padStart(2, "0");
+    return `${y}-${mo}-${d}T${h}:${mi}`;
   } catch {
     return "";
   }
 }
 
 function parseDateTimeLocal(localString: string): string {
-  // Parse datetime-local input (which is in WITA) and convert to UTC ISO string
   try {
     const [datePart, timePart] = localString.split("T");
-    const [year, month, day] = datePart.split("-").map(Number);
-    const [hours, minutes] = timePart.split(":").map(Number);
-    // Create date in WITA by subtracting 8 hours to get UTC
-    const utcDate = new Date(Date.UTC(year, month - 1, day, hours - 8, minutes, 0, 0));
+    const [y, mo, d] = datePart.split("-").map(Number);
+    const [h, mi] = timePart.split(":").map(Number);
+    // WITA hour → UTC: subtract 8h with wrap-around
+    const utcH = ((h - 8) + 24) % 24;
+    const utcDate = new Date(Date.UTC(y, mo - 1, d, utcH, mi, 0, 0));
     return utcDate.toISOString();
   } catch {
     return "";

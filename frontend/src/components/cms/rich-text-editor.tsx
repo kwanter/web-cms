@@ -157,6 +157,8 @@ interface RichTextEditorProps {
   postId?: number;
   /** Page ID for tracked inline attachment uploads on pages. */
   pagePostId?: number;
+  /** Insert a pre-uploaded file URL directly into the editor (from library). */
+  onInsertFromLibrary?: (url: string, name: string) => void;
 }
 
 export function RichTextEditor({
@@ -169,6 +171,8 @@ export function RichTextEditor({
   onImageUpload,
   onAttachmentUpload,
   postId,
+  pagePostId,
+  onInsertFromLibrary,
 }: RichTextEditorProps) {
   const [linkDialogOpen, setLinkDialogOpen] = useState(false);
   const [linkUrl, setLinkUrl] = useState("");
@@ -550,6 +554,18 @@ export function RichTextEditor({
     setPendingFileName("");
   }, [editor, pendingFileUrl, pendingFileName]);
 
+  const handleInsertFromLibrary = useCallback(
+    (url: string, name: string) => {
+      if (!editor) return;
+      editor.chain().focus().insertContent({
+        type: "text",
+        marks: [{ type: "link", attrs: { href: url } }],
+        text: name,
+      }).run();
+    },
+    [editor]
+  );
+
   const insertAsEmbed = useCallback(() => {
     if (!editor) return;
     editor.chain().focus().insertContent({
@@ -880,6 +896,7 @@ export function RichTextEditor({
         open={attachmentDialogOpen}
         onOpenChange={setAttachmentDialogOpen}
         onUpload={handleAttachmentUpload}
+        onInsertFromLibrary={onInsertFromLibrary ?? handleInsertFromLibrary}
       />
 
       {/* PDF embed choice dialog */}

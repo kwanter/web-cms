@@ -1,10 +1,10 @@
 # Learnings Index
 
-**Lightweight index - detailed content in docs/ directory (read as needed)**
+**Lightweight index — detailed content in docs/ (read as needed)**
 
 ---
 
-## Quick References (Always Available - ~800 tokens)
+## Quick References (Always Available — ~800 tokens)
 
 - **Common Mistakes**: `.claude/COMMON_MISTAKES.md` ⚠️ **READ AT SESSION START**
 - **Quick Start**: `.claude/QUICK_START.md`

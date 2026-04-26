@@ -65,7 +65,18 @@
       "Bash(xargs -I{} basename {})",
       "Bash(xargs -I{} bash -c 'echo \"=== {} ===\" && grep \"Schema::create\" {} | grep -o \"'\\\\''[^'\\\\'']*'\\\\''\"')",
       "Bash(cp \"2026_03_13_015941_create_post_media_table.php\" \"2026_04_15_000000_consolidate_post_media_table.php\")",
-      "Bash(rm \"2026_04_19_125408_fix_post_media_media_type_column.php\")"
+      "Bash(rm \"2026_04_19_125408_fix_post_media_media_type_column.php\")",
+      "Read(//Users/macbook/.claude/plugins/cache/caveman/caveman/84cc3c14fa1e/skills/compress/**)",
+      "Bash(python3 -m scripts compress /Users/macbook/Documents/Developer/php/web-cms/CLAUDE.md)",
+      "Bash(cat pyproject.toml)",
+      "Bash(cat setup.py)",
+      "Bash(pip3 show *)",
+      "Bash(caveman *)",
+      "Bash(PYTHONPATH=. python3 -m scripts.cli /Users/macbook/Documents/Developer/php/web-cms/CLAUDE.md)",
+      "Bash(PYTHONPATH=. python3 -m scripts.cli /Users/macbook/Documents/Developer/php/web-cms/.claude/COMMON_MISTAKES.md)",
+      "Bash(PYTHONPATH=. python3 -m scripts.cli /Users/macbook/Documents/Developer/php/web-cms/.claude/ARCHITECTURE_MAP.md)",
+      "Bash(PYTHONPATH=. python3 -m scripts.cli /Users/macbook/Documents/Developer/php/web-cms/.claude/QUICK_START.md)",
+      "Bash(PYTHONPATH=. python3 -m scripts.cli /Users/macbook/Documents/Developer/php/web-cms/.claude/LEARNINGS_INDEX.md)"
     ]
   },
   "outputStyle": "Explanatory"

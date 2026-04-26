@@ -40,6 +40,39 @@ const STATUS_OPTIONS = [
   { value: "scheduled", label: "Terjadwal" },
 ] as const;
 
+// WITA offset: UTC+8 = 8 hours ahead of UTC
+const WITA_OFFSET_MS = 8 * 60 * 60 * 1000;
+
+function formatDateTimeLocal(isoString: string | null | undefined): string {
+  if (!isoString) return "";
+  try {
+    const date = new Date(isoString);
+    const witaMs = date.getTime() + WITA_OFFSET_MS;
+    const wita = new Date(witaMs);
+    const y = wita.getUTCFullYear();
+    const mo = String(wita.getUTCMonth() + 1).padStart(2, "0");
+    const d = String(wita.getUTCDate()).padStart(2, "0");
+    const h = String(wita.getUTCHours()).padStart(2, "0");
+    const mi = String(wita.getUTCMinutes()).padStart(2, "0");
+    return `${y}-${mo}-${d}T${h}:${mi}`;
+  } catch {
+    return "";
+  }
+}
+
+function parseDateTimeLocal(localString: string): string {
+  try {
+    const [datePart, timePart] = localString.split("T");
+    const [y, mo, d] = datePart.split("-").map(Number);
+    const [h, mi] = timePart.split(":").map(Number);
+    const utcH = ((h - 8) + 24) % 24;
+    const utcDate = new Date(Date.UTC(y, mo - 1, d, utcH, mi, 0, 0));
+    return utcDate.toISOString();
+  } catch {
+    return "";
+  }
+}
+
 type PageEditorProps = {
   pageId?: number;
 };
@@ -318,16 +351,12 @@ export default function PageEditor({ pageId }: PageEditorProps) {
                 <Input
                   id="published_at"
                   type="datetime-local"
-                  value={
-                    form.published_at
-                      ? new Date(form.published_at).toISOString().slice(0, 16)
-                      : ""
-                  }
+                  value={formatDateTimeLocal(form.published_at)}
                   onChange={(e) =>
                     setForm((prev) => ({
                       ...prev,
                       published_at: e.target.value
-                        ? new Date(e.target.value).toISOString()
+                        ? parseDateTimeLocal(e.target.value)
                         : null,
                     }))
                   }

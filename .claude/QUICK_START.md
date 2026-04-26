@@ -1,35 +1,72 @@
 # Quick Start Commands
 
-**Essential commands for this project**
+**Essential commands**
 
 ---
 
-## Development
+## Backend (Laravel)
 
 ```bash
-# Start development server
-# Add your commands
+# Start Laravel dev server
+php artisan serve
+
+# Run migrations
+php artisan migrate
+
+# Reset + seed (after migration cleanup)
+php artisan migrate:fresh --seed
 
 # Run tests
-# Add your commands
+php artisan test
 
-# Build for production
-# Add your commands
+# Clear + rebuild cache
+php artisan optimize:clear
 ```
 
-## Database (if applicable)
+## Frontend (Next.js)
 
 ```bash
-# Migrations
+# Start Next.js dev server
+npm run dev
+
+# Run tests
+npm test
+
+# Lint + fix
+npm run lint
+
+# Build for production
+npm run build
+```
+
+## Database
+
+```bash
+# Migrations (single table per file — check for duplicates!)
+php artisan migrate
+
 # Seed data
+php artisan db:seed
+
+# Full reset (clean slate)
+php artisan migrate:fresh --seed
 ```
 
 ## Common Workflows
 
-1. **Starting work**:
+1. **Starting work on feature**:
+   - `git checkout -b feature/your-feature`
+   - Review architecture in `.claude/ARCHITECTURE_MAP.md`
+
 2. **Running tests**:
-3. **Deploying**:
+   - Backend: `php artisan test`
+   - Frontend: `npm test`
+
+3. **Deploying** (after PR merge):
+   - `git checkout master && git pull`
+   - `php artisan migrate`
+   - `cd frontend && npm run build`
 
 ---
 
-**Last Updated**: YYYY-MM-DD
+**Last Updated**: 2026-04-25
