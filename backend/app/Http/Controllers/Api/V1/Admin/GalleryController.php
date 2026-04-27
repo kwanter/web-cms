@@ -194,6 +194,7 @@ class GalleryController extends Controller
      */
     public function restore(GalleryItem $gallery_item): JsonResponse
     {
+        Gate::authorize('restore', $gallery_item);
         $gallery_item->restoreFromTrash();
 
         return response()->json(GalleryItemResource::make($gallery_item->fresh('mediaFile')));

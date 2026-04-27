@@ -183,6 +183,10 @@ class MediaFileController extends Controller
 
         $files = MediaFile::whereIn('id', $request->input('ids'))->get();
 
+        foreach ($files as $file) {
+            Gate::authorize('restore', $file);
+        }
+
         DB::transaction(function () use ($files) {
             foreach ($files as $file) {
                 if (Storage::disk($file->disk)->exists($file->path)) {
@@ -254,6 +258,10 @@ class MediaFileController extends Controller
         $files = MediaFile::onlyTrashed()
             ->whereIn('id', $request->input('ids'))
             ->get();
+
+        foreach ($files as $file) {
+            Gate::authorize('restore', $file);
+        }
 
         DB::transaction(function () use ($files) {
             foreach ($files as $file) {
@@ -373,6 +381,7 @@ class MediaFileController extends Controller
 
         if ($zip->open($zipPath, \ZipArchive::CREATE) === TRUE) {
             foreach ($files as $file) {
+                Gate::authorize('view', $file);
                 $filePath = Storage::disk($file->disk)->path($file->path);
                 if (file_exists($filePath)) {
                     $zip->addFile($filePath, $file->original_name);
@@ -465,6 +474,7 @@ class MediaFileController extends Controller
         $results = [];
 
         foreach ($files as $index => $file) {
+            Gate::authorize('update', $file);
             $extension = pathinfo($file->original_name, PATHINFO_EXTENSION);
             $basename = pathinfo($file->original_name, PATHINFO_FILENAME);
 

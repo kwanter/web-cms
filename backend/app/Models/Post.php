@@ -34,7 +34,6 @@ class Post extends Model
         'post_type',
         'type_category',
         'status',
-        'author_id',
         'featured_image_path',
         'featured_image_disk',
         'video_url',

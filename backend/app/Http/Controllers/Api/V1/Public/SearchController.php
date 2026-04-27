@@ -8,6 +8,7 @@ use App\Models\Application;
 use App\Models\Post;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Database\QueryException;
 
 class SearchController extends Controller
 {
@@ -28,7 +29,20 @@ class SearchController extends Controller
             ->published()
             ->when(
                 $useFulltext,
-                fn ($query) => $query->whereRaw('MATCH(title, excerpt, content) AGAINST(? IN NATURAL LANGUAGE MODE)', [$term]),
+                function ($query) use ($term) {
+                    try {
+                        $query->whereRaw(
+                            'MATCH(title, excerpt, content) AGAINST(? IN NATURAL LANGUAGE MODE)',
+                            [$term]
+                        );
+                    } catch (QueryException) {
+                        $query->where(function ($q) use ($term) {
+                            $q->where('title', 'like', "%{$term}%")
+                              ->orWhere('excerpt', 'like', "%{$term}%")
+                              ->orWhere('content', 'like', "%{$term}%");
+                        });
+                    }
+                },
                 fn ($query) => $query->where(fn ($q) => $q
                     ->where('title', 'like', "%{$term}%")
                     ->orWhere('excerpt', 'like', "%{$term}%")
@@ -48,7 +62,19 @@ class SearchController extends Controller
             ->active()
             ->when(
                 $useFulltext,
-                fn ($query) => $query->whereRaw('MATCH(name, description) AGAINST(? IN NATURAL LANGUAGE MODE)', [$term]),
+                function ($query) use ($term) {
+                    try {
+                        $query->whereRaw(
+                            'MATCH(name, description) AGAINST(? IN NATURAL LANGUAGE MODE)',
+                            [$term]
+                        );
+                    } catch (QueryException) {
+                        $query->where(function ($q) use ($term) {
+                            $q->where('name', 'like', "%{$term}%")
+                              ->orWhere('description', 'like', "%{$term}%");
+                        });
+                    }
+                },
                 fn ($query) => $query->where(fn ($q) => $q
                     ->where('name', 'like', "%{$term}%")
                     ->orWhere('description', 'like', "%{$term}%")

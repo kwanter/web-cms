@@ -78,7 +78,8 @@
       "Bash(PYTHONPATH=. python3 -m scripts.cli /Users/macbook/Documents/Developer/php/web-cms/.claude/QUICK_START.md)",
       "Bash(PYTHONPATH=. python3 -m scripts.cli /Users/macbook/Documents/Developer/php/web-cms/.claude/LEARNINGS_INDEX.md)",
       "mcp__plugin_context-mode_context-mode__ctx_doctor",
-      "mcp__plugin_context-mode_context-mode__ctx_upgrade"
+      "mcp__plugin_context-mode_context-mode__ctx_upgrade",
+      "Skill(agent-coordination)"
     ]
   },
   "outputStyle": "Explanatory"

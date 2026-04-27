@@ -16,7 +16,7 @@ class LoginController
      */
     public function __invoke(LoginRequest $request): JsonResponse
     {
-        if (! Auth::attempt($request->validated())) {
+        if (! Auth::guard('web')->attempt($request->validated())) {
             throw ValidationException::withMessages([
                 'nip' => ['NIP atau password tidak valid.'],
             ]);
@@ -24,7 +24,8 @@ class LoginController
 
         $request->session()->regenerate();
 
-        $user = Auth::user();
+        $user = Auth::guard('web')->user();
+        $user->update(['last_login_at' => now()]);
 
         return response()->json([
             'user' => [

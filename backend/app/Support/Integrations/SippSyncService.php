@@ -69,7 +69,7 @@ class SippSyncService
         libxml_use_internal_errors(true);
 
         $document = new \DOMDocument;
-        $document->loadHTML($html);
+        $document->loadHTML($html, LIBXML_NONET);
         $xpath = new \DOMXPath($document);
         $rows = $xpath->query('//table//tr');
         $items = [];
@@ -301,7 +301,7 @@ class SippSyncService
         libxml_use_internal_errors(true);
 
         $document = new \DOMDocument;
-        $document->loadHTML($html);
+        $document->loadHTML($html, LIBXML_NONET);
         $xpath = new \DOMXPath($document);
 
         $rows = $xpath->query('//table[@id="tablePerkaraAll"]//tr');

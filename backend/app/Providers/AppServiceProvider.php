@@ -13,6 +13,7 @@ use App\Models\Survey;
 use App\Models\User;
 use App\Observers\AuditObserver;
 use App\Observers\PostObserver;
+use App\Policies\GalleryItemPolicy;
 use App\Policies\MediaFilePolicy;
 use App\Support\AuditLogger;
 use Illuminate\Auth\Events\Login;
@@ -66,5 +67,7 @@ class AppServiceProvider extends ServiceProvider
         });
 
         Gate::policy(MediaFile::class, MediaFilePolicy::class);
+        Gate::policy(GalleryItem::class, GalleryItemPolicy::class);
+        
     }
 }
