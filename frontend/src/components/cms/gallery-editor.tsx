@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState, useEffect, useRef } from "react";
 
-
+import { MediaLibraryBrowser } from "@/components/cms/media-library-browser";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -31,7 +31,9 @@ import type {
   AdminGalleryItem,
   AdminGalleryFormData,
   AdminResourceResponse,
+  AdminMediaFile,
 } from "@/lib/cms-admin-types";
+
 
 type MediaType = "image" | "video_upload" | "youtube_embed";
 
@@ -65,6 +67,9 @@ export default function GalleryEditor({ galleryId }: GalleryEditorProps) {
 
   const [currentFile, setCurrentFile] = useState<File | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+  const [libraryBrowserOpen, setLibraryBrowserOpen] = useState(false);
+  const [existingFileUrl, setExistingFileUrl] = useState<string | null>(null);
+  const [existingMediaFileId, setExistingMediaFileId] = useState<number | null>(null);
 
   // Load existing gallery item for editing
   useEffect(() => {
@@ -101,6 +106,15 @@ export default function GalleryEditor({ galleryId }: GalleryEditorProps) {
     };
   }, [previewUrl]);
 
+  // Clean up blob URL for existingFileUrl on unmount
+  useEffect(() => {
+    return () => {
+      if (existingFileUrl && existingFileUrl.startsWith("blob:")) {
+        URL.revokeObjectURL(existingFileUrl);
+      }
+    };
+  }, [existingFileUrl]);
+
   const handleMediaTypeChange = (type: MediaType) => {
     setForm((prev) => ({
       ...prev,
@@ -110,6 +124,8 @@ export default function GalleryEditor({ galleryId }: GalleryEditorProps) {
     }));
     setCurrentFile(null);
     setPreviewUrl(null);
+    setExistingFileUrl(null);
+    setExistingMediaFileId(null);
     if (fileInputRef.current) {
       fileInputRef.current.value = "";
     }
@@ -120,11 +136,23 @@ export default function GalleryEditor({ galleryId }: GalleryEditorProps) {
     if (!file) return;
 
     setCurrentFile(file);
+    setExistingFileUrl(null);
 
     // Create preview for images
     if (file.type.startsWith("image/")) {
       const url = URL.createObjectURL(file);
       setPreviewUrl(url);
+    } else {
+      setPreviewUrl(null);
+    }
+  };
+
+  const handleLibrarySelect = (mediaFile: AdminMediaFile) => {
+    setCurrentFile(null);
+    setExistingMediaFileId(mediaFile.id);
+    setExistingFileUrl(mediaFile.url);
+    if (mediaFile.mime_type?.startsWith("image/")) {
+      setPreviewUrl(mediaFile.url);
     } else {
       setPreviewUrl(null);
     }
@@ -187,6 +215,14 @@ export default function GalleryEditor({ galleryId }: GalleryEditorProps) {
           const msg = body?.message ?? `Gagal menyimpan (HTTP ${response.status})`;
           throw new Error(msg);
         }
+      } else if (existingMediaFileId && (form.media_type === "image" || form.media_type === "video_upload")) {
+        // Library file — JSON payload with media_file_id
+        const payload = { ...form, media_file_id: existingMediaFileId };
+        if (isEditing) {
+          await adminUpdate("admin/gallery", galleryId!, payload);
+        } else {
+          await adminCreate("admin/gallery", payload);
+        }
       } else {
         // No file — JSON payload via adminRequest (handles CSRF + ValidationError automatically)
         if (isEditing) {
@@ -219,7 +255,7 @@ export default function GalleryEditor({ galleryId }: GalleryEditorProps) {
 
   const showEmbedField = form.media_type === "youtube_embed";
   const showFileUpload = form.media_type === "image" || form.media_type === "video_upload";
-  const canShowPreview = previewUrl || (form.media_type === "image" && !currentFile);
+  const canShowPreview = previewUrl || existingFileUrl || (form.media_type === "image" && !currentFile);
 
   return (
     <div className="space-y-6">
@@ -335,17 +371,27 @@ export default function GalleryEditor({ galleryId }: GalleryEditorProps) {
                 <Label htmlFor="file">
                   {form.media_type === "image" ? "Gambar" : "Video"}
                 </Label>
-                <Input
-                  id="file"
-                  ref={fileInputRef}
-                  type="file"
-                  accept={
-                    form.media_type === "image"
-                      ? "image/*"
-                      : "video/*"
-                  }
-                  onChange={handleFileChange}
-                />
+                <div className="flex gap-2">
+                  <Input
+                    id="file"
+                    ref={fileInputRef}
+                    type="file"
+                    accept={
+                      form.media_type === "image"
+                        ? "image/*"
+                        : "video/*"
+                    }
+                    onChange={handleFileChange}
+                    className="flex-1"
+                  />
+                  <Button
+                    variant="outline"
+                    type="button"
+                    onClick={() => setLibraryBrowserOpen(true)}
+                  >
+                    Pilih dari Perpustakaan
+                  </Button>
+                </div>
                 {currentFile && (
                   <p className="text-xs text-muted-foreground">
                     File dipilih: {currentFile.name}
@@ -460,6 +506,14 @@ export default function GalleryEditor({ galleryId }: GalleryEditorProps) {
           </Card>
         </div>
       </div>
+
+      <MediaLibraryBrowser
+        open={libraryBrowserOpen}
+        onOpenChange={setLibraryBrowserOpen}
+        onSelect={handleLibrarySelect}
+        filterType={form.media_type === "image" ? "image" : "video"}
+        title="Pilih dari Perpustakaan"
+      />
     </div>
   );
 }

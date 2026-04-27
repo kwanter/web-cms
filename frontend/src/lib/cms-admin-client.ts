@@ -949,6 +949,9 @@ export async function listGalleryItems(params?: {
   is_active?: boolean;
   search?: string;
 }): Promise<AdminPaginatedResponse<AdminGalleryItem>> {
+  const baseUrl = ADMIN_API_BASE.endsWith("/")
+    ? ADMIN_API_BASE
+    : `${ADMIN_API_BASE}/`;
   const url = new URL(`admin/gallery`, baseUrl);
   if (params?.page) url.searchParams.set('page', String(params.page));
   if (params?.media_type) url.searchParams.set('media_type', params.media_type);
@@ -986,6 +989,9 @@ export async function getTrashedGalleryItems(params?: {
   page?: number;
   search?: string;
 }): Promise<AdminPaginatedResponse<AdminGalleryItem>> {
+  const baseUrl = ADMIN_API_BASE.endsWith("/")
+    ? ADMIN_API_BASE
+    : `${ADMIN_API_BASE}/`;
   const url = new URL(`admin/gallery/trash`, baseUrl);
   if (params?.page) url.searchParams.set('page', String(params.page));
   if (params?.search) url.searchParams.set('search', params.search);

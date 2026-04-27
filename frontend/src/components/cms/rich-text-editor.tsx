@@ -44,6 +44,7 @@ import { ImageReplaceDialog } from "@/components/cms/image-replace-dialog";
 import { AttachmentDialog } from "@/components/cms/attachment-dialog";
 import { PdfEmbedDialog } from "@/components/cms/pdf-embed-dialog";
 import { FloatingImageEditor } from "@/components/cms/floating-image-editor";
+import { MediaLibraryBrowser } from "@/components/cms/media-library-browser";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -210,6 +211,9 @@ export function RichTextEditor({
   /** Ref to the <img> DOM element — populated when resize dialog opens so the
    *  dialog can directly mutate it for zero-lag live preview. */
   const imgPreviewRef = useRef<HTMLImageElement | null>(null);
+
+  const [libraryBrowserOpen, setLibraryBrowserOpen] = useState(false);
+  const [libraryBrowserType, setLibraryBrowserType] = useState<"image" | "video" | "document">("image");
 
   // Attachment state
   const [attachmentDialogOpen, setAttachmentDialogOpen] = useState(false);
@@ -478,23 +482,21 @@ export function RichTextEditor({
   const handleImageCropComplete = useCallback(
     async (file: File) => {
       if (!editor || !onImageUpload) return;
-          const url = await onImageUpload(file);
-          editor
-            .chain()
-            .focus()
-            .setImage({
-              src: url,
-              alt: selectedImageAlt || undefined,
-              width: selectedImageWidth || undefined,
-              height: selectedImageHeight || undefined,
-            })
-            .run();
+      try {
+        const url = await onImageUpload(file);
+        editor
+          .chain()
           .focus()
-          .setImage({ src: url, alt: attrs.alt || undefined })
+          .setImage({
+            src: url,
+            alt: selectedImageAlt || undefined,
+            width: selectedImageWidth || undefined,
+            height: selectedImageHeight || undefined,
+          })
           .run();
       } catch {
         // Parent handles errors
-          [editor, onImageUpload, selectedImageAlt, selectedImageWidth, selectedImageHeight]
+      }
       setCropDialogOpen(false);
     },
     [editor, onImageUpload]
@@ -717,6 +719,30 @@ export function RichTextEditor({
           <DialogHeader>
             <DialogTitle>Sisipkan Gambar</DialogTitle>
           </DialogHeader>
+          {/* Tab switcher */}
+          <div className="flex border-b">
+            <button
+              type="button"
+              onClick={() => { setLibraryBrowserType("image"); }}
+              className="flex-1 py-2 text-sm font-medium border-b-2 border-transparent hover:bg-muted/50 transition-colors"
+            >
+              Unggah
+            </button>
+            <button
+              type="button"
+              onClick={() => { setLibraryBrowserType("image"); setLibraryBrowserOpen(true); }}
+              className="flex-1 py-2 text-sm font-medium border-b-2 border-transparent hover:bg-muted/50 transition-colors"
+            >
+              Perpustakaan
+            </button>
+            <button
+              type="button"
+              onClick={() => { setLibraryBrowserType("document"); setLibraryBrowserOpen(true); }}
+              className="flex-1 py-2 text-sm font-medium border-b-2 border-transparent hover:bg-muted/50 transition-colors"
+            >
+              Berkas
+            </button>
+          </div>
           <div className="py-4 space-y-4">
             <div className="space-y-2">
               <Label htmlFor="image-file">Pilih Gambar</Label>
@@ -751,6 +777,20 @@ export function RichTextEditor({
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      {/* Media library browser for image/file insertion */}
+      <MediaLibraryBrowser
+        open={libraryBrowserOpen}
+        onOpenChange={setLibraryBrowserOpen}
+        filterType={libraryBrowserType}
+        onSelect={(file: AdminMediaFile) => {
+          if (editor) {
+            editor.chain().focus().setImage({ src: file.url, alt: file.alt_text || undefined }).run();
+          }
+          setImageDialogOpen(false);
+          setLibraryBrowserOpen(false);
+        }}
+      />
 
       {/* Image resize dialog */}
       <ImageResizeDialog

@@ -4,6 +4,7 @@ import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useState, Suspense } from "react";
 
+import { MediaLibraryBrowser } from "@/components/cms/media-library-browser";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -11,9 +12,14 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { getCsrfTokenFromCookie } from "@/lib/cms-admin-client";
 
+import type { AdminMediaFile } from "@/lib/cms-admin-types";
+
+
 type SelectedFile = {
   file: File;
   preview: string;
+  isLibraryFile?: boolean;
+  mediaFileId?: number;
 };
 
 function GalleryBatchEditor() {
@@ -25,6 +31,7 @@ function GalleryBatchEditor() {
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [fileInputKey, setFileInputKey] = useState(0);
+  const [libraryBrowserOpen, setLibraryBrowserOpen] = useState(false);
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(e.target.files ?? []);
@@ -52,6 +59,18 @@ function GalleryBatchEditor() {
     });
   };
 
+  const handleLibrarySelect = (mediaFile: AdminMediaFile) => {
+    setSelectedFiles((prev) => [
+      ...prev,
+      {
+        file: new File([], mediaFile.original_name, { type: mediaFile.mime_type ?? "" }),
+        preview: mediaFile.url,
+        isLibraryFile: true,
+        mediaFileId: mediaFile.id,
+      },
+    ]);
+  };
+
   const handleSubmit = async () => {
     if (selectedFiles.length === 0) {
       setError("Pilih setidaknya satu file untuk diunggah");
@@ -65,31 +84,68 @@ function GalleryBatchEditor() {
     setUploading(true);
     setError(null);
 
+    const libraryFiles = selectedFiles.filter((f) => f.isLibraryFile);
+    const uploadFiles = selectedFiles.filter((f) => !f.isLibraryFile);
+
     try {
-      const csrfToken = getCsrfTokenFromCookie() ?? "";
-      const formData = new FormData();
-      selectedFiles.forEach(({ file }) => formData.append("files[]", file));
-      formData.append("title", title.trim());
-      if (description.trim()) formData.append("description", description.trim());
-      formData.append("is_active", isActive ? "1" : "0");
+      // Handle library files via individual POST with media_file_id
+      if (libraryFiles.length > 0) {
+        const csrfToken = getCsrfTokenFromCookie() ?? "";
+        for (let i = 0; i < libraryFiles.length; i++) {
+          const item = libraryFiles[i];
+          const itemTitle = libraryFiles.length === 1 ? title.trim() : `${title.trim()} ${i + 1}`;
+          const response = await fetch(
+            `${process.env.NEXT_PUBLIC_BACKEND_API_BASE_URL?.replace(/\/+$/, "") ?? "http://localhost:8000/api/v1"}/admin/gallery`,
+            {
+              method: "POST",
+              credentials: "include",
+              headers: {
+                Accept: "application/json",
+                "X-XSRF-TOKEN": csrfToken,
+                "Content-Type": "application/json",
+              },
+              body: JSON.stringify({
+                title: itemTitle,
+                description: description.trim() || undefined,
+                media_type: item.file.type.startsWith("video/") ? "video_upload" : "image",
+                media_file_id: item.mediaFileId,
+                is_active: isActive ? 1 : 0,
+              }),
+            }
+          );
+          if (!response.ok) {
+            const body = await response.json().catch(() => ({}));
+            throw new Error(`Gagal menyimpan "${itemTitle}": ${body.message ?? response.status}`);
+          }
+        }
+      }
 
-      const baseUrl =
-        process.env.NEXT_PUBLIC_BACKEND_API_BASE_URL?.replace(/\/+$/, "") ??
-        "http://localhost:8000/api/v1";
+      // Handle upload files via batch endpoint
+      if (uploadFiles.length > 0) {
+        const csrfToken = getCsrfTokenFromCookie() ?? "";
+        const formData = new FormData();
+        uploadFiles.forEach(({ file }) => formData.append("files[]", file));
+        formData.append("title", title.trim());
+        if (description.trim()) formData.append("description", description.trim());
+        formData.append("is_active", isActive ? "1" : "0");
 
-      const response = await fetch(`${baseUrl}/admin/gallery/batch`, {
-        method: "POST",
-        credentials: "include",
-        headers: {
-          Accept: "application/json",
-          "X-XSRF-TOKEN": csrfToken,
-        },
-        body: formData,
-      });
+        const response = await fetch(
+          `${process.env.NEXT_PUBLIC_BACKEND_API_BASE_URL?.replace(/\/+$/, "") ?? "http://localhost:8000/api/v1"}/admin/gallery/batch`,
+          {
+            method: "POST",
+            credentials: "include",
+            headers: {
+              Accept: "application/json",
+              "X-XSRF-TOKEN": csrfToken,
+            },
+            body: formData,
+          }
+        );
 
-      if (!response.ok) {
-        const body = await response.json().catch(() => ({}));
-        throw new Error(body.message ?? `Gagal mengunggah (${response.status})`);
+        if (!response.ok) {
+          const body = await response.json().catch(() => ({}));
+          throw new Error(body.message ?? `Gagal mengunggah (${response.status})`);
+        }
       }
 
       router.push("/cms/dashboard/gallery");
@@ -181,15 +237,24 @@ function GalleryBatchEditor() {
 
             <div className="space-y-2">
               <Label htmlFor="add-files">Tambah File</Label>
-              <Input
-                key={fileInputKey}
-                id="add-files"
-                type="file"
-                accept="image/*,video/*"
-                multiple
-                onChange={handleFileChange}
-                className="cursor-pointer"
-              />
+              <div className="flex gap-2">
+                <Input
+                  key={fileInputKey}
+                  id="add-files"
+                  type="file"
+                  accept="image/*,video/*"
+                  multiple
+                  onChange={handleFileChange}
+                  className="cursor-pointer flex-1"
+                />
+                <Button
+                  variant="outline"
+                  type="button"
+                  onClick={() => setLibraryBrowserOpen(true)}
+                >
+                  Tambah dari Perpustakaan
+                </Button>
+              </div>
               <p className="text-xs text-muted-foreground">
                 Maksimum 20 file sekaligus. Format: JPG, PNG, GIF, WebP, MP4, MOV
               </p>
@@ -263,6 +328,14 @@ function GalleryBatchEditor() {
           </CardContent>
         </Card>
       </div>
+
+      <MediaLibraryBrowser
+        open={libraryBrowserOpen}
+        onOpenChange={setLibraryBrowserOpen}
+        onSelect={handleLibrarySelect}
+        filterType="all"
+        title="Pilih Berkas untuk Galeri"
+      />
     </div>
   );
 }
