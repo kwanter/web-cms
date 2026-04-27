@@ -112,4 +112,26 @@ class MediaFile extends Model
     {
         return $query->where('is_favorite', true);
     }
+
+    protected static function booted(): void
+    {
+        static::deleted(function (MediaFile $mediaFile): void {
+            if (is_null($mediaFile->deleted_at)) {
+                // Soft delete — cascade soft delete to linked GalleryItems
+                $mediaFile->galleryItems()->delete();
+            } else {
+                // Force delete — cascade hard delete
+                $mediaFile->galleryItems()->withTrashed()->forceDelete();
+            }
+        });
+
+        static::restored(function (MediaFile $mediaFile): void {
+            $mediaFile->galleryItems()->withTrashed()->restore();
+        });
+    }
+
+    public function galleryItems()
+    {
+        return $this->hasMany(GalleryItem::class);
+    }
 }

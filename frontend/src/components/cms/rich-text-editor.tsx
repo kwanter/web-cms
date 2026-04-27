@@ -56,6 +56,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
 import { sanitizeHtml } from "@/lib/sanitize-html";
+import type { AdminMediaFile } from "@/lib/cms-admin-types";
+import { resolveAdminAssetUrl } from "@/lib/cms-admin-client";
 
 const lowlight = createLowlight();
 lowlight.register("javascript", javascript);
@@ -157,8 +159,8 @@ interface RichTextEditorProps {
   postId?: number;
   /** Page ID for tracked inline attachment uploads on pages. */
   pagePostId?: number;
-  /** Insert a pre-uploaded file URL directly into the editor (from library). */
-  onInsertFromLibrary?: (url: string, name: string) => void;
+  /** Insert a pre-uploaded file from library. Passes full AdminMediaFile so caller can detect PDF and offer viewer option. */
+  onInsertFromLibrary?: (file: AdminMediaFile) => void;
 }
 
 export function RichTextEditor({
@@ -455,32 +457,44 @@ export function RichTextEditor({
 
   const handleImageAltSave = useCallback(
     (alt: string) => {
-      if (!editor || !editor.isActive("image")) return;
-      const attrs = editor.getAttributes("image");
+      if (!editor) return;
+      // Use selectedImageWidth/Height captured when alt dialog opened, not editor.getAttributes() at save time
+      // (dialog focus/selection may have shifted, making getAttributes() return wrong values)
       editor
         .chain()
         .focus()
-        .setImage({ src: attrs.src || "", alt: alt || undefined })
+        .setImage({
+          src: selectedImageSrc || editor.getAttributes("image").src || "",
+          alt: alt || undefined,
+          width: selectedImageWidth || editor.getAttributes("image").width,
+          height: selectedImageHeight || editor.getAttributes("image").height,
+        })
         .run();
       setAltDialogOpen(false);
     },
-    [editor]
+    [editor, selectedImageSrc, selectedImageAlt, selectedImageWidth, selectedImageHeight]
   );
 
   const handleImageCropComplete = useCallback(
     async (file: File) => {
       if (!editor || !onImageUpload) return;
-      try {
-        const url = await onImageUpload(file);
-        const attrs = editor.isActive("image") ? editor.getAttributes("image") : {};
-        editor
-          .chain()
+          const url = await onImageUpload(file);
+          editor
+            .chain()
+            .focus()
+            .setImage({
+              src: url,
+              alt: selectedImageAlt || undefined,
+              width: selectedImageWidth || undefined,
+              height: selectedImageHeight || undefined,
+            })
+            .run();
           .focus()
           .setImage({ src: url, alt: attrs.alt || undefined })
           .run();
       } catch {
         // Parent handles errors
-      }
+          [editor, onImageUpload, selectedImageAlt, selectedImageWidth, selectedImageHeight]
       setCropDialogOpen(false);
     },
     [editor, onImageUpload]
@@ -555,12 +569,24 @@ export function RichTextEditor({
   }, [editor, pendingFileUrl, pendingFileName]);
 
   const handleInsertFromLibrary = useCallback(
-    (url: string, name: string) => {
+    (file: AdminMediaFile) => {
       if (!editor) return;
+      // Resolve relative URL (e.g. /storage/media_files/xxx.pdf) to absolute
+      // so iframe src and link href work from the Next.js frontend (port 3000)
+      const fileUrl = resolveAdminAssetUrl(file.url) ?? file.url;
+      // PDF from library: open the embed/link choice dialog
+      if (file.mime_type === "application/pdf") {
+        setPendingFileUrl(fileUrl);
+        setPendingFileName(file.original_name);
+        setAttachmentDialogOpen(false);
+        setPdfEmbedDialogOpen(true);
+        return;
+      }
+      // Non-PDF: insert as link directly
       editor.chain().focus().insertContent({
         type: "text",
-        marks: [{ type: "link", attrs: { href: url } }],
-        text: name,
+        marks: [{ type: "link", attrs: { href: fileUrl } }],
+        text: file.original_name,
       }).run();
     },
     [editor]

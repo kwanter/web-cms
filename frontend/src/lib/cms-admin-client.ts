@@ -1,5 +1,6 @@
 import type {
   AdminCollection,
+  AdminGalleryItem,
   AdminCollectionDetail,
   AdminErrorResponse,
   AdminIntegrationRun,
@@ -297,7 +298,7 @@ export async function adminCreateTempDraft(data: {
   body?: string;
   category?: string;
 }): Promise<{ data: { id: number } }> {
-  return adminRequest<{ data: { id: number } }>("posts/temp-draft", {
+  return adminRequest<{ data: { id: number } }>("admin/posts/temp-draft", {
     method: "POST",
     body: {
       title: data.title || "Tanpa Judul",
@@ -939,3 +940,62 @@ export async function bulkRenameFiles(
   });
 }
 
+
+// ── Gallery Items ──────────────────────────────────────────────
+
+export async function listGalleryItems(params?: {
+  page?: number;
+  media_type?: string;
+  is_active?: boolean;
+  search?: string;
+}): Promise<AdminPaginatedResponse<AdminGalleryItem>> {
+  const url = new URL(`admin/gallery`, baseUrl);
+  if (params?.page) url.searchParams.set('page', String(params.page));
+  if (params?.media_type) url.searchParams.set('media_type', params.media_type);
+  if (params?.is_active !== undefined) url.searchParams.set('is_active', params.is_active ? '1' : '0');
+  if (params?.search) url.searchParams.set('search', params.search);
+  return adminRequest<AdminPaginatedResponse<AdminGalleryItem>>(url.pathname + url.search, {
+    searchParams: Object.fromEntries(url.searchParams),
+  });
+}
+
+export async function showGalleryItem(id: number): Promise<AdminGalleryItem> {
+  return adminRequest<AdminGalleryItem>(`admin/gallery/${id}`);
+}
+
+export async function softDeleteGalleryItem(id: number): Promise<{ message: string; trash_expires_at: string }> {
+  return adminRequest<{ message: string; trash_expires_at: string }>(`admin/gallery/${id}`, {
+    method: 'DELETE',
+  });
+}
+
+export async function restoreGalleryItem(id: number): Promise<AdminGalleryItem> {
+  return adminRequest<AdminGalleryItem>(`admin/gallery/${id}/restore`, {
+    method: 'POST',
+  });
+}
+
+export async function forceDeleteGalleryItem(id: number): Promise<void> {
+  await adminRequest<{ message: string }>(`admin/gallery/${id}`, {
+    method: 'DELETE',
+    searchParams: { force: '1' },
+  });
+}
+
+export async function getTrashedGalleryItems(params?: {
+  page?: number;
+  search?: string;
+}): Promise<AdminPaginatedResponse<AdminGalleryItem>> {
+  const url = new URL(`admin/gallery/trash`, baseUrl);
+  if (params?.page) url.searchParams.set('page', String(params.page));
+  if (params?.search) url.searchParams.set('search', params.search);
+  return adminRequest<AdminPaginatedResponse<AdminGalleryItem>>(url.pathname + url.search, {
+    searchParams: Object.fromEntries(url.searchParams),
+  });
+}
+
+export async function emptyGalleryTrash(): Promise<{ deleted: number }> {
+  return adminRequest<{ deleted: number }>(`admin/gallery/empty-trash`, {
+    method: 'DELETE',
+  });
+}

@@ -22,8 +22,8 @@ interface AttachmentDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onUpload: (file: File, title: string) => Promise<void>;
-  /** Insert a file URL from library (no upload needed) */
-  onInsertFromLibrary?: (url: string, name: string) => void;
+  /** Insert a file from library (no upload needed). Passes full file object so caller can detect PDF and offer viewer. */
+  onInsertFromLibrary?: (file: AdminMediaFile) => void;
 }
 
 const ALLOWED_EXTENSIONS = [
@@ -131,7 +131,7 @@ export function AttachmentDialog({
 
   const handleLibraryInsert = (f: AdminMediaFile) => {
     if (!onInsertFromLibrary) return;
-    onInsertFromLibrary(f.url, f.original_name);
+    onInsertFromLibrary(f);
     onOpenChange(false);
   };
 

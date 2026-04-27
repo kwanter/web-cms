@@ -4,7 +4,9 @@ namespace App\Http\Controllers\Api\V1\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Api\V1\Admin\UpdateMediaFileRequest;
+use App\Http\Resources\Api\V1\Admin\GalleryItemResource;
 use App\Http\Resources\Api\V1\Admin\MediaFileResource;
+use App\Models\GalleryItem;
 use App\Models\MediaFile;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -24,7 +26,11 @@ class MediaFileController extends Controller
         $query = MediaFile::with('uploader:id,name');
 
         $type = $request->query('type');
-        if ($type) {
+        if ($type === 'file') {
+            // Non-image, non-video files (documents, archives, audio, etc.) — used by the editor's Perpustakaan tab
+            $query->whereNot(fn($q) => $q->where('mime_type', 'like', 'image/%')
+                ->orWhere('mime_type', 'like', 'video/%'));
+        } elseif ($type) {
             $query->where('mime_type', 'like', match ($type) {
                 'image' => 'image/%',
                 'video' => 'video/%',
@@ -56,6 +62,8 @@ class MediaFileController extends Controller
             ],
             'alt_text' => ['nullable', 'string', 'max:255'],
             'description' => ['nullable', 'string', 'max:1000'],
+            'sync_to_gallery' => ['nullable', 'boolean'],
+            'gallery_title' => ['nullable', 'string', 'max:255'],
         ]);
 
         /** @var UploadedFile $file */
@@ -66,19 +74,41 @@ class MediaFileController extends Controller
         $directory = "media/{$subdir}/" . date('Y/m');
         $path = $file->store($directory, $disk);
 
-        $mediaFile = MediaFile::create([
-            'filename' => basename($path),
-            'original_name' => $file->getClientOriginalName(),
-            'mime_type' => $file->getMimeType(),
-            'size' => $file->getSize(),
-            'disk' => $disk,
-            'path' => $path,
-            'uploaded_by' => $request->user()->id,
-            'alt_text' => $request->input('alt_text'),
-            'description' => $request->input('description'),
-        ]);
+        $syncToGallery = $request->boolean('sync_to_gallery');
 
-        return response()->json($mediaFile->load('uploader:id,name'), Response::HTTP_CREATED);
+        $result = DB::transaction(function () use ($file, $disk, $path, $request, $syncToGallery) {
+            $mediaFile = MediaFile::create([
+                'filename' => basename($path),
+                'original_name' => $file->getClientOriginalName(),
+                'mime_type' => $file->getMimeType(),
+                'size' => $file->getSize(),
+                'disk' => $disk,
+                'path' => $path,
+                'uploaded_by' => $request->user()->id,
+                'alt_text' => $request->input('alt_text'),
+                'description' => $request->input('description'),
+            ]);
+
+            if ($syncToGallery) {
+                $mimeType = $file->getMimeType();
+                $mediaType = str_starts_with($mimeType, 'video/') ? 'video_upload' : 'image';
+                $galleryTitle = $request->input('gallery_title') ?: $file->getClientOriginalName();
+
+                GalleryItem::create([
+                    'title' => $galleryTitle,
+                    'media_type' => $mediaType,
+                    'is_active' => true,
+                    'is_featured' => false,
+                    'published_at' => now(),
+                    'sort_order' => 0,
+                    'media_file_id' => $mediaFile->id,
+                ]);
+            }
+
+            return $mediaFile;
+        });
+
+        return response()->json($result->load('uploader:id,name'), Response::HTTP_CREATED);
     }
 
     public function show(MediaFile $mediaFile): JsonResponse
@@ -246,7 +276,10 @@ class MediaFileController extends Controller
 
         // Apply same filters as index()
         $type = $request->query('type');
-        if ($type) {
+        if ($type === 'file') {
+            $query->whereNot(fn($q) => $q->where('mime_type', 'like', 'image/%')
+                ->orWhere('mime_type', 'like', 'video/%'));
+        } elseif ($type) {
             $query->where('mime_type', 'like', match ($type) {
                 'image' => 'image/%',
                 'video' => 'video/%',

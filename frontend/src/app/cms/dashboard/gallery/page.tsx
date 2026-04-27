@@ -4,6 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useState, useEffect, useCallback } from "react";
 
+import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardFooter } from "@/components/ui/card";
@@ -15,7 +16,8 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { adminList, adminDelete, resolveAdminAssetUrl } from "@/lib/cms-admin-client";
+import { useAuth } from "@/hooks/use-auth";
+import { adminList, softDeleteGalleryItem, forceDeleteGalleryItem, resolveAdminAssetUrl } from "@/lib/cms-admin-client";
 
 import type { AdminGalleryItem, AdminPaginatedResponse } from "@/lib/cms-admin-types";
 
@@ -28,6 +30,7 @@ const MEDIA_TYPE_LABELS: Record<MediaType, string> = {
 };
 
 export default function GalleryPage() {
+  const { hasRole } = useAuth();
   const [items, setItems] = useState<AdminGalleryItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [page, setPage] = useState(1);
@@ -67,7 +70,23 @@ export default function GalleryPage() {
     if (!deleteTarget) return;
     setDeleting(true);
     try {
-      await adminDelete("admin/gallery", deleteTarget.id);
+      await softDeleteGalleryItem(deleteTarget.id);
+      toast.success("Item dipindahkan ke Sampah");
+      setDeleteTarget(null);
+      fetchItems();
+    } catch {
+      // Error handled by admin client
+    } finally {
+      setDeleting(false);
+    }
+  };
+
+  const handleForceDelete = async () => {
+    if (!deleteTarget) return;
+    setDeleting(true);
+    try {
+      await forceDeleteGalleryItem(deleteTarget.id);
+      toast.success("Item dihapus permanen");
       setDeleteTarget(null);
       fetchItems();
     } catch {
@@ -78,6 +97,8 @@ export default function GalleryPage() {
   };
 
   const getThumbnailUrl = (item: AdminGalleryItem): string | null => {
+    // Prefer url from MediaFile-backed item
+    if (item.url) return item.url;
     const imagePath = item.thumbnail_path || item.file_path;
     if (imagePath) {
       return resolveAdminAssetUrl(imagePath);
@@ -313,10 +334,10 @@ export default function GalleryPage() {
       >
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Hapus Item Galeri</DialogTitle>
+            <DialogTitle>Pindahkan ke Sampah</DialogTitle>
             <DialogDescription>
-              Apakah Anda yakin ingin menghapus &ldquo;{deleteTarget?.title}&rdquo;?
-              Tindakan ini tidak dapat dibatalkan.
+              Item akan dipindahkan ke Sampah selama 30 hari sebelum dihapus permanen.
+              {deleteTarget?.title}
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
@@ -332,7 +353,7 @@ export default function GalleryPage() {
               onClick={handleDelete}
               disabled={deleting}
             >
-              {deleting ? "Menghapus..." : "Hapus"}
+              {deleting ? "Memindahkan..." : "Pindahkan ke Sampah"}
             </Button>
           </DialogFooter>
         </DialogContent>

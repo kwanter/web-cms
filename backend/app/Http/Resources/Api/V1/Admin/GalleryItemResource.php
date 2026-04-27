@@ -27,6 +27,12 @@ class GalleryItemResource extends JsonResource
             'is_active' => $this->is_active,
             'published_at' => $this->published_at,
             'sort_order' => $this->sort_order,
+            'media_file_id' => $this->media_file_id,
+            'url' => $this->url,
+            'mime_type' => $this->mime_type,
+            'size' => $this->size,
+            'deleted_at' => $this->deleted_at,
+            'trash_expires_at' => $this->trash_expires_at,
             'created_at' => $this->created_at,
             'updated_at' => $this->updated_at,
         ];

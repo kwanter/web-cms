@@ -1,9 +1,10 @@
 "use client";
 
-import { Eye } from "lucide-react";
+import { Eye, EyeOff } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState, useEffect, useCallback } from "react";
 import { toast } from "sonner";
+import { sanitizeHtml } from "@/lib/sanitize-html";
 
 import { RichTextEditor } from "@/components/cms/rich-text-editor";
 import { CollectionSelector } from "@/components/cms/collection-selector";
@@ -126,6 +127,7 @@ export default function PostEditor({ postId }: PostEditorProps) {
 
   const [saving, setSaving] = useState(false);
   const [previewing, setPreviewing] = useState(false);
+  const [showInlinePreview, setShowInlinePreview] = useState(false);
   const [loading, setLoading] = useState(isEditing);
   const [error, setError] = useState<string | null>(null);
   const [media, setMedia] = useState<AdminPostMedia[]>([]);
@@ -333,15 +335,12 @@ export default function PostEditor({ postId }: PostEditorProps) {
       // For new posts, create temporary draft for preview
       try {
         setPreviewing(true);
-        // Get content from form state
         const body = form.content || "";
-        // Create temporary draft without saving permanently
         const { data: tempDraft } = await adminCreateTempDraft({
           title: form.title,
           body,
           category: form.type_category,
         });
-        // Use the temp draft ID for preview
         const { preview_url } = await adminPreview("admin/posts", tempDraft.id);
         window.open(preview_url, "_blank");
       } catch (err) {
@@ -352,8 +351,20 @@ export default function PostEditor({ postId }: PostEditorProps) {
       return;
     }
 
+    // For existing posts: auto-save current form content first, then open preview
     setPreviewing(true);
     try {
+      await adminUpdate("admin/posts", postId, {
+        title: form.title,
+        slug: form.slug,
+        excerpt: form.excerpt,
+        content: form.content,
+        type_category: form.type_category,
+        status: form.status,
+        featured_image_path: form.featured_image_path,
+        video_url: form.video_url,
+        published_at: form.published_at,
+      });
       const { preview_url } = await adminPreview("admin/posts", postId);
       window.open(preview_url, "_blank");
     } catch (err) {
@@ -394,15 +405,27 @@ export default function PostEditor({ postId }: PostEditorProps) {
           </Button>
           <Button
             variant="outline"
+            onClick={() => setShowInlinePreview((v) => !v)}
+          >
+            {showInlinePreview ? (
+              <>
+                <EyeOff className="w-4 h-4 mr-2" />
+                Sembunyikan Pratinjau
+              </>
+            ) : (
+              <>
+                <Eye className="w-4 h-4 mr-2" />
+                Tampilkan Pratinjau
+              </>
+            )}
+          </Button>
+          <Button
+            variant="outline"
             onClick={handlePreview}
             disabled={previewing || saving}
           >
             <Eye className="w-4 h-4 mr-2" />
-            {previewing
-              ? "Membuka..."
-              : isEditing
-                ? "Pratinjau"
-                : "Pratinjau (Simpan Sementara)"}
+            {previewing ? "Membuka..." : "Buka di Tab Baru"}
           </Button>
           <Button onClick={handleSave} disabled={saving || previewing}>
             {saving ? "Menyimpan..." : "Simpan"}
@@ -688,6 +711,40 @@ export default function PostEditor({ postId }: PostEditorProps) {
           </Card>
         </div>
       </div>
+
+      {/* Inline live preview panel */}
+      {showInlinePreview && (
+        <div className="border-t-2 border-primary mt-6">
+          <div className="sticky top-0 z-10 bg-muted px-4 py-2 flex items-center justify-between border-b">
+            <span className="text-sm font-medium">Pratinjau Langsung</span>
+            <button
+              onClick={() => setShowInlinePreview(false)}
+              className="text-muted-foreground hover:text-foreground text-sm"
+            >
+              Tutup
+            </button>
+          </div>
+          <div className="p-6 bg-background min-h-[400px]">
+            <div className="page-stack">
+              <section className="shell-inner screen-intro">
+                <p className="screen-intro__breadcrumb">Beranda / Berita</p>
+                <h1>{form.title || "Tanpa Judul"}</h1>
+                {form.excerpt && (
+                  <p className="screen-intro__description">{form.excerpt}</p>
+                )}
+              </section>
+              <section className="shell-inner">
+                <div className="content-column">
+                  {/* eslint-disable-next-line react/no-dangerously-set-inner-html */}
+                  <div className="article-body"
+                    dangerouslySetInnerHTML={{ __html: sanitizeHtml(form.content || "<p><em>Belum ada konten</em></p>") }}
+                  />
+                </div>
+              </section>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

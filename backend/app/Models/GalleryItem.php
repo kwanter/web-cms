@@ -6,10 +6,11 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\SoftDeletes;
 
 class GalleryItem extends Model
 {
-    use HasFactory;
+    use HasFactory, SoftDeletes;
 
     protected $fillable = [
         'title',
@@ -23,6 +24,7 @@ class GalleryItem extends Model
         'is_active',
         'published_at',
         'sort_order',
+        'media_file_id',
     ];
 
     protected function casts(): array
@@ -31,12 +33,57 @@ class GalleryItem extends Model
             'is_featured' => 'boolean',
             'is_active' => 'boolean',
             'published_at' => 'datetime',
+            'deleted_at' => 'datetime',
+            'trash_expires_at' => 'datetime',
         ];
     }
 
     public function sourcePost(): BelongsTo
     {
         return $this->belongsTo(Post::class, 'source_post_id');
+    }
+
+    public function mediaFile(): BelongsTo
+    {
+        return $this->belongsTo(MediaFile::class);
+    }
+
+    /**
+     * URL for the gallery item — prefers linked MediaFile, falls back to legacy file_path.
+     */
+    public function getUrlAttribute(): string
+    {
+        if ($this->mediaFile) {
+            return $this->mediaFile->url;
+        }
+
+        return $this->file_path
+            ? "/storage/{$this->file_path}"
+            : '';
+    }
+
+    /**
+     * MIME type — from MediaFile or inferred from media_type.
+     */
+    public function getMimeTypeAttribute(): ?string
+    {
+        if ($this->mediaFile) {
+            return $this->mediaFile->mime_type;
+        }
+
+        return match ($this->media_type) {
+            'image' => 'image/jpeg',
+            'video_upload' => 'video/mp4',
+            default => null,
+        };
+    }
+
+    /**
+     * Size in bytes — from MediaFile or null.
+     */
+    public function getSizeAttribute(): ?int
+    {
+        return $this->mediaFile?->size;
     }
 
     public function scopePublic(Builder $query): Builder
@@ -51,5 +98,25 @@ class GalleryItem extends Model
             ->orderByDesc('is_featured')
             ->orderBy('sort_order')
             ->latest('published_at');
+    }
+
+    /**
+     * Move to trash — sets trash_expires_at for auto-cleanup.
+     */
+    public function moveToTrash(): void
+    {
+        $this->deleted_at = now();
+        $this->trash_expires_at = now()->addDays(30);
+        $this->save();
+    }
+
+    /**
+     * Restore from trash — clears trash_expires_at.
+     */
+    public function restoreFromTrash(): void
+    {
+        $this->deleted_at = null;
+        $this->trash_expires_at = null;
+        $this->save();
     }
 }
