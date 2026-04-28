@@ -1,8 +1,9 @@
 "use client";
 
+import { Plus } from "lucide-react";
 import { useEffect, useState } from "react";
-import { listCollections } from "@/lib/cms-admin-client";
-import type { AdminCollection } from "@/lib/cms-admin-types";
+
+import { Button } from "@/components/ui/button";
 import {
   Select,
   SelectContent,
@@ -10,8 +11,9 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Button } from "@/components/ui/button";
-import { Plus } from "lucide-react";
+import { listCollections } from "@/lib/cms-admin-client";
+
+import type { AdminCollection } from "@/lib/cms-admin-types";
 
 interface CollectionSelectorProps {
   value: number | null;

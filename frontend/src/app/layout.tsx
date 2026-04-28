@@ -1,8 +1,9 @@
 import { Lora, Marcellus, Source_Sans_3 } from "next/font/google";
 
+import { Toaster } from "@/components/ui/sonner";
+
 import type { Metadata } from "next";
 
-import { Toaster } from "@/components/ui/sonner";
 
 import "./globals.css";
 

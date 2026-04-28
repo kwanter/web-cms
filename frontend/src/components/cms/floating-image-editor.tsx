@@ -1,9 +1,6 @@
 "use client";
 
-import { useEffect, useState, useRef } from "react";
-import { createPortal } from "react-dom";
 import { Editor } from "@tiptap/react";
-import { cn } from "@/lib/utils";
 import {
   MoveHorizontal,
   TextCursorInput,
@@ -11,6 +8,11 @@ import {
   RefreshCw,
   Trash2,
 } from "lucide-react";
+import { useEffect, useState, useRef } from "react";
+import { createPortal } from "react-dom";
+
+import { cn } from "@/lib/utils";
+
 
 interface FloatingImageEditorProps {
   editor: Editor;

@@ -1,13 +1,17 @@
 "use client";
 
 import Link from "next/link";
-import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
-import type { AdminMediaFileStats, TrashStats } from "@/lib/cms-admin-types";
-import { emptyTrash } from "@/lib/cms-admin-client";
-import { useAuth } from "@/hooks/use-auth";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
+
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { useAuth } from "@/hooks/use-auth";
+import { emptyTrash } from "@/lib/cms-admin-client";
+
+import type { AdminMediaFileStats, TrashStats } from "@/lib/cms-admin-types";
+
+
 
 interface TrashHeaderProps {
   stats: AdminMediaFileStats | null;

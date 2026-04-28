@@ -1,10 +1,11 @@
 "use client";
 
-import { useState } from "react";
 import { Search, Image, Video, FileText, File, Trash2 } from "lucide-react";
+import { useState } from "react";
+
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Badge } from "@/components/ui/badge";
 
 interface FileFiltersProps {
   currentType?: string;

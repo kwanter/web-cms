@@ -4,10 +4,10 @@ import { Eye, EyeOff } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState, useEffect, useCallback } from "react";
 import { toast } from "sonner";
-import { sanitizeHtml } from "@/lib/sanitize-html";
 
-import { RichTextEditor } from "@/components/cms/rich-text-editor";
+
 import { CollectionSelector } from "@/components/cms/collection-selector";
+import { RichTextEditor } from "@/components/cms/rich-text-editor";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -32,6 +32,7 @@ import {
   resolveAdminAssetUrl,
   ValidationError,
 } from "@/lib/cms-admin-client";
+import { sanitizeHtml } from "@/lib/sanitize-html";
 
 import type {
   AdminPost,

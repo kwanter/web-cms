@@ -1,5 +1,7 @@
 "use client";
 
+import { Extension } from "@tiptap/core";
+import CharacterCount from "@tiptap/extension-character-count";
 import CodeBlockLowlight from "@tiptap/extension-code-block-lowlight";
 import Color from "@tiptap/extension-color";
 import Highlight from "@tiptap/extension-highlight";
@@ -8,7 +10,6 @@ import Link from "@tiptap/extension-link";
 import Placeholder from "@tiptap/extension-placeholder";
 import Subscript from "@tiptap/extension-subscript";
 import Superscript from "@tiptap/extension-superscript";
-import { useEditor, EditorContent } from "@tiptap/react";
 import { Table } from "@tiptap/extension-table";
 import { TableCell } from "@tiptap/extension-table-cell";
 import { TableHeader } from "@tiptap/extension-table-header";
@@ -20,9 +21,8 @@ import { TextStyle } from "@tiptap/extension-text-style";
 import Typography from "@tiptap/extension-typography";
 import Underline from "@tiptap/extension-underline";
 import Youtube from "@tiptap/extension-youtube";
-import CharacterCount from "@tiptap/extension-character-count";
+import { useEditor, EditorContent } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
-import { createLowlight } from "lowlight";
 import css from "highlight.js/lib/languages/css";
 import javascript from "highlight.js/lib/languages/javascript";
 import json from "highlight.js/lib/languages/json";
@@ -30,21 +30,21 @@ import php from "highlight.js/lib/languages/php";
 import sql from "highlight.js/lib/languages/sql";
 import typescript from "highlight.js/lib/languages/typescript";
 import xml from "highlight.js/lib/languages/xml";
+import { createLowlight } from "lowlight";
 import { useCallback, useState, useRef } from "react";
-import { Extension } from "@tiptap/core";
 import { ImageResize } from "tiptap-extension-resize-image";
 
+import { AttachmentDialog } from "@/components/cms/attachment-dialog";
 import { EditorToolbar } from "@/components/cms/editor-toolbar";
-import { MsOfficeCleanup } from "@/components/cms/extensions/ms-office-cleanup";
 import { IframeExtension } from "@/components/cms/extensions/iframe";
+import { MsOfficeCleanup } from "@/components/cms/extensions/ms-office-cleanup";
+import { FloatingImageEditor } from "@/components/cms/floating-image-editor";
 import { ImageAltDialog } from "@/components/cms/image-alt-dialog";
 import { ImageCropDialog } from "@/components/cms/image-crop-dialog";
-import { ImageResizeDialog } from "@/components/cms/image-resize-dialog";
 import { ImageReplaceDialog } from "@/components/cms/image-replace-dialog";
-import { AttachmentDialog } from "@/components/cms/attachment-dialog";
-import { PdfEmbedDialog } from "@/components/cms/pdf-embed-dialog";
-import { FloatingImageEditor } from "@/components/cms/floating-image-editor";
+import { ImageResizeDialog } from "@/components/cms/image-resize-dialog";
 import { MediaLibraryBrowser } from "@/components/cms/media-library-browser";
+import { PdfEmbedDialog } from "@/components/cms/pdf-embed-dialog";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -55,10 +55,12 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { cn } from "@/lib/utils";
-import { sanitizeHtml } from "@/lib/sanitize-html";
-import type { AdminMediaFile } from "@/lib/cms-admin-types";
 import { resolveAdminAssetUrl } from "@/lib/cms-admin-client";
+import { sanitizeHtml } from "@/lib/sanitize-html";
+import { cn } from "@/lib/utils";
+
+import type { AdminMediaFile } from "@/lib/cms-admin-types";
+
 
 const lowlight = createLowlight();
 lowlight.register("javascript", javascript);

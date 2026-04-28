@@ -1,8 +1,6 @@
 "use client";
 
 import { Editor } from "@tiptap/react";
-import { useState, useEffect } from "react";
-import { cn } from "@/lib/utils";
 import {
   Bold,
   Italic,
@@ -36,6 +34,8 @@ import {
   RefreshCw,
   Paperclip,
 } from "lucide-react";
+import { useState, useEffect } from "react";
+
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -43,6 +43,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { cn } from "@/lib/utils";
 
 function ToolbarButton({
   onClick,

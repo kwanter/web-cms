@@ -1,7 +1,5 @@
 "use client";
 
-import Link from "next/link";
-import { useState, useCallback } from "react";
 import {
   UploadCloud,
   Image,
@@ -14,14 +12,16 @@ import {
   X,
   Loader2,
 } from "lucide-react";
+import Link from "next/link";
+import { useState, useCallback } from "react";
 
-import { uploadMediaFile } from "@/lib/cms-admin-client";
+import { FileUploadDropzone } from "@/components/cms/file-upload-dropzone";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
 import { Separator } from "@/components/ui/separator";
-import { FileUploadDropzone } from "@/components/cms/file-upload-dropzone";
+import { uploadMediaFile } from "@/lib/cms-admin-client";
 
 type FileItem = {
   file: File;

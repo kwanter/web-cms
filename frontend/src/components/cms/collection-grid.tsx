@@ -1,11 +1,9 @@
 'use client';
 
-import { useState } from 'react';
-import Link from 'next/link';
 import { Plus, Search, FolderOpen } from 'lucide-react';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Card, CardContent } from '@/components/ui/card';
+import Link from 'next/link';
+import { useState } from 'react';
+
 import {
   AlertDialog,
   AlertDialogAction,
@@ -16,9 +14,15 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import { deleteCollection } from '@/lib/cms-admin-client';
+
 import { CollectionCard } from './collection-card';
 import { CreateCollectionModal } from './create-collection-modal';
-import { deleteCollection } from '@/lib/cms-admin-client';
+
+
 import type { AdminCollection, AdminPaginatedResponse } from '@/lib/cms-admin-types';
 
 interface CollectionGridProps {

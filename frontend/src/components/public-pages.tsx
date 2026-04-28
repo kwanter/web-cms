@@ -1,5 +1,6 @@
 "use client";
 
+import { Play, FileText } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { useState } from "react";
@@ -12,6 +13,7 @@ import { InnovationBannerSlider } from "@/components/innovation-banner-slider";
 import { JadwalSidangWidget } from "@/components/jadwal-sidang-widget";
 import { MaklumatLightbox } from "@/components/maklumat-lightbox";
 import { RssSidebarWidget } from "@/components/rss-sidebar-widget";
+import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { YoutubeCarousel } from "@/components/youtube-carousel";
 import { sanitizeHtml } from "@/lib/sanitize-html";
 
@@ -38,8 +40,6 @@ import type {
   SearchScreenData,
 } from "@/lib/cms-types";
 
-import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
-import { Play, FileText } from "lucide-react";
 
 type ScreenIntroProps = {
   breadcrumb: string;

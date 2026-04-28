@@ -3,7 +3,7 @@
 import { Eye, EyeOff } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState, useEffect, useCallback } from "react";
-import { sanitizeHtml } from "@/lib/sanitize-html";
+
 
 import { RichTextEditor } from "@/components/cms/rich-text-editor";
 import { Button } from "@/components/ui/button";
@@ -27,6 +27,7 @@ import {
   adminUploadPostMedia,
   resolveAdminAssetUrl,
 } from "@/lib/cms-admin-client";
+import { sanitizeHtml } from "@/lib/sanitize-html";
 
 import type {
   AdminPost,

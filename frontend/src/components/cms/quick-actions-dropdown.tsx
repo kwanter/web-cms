@@ -1,7 +1,8 @@
 'use client';
 
-import { useState } from 'react';
 import { MoreHorizontal, Star, StarOff, Edit, Trash2, Download, RefreshCw } from 'lucide-react';
+import { useState } from 'react';
+
 import { Button } from '@/components/ui/button';
 import {
   DropdownMenu,
@@ -15,8 +16,10 @@ import {
   downloadMediaFile,
   moveFileToTrash,
 } from '@/lib/cms-admin-client';
+
 import { FileRenameModal } from './file-rename-modal';
 import { FileReplaceModal } from './file-replace-modal';
+
 import type { AdminMediaFile } from '@/lib/cms-admin-types';
 
 interface QuickActionsDropdownProps {

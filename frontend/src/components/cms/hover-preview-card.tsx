@@ -2,9 +2,11 @@
 
 import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
+
 import { Card, CardContent } from '@/components/ui/card';
-import type { AdminMediaFile } from '@/lib/cms-admin-types';
 import { formatBytes } from '@/lib/file-utils';
+
+import type { AdminMediaFile } from '@/lib/cms-admin-types';
 
 interface HoverPreviewCardProps {
   file: AdminMediaFile;

@@ -1,14 +1,17 @@
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
-import { Skeleton } from "@/components/ui/skeleton";
+
 import { TrashGrid } from "@/components/cms/trash-grid";
-import type { TrashItemSource } from "@/components/cms/trash-card";
+import { Skeleton } from "@/components/ui/skeleton";
 import {
   getTrashedMediaFiles,
   getTrashedGalleryItems,
   getMediaFileStats,
 } from "@/lib/cms-admin-client";
+
+import type { TrashItemSource } from "@/components/cms/trash-card";
+
 
 export default function TrashPage() {
   const [items, setItems] = useState<TrashItemSource[]>([]);

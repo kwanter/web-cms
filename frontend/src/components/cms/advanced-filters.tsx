@@ -1,13 +1,16 @@
 'use client';
 
-import { useState } from 'react';
-import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
-import { Separator } from '@/components/ui/separator';
 import { Filter, X } from 'lucide-react';
+import { useState } from 'react';
+
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Separator } from '@/components/ui/separator';
+
 import { DateRangePicker } from './date-range-picker';
-import { SizeRangeSlider } from './size-range-slider';
 import { MultiSelect } from './multi-select';
+import { SizeRangeSlider } from './size-range-slider';
+
 import type { AdminCollection, AdminUser, MediaFileFilters } from '@/lib/cms-admin-types';
 
 interface AdvancedFiltersProps {

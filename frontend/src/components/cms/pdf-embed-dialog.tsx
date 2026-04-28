@@ -1,5 +1,7 @@
 "use client";
 
+import { FileText, Eye } from "lucide-react";
+
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -8,7 +10,6 @@ import {
   DialogTitle,
   DialogFooter,
 } from "@/components/ui/dialog";
-import { FileText, Eye } from "lucide-react";
 
 interface PdfEmbedDialogProps {
   open: boolean;

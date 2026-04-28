@@ -4,6 +4,7 @@ import { useState, useEffect } from "react";
 
 import { CollectionGrid } from "@/components/cms/collection-grid";
 import { listCollections } from "@/lib/cms-admin-client";
+
 import type { AdminCollection, AdminPaginatedResponse } from "@/lib/cms-admin-types";
 
 export default function CollectionsPage() {
