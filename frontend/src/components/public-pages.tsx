@@ -230,7 +230,11 @@ function LinkList({
             className="listing-card"
           >
             <div className="listing-card__thumb">
-              <div className="listing-card__thumb-icon" />
+              <svg className="listing-card__thumb-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
+                <rect x="3" y="3" width="18" height="18" rx="3" />
+                <circle cx="8.5" cy="8.5" r="1.5" />
+                <polyline points="21,15 16,10 5,21" />
+              </svg>
             </div>
             <div className="listing-card__body">
               {item.badge ? <span className="listing-card__badge">{item.badge}</span> : null}
@@ -1091,55 +1095,49 @@ export function GalleryScreen({ data }: { data: GalleryScreenData }) {
 export function SearchScreen({ data }: { data: SearchScreenData }) {
   return (
     <div className="page-stack">
-      <ScreenIntro
-        breadcrumb={data.breadcrumb}
-        title={data.title}
-        description={data.description}
-      />
-      <section className="shell-inner two-column-grid">
-        <div className="content-column">
-          <SurfaceCard title="Cari konten">
-            <form method="get" action="/pencarian" className="search-page-form">
-              <div className="search-page-form__row">
-                <input
-                  type="text"
-                  name="q"
-                  defaultValue={data.query}
-                  placeholder="Cari berita, pengumuman, aplikasi..."
-                  className="search-page-form__input"
-                  autoComplete="off"
-                />
-                <button type="submit" className="button button--primary">
-                  Cari
-                </button>
-              </div>
-            </form>
-          </SurfaceCard>
+      <div className="search-hero">
+        <p className="search-hero__eyebrow">Pencarian</p>
+        <h1 className="search-hero__title">Temukan konten</h1>
+        <form method="get" action="/pencarian" className="search-hero__form">
+          <div className="search-hero__input-wrap">
+            <svg className="search-hero__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <circle cx="11" cy="11" r="8" />
+              <line x1="21" y1="21" x2="16.65" y2="16.65" />
+            </svg>
+            <input
+              type="text"
+              name="q"
+              defaultValue={data.query}
+              placeholder="Cari berita, pengumuman, kegiatan..."
+              className="search-hero__input"
+              autoComplete="off"
+            />
+          </div>
+        </form>
+      </div>
 
-          {data.hasQuery ? (
-            <>
-              <SurfaceCard title={`Hasil pencarian "${data.query}"`}>
-                {data.results.length > 0 ? (
-                  <DataRows items={data.results} />
-                ) : (
-                  <p className="plain-text">
-                    Tidak ada hasil untuk &ldquo;{data.query}&rdquo;. Coba kata kunci lain.
-                  </p>
-                )}
-              </SurfaceCard>
-              <SurfaceCard compact>
-                <div className="pagination-card">
-                  {data.results.length} hasil ditemukan
-                </div>
-              </SurfaceCard>
-            </>
-          ) : null}
-        </div>
-        <aside className="sidebar-column">
-          <SidebarStack title="Filter tipe konten" items={[]} />
-          <SidebarStack title="Saran pencarian" items={[]} />
-        </aside>
-      </section>
+      {data.hasQuery ? (
+        <section className="shell-inner">
+          <p className="search-results-count">
+            {data.results.length > 0
+              ? `${data.results.length} hasil untuk “${data.query}”`
+              : null}
+          </p>
+          {data.results.length > 0 ? (
+            <LinkList items={data.results} variant="editorial" />
+          ) : (
+            <div className="search-empty">
+              <svg className="search-empty__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
+                <circle cx="11" cy="11" r="8" />
+                <line x1="21" y1="21" x2="16.65" y2="16.65" />
+                <line x1="8" y1="11" x2="14" y2="11" />
+              </svg>
+              <p>Tidak ada hasil untuk &ldquo;{data.query}&rdquo;</p>
+              <span>Coba kata kunci yang lebih singkat atau umum.</span>
+            </div>
+          )}
+        </section>
+      ) : null}
     </div>
   );
 }
@@ -1372,38 +1370,61 @@ export function ContactScreen({ data }: { data: ContactScreenData }) {
         title={data.title}
         description={data.description}
       />
-      <section className="shell-inner two-column-grid">
-        <div className="content-column">
-          <SurfaceCard title="Informasi kantor">
-            <MetaList items={data.details} />
-          </SurfaceCard>
-          <SurfaceCard title="Google Maps embed area">
-            {data.mapEmbed ? (
-              <div
-                className="map-embed"
-                dangerouslySetInnerHTML={{ __html: sanitizeHtml(data.mapEmbed) }}
-              />
-            ) : (
-              <div className="embed-placeholder embed-placeholder--map">
-                <p>Peta kantor akan ditempatkan di area ini.</p>
-              </div>
-            )}
-          </SurfaceCard>
-          <SurfaceCard title="Link APH & instansi terkait">
-            <LinkList items={data.aphLinks.length > 0 ? data.aphLinks : []} />
-          </SurfaceCard>
-        </div>
-        <aside className="sidebar-column">
-          <SidebarStack title="Tautan media sosial" items={data.socialItems} />
-          <SidebarStack
-            title="FAQ kontak"
-            items={[
-              { title: "Bagaimana meminta informasi publik?" },
-              { title: "Apakah layanan WhatsApp aktif di luar jam kerja?" },
-            ]}
-          />
-        </aside>
+
+      <section className="contact-hero shell-inner">
+        <h2>Informasi Kantor</h2>
+        <dl className="contact-details">
+          {data.details.map((d) => (
+            <div key={d.label}>
+              <dt>{d.label}</dt>
+              <dd>{d.value}</dd>
+            </div>
+          ))}
+        </dl>
       </section>
+
+      <section className="contact-map shell-inner">
+        {data.mapEmbed ? (
+          <div
+            className="contact-map__embed"
+            dangerouslySetInnerHTML={{ __html: sanitizeHtml(data.mapEmbed) }}
+          />
+        ) : (
+          <div className="contact-map__placeholder">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
+              <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z" />
+              <circle cx="12" cy="10" r="3" />
+            </svg>
+            <p>Peta lokasi kantor akan tampil di sini.</p>
+          </div>
+        )}
+      </section>
+
+      {data.socialItems.length > 0 && (
+        <section className="contact-social shell-inner">
+          <h2>Media Sosial</h2>
+          <div className="contact-social__row">
+            {data.socialItems.map((s) => (
+              <a
+                key={s.title}
+                href={s.href}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="contact-social__pill"
+              >
+                {s.title}
+              </a>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {data.aphLinks.length > 0 && (
+        <section className="shell-inner">
+          <h2 className="contact-section-title">Link APH &amp; Instansi Terkait</h2>
+          <LinkList items={data.aphLinks} />
+        </section>
+      )}
     </div>
   );
 }
