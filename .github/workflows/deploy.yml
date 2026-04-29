@@ -1,14 +1,29 @@
-name: Auto Deploy in VPS after Push in Production
+name: cd
 
 on:
- push:
-   branches:
-     - main
+  push:
+    branches:
+      - master
 
 jobs:
- deploy:
-   runs-on: ubuntu-latest
+  cd:
+    runs-on: ubuntu-latest
 
-   steps:
-     - name: Checkout Repository
-       uses: actions/checkout@v2
+    steps:
+      - uses: actions/checkout@v2
+
+      - name: Deploy Using ssh
+        uses: appleboy/ssh-action@master
+        with:
+          host: ${{ secrets.SSH_HOST }}
+          username: ${{ secrets.SSH_USERNAME }}
+          key: ${{ secrets.SSH_PRIVATE_KEY }}
+          port: 22
+          script: |
+            cd /var/www/
+            git pull origin master
+            git status
+            yarn install
+            yarn build
+            pm2 reload web-cms
+            pm2 restart web-cms
