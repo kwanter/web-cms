@@ -547,7 +547,7 @@ export function mapListingScreenData(
   config: {
     breadcrumb: string;
     title: string;
-    description: string;
+    description?: string;
     prefix?: string;
     featuredLabel?: string;
   },
