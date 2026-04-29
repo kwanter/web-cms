@@ -3,6 +3,7 @@
 import { Play, FileText } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
+import { ReadingProgress } from "@/components/reading-progress";
 import { useState } from "react";
 
 import { ApplicationCarousel } from "@/components/application-carousel";
@@ -708,6 +709,7 @@ export function HomeScreen({
 export function StaticPageScreen({ data }: { data: StaticPageScreenData }) {
   return (
     <div className="page-stack">
+      <ReadingProgress />
       <ScreenIntro
         breadcrumb={data.breadcrumb}
         title={data.title}
@@ -715,15 +717,13 @@ export function StaticPageScreen({ data }: { data: StaticPageScreenData }) {
       />
 
       <section className="shell-inner">
-        <SurfaceCard>
+        <div className="content-column">
           <MetaList items={data.metaItems} />
-        </SurfaceCard>
-        <SurfaceCard title="Konten halaman">
-          <div
+          <article
             className="article-body"
             dangerouslySetInnerHTML={{ __html: sanitizeHtml(data.bodyHtml) }}
           />
-        </SurfaceCard>
+        </div>
       </section>
     </div>
   );
@@ -866,6 +866,7 @@ function MediaGallery({ items }: { items: MediaGalleryItem[] }) {
 export function NewsDetailScreen({ data }: { data: PostDetailScreenData }) {
   return (
     <div className="page-stack">
+      <ReadingProgress />
       <ScreenIntro
         breadcrumb={data.breadcrumb}
         title={data.title}
@@ -874,27 +875,22 @@ export function NewsDetailScreen({ data }: { data: PostDetailScreenData }) {
 
       <section className="shell-inner">
         <div className="content-column">
-          <SurfaceCard>
-            <MetaList items={data.metaItems} />
-          </SurfaceCard>
+          <MetaList items={data.metaItems} />
           {data.heroImage !== null ? (
-            <SurfaceCard>
-              <div className="article-hero-image">
-                <Image
-                  src={data.heroImage}
-                  alt={data.title}
-                  fill
-                  sizes="(max-width: 900px) 100vw, 66vw"
-                />
-              </div>
-            </SurfaceCard>
+            <figure className="article-hero-image">
+              <Image
+                src={data.heroImage}
+                alt={data.title}
+                fill
+                sizes="(max-width: 900px) 100vw, 66vw"
+                priority
+              />
+            </figure>
           ) : null}
-          <SurfaceCard>
-            <div
-              className="article-body"
-              dangerouslySetInnerHTML={{ __html: sanitizeHtml(data.bodyHtml) }}
-            />
-          </SurfaceCard>
+          <article
+            className="article-body"
+            dangerouslySetInnerHTML={{ __html: sanitizeHtml(data.bodyHtml) }}
+          />
           {data.mediaItems.length > 0 ? (
             <SurfaceCard title="Galeri media terkait">
               <MediaGallery items={data.mediaItems} />

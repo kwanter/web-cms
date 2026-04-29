@@ -1,8 +1,9 @@
 "use client";
 
+import { Menu, X } from "lucide-react";
 import Link from "next/link";
 import { useRouter, usePathname } from "next/navigation";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 
 import { useAuth } from "@/hooks/use-auth";
 
@@ -40,6 +41,7 @@ export default function DashboardLayout({
   const { user, logout, isLoading, hasRole } = useAuth();
   const pathname = usePathname();
   const router = useRouter();
+  const [sidebarOpen, setSidebarOpen] = useState(false);
 
   // Redirect to login when session is cleared (not loading + no user)
   useEffect(() => {
@@ -70,11 +72,29 @@ export default function DashboardLayout({
 
   return (
     <div className="dashboard-shell">
-      <aside className="dashboard-sidebar">
+      {/* Mobile backdrop */}
+      {sidebarOpen && (
+        <div
+          className="dashboard-backdrop"
+          onClick={() => setSidebarOpen(false)}
+          aria-hidden="true"
+        />
+      )}
+
+      {/* Mobile drawer */}
+      <aside className={`dashboard-sidebar ${sidebarOpen ? "dashboard-sidebar--open" : ""}`}>
         <div className="dashboard-sidebar__header">
           <Link href="/cms/dashboard" className="dashboard-sidebar__logo">
             CMS Admin
           </Link>
+          <button
+            className="dashboard-sidebar__close"
+            onClick={() => setSidebarOpen(false)}
+            aria-label="Tutup menu"
+            type="button"
+          >
+            <X className="w-5 h-5" />
+          </button>
         </div>
 
         <nav className="dashboard-sidebar__nav">
@@ -93,6 +113,7 @@ export default function DashboardLayout({
               <Link
                 key={item.href}
                 href={item.href}
+                onClick={() => setSidebarOpen(false)}
                 className={`dashboard-sidebar__link ${isActive ? "dashboard-sidebar__link--active" : ""}`}
               >
                 <svg
@@ -113,6 +134,14 @@ export default function DashboardLayout({
 
       <div className="dashboard-main">
         <header className="dashboard-header">
+          <button
+            className="dashboard-header__hamburger"
+            onClick={() => setSidebarOpen((v) => !v)}
+            aria-label="Buka menu"
+            type="button"
+          >
+            <Menu className="w-5 h-5" />
+          </button>
           <div className="dashboard-header__user">
             <span className="dashboard-header__name">{user?.name}</span>
             <span className="dashboard-header__role">
