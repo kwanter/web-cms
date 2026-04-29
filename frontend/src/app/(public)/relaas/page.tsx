@@ -10,7 +10,7 @@ export default async function RelaasPage() {
       data={mapListingScreenData(posts.data, {
         breadcrumb: "Beranda / Relaas",
         title: "Relaas panggilan sidang",
-        description: "Daftar relaas aktif yang dipublikasikan melalui backend CMS.",
+        description: undefined,
         prefix: "/relaas",
         featuredLabel: "Relaas terbaru",
       })}

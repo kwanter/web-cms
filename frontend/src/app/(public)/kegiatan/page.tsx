@@ -10,7 +10,7 @@ export default async function KegiatanPage() {
       data={mapListingScreenData(posts.data, {
         breadcrumb: "Beranda / Kegiatan",
         title: "Kegiatan pengadilan",
-        description: "Dokumentasi kegiatan dan acara PN Tanah Grogot.",
+        description: undefined,
         prefix: "/kegiatan",
         featuredLabel: "Kegiatan unggulan",
       })}
