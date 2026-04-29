@@ -137,7 +137,7 @@ export type HomeScreenData = {
 export type ListingScreenData = {
   breadcrumb: string;
   title: string;
-  description: string;
+  description?: string;
   featured?: ListItem;
   items: ListItem[];
 };

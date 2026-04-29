@@ -45,7 +45,7 @@ import type {
 type ScreenIntroProps = {
   breadcrumb: string;
   title: string;
-  description: string;
+  description?: string;
 };
 
 function isExternalHref(href: string) {
@@ -57,7 +57,7 @@ function ScreenIntro({ breadcrumb, title, description }: ScreenIntroProps) {
     <section className="shell-inner screen-intro">
       <p className="screen-intro__breadcrumb">{breadcrumb}</p>
       <h1>{title}</h1>
-      <p className="screen-intro__description">{description}</p>
+      {description ? <p className="screen-intro__description">{description}</p> : null}
     </section>
   );
 }
@@ -218,8 +218,32 @@ function LinkList({
   variant = "stack",
 }: {
   items: ListItem[];
-  variant?: "stack" | "grid";
+  variant?: "stack" | "grid" | "editorial";
 }) {
+  if (variant === "editorial") {
+    return (
+      <div className="listing-grid">
+        {items.map((item) => (
+          <CardWrapper
+            key={`${item.title}-${item.href ?? item.meta ?? "item"}`}
+            href={item.href}
+            className="listing-card"
+          >
+            <div className="listing-card__thumb">
+              <div className="listing-card__thumb-icon" />
+            </div>
+            <div className="listing-card__body">
+              {item.badge ? <span className="listing-card__badge">{item.badge}</span> : null}
+              <h3 className="listing-card__title">{item.title}</h3>
+              {item.description ? <p className="listing-card__desc">{item.description}</p> : null}
+              {item.meta ? <span className="listing-card__meta">{item.meta}</span> : null}
+            </div>
+          </CardWrapper>
+        ))}
+      </div>
+    );
+  }
+
   return (
     <div className={variant === "grid" ? "card-grid" : "card-stack"}>
       {items.map((item) => (
@@ -741,32 +765,32 @@ export function NewsListingScreen({ data }: { data: ListingScreenData }) {
       <section className="shell-inner">
         <div className="content-column">
           {data.featured ? (
-            <SurfaceCard title="Featured Berita">
-              <article className="featured-story">
-                <div>
-                  <p className="eyebrow">{data.featured.badge ?? "Berita unggulan"}</p>
-                  <h1>{data.featured.title}</h1>
-                  <p>{data.featured.description}</p>
-                  <span>{data.featured.meta}</span>
-                </div>
-                {data.featured.href ? (
-                  <Link href={data.featured.href} className="button button--primary">
-                    Baca detail
-                  </Link>
-                ) : null}
-              </article>
-            </SurfaceCard>
+            <div className="listing-hero">
+              <span className="listing-hero__eyebrow">
+                {data.featured.badge ?? "Berita Unggulan"}
+              </span>
+              <h2 className="listing-hero__title">{data.featured.title}</h2>
+              {data.featured.description ? (
+                <p className="listing-hero__desc">{data.featured.description}</p>
+              ) : null}
+              {data.featured.meta ? (
+                <div className="listing-hero__meta">{data.featured.meta}</div>
+              ) : null}
+              {data.featured.href ? (
+                <Link href={data.featured.href} className="listing-hero__cta">
+                  Baca selengkapnya →
+                </Link>
+              ) : null}
+            </div>
           ) : null}
-          <SurfaceCard title="Arsip konten">
-            {data.items.length > 0 ? (
-              <LinkList items={data.items} variant="grid" />
-            ) : (
-              <p className="plain-text">Belum ada konten dalam kategori ini.</p>
-            )}
-          </SurfaceCard>
-          <SurfaceCard compact>
-            <div className="pagination-card">Pagination backend aktif</div>
-          </SurfaceCard>
+
+          {data.items.length > 0 ? (
+            <LinkList items={data.items} variant="editorial" />
+          ) : (
+            <div className="listing-empty">Belum ada konten dalam kategori ini.</div>
+          )}
+
+          <div className="listing-footer">Halaman 1 dari 1</div>
         </div>
       </section>
     </div>
@@ -1201,12 +1225,38 @@ export function AnnouncementScreen({ data }: { data: ListingScreenData }) {
         description={data.description}
       />
       <section className="shell-inner">
-        <SurfaceCard title="Daftar pengumuman">
-          <DataRows items={data.featured ? [data.featured, ...data.items] : data.items} />
-        </SurfaceCard>
-        <SurfaceCard compact>
-          <div className="pagination-card">Pagination backend aktif</div>
-        </SurfaceCard>
+        <div className="content-column">
+          {data.featured ? (
+            <div className="listing-hero">
+              <span className="listing-hero__eyebrow">
+                {data.featured.badge ?? "Pengumuman Terbaru"}
+              </span>
+              <h2 className="listing-hero__title">{data.featured.title}</h2>
+              {data.featured.description ? (
+                <p className="listing-hero__desc">{data.featured.description}</p>
+              ) : null}
+              {data.featured.meta ? (
+                <div className="listing-hero__meta">{data.featured.meta}</div>
+              ) : null}
+              {data.featured.href ? (
+                <Link href={data.featured.href} className="listing-hero__cta">
+                  Baca selengkapnya →
+                </Link>
+              ) : null}
+            </div>
+          ) : null}
+
+          {(data.items.length > 0 || data.featured) ? (
+            <LinkList
+              items={data.featured ? [data.featured, ...data.items] : data.items}
+              variant="editorial"
+            />
+          ) : (
+            <div className="listing-empty">Belum ada pengumuman dalam kategori ini.</div>
+          )}
+
+          <div className="listing-footer">Halaman 1 dari 1</div>
+        </div>
       </section>
     </div>
   );

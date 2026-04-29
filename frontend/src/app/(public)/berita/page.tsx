@@ -10,7 +10,7 @@ export default async function NewsListingPage() {
       data={mapListingScreenData(posts.data, {
         breadcrumb: "Beranda / Berita",
         title: "Berita terbaru pengadilan",
-        description: "Arsip berita dan publikasi resmi yang ditarik dari backend.",
+        description: undefined,
         prefix: "/berita",
         featuredLabel: "Berita unggulan",
       })}

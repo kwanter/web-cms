@@ -10,7 +10,7 @@ export default async function AnnouncementPage() {
       data={mapListingScreenData(posts.data, {
         breadcrumb: "Beranda / Pengumuman",
         title: "Pengumuman resmi",
-        description: "Daftar pengumuman formal dengan penekanan pada tanggal dan kategori.",
+        description: undefined,
         prefix: "/pengumuman",
         featuredLabel: "Pengumuman terbaru",
       })}
