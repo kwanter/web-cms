@@ -10,7 +10,7 @@ export default async function LiputanPage() {
       data={mapListingScreenData(posts.data, {
         breadcrumb: "Beranda / Liputan",
         title: "Liputan media",
-        description: "Liputan media dan dokumentasi kegiatan PN Tanah Grogot.",
+        description: undefined,
         prefix: "/liputan",
         featuredLabel: "Liputan unggulan",
       })}

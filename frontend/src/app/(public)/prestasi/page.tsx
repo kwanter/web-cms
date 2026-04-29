@@ -10,7 +10,7 @@ export default async function AchievementPage() {
       data={mapListingScreenData(posts.data, {
         breadcrumb: "Beranda / Prestasi",
         title: "Prestasi unggulan + visual sertifikat",
-        description: "Prestasi institusi dan dokumentasi penghargaan dari backend CMS.",
+        description: undefined,
         prefix: "/prestasi",
         featuredLabel: "Prestasi unggulan",
       })}

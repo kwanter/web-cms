@@ -1265,19 +1265,21 @@ export function AnnouncementScreen({ data }: { data: ListingScreenData }) {
 export function RelaasScreen({ data }: { data: ListingScreenData }) {
   return (
     <div className="page-stack">
-      <ScreenIntro
-        breadcrumb={data.breadcrumb}
-        title={data.title}
-        description={data.description}
-      />
+      <div className="listing-hero">
+        <p className="listing-hero__eyebrow">Relaas Panggilan Sidang</p>
+        <h1 className="listing-hero__title">{data.title}</h1>
+      </div>
       <section className="shell-inner">
-        <SurfaceCard title="Relaas aktif">
-          <DataRows items={data.featured ? [data.featured, ...data.items] : data.items} />
-        </SurfaceCard>
-        <SurfaceCard compact>
-          <div className="pagination-card">Pagination backend aktif</div>
-        </SurfaceCard>
+        {data.items.length > 0 ? (
+          <LinkList
+            items={data.featured ? [data.featured, ...data.items] : data.items}
+            variant="editorial"
+          />
+        ) : (
+          <p className="listing-empty">Belum ada relaas yang dipublikasikan.</p>
+        )}
       </section>
+      <div className="listing-footer">Panggilan relaas dipublikasikan berdasarkan data dari backend CMS.</div>
     </div>
   );
 }
@@ -1309,32 +1311,21 @@ export function ProcurementScreen({ data }: { data: ListingScreenData }) {
 export function AchievementScreen({ data }: { data: ListingScreenData }) {
   return (
     <div className="page-stack">
-      <ScreenIntro
-        breadcrumb={data.breadcrumb}
-        title={data.title}
-        description={data.description}
-      />
+      <div className="listing-hero">
+        <p className="listing-hero__eyebrow">Penghargaan &amp; Sertifikat</p>
+        <h1 className="listing-hero__title">{data.title}</h1>
+      </div>
       <section className="shell-inner">
-        {data.featured ? (
-          <SurfaceCard title="Prestasi unggulan">
-            <article className="featured-story">
-              <div>
-                <p className="eyebrow">Prestasi unggulan</p>
-                <h2>{data.featured.title}</h2>
-                <p>{data.featured.description}</p>
-                <span>{data.featured.meta}</span>
-              </div>
-            </article>
-          </SurfaceCard>
-        ) : null}
-        <SurfaceCard title="Daftar prestasi">
-          {data.items.length > 0 ? (
-            <LinkList items={data.items} variant="grid" />
-          ) : (
-            <p className="plain-text">Belum ada prestasi yang dipublikasikan.</p>
-          )}
-        </SurfaceCard>
+        {data.items.length > 0 ? (
+          <LinkList
+            items={data.featured ? [data.featured, ...data.items] : data.items}
+            variant="editorial"
+          />
+        ) : (
+          <p className="listing-empty">Belum ada prestasi yang dipublikasikan.</p>
+        )}
       </section>
+      <div className="listing-footer">Dokumentasi penghargaan dan sertifikat dari backend CMS.</div>
     </div>
   );
 }
