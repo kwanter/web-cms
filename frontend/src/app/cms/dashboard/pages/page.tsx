@@ -92,7 +92,7 @@ export default function PagesPage() {
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
           <h1 className="text-2xl font-bold tracking-tight">Halaman</h1>
           <p className="text-sm text-muted-foreground">
@@ -105,7 +105,7 @@ export default function PagesPage() {
       </div>
 
       {/* Filters */}
-      <div className="flex items-center gap-3">
+      <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
         <Input
           placeholder="Cari judul..."
           value={search}
@@ -113,9 +113,9 @@ export default function PagesPage() {
             setSearch(e.target.value);
             setPage(1);
           }}
-          className="max-w-xs"
+          className="sm:max-w-xs"
         />
-        <div className="flex gap-1">
+        <div className="flex gap-1 flex-wrap">
           {["", "draft", "published", "scheduled"].map((s) => (
             <Button
               key={s}
@@ -132,114 +132,126 @@ export default function PagesPage() {
         </div>
       </div>
 
-      {/* Table */}
-      <div className="border rounded-lg">
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead className="w-[50%]">Judul</TableHead>
-              <TableHead>Status</TableHead>
-              <TableHead>Tanggal Terbit</TableHead>
-              <TableHead className="w-12" />
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {loading ? (
-              Array.from({ length: 5 }).map((_, i) => (
-                <TableRow key={i}>
-                  <TableCell colSpan={4} className="h-12 text-muted-foreground">
-                    Memuat...
-                  </TableCell>
-                </TableRow>
-              ))
-            ) : pages.length === 0 ? (
+      {/* Desktop table — hidden on mobile */}
+      <div className="hidden md:block border rounded-lg">
+        <div className="overflow-x-auto">
+          <Table>
+            <TableHeader>
               <TableRow>
-                <TableCell colSpan={4} className="h-24 text-center text-muted-foreground">
-                  Tidak ada halaman ditemukan.
-                </TableCell>
+                <TableHead className="w-[50%]">Judul</TableHead>
+                <TableHead>Status</TableHead>
+                <TableHead>Tanggal Terbit</TableHead>
+                <TableHead className="w-12" />
               </TableRow>
-            ) : (
-              pages.map((p) => (
-                <TableRow key={p.id}>
-                  <TableCell>
-                    <Link
-                      href={`/cms/dashboard/pages/${p.id}/edit`}
-                      className="font-medium hover:underline"
-                    >
-                      {p.title}
-                    </Link>
-                    {p.excerpt && (
-                      <p className="text-xs text-muted-foreground mt-0.5 whitespace-normal">
-                        {p.excerpt}
-                      </p>
-                    )}
-                  </TableCell>
-                  <TableCell>
-                    <Badge variant={STATUS_VARIANT[p.status] ?? "secondary"}>
-                      {p.status}
-                    </Badge>
-                  </TableCell>
-                  <TableCell className="text-sm text-muted-foreground">
-                    {p.published_at
-                      ? new Date(p.published_at).toLocaleDateString("id-ID", {
-                          day: "numeric",
-                          month: "short",
-                          year: "numeric",
-                        })
-                      : "-"}
-                  </TableCell>
-                  <TableCell>
-                    <DropdownMenu>
-                      <DropdownMenuTrigger asChild>
-                        <Button variant="ghost" size="sm">
-                          ...
-                        </Button>
-                      </DropdownMenuTrigger>
-                      <DropdownMenuContent align="end">
-                        <DropdownMenuItem asChild>
-                          <Link href={`/cms/dashboard/pages/${p.id}/edit`}>
-                            Edit
-                          </Link>
-                        </DropdownMenuItem>
-                        <DropdownMenuItem
-                          className="text-destructive"
-                          onClick={() => setDeleteTarget(p)}
-                        >
-                          Hapus
-                        </DropdownMenuItem>
-                      </DropdownMenuContent>
-                    </DropdownMenu>
+            </TableHeader>
+            <TableBody>
+              {loading ? (
+                Array.from({ length: 5 }).map((_, i) => (
+                  <TableRow key={i}>
+                    <TableCell colSpan={4} className="h-12 text-muted-foreground">
+                      Memuat...
+                    </TableCell>
+                  </TableRow>
+                ))
+              ) : pages.length === 0 ? (
+                <TableRow>
+                  <TableCell colSpan={4} className="h-24 text-center text-muted-foreground">
+                    Tidak ada halaman ditemukan.
                   </TableCell>
                 </TableRow>
-              ))
-            )}
-          </TableBody>
-        </Table>
+              ) : (
+                pages.map((p) => (
+                  <TableRow key={p.id}>
+                    <TableCell>
+                      <Link href={`/cms/dashboard/pages/${p.id}/edit`} className="font-medium hover:underline">
+                        {p.title}
+                      </Link>
+                      {p.excerpt && (
+                        <p className="text-xs text-muted-foreground mt-0.5 line-clamp-1">{p.excerpt}</p>
+                      )}
+                    </TableCell>
+                    <TableCell>
+                      <Badge variant={STATUS_VARIANT[p.status] ?? "secondary"}>{p.status}</Badge>
+                    </TableCell>
+                    <TableCell className="text-sm text-muted-foreground">
+                      {p.published_at
+                        ? new Date(p.published_at).toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric" })
+                        : "—"}
+                    </TableCell>
+                    <TableCell>
+                      <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                          <Button variant="ghost" size="sm">...</Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end">
+                          <DropdownMenuItem asChild>
+                            <Link href={`/cms/dashboard/pages/${p.id}/edit`}>Edit</Link>
+                          </DropdownMenuItem>
+                          <DropdownMenuItem className="text-destructive" onClick={() => setDeleteTarget(p)}>Hapus</DropdownMenuItem>
+                        </DropdownMenuContent>
+                      </DropdownMenu>
+                    </TableCell>
+                  </TableRow>
+                ))
+              )}
+            </TableBody>
+          </Table>
+        </div>
+      </div>
+
+      {/* Mobile card grid */}
+      <div className="md:hidden space-y-3">
+        {loading ? (
+          Array.from({ length: 4 }).map((_, i) => (
+            <div key={i} className="border rounded-lg p-4">
+              <div className="h-4 bg-muted rounded w-3/4 mb-2 animate-pulse" />
+              <div className="h-3 bg-muted rounded w-1/3 animate-pulse" />
+            </div>
+          ))
+        ) : pages.length === 0 ? (
+          <div className="border rounded-lg p-8">
+            <p className="text-center text-muted-foreground py-8">Tidak ada halaman ditemukan.</p>
+          </div>
+        ) : (
+          pages.map((p) => (
+            <div key={p.id} className="border rounded-lg p-4 hover:bg-muted/30 transition-colors">
+              <div className="flex items-start justify-between gap-2">
+                <Link href={`/cms/dashboard/pages/${p.id}/edit`} className="flex-1 min-w-0">
+                  <p className="font-medium truncate">{p.title}</p>
+                  {p.excerpt && <p className="text-xs text-muted-foreground mt-0.5 line-clamp-1">{p.excerpt}</p>}
+                  <p className="text-xs text-muted-foreground mt-1">
+                    {p.published_at
+                      ? new Date(p.published_at).toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric" })
+                      : "Tanpa tanggal"}
+                  </p>
+                </Link>
+                <div className="flex items-center gap-2 shrink-0">
+                  <Badge variant={STATUS_VARIANT[p.status] ?? "secondary"} className="text-xs">{p.status}</Badge>
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                      <Button variant="ghost" size="sm" className="px-2">···</Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="end">
+                      <DropdownMenuItem asChild>
+                        <Link href={`/cms/dashboard/pages/${p.id}/edit`}>Edit</Link>
+                      </DropdownMenuItem>
+                      <DropdownMenuItem className="text-destructive" onClick={() => setDeleteTarget(p)}>Hapus</DropdownMenuItem>
+                    </DropdownMenuContent>
+                  </DropdownMenu>
+                </div>
+              </div>
+            </div>
+          ))
+        )}
       </div>
 
       {/* Pagination */}
       {totalPages > 1 && (
-        <div className="flex items-center justify-between">
-          <p className="text-sm text-muted-foreground">
-            Halaman {page} dari {totalPages}
-          </p>
+        <div className="flex flex-col sm:flex-row items-center justify-between gap-3">
+          <p className="text-sm text-muted-foreground">Halaman {page} dari {totalPages}</p>
           <div className="flex gap-2">
-            <Button
-              variant="outline"
-              size="sm"
-              disabled={page <= 1}
-              onClick={() => setPage((p) => Math.max(1, p - 1))}
-            >
-              Sebelumnya
-            </Button>
-            <Button
-              variant="outline"
-              size="sm"
-              disabled={page >= totalPages}
-              onClick={() => setPage((p) => p + 1)}
-            >
-              Berikutnya
-            </Button>
+            <Button variant="outline" size="sm" disabled={page <= 1} onClick={() => setPage((p) => Math.max(1, p - 1))}>Sebelumnya</Button>
+            <Button variant="outline" size="sm" disabled={page >= totalPages} onClick={() => setPage((p) => p + 1)}>Berikutnya</Button>
           </div>
         </div>
       )}

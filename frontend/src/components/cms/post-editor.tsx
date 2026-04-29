@@ -386,7 +386,7 @@ export default function PostEditor({ postId }: PostEditorProps) {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
           <h1 className="text-2xl font-bold tracking-tight">
             {isEditing ? "Edit Berita" : "Tulis Berita Baru"}
@@ -397,7 +397,7 @@ export default function PostEditor({ postId }: PostEditorProps) {
             </p>
           )}
         </div>
-        <div className="flex gap-2">
+        <div className="flex gap-2 flex-wrap">
           <Button
             variant="outline"
             onClick={() => { setPendingDeleteIds(new Set()); router.push("/cms/dashboard/posts"); }}
@@ -442,7 +442,7 @@ export default function PostEditor({ postId }: PostEditorProps) {
         </Card>
       )}
 
-      <div className="grid gap-6 lg:grid-cols-[1fr_300px]">
+      <div className="grid gap-6 grid-cols-1 lg:grid-cols-[1fr_300px]">
         {/* Main content */}
         <Card>
           <CardContent className="space-y-4 pt-6">
@@ -725,7 +725,7 @@ export default function PostEditor({ postId }: PostEditorProps) {
               Tutup
             </button>
           </div>
-          <div className="p-6 bg-background min-h-[400px]">
+          <div className="p-3 sm:p-6 bg-background min-h-[300px] sm:min-h-[400px] overflow-x-auto">
             <div className="page-stack">
               <section className="shell-inner screen-intro">
                 <p className="screen-intro__breadcrumb">Beranda / Berita</p>

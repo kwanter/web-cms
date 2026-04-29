@@ -227,7 +227,7 @@ export default function PageEditor({ pageId }: PageEditorProps) {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
           <h1 className="text-2xl font-bold tracking-tight">
             {isEditing ? "Edit Halaman" : "Buat Halaman Baru"}
@@ -238,7 +238,7 @@ export default function PageEditor({ pageId }: PageEditorProps) {
             </p>
           )}
         </div>
-        <div className="flex gap-2">
+        <div className="flex gap-2 flex-wrap">
           <Button
             variant="outline"
             onClick={() => router.push("/cms/dashboard/pages")}
@@ -283,7 +283,7 @@ export default function PageEditor({ pageId }: PageEditorProps) {
         </Card>
       )}
 
-      <div className="grid gap-6 lg:grid-cols-[1fr_300px]">
+      <div className="grid gap-6 grid-cols-1 lg:grid-cols-[1fr_300px]">
         {/* Main content */}
         <Card>
           <CardContent className="space-y-4 pt-6">
