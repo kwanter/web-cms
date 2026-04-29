@@ -1,29 +1,13 @@
-name: cd
-
-on:
-  push:
-    branches:
-      - master
-
-jobs:
-  cd:
-    runs-on: ubuntu-latest
-
-    steps:
-      - uses: actions/checkout@v2
-
-      - name: Deploy Using ssh
-        uses: appleboy/ssh-action@master
-        with:
-          host: ${{ secrets.SSH_HOST }}
-          username: ${{ secrets.SSH_USERNAME }}
-          key: ${{ secrets.SSH_PRIVATE_KEY }}
-          port: 22
-          script: |
-            cd /var/www/
-            git pull origin master
-            git status
-            yarn install
-            yarn build
-            pm2 reload web-cms
-            pm2 restart web-cms
+name: Deploy App to VPS
+  uses: appleboy/ssh-action@master
+  with:
+    host: ${{ secrets.VPS_IP }}
+    username: ${{ secrets.VPS_USERNAME }}
+    key: ${{ secrets.SSH_PRIVATE_KEY }}
+    port: 22
+    script: |
+      cd /var/www/
+      git pull origin main
+      npm ci
+      npm run build
+      pm2 restart app --update-env
