@@ -65,6 +65,11 @@ class DatabaseSeeder extends Seeder
             'active_case_period' => '2026-03',
             'theme_tokens' => ['brand' => '#8f4b22', 'accent' => '#d9b26f'],
             'footer_links' => ['Profil Layanan' => '/halaman/profil-layanan', 'Hubungi Kami' => '/hubungi-kami'],
+            'footer_layanan_links' => [
+                'e-Court' => 'https://e-court.mahkamahagung.go.id',
+                'SIPP' => 'https://sipp.mahkamahagung.go.id',
+                'Komdanas' => 'https://komdanas.mahlehemahagung.go.id',
+            ],
             'footer_aph_links' => [
                 'Kejaksaan Negeri Paser' => 'https://kejari-paser.kejaksaan.go.id/',
                 'Polres Paser' => 'https://tribratanews.poldakaltim.com/polres/paser/',

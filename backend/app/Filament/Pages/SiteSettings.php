@@ -51,12 +51,17 @@ class SiteSettings extends Page
             'email' => Setting::value('email'),
             'address' => Setting::value('address'),
             'service_hours' => Setting::value('service_hours'),
+            'service_hours_mon_thu' => Setting::value('service_hours_mon_thu'),
+            'break_hours_mon_thu' => Setting::value('break_hours_mon_thu'),
+            'service_hours_fri' => Setting::value('service_hours_fri'),
+            'break_hours_fri' => Setting::value('break_hours_fri'),
             'office_hours_text' => Setting::value('office_hours_text'),
             'sidebar_notes' => Setting::value('sidebar_notes'),
             'wa_number' => Setting::value('wa_number'),
             'active_case_period' => Setting::value('active_case_period'),
             'theme_tokens' => Setting::value('theme_tokens', []),
             'footer_links' => Setting::value('footer_links', []),
+            'footer_layanan_links' => Setting::value('footer_layanan_links', []),
             'footer_aph_links' => Setting::value('footer_aph_links', []),
             'footer_map_embed' => Setting::value('footer_map_embed'),
             'footer_contact_items' => Setting::value('footer_contact_items', []),
@@ -103,6 +108,14 @@ class SiteSettings extends Page
                                         TextInput::make('phone'),
                                         TextInput::make('email')->email(),
                                         TextInput::make('service_hours'),
+                                        TextInput::make('service_hours_mon_thu')
+                                            ->label('Service Hours Mon-Thu'),
+                                        TextInput::make('break_hours_mon_thu')
+                                            ->label('Break Hours Mon-Thu'),
+                                        TextInput::make('service_hours_fri')
+                                            ->label('Service Hours Fri'),
+                                        TextInput::make('break_hours_fri')
+                                            ->label('Break Hours Fri'),
                                         TextInput::make('wa_number')
                                             ->label('WhatsApp number'),
                                         Textarea::make('address')
@@ -128,6 +141,9 @@ class SiteSettings extends Page
                                             ->valueLabel('URL'),
                                         KeyValue::make('footer_aph_links')
                                             ->keyLabel('Instansi')
+                                            ->valueLabel('URL'),
+                                        KeyValue::make('footer_layanan_links')
+                                            ->keyLabel('Layanan')
                                             ->valueLabel('URL'),
                                         KeyValue::make('footer_contact_items')
                                             ->keyLabel('Label')
@@ -221,7 +237,7 @@ class SiteSettings extends Page
                 [
                     'group' => match ($key) {
                         'theme_tokens' => 'theme',
-                        'footer_links', 'footer_aph_links', 'footer_contact_items', 'footer_map_embed', 'social_links' => 'footer',
+                        'footer_links', 'footer_aph_links', 'footer_layanan_links', 'footer_contact_items', 'footer_map_embed', 'social_links' => 'footer',
                         'office_hours_text', 'sidebar_notes', 'sidebar_links' => 'sidebar',
                         'maklumat_publik_image', 'maklumat_informasi_image' => 'maklumat',
                         'rss_sources', 'youtube_feed_url', 'sipp_schedule_url', 'integration_toggles' => 'integrations',

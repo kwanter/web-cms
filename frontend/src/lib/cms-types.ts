@@ -96,6 +96,7 @@ export type SiteSettingsView = {
   socialLinks: Record<string, string>;
   footerLinks: Record<string, string>;
   footerAphLinks: Record<string, string>;
+  footerLayananLinks: Record<string, string>;
   footerContactItems: Record<string, string>;
   footerMapEmbed: string;
   sidebarLinks: Record<string, string>;
@@ -103,6 +104,10 @@ export type SiteSettingsView = {
   maklumatAssets: Record<string, string>;
   accessibilityDefaults: Record<string, string>;
   visitorStats: VisitorStats;
+  serviceHoursMonThu: string;
+  breakHoursMonThu: string;
+  serviceHoursFri: string;
+  breakHoursFri: string;
 };
 
 export type ChromeViewModel = {

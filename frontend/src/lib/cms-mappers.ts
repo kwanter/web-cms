@@ -365,6 +365,7 @@ export function mapChromeViewModel(
     footerLinks: getRecordSetting(settings, "footer_links"),
     footerAphLinks: getRecordSetting(settings, "footer_aph_links"),
     footerContactItems: getRecordSetting(settings, "footer_contact_items"),
+    footerLayananLinks: getRecordSetting(settings, "footer_layanan_links"),
     footerMapEmbed: getStringSetting(settings, "footer_map_embed", ""),
     sidebarLinks: getRecordSetting(settings, "sidebar_links"),
     surveyFormUrl: getStringSetting(settings, "survey_form_url", ""),
@@ -376,6 +377,10 @@ export function mapChromeViewModel(
     ),
     accessibilityDefaults: getRecordSetting(settings, "accessibility_defaults"),
     visitorStats,
+    serviceHoursMonThu: getStringSetting(settings, "service_hours_mon_thu", "08:30 - 16:00 WITA"),
+    breakHoursMonThu: getStringSetting(settings, "break_hours_mon_thu", "12:00 - 13:00 WITA"),
+    serviceHoursFri: getStringSetting(settings, "service_hours_fri", "08:00 - 16:00 WITA"),
+    breakHoursFri: getStringSetting(settings, "break_hours_fri", "12:00 - 13:30 WITA"),
   };
 
   return {
