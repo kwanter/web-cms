@@ -81,7 +81,9 @@
       "mcp__plugin_context-mode_context-mode__ctx_upgrade",
       "Skill(agent-coordination)",
       "Skill(gsd-map-codebase)",
-      "mcp__plugin_context-mode_context-mode__ctx_search"
+      "mcp__plugin_context-mode_context-mode__ctx_search",
+      "mcp__playwright__browser_navigate",
+      "mcp__playwright__browser_resize"
     ]
   },
   "outputStyle": "Explanatory"
