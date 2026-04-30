@@ -60,8 +60,22 @@ export default function DashboardLayout({
 
   if (!user) {
     return (
-      <div className="dashboard-shell dashboard-shell--loading">
-        <p>Mengalihkan...</p>
+      <div className="dashboard-loading">
+        <div className="dashboard-loading__spinner">
+          <svg viewBox="0 0 50 50">
+            <circle
+              cx="25"
+              cy="25"
+              r="20"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="4"
+              strokeDasharray="80"
+              strokeDashoffset="60"
+            />
+          </svg>
+        </div>
+        <p className="dashboard-loading__text">Mengalihkan...</p>
       </div>
     );
   }

@@ -600,7 +600,7 @@ export function HomeScreen({
         </section>
       ) : null}
 
-      <section className="shell-inner">
+      <section className="home-hero-wrapper">
         <div className="home-hero-banner">
           <Image
             src={data.heroImage}
@@ -613,7 +613,7 @@ export function HomeScreen({
         </div>
       </section>
 
-      <section className="shell-inner">
+      <section className="home-apps-section-wrapper">
         <div className="home-apps-section">
           <p className="home-section-eyebrow">Layanan Bagi Masyarakat Umum</p>
           <ApplicationCarousel items={data.applicationSlides} />

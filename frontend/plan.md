@@ -1,86 +1,46 @@
-# Plan: Footer Layout Redesign
+# Plan: Homepage Hero + Apps Full Width
 
 ## Objective
 
-1. Move "Layanan" to its own column beside "Jam Layanan" (desktop)
-2. Redesign mobile/tablet layout for better UX
+1. Put hero banner at TOP, then Aplikasi Publik below
+2. Make BOTH sections full width (edge-to-edge)
 
-## Target Layouts
+## Layout Order (new)
 
-### Desktop (1024px+)
-```
-┌────────────────────────────────────────────────────────────────┐
-│  Navigasi          │  Hubungi Kami        │  Jam Layanan     │
-│  · Beranda         │  Alamat: Jl...       │  Senin-Kamis:    │
-│  · Profil          │  Telepon: (0543)...   │  08:00-16:30    │
-│  · Berita          │  Email: pn...         │  Istirahat:      │
-│  · Galeri          │  ──────────────────  │  12:00-13:00    │
-│  · Aph Terkait     │  · Profil Layanan     │                  │
-│                    │  · Hubungi Kami       │  Statistik       │
-│                    │  ──────────────────  │  Hari ini: 23    │
-│                    │  Layanan:             │  Total: 12,345   │
-│                    │  · e-Court            │                  │
-│                    │  · SIPP               │                  │
-│                    │  · Putusan            │                  │
-│  ─────────────────────────────────────────────────────────────  │
-│             © 2026 Pengadilan Negeri Tanah Grogot              │
-└────────────────────────────────────────────────────────────────┘
-```
-
-### Tablet (640px-1023px)
-2-column grid:
-- **Col 1**: Navigasi (Aph links)
-- **Col 2**: Hubungi Kami (contact + footerLinks + Layanan) + Jam Layanan stacked
-
-### Mobile (375-639px)
-Accordion with 3 sections:
-1. **Navigasi** - Aph links
-2. **Hubungi Kami** - Contact info + footerLinks
-3. **Jam & Statistik** - Hours + statistics + Layanan links
+1. Hero Banner (full bleed)
+2. Aplikasi Publik carousel (full bleed)
 
 ## Files to Modify
 
-1. **`src/components/public-chrome.tsx`** (lines ~340-520):
-   - Desktop: Remove "Layanan" from navigasi column, create new col2
-   - Mobile: Reorganize accordion sections
-
-2. **`src/app/globals.css`** (lines ~3058-3217):
-   - Tablet: Add 2-column grid for footer
-   - Mobile: Reorganize accordion order
+1. `src/components/public-pages.tsx` — reorder sections
+2. `src/app/globals.css` — full-bleed styles
 
 ## Steps
 
-### Step 1: Desktop JSX restructure
-- Remove `<h3 style={{ marginTop: "1.25rem" }}>Layanan</h3>` block from Col1 (navigasi)
-- Create new Col2 `<div>` with "Layanan" heading and `settings.footerLayananLinks`
-- Keep Jam Layanan in Col3 with Statistik
-- Rename "Kontak" → "Hubungi Kami" in Col2 (desktop Kontak column)
-- Add `settings.footerLinks` under contact info in "Hubungi Kami" section
+### Step 1: Reorder sections in public-pages.tsx
 
-### Step 2: Rename Kontak → Hubungi Kami
-- Desktop (line ~471): `<h3>Kontak</h3>` → `<h3>Hubungi Kami</h3>`
-- Mobile accordion (line ~387): `<summary>Kontak</summary>` → `<summary>Hubungi Kami</summary>`
-- Add `settings.footerLinks` list under the `<address>` block in both layouts
+Move hero banner BEFORE home-apps-section.
 
-### Step 3: Tablet CSS
+### Step 2: Add full-bleed wrapper for hero
+
 ```css
-@media (min-width: 640px) and (max-width: 1023px) {
-  .footer-grid {
-    grid-template-columns: 1fr 1fr;
-  }
+.home-hero-wrapper {
+  width: 100%;
+}
+
+.home-hero-banner {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 21/9;
 }
 ```
 
-### Step 4: Mobile accordion redesign
-- Current: Navigasi, Layanan, Kontak, Jam & Statistik
-- New: Navigasi, Hubungi Kami (with footerLinks), Layanan, Jam & Statistik
+### Step 3: Restore full-width wrapper for apps section
 
-### Step 5: Spacing polish
-- Add gap between sections
-- Ensure consistent vertical rhythm
+Remove `shell-inner` wrapper, use `home-apps-section-wrapper`.
 
-## Notes
-- `settings.footerLinks` already mapped in `cms-types.ts:97` and `cms-mappers.ts`
-- Seeder has: `['Profil Layanan' => '/halaman/profil-layanan', 'Hubungi Kami' => '/hubungi-kami']`
-- These are internal links (use `<Link>`) vs external links in Layanan/Aph (use `<a target="_blank">`)
-- Test mobile accordion tap targets (min 44px height)
+## Verification
+
+1. Build: `npm run build`
+2. Browser: homepage shows hero → apps in correct order
+3. Both sections edge-to-edge full width
