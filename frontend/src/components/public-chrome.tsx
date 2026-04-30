@@ -285,9 +285,9 @@ export function PublicChrome({
 
       {/* ── Footer ──────────────────────────────────────────── */}
       <footer className="site-footer">
-        <div className="shell-inner footer-grid">
-          <section className="footer-panel">
-            <h2>Kontak, Alamat, dan Media Sosial</h2>
+        <div className="shell-inner">
+          <details className="footer-section footer-section--contact" open>
+            <summary className="footer-summary"><h2>Kontak & Media Sosial</h2></summary>
             <ul>
               <li>{settings.address}</li>
               <li>{settings.phone}</li>
@@ -297,52 +297,58 @@ export function PublicChrome({
               ))}
               {Object.entries(settings.socialLinks).map(([label, href]) => (
                 <li key={label}>
-                  <a href={href} target="_blank" rel="noreferrer">{label}</a>
+                  <a href={href} target="_blank" rel="noreferrer" className="footer-link">{label}</a>
                 </li>
               ))}
             </ul>
-          </section>
+          </details>
 
-          <section className="footer-panel">
-            <h2>Navigasi Footer & Statistik Pengunjung</h2>
+          <details className="footer-section footer-section--nav" open>
+            <summary className="footer-summary"><h2>Navigasi</h2></summary>
+            <nav aria-label="Footer navigation">
+              <ul>
+                {footerMenu.map((item) => (
+                  <li key={`${item.href}-${item.label}`}>
+                    <MenuAnchor item={item} className="footer-link">{item.label}</MenuAnchor>
+                  </li>
+                ))}
+              </ul>
+            </nav>
+          </details>
+
+          <details className="footer-section footer-section--stats">
+            <summary className="footer-summary"><h2>Statistik Pengunjung</h2></summary>
             <ul>
-              {footerMenu.map((item) => (
-                <li key={`${item.href}-${item.label}`}>
-                  <MenuAnchor item={item} className="footer-link">
-                    {item.label}
-                  </MenuAnchor>
-                </li>
-              ))}
-              <li>Total pengunjung: {settings.visitorStats.total}</li>
+              <li>Total: {settings.visitorStats.total}</li>
               <li>Hari ini: {settings.visitorStats.today}</li>
               <li>Minggu ini: {settings.visitorStats.week}</li>
               <li>Bulan ini: {settings.visitorStats.month}</li>
             </ul>
-          </section>
+          </details>
 
-          {Object.keys(settings.footerLinks).length > 0 || Object.keys(settings.footerAphLinks).length > 0 ? (
-            <section className="footer-panel">
-              <h2>Tautan Tambahan & APH</h2>
+          {(Object.keys(settings.footerLinks).length > 0 || Object.keys(settings.footerAphLinks).length > 0) && (
+            <details className="footer-section footer-section--links">
+              <summary className="footer-summary"><h2>Tautan Tambahan</h2></summary>
               <ul>
                 {Object.entries(settings.footerLinks).map(([label, href]) => (
-                  <li key={label}><Link href={href}>{label}</Link></li>
+                  <li key={label}><Link href={href} className="footer-link">{label}</Link></li>
                 ))}
                 {Object.entries(settings.footerAphLinks).map(([label, href]) => (
-                  <li key={label}><a href={href} target="_blank" rel="noreferrer">{label}</a></li>
+                  <li key={label}><a href={href} target="_blank" rel="noreferrer" className="footer-link">{label}</a></li>
                 ))}
               </ul>
-            </section>
-          ) : null}
+            </details>
+          )}
 
-          {settings.footerMapEmbed ? (
-            <section className="footer-panel">
-              <h2>Lokasi Pengadilan</h2>
+          {settings.footerMapEmbed && (
+            <details className="footer-section footer-section--map">
+              <summary className="footer-summary"><h2>Lokasi Pengadilan</h2></summary>
               <div
                 className="map-embed map-embed--footer"
                 dangerouslySetInnerHTML={{ __html: sanitizeHtml(settings.footerMapEmbed) }}
               />
-            </section>
-          ) : null}
+            </details>
+          )}
         </div>
       </footer>
 
