@@ -3006,6 +3006,20 @@ input {
   }
 }
 
+/* Tablet landscape / desktop: more listing columns */
+@media (min-width: 1024px) {
+  .listing-grid {
+    grid-template-columns: repeat(3, 1fr);
+    gap: 20px;
+  }
+}
+
+@media (min-width: 1280px) {
+  .listing-grid {
+    grid-template-columns: repeat(4, 1fr);
+  }
+}
+
 .search-hero {
   background:
     linear-gradient(135deg, rgba(214, 118, 16, 0.06) 0%, rgba(141, 31, 22, 0.04) 100%),
@@ -4398,6 +4412,11 @@ input {
   .dashboard-column,
   .dashboard-column--wide {
     flex: 1 1 auto;
+  }
+
+  /* Hide sidebar on detail pages at mobile/tablet */
+  .sidebar-column {
+    display: none;
   }
 
   .card-grid,
