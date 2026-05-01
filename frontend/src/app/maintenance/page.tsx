@@ -1,13 +1,13 @@
 "use client";
 
-import { useState } from "react";
+import { Suspense, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import Image from "next/image";
 
 const BACKEND_BASE =
   process.env.NEXT_PUBLIC_BACKEND_API_BASE_URL || "http://localhost:8000";
 
-export default function MaintenancePage() {
+function MaintenanceContent() {
   const searchParams = useSearchParams();
   const message =
     searchParams.get("message") ??
@@ -73,6 +73,14 @@ export default function MaintenancePage() {
         Pengadilan Negeri Tanah Grogot
       </footer>
     </div>
+  );
+}
+
+export default function MaintenancePage() {
+  return (
+    <Suspense>
+      <MaintenanceContent />
+    </Suspense>
   );
 }
 
