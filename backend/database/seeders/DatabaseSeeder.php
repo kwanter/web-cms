@@ -92,6 +92,8 @@ class DatabaseSeeder extends Seeder
             'accessibility_defaults' => ['fontScale' => '1', 'contrast' => 'normal'],
             'maklumat_publik_image' => '/assets/quick-maklumat.jpg',
             'maklumat_informasi_image' => '/assets/quick-galeri.jpg',
+            'maintenance_enabled' => false,
+            'maintenance_message' => null,
         ];
 
         foreach ($settings as $key => $value) {
