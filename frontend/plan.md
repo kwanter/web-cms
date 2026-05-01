@@ -1,46 +1,49 @@
-# Plan: Homepage Hero + Apps Full Width
+# Plan: Footer Mobile Center Fix
 
 ## Objective
 
-1. Put hero banner at TOP, then Aplikasi Publik below
-2. Make BOTH sections full width (edge-to-edge)
+Center footer content in mobile layout.
 
-## Layout Order (new)
+## Problem
 
-1. Hero Banner (full bleed)
-2. Aplikasi Publik carousel (full bleed)
+Footer accordion uses `margin: 0 -1rem` which extends content beyond center alignment. Content appears left-aligned rather than centered.
+
+## Root Cause
+
+`.footer-accordion` has negative margin pulling content outside parent bounds.
 
 ## Files to Modify
 
-1. `src/components/public-pages.tsx` — reorder sections
-2. `src/app/globals.css` — full-bleed styles
+1. `src/app/globals.css` — fix footer alignment
 
 ## Steps
 
-### Step 1: Reorder sections in public-pages.tsx
+### Step 1: Center footer content in mobile
 
-Move hero banner BEFORE home-apps-section.
-
-### Step 2: Add full-bleed wrapper for hero
+Remove negative margin from `.footer-accordion`:
 
 ```css
-.home-hero-wrapper {
-  width: 100%;
-}
-
-.home-hero-banner {
-  position: relative;
-  width: 100%;
-  aspect-ratio: 21/9;
+.footer-accordion {
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  /* Remove: margin: 0 -1rem; */
 }
 ```
 
-### Step 3: Restore full-width wrapper for apps section
+### Step 2: Ensure centered wrapper
 
-Remove `shell-inner` wrapper, use `home-apps-section-wrapper`.
+`.site-footer` uses full width, content should be centered via padding or max-width:
+
+```css
+.site-footer {
+  /* Add centered inner content */
+  padding: 2rem 1rem 1.25rem;
+}
+```
 
 ## Verification
 
 1. Build: `npm run build`
-2. Browser: homepage shows hero → apps in correct order
-3. Both sections edge-to-edge full width
+2. Browser: footer at 375px centered
+3. Check accordion content aligned center

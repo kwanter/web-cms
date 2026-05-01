@@ -514,6 +514,8 @@ input {
   cursor: pointer;
   transition: background 140ms ease;
   margin-left: 8px;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
 }
 
 .site-header__hamburger:hover {
@@ -641,8 +643,8 @@ input {
 
   .site-header__hamburger {
     display: flex;
-    width: 36px;
-    height: 36px;
+    width: 44px;
+    height: 44px;
     margin-left: 4px;
     flex-shrink: 0;
   }
@@ -1541,6 +1543,8 @@ input {
   background: rgba(255, 252, 247, 0.9);
   color: var(--text);
   font-weight: 600;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
 }
 
 .carousel-arrow:hover,
@@ -3249,8 +3253,7 @@ input {
 .footer-accordion {
   display: flex;
   flex-direction: column;
-  margin: 0 -1rem;
-  padding: 0 1rem;
+  padding: 0;
 }
 
 .footer-accordion details {
