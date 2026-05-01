@@ -607,7 +607,7 @@ export function HomeScreen({
             alt="Banner utama Pengadilan Negeri Tanah Grogot"
             fill
             priority
-            sizes="(max-width: 1400px) 100vw, 1400px"
+            sizes="(max-width: 760px) calc(100vw - 16px), (max-width: 1100px) calc(100vw - 24px), 1392px"
             className="home-hero-banner__image"
           />
         </div>
@@ -1307,23 +1307,48 @@ export function ProcurementScreen({ data }: { data: ListingScreenData }) {
 }
 
 export function AchievementScreen({ data }: { data: ListingScreenData }) {
+  const allItems = data.featured ? [data.featured, ...data.items] : data.items;
+  const BACKEND = process.env.NEXT_PUBLIC_BACKEND_API_BASE_URL || "http://localhost:8000";
+
   return (
     <div className="page-stack">
       <div className="listing-hero">
         <p className="listing-hero__eyebrow">Penghargaan &amp; Sertifikat</p>
-        <h1 className="listing-hero__title">{data.title}</h1>
+        <h1 className="listing-hero__title">Prestasi &amp; Penghargaan</h1>
       </div>
       <section className="shell-inner">
-        {data.items.length > 0 ? (
-          <LinkList
-            items={data.featured ? [data.featured, ...data.items] : data.items}
-            variant="editorial"
-          />
+        {allItems.length > 0 ? (
+          <div className="prestasi-grid">
+            {allItems.map((item) => {
+              const imgSrc = item.image
+                ? `${BACKEND}/storage/${item.image}`
+                : null;
+              return (
+                <a
+                  key={item.href}
+                  href={item.href}
+                  className="prestasi-card"
+                >
+                  {imgSrc ? (
+                    <img src={imgSrc} alt={item.title} loading="lazy" />
+                  ) : (
+                    <div style={{ background: "var(--surface-alt, #f5f0eb)", width: "100%", height: "100%", display: "flex", alignItems: "center", justifyContent: "center" }}>
+                      <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="var(--text-muted, #999)" strokeWidth="1.5"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/></svg>
+                    </div>
+                  )}
+                  <div className="prestasi-card__overlay">
+                    <p className="prestasi-card__title">{item.title}</p>
+                    {item.meta && <p className="prestasi-card__meta">{item.meta}</p>}
+                  </div>
+                </a>
+              );
+            })}
+          </div>
         ) : (
           <p className="listing-empty">Belum ada prestasi yang dipublikasikan.</p>
         )}
       </section>
-      <div className="listing-footer">Dokumentasi penghargaan dan sertifikat dari backend CMS.</div>
+      <div className="listing-footer">Pengadilan Negeri Tanah Grogot — Melayani dengan Integritas</div>
     </div>
   );
 }

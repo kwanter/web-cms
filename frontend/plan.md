@@ -1,49 +1,19 @@
-# Plan: Footer Mobile Center Fix
+# Plan: Prestasi Page Redesign — Certificate Gallery Grid
 
 ## Objective
-
-Center footer content in mobile layout.
-
-## Problem
-
-Footer accordion uses `margin: 0 -1rem` which extends content beyond center alignment. Content appears left-aligned rather than centered.
-
-## Root Cause
-
-`.footer-accordion` has negative margin pulling content outside parent bounds.
-
-## Files to Modify
-
-1. `src/app/globals.css` — fix footer alignment
+Replace generic listing layout with a visual certificate gallery grid.
 
 ## Steps
+1. Add `.prestasi-grid` CSS in globals.css — responsive grid + card styles
+2. Rewrite `AchievementScreen` in public-pages.tsx — grid with image cards
+3. Update prestasi/page.tsx — fix title, description, remove dev notes
+4. Type-check and verify
 
-### Step 1: Center footer content in mobile
+## Files
+- `src/app/globals.css` — add prestasi grid styles
+- `src/components/public-pages.tsx` — rewrite AchievementScreen
+- `src/app/(public)/prestasi/page.tsx` — update props
 
-Remove negative margin from `.footer-accordion`:
-
-```css
-.footer-accordion {
-  display: flex;
-  flex-direction: column;
-  padding: 0;
-  /* Remove: margin: 0 -1rem; */
-}
-```
-
-### Step 2: Ensure centered wrapper
-
-`.site-footer` uses full width, content should be centered via padding or max-width:
-
-```css
-.site-footer {
-  /* Add centered inner content */
-  padding: 2rem 1rem 1.25rem;
-}
-```
-
-## Verification
-
-1. Build: `npm run build`
-2. Browser: footer at 375px centered
-3. Check accordion content aligned center
+## Out of Scope
+- Detail page changes
+- New API endpoints

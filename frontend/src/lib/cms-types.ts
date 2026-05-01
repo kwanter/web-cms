@@ -26,6 +26,7 @@ export type ListItem = {
   meta?: string;
   href?: string;
   badge?: string;
+  image?: string;
 };
 
 export type StatItem = {
@@ -108,6 +109,8 @@ export type SiteSettingsView = {
   breakHoursMonThu: string;
   serviceHoursFri: string;
   breakHoursFri: string;
+  maintenanceEnabled: boolean;
+  maintenanceMessage: string | null;
 };
 
 export type ChromeViewModel = {

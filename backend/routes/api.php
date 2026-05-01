@@ -8,6 +8,7 @@ use App\Http\Controllers\Api\V1\Admin\AdminRssController;
 use App\Http\Controllers\Api\V1\Public\ApplicationController;
 use App\Http\Controllers\Api\V1\Public\CaseStatisticController;
 use App\Http\Controllers\Api\V1\Public\GalleryController;
+use App\Http\Controllers\Api\V1\Public\HealthController;
 use App\Http\Controllers\Api\V1\Public\HomepageController;
 use App\Http\Controllers\Api\V1\Public\JadwalSidangController;
 use App\Http\Controllers\Api\V1\Public\NavigationController;
@@ -128,6 +129,9 @@ Route::prefix('v1/admin')->middleware(['web', 'auth:sanctum', 'admin.role'])->gr
         Route::post('/sync', [AdminRssController::class, 'sync']);
     });
 });
+
+// Health endpoint (lightweight, no auth)
+Route::get('v1/health', HealthController::class);
 
 // Public API routes (no authentication required)
 Route::prefix('v1/public')->middleware(['throttle:api', 'cache.headers'])->group(function (): void {

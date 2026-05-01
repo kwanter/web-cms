@@ -9,6 +9,7 @@ use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\KeyValue;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
+use Filament\Forms\Components\Toggle;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Filament\Schemas\Components\Actions;
@@ -74,6 +75,8 @@ class SiteSettings extends Page
             'accessibility_defaults' => Setting::value('accessibility_defaults', []),
             'maklumat_publik_image' => Setting::value('maklumat_publik_image'),
             'maklumat_informasi_image' => Setting::value('maklumat_informasi_image'),
+            'maintenance_enabled' => Setting::value('maintenance_enabled', false),
+            'maintenance_message' => Setting::value('maintenance_message'),
         ]);
     }
 
@@ -205,6 +208,21 @@ class SiteSettings extends Page
                                             ->valueLabel('Enabled (true/false)'),
                                     ])
                                     ->columns(2),
+                            ]),
+                        Tab::make('Pemeliharaan')
+                            ->schema([
+                                Section::make('Mode Pemeliharaan')
+                                    ->schema([
+                                        Toggle::make('maintenance_enabled')
+                                            ->label('Aktifkan mode pemeliharaan')
+                                            ->helperText('Menampilkan halaman pemeliharaan untuk pengunjung.'),
+                                        Textarea::make('maintenance_message')
+                                            ->label('Pesan pemeliharaan')
+                                            ->rows(3)
+                                            ->nullable()
+                                            ->helperText('Pesan khusus yang ditampilkan di halaman pemeliharaan. Kosongkan untuk pesan default.')
+                                            ->columnSpanFull(),
+                                    ]),
                             ]),
                     ]),
             ]);

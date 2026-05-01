@@ -780,14 +780,16 @@ input {
 
 .home-hero-wrapper {
   width: 100%;
+  padding: 0 16px;
 }
 
 .home-hero-banner {
   position: relative;
   overflow: hidden;
-  border-radius: 0;
-  min-height: 340px;
-  width: 100%;
+  border-radius: var(--radius-xl, 16px);
+  min-height: 280px;
+  max-width: 1392px;
+  margin: 0 auto;
   box-shadow: var(--shadow-strong);
 }
 
@@ -1182,6 +1184,70 @@ input {
 
 .achievement-widget__cta:hover .achievement-widget__cta-arrow {
   transform: translateX(3px);
+}
+
+/* ── Prestasi Gallery Grid ──────────────────────────── */
+
+.prestasi-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 16px;
+}
+
+@media (min-width: 640px) {
+  .prestasi-grid { grid-template-columns: repeat(2, 1fr); }
+}
+
+@media (min-width: 1024px) {
+  .prestasi-grid { grid-template-columns: repeat(3, 1fr); gap: 20px; }
+}
+
+@media (min-width: 1280px) {
+  .prestasi-grid { grid-template-columns: repeat(4, 1fr); }
+}
+
+.prestasi-card {
+  position: relative;
+  aspect-ratio: 4 / 5;
+  overflow: hidden;
+  border-radius: var(--radius-lg, 12px);
+  background: var(--surface);
+  box-shadow: var(--shadow-soft);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.prestasi-card:hover {
+  transform: translateY(-3px);
+  box-shadow: var(--shadow-strong);
+}
+
+.prestasi-card img {
+  object-fit: cover;
+  width: 100%;
+  height: 100%;
+}
+
+.prestasi-card__overlay {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  padding: 12px 14px;
+  background: linear-gradient(to top, rgba(0,0,0,0.75), transparent);
+  color: #fff;
+}
+
+.prestasi-card__title {
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.3;
+  margin: 0;
+}
+
+.prestasi-card__meta {
+  font-size: 0.75rem;
+  opacity: 0.8;
+  margin-top: 2px;
 }
 
 /* ── Ucapan Widget ──────────────────────────────── */
@@ -3357,6 +3423,8 @@ input {
 @media (min-width: 1024px) {
   .site-footer { padding: 3rem 0 1.5rem; }
   .footer-grid { gap: 2rem; }
+  .home-hero-banner { min-height: 420px; }
+  .home-hero-wrapper { padding: 0 24px; }
 }
 
 
@@ -4207,7 +4275,12 @@ input {
   }
 
   .home-hero-banner {
-    padding: 36px 28px;
+    min-height: 340px;
+    border-radius: var(--radius-xl, 16px);
+  }
+
+  .home-hero-wrapper {
+    padding: 0 12px;
   }
 
   .home-apps-section {
@@ -4263,7 +4336,11 @@ input {
   }
 
   .home-hero-banner {
-    padding: 28px 20px;
+    min-height: 260px;
+  }
+
+  .home-hero-wrapper {
+    padding: 0 8px;
   }
 
   .home-hero-text h1 {

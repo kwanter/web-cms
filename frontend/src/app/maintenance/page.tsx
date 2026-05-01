@@ -1,0 +1,119 @@
+"use client";
+
+import { useState } from "react";
+import { useSearchParams } from "next/navigation";
+import Image from "next/image";
+
+const BACKEND_BASE =
+  process.env.NEXT_PUBLIC_BACKEND_API_BASE_URL || "http://localhost:8000";
+
+export default function MaintenancePage() {
+  const searchParams = useSearchParams();
+  const message =
+    searchParams.get("message") ??
+    "Kami sedang melakukan pemeliharaan. Silakan coba beberapa saat lagi.";
+
+  return (
+    <div
+      className="flex min-h-dvh flex-col items-center justify-center px-6 py-12 sm:px-10 md:px-16 lg:px-24"
+      style={{ backgroundColor: "#1a0a06" }}
+    >
+      <div className="w-full max-w-3xl">
+        {/* Logo */}
+        <div className="mb-8 flex justify-center">
+          <Image
+            src="/assets/pn-tanah-grogot-logo.png"
+            alt="Logo Pengadilan Negeri Tanah Grogot"
+            width={120}
+            height={154}
+            priority
+            className="h-24 w-[74px] sm:h-32 sm:w-[99px] md:h-40 md:w-[124px]"
+          />
+        </div>
+
+        {/* Heading — full width */}
+        <h1 className="mb-4 w-full text-center text-3xl font-bold tracking-tight text-white sm:text-4xl md:text-5xl lg:text-6xl">
+          Situs Dalam Pemeliharaan
+        </h1>
+
+        {/* Message — full width */}
+        <p className="mb-8 w-full text-center text-base leading-relaxed text-gray-300 sm:text-lg md:text-xl">
+          {message}
+        </p>
+
+        {/* Retry */}
+        <div className="mb-10 flex justify-center">
+          <RetryButton />
+        </div>
+
+        {/* Contact */}
+        <div className="w-full space-y-2 text-center text-sm text-gray-400 sm:text-base">
+          <p>
+            Telepon:{" "}
+            <a
+              href="tel:054321012"
+              className="transition-colors hover:text-[#fca311]"
+            >
+              (0543) 21012
+            </a>
+          </p>
+          <p>
+            Email:{" "}
+            <a
+              href="mailto:pn.tanahgrogot@gmail.com"
+              className="transition-colors hover:text-[#fca311]"
+            >
+              pn.tanahgrogot@gmail.com
+            </a>
+          </p>
+        </div>
+      </div>
+
+      <footer className="mt-16 text-xs text-gray-600">
+        Pengadilan Negeri Tanah Grogot
+      </footer>
+    </div>
+  );
+}
+
+function RetryButton() {
+  const [loading, setLoading] = useState(false);
+
+  async function handleRetry() {
+    setLoading(true);
+    try {
+      const response = await fetch(`${BACKEND_BASE}/api/v1/health`, {
+        signal: AbortSignal.timeout(5_000),
+      });
+
+      if (response.ok) {
+        const data: { maintenance?: boolean } = await response.json();
+        if (!data.maintenance) {
+          window.location.href = "/";
+          return;
+        }
+      }
+    } catch {
+      // Health check failed, stay on page
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  return (
+    <button
+      onClick={handleRetry}
+      disabled={loading}
+      className="rounded-lg px-8 py-3 text-base font-semibold text-white transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-[#fca311] focus:ring-offset-2 focus:ring-offset-[#1a0a06] disabled:cursor-not-allowed disabled:opacity-60"
+      style={{ backgroundColor: "#7a1e09" }}
+      onMouseEnter={(e) => {
+        if (!loading) e.currentTarget.style.backgroundColor = "#991f0a";
+      }}
+      onMouseLeave={(e) => {
+        e.currentTarget.style.backgroundColor = "#7a1e09";
+      }}
+    >
+      {loading ? "Memeriksa..." : "Coba Lagi"}
+    </button>
+  );
+}

@@ -216,6 +216,7 @@ function mapPostListItem(post: ApiPost, prefix = "/berita"): ListItem {
     description: post.excerpt ?? stripHtml(post.content).slice(0, 160),
     meta: mapPostMeta(post),
     href,
+    image: post.featured_image_path ?? undefined,
   };
 }
 
@@ -251,7 +252,6 @@ function groupHighlightsByCaseType(highlights: ApiCaseStatistic[]): GroupedStats
     if (!stats[key]) stats[key] = [];
     stats[key].push(item);
   }
-  // Filter empty groups, keep perdata before pidana
   const keys = Object.keys(stats).filter((k) => stats[k].length > 0);
   return { keys, stats };
 }
@@ -381,6 +381,8 @@ export function mapChromeViewModel(
     breakHoursMonThu: getStringSetting(settings, "break_hours_mon_thu", "12:00 - 13:00 WITA"),
     serviceHoursFri: getStringSetting(settings, "service_hours_fri", "08:00 - 16:00 WITA"),
     breakHoursFri: getStringSetting(settings, "break_hours_fri", "12:00 - 13:30 WITA"),
+    maintenanceEnabled: Boolean(settings?.["maintenance_enabled"] ?? false),
+    maintenanceMessage: (settings?.["maintenance_message"] as string | null) ?? null,
   };
 
   return {
@@ -537,9 +539,7 @@ export function mapHomeScreenData(
     achievementItems: (homepage?.sidebar?.achievements ?? []).map((post) =>
       mapPostListItem(post, categoryRoute(post.type_category)),
     ),
-    // Extract Ucapan from sidebar slides for dedicated widget
     pengumumanItems: ucapanSlide?.items ?? [],
-    // Extract Survey from sidebar slides for dedicated widget
     surveyItems: surveySlide?.items ?? [],
     surveyFormUrl: getStringSetting(settings, "survey_form_url", ""),
     settings: settings ?? {},
@@ -671,7 +671,6 @@ export function mapApplicationsScreenData(
 export function mapStatisticsScreenData(
   statistics: ApiCaseStatistic[],
 ): StatisticsScreenData {
-  // Group by case_type
   const groups = groupHighlightsByCaseType(statistics);
   const kpis: StatItem[] = [];
   for (const key of groups.keys) {
@@ -698,7 +697,6 @@ export function mapStatisticsScreenData(
     );
   }
   const chartPoints = statistics.map(mapCaseChartDatum);
-  // Full detail rows for the table
   const details = statistics.map((item) => ({
     label: `${item.classification} (${categoryLabel(item.case_type)})`,
     value: `M:${item.perkara_masuk} P:${item.putus} Sisa:${item.sisa}`,
