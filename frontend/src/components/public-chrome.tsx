@@ -222,7 +222,7 @@ export function PublicChrome({
               </span>
             ) : null}
             {settings.phone ? (
-              <span className="utility-bar__item">
+              <span className="utility-bar__item utility-bar__phone">
                 <Phone size={13} strokeWidth={2} />
                 {settings.phone}
               </span>
