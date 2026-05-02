@@ -1,186 +1,555 @@
-# AGENTS.md - Web CMS
+# Repository Guidelines
 
-Instructions for agentic coding agents working in this repository.
+## Repository Overview
 
-## Project Structure
+This is a **headless CMS** built for Pengadilan Negeri Tanah Grogot (District Court of Tanah Grogot). The system provides public-facing content delivery and a comprehensive admin interface for content management.
 
-```
-/backend     Laravel 12 API + Filament admin (PHP 8.2)
-/frontend    Next.js 16 public site (TypeScript, React 19)
-/ops         Deployment templates and runbooks
-```
+### Stack Summary
+- **Backend**: Laravel 12 with Filament admin panel
+- **Frontend**: Next.js 16 with React 19 and shadcn/ui
+- **Database**: MySQL (production) / SQLite (local testing)
+- **Authentication**: Laravel Sanctum (API tokens)
+- **Styling**: Tailwind CSS
+- **Rich Text**: TipTap editor
 
 ---
 
-## Backend (Laravel)
+## Architecture & Data Flow
 
-### Build/Lint/Test Commands
+### High-Level Architecture
+
+```
+┌─────────────────────────────────────────────────────────────────┐
+│                         Frontend (Next.js)                       │
+│  ┌─────────────────┐    ┌─────────────────┐    ┌─────────────┐  │
+│  │   Public Site   │    │   CMS Dashboard │    │ Admin Panel │  │
+│  │   (berita,      │    │   (content      │    │  (Filament) │  │
+│  │    galeri)      │    │    management)  │    │             │  │
+│  └────────┬────────┘    └────────┬────────┘    └──────┬──────┘  │
+│           │                      │                     │         │
+│           └──────────────────────┼─────────────────────┘         │
+│                                  │                                │
+│                          API Communication                        │
+│                    (REST /api/v1/* endpoints)                   │
+└──────────────────────────────────┬───────────────────────────────┘
+                                   │
+┌──────────────────────────────────┴───────────────────────────────┐
+│                        Backend (Laravel 12)                      │
+│  ┌─────────────────┐    ┌─────────────────┐    ┌─────────────┐  │
+│  │  API Controllers│    │  Filament       │    │  Models &   │  │
+│  │  (Public/Admin) │    │  Resources      │    │  Services   │  │
+│  └─────────────────┘    └─────────────────┘    └─────────────┘  │
+│  ┌─────────────────┐    ┌─────────────────┐    ┌─────────────┐  │
+│  │  Sanctum Auth   │    │  Eloquent ORM   │    │  MySQL DB   │  │
+│  └─────────────────┘    └─────────────────┘    └─────────────┘  │
+└─────────────────────────────────────────────────────────────────┘
+```
+
+### API Structure
+
+- **Public API**: `/api/v1/public/*` — Unauthenticated endpoints for public content
+- **Admin API**: `/api/v1/admin/*` — Sanctum-protected endpoints for CMS operations
+- **Auth API**: `/api/v1/auth/*` — Authentication endpoints (login, logout, token management)
+
+---
+
+## Key Directories
+
+### Backend Structure
+
+| Directory | Purpose |
+|-----------|---------|
+| `backend/app/Http/Controllers/Api/V1/` | API v1 controllers (Public, Admin, Auth namespaces) |
+| `backend/app/Filament/Resources/` | Filament admin panel resources |
+| `backend/app/Models/` | Eloquent models (Post, User, MediaFile, GalleryItem, etc.) |
+| `backend/app/Services/` | Business logic layer for media, scanning, integrations |
+| `backend/app/Support/` | Admin helpers, audit logging, homepage payload |
+| `backend/database/migrations/` | Database schema migrations |
+| `backend/database/factories/` | Model factories for testing |
+| `backend/routes/api.php` | API route definitions |
+
+### Frontend Structure
+
+| Directory | Purpose |
+|-----------|---------|
+| `frontend/src/app/(public)/` | Public-facing Next.js routes |
+| `frontend/src/app/cms/` | CMS dashboard routes |
+| `frontend/src/components/` | React components (public chrome, CMS editors, UI) |
+| `frontend/src/lib/` | CMS client, mappers, utilities |
+| `frontend/src/contexts/` | React contexts (AuthContext) |
+| `frontend/src/types/` | TypeScript interfaces mirroring Laravel models |
+
+### Operational Structure
+
+| Directory | Purpose |
+|-----------|---------|
+| `ops/scripts/` | Production operation scripts (DB health, secrets, config) |
+| `ops/DEPLOYMENT.md` | Deployment runbook |
+| `.github/workflows/` | CI/CD pipelines |
+
+---
+
+## Development Commands
+
+### Backend Commands
 
 ```bash
+# Navigate to backend
 cd backend
 
 # Install dependencies
 composer install
 
-# Run all tests
-php artisan test
-# Or
-composer test
-
-# Run single test
-php artisan test --filter=TestClassName
-php artisan test tests/Feature/SpecificTest.php
-
-# Lint code with Laravel Pint
-./vendor/bin/pint
-
-# Lint with auto-fix
-./vendor/bin/pint --fix
-
-# Run dev server
-php artisan serve
+# Setup environment
+cp .env.example .env
+php artisan key:generate
 
 # Run migrations
 php artisan migrate
-php artisan migrate --seed
+
+# Start development server
+php artisan serve
+
+# Run tests
+composer test              # Via composer script
+php artisan test          # Laravel's test runner
+phpunit                   # Direct PHPUnit
+
+# Linting & Analysis
+./vendor/bin/pint          # Code style (Laravel Pint)
+./vendor/bin/phpstan analyse
+
+# Database operations
+php artisan db:seed       # Seed database
+php artisan db:wipe       # Drop all tables
+php artisan migrate:fresh # Fresh migration
 
 # Clear caches
-php artisan config:clear
 php artisan cache:clear
+php artisan config:clear
+php artisan route:clear
 ```
 
-### Code Style
-
-- **PHP 8.2+**: Use strict types, typed properties, explicit return types
-- **Formatting**: Laravel Pint (PSR-12 style, 4-space indentation)
-- **Imports**: Ordered by length, `use` statements at top of file
-- **Naming**:
-  - Classes: `PascalCase`
-  - Methods/Variables: `camelCase`
-  - Constants: `SCREAMING_SNAKE_CASE`
-  - Database tables: `snake_case`, plural
-  - Models: `PascalCase`, singular
-- **Error Handling**: Use typed exceptions, log with context, never expose internals to users
-- **Architecture**: Thin controllers, Form Request validation, Service classes for business logic
-
----
-
-## Frontend (Next.js)
-
-### Build/Lint/Test Commands
+### Frontend Commands
 
 ```bash
+# Navigate to frontend
 cd frontend
 
 # Install dependencies
 npm install
 
-# Run dev server
+# Start development server
 npm run dev
 
 # Build for production
 npm run build
 
-# Run linting
+# Start production server
+npm run start
+
+# Linting
 npm run lint
+npm run lint:fix
 
-# Run all tests
-npm run test
+# Testing
+npm run test              # Run tests
+npm run test:watch        # Watch mode
+npm run test:coverage     # With coverage
 
-# Run single test
-npx vitest run --reporter=verbose src/components/Button.test.tsx
-npx vitest run --reporter=verbose --testNamePattern="should render"
-
-# Watch mode for development
-npx vitest --watch
+# Type checking
+npm run typecheck
 ```
 
-### Code Style
+### Full Stack Development
 
-- **TypeScript**: Strict mode enabled, explicit types on exports, avoid `any`
-- **Formatting**: ESLint with Next.js config, 2-space indentation
-- **Imports**: Use path alias `@/` for `src/` directory
-  ```typescript
-  import { Button } from '@/components/Button';
-  ```
-- **Naming**:
-  - Components: `PascalCase` (e.g., `UserProfile.tsx`)
-  - Hooks: `useCamelCase` (e.g., `useAuth.ts`)
-  - Utils/Lib: `camelCase` (e.g., `formatDate.ts`)
-- **Components**: Function components with hooks, prefer Server Components unless state/effects needed
-- **Error Handling**: Use error boundaries, handle async errors with try/catch
+```bash
+# Terminal 1: Backend
+cd backend && php artisan serve
 
----
+# Terminal 2: Frontend
+cd frontend && npm run dev
 
-## Common Patterns
-
-### Eloquent / Database
-- Use `with()` for eager loading to avoid N+1
-- Use `foreignId()->constrained()` in migrations
-- Keep migrations reversible
-
-### React / Next.js
-- Server Components by default
-- `use client` only when using state, effects, or browser APIs
-- Keep environment variables server-side (use `NEXT_PUBLIC_` only for public values)
-
-### Testing
-- Laravel: Feature tests for endpoints, Unit tests for services
-- Next.js: Component tests with Testing Library, use `data-testid` for selectors
+# Access points:
+# - Frontend: http://localhost:3000
+# - Backend API: http://localhost:8000/api
+# - Filament Admin: http://localhost:8000/admin
+```
 
 ---
 
-## Environment
+## Code Conventions & Patterns
 
-- Backend API base: `http://localhost:8000/api/v1/public`
-- Frontend dev: `http://localhost:3000`
-- Never commit `.env` files or real secrets
+### PHP/Laravel Conventions
+
+#### Naming
+- **Models**: Singular, PascalCase (`User`, `MediaFile`, `GalleryItem`)
+- **Controllers**: Plural, PascalCase (`PostsController`, `AuthController`)
+- **Tables**: Plural, snake_case (`users`, `media_files`, `gallery_items`)
+- **Methods**: camelCase (`getActivePosts`, `syncGallery`)
+- **Constants**: SCREAMING_SNAKE_CASE
+
+#### File Organization
+```php
+// Controllers follow this structure
+namespace App\Http\Controllers\Api\V1;
+
+class PostsController extends Controller
+{
+    public function index() {}   // GET /posts
+    public function store() {}  // POST /posts
+    public function show() {}    // GET /posts/{id}
+    public function update() {}  // PUT /posts/{id}
+    public function destroy() {}  // DELETE /posts/{id}
+}
+```
+
+#### Service Layer Pattern
+```php
+// Use Services for business logic
+namespace App\Services;
+
+class MediaService
+{
+    public function upload(UploadedFile $file, array $metadata): MediaFile
+    {
+        // Business logic here
+    }
+}
+```
+
+#### API Response Format
+```php
+// Use the Support/ApiResponse helpers
+return response()->json([
+    'data' => $resource,
+    'message' => 'Operation successful',
+]);
+```
+
+### TypeScript/Next.js Conventions
+
+#### Naming
+- **Components**: PascalCase (`PostCard`, `GalleryGrid`)
+- **Hooks**: camelCase with `use` prefix (`useAuth`, `usePosts`)
+- **Types/Interfaces**: PascalCase (`Post`, `User`, `MediaFile`)
+- **Files**: kebab-case (`post-card.tsx`, `auth-context.tsx`)
+
+#### Component Structure
+```typescript
+// Components follow this pattern
+import { cn } from '@/lib/utils'
+
+interface Props {
+  className?: string
+  title: string
+}
+
+export function ComponentName({ className, title }: Props) {
+  return (
+    <div className={cn('base-classes', className)}>
+      {title}
+    </div>
+  )
+}
+```
+
+#### API Client Pattern
+```typescript
+// Use the CMS client library
+import { cmsClient } from '@/lib/cms-client'
+
+// Fetching data
+const posts = await cmsClient.posts.list({ category: 'news' })
+
+// Mutations
+await cmsClient.posts.create({ title: 'New Post', content: '...' })
+```
 
 ---
 
-## MCP Usage
+## Key Files & Entry Points
 
-Use these MCP servers for better accuracy:
-- **Context7**: Laravel/PHP/Next.js/React docs and APIs
-- **jcodemunch**: Navigate codebase structure
-- **Serena**: Find references, safe renames, multi-file edits
-- **MySQL MCP**: Schema inspection (read-only)
+### Backend Entry Points
 
-<!-- code-review-graph MCP tools -->
-## MCP Tools: code-review-graph
+| File | Purpose |
+|------|---------|
+| `backend/artisan` | Laravel CLI entry point |
+| `backend/bootstrap/app.php` | Application bootstrap |
+| `backend/routes/api.php` | API route definitions |
+| `backend/routes/web.php` | Web routes (admin panel) |
+| `backend/app/Providers/AppServiceProvider.php` | Service registration |
 
-**IMPORTANT: This project has a knowledge graph. ALWAYS use the
-code-review-graph MCP tools BEFORE using Grep/Glob/Read to explore
-the codebase.** The graph is faster, cheaper (fewer tokens), and gives
-you structural context (callers, dependents, test coverage) that file
-scanning cannot.
+### Frontend Entry Points
 
-### When to use graph tools FIRST
+| File | Purpose |
+|------|---------|
+| `frontend/src/app/layout.tsx` | Root layout |
+| `frontend/src/app/page.tsx` | Homepage |
+| `frontend/src/lib/cms-client.ts` | API client initialization |
+| `frontend/src/lib/cms-types.ts` | Shared TypeScript types |
 
-- **Exploring code**: `semantic_search_nodes` or `query_graph` instead of Grep
-- **Understanding impact**: `get_impact_radius` instead of manually tracing imports
-- **Code review**: `detect_changes` + `get_review_context` instead of reading entire files
-- **Finding relationships**: `query_graph` with callers_of/callees_of/imports_of/tests_for
-- **Architecture questions**: `get_architecture_overview` + `list_communities`
+### Configuration Files
 
-Fall back to Grep/Glob/Read **only** when the graph doesn't cover what you need.
+| File | Purpose |
+|------|---------|
+| `backend/.env.example` | Backend environment template |
+| `backend/phpunit.xml` | PHPUnit configuration |
+| `frontend/vite.config.ts` | Vite build configuration |
+| `frontend/vitest.config.ts` | Vitest testing configuration |
+| `frontend/tsconfig.json` | TypeScript configuration |
+| `frontend/components.json` | shadcn/ui configuration |
 
-### Key Tools
+---
 
-| Tool | Use when |
-|------|----------|
-| `detect_changes` | Reviewing code changes — gives risk-scored analysis |
-| `get_review_context` | Need source snippets for review — token-efficient |
-| `get_impact_radius` | Understanding blast radius of a change |
-| `get_affected_flows` | Finding which execution paths are impacted |
-| `query_graph` | Tracing callers, callees, imports, tests, dependencies |
-| `semantic_search_nodes` | Finding functions/classes by name or keyword |
-| `get_architecture_overview` | Understanding high-level codebase structure |
-| `refactor_tool` | Planning renames, finding dead code |
+## Runtime & Tooling Preferences
 
-### Workflow
+### Required Tools
 
-1. The graph auto-updates on file changes (via hooks).
-2. Use `detect_changes` for code review.
-3. Use `get_affected_flows` to understand impact.
-4. Use `query_graph` pattern="tests_for" to check coverage.
+| Tool | Version | Purpose |
+|------|---------|---------|
+| **PHP** | 8.2+ | Laravel backend |
+| **Composer** | 2.x | PHP dependency management |
+| **Node.js** | 20.x+ | Frontend build |
+| **npm** | 10.x+ | Frontend dependencies |
+| **MySQL** | 8.x | Production database |
+| **SQLite** | 3.x | Local testing database |
+
+### Package Managers
+
+- **Backend**: Composer (PHP dependencies)
+- **Frontend**: npm (Node dependencies)
+
+### Database Configuration
+
+- **Development**: SQLite (configured in `phpunit.xml`)
+- **Production**: MySQL 8.x
+- **Connection settings**: See `backend/.env.example`
+
+---
+
+## Testing & QA
+
+### Backend Testing
+
+**Framework**: PHPUnit with Laravel's testing infrastructure
+
+```bash
+# Run all tests
+cd backend && php artisan test
+
+# Run specific test suite
+php artisan test --testsuite=Unit
+php artisan test --testsuite=Feature
+
+# Run specific test
+php artisan test --filter=PostTest
+
+# With coverage
+./vendor/bin/pest --coverage
+```
+
+**Test Structure**:
+- `tests/Unit/` — Individual component tests
+- `tests/Feature/` — Integration/API tests
+
+**Test Database**: SQLite in-memory (configured in `phpunit.xml`)
+
+### Frontend Testing
+
+**Framework**: Vitest with React Testing Library
+
+```bash
+# Run all tests
+cd frontend && npm run test
+
+# Watch mode
+npm run test:watch
+
+# With coverage
+npm run test:coverage
+```
+
+**Test Structure**:
+- Tests co-located with components (`*.test.ts` / `*.test.tsx`)
+- Test utilities in `frontend/src/test-utils/`
+- Mock configurations in `frontend/vitest.setup.tsx`
+
+### CI/CD Testing
+
+See `.github/workflows/ci.yml` for automated testing:
+- Backend tests run with PHPUnit
+- Frontend tests run with Vitest
+- Additional linting (Pint, ESLint) and security audits (PHPStan)
+
+---
+
+## Database Models
+
+### Core Entities
+
+| Model | Description |
+|-------|-------------|
+| `User` | System users with roles |
+| `Post` | News/articles content |
+| `Category` | Content categorization |
+| `Tag` | Content tagging |
+| `MediaFile` | Uploaded media files |
+| `GalleryItem` | Gallery images |
+| `Application` | Court applications |
+| `Survey` | Survey responses |
+| `CaseStatistic` | Case statistics |
+| `Menu` | Navigation menus |
+| `Setting` | Site settings |
+
+### Relationships
+
+```php
+// Post relationships
+$post->category()     // BelongsTo
+$post->tags()         // BelongsToMany
+$post->mediaFiles()   // HasMany
+
+// User relationships  
+$user->posts()        // HasMany
+$user->mediaFiles()   // HasMany
+```
+
+---
+
+## Authentication & Authorization
+
+### API Authentication (Sanctum)
+
+```typescript
+// Client side - include token in requests
+const response = await fetch('/api/v1/admin/posts', {
+  headers: {
+    'Authorization': `Bearer ${token}`,
+    'Accept': 'application/json',
+  }
+})
+```
+
+### Admin Access
+
+- All `/api/v1/admin/*` routes require Sanctum authentication
+- Filament admin panel at `/admin`
+- Use `App\Support\AdminAccess` helper for role checking
+
+### Public Access
+
+- `/api/v1/public/*` endpoints are publicly accessible
+- No authentication required
+- Rate limiting applies
+
+---
+
+## Environment Configuration
+
+### Backend (.env)
+
+```env
+APP_NAME="PN Tanah Grogot CMS"
+APP_ENV=local
+APP_KEY=
+APP_DEBUG=true
+APP_URL=http://localhost
+
+DB_CONNECTION=mysql
+DB_HOST=127.0.0.1
+DB_PORT=3306
+DB_DATABASE=web_cms
+DB_USERNAME=root
+DB_PASSWORD=
+
+CACHE_DRIVER=file
+QUEUE_CONNECTION=sync
+SESSION_DRIVER=file
+```
+
+### Frontend (.env.local)
+
+```env
+NEXT_PUBLIC_API_URL=http://localhost:8000/api
+NEXT_PUBLIC_APP_URL=http://localhost:3000
+```
+
+---
+
+## Common Development Tasks
+
+### Creating a New Model
+
+```bash
+# Generate model and migration
+php artisan make:model Article -m
+
+# Generate with controller, factory, seeder
+php artisan make:model Article -mcrf
+```
+
+### Creating a New API Endpoint
+
+1. Add route in `routes/api.php`
+2. Create controller in `app/Http/Controllers/Api/V1/`
+3. Return JSON response
+4. Add tests in `tests/Feature/Api/V1/`
+
+### Adding a CMS Component (shadcn/ui)
+
+```bash
+cd frontend
+npx shadcn@latest add button card
+```
+
+### Creating a Migration
+
+```bash
+php artisan make:migration create_articles_table
+php artisan migrate
+```
+
+---
+
+## Troubleshooting
+
+### Common Issues
+
+**Backend won't start**:
+```bash
+php artisan key:generate
+php artisan cache:clear
+composer dump-autoload
+```
+
+**Frontend build fails**:
+```bash
+rm -rf node_modules
+rm package-lock.json
+npm install
+```
+
+**Database issues**:
+```bash
+php artisan migrate:fresh --seed
+```
+
+**Tests failing**:
+```bash
+# Clear caches
+php artisan config:clear
+php artisan cache:clear
+
+# Check .env.testing exists
+```
+
+---
+
+## Additional Resources
+
+- [Backend README](backend/README.md) — Backend-specific development guide
+- [Frontend README](frontend/README.md) — Frontend-specific development guide
+- [Deployment Guide](ops/DEPLOYMENT.md) — Production deployment runbook
+- [CLAUDE.md](CLAUDE.md) — Project-specific Claude Code guide (MCP workflows)
+- [CONTRIBUTING.md](CONTRIBUTING.md) — Contribution guidelines

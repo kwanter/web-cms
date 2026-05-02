@@ -28,6 +28,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->alias([
             'cache.headers' => SetCacheHeaders::class,
             'admin.role' => \App\Http\Middleware\RequireAdminRole::class,
+            'api.signature' => \App\Http\Middleware\ValidateApiSignature::class,
         ]);
         $middleware->throttleApi();
     })
