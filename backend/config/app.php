@@ -123,4 +123,16 @@ return [
         'store' => env('APP_MAINTENANCE_STORE', 'database'),
     ],
 
+    /*
+    |--------------------------------------------------------------------------
+    | API Shared Secret
+    |--------------------------------------------------------------------------
+    |
+    | Shared secret for server-to-server HMAC authentication between
+    | the Next.js frontend and Laravel backend public API.
+    |
+    */
+
+    'api_shared_secret' => env('API_SHARED_SECRET'),
+
 ];

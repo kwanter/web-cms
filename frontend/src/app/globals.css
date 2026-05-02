@@ -256,53 +256,146 @@ input {
   transform: translateY(-1px);
 }
 
+/* ── Mobile Portrait (<640px) ────────────────────────────────────────── */
 @media (max-width: 639px) {
   .utility-bar__inner {
-    justify-content: center;
+    justify-content: space-between;
     gap: 0;
-    min-height: 32px;
-    padding: 6px 12px;
+    min-height: 30px;
+    padding: 6px 16px;
   }
 
   .utility-bar__left {
-    justify-content: center;
+    justify-content: flex-start;
     gap: 0;
   }
 
-  .utility-bar__slogan {
-    font-size: 0.6875rem;
-    border-right: none;
-    padding-right: 0;
-    margin-right: 0;
-    text-align: center;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    max-width: 55vw;
-  }
-
-  .utility-bar__item {
+  /* Hide slogan on mobile */
+  .utility-bar__slogan--desktop, 
+  .utility-bar__item--desktop {
     display: none;
   }
 
-  .utility-bar__phone {
+  /* Phone as primary mobile element */
+  .utility-bar__item--primary {
     display: inline-flex;
-    font-size: 0.6875rem;
+    font-size: 0.75rem;
     gap: 4px;
+    color: #ffffff;
+    text-decoration: none;
+    min-height: 44px;
+    align-items: center;
+  }
+
+  /* Social icons right-aligned, no absolute positioning */
+  .utility-bar__social {
+    position: static;
+    transform: none;
+    gap: 8px;
+  }
+
+  .utility-bar__social-link {
+    width: 28px;
+    height: 28px;
+    min-width: 44px;
+    min-height: 44px;
+  }
+}
+
+/* ── Mobile Landscape (<640px width OR <768px width, height ≤500px) ────────── */
+@media (max-width: 639px) and (max-height: 500px), (min-width: 640px) and (max-width: 767px) and (max-height: 500px) {
+  .utility-bar__inner {
+    justify-content: space-between;
+    gap: 8px;
+    min-height: 28px;
+    padding: 6px 16px;
+  }
+
+  .utility-bar__left {
+    justify-content: flex-start;
+    gap: 12px;
+  }
+
+  /* Show email in landscape */
+  .utility-bar__item--landscape {
+    display: inline-flex;
+    font-size: 0.625rem;
+    gap: 4px;
+    color: rgba(255, 255, 255, 0.8);
+  }
+
+  .utility-bar__item--primary {
+    font-size: 0.625rem;
   }
 
   .utility-bar__social {
-    position: absolute;
-    right: 12px;
-    top: 50%;
-    transform: translateY(-50%);
+    position: static;
+    transform: none;
+    gap: 8px;
   }
 
   .utility-bar__social-link {
     width: 24px;
     height: 24px;
+    min-width: 40px;
+    min-height: 40px;
+  }
+
+  .utility-bar__social-link svg {
+    width: 12px;
+    height: 12px;
   }
 }
+
+/* ── Tablet (640-1024px) ──────────────────────────────────────────── */
+@media (min-width: 640px) and (max-width: 1023px) {
+  /* Hide address and email on tablet */
+  .utility-bar__item--desktop {
+    display: none;
+  }
+
+  .utility-bar__slogan--desktop {
+    display: inline;
+  }
+
+  .utility-bar__item--primary {
+    display: inline-flex;
+    font-size: 0.75rem;
+  }
+
+  .utility-bar__social {
+    position: static;
+    transform: none;
+  }
+
+  .utility-bar__social-link {
+    width: 28px;
+    height: 28px;
+  }
+}
+
+/* ── Desktop (>1024px) ───────────────────────────────────────────── */
+@media (min-width: 1024px) {
+  .utility-bar__item--desktop,
+  .utility-bar__item--landscape {
+    display: inline-flex;
+  }
+
+  .utility-bar__slogan--desktop {
+    display: inline;
+  }
+
+  .utility-bar__social {
+    position: static;
+    transform: none;
+  }
+
+  .utility-bar__social-link {
+    width: 28px;
+    height: 28px;
+  }
+}
+
 
 .page-stack {
   display: flex;
@@ -696,12 +789,13 @@ input {
 
 /* ── Header: mobile landscape (height ≤500px, width ≤1024px) ── */
 @media (max-height: 500px) and (max-width: 1024px) {
-  .utility-bar { display: none; }
+  /* Utility bar now shown in landscape with priority-based content */
 
   .site-header__inner {
     min-height: 48px;
     padding: 0.375rem 0;
   }
+
 
   .site-header__logo {
     width: 36px;
@@ -2289,6 +2383,38 @@ input {
   color: white;
 }
 
+/* Responsive — mobile: stack info above buttons, full-width touch targets */
+@media (max-width: 640px) {
+  .schedule-pagination {
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    justify-content: center;
+  }
+  .schedule-pagination__info {
+    width: 100%;
+    text-align: center;
+    order: -1;
+    font-size: 0.75rem;
+  }
+  .schedule-pagination__controls {
+    gap: 0.5rem;
+  }
+  .schedule-pagination__btn {
+    min-height: 44px;
+    padding: 0.5rem 0.75rem;
+    font-size: 0.75rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+}
+@media (min-width: 641px) and (max-width: 1024px) {
+  .schedule-pagination__btn {
+    min-height: 40px;
+    padding: 0.5rem 1rem;
+  }
+}
+
 /* Jadwal Sidang Widget (homepage) */
 .jadwal-widget {
   display: flex;
@@ -2369,6 +2495,32 @@ input {
 .jadwal-widget-pagination__btn:hover {
   background-color: var(--brand-main, #8d1f16);
   color: white;
+}
+
+/* Responsive — mobile: stack info above buttons, full-width touch targets */
+@media (max-width: 640px) {
+  .jadwal-widget-pagination__controls {
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.375rem;
+  }
+  .jadwal-widget-pagination__info {
+    width: 100%;
+    order: -1;
+    margin-bottom: 0.25rem;
+    font-size: 0.8rem;
+  }
+  .jadwal-widget-pagination__btn {
+    min-height: 44px;
+    padding: 0.5rem 0.875rem;
+    font-size: 0.8rem;
+  }
+}
+@media (min-width: 641px) and (max-width: 1024px) {
+  .jadwal-widget-pagination__btn {
+    min-height: 40px;
+    padding: 0.625rem 1.25rem;
+  }
 }
 
 /* Responsive — single column on mobile */
@@ -3795,6 +3947,32 @@ input {
   color: white;
 }
 
+/* Responsive — mobile: stack info above buttons, full-width touch targets */
+@media (max-width: 640px) {
+  .rss-pagination__controls {
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 6px;
+  }
+  .rss-pagination__info {
+    width: 100%;
+    order: -1;
+    margin-bottom: 4px;
+    font-size: 0.8rem;
+  }
+  .rss-pagination__btn {
+    min-height: 44px;
+    padding: 8px 14px;
+    font-size: 0.8rem;
+  }
+}
+@media (min-width: 641px) and (max-width: 1024px) {
+  .rss-pagination__btn {
+    min-height: 40px;
+    padding: 8px 20px;
+  }
+}
+
 /* Skeleton loading */
 .rss-skeleton {
   display: flex;
@@ -3981,6 +4159,24 @@ input {
 .sidebar-rss-pagination__btn:disabled {
   opacity: 0.35;
   cursor: not-allowed;
+}
+
+/* Responsive — mobile: stack info above buttons, full-width touch targets */
+@media (max-width: 640px) {
+  .sidebar-rss-pagination {
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .sidebar-rss-pagination__info {
+    width: 100%;
+    order: -1;
+    font-size: 0.68rem;
+  }
+  .sidebar-rss-pagination__btn {
+    min-height: 40px;
+    padding: 5px 10px;
+    font-size: 0.72rem;
+  }
 }
 
 /* Empty state */

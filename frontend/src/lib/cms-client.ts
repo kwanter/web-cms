@@ -1,3 +1,5 @@
+import { createHmac, createHash } from 'node:crypto';
+
 import type {
   ApiApplication,
   ApiCaseStatistic,
@@ -31,6 +33,52 @@ function resolveCmsApiBaseUrl() {
 }
 
 const CMS_API_BASE_URL = resolveCmsApiBaseUrl();
+
+/**
+ * Thrown when API authentication fails (401 response).
+ * Indicates either the API secret is not configured or is mismatched.
+ */
+export class ApiAuthError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "ApiAuthError";
+  }
+}
+
+/**
+ * Sign a request for server-to-server HMAC authentication.
+ * Only works in Node.js environment (not browser).
+ *
+ * @param method - HTTP method (GET, POST, etc.)
+ * @param path - Request path (e.g. /api/v1/public/navigation)
+ * @param body - Request body as string, or empty string/undefined for GET
+ * @returns Headers with X-API-Timestamp and X-API-Signature
+ * @throws Error if BACKEND_API_SHARED_SECRET is not set
+ */
+export function signRequest(
+  method: string,
+  path: string,
+  body?: string,
+): { 'X-API-Timestamp': string; 'X-API-Signature': string } {
+  const secret = process.env.BACKEND_API_SHARED_SECRET;
+  if (!secret) {
+    throw new Error(
+      'Missing BACKEND_API_SHARED_SECRET environment variable. ' +
+        'Add it to .env or .env.local to enable server-to-server API authentication.',
+    );
+  }
+
+  const timestamp = Math.floor(Date.now() / 1000).toString();
+  const normalizedBody = body ?? '';
+  const bodyHash = createHash('sha256').update(normalizedBody).digest('hex');
+  const stringToSign = [timestamp, method.toUpperCase(), path, bodyHash].join('.');
+  const signature = createHmac('sha256', secret).update(stringToSign).digest('hex');
+
+  return {
+    'X-API-Timestamp': timestamp,
+    'X-API-Signature': signature,
+  };
+}
 
 export function getCmsPublicBaseUrl() {
   return CMS_API_BASE_URL.replace(/\/api\/v1\/public\/?$/, "");
@@ -72,9 +120,22 @@ async function requestJson<T>(
     init?: RequestInit;
     allow404?: boolean;
     revalidate?: number;
+    skipSignature?: boolean;
   },
 ): Promise<T | null> {
   const url = buildCmsUrl(path, options?.searchParams);
+  const method = (options?.init?.method ?? 'GET').toUpperCase();
+
+  let signatureHeaders: Record<string, string> = {};
+  if (!options?.skipSignature) {
+    // Sign the request — throws if BACKEND_API_SHARED_SECRET is not set
+    const body = typeof options?.init?.body === 'string'
+      ? options.init.body
+      : options?.init?.body instanceof URLSearchParams
+        ? options.init.body.toString()
+        : undefined;
+    signatureHeaders = signRequest(method, `/api/v1/public/${path.replace(/^\//, '')}`, body);
+  }
 
   let response: Response;
 
@@ -82,11 +143,12 @@ async function requestJson<T>(
     response = await fetch(url, {
       ...options?.init,
       headers: {
-        Accept: "application/json",
+        Accept: 'application/json',
+        ...signatureHeaders,
         ...(options?.init?.headers ?? {}),
       },
       next:
-        (options?.init?.method ?? "GET").toUpperCase() === "GET"
+        method === 'GET'
           ? {
               revalidate: options?.revalidate ?? CMS_REVALIDATE_SECONDS,
             }
@@ -97,6 +159,14 @@ async function requestJson<T>(
       console.error("CMS fetch failed", { path, url: url.toString(), error });
     }
     throw error;
+  }
+
+  if (response.status === 401) {
+    const body = await response.text().catch(() => '');
+    throw new ApiAuthError(
+      `API authentication failed (401) for ${path}. ` +
+      `This usually means BACKEND_API_SHARED_SECRET is not configured or does not match the backend's API_SHARED_SECRET.`
+    );
   }
 
   if (response.status === 404 && options?.allow404) {
@@ -132,7 +202,11 @@ export async function getNavigation(): Promise<ApiNavigationResponse> {
         footer: [],
       }
     );
-  } catch {
+  } catch (error) {
+    // Re-throw ApiAuthError so the layout can catch and redirect to maintenance
+    if (error instanceof ApiAuthError) {
+      throw error;
+    }
     return {
       header: [],
       footer: [],
@@ -145,7 +219,11 @@ export async function getHomepage(): Promise<ApiHomepageResponse | null> {
     return await requestJson<ApiHomepageResponse>("homepage", {
       allow404: true,
     });
-  } catch {
+  } catch (error) {
+    // Re-throw ApiAuthError so the layout can catch and redirect to maintenance
+    if (error instanceof ApiAuthError) {
+      throw error;
+    }
     return null;
   }
 }

@@ -211,24 +211,30 @@ export function PublicChrome({
       <div className="utility-bar">
         <div className="shell-inner utility-bar__inner">
           {/* Contact info left */}
+          {/* Contact info left */}
           <div className="utility-bar__left">
             {settings.tagline.trim() ? (
-              <span className="utility-bar__slogan">{settings.tagline}</span>
+              <span className="utility-bar__slogan utility-bar__slogan--desktop">
+                {settings.tagline}
+              </span>
             ) : null}
             {settings.address ? (
-              <span className="utility-bar__item">
+              <span className="utility-bar__item utility-bar__address utility-bar__item--desktop">
                 <MapPin size={13} strokeWidth={2} />
                 {settings.address}
               </span>
             ) : null}
             {settings.phone ? (
-              <span className="utility-bar__item utility-bar__phone">
+              <a
+                href={`tel:${settings.phone}`}
+                className="utility-bar__item utility-bar__phone utility-bar__item--primary"
+              >
                 <Phone size={13} strokeWidth={2} />
                 {settings.phone}
-              </span>
+              </a>
             ) : null}
             {settings.email ? (
-              <span className="utility-bar__item">
+              <span className="utility-bar__item utility-bar__email utility-bar__item--desktop utility-bar__item--landscape">
                 <Mail size={13} strokeWidth={2} />
                 {settings.email}
               </span>

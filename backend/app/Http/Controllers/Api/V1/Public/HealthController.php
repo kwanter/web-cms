@@ -10,6 +10,16 @@ class HealthController
 {
     public function __invoke(): JsonResponse
     {
+        // Check if API shared secret is configured
+        // If not, the site is in maintenance mode until properly configured
+        if (empty(config('app.api_shared_secret'))) {
+            return response()->json([
+                'status' => 'maintenance',
+                'maintenance' => true,
+                'message' => 'Site is not yet configured. Please set the API shared secret.',
+            ], 503);
+        }
+
         if (app()->isDownForMaintenance()) {
             return response()->json([
                 'status' => 'maintenance',

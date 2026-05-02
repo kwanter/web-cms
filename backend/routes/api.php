@@ -133,8 +133,8 @@ Route::prefix('v1/admin')->middleware(['web', 'auth:sanctum', 'admin.role'])->gr
 // Health endpoint (lightweight, no auth)
 Route::get('v1/health', HealthController::class);
 
-// Public API routes (no authentication required)
-Route::prefix('v1/public')->middleware(['throttle:api', 'cache.headers'])->group(function (): void {
+// Public API routes (HMAC signature required for server-to-server auth)
+Route::prefix('v1/public')->middleware(['throttle:api', 'cache.headers', 'api.signature'])->group(function (): void {
     Route::get('/navigation', NavigationController::class);
     Route::get('/homepage', HomepageController::class);
     Route::get('/posts', [PostController::class, 'index']);
