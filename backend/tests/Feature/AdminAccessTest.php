@@ -33,6 +33,7 @@ class AdminAccessTest extends TestCase
         $staff = User::factory()->create([
             'role' => 'staff_humas',
             'password' => 'password',
+            'is_active' => true,
         ]);
 
         $this->actingAs($staff)
@@ -53,6 +54,7 @@ class AdminAccessTest extends TestCase
         $admin = User::factory()->create([
             'role' => 'admin_it',
             'password' => 'password',
+            'is_active' => true,
         ]);
 
         $this->actingAs($admin)

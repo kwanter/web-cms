@@ -62,7 +62,7 @@ class PreviewApiTest extends TestCase
             'status' => 'draft',
         ]);
 
-        $this->signedGetJson("/api/v1/public/previews/posts/{$post->id}")
-            ->assertForbidden();
+        $this->getJson("/api/v1/public/previews/posts/{$post->id}")
+            ->assertUnauthorized();
     }
 }

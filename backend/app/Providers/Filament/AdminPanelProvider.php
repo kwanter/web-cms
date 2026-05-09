@@ -59,7 +59,12 @@ class AdminPanelProvider extends PanelProvider
             ])
             ->authMiddleware([
                 Authenticate::class,
-            ])
-            ->viteTheme('resources/css/filament/theme.css');
+            ]);
+
+        if (! app()->environment('testing')) {
+            $panel->viteTheme('resources/css/filament/theme.css');
+        }
+
+        return $panel;
     }
 }

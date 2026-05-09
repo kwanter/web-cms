@@ -18,10 +18,10 @@ class IntegrationSyncTest extends TestCase
     public function test_rss_sync_parses_and_persists_feed_items(): void
     {
         Http::fake([
-            'https://www.mahkamahagung.go.id/id/feed/berita' => Http::response(<<<'XML'
+            'https://rss.pt-yogyakarta.go.id/?maripengumuman' => Http::response(<<<'XML'
                 <rss><channel><item><guid>ma-001</guid><title>Agenda MA</title><link>https://example.test/ma</link><description>Ringkasan MA</description><pubDate>Fri, 13 Mar 2026 10:00:00 +0800</pubDate></item></channel></rss>
             XML),
-            'https://badilum.mahkamahagung.go.id/feed' => Http::response(<<<'XML'
+            'https://rss.pt-yogyakarta.go.id/?badilumpengumuman' => Http::response(<<<'XML'
                 <rss><channel><item><guid>bd-001</guid><title>Agenda Badilum</title><link>https://example.test/badilum</link><description>Ringkasan Badilum</description><pubDate>Fri, 13 Mar 2026 09:00:00 +0800</pubDate></item></channel></rss>
             XML),
         ]);

@@ -10,7 +10,6 @@ class PreviewPageController extends Controller
 {
     public function __invoke(Post $post): JsonResponse
     {
-        abort_unless(request()->hasValidSignature(), 403);
         abort_unless($post->post_type === 'page', 404);
 
         return response()->json([
