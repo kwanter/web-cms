@@ -6,11 +6,13 @@ use App\Models\Post;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\URL;
+use Tests\Concerns\SignsApiRequests;
 use Tests\TestCase;
 
 class PreviewApiTest extends TestCase
 {
     use RefreshDatabase;
+    use SignsApiRequests;
 
     public function test_signed_preview_routes_allow_unpublished_posts_and_pages(): void
     {
@@ -33,14 +35,19 @@ class PreviewApiTest extends TestCase
             'author_id' => $user->id,
         ]);
 
+        // Use temporary signed URLs but strip the query string since we're adding our own HMAC signature
         $postUrl = URL::temporarySignedRoute('api.v1.public.previews.posts', now()->addMinutes(5), ['post' => $post]);
         $pageUrl = URL::temporarySignedRoute('api.v1.public.previews.pages', now()->addMinutes(5), ['post' => $page]);
 
-        $this->getJson($postUrl)
+        // Remove query string from URL before passing to signedGetJson (which adds HMAC headers)
+        $postUrlPath = parse_url($postUrl, PHP_URL_PATH);
+        $pageUrlPath = parse_url($pageUrl, PHP_URL_PATH);
+
+        $this->signedGetJson($postUrlPath ?: $postUrl)
             ->assertOk()
             ->assertJsonPath('post.slug', 'draft-berita');
 
-        $this->getJson($pageUrl)
+        $this->signedGetJson($pageUrlPath ?: $pageUrl)
             ->assertOk()
             ->assertJsonPath('page.slug', 'draft-halaman');
     }
@@ -55,7 +62,7 @@ class PreviewApiTest extends TestCase
             'status' => 'draft',
         ]);
 
-        $this->getJson("/api/v1/public/previews/posts/{$post->id}")
+        $this->signedGetJson("/api/v1/public/previews/posts/{$post->id}")
             ->assertForbidden();
     }
 }

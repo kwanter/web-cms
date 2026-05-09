@@ -15,6 +15,7 @@ return new class extends Migration
             $table->id();
             $table->foreignId('post_id')->constrained()->cascadeOnDelete();
             $table->string('media_type')->default('image');
+            $table->string('original_name')->nullable();
             $table->string('title')->nullable();
             $table->string('file_path')->nullable();
             $table->string('disk')->default('public');
