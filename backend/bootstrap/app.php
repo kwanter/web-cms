@@ -5,6 +5,7 @@ use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
+use Illuminate\Http\Request;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -24,7 +25,13 @@ return Application::configure(basePath: dirname(__DIR__))
         $schedule->command('posts:cleanup-temp')->everyFiveMinutes();
     })
     ->withMiddleware(function (Middleware $middleware): void {
-        $middleware->trustProxies(at: '*');
+        // H7: Restrict trusted proxies in production — replace at: '*' with specific IPs:
+        //   trustProxies(ips: ['10.0.0.1', '10.0.0.2']) or use trustTrafficFrom() for known load balancers.
+        //   Headers should still include X-FORWARDED-FOR and X-FORWARDED-HOST for HTTPS offloading.
+        $middleware->trustProxies(
+            at: '*',
+            headers: Request::HEADER_X_FORWARDED_FOR | Request::HEADER_X_FORWARDED_HOST | Request::HEADER_X_FORWARDED_PORT,
+        );
         $middleware->alias([
             'cache.headers' => SetCacheHeaders::class,
             'admin.role' => \App\Http\Middleware\RequireAdminRole::class,

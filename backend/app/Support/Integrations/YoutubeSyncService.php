@@ -26,7 +26,7 @@ class YoutubeSyncService
                 ->withHeaders(['Accept' => 'application/xml, text/xml;q=0.9, */*;q=0.8'])
                 ->get($feedUrl)
                 ->throw();
-            $xml = simplexml_load_string($response->body(), options: LIBXML_NOCDATA);
+            $xml = simplexml_load_string($response->body(), options: LIBXML_NONET | LIBXML_NOCDATA);
 
             if (! $xml) {
                 throw new \RuntimeException("Unable to parse YouTube feed XML from {$feedUrl}");

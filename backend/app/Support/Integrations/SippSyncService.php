@@ -15,6 +15,13 @@ class SippSyncService
     {
         $sourceUrl ??= IntegrationSettings::sippScheduleUrl();
 
+        // SSRF prevention: only allow requests to the configured SIPP host
+        $allowedHost = parse_url(IntegrationSettings::sippScheduleUrl(), PHP_URL_HOST);
+        $requestedHost = $sourceUrl !== null ? parse_url($sourceUrl, PHP_URL_HOST) : null;
+        if ($requestedHost !== null && $requestedHost !== $allowedHost) {
+            throw new \InvalidArgumentException('SIPP sync URL host must match configured SIPP domain: ' . $allowedHost);
+        }
+
         // If date provided, use the SIPP search endpoint: /list_jadwal_sidang/search/1/{DD/MM/YYYY}
         if ($date !== null && $date !== '') {
             // SIPP expects DD/MM/YYYY format in the URL path
