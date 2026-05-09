@@ -43,7 +43,6 @@ class User extends Authenticatable implements FilamentUser
     protected $fillable = [
         'nip',
         'name',
-        'role',
         'is_active',
         'password',
         'last_login_at',
