@@ -13,7 +13,7 @@ class LoginRequest extends FormRequest
     {
         return [
             'nip' => ['required', 'string'],
-            'password' => ['required', 'string'],
+            'password' => ['required', 'string', 'min:8'],
         ];
     }
 
