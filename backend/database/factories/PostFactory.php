@@ -19,7 +19,7 @@ class PostFactory extends Factory
 
         return [
             'title' => $title,
-            'slug' => Str::slug($title) . '-' . fake()->unique()->randomNumber(5),
+            'slug' => Str::slug($title).'-'.fake()->unique()->randomNumber(5),
             'excerpt' => fake()->sentence(),
             'content' => collect(fake()->paragraphs(3))
                 ->map(fn (string $p): string => "<p>{$p}</p>")

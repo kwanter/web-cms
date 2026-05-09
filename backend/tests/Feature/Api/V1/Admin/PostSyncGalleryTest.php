@@ -15,6 +15,7 @@ class PostSyncGalleryTest extends TestCase
     use RefreshDatabase;
 
     protected User $admin;
+
     protected Post $post;
 
     protected function setUp(): void
@@ -354,7 +355,7 @@ class PostSyncGalleryTest extends TestCase
         $freshMedia = $media->fresh();
 
         // Title should be "Post Title - DD Mon YYYY HH:MM"
-        $this->assertStringStartsWith($this->post->title . ' - ', $freshMedia->title);
+        $this->assertStringStartsWith($this->post->title.' - ', $freshMedia->title);
         $this->assertNotEquals('original_file.jpg', $freshMedia->title);
     }
 

@@ -4,14 +4,14 @@ namespace App\Http\Controllers\Api\V1\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Api\V1\Admin\UpdateMediaFileRequest;
-use App\Http\Resources\Api\V1\Admin\GalleryItemResource;
 use App\Http\Resources\Api\V1\Admin\MediaFileResource;
 use App\Models\GalleryItem;
 use App\Models\MediaFile;
+use App\Models\Post;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Http\UploadedFile;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Storage;
@@ -28,7 +28,7 @@ class MediaFileController extends Controller
         $type = $request->query('type');
         if ($type === 'file') {
             // Non-image, non-video files (documents, archives, audio, etc.) — used by the editor's Perpustakaan tab
-            $query->whereNot(fn($q) => $q->where('mime_type', 'like', 'image/%')
+            $query->whereNot(fn ($q) => $q->where('mime_type', 'like', 'image/%')
                 ->orWhere('mime_type', 'like', 'video/%'));
         } elseif ($type) {
             $query->where('mime_type', 'like', match ($type) {
@@ -71,7 +71,7 @@ class MediaFileController extends Controller
 
         $disk = config('filesystems.default', 'local');
         $subdir = Str::random(8);
-        $directory = "media/{$subdir}/" . date('Y/m');
+        $directory = "media/{$subdir}/".date('Y/m');
         $path = $file->store($directory, $disk);
 
         $syncToGallery = $request->boolean('sync_to_gallery');
@@ -121,13 +121,16 @@ class MediaFileController extends Controller
         $mediaFile->load(['collections', 'uploader:id,name']);
 
         // Get posts using this file
-        $posts = \App\Models\Post::all()->filter(function ($post) use ($mediaFile) {
-            if (!is_array($post->media_items)) return false;
+        $posts = Post::all()->filter(function ($post) use ($mediaFile) {
+            if (! is_array($post->media_items)) {
+                return false;
+            }
             foreach ($post->media_items as $item) {
                 if (is_array($item) && ($item['id'] ?? null) === $mediaFile->id) {
                     return true;
                 }
             }
+
             return false;
         })->map(fn ($post) => ['id' => $post->id, 'title' => $post->title, 'post_type' => $post->post_type]);
 
@@ -215,10 +218,10 @@ class MediaFileController extends Controller
             ->first();
 
         $trashStats = MediaFile::onlyTrashed()
-            ->selectRaw("
+            ->selectRaw('
                 COUNT(*) as trash_count,
                 COUNT(CASE WHEN trash_expires_at <= NOW() + INTERVAL 7 DAY THEN 1 END) as expiring_soon
-            ")
+            ')
             ->first();
 
         return response()->json(array_merge($stats->toArray(), $trashStats->toArray()));
@@ -285,7 +288,7 @@ class MediaFileController extends Controller
         // Apply same filters as index()
         $type = $request->query('type');
         if ($type === 'file') {
-            $query->whereNot(fn($q) => $q->where('mime_type', 'like', 'image/%')
+            $query->whereNot(fn ($q) => $q->where('mime_type', 'like', 'image/%')
                 ->orWhere('mime_type', 'like', 'video/%'));
         } elseif ($type) {
             $query->where('mime_type', 'like', match ($type) {
@@ -325,6 +328,7 @@ class MediaFileController extends Controller
                 $file->forceDelete();
                 $deleted++;
             }
+
             return $deleted;
         });
 
@@ -376,10 +380,10 @@ class MediaFileController extends Controller
 
         $files = MediaFile::whereIn('id', $request->input('ids'))->get();
 
-        $zip = new \ZipArchive();
-        $zipPath = storage_path('app/temp/bulk-download-' . time() . '.zip');
+        $zip = new \ZipArchive;
+        $zipPath = storage_path('app/temp/bulk-download-'.time().'.zip');
 
-        if ($zip->open($zipPath, \ZipArchive::CREATE) === TRUE) {
+        if ($zip->open($zipPath, \ZipArchive::CREATE) === true) {
             foreach ($files as $file) {
                 Gate::authorize('view', $file);
                 $filePath = Storage::disk($file->disk)->path($file->path);
@@ -402,7 +406,7 @@ class MediaFileController extends Controller
         $extension = pathinfo($mediaFile->original_name, PATHINFO_EXTENSION);
         $newFilename = $request->input('filename');
 
-        if (!str_ends_with($newFilename, ".{$extension}")) {
+        if (! str_ends_with($newFilename, ".{$extension}")) {
             $newFilename = "{$newFilename}.{$extension}";
         }
 
@@ -426,7 +430,7 @@ class MediaFileController extends Controller
         $keepMetadata = $request->boolean('keep_metadata', true);
 
         $disk = $mediaFile->disk;
-        $directory = 'media/' . date('Y/m');
+        $directory = 'media/'.date('Y/m');
         $newPath = $file->store($directory, $disk);
 
         Storage::disk($disk)->delete($oldPath);
@@ -437,7 +441,7 @@ class MediaFileController extends Controller
             'mime_type' => $file->getMimeType(),
         ];
 
-        if (!$keepMetadata) {
+        if (! $keepMetadata) {
             $updateData['alt_text'] = null;
             $updateData['description'] = null;
         }
@@ -494,7 +498,7 @@ class MediaFileController extends Controller
             $newName = "{$newName}.{$extension}";
 
             // Sanitize — allow only word chars, dash, underscore, dot, space, and limited length
-            if (!preg_match('/^[\w\-. ]+$/', $newName) || strlen($newName) > $replaceMaxLen) {
+            if (! preg_match('/^[\w\-. ]+$/', $newName) || strlen($newName) > $replaceMaxLen) {
                 throw new \InvalidArgumentException("Invalid filename generated for file {$file->id}");
             }
 

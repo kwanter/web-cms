@@ -50,7 +50,7 @@ class AdminSippScheduleController extends Controller
             ]);
         } catch (\Throwable $e) {
             return response()->json([
-                'message' => 'Sinkronisasi gagal: ' . $e->getMessage(),
+                'message' => 'Sinkronisasi gagal: '.$e->getMessage(),
             ], 500);
         }
     }

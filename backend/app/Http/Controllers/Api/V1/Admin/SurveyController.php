@@ -20,8 +20,8 @@ class SurveyController extends Controller
         if ($request->filled('search')) {
             $search = $request->input('search');
             $query->where(function ($q) use ($search): void {
-                $q->where('survey_type', 'like', '%' . $search . '%')
-                    ->orWhere('period', 'like', '%' . $search . '%');
+                $q->where('survey_type', 'like', '%'.$search.'%')
+                    ->orWhere('period', 'like', '%'.$search.'%');
             });
         }
 

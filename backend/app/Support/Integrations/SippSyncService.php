@@ -19,7 +19,7 @@ class SippSyncService
         $allowedHost = parse_url(IntegrationSettings::sippScheduleUrl(), PHP_URL_HOST);
         $requestedHost = parse_url($sourceUrl, PHP_URL_HOST);
         if ($requestedHost !== null && $requestedHost !== $allowedHost) {
-            throw new \InvalidArgumentException('SIPP sync URL host must match configured SIPP domain: ' . $allowedHost);
+            throw new \InvalidArgumentException('SIPP sync URL host must match configured SIPP domain: '.$allowedHost);
         }
 
         // If date provided, use the SIPP search endpoint: /list_jadwal_sidang/search/1/{DD/MM/YYYY}
@@ -27,9 +27,9 @@ class SippSyncService
             // SIPP expects DD/MM/YYYY format in the URL path
             $parts = explode('-', $date);
             if (count($parts) === 3) {
-                $date = $parts[2] . '/' . $parts[1] . '/' . $parts[0]; // DD/MM/YYYY
+                $date = $parts[2].'/'.$parts[1].'/'.$parts[0]; // DD/MM/YYYY
             }
-            $sourceUrl = rtrim($sourceUrl, '/') . '/search/1/' . $date;
+            $sourceUrl = rtrim($sourceUrl, '/').'/search/1/'.$date;
         }
 
         $run = IntegrationRun::query()->create([
@@ -132,8 +132,7 @@ class SippSyncService
                 ? ($cells[4] ?? null)
                 : ($cells[count($cells) - 1] ?? null);
             $parties = collect($cells)
-                ->filter(fn (string $cell): bool =>
-                    $cell !== $caseNumber
+                ->filter(fn (string $cell): bool => $cell !== $caseNumber
                     && $cell !== $agenda
                     && $cell !== $courtroom
                     && $cell !== ''

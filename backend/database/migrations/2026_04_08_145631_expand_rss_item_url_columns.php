@@ -12,9 +12,9 @@ return new class extends Migration
     public function up(): void
     {
         Schema::table('rss_items', function (Blueprint $table) {
-            $table->string("guid", 500)->change();
-            $table->string("link_url", 500)->change();
-            $table->text("summary")->nullable()->change();
+            $table->string('guid', 500)->change();
+            $table->string('link_url', 500)->change();
+            $table->text('summary')->nullable()->change();
         });
     }
 
@@ -24,9 +24,9 @@ return new class extends Migration
     public function down(): void
     {
         Schema::table('rss_items', function (Blueprint $table) {
-            $table->string("guid", 255)->change();
-            $table->string("link_url", 255)->change();
-            $table->string("summary", 500)->change();
+            $table->string('guid', 255)->change();
+            $table->string('link_url', 255)->change();
+            $table->string('summary', 500)->change();
         });
     }
 };

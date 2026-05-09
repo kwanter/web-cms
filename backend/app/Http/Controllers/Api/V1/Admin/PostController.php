@@ -36,7 +36,7 @@ class PostController extends Controller
             )
             ->when(
                 $request->filled('search'),
-                fn ($query) => $query->where('title', 'like', '%' . $request->string('search')->value() . '%')
+                fn ($query) => $query->where('title', 'like', '%'.$request->string('search')->value().'%')
             )
             ->when(
                 $request->filled('author_id'),
@@ -140,9 +140,9 @@ class PostController extends Controller
         parse_str($parsed['query'] ?? '', $params);
 
         // Build frontend preview URL with same signature params
-        $previewUrl = $frontendBase . '/preview/posts/' . $post->id
-            . '?expires=' . ($params['expires'] ?? '')
-            . '&signature=' . ($params['signature'] ?? '');
+        $previewUrl = $frontendBase.'/preview/posts/'.$post->id
+            .'?expires='.($params['expires'] ?? '')
+            .'&signature='.($params['signature'] ?? '');
 
         return response()->json([
             'preview_url' => $previewUrl,
@@ -164,7 +164,7 @@ class PostController extends Controller
         $file = $request->file('file');
 
         $disk = config('filesystems.default', 'public');
-        $directory = 'posts/' . $post->id . '/media';
+        $directory = 'posts/'.$post->id.'/media';
         $path = $file->store($directory, $disk);
 
         $mimeType = $file->getMimeType() ?: 'application/octet-stream';
@@ -215,7 +215,7 @@ class PostController extends Controller
         abort_unless($post->post_type === 'post', Response::HTTP_NOT_FOUND);
 
         $request->validate([
-            'file'  => ['required', 'file', 'max:51200'],
+            'file' => ['required', 'file', 'max:51200'],
             'title' => ['nullable', 'string', 'max:255'],
         ]);
 
@@ -223,21 +223,21 @@ class PostController extends Controller
         $file = $request->file('file');
 
         $disk = config('filesystems.default', 'public');
-        $directory = 'posts/' . $post->id . '/attachments';
+        $directory = 'posts/'.$post->id.'/attachments';
         $path = $file->store($directory, $disk);
 
         $mimeType = $file->getMimeType() ?: 'application/octet-stream';
         $maxSortOrder = $post->media()->max('sort_order') ?? 0;
 
         $media = PostMedia::query()->create([
-            'post_id'    => $post->id,
+            'post_id' => $post->id,
             'media_type' => 'attachment',
-            'title'      => $request->input('title') ?: $file->getClientOriginalName(),
+            'title' => $request->input('title') ?: $file->getClientOriginalName(),
             'original_name' => $file->getClientOriginalName(),
-            'file_path'  => $path,
-            'disk'       => $disk,
-            'mime_type'  => $mimeType,
-            'size'       => $file->getSize(),
+            'file_path' => $path,
+            'disk' => $disk,
+            'mime_type' => $mimeType,
+            'size' => $file->getSize(),
             'sort_order' => $maxSortOrder + 1,
         ]);
 
@@ -261,7 +261,7 @@ class PostController extends Controller
         $togglingOn = ($data['sync_to_gallery'] ?? null) === true
             && $media->sync_to_gallery !== true;
         if ($togglingOn && ! array_key_exists('title', $data)) {
-            $data['title'] = $post->title . ' - ' . now()->format('d M Y H:i');
+            $data['title'] = $post->title.' - '.now()->format('d M Y H:i');
         }
 
         $media->update($data);
@@ -282,15 +282,15 @@ class PostController extends Controller
         abort_unless($post->post_type === 'post', Response::HTTP_NOT_FOUND);
 
         $request->validate([
-            'files'   => ['required', 'array', 'max:20'],
+            'files' => ['required', 'array', 'max:20'],
             'files.*' => ['required', 'file', 'mimes:jpg,jpeg,png,gif,webp,mp4,webm,mov', 'max:51200'],
-            'title'   => ['nullable', 'string', 'max:255'],
+            'title' => ['nullable', 'string', 'max:255'],
             'caption' => ['nullable', 'string', 'max:1000'],
             'alt_text' => ['nullable', 'string', 'max:500'],
         ]);
 
         $disk = config('filesystems.default', 'public');
-        $directory = 'posts/' . $post->id . '/media';
+        $directory = 'posts/'.$post->id.'/media';
         $maxSortOrder = $post->media()->max('sort_order') ?? 0;
 
         $mediaItems = [];
@@ -301,18 +301,18 @@ class PostController extends Controller
             $path = $file->store($directory, $disk);
 
             $media = PostMedia::query()->create([
-                'post_id'    => $post->id,
+                'post_id' => $post->id,
                 'media_type' => $mediaType,
-                'title'      => $request->input("files.{$index}.title")
+                'title' => $request->input("files.{$index}.title")
                     ?: $request->input('title')
                     ?: $file->getClientOriginalName(),
                 'original_name' => $file->getClientOriginalName(),
-                'file_path'  => $path,
-                'disk'       => $disk,
-                'caption'    => $request->input('caption'),
-                'alt_text'   => $request->input('alt_text'),
-                'mime_type'  => $mimeType,
-                'size'       => $file->getSize(),
+                'file_path' => $path,
+                'disk' => $disk,
+                'caption' => $request->input('caption'),
+                'alt_text' => $request->input('alt_text'),
+                'mime_type' => $mimeType,
+                'size' => $file->getSize(),
                 'sort_order' => $maxSortOrder + $index + 1,
             ]);
 

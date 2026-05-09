@@ -6,6 +6,7 @@ namespace Tests\Unit;
 
 use App\Models\Collection;
 use App\Models\User;
+use App\Policies\CollectionPolicy;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -17,7 +18,7 @@ class CollectionPolicyTest extends TestCase
     {
         $admin = User::factory()->create(['role' => 'admin_it']);
 
-        $policy = new \App\Policies\CollectionPolicy();
+        $policy = new CollectionPolicy;
         $this->assertTrue($policy->viewAny($admin));
     }
 
@@ -25,7 +26,7 @@ class CollectionPolicyTest extends TestCase
     {
         $staff = User::factory()->create(['role' => 'staff_humas']);
 
-        $policy = new \App\Policies\CollectionPolicy();
+        $policy = new CollectionPolicy;
         $this->assertTrue($policy->viewAny($staff));
     }
 
@@ -34,7 +35,7 @@ class CollectionPolicyTest extends TestCase
         $admin = User::factory()->create(['role' => 'admin_it']);
         $collection = Collection::factory()->create();
 
-        $policy = new \App\Policies\CollectionPolicy();
+        $policy = new CollectionPolicy;
         $this->assertTrue($policy->view($admin, $collection));
     }
 
@@ -43,7 +44,7 @@ class CollectionPolicyTest extends TestCase
         $staff = User::factory()->create(['role' => 'staff_humas']);
         $collection = Collection::factory()->create();
 
-        $policy = new \App\Policies\CollectionPolicy();
+        $policy = new CollectionPolicy;
         $this->assertTrue($policy->view($staff, $collection));
     }
 
@@ -52,7 +53,7 @@ class CollectionPolicyTest extends TestCase
         $admin = User::factory()->create(['role' => 'admin_it']);
         $staff = User::factory()->create(['role' => 'staff_humas']);
 
-        $policy = new \App\Policies\CollectionPolicy();
+        $policy = new CollectionPolicy;
 
         $this->assertTrue($policy->create($admin));
         $this->assertFalse($policy->create($staff));
@@ -64,7 +65,7 @@ class CollectionPolicyTest extends TestCase
         $staff = User::factory()->create(['role' => 'staff_humas']);
         $collection = Collection::factory()->create();
 
-        $policy = new \App\Policies\CollectionPolicy();
+        $policy = new CollectionPolicy;
 
         $this->assertTrue($policy->update($admin, $collection));
         $this->assertFalse($policy->update($staff, $collection));
@@ -76,7 +77,7 @@ class CollectionPolicyTest extends TestCase
         $staff = User::factory()->create(['role' => 'staff_humas']);
         $collection = Collection::factory()->create();
 
-        $policy = new \App\Policies\CollectionPolicy();
+        $policy = new CollectionPolicy;
 
         $this->assertTrue($policy->delete($admin, $collection));
         $this->assertFalse($policy->delete($staff, $collection));
@@ -87,7 +88,7 @@ class CollectionPolicyTest extends TestCase
         $admin = User::factory()->create(['role' => 'admin_it']);
         $collection = Collection::factory()->create();
 
-        $policy = new \App\Policies\CollectionPolicy();
+        $policy = new CollectionPolicy;
         $this->assertTrue($policy->addMedia($admin, $collection));
     }
 
@@ -96,7 +97,7 @@ class CollectionPolicyTest extends TestCase
         $staff = User::factory()->create(['role' => 'staff_humas']);
         $collection = Collection::factory()->create();
 
-        $policy = new \App\Policies\CollectionPolicy();
+        $policy = new CollectionPolicy;
         $this->assertTrue($policy->addMedia($staff, $collection));
     }
 
@@ -105,7 +106,7 @@ class CollectionPolicyTest extends TestCase
         $admin = User::factory()->create(['role' => 'admin_it']);
         $collection = Collection::factory()->create();
 
-        $policy = new \App\Policies\CollectionPolicy();
+        $policy = new CollectionPolicy;
         $this->assertTrue($policy->removeMedia($admin, $collection));
     }
 
@@ -114,7 +115,7 @@ class CollectionPolicyTest extends TestCase
         $staff = User::factory()->create(['role' => 'staff_humas']);
         $collection = Collection::factory()->create();
 
-        $policy = new \App\Policies\CollectionPolicy();
+        $policy = new CollectionPolicy;
         $this->assertTrue($policy->removeMedia($staff, $collection));
     }
 }

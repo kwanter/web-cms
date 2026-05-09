@@ -66,7 +66,7 @@ class ValidateApiSignature
 
         // Compute expected signature
         $method = strtoupper($request->method());
-        $path = '/' . ltrim($request->path(), '/');
+        $path = '/'.ltrim($request->path(), '/');
         $bodyContent = $request->getContent() ?: '';
         $bodyHash = hash('sha256', $bodyContent);
 

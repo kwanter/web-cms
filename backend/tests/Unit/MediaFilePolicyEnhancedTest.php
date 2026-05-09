@@ -17,7 +17,7 @@ class MediaFilePolicyEnhancedTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->policy = new MediaFilePolicy();
+        $this->policy = new MediaFilePolicy;
     }
 
     public function test_users_can_update_their_own_files(): void

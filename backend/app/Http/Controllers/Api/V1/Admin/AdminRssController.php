@@ -45,7 +45,7 @@ class AdminRssController extends Controller
             ]);
         } catch (\Throwable $e) {
             return response()->json([
-                'message' => 'Sinkronisasi gagal: ' . $e->getMessage(),
+                'message' => 'Sinkronisasi gagal: '.$e->getMessage(),
             ], 500);
         }
     }
@@ -57,8 +57,8 @@ class AdminRssController extends Controller
         if ($request->filled('search')) {
             $search = $request->string('search')->value();
             $query->where(function ($q) use ($search): void {
-                $q->where('title', 'like', '%' . $search . '%')
-                    ->orWhere('source_name', 'like', '%' . $search . '%');
+                $q->where('title', 'like', '%'.$search.'%')
+                    ->orWhere('source_name', 'like', '%'.$search.'%');
             });
         }
 

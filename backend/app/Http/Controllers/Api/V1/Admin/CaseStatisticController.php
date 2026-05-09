@@ -10,6 +10,7 @@ use App\Support\Integrations\SippSyncService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Illuminate\Support\Facades\Cache;
 
 class CaseStatisticController extends Controller
 {
@@ -23,9 +24,9 @@ class CaseStatisticController extends Controller
         if ($request->filled('search')) {
             $search = $request->input('search');
             $query->where(function ($q) use ($search): void {
-                $q->where('period', 'like', '%' . $search . '%')
-                    ->orWhere('case_type', 'like', '%' . $search . '%')
-                    ->orWhere('classification', 'like', '%' . $search . '%');
+                $q->where('period', 'like', '%'.$search.'%')
+                    ->orWhere('case_type', 'like', '%'.$search.'%')
+                    ->orWhere('classification', 'like', '%'.$search.'%');
             });
         }
 
@@ -89,7 +90,7 @@ class CaseStatisticController extends Controller
         $period = "{$validated['year']}-{$validated['month']}";
 
         // Bust homepage cache so new stats appear immediately
-        \Illuminate\Support\Facades\Cache::forget('homepage:payload');
+        Cache::forget('homepage:payload');
 
         return response()->json([
             'synced' => $synced,

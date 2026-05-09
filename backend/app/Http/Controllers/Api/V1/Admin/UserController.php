@@ -72,7 +72,7 @@ class UserController extends Controller
     public function update(Request $request, User $user): JsonResponse
     {
         $validated = $request->validate([
-            'nip' => ['sometimes', 'required', 'string', 'max:255', 'unique:users,nip,' . $user->id],
+            'nip' => ['sometimes', 'required', 'string', 'max:255', 'unique:users,nip,'.$user->id],
             'name' => ['sometimes', 'required', 'string', 'max:255'],
             'role' => ['sometimes', 'required', 'string', 'in:admin_it,staff_humas'],
             'is_active' => ['sometimes', 'boolean'],

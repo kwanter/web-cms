@@ -11,7 +11,7 @@ return new class extends Migration
 {
     public function up(): void
     {
-        if (!Schema::hasTable('post_media')) {
+        if (! Schema::hasTable('post_media')) {
             Schema::create('post_media', function (Blueprint $table): void {
                 $table->id();
                 $table->foreignId('post_id')->constrained()->cascadeOnDelete();
@@ -32,17 +32,17 @@ return new class extends Migration
             });
         } else {
             // Add missing columns to existing table safely (no data loss)
-            if (!Schema::hasColumn('post_media', 'sync_to_gallery')) {
+            if (! Schema::hasColumn('post_media', 'sync_to_gallery')) {
                 Schema::table('post_media', function (Blueprint $table): void {
                     $table->boolean('sync_to_gallery')->default(true)->after('sort_order');
                 });
             }
-            if (!Schema::hasColumn('post_media', 'metadata')) {
+            if (! Schema::hasColumn('post_media', 'metadata')) {
                 Schema::table('post_media', function (Blueprint $table): void {
                     $table->json('metadata')->nullable()->after('sync_to_gallery');
                 });
             }
-            if (!Schema::hasColumn('post_media', 'is_active')) {
+            if (! Schema::hasColumn('post_media', 'is_active')) {
                 Schema::table('post_media', function (Blueprint $table): void {
                     $table->boolean('is_active')->default(true)->after('metadata');
                 });
@@ -50,11 +50,11 @@ return new class extends Migration
             // Extend ENUM for MySQL
             if (DB::getDriverName() === 'mysql') {
                 DB::statement(
-                    "ALTER TABLE post_media "
-                    . "MODIFY COLUMN media_type "
-                    . "ENUM('image','video_upload','video_embed','attachment') "
-                    . "NOT NULL DEFAULT 'image' "
-                    . "COMMENT 'image, video_upload, video_embed, attachment'"
+                    'ALTER TABLE post_media '
+                    .'MODIFY COLUMN media_type '
+                    ."ENUM('image','video_upload','video_embed','attachment') "
+                    ."NOT NULL DEFAULT 'image' "
+                    ."COMMENT 'image, video_upload, video_embed, attachment'"
                 );
             }
         }

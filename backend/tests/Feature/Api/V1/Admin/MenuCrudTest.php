@@ -109,7 +109,7 @@ class MenuCrudTest extends TestCase
             'link_type' => 'route',
         ]);
 
-        $response = $this->putJson('/api/v1/admin/menus/' . $menu->id, [
+        $response = $this->putJson('/api/v1/admin/menus/'.$menu->id, [
             'label' => 'Updated Label',
         ]);
 
@@ -143,7 +143,7 @@ class MenuCrudTest extends TestCase
             'link_type' => 'route',
         ]);
 
-        $response = $this->deleteJson('/api/v1/admin/menus/' . $parent->id);
+        $response = $this->deleteJson('/api/v1/admin/menus/'.$parent->id);
 
         $response->assertNoContent();
         $this->assertDatabaseMissing('menus', ['id' => $parent->id]);

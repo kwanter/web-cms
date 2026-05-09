@@ -7,11 +7,13 @@ use App\Models\Setting;
 use App\Models\YoutubeItem;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
+use Tests\Concerns\SignsApiRequests;
 use Tests\TestCase;
 
 class IntegrationSyncTest extends TestCase
 {
     use RefreshDatabase;
+    use SignsApiRequests;
 
     public function test_rss_sync_parses_and_persists_feed_items(): void
     {
@@ -68,7 +70,7 @@ class IntegrationSyncTest extends TestCase
             'title' => 'Video Layanan',
         ]);
 
-        $this->getJson('/api/v1/public/homepage')
+        $this->signedGetJson('/api/v1/public/homepage')
             ->assertOk()
             ->assertJsonPath('integrations.youtube_items.0.video_id', 'video001');
 
@@ -99,7 +101,7 @@ class IntegrationSyncTest extends TestCase
         $this->artisan('integrations:sync-sipp')
             ->assertSuccessful();
 
-        $this->getJson('/api/v1/public/jadwal-sidang?keyword=12/Pdt.G')
+        $this->signedGetJson('/api/v1/public/jadwal-sidang?keyword=12/Pdt.G')
             ->assertOk()
             ->assertJsonPath('data.0.case_number', '12/Pdt.G/2026/PN.Tgt');
     }

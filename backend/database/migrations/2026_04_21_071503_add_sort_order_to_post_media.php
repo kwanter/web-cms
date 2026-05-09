@@ -8,7 +8,7 @@ return new class extends Migration
 {
     public function up(): void
     {
-        if (Schema::hasTable('post_media') && !Schema::hasColumn('post_media', 'sort_order')) {
+        if (Schema::hasTable('post_media') && ! Schema::hasColumn('post_media', 'sort_order')) {
             Schema::table('post_media', function (Blueprint $table) {
                 $table->unsignedInteger('sort_order')->default(0)->after('size');
             });

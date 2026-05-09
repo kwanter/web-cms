@@ -2,13 +2,14 @@
 
 namespace App\Http\Requests\Api\V1\Admin;
 
+use App\Models\Collection;
 use Illuminate\Foundation\Http\FormRequest;
 
 class StoreCollectionRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return $this->user()->can('create', \App\Models\Collection::class);
+        return $this->user()->can('create', Collection::class);
     }
 
     public function rules(): array
