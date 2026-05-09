@@ -24,8 +24,13 @@ export function sanitizeHtml(dirty: string | null | undefined): string {
         },
         allowedStyles: {
             '*': {
-                // Allow all CSS properties and values
-                '*': [/.*/],
+                'color': [/^#[0-9a-f]{3,6}$/i, /^rgb\(/],
+                'background-color': [/^#[0-9a-f]{3,6}$/i, /^rgb\(/],
+                'text-align': [/^(left|right|center|justify)$/],
+                'font-size': [/^\d+px$/],
+                'font-weight': [/^(normal|bold|\d{3})$/],
+                'margin': [/^\d+px$/],
+                'padding': [/^\d+px$/],
             },
         },
         allowVulnerableTags: false,
