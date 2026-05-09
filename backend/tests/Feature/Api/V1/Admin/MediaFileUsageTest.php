@@ -2,10 +2,11 @@
 
 namespace Tests\Feature\Api\V1\Admin;
 
-use Illuminate\Foundation\Testing\RefreshDatabase;
+use App\Models\Collection;
 use App\Models\MediaFile;
 use App\Models\Post;
 use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
 class MediaFileUsageTest extends TestCase
@@ -18,7 +19,7 @@ class MediaFileUsageTest extends TestCase
         $file = MediaFile::factory()->create(['uploaded_by' => $user->id]);
 
         Post::factory()->create([
-            'slug' => 'test-post-media-' . uniqid(),
+            'slug' => 'test-post-media-'.uniqid(),
             'media_items' => [['id' => $file->id, 'title' => 'Test', 'file_path' => '/test.jpg']],
         ]);
 
@@ -45,7 +46,7 @@ class MediaFileUsageTest extends TestCase
     public function test_returns_collection_memberships()
     {
         $user = User::factory()->create();
-        $collection = \App\Models\Collection::factory()->create(['created_by' => $user->id]);
+        $collection = Collection::factory()->create(['created_by' => $user->id]);
         $file = MediaFile::factory()->create(['uploaded_by' => $user->id]);
         $file->collections()->attach($collection->id);
 

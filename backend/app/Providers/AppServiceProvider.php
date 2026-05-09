@@ -68,11 +68,11 @@ class AppServiceProvider extends ServiceProvider
         });
 
         RateLimiter::for('login', function (Request $request): Limit {
-            return Limit::perMinute(5)->by($request->input('nip', 'unknown') . '|' . $request->ip());
+            return Limit::perMinute(5)->by($request->input('nip', 'unknown').'|'.$request->ip());
         });
 
         Gate::policy(MediaFile::class, MediaFilePolicy::class);
         Gate::policy(GalleryItem::class, GalleryItemPolicy::class);
-        
+
     }
 }

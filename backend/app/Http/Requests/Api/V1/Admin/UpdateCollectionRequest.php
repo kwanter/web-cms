@@ -15,7 +15,7 @@ class UpdateCollectionRequest extends FormRequest
     {
         return [
             'name' => ['sometimes', 'required', 'string', 'max:255'],
-            'slug' => ['nullable', 'string', 'max:255', 'unique:collections,slug,' . $this->route('collection')?->id],
+            'slug' => ['nullable', 'string', 'max:255', 'unique:collections,slug,'.$this->route('collection')?->id],
             'description' => ['nullable', 'string', 'max:1000'],
         ];
     }

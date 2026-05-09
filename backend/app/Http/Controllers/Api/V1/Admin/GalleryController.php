@@ -10,8 +10,8 @@ use App\Models\GalleryItem;
 use App\Models\MediaFile;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Http\UploadedFile;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Storage;
@@ -65,7 +65,7 @@ class GalleryController extends Controller
                 /** @var UploadedFile $file */
                 $file = $request->file('file');
                 $disk = config('filesystems.default', 'local');
-                $directory = "media/" . Str::random(8) . '/' . date('Y/m');
+                $directory = 'media/'.Str::random(8).'/'.date('Y/m');
                 $path = $file->store($directory, $disk);
 
                 $mediaFile = MediaFile::create([
@@ -142,7 +142,7 @@ class GalleryController extends Controller
                 /** @var UploadedFile $file */
                 $file = $request->file('file');
                 $disk = config('filesystems.default', 'local');
-                $directory = "media/" . Str::random(8) . '/' . date('Y/m');
+                $directory = 'media/'.Str::random(8).'/'.date('Y/m');
                 $path = $file->store($directory, $disk);
 
                 $mediaFile = MediaFile::create([
@@ -209,7 +209,7 @@ class GalleryController extends Controller
             ->with('mediaFile:id,filename,mime_type,size,path,disk')
             ->when(
                 $request->has('search') && $request->string('search')->isNotEmpty(),
-                fn ($q) => $q->where('title', 'like', '%' . $request->string('search')->value() . '%')
+                fn ($q) => $q->where('title', 'like', '%'.$request->string('search')->value().'%')
             )
             ->orderBy('deleted_at', 'desc')
             ->paginate(24);
@@ -259,7 +259,7 @@ class GalleryController extends Controller
                 $mediaType = str_starts_with($mimeType, 'video/') ? 'video_upload' : 'image';
 
                 $disk = config('filesystems.default', 'local');
-                $directory = "media/" . Str::random(8) . '/' . date('Y/m');
+                $directory = 'media/'.Str::random(8).'/'.date('Y/m');
                 $path = $file->store($directory, $disk);
 
                 $mediaFile = MediaFile::create([
@@ -273,7 +273,7 @@ class GalleryController extends Controller
                 ]);
 
                 $item = GalleryItem::query()->create([
-                    'title' => ($validated['title'] ?? 'Gallery Item') . ($index > 0 ? ' (' . ($index + 1) . ')' : ''),
+                    'title' => ($validated['title'] ?? 'Gallery Item').($index > 0 ? ' ('.($index + 1).')' : ''),
                     'media_type' => $mediaType,
                     'is_active' => $validated['is_active'],
                     'is_featured' => $validated['is_featured'] ?? false,

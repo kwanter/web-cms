@@ -10,7 +10,7 @@ return new class extends Migration
 {
     public function up(): void
     {
-        if (!Schema::hasTable('scan_findings')) {
+        if (! Schema::hasTable('scan_findings')) {
             Schema::create('scan_findings', function (Blueprint $table): void {
                 $table->id();
                 $table->foreignId('scan_result_id')->constrained('scan_results')->cascadeOnDelete();

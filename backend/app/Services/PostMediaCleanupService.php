@@ -12,9 +12,8 @@ class PostMediaCleanupService
      * Compare current content against tracked PostMedia records, then delete
      * DB records + physical files for any PostMedia that is no longer referenced.
      *
-     * @param  Post   $post       The post whose content changed
+     * @param  Post  $post  The post whose content changed
      * @param  array  $referencedIds  IDs of PostMedia records still present in content
-     * @return void
      */
     public function diffAndCleanup(Post $post, array $referencedIds): void
     {
@@ -33,7 +32,7 @@ class PostMediaCleanupService
      * Extract all `/storage/...` URLs referenced in HTML content.
      *
      * @param  string  $html  Raw HTML content
-     * @return array<string>  Array of file paths (e.g. ["posts/1/media/photo.jpg", "attachments/manual.pdf"])
+     * @return array<string> Array of file paths (e.g. ["posts/1/media/photo.jpg", "attachments/manual.pdf"])
      */
     public function extractFilePathsFromContent(string $html): array
     {
@@ -58,9 +57,8 @@ class PostMediaCleanupService
      * Given an array of storage file paths, return the subset that are NOT
      * linked by any PostMedia record — i.e. truly orphaned.
      *
-     * @param  Post   $post
      * @param  array  $filePaths  File paths from extractFilePathsFromContent()
-     * @return array<PostMedia>  PostMedia records that are orphans
+     * @return array<PostMedia> PostMedia records that are orphans
      */
     public function findOrphansByFilePaths(Post $post, array $filePaths): array
     {

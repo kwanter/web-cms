@@ -112,7 +112,7 @@ class PostCrudTest extends TestCase
             'status' => 'published',
         ]);
 
-        $response = $this->getJson('/api/v1/admin/posts/' . $post->id);
+        $response = $this->getJson('/api/v1/admin/posts/'.$post->id);
 
         $response->assertOk()
             ->assertJsonStructure([
@@ -156,7 +156,7 @@ class PostCrudTest extends TestCase
             'title' => 'Old Title',
         ]);
 
-        $response = $this->putJson('/api/v1/admin/posts/' . $post->id, [
+        $response = $this->putJson('/api/v1/admin/posts/'.$post->id, [
             'title' => 'Updated Title',
             'author_id' => $this->admin->id,
         ]);
@@ -180,7 +180,7 @@ class PostCrudTest extends TestCase
             'post_type' => 'post',
         ]);
 
-        $response = $this->deleteJson('/api/v1/admin/posts/' . $post->id);
+        $response = $this->deleteJson('/api/v1/admin/posts/'.$post->id);
 
         $response->assertNoContent();
         $this->assertSoftDeleted('posts', ['id' => $post->id]);

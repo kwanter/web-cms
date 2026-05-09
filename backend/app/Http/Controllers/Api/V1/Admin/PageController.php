@@ -8,13 +8,12 @@ use App\Http\Requests\Api\V1\Admin\UpdatePostRequest;
 use App\Http\Resources\Api\V1\Admin\PostMediaResource;
 use App\Http\Resources\Api\V1\Admin\PostResource;
 use App\Models\Post;
+use App\Models\PostMedia;
 use App\Services\PostMediaCleanupService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\URL;
-use Illuminate\Support\Str;
 use Symfony\Component\HttpFoundation\Response;
 
 class PageController extends Controller
@@ -29,7 +28,7 @@ class PageController extends Controller
             )
             ->when(
                 $request->filled('search'),
-                fn ($query) => $query->where('title', 'like', '%' . $request->string('search')->value() . '%')
+                fn ($query) => $query->where('title', 'like', '%'.$request->string('search')->value().'%')
             )
             ->when(
                 $request->filled('author_id'),
@@ -119,7 +118,7 @@ class PageController extends Controller
         abort_unless($page->post_type === 'page', Response::HTTP_NOT_FOUND);
 
         $request->validate([
-            'file'  => ['required', 'file', 'max:51200'],
+            'file' => ['required', 'file', 'max:51200'],
             'title' => ['nullable', 'string', 'max:255'],
         ]);
 
@@ -127,21 +126,21 @@ class PageController extends Controller
         $file = $request->file('file');
 
         $disk = config('filesystems.default', 'public');
-        $directory = 'posts/' . $page->id . '/attachments';
+        $directory = 'posts/'.$page->id.'/attachments';
         $path = $file->store($directory, $disk);
 
         $mimeType = $file->getMimeType() ?: 'application/octet-stream';
         $maxSortOrder = $page->media()->max('sort_order') ?? 0;
 
-        $media = \App\Models\PostMedia::query()->create([
-            'post_id'    => $page->id,
+        $media = PostMedia::query()->create([
+            'post_id' => $page->id,
             'media_type' => 'attachment',
-            'title'      => $request->input('title') ?: $file->getClientOriginalName(),
+            'title' => $request->input('title') ?: $file->getClientOriginalName(),
             'original_name' => $file->getClientOriginalName(),
-            'file_path'  => $path,
-            'disk'       => $disk,
-            'mime_type'  => $mimeType,
-            'size'       => $file->getSize(),
+            'file_path' => $path,
+            'disk' => $disk,
+            'mime_type' => $mimeType,
+            'size' => $file->getSize(),
             'sort_order' => $maxSortOrder + 1,
         ]);
 
@@ -178,9 +177,9 @@ class PageController extends Controller
         parse_str($parsed['query'] ?? '', $params);
 
         // Build frontend preview URL with same signature params
-        $previewUrl = $frontendBase . '/preview/pages/' . $page->id
-            . '?expires=' . ($params['expires'] ?? '')
-            . '&signature=' . ($params['signature'] ?? '');
+        $previewUrl = $frontendBase.'/preview/pages/'.$page->id
+            .'?expires='.($params['expires'] ?? '')
+            .'&signature='.($params['signature'] ?? '');
 
         return response()->json([
             'preview_url' => $previewUrl,

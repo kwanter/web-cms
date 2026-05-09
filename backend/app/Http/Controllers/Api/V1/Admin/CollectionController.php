@@ -5,6 +5,8 @@ namespace App\Http\Controllers\Api\V1\Admin;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Api\V1\Admin\StoreCollectionRequest;
 use App\Http\Requests\Api\V1\Admin\UpdateCollectionRequest;
+use App\Http\Resources\Api\V1\Admin\CollectionResource;
+use App\Http\Resources\Api\V1\Admin\MediaFileResource;
 use App\Models\Collection;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -20,13 +22,13 @@ class CollectionController extends Controller
             ->withCount('mediaFiles')
             ->when(
                 $request->string('search')->isNotEmpty(),
-                fn ($query) => $query->where('name', 'like', '%' . $request->string('search')->value() . '%')
+                fn ($query) => $query->where('name', 'like', '%'.$request->string('search')->value().'%')
             )
             ->orderBy('name')
             ->latest()
             ->paginate(15);
 
-        return \App\Http\Resources\Api\V1\Admin\CollectionResource::collection($collections);
+        return CollectionResource::collection($collections);
     }
 
     public function store(StoreCollectionRequest $request): JsonResponse
@@ -75,7 +77,7 @@ class CollectionController extends Controller
             ->latest()
             ->paginate(24);
 
-        return \App\Http\Resources\Api\V1\Admin\MediaFileResource::collection($files);
+        return MediaFileResource::collection($files);
     }
 
     public function addMedia(Request $request, Collection $collection): JsonResponse

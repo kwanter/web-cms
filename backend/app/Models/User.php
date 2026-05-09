@@ -27,8 +27,6 @@ class User extends Authenticatable implements FilamentUser
 
     /**
      * Get the name of the unique identifier for the user.
-     *
-     * @return string
      */
     public function getAuthIdentifierName(): string
     {
@@ -75,8 +73,6 @@ class User extends Authenticatable implements FilamentUser
     /**
      * Get the actual database ID (primary key).
      * This is needed because we use 'nip' as the auth identifier.
-     *
-     * @return int
      */
     public function getUserId(): int
     {

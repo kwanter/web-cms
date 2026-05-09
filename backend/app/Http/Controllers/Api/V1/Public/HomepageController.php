@@ -15,6 +15,7 @@ class HomepageController extends Controller
             return response()->json(HomepagePayload::make());
         } catch (Throwable $e) {
             report($e);
+
             return response()->json([
                 'settings' => [],
                 'navigation' => [],

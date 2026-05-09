@@ -6,11 +6,13 @@ use App\Models\Menu;
 use App\Models\Post;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\Concerns\SignsApiRequests;
 use Tests\TestCase;
 
 class PublicApiTest extends TestCase
 {
     use RefreshDatabase;
+    use SignsApiRequests;
 
     protected function setUp(): void
     {
@@ -21,7 +23,7 @@ class PublicApiTest extends TestCase
 
     public function test_homepage_payload_contains_expected_sections(): void
     {
-        $this->getJson('/api/v1/public/homepage')
+        $this->signedGetJson('/api/v1/public/homepage')
             ->assertOk()
             ->assertJsonStructure([
                 'settings',
@@ -60,7 +62,7 @@ class PublicApiTest extends TestCase
             'is_active' => true,
         ]);
 
-        $header = collect($this->getJson('/api/v1/public/navigation')
+        $header = collect($this->signedGetJson('/api/v1/public/navigation')
             ->assertOk()
             ->json('header'));
 
@@ -83,7 +85,7 @@ class PublicApiTest extends TestCase
             'status' => 'draft',
         ]);
 
-        $response = $this->getJson('/api/v1/public/posts?category=berita')
+        $response = $this->signedGetJson('/api/v1/public/posts?category=berita')
             ->assertOk()
             ->json('data');
 
@@ -93,7 +95,7 @@ class PublicApiTest extends TestCase
 
     public function test_search_returns_mixed_content_types(): void
     {
-        $this->getJson('/api/v1/public/search?q=PTSP')
+        $this->signedGetJson('/api/v1/public/search?q=PTSP')
             ->assertOk()
             ->assertJsonPath('query', 'PTSP')
             ->assertJsonCount(1, 'results')

@@ -1,10 +1,18 @@
 <?php
 
+use App\Http\Controllers\Api\V1\Admin\AdminRssController;
+use App\Http\Controllers\Api\V1\Admin\AdminSippScheduleController;
+use App\Http\Controllers\Api\V1\Admin\AuditLogController;
+use App\Http\Controllers\Api\V1\Admin\CollectionController;
+use App\Http\Controllers\Api\V1\Admin\DashboardController;
+use App\Http\Controllers\Api\V1\Admin\MediaFileController;
+use App\Http\Controllers\Api\V1\Admin\MenuController;
+use App\Http\Controllers\Api\V1\Admin\SettingController;
+use App\Http\Controllers\Api\V1\Admin\UploadController;
+use App\Http\Controllers\Api\V1\Admin\UserController;
 use App\Http\Controllers\Api\V1\Auth\LoginController;
 use App\Http\Controllers\Api\V1\Auth\LogoutController;
 use App\Http\Controllers\Api\V1\Auth\MeController;
-use App\Http\Controllers\Api\V1\Admin\AdminSippScheduleController;
-use App\Http\Controllers\Api\V1\Admin\AdminRssController;
 use App\Http\Controllers\Api\V1\Public\ApplicationController;
 use App\Http\Controllers\Api\V1\Public\CaseStatisticController;
 use App\Http\Controllers\Api\V1\Public\GalleryController;
@@ -32,59 +40,59 @@ Route::prefix('v1/auth')->middleware(['web', 'throttle:api'])->group(function ()
 // Admin API routes (requires Sanctum auth + admin role)
 Route::prefix('v1/admin')->middleware(['web', 'auth:sanctum', 'admin.role'])->group(function (): void {
     // Dashboard
-    Route::get('/dashboard/stats', [\App\Http\Controllers\Api\V1\Admin\DashboardController::class, 'stats']);
+    Route::get('/dashboard/stats', [DashboardController::class, 'stats']);
 
     // Posts CRUD
-    Route::apiResource('posts', \App\Http\Controllers\Api\V1\Admin\PostController::class)->except(['destroy']);
-    Route::delete('posts/{post}', [\App\Http\Controllers\Api\V1\Admin\PostController::class, 'destroy']);
-    Route::post('posts/{post}/media', [\App\Http\Controllers\Api\V1\Admin\PostController::class, 'uploadMedia']);
-    Route::post('posts/{post}/media/batch', [\App\Http\Controllers\Api\V1\Admin\PostController::class, 'uploadMediaBatch']);
-    Route::delete('posts/{post}/media/{media}', [\App\Http\Controllers\Api\V1\Admin\PostController::class, 'deleteMedia']);
-    Route::put('posts/{post}/media/{media}', [\App\Http\Controllers\Api\V1\Admin\PostController::class, 'updateMedia']);
-    Route::post('posts/{post}/media/inline', [\App\Http\Controllers\Api\V1\Admin\PostController::class, 'uploadInlineAttachment']);
-    Route::get('posts/{post}/preview', [\App\Http\Controllers\Api\V1\Admin\PostController::class, 'preview']);
-    Route::post('posts/temp-draft', [\App\Http\Controllers\Api\V1\Admin\PostController::class, 'createTempDraft']);
-    Route::post('uploads/image', [\App\Http\Controllers\Api\V1\Admin\UploadController::class, 'uploadImage']);
-    Route::post('uploads/attachment', [\App\Http\Controllers\Api\V1\Admin\UploadController::class, 'uploadAttachment']);
+    Route::apiResource('posts', App\Http\Controllers\Api\V1\Admin\PostController::class)->except(['destroy']);
+    Route::delete('posts/{post}', [App\Http\Controllers\Api\V1\Admin\PostController::class, 'destroy']);
+    Route::post('posts/{post}/media', [App\Http\Controllers\Api\V1\Admin\PostController::class, 'uploadMedia']);
+    Route::post('posts/{post}/media/batch', [App\Http\Controllers\Api\V1\Admin\PostController::class, 'uploadMediaBatch']);
+    Route::delete('posts/{post}/media/{media}', [App\Http\Controllers\Api\V1\Admin\PostController::class, 'deleteMedia']);
+    Route::put('posts/{post}/media/{media}', [App\Http\Controllers\Api\V1\Admin\PostController::class, 'updateMedia']);
+    Route::post('posts/{post}/media/inline', [App\Http\Controllers\Api\V1\Admin\PostController::class, 'uploadInlineAttachment']);
+    Route::get('posts/{post}/preview', [App\Http\Controllers\Api\V1\Admin\PostController::class, 'preview']);
+    Route::post('posts/temp-draft', [App\Http\Controllers\Api\V1\Admin\PostController::class, 'createTempDraft']);
+    Route::post('uploads/image', [UploadController::class, 'uploadImage']);
+    Route::post('uploads/attachment', [UploadController::class, 'uploadAttachment']);
 
     // Pages CRUD (reuses Post model, scoped to type=page)
-    Route::apiResource('pages', \App\Http\Controllers\Api\V1\Admin\PageController::class)->except(['destroy']);
-    Route::delete('pages/{post}', [\App\Http\Controllers\Api\V1\Admin\PageController::class, 'destroy']);
-    Route::post('pages/{page}/media/inline', [\App\Http\Controllers\Api\V1\Admin\PageController::class, 'uploadInlineAttachment']);
-    Route::get('pages/{page}/preview', [\App\Http\Controllers\Api\V1\Admin\PageController::class, 'preview']);
+    Route::apiResource('pages', App\Http\Controllers\Api\V1\Admin\PageController::class)->except(['destroy']);
+    Route::delete('pages/{post}', [App\Http\Controllers\Api\V1\Admin\PageController::class, 'destroy']);
+    Route::post('pages/{page}/media/inline', [App\Http\Controllers\Api\V1\Admin\PageController::class, 'uploadInlineAttachment']);
+    Route::get('pages/{page}/preview', [App\Http\Controllers\Api\V1\Admin\PageController::class, 'preview']);
 
     // Gallery CRUD
-    Route::apiResource('gallery', \App\Http\Controllers\Api\V1\Admin\GalleryController::class)->except(['destroy'])->parameter('gallery', 'gallery_item');
-    Route::post('gallery/batch', [\App\Http\Controllers\Api\V1\Admin\GalleryController::class, 'storeBatch']);
-    Route::delete('gallery/{gallery_item}', [\App\Http\Controllers\Api\V1\Admin\GalleryController::class, 'destroy']);
+    Route::apiResource('gallery', App\Http\Controllers\Api\V1\Admin\GalleryController::class)->except(['destroy'])->parameter('gallery', 'gallery_item');
+    Route::post('gallery/batch', [App\Http\Controllers\Api\V1\Admin\GalleryController::class, 'storeBatch']);
+    Route::delete('gallery/{gallery_item}', [App\Http\Controllers\Api\V1\Admin\GalleryController::class, 'destroy']);
 
     // Menus CRUD
-    Route::put('menus/reorder', [\App\Http\Controllers\Api\V1\Admin\MenuController::class, 'reorder']);
-    Route::apiResource('menus', \App\Http\Controllers\Api\V1\Admin\MenuController::class);
+    Route::put('menus/reorder', [MenuController::class, 'reorder']);
+    Route::apiResource('menus', MenuController::class);
 
     // Applications CRUD
-    Route::apiResource('applications', \App\Http\Controllers\Api\V1\Admin\ApplicationController::class)->except(['destroy']);
-    Route::delete('applications/{application}', [\App\Http\Controllers\Api\V1\Admin\ApplicationController::class, 'destroy']);
+    Route::apiResource('applications', App\Http\Controllers\Api\V1\Admin\ApplicationController::class)->except(['destroy']);
+    Route::delete('applications/{application}', [App\Http\Controllers\Api\V1\Admin\ApplicationController::class, 'destroy']);
 
     // Surveys CRUD
-    Route::apiResource('surveys', \App\Http\Controllers\Api\V1\Admin\SurveyController::class)->except(['destroy']);
-    Route::delete('surveys/{survey}', [\App\Http\Controllers\Api\V1\Admin\SurveyController::class, 'destroy']);
+    Route::apiResource('surveys', App\Http\Controllers\Api\V1\Admin\SurveyController::class)->except(['destroy']);
+    Route::delete('surveys/{survey}', [App\Http\Controllers\Api\V1\Admin\SurveyController::class, 'destroy']);
 
     // Case Statistics CRUD
-    Route::post('case-statistics/sync', [\App\Http\Controllers\Api\V1\Admin\CaseStatisticController::class, 'sync']);
-    Route::apiResource('case-statistics', \App\Http\Controllers\Api\V1\Admin\CaseStatisticController::class)->except(['destroy']);
-    Route::delete('case-statistics/{case_statistic}', [\App\Http\Controllers\Api\V1\Admin\CaseStatisticController::class, 'destroy']);
+    Route::post('case-statistics/sync', [App\Http\Controllers\Api\V1\Admin\CaseStatisticController::class, 'sync']);
+    Route::apiResource('case-statistics', App\Http\Controllers\Api\V1\Admin\CaseStatisticController::class)->except(['destroy']);
+    Route::delete('case-statistics/{case_statistic}', [App\Http\Controllers\Api\V1\Admin\CaseStatisticController::class, 'destroy']);
 
     // Users — admin_it only
-    Route::apiResource('users', \App\Http\Controllers\Api\V1\Admin\UserController::class)->middleware('admin.role:admin_it');
+    Route::apiResource('users', UserController::class)->middleware('admin.role:admin_it');
 
     // Audit Logs — read-only
-    Route::get('audit-logs', [\App\Http\Controllers\Api\V1\Admin\AuditLogController::class, 'index']);
-    Route::get('audit-logs/{audit_log}', [\App\Http\Controllers\Api\V1\Admin\AuditLogController::class, 'show']);
+    Route::get('audit-logs', [AuditLogController::class, 'index']);
+    Route::get('audit-logs/{audit_log}', [AuditLogController::class, 'show']);
 
     // Settings — admin_it only
-    Route::get('settings', [\App\Http\Controllers\Api\V1\Admin\SettingController::class, 'index'])->middleware('admin.role:admin_it');
-    Route::put('settings', [\App\Http\Controllers\Api\V1\Admin\SettingController::class, 'update'])->middleware('admin.role:admin_it');
+    Route::get('settings', [SettingController::class, 'index'])->middleware('admin.role:admin_it');
+    Route::put('settings', [SettingController::class, 'update'])->middleware('admin.role:admin_it');
 
     // SIPP Schedules — sync and view
     Route::prefix('sipp-schedules')->group(function (): void {
@@ -94,33 +102,33 @@ Route::prefix('v1/admin')->middleware(['web', 'auth:sanctum', 'admin.role'])->gr
     });
 
     // Collections CRUD — admin_it only
-    Route::apiResource('collections', \App\Http\Controllers\Api\V1\Admin\CollectionController::class);
-    Route::post('collections/{collection}/media', [\App\Http\Controllers\Api\V1\Admin\CollectionController::class, 'addMedia']);
-    Route::delete('collections/{collection}/media', [\App\Http\Controllers\Api\V1\Admin\CollectionController::class, 'removeMedia']);
-    Route::get('collections/{collection}/media', [\App\Http\Controllers\Api\V1\Admin\CollectionController::class, 'media']);
+    Route::apiResource('collections', CollectionController::class);
+    Route::post('collections/{collection}/media', [CollectionController::class, 'addMedia']);
+    Route::delete('collections/{collection}/media', [CollectionController::class, 'removeMedia']);
+    Route::get('collections/{collection}/media', [CollectionController::class, 'media']);
 
     // File Manager — both roles can view/upload, only admin_it can delete
     // Static routes MUST come before apiResource to avoid {mediaFile} matching "trash"/"stats"
-    Route::get('media-files/stats', [\App\Http\Controllers\Api\V1\Admin\MediaFileController::class, 'stats']);
-    Route::get('media-files/trash', [\App\Http\Controllers\Api\V1\Admin\MediaFileController::class, 'getTrash']);
-    Route::post('media-files/empty-trash', [\App\Http\Controllers\Api\V1\Admin\MediaFileController::class, 'emptyTrash'])->middleware('admin.role:admin_it');
-    Route::post('media-files/bulk-delete', [\App\Http\Controllers\Api\V1\Admin\MediaFileController::class, 'bulkDelete'])->middleware('admin.role:admin_it');
-    Route::post('media-files/bulk-restore', [\App\Http\Controllers\Api\V1\Admin\MediaFileController::class, 'bulkRestore']);
-    Route::post('media-files/bulk-favorite', [\App\Http\Controllers\Api\V1\Admin\MediaFileController::class, 'bulkFavorite']);
-    Route::post('media-files/bulk-trash', [\App\Http\Controllers\Api\V1\Admin\MediaFileController::class, 'bulkTrash']);
-    Route::post('media-files/bulk-download', [\App\Http\Controllers\Api\V1\Admin\MediaFileController::class, 'bulkDownload']);
-    Route::post('media-files/bulk-rename', [\App\Http\Controllers\Api\V1\Admin\MediaFileController::class, 'bulkRename']);
-    Route::apiResource('media-files', \App\Http\Controllers\Api\V1\Admin\MediaFileController::class)->only(['index', 'store', 'show'])->except(['destroy']);
-    Route::patch('media-files/{mediaFile}', [\App\Http\Controllers\Api\V1\Admin\MediaFileController::class, 'update']);
-    Route::delete('media-files/{mediaFile}', [\App\Http\Controllers\Api\V1\Admin\MediaFileController::class, 'destroy'])->middleware('admin.role:admin_it');
-    Route::post('media-files/{mediaFile}/trash', [\App\Http\Controllers\Api\V1\Admin\MediaFileController::class, 'trash'])
+    Route::get('media-files/stats', [MediaFileController::class, 'stats']);
+    Route::get('media-files/trash', [MediaFileController::class, 'getTrash']);
+    Route::post('media-files/empty-trash', [MediaFileController::class, 'emptyTrash'])->middleware('admin.role:admin_it');
+    Route::post('media-files/bulk-delete', [MediaFileController::class, 'bulkDelete'])->middleware('admin.role:admin_it');
+    Route::post('media-files/bulk-restore', [MediaFileController::class, 'bulkRestore']);
+    Route::post('media-files/bulk-favorite', [MediaFileController::class, 'bulkFavorite']);
+    Route::post('media-files/bulk-trash', [MediaFileController::class, 'bulkTrash']);
+    Route::post('media-files/bulk-download', [MediaFileController::class, 'bulkDownload']);
+    Route::post('media-files/bulk-rename', [MediaFileController::class, 'bulkRename']);
+    Route::apiResource('media-files', MediaFileController::class)->only(['index', 'store', 'show'])->except(['destroy']);
+    Route::patch('media-files/{mediaFile}', [MediaFileController::class, 'update']);
+    Route::delete('media-files/{mediaFile}', [MediaFileController::class, 'destroy'])->middleware('admin.role:admin_it');
+    Route::post('media-files/{mediaFile}/trash', [MediaFileController::class, 'trash'])
         ->withTrashed();
-    Route::post('media-files/{mediaFile}/restore', [\App\Http\Controllers\Api\V1\Admin\MediaFileController::class, 'restore'])
+    Route::post('media-files/{mediaFile}/restore', [MediaFileController::class, 'restore'])
         ->withTrashed();
-    Route::get('media-files/{mediaFile}/usage', [\App\Http\Controllers\Api\V1\Admin\MediaFileController::class, 'usage']);
-    Route::patch('media-files/{mediaFile}/rename', [\App\Http\Controllers\Api\V1\Admin\MediaFileController::class, 'rename']);
-    Route::post('media-files/{mediaFile}/replace', [\App\Http\Controllers\Api\V1\Admin\MediaFileController::class, 'replace']);
-    Route::get('media-files/{mediaFile}/download', [\App\Http\Controllers\Api\V1\Admin\MediaFileController::class, 'download']);
+    Route::get('media-files/{mediaFile}/usage', [MediaFileController::class, 'usage']);
+    Route::patch('media-files/{mediaFile}/rename', [MediaFileController::class, 'rename']);
+    Route::post('media-files/{mediaFile}/replace', [MediaFileController::class, 'replace']);
+    Route::get('media-files/{mediaFile}/download', [MediaFileController::class, 'download']);
 
     // RSS Feeds — sync and view
     Route::prefix('rss-feeds')->group(function (): void {

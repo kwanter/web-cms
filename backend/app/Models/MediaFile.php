@@ -64,7 +64,7 @@ class MediaFile extends Model
     public function pages()
     {
         return $this->morphedByMany(Post::class, 'media', 'media_items')
-                    ->where('post_type', 'page');
+            ->where('post_type', 'page');
     }
 
     public function getUsageCountAttribute(): int
@@ -105,7 +105,7 @@ class MediaFile extends Model
             $unit++;
         }
 
-        return round($size, 1) . ' ' . $units[$unit];
+        return round($size, 1).' '.$units[$unit];
     }
 
     public function scopeFavorites($query)
