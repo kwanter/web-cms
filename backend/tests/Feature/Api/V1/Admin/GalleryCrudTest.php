@@ -41,6 +41,7 @@ class GalleryCrudTest extends TestCase
             'title' => 'New Gallery Item',
             'media_type' => 'image',
             'is_active' => true,
+            'embed_url' => 'https://example.com/test.jpg',
         ];
 
         $response = $this->actingAs($this->user, 'sanctum')->postJson('/api/v1/admin/gallery', $payload);
@@ -98,7 +99,7 @@ class GalleryCrudTest extends TestCase
     {
         $item = GalleryItem::create(['title' => 'Delete Item', 'media_type' => 'image', 'is_active' => true]);
 
-        $response = $this->actingAs($this->user, 'sanctum')->deleteJson("/api/v1/admin/gallery/{$item->id}");
+        $response = $this->actingAs($this->user, 'sanctum')->deleteJson("/api/v1/admin/gallery/{$item->id}?force=true");
 
         $response->assertNoContent();
         $this->assertDatabaseMissing('gallery_items', ['id' => $item->id]);
