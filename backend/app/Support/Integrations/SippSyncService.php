@@ -17,7 +17,7 @@ class SippSyncService
 
         // SSRF prevention: only allow requests to the configured SIPP host
         $allowedHost = parse_url(IntegrationSettings::sippScheduleUrl(), PHP_URL_HOST);
-        $requestedHost = $sourceUrl !== null ? parse_url($sourceUrl, PHP_URL_HOST) : null;
+        $requestedHost = parse_url($sourceUrl, PHP_URL_HOST);
         if ($requestedHost !== null && $requestedHost !== $allowedHost) {
             throw new \InvalidArgumentException('SIPP sync URL host must match configured SIPP domain: ' . $allowedHost);
         }
