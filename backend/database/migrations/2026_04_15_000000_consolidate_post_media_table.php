@@ -16,6 +16,7 @@ return new class extends Migration
                 $table->id();
                 $table->foreignId('post_id')->constrained()->cascadeOnDelete();
                 $table->string('media_type')->default('image')->comment('image, video_upload, video_embed, attachment');
+                $table->string('original_name')->nullable();
                 $table->string('title')->nullable();
                 $table->string('file_path')->nullable();
                 $table->string('disk')->default('public');
@@ -32,6 +33,11 @@ return new class extends Migration
             });
         } else {
             // Add missing columns to existing table safely (no data loss)
+            if (! Schema::hasColumn('post_media', 'original_name')) {
+                Schema::table('post_media', function (Blueprint $table): void {
+                    $table->string('original_name')->nullable()->after('media_type');
+                });
+            }
             if (! Schema::hasColumn('post_media', 'sync_to_gallery')) {
                 Schema::table('post_media', function (Blueprint $table): void {
                     $table->boolean('sync_to_gallery')->default(true)->after('sort_order');

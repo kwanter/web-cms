@@ -4,11 +4,13 @@ namespace Tests\Feature;
 
 use App\Models\Post;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\Concerns\SignsApiRequests;
 use Tests\TestCase;
 
 class ScheduledPostPublishingTest extends TestCase
 {
     use RefreshDatabase;
+    use SignsApiRequests;
 
     public function test_scheduled_post_not_visible_in_public_api(): void
     {
@@ -18,7 +20,7 @@ class ScheduledPostPublishingTest extends TestCase
             'published_at' => now()->addDay(),
         ]);
 
-        $response = $this->getJson('/api/v1/public/posts');
+        $response = $this->signedGetJson('/api/v1/public/posts');
 
         $response->assertOk();
         $this->assertCount(0, $response->json('data'));

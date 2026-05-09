@@ -8,16 +8,17 @@ trait SignsApiRequests
     {
         $timestamp = time();
         $method = 'GET';
-        $path = '/'.ltrim($uri, '/');
+        $path = '/'.ltrim(parse_url($uri, PHP_URL_PATH) ?: $uri, '/');
         $bodyHash = hash('sha256', '');
 
         $stringToSign = implode('.', [$timestamp, $method, $path, $bodyHash]);
-        $secret = config('app.api_shared_secret', 'test-secret');
+        $secret = config('app.api_shared_secret', 'testapikey');
         $signature = hash_hmac('sha256', $stringToSign, $secret);
 
-        return $this->getJson($uri, array_merge($headers, [
+        return $this->get($uri, array_merge($headers, [
             'X-API-Timestamp' => (string) $timestamp,
             'X-API-Signature' => $signature,
+            'Accept' => 'application/json',
         ]));
     }
 
@@ -25,12 +26,12 @@ trait SignsApiRequests
     {
         $timestamp = time();
         $method = 'POST';
-        $path = '/'.ltrim($uri, '/');
+        $path = '/'.ltrim(parse_url($uri, PHP_URL_PATH) ?: $uri, '/');
         $bodyContent = json_encode($data);
         $bodyHash = hash('sha256', $bodyContent);
 
         $stringToSign = implode('.', [$timestamp, $method, $path, $bodyHash]);
-        $secret = config('app.api_shared_secret', 'test-secret');
+        $secret = config('app.api_shared_secret', 'testapikey');
         $signature = hash_hmac('sha256', $stringToSign, $secret);
 
         return $this->postJson($uri, $data, array_merge($headers, [

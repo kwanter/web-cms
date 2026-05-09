@@ -8,11 +8,13 @@ use App\Models\Setting;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
+use Tests\Concerns\SignsApiRequests;
 use Tests\TestCase;
 
 class AdminWorkflowTest extends TestCase
 {
     use RefreshDatabase;
+    use SignsApiRequests;
 
     public function test_admin_can_save_grouped_settings_and_homepage_uses_sidebar_panel_values(): void
     {
@@ -42,7 +44,7 @@ class AdminWorkflowTest extends TestCase
 
         $this->assertSame('high', Setting::value('accessibility_defaults')['contrast']);
 
-        $homepage = $this->getJson('/api/v1/public/homepage')
+        $homepage = $this->signedGetJson('/api/v1/public/homepage')
             ->assertOk()
             ->json();
 

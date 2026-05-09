@@ -79,7 +79,7 @@ class MenuCrudTest extends TestCase
         $payload = [
             'label' => 'New Menu',
             'menu_location' => 'header',
-            'url' => '/new-menu',
+            'url' => 'https://example.com/new-menu',
         ];
 
         $response = $this->postJson('/api/v1/admin/menus', $payload);
@@ -88,13 +88,13 @@ class MenuCrudTest extends TestCase
             ->assertJsonFragment([
                 'label' => 'New Menu',
                 'menu_location' => 'header',
-                'url' => '/new-menu',
+                'url' => 'https://example.com/new-menu',
             ]);
 
         $this->assertDatabaseHas('menus', [
             'label' => 'New Menu',
             'menu_location' => 'header',
-            'url' => '/new-menu',
+            'url' => 'https://example.com/new-menu',
         ]);
     }
 
