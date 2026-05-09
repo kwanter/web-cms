@@ -24,7 +24,7 @@ use Illuminate\Support\Facades\Route;
 
 // Auth routes (stateful Sanctum SPA authentication - requires web middleware for sessions)
 Route::prefix('v1/auth')->middleware(['web', 'throttle:api'])->group(function (): void {
-    Route::post('/login', LoginController::class)->name('api.v1.auth.login');
+    Route::post('/login', LoginController::class)->middleware('throttle:login')->name('api.v1.auth.login');
     Route::post('/logout', LogoutController::class)->middleware('auth:sanctum')->name('api.v1.auth.logout');
     Route::get('/user', MeController::class)->middleware('auth:sanctum')->name('api.v1.auth.user');
 });

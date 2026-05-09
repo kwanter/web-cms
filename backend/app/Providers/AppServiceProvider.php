@@ -18,6 +18,7 @@ use App\Policies\MediaFilePolicy;
 use App\Support\AuditLogger;
 use Illuminate\Auth\Events\Login;
 use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\RateLimiter;
@@ -64,6 +65,10 @@ class AppServiceProvider extends ServiceProvider
 
         RateLimiter::for('api', function (object $request): Limit {
             return Limit::perMinute(60)->by($request->ip());
+        });
+
+        RateLimiter::for('login', function (Request $request): Limit {
+            return Limit::perMinute(5)->by($request->input('nip', 'unknown') . '|' . $request->ip());
         });
 
         Gate::policy(MediaFile::class, MediaFilePolicy::class);
