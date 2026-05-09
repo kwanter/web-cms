@@ -4,7 +4,7 @@ import { Mail, MapPin, Menu, Phone, Search, X } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useState, Suspense } from "react";
+import React, { useEffect, useState, useRef, Suspense, type ReactNode } from "react";
 
 import { VisitorTracker } from "@/components/visitor-tracker";
 import { WhatsAppButton } from "@/components/whatsapp-button";
@@ -13,7 +13,7 @@ import { sanitizeHtml } from "@/lib/sanitize-html";
 import type { ChromeViewModel, MenuItem } from "@/lib/cms-types";
 
 type PublicChromeProps = ChromeViewModel & {
-  children: React.ReactNode;
+  children: ReactNode;
 };
 
 function SocialIcon({ platform }: { platform: string }) {
@@ -112,7 +112,7 @@ function MenuAnchor({
 }: {
   item: MenuItem;
   className: string;
-  children: React.ReactNode;
+  children: ReactNode;
   onClick?: () => void;
 }) {
   const handleClick = () => {
@@ -150,6 +150,50 @@ function NavBarItem({
 }) {
   const hasChildren = (item.children?.length ?? 0) > 0;
   const active = isMenuItemActive(item, pathname);
+  const navItemRef = useRef<HTMLDivElement>(null);
+
+  // Handle arrow key navigation in dropdowns
+  const handleKeyDown = (e: React.KeyboardEvent) => {
+    if (!hasChildren) return;
+
+    const navItem = navItemRef.current;
+    if (!navItem) return;
+
+    const dropdown = navItem.querySelector('.nav-dropdown') as HTMLElement;
+    if (!dropdown) return;
+
+    const dropdownLinks = Array.from(
+      dropdown.querySelectorAll('.nav-link')
+    ) as HTMLElement[];
+
+    if (dropdownLinks.length === 0) return;
+
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      e.preventDefault();
+      
+      const focused = document.activeElement as HTMLElement;
+      const currentIndex = dropdownLinks.indexOf(focused);
+
+      let nextIndex: number;
+      
+      if (e.key === 'ArrowDown') {
+        nextIndex = currentIndex >= 0 
+          ? Math.min(currentIndex + 1, dropdownLinks.length - 1)
+          : 0;
+      } else {
+        nextIndex = currentIndex >= 0 
+          ? Math.max(currentIndex - 1, 0)
+          : dropdownLinks.length - 1;
+      }
+
+      dropdownLinks[nextIndex]?.focus();
+    } else if (e.key === 'Escape') {
+      e.preventDefault();
+      const parentLink = navItem.querySelector('.nav-link') as HTMLElement;
+      parentLink?.focus();
+    }
+  };
+
 
   return (
     <div className="nav-item">
@@ -187,6 +231,13 @@ export function PublicChrome({
   const forceSticky = pathname === "/preview/sticky-menu";
   const [isSticky, setIsSticky] = useState(forceSticky);
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [isAnimating, setIsAnimating] = useState(false);
+  const [orientation, setOrientation] = useState<'portrait' | 'landscape'>(() => {
+    if (typeof window !== 'undefined') {
+      return window.matchMedia('(orientation: landscape)').matches ? 'landscape' : 'portrait';
+    }
+    return 'portrait';
+  });
 
   useEffect(() => {
     const onScroll = () => {
@@ -201,8 +252,105 @@ export function PublicChrome({
     setMobileOpen(false);
   }, [pathname]);
 
+  // Handle escape key to close mobile menu
+  useEffect(() => {
+    const handleEscape = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && mobileOpen) {
+        setMobileOpen(false);
+      }
+    };
+    window.addEventListener('keydown', handleEscape);
+    return () => window.removeEventListener('keydown', handleEscape);
+  }, [mobileOpen]);
+
+  // Focus trap for mobile menu
+  const hamburgerRef = useRef<HTMLButtonElement>(null);
+  const mobileMenuRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!mobileOpen) {
+      // Return focus to hamburger when menu closes
+      hamburgerRef.current?.focus();
+      return;
+    }
+
+    // Focus trap when menu is open
+    const focusableElements = mobileMenuRef.current?.querySelectorAll(
+      'a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])'
+    );
+
+    if (!focusableElements || focusableElements.length === 0) return;
+
+    const firstElement = focusableElements[0] as HTMLElement;
+    const lastElement = focusableElements[focusableElements.length - 1] as HTMLElement;
+
+    // Focus first element when menu opens
+    firstElement?.focus();
+
+    const handleTab = (e: KeyboardEvent) => {
+      if (e.key !== 'Tab') return;
+
+      if (e.shiftKey) {
+        // Shift + Tab
+        if (document.activeElement === firstElement) {
+          e.preventDefault();
+          lastElement?.focus();
+        }
+      } else {
+        // Tab
+        if (document.activeElement === lastElement) {
+          e.preventDefault();
+          firstElement?.focus();
+        }
+      }
+    };
+
+    document.addEventListener('keydown', handleTab);
+
+    return () => {
+      document.removeEventListener('keydown', handleTab);
+    };
+  }, [mobileOpen]);
+
+  // Handle orientation changes
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+
+    const mediaQuery = window.matchMedia('(orientation: landscape)');
+    const handleOrientationChange = (e: MediaQueryListEvent) => {
+      const newOrientation = e.matches ? 'landscape' : 'portrait';
+      setOrientation(newOrientation);
+      
+      // Close mobile menu when rotating to landscape (better UX)
+      if (newOrientation === 'landscape' && mobileOpen) {
+        setMobileOpen(false);
+      }
+    };
+
+    // Modern browsers
+    mediaQuery.addEventListener('change', handleOrientationChange);
+    
+    return () => {
+      mediaQuery.removeEventListener('change', handleOrientationChange);
+    };
+  }, [mobileOpen]);
+
   return (
     <div className="public-shell">
+      {/* Skip link for keyboard users */}
+      <a
+        href="#main-content"
+        className="skip-link"
+        onKeyDown={(e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            const mainContent = document.getElementById('main-content');
+            mainContent?.focus();
+          }
+        }}
+      >
+        Langsung ke konten utama
+      </a>
       <Suspense>
         <VisitorTracker />
       </Suspense>
@@ -313,11 +461,19 @@ export function PublicChrome({
 
             {/* Mobile hamburger */}
             <button
+              ref={hamburgerRef}
               type="button"
               className="site-header__hamburger"
               onClick={() => setMobileOpen((o) => !o)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                  e.preventDefault();
+                  setMobileOpen((o) => !o);
+                }
+              }}
               aria-label={mobileOpen ? "Tutup menu" : "Buka menu"}
               aria-expanded={mobileOpen}
+              aria-controls="mobile-menu"
             >
               {mobileOpen ? <X size={22} /> : <Menu size={22} />}
             </button>
@@ -326,23 +482,41 @@ export function PublicChrome({
 
         {/* Mobile drawer */}
         {mobileOpen && (
-          <div className="site-header__mobile-menu">
-            <nav aria-label="Menu mobile">
-              {headerMenu.map((item) => (
-                <NavBarItem
-                  key={`mobile-${item.href}-${item.label}`}
-                  item={item}
-                  pathname={pathname}
-                  onClick={() => setMobileOpen(false)}
-                />
-              ))}
-            </nav>
-          </div>
+          <>
+            <div 
+              className="site-header__mobile-backdrop"
+              onClick={() => setMobileOpen(false)}
+              aria-hidden="true"
+            />
+            <div
+              ref={mobileMenuRef}
+              className="site-header__mobile-menu"
+              id="mobile-menu"
+              role="dialog"
+              aria-modal="true"
+              aria-label="Menu navigasi mobile"
+              aria-hidden={!mobileOpen}
+            >
+              <nav aria-label="Menu mobile">
+                {headerMenu.map((item) => (
+                  <NavBarItem
+                    key={`mobile-${item.href}-${item.label}`}
+                    item={item}
+                    pathname={pathname}
+                    onClick={() => setMobileOpen(false)}
+                  />
+                ))}
+              </nav>
+            </div>
+          </>
         )}
       </header>
 
       {/* ── Main content ─────────────────────────────────────── */}
-      <main>{children}</main>
+      <main 
+        id="main-content"
+        tabIndex={-1}
+      >{children}</main>
 
       {/* ── Footer ──────────────────────────────────────────── */}
       <footer className="site-footer">
