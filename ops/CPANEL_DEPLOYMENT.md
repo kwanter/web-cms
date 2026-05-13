@@ -1,0 +1,740 @@
+# cPanel Deployment Guide — Web CMS
+
+Target: shared hosting / cPanel deployment for PN Tanah Grogot Web CMS.
+
+Repo layout:
+
+```text
+web-cms/
+├── backend/   Laravel 12 API + Filament admin
+└── frontend/  Next.js 16 standalone public site + CMS dashboard
+```
+
+Important: this app is NOT a simple static PHP-only site.
+
+- Laravel backend can run on normal cPanel PHP hosting.
+- Next.js frontend needs Node.js app support on cPanel.
+- If cPanel has no Node.js Application feature, deploy only Laravel admin/API there, or use separate hosting for frontend (VPS/Vercel/Node-capable cPanel).
+- Current `frontend/next.config.ts` uses `output: "standalone"`; it is designed for a Node runtime, not static export.
+
+---
+
+## 1. Required hosting features
+
+Ask hosting provider / check cPanel for:
+
+- PHP 8.3 preferred, PHP 8.2 minimum
+- Composer available, or allow uploading `vendor/`
+- MySQL database
+- SSH access recommended
+- Cron Jobs feature
+- Node.js Application / Setup Node.js App feature
+- Node.js 22+ recommended
+- Ability to set document root to Laravel `backend/public`
+- Ability to set environment variables for Node app
+
+Required PHP extensions usually needed by Laravel/Filament:
+
+```text
+bcmath
+ctype
+curl
+dom
+fileinfo
+filter
+hash
+intl
+json
+mbstring
+openssl
+pdo
+pdo_mysql
+session
+tokenizer
+xml
+zip
+```
+
+---
+
+## 2. Recommended domain layout
+
+Best cPanel layout if hosting supports subdomains:
+
+```text
+https://pn-tanahgrogot.go.id/        -> Next.js frontend Node app
+https://api.pn-tanahgrogot.go.id/    -> Laravel backend public dir
+https://api.pn-tanahgrogot.go.id/admin -> Filament admin
+```
+
+Simpler single-domain layout is possible only if cPanel supports reverse proxy / Node routing cleanly:
+
+```text
+https://pn-tanahgrogot.go.id/        -> Next.js frontend
+https://pn-tanahgrogot.go.id/api/*   -> Laravel backend
+https://pn-tanahgrogot.go.id/admin   -> Laravel Filament
+```
+
+On shared cPanel, subdomain split is usually easier.
+
+This guide uses subdomain split.
+
+---
+
+## 3. Local build before upload
+
+From local machine:
+
+```bash
+cd /Users/macbook/Developer/php/web-cms
+
+# Backend verify
+cd backend
+composer install
+php artisan test
+./vendor/bin/pint --test
+php artisan route:cache
+php artisan config:cache
+php artisan view:cache
+php artisan event:cache
+php artisan optimize:clear
+cd ..
+
+# Frontend build
+cd frontend
+rm -rf .next
+npm install
+npm run build
+cd ..
+```
+
+If build passes, package files.
+
+---
+
+## 4. Backend upload package
+
+Upload `backend/` to cPanel, for example:
+
+```text
+/home/CPANEL_USER/web-cms/backend
+```
+
+Do NOT put the whole Laravel app inside `public_html` if possible.
+Only Laravel `public/` should be web-accessible.
+
+Recommended cPanel document root for backend subdomain:
+
+```text
+api.pn-tanahgrogot.go.id -> /home/CPANEL_USER/web-cms/backend/public
+```
+
+If cPanel forces files under `public_html`, use:
+
+```text
+/home/CPANEL_USER/web-cms/backend          # app files outside web root
+/home/CPANEL_USER/public_html/api          # symlink or copied public dir if supported
+```
+
+Preferred: configure subdomain document root directly to `backend/public`.
+
+---
+
+## 5. Backend install on cPanel SSH
+
+```bash
+cd /home/CPANEL_USER/web-cms/backend
+
+composer install --no-dev --prefer-dist --optimize-autoloader
+cp .env.example .env
+php artisan key:generate
+```
+
+If Composer is not available on hosting:
+
+```bash
+# local machine
+cd backend
+composer install --no-dev --prefer-dist --optimize-autoloader
+
+# upload backend including vendor/
+```
+
+---
+
+## 6. Backend .env for cPanel
+
+Edit:
+
+```text
+/home/CPANEL_USER/web-cms/backend/.env
+```
+
+Example:
+
+```env
+APP_NAME="PN Tanah Grogot CMS"
+APP_ENV=production
+APP_KEY=base64:GENERATED_KEY
+APP_DEBUG=false
+APP_URL=https://api.pn-tanahgrogot.go.id
+FRONTEND_URL=https://pn-tanahgrogot.go.id
+
+APP_LOCALE=id
+APP_FALLBACK_LOCALE=id
+APP_FAKER_LOCALE=id_ID
+
+LOG_CHANNEL=stack
+LOG_STACK=single
+LOG_LEVEL=warning
+
+DB_CONNECTION=mysql
+DB_HOST=localhost
+DB_PORT=3306
+DB_DATABASE=CPANELUSER_web_cms
+DB_USERNAME=CPANELUSER_web_cms
+DB_PASSWORD=STRONG_PASSWORD
+
+SESSION_DRIVER=database
+SESSION_LIFETIME=120
+SESSION_ENCRYPT=true
+SESSION_PATH=/
+SESSION_DOMAIN=.pn-tanahgrogot.go.id
+SESSION_SECURE_COOKIE=true
+
+SANCTUM_STATEFUL_DOMAINS=pn-tanahgrogot.go.id,www.pn-tanahgrogot.go.id,api.pn-tanahgrogot.go.id
+
+CACHE_STORE=database
+QUEUE_CONNECTION=database
+FILESYSTEM_DISK=public
+
+MAIL_MAILER=smtp
+MAIL_HOST=mail.pn-tanahgrogot.go.id
+MAIL_PORT=587
+MAIL_USERNAME=no-reply@pn-tanahgrogot.go.id
+MAIL_PASSWORD=MAIL_PASSWORD
+MAIL_ENCRYPTION=tls
+MAIL_FROM_ADDRESS=no-reply@pn-tanahgrogot.go.id
+MAIL_FROM_NAME="PN Tanah Grogot CMS"
+
+API_SHARED_SECRET=GENERATE_64_CHAR_RANDOM_SECRET
+MYSQLDUMP_BINARY=/usr/bin/mysqldump
+BACKUP_RETENTION_DAYS=7
+```
+
+Generate API secret locally:
+
+```bash
+openssl rand -hex 32
+```
+
+Use same value in frontend `BACKEND_API_SHARED_SECRET`.
+
+---
+
+## 7. Backend database setup
+
+Create MySQL DB + user in cPanel:
+
+1. cPanel → MySQL Databases
+2. Create database: `web_cms`
+3. Create user + strong password
+4. Add user to DB with ALL PRIVILEGES
+5. Put cPanel-prefixed DB name/user into `.env`
+
+Then run:
+
+```bash
+cd /home/CPANEL_USER/web-cms/backend
+php artisan migrate --force
+php artisan db:seed --force
+```
+
+If seeding should not run in production after initial install, skip `db:seed` for later deploys.
+
+---
+
+## 8. Backend optimize + storage
+
+```bash
+cd /home/CPANEL_USER/web-cms/backend
+
+php artisan storage:link
+php artisan optimize:clear
+php artisan config:cache
+php artisan route:cache
+php artisan view:cache
+php artisan event:cache
+php artisan optimize
+```
+
+If `storage:link` fails because symlink disabled, create link from cPanel File Manager if available.
+
+Fallback if symlink is blocked:
+
+```bash
+# Not ideal, but works on restrictive shared hosting:
+# copy storage public files into public/storage after uploads/backups as needed
+cp -R storage/app/public public/storage
+```
+
+Better: ask hosting to enable symlink or use cPanel document root that allows Laravel storage symlink.
+
+Permissions:
+
+```bash
+chmod -R 775 storage bootstrap/cache
+chmod 600 .env
+```
+
+On cPanel, do NOT use `www-data`; the owner should be the cPanel account user.
+
+---
+
+## 9. Frontend cPanel Node app setup
+
+Upload frontend to:
+
+```text
+/home/CPANEL_USER/web-cms/frontend
+```
+
+In cPanel:
+
+1. Open `Setup Node.js App`
+2. Create Application
+3. Node.js version: 22+ if available
+4. Application mode: Production
+5. Application root:
+
+```text
+web-cms/frontend
+```
+
+6. Application URL:
+
+```text
+pn-tanahgrogot.go.id
+```
+
+7. Application startup file:
+
+```text
+.next/standalone/server.js
+```
+
+8. Add env vars:
+
+```env
+NODE_ENV=production
+HOSTNAME=127.0.0.1
+PORT=3000
+FRONTEND_URL=https://pn-tanahgrogot.go.id
+BACKEND_API_BASE_URL=https://api.pn-tanahgrogot.go.id/api/v1/public
+BACKEND_API_SHARED_SECRET=SAME_64_CHAR_SECRET_AS_BACKEND
+```
+
+If cPanel assigns its own port, use the cPanel-provided `PORT` value. Do not hardcode `3000` if Setup Node.js App injects `PORT`.
+
+---
+
+## 10. Frontend install/build on cPanel
+
+SSH:
+
+```bash
+cd /home/CPANEL_USER/web-cms/frontend
+npm ci
+rm -rf .next
+npm run build
+```
+
+For standalone Next.js, ensure these exist after build:
+
+```text
+.next/standalone/server.js
+.next/static/
+public/
+```
+
+If needed, copy static assets into standalone bundle:
+
+```bash
+cp -R public .next/standalone/public
+mkdir -p .next/standalone/.next
+cp -R .next/static .next/standalone/.next/static
+```
+
+Restart Node app from cPanel UI.
+
+If hosting memory is too low for build, build locally then upload:
+
+```bash
+cd /Users/macbook/Developer/php/web-cms/frontend
+rm -rf .next
+npm ci
+npm run build
+cp -R public .next/standalone/public
+mkdir -p .next/standalone/.next
+cp -R .next/static .next/standalone/.next/static
+```
+
+Upload these directories/files:
+
+```text
+.next/standalone/
+.next/static/
+public/
+package.json
+package-lock.json
+```
+
+Then in cPanel app root, make sure startup file still points to:
+
+```text
+.next/standalone/server.js
+```
+
+---
+
+## 11. Cron jobs
+
+Laravel scheduler, cPanel → Cron Jobs:
+
+```cron
+* * * * * cd /home/CPANEL_USER/web-cms/backend && /usr/local/bin/php artisan schedule:run >> /home/CPANEL_USER/logs/web-cms-scheduler.log 2>&1
+```
+
+If PHP path differs:
+
+```bash
+which php
+```
+
+Current Laravel schedules are defined in `backend/bootstrap/app.php`:
+
+```text
+visitors:rollup                 hourly
+posts:publish-scheduled          every minute
+visitors:purge                   daily at 03:00
+integrations:sync-rss            hourly
+integrations:sync-sipp           every 30 minutes
+integrations:sync-youtube        every 6 hours
+database:backup                  daily at 01:30
+posts:cleanup-temp               every 5 minutes
+```
+
+Check on server:
+
+```bash
+cd /home/CPANEL_USER/web-cms/backend
+php artisan schedule:list
+```
+
+Manual sync commands:
+
+```bash
+php artisan integrations:sync-rss
+php artisan integrations:sync-sipp
+php artisan integrations:sync-youtube
+```
+
+Integration config lives in DB `settings` table and is editable through admin settings API/UI:
+
+```text
+rss_sources          map: source label -> RSS URL
+sipp_schedule_url    default: https://sipp.pn-tanahgrogot.go.id/list_jadwal_sidang
+youtube_feed_url     YouTube Atom feed URL
+integration_toggles  rss/youtube/sipp booleans
+```
+
+Defaults are seeded in `backend/database/seeders/DatabaseSeeder.php`.
+
+Queue worker on shared cPanel is tricky.
+
+Preferred if cPanel supports persistent processes / Supervisor: run:
+
+```bash
+cd /home/CPANEL_USER/web-cms/backend
+php artisan queue:work --tries=3 --timeout=90
+```
+
+If no persistent worker support, use cron fallback every minute:
+
+```cron
+* * * * * cd /home/CPANEL_USER/web-cms/backend && /usr/local/bin/php artisan queue:work --stop-when-empty --tries=3 --timeout=90 >> /home/CPANEL_USER/logs/web-cms-queue.log 2>&1
+```
+
+---
+
+## 12. Deployment update sequence
+
+For each new release:
+
+```bash
+# Backend
+cd /home/CPANEL_USER/web-cms/backend
+php artisan down
+composer install --no-dev --prefer-dist --optimize-autoloader
+php artisan migrate --force
+php artisan optimize:clear
+php artisan config:cache
+php artisan route:cache
+php artisan view:cache
+php artisan event:cache
+php artisan optimize
+php artisan queue:restart
+php artisan up
+
+# Frontend
+cd /home/CPANEL_USER/web-cms/frontend
+npm ci
+rm -rf .next
+npm run build
+cp -R public .next/standalone/public
+mkdir -p .next/standalone/.next
+cp -R .next/static .next/standalone/.next/static
+# Restart Node app from cPanel UI
+```
+
+If uploading prebuilt frontend, replace the frontend files, then restart Node app.
+
+---
+
+## 13. Smoke tests after deploy
+
+Backend:
+
+```bash
+curl -I https://api.pn-tanahgrogot.go.id
+curl https://api.pn-tanahgrogot.go.id/api/v1/health
+curl -I https://api.pn-tanahgrogot.go.id/admin/login
+```
+
+Frontend:
+
+```bash
+curl -I https://pn-tanahgrogot.go.id
+curl -I https://pn-tanahgrogot.go.id/berita
+curl -I https://pn-tanahgrogot.go.id/jadwal-sidang
+```
+
+Manual checks:
+
+- Homepage loads
+- Public menu loads
+- Berita/detail page loads
+- Gallery images load from Laravel `/storage`
+- `/admin/login` opens on backend domain
+- Login works
+- Create/edit post works
+- Preview link opens frontend
+- Jadwal sidang loads
+- Cron-driven integrations run
+
+---
+
+## 14. Common cPanel problems
+
+### 500 error after upload
+
+Run:
+
+```bash
+cd /home/CPANEL_USER/web-cms/backend
+php artisan optimize:clear
+php artisan config:cache
+chmod -R 775 storage bootstrap/cache
+```
+
+Check:
+
+```text
+storage/logs/laravel.log
+cPanel Errors page
+```
+
+### Laravel route cache fails
+
+Run:
+
+```bash
+php artisan route:clear
+php artisan route:list
+```
+
+Fix duplicate route names / closure routes if reported.
+
+### Storage images 404
+
+Run:
+
+```bash
+php artisan storage:link
+ls -la public/storage
+```
+
+If symlink blocked, use cPanel symlink option or copy fallback.
+
+### Next.js app starts but assets 404
+
+Ensure copied:
+
+```bash
+cp -R public .next/standalone/public
+mkdir -p .next/standalone/.next
+cp -R .next/static .next/standalone/.next/static
+```
+
+Restart Node app.
+
+### Next.js cannot call API
+
+Check frontend env:
+
+```env
+BACKEND_API_BASE_URL=https://api.pn-tanahgrogot.go.id/api/v1/public
+BACKEND_API_SHARED_SECRET=same-as-backend
+```
+
+Check backend env:
+
+```env
+API_SHARED_SECRET=same-as-frontend
+FRONTEND_URL=https://pn-tanahgrogot.go.id
+SANCTUM_STATEFUL_DOMAINS=pn-tanahgrogot.go.id,www.pn-tanahgrogot.go.id,api.pn-tanahgrogot.go.id
+SESSION_DOMAIN=.pn-tanahgrogot.go.id
+```
+
+### Build fails with `ENOTEMPTY .next/server`
+
+macOS/local cleanup:
+
+```bash
+cd frontend
+rm -rf .next
+npm run build
+```
+
+Usually caused by hidden files like `.DS_Store` inside `.next`.
+
+### Hosting has no Node.js app support
+
+Options:
+
+1. Host Laravel backend on cPanel, deploy frontend to Vercel or VPS.
+2. Ask provider to enable Node.js Application support.
+3. Convert frontend to static export only if all dynamic requirements are compatible. Current project is not configured for this.
+
+---
+
+## 15. Security checklist
+
+- `APP_ENV=production`
+- `APP_DEBUG=false`
+- Strong `APP_KEY`
+- Strong `API_SHARED_SECRET` 64 hex chars
+- Strong DB password
+- `.env` permission `600`
+- HTTPS enabled on frontend + backend domains
+- Force HTTPS in cPanel
+- MySQL not remotely exposed
+- Disable directory listing
+- Keep `storage/`, `.env`, `vendor/`, source app files outside public web root
+- Only `backend/public` is backend web root
+- Remove `X-Powered-By` where hosting allows
+- Add HSTS if domain is HTTPS-only
+
+---
+
+## 16. Minimal file upload checklist
+
+Backend upload:
+
+```text
+backend/app
+backend/bootstrap
+backend/config
+backend/database
+backend/public
+backend/resources
+backend/routes
+backend/storage
+backend/vendor       # if composer not run on server
+backend/artisan
+backend/composer.json
+backend/composer.lock
+backend/.env         # create on server; do not commit
+```
+
+Do not upload:
+
+```text
+backend/tests
+backend/node_modules
+backend/.git
+```
+
+Frontend upload if building on server:
+
+```text
+frontend/src
+frontend/public
+frontend/package.json
+frontend/package-lock.json
+frontend/next.config.ts
+frontend/tsconfig.json
+frontend/postcss.config.*
+frontend/components.json
+```
+
+Frontend upload if prebuilt locally:
+
+```text
+frontend/.next/standalone
+frontend/.next/static
+frontend/public
+frontend/package.json
+frontend/package-lock.json
+```
+
+Do not upload:
+
+```text
+frontend/node_modules
+frontend/.git
+```
+
+---
+
+## 17. Rollback
+
+Before deploy:
+
+- Export DB backup from cPanel phpMyAdmin or `mysqldump`.
+- Keep previous `backend/` and `frontend/` folder as timestamped backup.
+
+Example:
+
+```bash
+mv backend backend_YYYYMMDD_HHMM_backup
+mv frontend frontend_YYYYMMDD_HHMM_backup
+```
+
+Rollback:
+
+```bash
+mv backend_failed backend_failed_YYYYMMDD_HHMM
+mv backend_YYYYMMDD_HHMM_backup backend
+
+mv frontend_failed frontend_failed_YYYYMMDD_HHMM
+mv frontend_YYYYMMDD_HHMM_backup frontend
+
+cd backend
+php artisan optimize:clear
+php artisan config:cache
+php artisan route:cache
+php artisan queue:restart
+```
+
+Restart Node app from cPanel UI.
