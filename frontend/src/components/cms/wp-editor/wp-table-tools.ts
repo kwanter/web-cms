@@ -116,7 +116,7 @@ export function runWpTableCommand(editor: Editor, command: WpTableCommandId): bo
   if (command === "cell-gray") return chain.setCellAttribute("backgroundColor", "#f1f5f9").run();
   if (command === "cell-yellow") return chain.setCellAttribute("backgroundColor", "#fef9c3").run();
   if (command === "cell-blue") return chain.setCellAttribute("backgroundColor", "#dbeafe").run();
-  if (command === "cell-clear") return chain.setCellAttribute("backgroundColor", "").run();
+  if (command === "cell-clear") return chain.setCellAttribute("backgroundColor", null).run();
   if (command === "fix-tables") return chain.fixTables().run();
   return chain.deleteTable().run();
 }

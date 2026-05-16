@@ -3800,10 +3800,15 @@ input {
 .footer-accordion {
   display: flex;
   flex-direction: column;
+  align-items: center;
+  width: min(100%, 22rem);
+  margin: 0 auto;
   padding: 0;
+  text-align: center;
 }
 
 .footer-accordion details {
+  width: 100%;
   border-bottom: 1px solid rgba(255, 255, 255, 0.1);
 }
 
@@ -3814,7 +3819,8 @@ input {
 .footer-accordion summary {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: center;
+  gap: 0.5rem;
   padding: 1.125rem 0;
   cursor: pointer;
   list-style: none;
@@ -3855,13 +3861,42 @@ input {
 }
 
 .footer-accordion-content {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
   padding: 0.25rem 0 1.25rem;
+}
+
+.footer-accordion .footer-links {
+  align-items: center;
+}
+
+.footer-accordion .footer-address {
+  align-items: center;
+  width: 100%;
+  max-width: 20rem;
+}
+
+.footer-accordion .footer-address p {
+  justify-content: center;
+  width: 100%;
+  text-align: center;
+}
+
+.footer-accordion .footer-address svg {
+  margin-top: 0.2em;
+}
+
+.footer-accordion .footer-hours,
+.footer-accordion .footer-stats {
+  text-align: center;
 }
 
 .footer-accordion-content .footer-address,
 .footer-accordion-content .footer-hours,
 .footer-accordion-content .footer-stats,
-.footer-accordion-content .footer-links {
+.footer-accordion-content .footer-links,
+.footer-accordion > details > .footer-links {
   animation: fadeSlideIn 200ms ease forwards;
 }
 
@@ -3906,8 +3941,19 @@ input {
   .footer-mobile-only { display: none; }
   .footer-desktop-only { display: grid; }
   .footer-grid {
-    grid-template-columns: repeat(2, 1fr);
-    gap: 1.5rem;
+    width: 100%;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: clamp(2rem, 8vw, 5rem);
+    row-gap: 2rem;
+  }
+  .footer-grid > * {
+    min-width: 0;
+  }
+  .footer-grid h3 {
+    width: 100%;
+  }
+  .footer-grid .footer-address p {
+    overflow-wrap: anywhere;
   }
   .footer-copyright {
     padding: 1rem 0 0;
@@ -3917,8 +3963,8 @@ input {
 /* Tablet portrait (≥768px): 2x2 grid with more spacing */
 @media (min-width: 768px) {
   .footer-grid {
-    grid-template-columns: repeat(2, 1fr);
-    gap: 2rem;
+    column-gap: clamp(3rem, 10vw, 6rem);
+    row-gap: 2.25rem;
   }
 }
 
@@ -4802,7 +4848,6 @@ input {
   .dashboard-grid--nested,
   .two-column-grid,
   .home-hero,
-  .footer-grid,
   .quick-link-grid,
   .media-grid--large {
     grid-template-columns: 1fr;
