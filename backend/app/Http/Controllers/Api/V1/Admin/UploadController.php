@@ -3,6 +3,8 @@
 namespace App\Http\Controllers\Api\V1\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Http\Resources\Api\V1\Admin\MediaFileResource;
+use App\Models\MediaFile;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
@@ -27,14 +29,20 @@ class UploadController extends Controller
         $directory = 'posts/editor';
         $path = $file->store($directory, $disk);
 
-        $url = "/storage/{$path}";
+        $mediaFile = MediaFile::create([
+            'filename' => basename($path),
+            'original_name' => $file->getClientOriginalName(),
+            'mime_type' => $file->getMimeType(),
+            'size' => $file->getSize(),
+            'disk' => $disk,
+            'path' => $path,
+            'uploaded_by' => $request->user()->id,
+            'alt_text' => pathinfo($file->getClientOriginalName(), PATHINFO_FILENAME),
+        ]);
 
-        return response()->json([
-            'data' => [
-                'url' => $url,
-                'alt' => pathinfo($file->getClientOriginalName(), PATHINFO_FILENAME),
-            ],
-        ], Response::HTTP_CREATED);
+        return (new MediaFileResource($mediaFile->load('uploader:id,name')))
+            ->response()
+            ->setStatusCode(Response::HTTP_CREATED);
     }
 
     /**

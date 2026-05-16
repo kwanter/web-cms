@@ -1,7 +1,5 @@
-"use client";
-
-import PostEditor from "@/components/cms/post-editor";
+import { WpEditorScreen } from "@/components/cms/wp-editor/wp-editor-screen";
 
 export default function NewPostPage() {
-  return <PostEditor />;
+  return <WpEditorScreen type="post" />;
 }

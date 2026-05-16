@@ -1,7 +1,5 @@
-"use client";
-
-import PageEditor from "@/components/cms/page-editor";
+import { WpEditorScreen } from "@/components/cms/wp-editor/wp-editor-screen";
 
 export default function NewPagePage() {
-  return <PageEditor />;
+  return <WpEditorScreen type="page" />;
 }

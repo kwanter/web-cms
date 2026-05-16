@@ -2,13 +2,9 @@
 
 import { use } from "react";
 
-import PostEditor from "@/components/cms/post-editor";
+import { WpEditorScreen } from "@/components/cms/wp-editor/wp-editor-screen";
 
-export default function EditPostPage({
-  params,
-}: {
-  params: Promise<{ id: string }>;
-}) {
+export default function EditPostPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
-  return <PostEditor postId={Number(id)} />;
+  return <WpEditorScreen type="post" id={Number(id)} />;
 }

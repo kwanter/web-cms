@@ -418,7 +418,7 @@ export async function adminUpload<T>(
 // ── Image upload helper ─────────────────────────────────-
 export async function adminUploadImage(
   file: File,
-): Promise<{ data: { url: string } }> {
+): Promise<AdminResourceResponse<AdminMediaFile>> {
   // Ensure CSRF token is present for file uploads (POST request)
   await ensureCsrfToken();
   const csrfToken = getCsrfTokenFromCookie();
@@ -454,7 +454,8 @@ export async function adminUploadImage(
     throw new AdminApiError(response.status, errorData);
   }
 
-  return (await response.json()) as { data: { url: string } };
+  const payload = (await response.json()) as AdminResourceResponse<AdminMediaFile> | AdminMediaFile;
+  return "data" in payload ? payload : { data: payload };
 }
 
 // ── File attachment upload helper ────────────────────────────

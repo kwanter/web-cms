@@ -27,6 +27,7 @@ class MediaFileResource extends JsonResource
             'is_video' => $this->is_video,
             'alt_text' => $this->alt_text,
             'description' => $this->description,
+            'uploaded_by' => $this->uploaded_by,
             'is_favorite' => $this->is_favorite,
             'uploader' => new UserResource($this->whenLoaded('uploader')),
             'collections' => CollectionResource::collection($this->whenLoaded('collections')),
