@@ -29,8 +29,10 @@ import {
 import { useEffect, useState } from "react";
 
 import { getWpToolbarBlockType, type WpToolbarBlockType } from "@/components/cms/wp-editor/wp-inline-toolbar-state";
+import { getTableCommandAvailability, getWpTableCommands, insertWpTable, runWpTableCommand, WP_TABLE_PRESETS } from "@/components/cms/wp-editor/wp-table-tools";
 import { Button } from "@/components/ui/button";
 
+import type { WpTableCommand } from "@/components/cms/wp-editor/wp-table-tools";
 import type { Editor } from "@tiptap/react";
 
 function ToolButton({ label, active, disabled, onClick, children }: { label: string; active?: boolean; disabled?: boolean; onClick: () => void; children: React.ReactNode }) {
@@ -74,40 +76,89 @@ function setBlockType(editor: Editor, value: WpToolbarBlockType) {
   editor.chain().focus().setParagraph().run();
 }
 
-function insertTableFromPrompt(editor: Editor) {
-  const rows = Number.parseInt(window.prompt("Rows", "3") ?? "3", 10);
-  const cols = Number.parseInt(window.prompt("Columns", "3") ?? "3", 10);
-  const safeRows = Number.isFinite(rows) ? Math.min(Math.max(rows, 1), 20) : 3;
-  const safeCols = Number.isFinite(cols) ? Math.min(Math.max(cols, 1), 10) : 3;
-  editor.chain().focus().insertTable({ rows: safeRows, cols: safeCols, withHeaderRow: true }).run();
-}
-
-function setCellBackground(editor: Editor, color: string) {
-  editor.chain().focus().setCellAttribute("backgroundColor", color).run();
-}
-
 function TableToolbar({ editor }: { editor: Editor }) {
+  const availability = getTableCommandAvailability(editor);
+  const groups: Array<{ label: string; id: WpTableCommand["group"] }> = [
+    { label: "Rows", id: "rows" },
+    { label: "Columns", id: "columns" },
+    { label: "Headers", id: "headers" },
+    { label: "Cells", id: "cells" },
+    { label: "Align", id: "align" },
+    { label: "Color", id: "color" },
+    { label: "Table", id: "danger" },
+  ];
+
   return (
-    <div className="flex max-w-full items-center gap-1 overflow-x-auto border-l border-slate-100 pl-1">
-      <ToolButton label="Row before" onClick={() => editor.chain().focus().addRowBefore().run()}><Rows3 className="size-4" /></ToolButton>
-      <ToolButton label="Row after" onClick={() => editor.chain().focus().addRowAfter().run()}><PlusSquare className="size-4" /></ToolButton>
-      <ToolButton label="Delete row" onClick={() => editor.chain().focus().deleteRow().run()}><MinusSquare className="size-4" /></ToolButton>
-      <ToolButton label="Column before" onClick={() => editor.chain().focus().addColumnBefore().run()}><Columns3 className="size-4" /></ToolButton>
-      <ToolButton label="Column after" onClick={() => editor.chain().focus().addColumnAfter().run()}><PlusSquare className="size-4 rotate-90" /></ToolButton>
-      <ToolButton label="Delete column" onClick={() => editor.chain().focus().deleteColumn().run()}><MinusSquare className="size-4 rotate-90" /></ToolButton>
-      <ToolButton label="Header row" onClick={() => editor.chain().focus().toggleHeaderRow().run()}>HR</ToolButton>
-      <ToolButton label="Header column" onClick={() => editor.chain().focus().toggleHeaderColumn().run()}>HC</ToolButton>
-      <ToolButton label="Merge cells" onClick={() => editor.chain().focus().mergeCells().run()}><Merge className="size-4" /></ToolButton>
-      <ToolButton label="Split cell" onClick={() => editor.chain().focus().splitCell().run()}><Split className="size-4" /></ToolButton>
-      <ToolButton label="Align left" onClick={() => editor.chain().focus().setTextAlign("left").run()}><AlignLeft className="size-4" /></ToolButton>
-      <ToolButton label="Align center" onClick={() => editor.chain().focus().setTextAlign("center").run()}><AlignCenter className="size-4" /></ToolButton>
-      <ToolButton label="Align right" onClick={() => editor.chain().focus().setTextAlign("right").run()}><AlignRight className="size-4" /></ToolButton>
-      <ToolButton label="Cell gray" onClick={() => setCellBackground(editor, "#f1f5f9")}><PaintBucket className="size-4" /></ToolButton>
-      <ToolButton label="Cell yellow" onClick={() => setCellBackground(editor, "#fef9c3")}>Y</ToolButton>
-      <ToolButton label="Cell blue" onClick={() => setCellBackground(editor, "#dbeafe")}>B</ToolButton>
-      <ToolButton label="Clear cell color" onClick={() => setCellBackground(editor, "")}>Clear</ToolButton>
-      <ToolButton label="Fix tables" onClick={() => editor.chain().focus().fixTables().run()}><Grid2X2Plus className="size-4" /></ToolButton>
-      <ToolButton label="Delete table" onClick={() => editor.chain().focus().deleteTable().run()}><Trash2 className="size-4" /></ToolButton>
+    <div className="mt-1 flex max-w-full min-w-0 items-stretch gap-2 overflow-x-auto rounded-xl border border-blue-100 bg-blue-50/60 p-1 text-xs">
+      <span className="sticky left-0 z-10 flex shrink-0 items-center rounded-lg bg-blue-100 px-2 font-semibold text-blue-700">Table tools</span>
+      {groups.map((group) => (
+        <div key={group.id} className="flex shrink-0 items-center gap-1 rounded-lg bg-white/80 px-1 py-1">
+          <span className="px-1 text-[10px] font-semibold uppercase tracking-wide text-slate-400">{group.label}</span>
+          {getWpTableCommands().filter((command) => command.group === group.id).map((command) => (
+            <TableCommandButton key={command.id} command={command} disabled={!availability[command.id]} editor={editor} />
+          ))}
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function TableCommandButton({ command, disabled, editor }: { command: WpTableCommand; disabled: boolean; editor: Editor }) {
+  const icon = commandIcon(command.id);
+
+  return (
+    <ToolButton label={command.label} disabled={disabled} onClick={() => runWpTableCommand(editor, command.id)}>
+      {icon ?? <span className="text-xs">{command.label}</span>}
+    </ToolButton>
+  );
+}
+
+function commandIcon(id: WpTableCommand["id"]) {
+  if (id === "add-row-before") return <Rows3 className="size-4" />;
+  if (id === "add-row-after") return <PlusSquare className="size-4" />;
+  if (id === "delete-row") return <MinusSquare className="size-4" />;
+  if (id === "add-column-before") return <Columns3 className="size-4" />;
+  if (id === "add-column-after") return <PlusSquare className="size-4 rotate-90" />;
+  if (id === "delete-column") return <MinusSquare className="size-4 rotate-90" />;
+  if (id === "toggle-header-row") return <span className="text-xs font-semibold">HR</span>;
+  if (id === "toggle-header-column") return <span className="text-xs font-semibold">HC</span>;
+  if (id === "toggle-header-cell") return <span className="text-xs font-semibold">TH</span>;
+  if (id === "merge-cells") return <Merge className="size-4" />;
+  if (id === "split-cell") return <Split className="size-4" />;
+  if (id === "align-left") return <AlignLeft className="size-4" />;
+  if (id === "align-center") return <AlignCenter className="size-4" />;
+  if (id === "align-right") return <AlignRight className="size-4" />;
+  if (id === "cell-gray") return <PaintBucket className="size-4 text-slate-500" />;
+  if (id === "cell-yellow") return <span className="size-4 rounded bg-yellow-200" />;
+  if (id === "cell-blue") return <span className="size-4 rounded bg-blue-200" />;
+  if (id === "cell-clear") return <span className="text-xs">Clear</span>;
+  if (id === "fix-tables") return <Grid2X2Plus className="size-4" />;
+  return <Trash2 className="size-4" />;
+}
+
+function TableInsertPicker({ editor }: { editor: Editor }) {
+  const [open, setOpen] = useState(false);
+
+  const insert = (rows: number, cols: number) => {
+    insertWpTable(editor, { rows, cols, withHeaderRow: true });
+    setOpen(false);
+  };
+
+  return (
+    <div className="relative shrink-0">
+      <ToolButton label="Insert table" active={open} onClick={() => setOpen((current) => !current)}><Table2 className="size-4" /></ToolButton>
+      {open ? (
+        <div className="absolute left-0 top-10 z-30 w-48 rounded-xl border border-slate-200 bg-white p-2 shadow-xl shadow-slate-900/10">
+          <p className="mb-2 px-1 text-xs font-semibold text-slate-500">Insert table</p>
+          <div className="grid grid-cols-2 gap-1">
+            {WP_TABLE_PRESETS.map((preset) => (
+              <Button key={`${preset.rows}x${preset.cols}`} size="sm" type="button" variant="outline" onClick={() => insert(preset.rows, preset.cols)}>
+                {preset.rows} × {preset.cols}
+              </Button>
+            ))}
+          </div>
+        </div>
+      ) : null}
     </div>
   );
 }
@@ -146,9 +197,9 @@ export function WpInlineToolbar({ editor, onImage }: { editor: Editor | null; on
       <ToolButton label="Quote" active={editor.isActive("blockquote")} onClick={() => editor.chain().focus().toggleBlockquote().run()}><Quote className="size-4" /></ToolButton>
       <ToolButton label="Separator" onClick={() => editor.chain().focus().setHorizontalRule().run()}><SeparatorHorizontal className="size-4" /></ToolButton>
       <ToolButton label="Image" onClick={onImage}><ImageIcon className="size-4" /></ToolButton>
-      <ToolButton label="Insert table" onClick={() => insertTableFromPrompt(editor)}><Table2 className="size-4" /></ToolButton>
-      {inTable ? <TableToolbar editor={editor} /> : null}
       </div>
+      <TableInsertPicker editor={editor} />
+      {inTable ? <TableToolbar editor={editor} /> : null}
     </div>
   );
 }
