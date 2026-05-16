@@ -31,14 +31,14 @@ export function WpSlashInserter({ editor, onImage, onGallery }: { editor: Editor
   ];
 
   return (
-    <div id="wp-quick-inserter" className="mt-4 border-t pt-4">
-      <p className="mb-2 text-xs font-medium uppercase tracking-wide text-slate-500">Quick inserter</p>
-      <div className="flex flex-wrap gap-2">
+    <div id="wp-quick-inserter" className="mt-6 rounded-2xl border border-dashed border-slate-200 bg-slate-50/70 p-3">
+      <p className="mb-3 text-xs font-semibold uppercase tracking-[0.12em] text-slate-500">Add block</p>
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
         {blocks.map((block) => {
           const Icon = block.icon;
           return (
-            <Button key={block.label} size="sm" type="button" variant="outline" onClick={() => block.run(editor)}>
-              <Icon className="mr-2 size-4" />{block.label}
+            <Button key={block.label} className="min-w-0 justify-start border-slate-200 bg-white text-slate-700 shadow-none hover:bg-slate-100" size="sm" type="button" variant="outline" onClick={() => block.run(editor)}>
+              <Icon className="mr-2 size-4 shrink-0" /><span className="truncate">{block.label}</span>
             </Button>
           );
         })}

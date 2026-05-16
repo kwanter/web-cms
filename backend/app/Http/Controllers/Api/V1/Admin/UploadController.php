@@ -25,7 +25,7 @@ class UploadController extends Controller
         /** @var UploadedFile $file */
         $file = $request->file('file');
 
-        $disk = config('filesystems.default', 'public');
+        $disk = 'public';
         $directory = 'posts/editor';
         $path = $file->store($directory, $disk);
 

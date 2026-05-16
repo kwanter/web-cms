@@ -67,6 +67,7 @@ class PageController extends Controller
         $validated['type_category'] = null;
         // Auto-assign the authenticated user as author
         $validated['author_id'] = $request->user()->id;
+        $validated = $this->normalizePublicationData($validated);
 
         $page = Post::query()->create($validated);
 
@@ -89,6 +90,7 @@ class PageController extends Controller
 
         $validated = $request->validated();
         $validated['type_category'] = null;
+        $validated = $this->normalizePublicationData($validated, $page);
 
         $oldContent = $page->content;
         $page->update($validated);
@@ -184,5 +186,24 @@ class PageController extends Controller
         return response()->json([
             'preview_url' => $previewUrl,
         ]);
+    }
+
+    /**
+     * @param  array<string, mixed>  $validated
+     * @return array<string, mixed>
+     */
+    private function normalizePublicationData(array $validated, ?Post $existing = null): array
+    {
+        if (($validated['status'] ?? null) === 'published') {
+            $validated['published_at'] = $validated['published_at']
+                ?? $existing?->published_at
+                ?? now();
+        }
+
+        if (($validated['status'] ?? null) === 'draft') {
+            $validated['published_at'] = null;
+        }
+
+        return $validated;
     }
 }

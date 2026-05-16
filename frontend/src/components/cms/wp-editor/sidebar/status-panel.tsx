@@ -8,8 +8,8 @@ import type { WpEditorDocument, WpStatus } from "@/components/cms/wp-editor/wp-e
 
 export function StatusPanel({ document, onChange }: { document: WpEditorDocument; onChange: (patch: Partial<WpEditorDocument>) => void }) {
   return (
-    <section className="space-y-3 border-b p-4">
-      <h3 className="text-sm font-semibold">Status</h3>
+    <section className="space-y-3 p-4">
+      <h3 className="text-sm font-semibold text-slate-900">Status</h3>
       <div className="space-y-2">
         <Label>Status publikasi</Label>
         <Select value={document.status} onValueChange={(value) => onChange({ status: value as WpStatus })}>

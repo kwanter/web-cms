@@ -49,7 +49,7 @@ export function mapAdminPostToWpDocument(type: WpContentType, post: AdminPost): 
 }
 
 export function mapWpDocumentToPayload(doc: WpEditorDocument): AdminPostFormData {
-  return {
+  const payload: AdminPostFormData = {
     title: doc.title.trim() || "Tanpa Judul",
     slug: doc.slug.trim() || undefined,
     excerpt: doc.excerpt.trim() || undefined,
@@ -58,8 +58,17 @@ export function mapWpDocumentToPayload(doc: WpEditorDocument): AdminPostFormData
     status: doc.status,
     featured_image_path: doc.type === "post" ? doc.featuredImagePath : undefined,
     video_url: doc.type === "post" ? doc.videoUrl || undefined : undefined,
-    published_at: doc.status === "scheduled" ? doc.publishedAt : null,
   };
+
+  if (doc.status === "scheduled") {
+    payload.published_at = doc.publishedAt;
+  } else if (doc.status === "published") {
+    payload.published_at = doc.publishedAt ?? undefined;
+  } else {
+    payload.published_at = null;
+  }
+
+  return payload;
 }
 
 export async function loadWpEditorDocument(type: WpContentType, id: number): Promise<WpEditorDocument> {

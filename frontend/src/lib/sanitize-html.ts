@@ -18,9 +18,9 @@ export function sanitizeHtml(dirty: string | null | undefined): string {
     return sanitize(dirty, {
         allowedTags: ALLOWED_TAGS,
         allowedAttributes: {
-            'a': ['href', 'target', 'title'],
+            'a': ['href', 'target', 'title', 'rel', 'class', 'style'],
             'iframe': ['src', 'width', 'height', 'style', 'title', 'allow', 'allowfullscreen', 'frameborder', 'sandbox'],
-            'img': ['src', 'alt', 'title', 'width', 'height', 'loading', 'style', 'class'],
+            'img': ['src', 'alt', 'title', 'width', 'height', 'loading', 'style', 'class', 'data-href', 'data-target', 'data-rel', 'data-caption', 'data-aspect-ratio', 'data-object-fit', 'data-object-position', 'data-border-radius'],
             'table': ['class', 'style', 'width', 'height'],
             'col': ['class', 'style', 'span', 'width'],
             'th': ['class', 'style', 'colspan', 'rowspan', 'width', 'height'],
@@ -36,6 +36,10 @@ export function sanitizeHtml(dirty: string | null | undefined): string {
                 'font-weight': [/^(normal|bold|\d{3})$/],
                 'margin': [/^\d+px$/],
                 'padding': [/^\d+px$/],
+                'border-radius': [/^\d+(\.\d+)?(px|rem|em|%)$/],
+                'aspect-ratio': [/^\d+(\.\d+)?\s*\/\s*\d+(\.\d+)?$/],
+                'object-fit': [/^(contain|cover|fill)$/],
+                'object-position': [/^(center|top|bottom|left|right)$/],
             },
         },
         allowVulnerableTags: false,

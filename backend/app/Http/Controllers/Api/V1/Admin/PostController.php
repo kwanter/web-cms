@@ -74,6 +74,7 @@ class PostController extends Controller
         $validated['post_type'] = 'post';
         // Auto-assign the authenticated user as author
         $validated['author_id'] = $request->user()->id;
+        $validated = $this->normalizePublicationData($validated);
 
         $post = Post::query()->create($validated);
 
@@ -95,7 +96,7 @@ class PostController extends Controller
         abort_unless($post->post_type === 'post', Response::HTTP_NOT_FOUND);
 
         $oldContent = $post->content;
-        $post->update($request->validated());
+        $post->update($this->normalizePublicationData($request->validated(), $post));
 
         // If content changed, diff it against tracked PostMedia and clean up orphans
         if ($post->isDirty('content') && $oldContent !== null) {
@@ -147,6 +148,25 @@ class PostController extends Controller
         return response()->json([
             'preview_url' => $previewUrl,
         ]);
+    }
+
+    /**
+     * @param  array<string, mixed>  $validated
+     * @return array<string, mixed>
+     */
+    private function normalizePublicationData(array $validated, ?Post $existing = null): array
+    {
+        if (($validated['status'] ?? null) === 'published') {
+            $validated['published_at'] = $validated['published_at']
+                ?? $existing?->published_at
+                ?? now();
+        }
+
+        if (($validated['status'] ?? null) === 'draft') {
+            $validated['published_at'] = null;
+        }
+
+        return $validated;
     }
 
     public function uploadMedia(Request $request, Post $post): JsonResponse
