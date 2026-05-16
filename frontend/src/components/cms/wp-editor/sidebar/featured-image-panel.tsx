@@ -14,8 +14,8 @@ export function FeaturedImagePanel({ value, onChange }: { value: string | null; 
   const previewUrl = resolveAdminAssetUrl(value) ?? value;
 
   return (
-    <section className="space-y-3 border-b p-4">
-      <h3 className="text-sm font-semibold">Featured image</h3>
+    <section className="space-y-3 p-4">
+      <h3 className="text-sm font-semibold text-slate-900">Featured image</h3>
       {previewUrl ? (
         <div className="relative overflow-hidden rounded-md border bg-slate-50">
           {/* eslint-disable-next-line @next/next/no-img-element */}

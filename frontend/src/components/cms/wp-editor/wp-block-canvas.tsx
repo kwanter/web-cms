@@ -1,6 +1,6 @@
 "use client";
 
-import Image from "@tiptap/extension-image";
+import BaseImage from "@tiptap/extension-image";
 import Placeholder from "@tiptap/extension-placeholder";
 import { Table } from "@tiptap/extension-table";
 import { TableCell } from "@tiptap/extension-table-cell";
@@ -10,19 +10,97 @@ import TextAlign from "@tiptap/extension-text-align";
 import Youtube from "@tiptap/extension-youtube";
 import { EditorContent, useEditor } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
-import { useEffect, useImperativeHandle, useState } from "react";
+import { useCallback, useEffect, useImperativeHandle, useState } from "react";
 
+import { normalizeImagePatch } from "@/components/cms/wp-editor/image-attrs";
+import { getLiveEditorState } from "@/components/cms/wp-editor/wp-editor-state";
 import { WpGalleryInsertDialog } from "@/components/cms/wp-editor/wp-gallery-insert-dialog";
 import { WpInlineToolbar } from "@/components/cms/wp-editor/wp-inline-toolbar";
 import { WpMediaInsertDialog } from "@/components/cms/wp-editor/wp-media-insert-dialog";
 import { WpSlashInserter } from "@/components/cms/wp-editor/wp-slash-inserter";
 
+import type { WpImageAttrs, WpLiveEditorState } from "@/components/cms/wp-editor/wp-editor-state";
 import type { WpImageInsertValue } from "@/components/cms/wp-editor/wp-media-insert-dialog";
 import type { Ref } from "react";
 
 export type WpBlockCanvasHandle = {
   focus: () => void;
+  focusBlock: (pos: number, type?: string) => void;
+  updateImage: (attrs: WpImageAttrs) => void;
+  deleteSelectionOrBlock: (pos?: number) => void;
+  replaceSelectedImage: (value: WpImageInsertValue) => void;
+  openReplaceImageDialog: () => void;
+  setTextAlign: (align: "left" | "center" | "right" | "justify") => void;
+  setHeadingLevel: (level: 2 | 3 | 4) => void;
 };
+
+const WpImage = BaseImage.extend({
+  addAttributes() {
+    return {
+      ...this.parent?.(),
+      title: {
+        default: null,
+        parseHTML: (element) => element.getAttribute("title"),
+        renderHTML: (attributes) => attributes.title ? { title: attributes.title } : {},
+      },
+      width: {
+        default: null,
+        parseHTML: (element) => element.getAttribute("width") || element.style.width || null,
+        renderHTML: (attributes) => attributes.width ? { width: attributes.width } : {},
+      },
+      height: {
+        default: null,
+        parseHTML: (element) => element.getAttribute("height") || element.style.height || null,
+        renderHTML: (attributes) => attributes.height ? { height: attributes.height } : {},
+      },
+      class: {
+        default: "alignnone",
+        parseHTML: (element) => element.getAttribute("class") || "alignnone",
+        renderHTML: (attributes) => attributes.class ? { class: attributes.class } : {},
+      },
+      href: {
+        default: null,
+        parseHTML: (element) => element.getAttribute("data-href"),
+        renderHTML: (attributes) => attributes.href ? { "data-href": attributes.href } : {},
+      },
+      target: {
+        default: null,
+        parseHTML: (element) => element.getAttribute("data-target"),
+        renderHTML: (attributes) => attributes.target ? { "data-target": attributes.target } : {},
+      },
+      rel: {
+        default: null,
+        parseHTML: (element) => element.getAttribute("data-rel"),
+        renderHTML: (attributes) => attributes.rel ? { "data-rel": attributes.rel } : {},
+      },
+      caption: {
+        default: null,
+        parseHTML: (element) => element.getAttribute("data-caption"),
+        renderHTML: (attributes) => attributes.caption ? { "data-caption": attributes.caption } : {},
+      },
+      aspectRatio: {
+        default: null,
+        parseHTML: (element) => element.getAttribute("data-aspect-ratio"),
+        renderHTML: (attributes) => attributes.aspectRatio ? { "data-aspect-ratio": attributes.aspectRatio } : {},
+      },
+      objectFit: {
+        default: null,
+        parseHTML: (element) => element.getAttribute("data-object-fit"),
+        renderHTML: (attributes) => attributes.objectFit ? { "data-object-fit": attributes.objectFit } : {},
+      },
+      objectPosition: {
+        default: null,
+        parseHTML: (element) => element.getAttribute("data-object-position"),
+        renderHTML: (attributes) => attributes.objectPosition ? { "data-object-position": attributes.objectPosition } : {},
+      },
+      borderRadius: {
+        default: null,
+        parseHTML: (element) => element.getAttribute("data-border-radius"),
+        renderHTML: (attributes) => attributes.borderRadius ? { "data-border-radius": attributes.borderRadius } : {},
+      },
+    };
+  },
+});
 
 function escapeHtml(value: string): string {
   return value
@@ -35,21 +113,27 @@ function escapeHtml(value: string): string {
 function imageHtml({ src, alt, caption }: WpImageInsertValue): string {
   const safeSrc = escapeHtml(src);
   const safeAlt = escapeHtml(alt ?? "");
-  const img = `<img src="${safeSrc}" alt="${safeAlt}" />`;
+  const img = `<img class="alignnone" src="${safeSrc}" alt="${safeAlt}" />`;
 
-  if (!caption?.trim()) return `<figure class="wp-block-image">${img}</figure><p></p>`;
+  if (!caption?.trim()) return `<figure class="wp-block-image alignnone">${img}</figure><p></p>`;
 
-  return `<figure class="wp-block-image">${img}<figcaption>${escapeHtml(caption)}</figcaption></figure><p></p>`;
+  return `<figure class="wp-block-image alignnone">${img}<figcaption>${escapeHtml(caption)}</figcaption></figure><p></p>`;
 }
 
-export function WpBlockCanvas({ value, onChange, ref }: { value: string; onChange: (value: string) => void; ref?: Ref<WpBlockCanvasHandle> }) {
+export function WpBlockCanvas({ value, onChange, onEditorStateChange, ref }: { value: string; onChange: (value: string) => void; onEditorStateChange?: (state: WpLiveEditorState) => void; ref?: Ref<WpBlockCanvasHandle> }) {
   const [imageDialogOpen, setImageDialogOpen] = useState(false);
   const [galleryDialogOpen, setGalleryDialogOpen] = useState(false);
+  const [imageDialogMode, setImageDialogMode] = useState<"insert" | "replace">("insert");
+
+  const emitEditorState = useCallback((targetEditor: NonNullable<ReturnType<typeof useEditor>>) => {
+    onEditorStateChange?.(getLiveEditorState(targetEditor));
+  }, [onEditorStateChange]);
+
   const editor = useEditor({
     immediatelyRender: false,
     extensions: [
       StarterKit,
-      Image.configure({ inline: false, allowBase64: false }),
+      WpImage.configure({ inline: false, allowBase64: false }),
       Table.configure({ resizable: true, handleWidth: 5, cellMinWidth: 80 }),
       TableRow,
       TableHeader,
@@ -61,24 +145,89 @@ export function WpBlockCanvas({ value, onChange, ref }: { value: string; onChang
     content: value || "",
     editorProps: {
       attributes: {
-        class: "wp-editor-canvas min-h-[520px] max-w-none px-1 py-4 text-lg leading-8 outline-none",
+        class: "wp-editor-canvas min-h-[420px] max-w-none px-1 py-3 text-lg leading-8 outline-none",
       },
     },
-    onUpdate: ({ editor }) => onChange(editor.getHTML()),
+    onUpdate: ({ editor }) => {
+      onChange(editor.getHTML());
+      emitEditorState(editor);
+    },
+    onSelectionUpdate: ({ editor }) => emitEditorState(editor),
+    onTransaction: ({ editor }) => emitEditorState(editor),
   });
+
+  const focusBlock = useCallback((pos: number, type?: string) => {
+    if (!editor) return;
+
+    const safePos = Math.max(0, Math.min(pos, editor.state.doc.content.size));
+    try {
+      if (type === "image" || type === "table" || type === "youtube" || type === "horizontalRule") {
+        editor.chain().focus().setNodeSelection(safePos).run();
+      } else {
+        editor.chain().focus().setTextSelection(Math.min(safePos + 1, editor.state.doc.content.size)).run();
+      }
+    } catch {
+      editor.chain().focus().setTextSelection(Math.min(safePos, editor.state.doc.content.size)).run();
+    }
+
+    emitEditorState(editor);
+  }, [editor, emitEditorState]);
+
+  const updateImage = useCallback((attrs: WpImageAttrs) => {
+    if (!editor) return;
+    editor.chain().focus().updateAttributes("image", normalizeImagePatch(attrs)).run();
+    onChange(editor.getHTML());
+    emitEditorState(editor);
+  }, [editor, emitEditorState, onChange]);
+
+  const deleteSelectionOrBlock = useCallback((pos?: number) => {
+    if (!editor) return;
+    const chain = editor.chain().focus();
+    if (typeof pos === "number") chain.setNodeSelection(Math.max(0, pos));
+    chain.deleteSelection().run();
+    onChange(editor.getHTML());
+    emitEditorState(editor);
+  }, [editor, emitEditorState, onChange]);
+
+  const replaceSelectedImage = useCallback((image: WpImageInsertValue) => {
+    updateImage({ src: image.src, alt: image.alt ?? "" });
+  }, [updateImage]);
+
+  const openReplaceImageDialog = useCallback(() => {
+    setImageDialogMode("replace");
+    setImageDialogOpen(true);
+  }, []);
 
   useImperativeHandle(ref, () => ({
     focus: () => editor?.chain().focus().run(),
-  }), [editor]);
+    focusBlock,
+    updateImage,
+    deleteSelectionOrBlock,
+    replaceSelectedImage,
+    openReplaceImageDialog,
+    setTextAlign: (align) => editor?.chain().focus().setTextAlign(align).run(),
+    setHeadingLevel: (level) => editor?.chain().focus().setHeading({ level }).run(),
+  }), [deleteSelectionOrBlock, editor, focusBlock, openReplaceImageDialog, replaceSelectedImage, updateImage]);
+
+  useEffect(() => {
+    if (!editor) return;
+    emitEditorState(editor);
+  }, [editor, emitEditorState]);
 
   useEffect(() => {
     if (!editor) return;
     if (value !== editor.getHTML()) {
       editor.commands.setContent(value || "", { emitUpdate: false });
+      emitEditorState(editor);
     }
-  }, [editor, value]);
+  }, [editor, emitEditorState, value]);
 
   const insertImage = (image: WpImageInsertValue) => {
+    if (imageDialogMode === "replace") {
+      replaceSelectedImage(image);
+      return;
+    }
+
     editor?.chain().focus().insertContent(imageHtml(image)).run();
   };
 
@@ -86,12 +235,17 @@ export function WpBlockCanvas({ value, onChange, ref }: { value: string; onChang
     editor?.chain().focus().insertContent(html).run();
   };
 
+  const openInsertImageDialog = () => {
+    setImageDialogMode("insert");
+    setImageDialogOpen(true);
+  };
+
   return (
-    <div className="rounded-lg border border-dashed border-slate-200 bg-white px-8 py-6 shadow-sm">
-      <WpInlineToolbar editor={editor} onImage={() => setImageDialogOpen(true)} />
+    <div className="wp-editor-shell min-w-0 max-w-full overflow-x-auto rounded-2xl bg-white p-1 sm:p-2">
+      <WpInlineToolbar editor={editor} onImage={openInsertImageDialog} />
       <EditorContent editor={editor} />
-      <WpSlashInserter editor={editor} onGallery={() => setGalleryDialogOpen(true)} onImage={() => setImageDialogOpen(true)} />
-      <WpMediaInsertDialog open={imageDialogOpen} onOpenChange={setImageDialogOpen} onInsert={insertImage} />
+      <WpSlashInserter editor={editor} onGallery={() => setGalleryDialogOpen(true)} onImage={openInsertImageDialog} />
+      <WpMediaInsertDialog open={imageDialogOpen} onOpenChange={setImageDialogOpen} onInsert={insertImage} title={imageDialogMode === "replace" ? "Replace image" : "Insert image"} />
       <WpGalleryInsertDialog open={galleryDialogOpen} onOpenChange={setGalleryDialogOpen} onInsert={insertGallery} />
     </div>
   );

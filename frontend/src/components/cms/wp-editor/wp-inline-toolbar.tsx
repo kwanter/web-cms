@@ -35,7 +35,7 @@ import type { Editor } from "@tiptap/react";
 
 function ToolButton({ label, active, disabled, onClick, children }: { label: string; active?: boolean; disabled?: boolean; onClick: () => void; children: React.ReactNode }) {
   return (
-    <Button aria-label={label} className={active ? "bg-slate-900 text-white hover:bg-slate-800" : ""} disabled={disabled} size="sm" title={label} type="button" variant="ghost" onClick={onClick}>
+    <Button aria-label={label} className={`h-8 shrink-0 px-2 ${active ? "bg-slate-900 text-white hover:bg-slate-800" : "text-slate-600 hover:bg-slate-100 hover:text-slate-950"}`} disabled={disabled} size="sm" title={label} type="button" variant="ghost" onClick={onClick}>
       {children}
     </Button>
   );
@@ -88,7 +88,7 @@ function setCellBackground(editor: Editor, color: string) {
 
 function TableToolbar({ editor }: { editor: Editor }) {
   return (
-    <div className="flex flex-wrap items-center gap-1 border-l border-slate-200 pl-1">
+    <div className="flex max-w-full items-center gap-1 overflow-x-auto border-l border-slate-100 pl-1">
       <ToolButton label="Row before" onClick={() => editor.chain().focus().addRowBefore().run()}><Rows3 className="size-4" /></ToolButton>
       <ToolButton label="Row after" onClick={() => editor.chain().focus().addRowAfter().run()}><PlusSquare className="size-4" /></ToolButton>
       <ToolButton label="Delete row" onClick={() => editor.chain().focus().deleteRow().run()}><MinusSquare className="size-4" /></ToolButton>
@@ -121,10 +121,11 @@ export function WpInlineToolbar({ editor, onImage }: { editor: Editor | null; on
   const inTable = editor.isActive("table");
 
   return (
-    <div className="sticky top-14 z-10 mb-4 flex flex-wrap items-center gap-1 rounded-md border bg-white/95 p-1 shadow-sm backdrop-blur">
+    <div className="sticky top-[4.25rem] z-20 mb-3 flex max-w-full justify-center overflow-visible">
+      <div className="inline-flex max-w-full items-center gap-1 overflow-x-auto rounded-xl border border-slate-200 bg-white/95 p-1 shadow-md shadow-slate-900/5 backdrop-blur">
       <select
         aria-label="Block type"
-        className="h-8 rounded-md border border-slate-200 bg-white px-2 text-sm font-medium text-slate-700 outline-none hover:border-slate-300 focus:border-slate-900"
+        className="h-8 shrink-0 rounded-lg border border-slate-200 bg-white px-2 text-sm font-medium text-slate-700 outline-none hover:border-slate-300 focus:border-slate-900"
         value={blockType}
         onChange={(event) => setBlockType(editor, event.target.value as WpToolbarBlockType)}
       >
@@ -132,10 +133,10 @@ export function WpInlineToolbar({ editor, onImage }: { editor: Editor | null; on
         <option value="heading-2">Heading 2</option>
         <option value="heading-3">Heading 3</option>
       </select>
-      <span className="mx-1 h-6 w-px bg-slate-200" />
+      <span className="mx-1 h-6 w-px shrink-0 bg-slate-100" />
       <ToolButton label="Undo" disabled={!editor.can().undo()} onClick={() => editor.chain().focus().undo().run()}><Undo2 className="size-4" /></ToolButton>
       <ToolButton label="Redo" disabled={!editor.can().redo()} onClick={() => editor.chain().focus().redo().run()}><Redo2 className="size-4" /></ToolButton>
-      <span className="mx-1 h-6 w-px bg-slate-200" />
+      <span className="mx-1 h-6 w-px shrink-0 bg-slate-100" />
       <ToolButton label="Heading 2" active={blockType === "heading-2"} onClick={() => editor.chain().focus().toggleHeading({ level: 2 }).run()}><Heading2 className="size-4" /></ToolButton>
       <ToolButton label="Heading 3" active={blockType === "heading-3"} onClick={() => editor.chain().focus().toggleHeading({ level: 3 }).run()}><Heading3 className="size-4" /></ToolButton>
       <ToolButton label="Bold" active={editor.isActive("bold")} onClick={() => editor.chain().focus().toggleBold().run()}><Bold className="size-4" /></ToolButton>
@@ -147,6 +148,7 @@ export function WpInlineToolbar({ editor, onImage }: { editor: Editor | null; on
       <ToolButton label="Image" onClick={onImage}><ImageIcon className="size-4" /></ToolButton>
       <ToolButton label="Insert table" onClick={() => insertTableFromPrompt(editor)}><Table2 className="size-4" /></ToolButton>
       {inTable ? <TableToolbar editor={editor} /> : null}
+      </div>
     </div>
   );
 }

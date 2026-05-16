@@ -26,7 +26,7 @@ function fileToImageValue(file: AdminMediaFile): WpImageInsertValue {
   };
 }
 
-export function WpMediaInsertDialog({ open, onOpenChange, onInsert }: { open: boolean; onOpenChange: (open: boolean) => void; onInsert: (value: WpImageInsertValue) => void }) {
+export function WpMediaInsertDialog({ open, onOpenChange, onInsert, title = "Insert image" }: { open: boolean; onOpenChange: (open: boolean) => void; onInsert: (value: WpImageInsertValue) => void; title?: string }) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [libraryOpen, setLibraryOpen] = useState(false);
   const [url, setUrl] = useState("");
@@ -65,7 +65,7 @@ export function WpMediaInsertDialog({ open, onOpenChange, onInsert }: { open: bo
       <Dialog open={open} onOpenChange={onOpenChange}>
         <DialogContent className="sm:max-w-2xl">
           <DialogHeader>
-            <DialogTitle>Insert image</DialogTitle>
+            <DialogTitle>{title}</DialogTitle>
           </DialogHeader>
           <Tabs defaultValue="upload">
             <TabsList className="grid w-full grid-cols-3">

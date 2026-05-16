@@ -11,8 +11,8 @@ import type { WpEditorDocument } from "@/components/cms/wp-editor/wp-editor-type
 export function PostSettings({ document, onChange }: { document: WpEditorDocument; onChange: (patch: Partial<WpEditorDocument>) => void }) {
   return (
     <>
-      <section className="space-y-3 border-b p-4">
-        <h3 className="text-sm font-semibold">Post settings</h3>
+      <section className="space-y-3 p-4">
+        <h3 className="text-sm font-semibold text-slate-900">Post settings</h3>
         <div className="space-y-2">
           <Label>Kategori</Label>
           <Select value={document.typeCategory || "berita"} onValueChange={(typeCategory) => onChange({ typeCategory })}>

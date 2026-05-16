@@ -5267,9 +5267,49 @@ input {
 
 /* ===== Rich text editor styles ===== */
 
+.wp-editor-canvas {
+  max-width: 100%;
+  min-width: 0;
+  caret-color: rgb(37 99 235);
+}
+
+.wp-editor-shell {
+  max-width: 100%;
+  min-width: 0;
+}
+
+.wp-editor-canvas .ProseMirror {
+  min-height: clamp(32rem, 62vh, 44rem);
+  max-width: 100%;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  outline: none;
+  font-size: 1.0625rem;
+  line-height: 1.8;
+  color: rgb(15 23 42);
+}
+
+.wp-editor-canvas .ProseMirror > * + * {
+  margin-top: 0.85rem;
+}
+
+.wp-editor-canvas .ProseMirror-selectednode,
+.ProseMirror-selectednode {
+  outline: 2px solid rgb(59 130 246);
+  outline-offset: 5px;
+  border-radius: 0.75rem;
+  box-shadow: 0 0 0 6px rgba(59, 130, 246, 0.08);
+}
+
+.wp-editor-canvas img.alignleft { margin-right: auto; }
+.wp-editor-canvas img.aligncenter { margin-left: auto; margin-right: auto; }
+.wp-editor-canvas img.alignright { margin-left: auto; }
+.wp-editor-canvas img.alignwide { width: min(100%, 1024px); }
+.wp-editor-canvas img.alignfull { width: 100%; }
+
 /* Table styles for Tiptap editor */
 .wp-editor-canvas > * + * {
-  margin-top: 1rem;
+  margin-top: 0.85rem;
 }
 
 .wp-editor-canvas h2 {
@@ -5342,14 +5382,23 @@ input {
 }
 
 .wp-editor-canvas figure.wp-block-image {
-  margin: 1rem 0;
+  max-width: min(100%, 720px);
+  margin: 1.25rem 0;
 }
 
 .wp-editor-canvas figure.wp-block-image img {
   display: block;
   max-width: 100%;
+  max-height: 520px;
   height: auto;
+  object-fit: contain;
   border-radius: 0.75rem;
+}
+
+.wp-editor-canvas figure.wp-block-image.aligncenter,
+.wp-editor-canvas figure.wp-block-image:has(img.aligncenter) {
+  margin-left: auto;
+  margin-right: auto;
 }
 
 .wp-editor-canvas figcaption,

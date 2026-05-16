@@ -10,7 +10,7 @@ import type { WpEditorDocument } from "@/components/cms/wp-editor/wp-editor-type
 
 export function DocumentSettings({ document, onChange, onSlugChange }: { document: WpEditorDocument; onChange: (patch: Partial<WpEditorDocument>) => void; onSlugChange: (slug: string) => void }) {
   return (
-    <div>
+    <div className="divide-y divide-slate-100">
       <StatusPanel document={document} onChange={onChange} />
       <PermalinkPanel slug={document.slug} onChange={onSlugChange} />
       {document.type === "post" ? <PostSettings document={document} onChange={onChange} /> : <PageSettings />}

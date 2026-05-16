@@ -31,7 +31,7 @@ class WpEditorContentPersistenceTest extends TestCase
     {
         $this->actingAs($this->admin, 'sanctum');
 
-        $content = '<h2>Heading Two</h2><p>Intro paragraph.</p><h3>Heading Three</h3><figure class="wp-block-gallery columns-3"><figure class="wp-block-image"><img class="aligncenter" src="/storage/posts/editor/example.jpg" alt="Example" title="Example title" width="640" height="480" /></figure><figcaption>Caption</figcaption></figure><table class="wp-block-table is-style-stripes" width="100%"><caption>Data perkara</caption><thead><tr><th colspan="2" rowspan="1" width="50%" style="text-align:center;background-color:#f1f5f9">Header</th></tr></thead><tbody><tr><td rowspan="2" style="text-align:right;background-color:#fef9c3">Cell A</td><td>Cell B</td></tr></tbody></table><script>alert("x")</script><img src="javascript:alert(1)" onerror="alert(1)" />';
+        $content = '<h2>Heading Two</h2><p>Intro paragraph.</p><h3>Heading Three</h3><figure class="wp-block-image alignwide"><a href="https://example.com" target="_blank" rel="noopener noreferrer"><img class="alignwide" src="/storage/posts/editor/single.jpg" alt="Single image" title="Single title" width="640" height="480" style="aspect-ratio:3 / 2;object-fit:cover;object-position:center;border-radius:12px" data-href="https://example.com" data-target="_blank" data-rel="noopener noreferrer" data-caption="Single caption" data-aspect-ratio="3 / 2" data-object-fit="cover" data-object-position="center" data-border-radius="12px" onload="alert(1)" /></a><figcaption>Single caption</figcaption></figure><figure class="wp-block-gallery columns-3"><figure class="wp-block-image"><img class="aligncenter" src="/storage/posts/editor/example.jpg" alt="Example" title="Example title" width="640" height="480" /></figure><figcaption>Caption</figcaption></figure><table class="wp-block-table is-style-stripes" width="100%"><caption>Data perkara</caption><thead><tr><th colspan="2" rowspan="1" width="50%" style="text-align:center;background-color:#f1f5f9">Header</th></tr></thead><tbody><tr><td rowspan="2" style="text-align:right;background-color:#fef9c3">Cell A</td><td>Cell B</td></tr></tbody></table><script>alert("x")</script><img src="javascript:alert(1)" onerror="alert(1)" />';
 
         $response = $this->postJson('/api/v1/admin/posts', [
             'title' => 'WP Editor Content',
@@ -51,6 +51,18 @@ class WpEditorContentPersistenceTest extends TestCase
         $this->assertStringContainsString('<figure', $post->content);
         $this->assertStringContainsString('wp-block-gallery', $post->content);
         $this->assertStringContainsString('<img', $post->content);
+        $this->assertStringContainsString('wp-block-image alignwide', $post->content);
+        $this->assertStringContainsString('href="https://example.com"', $post->content);
+        $this->assertStringContainsString('target="_blank"', $post->content);
+        $this->assertStringContainsString('rel="noopener noreferrer"', $post->content);
+        $this->assertStringContainsString('alt="Single image"', $post->content);
+        $this->assertStringContainsString('title="Single title"', $post->content);
+        $this->assertStringContainsString('width="640"', $post->content);
+        $this->assertStringContainsString('height="480"', $post->content);
+        $this->assertStringContainsString('data-caption="Single caption"', $post->content);
+        $this->assertStringContainsString('data-object-fit="cover"', $post->content);
+        $this->assertStringContainsString('data-border-radius="12px"', $post->content);
+        $this->assertStringContainsString('<figcaption>Single caption</figcaption>', $post->content);
         $this->assertStringContainsString('<table', $post->content);
         $this->assertStringContainsString('width="100%"', $post->content);
         $this->assertStringContainsString('<caption>Data perkara</caption>', $post->content);
@@ -67,6 +79,7 @@ class WpEditorContentPersistenceTest extends TestCase
     public function test_wp_editor_image_upload_creates_media_file_library_record(): void
     {
         $this->actingAs($this->admin, 'sanctum');
+        config()->set('filesystems.default', 'local');
 
         $file = UploadedFile::fake()->image('court-photo.jpg');
 
@@ -81,7 +94,11 @@ class WpEditorContentPersistenceTest extends TestCase
 
         $mediaFile = MediaFile::query()->where('original_name', 'court-photo.jpg')->firstOrFail();
 
-        Storage::disk('public')->assertExists($mediaFile->path);
+        $this->assertSame('public', $mediaFile->disk);
+        $this->assertStringStartsWith('posts/editor/', $mediaFile->path);
+        $this->assertSame("/storage/{$mediaFile->path}", $mediaFile->url);
         $this->assertSame($mediaFile->url, $response->json('data.url'));
+        Storage::disk('public')->assertExists($mediaFile->path);
+        Storage::disk('local')->assertMissing($mediaFile->path);
     }
 }
