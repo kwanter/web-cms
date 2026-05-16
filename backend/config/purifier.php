@@ -40,7 +40,7 @@ return [
         'post-content' => [
             'HTML.SafeIframe' => 'true',
             'URI.SafeIframeRegexp' => '%^https?://(www\.youtube\.com/embed/|player\.vimeo\.com/video/|localhost:[0-9]+/storage/|[^/]+/storage/)%',
-            'HTML.Allowed' => 'p[style],br,strong[style],em[style],a[href|title|style],ul[style],ol[style],li[style],code[style],pre[style],blockquote[style],h1[style],h2[style],h3[style],h4[style],h5[style],h6[style],iframe[src|width|height|style|title],img[src|alt|style],div[class|style|data-pdf-embed|data-drag-handle],span[class|style],sub[style],sup[style],mark[style],u[style],s[style],var[style],ins[style],del[style]',
+            'HTML.Allowed' => 'p[class|style],br,strong[class|style],em[class|style],a[href|title|style|class],ul[class|style],ol[class|style],li[class|style],code[class|style],pre[class|style],blockquote[class|style],h1[class|style],h2[class|style],h3[class|style],h4[class|style],h5[class|style],h6[class|style],iframe[src|width|height|style|title|class],img[src|alt|title|width|height|class|style],div[class|style|data-pdf-embed|data-drag-handle],span[class|style],figure[class|style],figcaption[class|style],table[class|style|width|height],thead[class|style],tbody[class|style],tfoot[class|style],tr[class|style],th[class|style|colspan|rowspan|width|height],td[class|style|colspan|rowspan|width|height],caption[class|style],colgroup[class|style],col[class|style|span|width],sub[class|style],sup[class|style],mark[class|style],u[class|style],s[class|style],var[class|style],ins[class|style],del[class|style]',
             'AutoFormat.AutoParagraph' => true,
             'AutoFormat.RemoveEmpty' => true,
             'Attr.AllowedFrameTargets' => ['_self', '_blank'],

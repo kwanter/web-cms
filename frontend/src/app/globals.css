@@ -3487,6 +3487,32 @@ input {
 .article-body h3 { font-size: 1.3em; }
 .article-body h4 { font-size: 1.1em; }
 
+.article-body table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 1.25em 0;
+  border: 1px solid var(--line, rgba(122, 87, 64, 0.2));
+  font-size: 0.95em;
+}
+
+.article-body th,
+.article-body td {
+  border: 1px solid var(--line, rgba(122, 87, 64, 0.2));
+  padding: 0.75rem 0.9rem;
+  text-align: left;
+  vertical-align: top;
+}
+
+.article-body th {
+  background: rgba(214, 118, 16, 0.08);
+  color: var(--display);
+  font-weight: 700;
+}
+
+.article-body tr:nth-child(even) td {
+  background: rgba(122, 87, 64, 0.035);
+}
+
 .article-body blockquote {
   margin: 1.5em 0;
   padding: 1em 1.5em;
@@ -3501,10 +3527,29 @@ input {
 
 .article-body img {
   border-radius: 16px;
-  width: 100%;
+  max-width: 100%;
   height: auto;
   margin: 0.5em 0;
   box-shadow: var(--shadow-soft);
+}
+
+.article-body figure.wp-block-image {
+  margin: 1.5em 0;
+}
+
+.article-body figure.wp-block-image img {
+  display: block;
+  width: auto;
+  max-width: 100%;
+  margin: 0 auto;
+}
+
+.article-body figcaption,
+.article-body caption {
+  margin-top: 0.5rem;
+  color: var(--muted);
+  font-size: 0.9em;
+  text-align: center;
 }
 
 .article-body a {
@@ -5223,47 +5268,100 @@ input {
 /* ===== Rich text editor styles ===== */
 
 /* Table styles for Tiptap editor */
-.ProseMirror table {
+.wp-editor-canvas > * + * {
+  margin-top: 1rem;
+}
+
+.wp-editor-canvas h2 {
+  margin: 1.25rem 0 0.5rem;
+  font-size: 1.5rem;
+  font-weight: 700;
+  line-height: 1.3;
+  color: rgb(15 23 42);
+}
+
+.wp-editor-canvas h3 {
+  margin: 1rem 0 0.5rem;
+  font-size: 1.25rem;
+  font-weight: 700;
+  line-height: 1.35;
+  color: rgb(15 23 42);
+}
+
+.ProseMirror table,
+.wp-editor-canvas table {
   border-collapse: collapse;
   table-layout: fixed;
   width: 100%;
-  margin: 0;
+  margin: 1rem 0;
   overflow: hidden;
 }
 
 .ProseMirror td,
-.ProseMirror th {
+.ProseMirror th,
+.wp-editor-canvas td,
+.wp-editor-canvas th {
   min-width: 1em;
-  border: 2px solid #ced4da;
-  padding: 3px 5px;
+  border: 1px solid rgb(203 213 225);
+  padding: 0.5rem 0.75rem;
   vertical-align: top;
   box-sizing: border-box;
   position: relative;
 }
 
-.ProseMirror th {
+.ProseMirror th,
+.wp-editor-canvas th {
   font-weight: bold;
   text-align: left;
-  background-color: #f1f3f5;
+  background-color: rgb(241 245 249);
 }
 
-.ProseMirror .selectedCell::after {
+.ProseMirror .selectedCell::after,
+.wp-editor-canvas .selectedCell::after {
   z-index: 2;
   position: absolute;
   content: "";
   left: 0; right: 0; top: 0; bottom: 0;
-  background: rgba(200, 200, 255, 0.4);
+  background: rgba(59, 130, 246, 0.12);
   pointer-events: none;
 }
 
-.ProseMirror .column-resize-handle {
+.ProseMirror .column-resize-handle,
+.wp-editor-canvas .column-resize-handle {
   position: absolute;
   right: -2px;
   top: 0;
   bottom: -2px;
   width: 4px;
-  background-color: #adf;
+  background-color: rgb(37 99 235);
   pointer-events: none;
+}
+
+.wp-editor-canvas.resize-cursor {
+  cursor: col-resize;
+}
+
+.wp-editor-canvas figure.wp-block-image {
+  margin: 1rem 0;
+}
+
+.wp-editor-canvas figure.wp-block-image img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  border-radius: 0.75rem;
+}
+
+.wp-editor-canvas figcaption,
+.wp-editor-canvas caption {
+  margin-top: 0.5rem;
+  color: rgb(100 116 139);
+  font-size: 0.875rem;
+  text-align: center;
+}
+
+.wp-editor-canvas .tableWrapper {
+  overflow-x: auto;
 }
 
 /* Task list styles */

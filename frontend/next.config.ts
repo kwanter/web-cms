@@ -2,13 +2,46 @@ import path from "node:path";
 
 import type { NextConfig } from "next";
 
+function backendOrigin(): string | null {
+  const rawUrl = process.env.NEXT_PUBLIC_BACKEND_API_BASE_URL
+    ?? process.env.BACKEND_API_BASE_URL;
+
+  if (!rawUrl) return null;
+
+  try {
+    const url = new URL(rawUrl);
+    return url.origin;
+  } catch {
+    return null;
+  }
+}
+
+function contentSecurityPolicy(): string {
+  const connectSrc = ["'self'", "http://localhost:8000", "http://127.0.0.1:8000"];
+  const backend = backendOrigin();
+
+  if (backend && !connectSrc.includes(backend)) {
+    connectSrc.push(backend);
+  }
+
+  return [
+    "default-src 'self'",
+    "script-src 'self' 'unsafe-inline' 'unsafe-eval'",
+    "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+    "font-src 'self' https://fonts.gstatic.com",
+    "img-src 'self' data: https: http://localhost:8000 http://127.0.0.1:8000",
+    `connect-src ${connectSrc.join(" ")}`,
+    "frame-ancestors 'self'",
+  ].join("; ") + ";";
+}
+
 const nextConfig: NextConfig = {
   output: "standalone",
   async headers() {
     return [{
       source: '/:path*',
       headers: [
-        { key: 'Content-Security-Policy', value: "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https:; connect-src 'self'; frame-ancestors 'self';" },
+        { key: 'Content-Security-Policy', value: contentSecurityPolicy() },
         { key: 'X-Frame-Options', value: 'SAMEORIGIN' },
         { key: 'X-Content-Type-Options', value: 'nosniff' },
         { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' }

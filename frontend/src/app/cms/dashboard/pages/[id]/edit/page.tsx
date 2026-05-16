@@ -2,13 +2,9 @@
 
 import { use } from "react";
 
-import PageEditor from "@/components/cms/page-editor";
+import { WpEditorScreen } from "@/components/cms/wp-editor/wp-editor-screen";
 
-export default function EditPagePage({
-  params,
-}: {
-  params: Promise<{ id: string }>;
-}) {
+export default function EditPagePage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
-  return <PageEditor pageId={Number(id)} />;
+  return <WpEditorScreen type="page" id={Number(id)} />;
 }

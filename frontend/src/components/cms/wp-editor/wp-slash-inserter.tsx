@@ -1,0 +1,48 @@
+"use client";
+
+import { Heading2, ImageIcon, List, Minus, Pilcrow, Quote, Table2, Video, Images } from "lucide-react";
+
+import { Button } from "@/components/ui/button";
+
+import type { Editor } from "@tiptap/react";
+
+type Block = {
+  label: string;
+  icon: React.ComponentType<{ className?: string }>;
+  run: (editor: Editor) => void;
+};
+
+export function WpSlashInserter({ editor, onImage, onGallery }: { editor: Editor | null; onImage: () => void; onGallery: () => void }) {
+  if (!editor) return null;
+
+  const blocks: Block[] = [
+    { label: "Paragraph", icon: Pilcrow, run: (target) => target.chain().focus().setParagraph().run() },
+    { label: "Heading", icon: Heading2, run: (target) => target.chain().focus().toggleHeading({ level: 2 }).run() },
+    { label: "List", icon: List, run: (target) => target.chain().focus().toggleBulletList().run() },
+    { label: "Quote", icon: Quote, run: (target) => target.chain().focus().toggleBlockquote().run() },
+    { label: "Table", icon: Table2, run: (target) => target.chain().focus().insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run() },
+    { label: "Image", icon: ImageIcon, run: () => onImage() },
+    { label: "Gallery", icon: Images, run: () => onGallery() },
+    { label: "YouTube", icon: Video, run: (target) => {
+      const src = window.prompt("URL YouTube");
+      if (src) target.commands.setYoutubeVideo({ src });
+    } },
+    { label: "Separator", icon: Minus, run: (target) => target.chain().focus().setHorizontalRule().run() },
+  ];
+
+  return (
+    <div id="wp-quick-inserter" className="mt-4 border-t pt-4">
+      <p className="mb-2 text-xs font-medium uppercase tracking-wide text-slate-500">Quick inserter</p>
+      <div className="flex flex-wrap gap-2">
+        {blocks.map((block) => {
+          const Icon = block.icon;
+          return (
+            <Button key={block.label} size="sm" type="button" variant="outline" onClick={() => block.run(editor)}>
+              <Icon className="mr-2 size-4" />{block.label}
+            </Button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}

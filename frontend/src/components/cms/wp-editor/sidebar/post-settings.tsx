@@ -1,0 +1,37 @@
+"use client";
+
+import { FeaturedImagePanel } from "@/components/cms/wp-editor/sidebar/featured-image-panel";
+import { WP_POST_CATEGORY_OPTIONS } from "@/components/cms/wp-editor/wp-editor-types";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+
+import type { WpEditorDocument } from "@/components/cms/wp-editor/wp-editor-types";
+
+export function PostSettings({ document, onChange }: { document: WpEditorDocument; onChange: (patch: Partial<WpEditorDocument>) => void }) {
+  return (
+    <>
+      <section className="space-y-3 border-b p-4">
+        <h3 className="text-sm font-semibold">Post settings</h3>
+        <div className="space-y-2">
+          <Label>Kategori</Label>
+          <Select value={document.typeCategory || "berita"} onValueChange={(typeCategory) => onChange({ typeCategory })}>
+            <SelectTrigger>
+              <SelectValue placeholder="Pilih kategori" />
+            </SelectTrigger>
+            <SelectContent>
+              {WP_POST_CATEGORY_OPTIONS.map((option) => (
+                <SelectItem key={option.value} value={option.value}>{option.label}</SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+        <div className="space-y-2">
+          <Label>Video URL</Label>
+          <Input value={document.videoUrl ?? ""} onChange={(event) => onChange({ videoUrl: event.target.value || null })} />
+        </div>
+      </section>
+      <FeaturedImagePanel value={document.featuredImagePath} onChange={(featuredImagePath) => onChange({ featuredImagePath })} />
+    </>
+  );
+}
