@@ -34,6 +34,38 @@ export type WpBlockCanvasHandle = {
   setHeadingLevel: (level: 2 | 3 | 4) => void;
 };
 
+function tableCellBackgroundAttributes() {
+  return {
+    backgroundColor: {
+      default: null,
+      parseHTML: (element: HTMLElement) => element.style.backgroundColor || element.getAttribute("data-background-color"),
+      renderHTML: (attributes: { backgroundColor?: string | null }) => {
+        if (!attributes.backgroundColor) return {};
+
+        return { style: `background-color: ${attributes.backgroundColor}` };
+      },
+    },
+  };
+}
+
+const WpTableCell = TableCell.extend({
+  addAttributes() {
+    return {
+      ...this.parent?.(),
+      ...tableCellBackgroundAttributes(),
+    };
+  },
+});
+
+const WpTableHeader = TableHeader.extend({
+  addAttributes() {
+    return {
+      ...this.parent?.(),
+      ...tableCellBackgroundAttributes(),
+    };
+  },
+});
+
 const WpImage = BaseImage.extend({
   addAttributes() {
     return {
@@ -136,8 +168,8 @@ export function WpBlockCanvas({ value, onChange, onEditorStateChange, ref }: { v
       WpImage.configure({ inline: false, allowBase64: false }),
       Table.configure({ resizable: true, handleWidth: 5, cellMinWidth: 80 }),
       TableRow,
-      TableHeader,
-      TableCell,
+      WpTableHeader,
+      WpTableCell,
       TextAlign.configure({ types: ["heading", "paragraph", "tableCell", "tableHeader"] }),
       Youtube.configure({ controls: true, nocookie: true }),
       Placeholder.configure({ placeholder: "Type / to choose a block" }),

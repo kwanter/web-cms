@@ -58,10 +58,12 @@ describe("wp table tools", () => {
     runWpTableCommand(editor, "add-row-after");
     runWpTableCommand(editor, "toggle-header-cell");
     runWpTableCommand(editor, "cell-yellow");
+    runWpTableCommand(editor, "cell-clear");
 
     expect(editor.__chain.addRowAfter).toHaveBeenCalled();
     expect(editor.__chain.toggleHeaderCell).toHaveBeenCalled();
     expect(editor.__chain.setCellAttribute).toHaveBeenCalledWith("backgroundColor", "#fef9c3");
+    expect(editor.__chain.setCellAttribute).toHaveBeenCalledWith("backgroundColor", null);
   });
 });
 
