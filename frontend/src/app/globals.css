@@ -5150,10 +5150,15 @@ textarea {
 
   .spotlight-carousel__header,
   .sidebar-slider__header,
-  .innovation-slider__header,
-  .carousel-actions {
+  .innovation-slider__header {
     flex-direction: column;
     align-items: flex-start;
+  }
+
+  .carousel-actions {
+    flex-direction: row;
+    align-items: center;
+    flex-wrap: nowrap;
   }
 
   .video-carousel__summary {

@@ -54,6 +54,46 @@ export type AdminErrorResponse = {
   errors?: Record<string, string[]>;
 };
 
+export type SystemUpdate = {
+  id: number;
+  version: string | null;
+  from_version: string | null;
+  git_sha: string | null;
+  status: string;
+  channel: string;
+  release_url: string | null;
+  artifact_path: string | null;
+  checksum: string | null;
+  backup_path: string | null;
+  started_by: number | null;
+  started_at: string | null;
+  finished_at: string | null;
+  logs: Array<{ at: string; message: string; context?: Record<string, unknown> }> | null;
+  manifest: Record<string, unknown> | null;
+  error: string | null;
+  created_at: string;
+  updated_at: string;
+};
+
+export type SystemUpdateIndexResponse = {
+  current_version: string;
+  enabled: boolean;
+  driver: string;
+  frontend_restart_command_configured: boolean;
+  data: SystemUpdate[];
+};
+
+export type SystemUpdateCheckResponse = {
+  current_version: string;
+  latest: {
+    version: string;
+    tag_name: string | null;
+    release_url: string | null;
+    published_at: string | null;
+  };
+  update_available: boolean;
+};
+
 // ── Dashboard ──────────────────────────────────────────────
 
 export type DashboardStats = {

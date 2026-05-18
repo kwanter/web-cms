@@ -11,7 +11,7 @@ Environment=NODE_ENV=production
 Environment=HOSTNAME=127.0.0.1
 Environment=PORT=3000
 EnvironmentFile=-/etc/web-cms/frontend.env
-ExecStart=/usr/bin/node .next/standalone/server.js
+ExecStart=/usr/bin/node /var/www/web-cms/frontend/current/server.js
 Restart=always
 RestartSec=5
 StandardOutput=append:/var/log/web-cms/frontend.log
