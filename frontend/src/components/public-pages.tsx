@@ -1445,7 +1445,7 @@ export function ContactScreen({ data }: { data: ContactScreenData }) {
       )}
 
       {data.aphLinks.length > 0 && (
-        <section className="shell-inner">
+        <section className="shell-inner contact-related-links">
           <h2 className="contact-section-title">Link APH &amp; Instansi Terkait</h2>
           <LinkList items={data.aphLinks} />
         </section>
