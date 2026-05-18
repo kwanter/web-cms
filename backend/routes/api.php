@@ -8,6 +8,7 @@ use App\Http\Controllers\Api\V1\Admin\DashboardController;
 use App\Http\Controllers\Api\V1\Admin\MediaFileController;
 use App\Http\Controllers\Api\V1\Admin\MenuController;
 use App\Http\Controllers\Api\V1\Admin\SettingController;
+use App\Http\Controllers\Api\V1\Admin\SystemUpdateController;
 use App\Http\Controllers\Api\V1\Admin\UploadController;
 use App\Http\Controllers\Api\V1\Admin\UserController;
 use App\Http\Controllers\Api\V1\Auth\LoginController;
@@ -85,6 +86,15 @@ Route::prefix('v1/admin')->middleware(['web', 'auth:sanctum', 'admin.role'])->gr
 
     // Users — admin_it only
     Route::apiResource('users', UserController::class)->middleware('admin.role:admin_it');
+
+    // System Updates — admin_it only
+    Route::prefix('system-updates')->middleware('admin.role:admin_it')->group(function (): void {
+        Route::get('/', [SystemUpdateController::class, 'index']);
+        Route::post('/check', [SystemUpdateController::class, 'check']);
+        Route::post('/install', [SystemUpdateController::class, 'install']);
+        Route::post('/rollback', [SystemUpdateController::class, 'rollback']);
+        Route::get('/{systemUpdate}', [SystemUpdateController::class, 'show']);
+    });
 
     // Audit Logs — read-only
     Route::get('audit-logs', [AuditLogController::class, 'index']);

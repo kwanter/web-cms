@@ -1,0 +1,104 @@
+name: Release Package
+
+on:
+  push:
+    tags:
+      - 'v*.*.*'
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Release version without v prefix
+        required: true
+        type: string
+
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      VERSION: ${{ github.event.inputs.version || github.ref_name }}
+      PRODUCTION_API_URL: ${{ vars.PRODUCTION_API_URL || 'https://example.com/api/v1' }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Normalize version
+        id: version
+        run: |
+          VERSION="${VERSION#v}"
+          echo "$VERSION" > VERSION
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: mbstring, mysql, pdo, sqlite3
+          coverage: none
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install backend dependencies
+        working-directory: backend
+        run: composer install --no-dev --prefer-dist --optimize-autoloader --no-interaction
+
+      - name: Install frontend dependencies
+        working-directory: frontend
+        run: npm ci
+
+      - name: Build frontend standalone
+        working-directory: frontend
+        env:
+          NEXT_PUBLIC_APP_VERSION: ${{ steps.version.outputs.version }}
+          NEXT_PUBLIC_GIT_SHA: ${{ github.sha }}
+          NEXT_PUBLIC_BACKEND_API_BASE_URL: ${{ env.PRODUCTION_API_URL }}
+        run: npm run build
+
+      - name: Assemble package
+        run: |
+          set -euo pipefail
+          VERSION="${{ steps.version.outputs.version }}"
+          rm -rf build-artifact
+          mkdir -p build-artifact/backend build-artifact/frontend
+          rsync -a backend/ build-artifact/backend/ \
+            --exclude='.env' \
+            --exclude='storage/logs/*' \
+            --exclude='storage/framework/cache/*' \
+            --exclude='storage/framework/sessions/*' \
+            --exclude='storage/framework/views/*' \
+            --exclude='tests'
+          cp -R frontend/.next/standalone/* build-artifact/frontend/
+          mkdir -p build-artifact/frontend/.next
+          cp -R frontend/.next/static build-artifact/frontend/.next/static
+          cp -R frontend/public build-artifact/frontend/public
+          cp frontend/package.json frontend/package-lock.json build-artifact/frontend/
+          cat > build-artifact/manifest.json <<JSON
+          {
+            "version": "$VERSION",
+            "git_sha": "${{ github.sha }}",
+            "released_at": "$(date -u +%Y-%m-%dT%H:%M:%SZ)",
+            "min_php": "8.2",
+            "min_node": "20",
+            "requires_migration": true,
+            "artifact": "web-cms-$VERSION.tar.gz",
+            "smoke_paths": ["/api/v1/health", "/admin/login"]
+          }
+          JSON
+          tar -C build-artifact -czf "web-cms-$VERSION.tar.gz" .
+          shasum -a 256 "web-cms-$VERSION.tar.gz" > "web-cms-$VERSION.sha256"
+          cp build-artifact/manifest.json manifest.json
+
+      - name: Upload GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ steps.version.outputs.version }}
+          files: |
+            web-cms-${{ steps.version.outputs.version }}.tar.gz
+            web-cms-${{ steps.version.outputs.version }}.sha256
+            manifest.json
+          generate_release_notes: true
