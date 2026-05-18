@@ -179,6 +179,24 @@ input {
   font: inherit;
 }
 
+/* Keep touch devices on the native tap/click path. Decorative SVGs inside
+   links/buttons should not become the hit target on mobile browsers. */
+a,
+button,
+summary,
+[role="button"],
+input,
+select,
+textarea {
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+:is(a, button, summary, [role="button"]) svg,
+:is(a, button, summary, [role="button"]) svg * {
+  pointer-events: none;
+}
+
 .shell-inner {
   display: flex;
   gap: 18px;
@@ -406,8 +424,45 @@ input {
   }
 }
 
+/* ── Mobile + tablet portrait utility bar: slogan only ───────────── */
+@media (max-width: 1024px) and (min-height: 501px) {
+  .utility-bar__inner {
+    flex-wrap: nowrap;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  .utility-bar__left {
+    flex: 1 1 auto;
+    min-width: 0;
+    gap: 0;
+  }
+
+  .utility-bar__slogan--desktop {
+    display: block;
+    min-width: 0;
+    max-width: 100%;
+    padding-right: 0;
+    margin-right: 0;
+    border-right: 0;
+    color: #f5d142;
+    font-size: clamp(0.68rem, 2.6vw, 0.82rem);
+    font-weight: 700;
+    line-height: 1.25;
+    overflow-wrap: anywhere;
+  }
+
+  .utility-bar__item {
+    display: none;
+  }
+
+  .utility-bar__social {
+    flex: 0 0 auto;
+  }
+}
+
 /* ── Desktop (>1024px) ───────────────────────────────────────────── */
-@media (min-width: 1024px) {
+@media (min-width: 1025px) {
   .utility-bar__item--desktop,
   .utility-bar__item--landscape {
     display: inline-flex;
@@ -744,6 +799,89 @@ input {
 
   .site-header__court {
     font-size: 0.6875rem;
+  }
+}
+
+/* ── Header: tablet portrait (769-1024px) ───────────────────── */
+@media (min-width: 769px) and (max-width: 900px) {
+  .site-header__inner {
+    min-height: 72px;
+    gap: 10px;
+  }
+
+  .site-header__brand {
+    flex: 1 1 auto;
+    min-width: 0;
+    gap: 10px;
+  }
+
+  .site-header__logo {
+    width: 52px;
+  }
+
+  .site-header__text {
+    min-width: 0;
+  }
+
+  .site-header__court {
+    display: block;
+    max-width: 30ch;
+    font-size: 0.66rem;
+    line-height: 1.15;
+  }
+
+  .site-header__right {
+    flex: 0 0 auto;
+  }
+
+  .site-nav {
+    display: none;
+  }
+
+  .site-header__actions {
+    margin-left: 0;
+    padding-left: 0;
+    border-left: none;
+    gap: 8px;
+  }
+
+  .site-header__btn--ghost,
+  .site-header__btn--cta {
+    min-height: 44px;
+    padding: 0 14px;
+    font-size: 0;
+  }
+
+  .site-header__btn--ghost .btn-label,
+  .site-header__btn--cta .btn-label {
+    display: none;
+  }
+
+  .site-header__hamburger {
+    display: flex;
+    width: 44px;
+    height: 44px;
+    margin-left: 2px;
+    flex-shrink: 0;
+  }
+
+  .site-header__mobile-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 31;
+    background: rgba(0, 0, 0, 0.5);
+    animation: fadeIn 200ms ease;
+  }
+
+  .site-header__mobile-menu {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+    z-index: 32;
+    max-height: min(70vh, 620px);
+    overflow-y: auto;
+    background: #5a0e0e;
   }
 }
 
@@ -3255,6 +3393,33 @@ input {
   border-radius: 2px;
 }
 
+.contact-related-links {
+  align-items: flex-start;
+}
+
+.contact-related-links .contact-section-title {
+  flex: 0 0 240px;
+  margin-bottom: 0;
+}
+
+.contact-related-links .card-stack {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.contact-related-links .list-card,
+.contact-related-links .list-card > div {
+  min-width: 0;
+}
+
+.contact-related-links .list-card span {
+  min-width: 0;
+  max-width: min(36ch, 48%);
+  overflow-wrap: anywhere;
+  word-break: break-word;
+  text-align: right;
+}
+
 @media (max-width: 768px) {
   .contact-details {
     grid-template-columns: 1fr;
@@ -3280,6 +3445,38 @@ input {
 
   .contact-social__pill {
     justify-content: center;
+  }
+
+  .contact-related-links {
+    flex-direction: column;
+    gap: 18px;
+  }
+
+  .contact-related-links .contact-section-title {
+    flex: none;
+    max-width: 11ch;
+    margin-bottom: 0;
+    font-size: clamp(1.65rem, 9vw, 2.35rem);
+    line-height: 0.95;
+  }
+
+  .contact-related-links .card-stack {
+    width: 100%;
+  }
+
+  .contact-related-links .list-card {
+    width: 100%;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+    padding: 16px;
+  }
+
+  .contact-related-links .list-card span {
+    max-width: 100%;
+    text-align: left;
+    font-size: 0.84rem;
+    line-height: 1.35;
   }
 }
 
