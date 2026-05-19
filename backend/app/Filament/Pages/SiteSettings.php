@@ -250,6 +250,13 @@ class SiteSettings extends Page
         $payload = $this->form->getState();
 
         foreach ($payload as $key => $value) {
+            if ($key === 'accessibility_defaults' && is_array($value) && array_is_list($value)) {
+                $value = collect($value)
+                    ->filter(fn ($item) => is_array($item) && isset($item['key'], $item['value']))
+                    ->mapWithKeys(fn ($item) => [$item['key'] => $item['value']])
+                    ->all();
+            }
+
             Setting::query()->updateOrCreate(
                 ['key' => $key],
                 [

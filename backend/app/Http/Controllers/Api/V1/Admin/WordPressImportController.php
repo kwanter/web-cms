@@ -1,0 +1,122 @@
+<?php
+
+namespace App\Http\Controllers\Api\V1\Admin;
+
+use App\Http\Controllers\Controller;
+use App\Models\ImportRun;
+use App\Support\Imports\WordPressRestImporter;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Validation\ValidationException;
+
+class WordPressImportController extends Controller
+{
+    public function __construct(
+        protected WordPressRestImporter $importer,
+    ) {}
+
+    public function status(): JsonResponse
+    {
+        $latest = ImportRun::query()
+            ->where('source_type', 'wordpress-rest')
+            ->latest()
+            ->first();
+
+        $history = ImportRun::query()
+            ->where('source_type', 'wordpress-rest')
+            ->latest()
+            ->limit(10)
+            ->get();
+
+        return response()->json([
+            'default_base_url' => 'https://www.pn-tanahgrogot.go.id',
+            'latest' => $latest,
+            'data' => $history,
+        ]);
+    }
+
+    public function analyze(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'base_url' => ['required', 'url', 'max:255'],
+        ]);
+
+        $analysis = $this->importer->analyze($validated['base_url']);
+
+        return response()->json([
+            'base_url' => $analysis['base_url'],
+            'posts_count' => $analysis['total_posts'],
+            'media_count' => $analysis['total_media'],
+            'categories' => collect($analysis['categories'])->map(fn (array $cat): array => [
+                'id' => $cat['id'],
+                'slug' => $cat['slug'],
+                'name' => $cat['name'],
+                'count' => $cat['count'] ?? 0,
+            ])->all(),
+            'sample_posts' => collect($analysis['sample_posts'])->map(fn (array $post): array => [
+                'id' => $post['id'],
+                'title' => $post['title'] ?? '',
+                'slug' => $post['slug'] ?? '',
+            ])->all(),
+            'warnings' => [],
+        ]);
+    }
+
+    public function dryRun(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'base_url' => ['required', 'url', 'max:255'],
+            'limit' => ['nullable', 'integer', 'min:1', 'max:100'],
+            'no_media' => ['nullable', 'boolean'],
+        ]);
+
+        $run = $this->importer->import($validated['base_url'], [
+            'dry_run' => true,
+            'limit' => $validated['limit'] ?? null,
+            'no_media' => $validated['no_media'] ?? false,
+        ]);
+
+        return response()->json([
+            'data' => $run,
+        ]);
+    }
+
+    public function import(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'base_url' => ['required', 'url', 'max:255'],
+            'limit' => ['required', 'integer', 'min:1', 'max:20'],
+            'force' => ['nullable', 'boolean'],
+            'no_media' => ['nullable', 'boolean'],
+        ]);
+
+        if (! (bool) ($validated['no_media'] ?? false)) {
+            throw ValidationException::withMessages([
+                'no_media' => 'Import batch dari browser sementara wajib tanpa media. Gunakan Dry Run/Tanpa media, atau jalankan import media via CLI/queue setelah cPanel queue dikonfirmasi.',
+            ]);
+        }
+
+        $run = $this->importer->import($validated['base_url'], [
+            'dry_run' => false,
+            'limit' => $validated['limit'],
+            'force' => $validated['force'] ?? false,
+            'no_media' => true,
+            'sleep_ms' => 0,
+        ]);
+
+        return response()->json([
+            'data' => $run,
+            'message' => 'Import completed.',
+        ]);
+    }
+
+    public function show(ImportRun $importRun): JsonResponse
+    {
+        abort_unless($importRun->source_type === 'wordpress-rest', 404);
+
+        return response()->json([
+            'data' => $importRun,
+            'mapping_count' => $importRun->mappings()->count(),
+        ]);
+    }
+}

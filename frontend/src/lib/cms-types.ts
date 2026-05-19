@@ -83,6 +83,32 @@ export type VisitorStats = {
   month: number;
 };
 
+export type AccessibilityView = {
+  enabled: boolean;
+  defaultFontScale: number;
+  defaultContrast: "normal" | "high" | "dark" | "yellow_black";
+  defaultMotion: "system" | "reduce";
+  features: {
+    skipLinks: boolean;
+    readingGuide: boolean;
+    focusMode: boolean;
+    dyslexiaFont: boolean;
+  };
+};
+
+export type TextToSpeechView = {
+  enabled: boolean;
+  provider: "browser" | "ninerouter";
+  voice: string;
+  rate: number;
+  pitch: number;
+  hoverEnabled: boolean;
+  hoverDelayMs: number;
+  selectionEnabled: boolean;
+  maxChars: number;
+  ignoreSelectors: string[];
+};
+
 export type SiteSettingsView = {
   title: string;
   formalTitle: string;
@@ -104,6 +130,8 @@ export type SiteSettingsView = {
   surveyFormUrl: string;
   maklumatAssets: Record<string, string>;
   accessibilityDefaults: Record<string, string>;
+  accessibility: AccessibilityView;
+  textToSpeech: TextToSpeechView;
   visitorStats: VisitorStats;
   serviceHoursMonThu: string;
   breakHoursMonThu: string;

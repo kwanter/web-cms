@@ -18,6 +18,10 @@ import type {
   ApiLoginResponse,
   FileUsage,
   LoginRequest,
+  WordPressAnalyzeResponse,
+  WordPressImportRequest,
+  WordPressImportRun,
+  WordPressImportStatusResponse,
 } from "@/lib/cms-admin-types";
 
 const SHOULD_LOG_ERRORS = process.env.NODE_ENV !== "production";
@@ -943,6 +947,43 @@ export async function rollbackSystemUpdate(version?: string): Promise<{ message:
     method: 'POST',
     body: version ? { version } : {},
   });
+}
+
+// ── WordPress Import ────────────────────────────────────────
+
+export async function getWordPressImportStatus(): Promise<WordPressImportStatusResponse> {
+  return adminRequest<WordPressImportStatusResponse>('admin/wordpress-import/status');
+}
+
+export async function analyzeWordPressImport(
+  payload: WordPressImportRequest,
+): Promise<WordPressAnalyzeResponse> {
+  return adminRequest<WordPressAnalyzeResponse>('admin/wordpress-import/analyze', {
+    method: 'POST',
+    body: payload,
+  });
+}
+
+export async function dryRunWordPressImport(
+  payload: WordPressImportRequest,
+): Promise<{ data: WordPressImportRun }> {
+  return adminRequest<{ data: WordPressImportRun }>('admin/wordpress-import/dry-run', {
+    method: 'POST',
+    body: payload,
+  });
+}
+
+export async function runWordPressImport(
+  payload: WordPressImportRequest,
+): Promise<{ data: WordPressImportRun; message?: string }> {
+  return adminRequest<{ data: WordPressImportRun; message?: string }>('admin/wordpress-import/import', {
+    method: 'POST',
+    body: payload,
+  });
+}
+
+export async function getWordPressImportRun(id: number): Promise<{ data: WordPressImportRun; mapping_count: number }> {
+  return adminRequest<{ data: WordPressImportRun; mapping_count: number }>(`admin/wordpress-import/runs/${id}`);
 }
 
 export type BulkRenameMode = 'pattern' | 'replace';

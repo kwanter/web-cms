@@ -6,6 +6,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import React, { useEffect, useState, useRef, Suspense, type ReactNode } from "react";
 
+import { AccessibilityControls } from "@/components/accessibility-controls";
 import { VisitorTracker } from "@/components/visitor-tracker";
 import { WhatsAppButton } from "@/components/whatsapp-button";
 import { sanitizeHtml } from "@/lib/sanitize-html";
@@ -170,18 +171,18 @@ function NavBarItem({
 
     if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
       e.preventDefault();
-      
+
       const focused = document.activeElement as HTMLElement;
       const currentIndex = dropdownLinks.indexOf(focused);
 
       let nextIndex: number;
-      
+
       if (e.key === 'ArrowDown') {
-        nextIndex = currentIndex >= 0 
+        nextIndex = currentIndex >= 0
           ? Math.min(currentIndex + 1, dropdownLinks.length - 1)
           : 0;
       } else {
-        nextIndex = currentIndex >= 0 
+        nextIndex = currentIndex >= 0
           ? Math.max(currentIndex - 1, 0)
           : dropdownLinks.length - 1;
       }
@@ -320,7 +321,7 @@ export function PublicChrome({
     const handleOrientationChange = (e: MediaQueryListEvent) => {
       const newOrientation = e.matches ? 'landscape' : 'portrait';
       setOrientation(newOrientation);
-      
+
       // Close mobile menu when rotating to landscape (better UX)
       if (newOrientation === 'landscape' && mobileOpen) {
         setMobileOpen(false);
@@ -329,7 +330,7 @@ export function PublicChrome({
 
     // Modern browsers
     mediaQuery.addEventListener('change', handleOrientationChange);
-    
+
     return () => {
       mediaQuery.removeEventListener('change', handleOrientationChange);
     };
@@ -728,6 +729,11 @@ export function PublicChrome({
         </div>
       </footer>
 
+      <AccessibilityControls
+        defaults={settings.accessibilityDefaults}
+        accessibility={settings.accessibility}
+        textToSpeech={settings.textToSpeech}
+      />
       <WhatsAppButton waNumber={settings.waNumber} />
     </div>
   );

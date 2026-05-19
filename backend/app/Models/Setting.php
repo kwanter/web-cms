@@ -34,7 +34,29 @@ class Setting extends Model
 
         $decoded = json_decode($setting, true);
 
-        return json_last_error() === JSON_ERROR_NONE ? $decoded : $setting;
+        if (json_last_error() === JSON_ERROR_NONE) {
+            if (is_array($decoded) && array_is_list($decoded)) {
+                $keyValue = collect($decoded)
+                    ->filter(fn ($item) => is_array($item) && array_key_exists('key', $item) && array_key_exists('value', $item))
+                    ->mapWithKeys(fn ($item) => [$item['key'] => $item['value']])
+                    ->all();
+
+                if ($keyValue !== []) {
+                    return $keyValue;
+                }
+
+                $normalized = collect($decoded)
+                    ->filter(fn ($item) => is_array($item))
+                    ->flatMap(fn ($item) => $item)
+                    ->all();
+
+                return $normalized === [] ? $decoded : $normalized;
+            }
+
+            return $decoded;
+        }
+
+        return $setting;
     }
 
     public static function publicMap(): Collection
