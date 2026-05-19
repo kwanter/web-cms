@@ -40,7 +40,7 @@ Steps:
 1. Run:
    `cd /Users/macbook/Developer/php/web-cms && pwd && git rev-parse --show-toplevel && git status --short`
 2. Run targeted frontend lint baseline:
-   `cd frontend && npx eslint "src/components/cms/wp-editor/**/*.{ts,tsx}" "src/app/cms/dashboard/**/{new-wp,edit-wp}/page.tsx"`
+   `cd frontend && bunx eslint "src/components/cms/wp-editor/**/*.{ts,tsx}" "src/app/cms/dashboard/**/{new-wp,edit-wp}/page.tsx"`
 3. Run backend persistence baseline:
    `cd backend && php artisan test --filter=WpEditorContentPersistenceTest`
 4. Record pre-existing failures separately; do not mix with new work.
@@ -73,7 +73,7 @@ Implement helpers:
 - `findSelectableBlockAtSelection(editor)` or pure adapter later in Task 3.
 
 Verification:
-- If tests available: run `cd frontend && npm test -- wp-editor-state` or matching command from package scripts.
+- If tests available: run `cd frontend && bun run test -- wp-editor-state` or matching command from package scripts.
 - Always run targeted ESLint on new file.
 
 ## Task 3 — Expose TipTap editor state from `WpBlockCanvas`
@@ -257,9 +257,9 @@ Commands:
 2. PHP style if backend touched:
    `cd backend && ./vendor/bin/pint --test config/purifier.php tests/Feature/WpEditorContentPersistenceTest.php`
 3. Frontend targeted lint:
-   `cd frontend && npx eslint "src/components/cms/wp-editor/**/*.{ts,tsx}" src/lib/sanitize-html.ts`
+   `cd frontend && bunx eslint "src/components/cms/wp-editor/**/*.{ts,tsx}" src/lib/sanitize-html.ts`
 4. Frontend build:
-   `cd frontend && python3 - <<'PY'\nimport pathlib, shutil\np=pathlib.Path('.next')\nif p.exists(): shutil.rmtree(p)\nPY\nnpm run build`
+   `cd frontend && python3 - <<'PY'\nimport pathlib, shutil\np=pathlib.Path('.next')\nif p.exists(): shutil.rmtree(p)\nPY\nbun run build`
 5. Browser smoke via Chrome DevTools/Playwright:
    - posts new/edit WP route
    - pages new/edit WP route

@@ -193,7 +193,7 @@ Run RED:
 
 ```bash
 cd /Users/macbook/Developer/php/web-cms/frontend
-npm run test -- home-maklumat
+bun run test -- home-maklumat
 # or targeted mapper/component tests, depending filename
 ```
 
@@ -268,10 +268,10 @@ Run:
 
 ```bash
 cd /Users/macbook/Developer/php/web-cms/frontend
-npm run test -- home-maklumat
-npm run test -- cms-mappers
-npx eslint src/components/public-pages.tsx src/lib/cms-mappers.ts src/lib/cms-types.ts "src/**/*.test.tsx" --format stylish
-npm run build
+bun run test -- home-maklumat
+bun run test -- cms-mappers
+bunx eslint src/components/public-pages.tsx src/lib/cms-mappers.ts src/lib/cms-types.ts "src/**/*.test.tsx" --format stylish
+bun run build
 ```
 
 If full lint includes unrelated baseline debt, report touched-file lint separately.

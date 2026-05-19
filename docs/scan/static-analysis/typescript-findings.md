@@ -1,7 +1,7 @@
 # TypeScript Findings
 
 **Scan Date:** 2026-03-27  
-**Command:** `npx tsc --noEmit`
+**Command:** `bunx tsc --noEmit`
 
 ## Summary
 

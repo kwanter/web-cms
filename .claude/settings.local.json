@@ -2,7 +2,7 @@
   "permissions": {
     "allow": [
       "Bash(php artisan:*)",
-      "Bash(npm run:*)",
+      "Bash(bun run:*)",
       "Bash(./vendor/bin/pint --test)",
       "Bash(php -r \":*)",
       "Bash(ls:*)",
@@ -10,7 +10,7 @@
       "Bash(sleep:*)",
       "Bash(curl:*)",
       "Bash(echo:*)",
-      "Bash(npm list:*)",
+      "Bash(bun pm ls:*)",
       "Bash(cd:*)",
       "mcp__plugin_episodic-memory_episodic-memory__search",
       "mcp__plugin_episodic-memory_episodic-memory__read",
@@ -59,7 +59,7 @@
       "mcp__code-review-graph__list_graph_stats_tool",
       "mcp__plugin_context-mode_context-mode__ctx_execute_file",
       "mcp__plugin_context-mode_context-mode__ctx_execute",
-      "Bash(npx tsc *)",
+      "Bash(bunx tsc *)",
       "Bash(semgrep --config=auto --json --output=/tmp/semgrep-report.json .)",
       "Bash(node *)",
       "Bash(xargs -I{} basename {})",

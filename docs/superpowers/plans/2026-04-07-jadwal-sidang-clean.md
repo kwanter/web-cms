@@ -49,7 +49,7 @@ function formatDateId(dateStr: string): string {
 
 - [ ] **Step 2: Verify**
 
-Run: `cd frontend && npx tsc --noEmit`
+Run: `cd frontend && bunx tsc --noEmit`
 Expected: 0 errors
 
 - [ ] **Step 3: Commit**
@@ -242,7 +242,7 @@ In `globals.css`, find the `.schedule-list`, `.schedule-card`, and related CSS r
 - [ ] **Step 4: Verify**
 
 ```bash
-cd frontend && npx tsc --noEmit && npm run test
+cd frontend && bunx tsc --noEmit && bun run test
 ```
 Expected: 0 errors, 16 tests pass
 
@@ -265,8 +265,8 @@ git commit -m "refactor: clean simple schedule card design"
 ## Verification
 
 After all tasks:
-1. `npm run test` — all 16 tests pass
-2. `npm run build` — no build errors
+1. `bun run test` — all 16 tests pass
+2. `bun run build` — no build errors
 3. Homepage shows clean schedule cards with correct dates (e.g., "Sen, 13 Maret 2026")
 
 ---

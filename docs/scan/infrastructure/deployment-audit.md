@@ -88,7 +88,7 @@ Parameters:
 ```bash
 Parameters:
   RELEASE_DIR=${1:-/var/www/web-cms/frontend/current}
-  NPM_BIN=${NPM_BIN:-/usr/bin/npm}
+  BUN_BIN=${BUN_BIN:-/usr/bin/bun}
   SYSTEMCTL_BIN=${SYSTEMCTL_BIN:-/bin/systemctl}
   SERVICE_NAME=${SERVICE_NAME:-web-cms-frontend}
 ```
@@ -97,8 +97,8 @@ Parameters:
 
 | Step | Command | Purpose |
 |------|---------|---------|
-| 1 | `npm ci` | Clean install dependencies |
-| 2 | `npm run build` | Build Next.js standalone output |
+| 1 | `bun install --frozen-lockfile` | Clean install dependencies |
+| 2 | `bun run build` | Build Next.js standalone output |
 | 3 | Copy public/static to standalone | Prepare static assets |
 | 4 | `systemctl restart web-cms-frontend` | Restart frontend service |
 

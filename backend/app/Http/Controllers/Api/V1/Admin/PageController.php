@@ -10,6 +10,7 @@ use App\Http\Resources\Api\V1\Admin\PostResource;
 use App\Models\Post;
 use App\Models\PostMedia;
 use App\Services\PostMediaCleanupService;
+use App\Support\LikePattern;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
@@ -28,7 +29,7 @@ class PageController extends Controller
             )
             ->when(
                 $request->filled('search'),
-                fn ($query) => $query->where('title', 'like', '%'.$request->string('search')->value().'%')
+                fn ($query) => $query->where('title', 'like', LikePattern::contains($request->string('search')->value()))
             )
             ->when(
                 $request->filled('author_id'),
@@ -120,7 +121,7 @@ class PageController extends Controller
         abort_unless($page->post_type === 'page', Response::HTTP_NOT_FOUND);
 
         $request->validate([
-            'file' => ['required', 'file', 'max:51200'],
+            'file' => ['required', 'file', 'mimes:pdf,doc,docx,xls,xlsx,ppt,pptx,zip,txt,csv,jpg,jpeg,png,gif,webp,mp3,mp4,webm', 'max:51200'],
             'title' => ['nullable', 'string', 'max:255'],
         ]);
 

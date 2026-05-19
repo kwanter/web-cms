@@ -60,7 +60,7 @@ Baseline check with stash showed same PublicApiTest failures existed before late
 Conclusion: Test failures are pre-existing test harness mismatch with signed public API, not introduced by these security fixes.
 
 ### Frontend build
-Command: `cd frontend && npm run build`
+Command: `cd frontend && bun run build`
 Result: **PASS**
 
 ### PHPStan

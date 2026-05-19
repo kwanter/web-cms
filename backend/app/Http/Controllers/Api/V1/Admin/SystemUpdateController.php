@@ -11,6 +11,7 @@ use App\Services\Updater\UpdaterException;
 use App\Services\Updater\VersionChecker;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
 
 class SystemUpdateController extends Controller
 {
@@ -30,8 +31,12 @@ class SystemUpdateController extends Controller
         try {
             $release = $github->latest();
         } catch (UpdaterException $exception) {
+            Log::warning('System update check failed', [
+                'error' => $exception->getMessage(),
+            ]);
+
             return response()->json([
-                'message' => $exception->getMessage(),
+                'message' => 'Gagal memeriksa pembaruan. Cek konfigurasi updater lalu coba lagi.',
             ], 502);
         }
 

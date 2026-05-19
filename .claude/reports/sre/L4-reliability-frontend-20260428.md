@@ -59,7 +59,7 @@ Next.js 16 SPA frontend at `localhost:3000`. CMS admin screens with CRUD operati
 
 ## Monitoring & Alerting
 
-- Build: `npm run build` must pass before deployment
+- Build: `bun run build` must pass before deployment
 - No runtime monitoring configured (no Sentry, no log aggregation)
 - API health checker exists at `src/lib/scan/api-health-checker.ts` but is not wired into the app
 - No client-side error tracking for production

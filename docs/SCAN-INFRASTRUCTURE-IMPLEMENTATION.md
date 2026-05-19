@@ -72,18 +72,18 @@ php artisan project:scan --all --output=docs/scan-$(date +%Y%m%d).json --pretty
 ```bash
 # Run all scans
 cd frontend
-npx tsx scripts/run-scan.ts --pretty
+bunx tsx scripts/run-scan.ts --pretty
 
 # Run specific scans
-npx tsx scripts/run-scan.ts --api-only
-npx tsx scripts/run-scan.ts --bundle-only
-npx tsx scripts/run-scan.ts --security-only
+bunx tsx scripts/run-scan.ts --api-only
+bunx tsx scripts/run-scan.ts --bundle-only
+bunx tsx scripts/run-scan.ts --security-only
 
 # Output to file
-npx tsx scripts/run-scan.ts --output reports/scan.json
+bunx tsx scripts/run-scan.ts --output reports/scan.json
 
 # With custom API base URL and bundle budget
-npx tsx scripts/run-scan.ts --api-base-url http://localhost:8000 --budget 500kb
+bunx tsx scripts/run-scan.ts --api-base-url http://localhost:8000 --budget 500kb
 ```
 
 ### Infrastructure Scans
@@ -224,7 +224,7 @@ php artisan test --filter=Scan
 
 ```bash
 cd frontend
-npm run test -- --grep "scan"
+bun run test -- --grep "scan"
 ```
 
 ### Manual Verification
@@ -237,7 +237,7 @@ cd backend && php artisan migrate --pretend
 cd backend && php artisan project:scan --help
 
 # Verify frontend script
-cd frontend && npx tsx scripts/run-scan.ts --help
+cd frontend && bunx tsx scripts/run-scan.ts --help
 
 # Verify infrastructure scripts
 ./ops/scripts/run-full-scan.sh --help

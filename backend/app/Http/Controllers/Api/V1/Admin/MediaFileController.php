@@ -8,6 +8,7 @@ use App\Http\Resources\Api\V1\Admin\MediaFileResource;
 use App\Models\GalleryItem;
 use App\Models\MediaFile;
 use App\Models\Post;
+use App\Support\LikePattern;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
@@ -36,13 +37,13 @@ class MediaFileController extends Controller
                 'video' => 'video/%',
                 'pdf' => 'application/pdf',
                 'document' => 'application/%',
-                default => "%{$type}%",
+                default => LikePattern::contains((string) $type),
             });
         }
 
         $search = $request->query('search');
         if ($search) {
-            $query->where('original_name', 'like', "%{$search}%");
+            $query->where('original_name', 'like', LikePattern::contains((string) $search));
         }
 
         $perPage = min($request->query('per_page', 24), 100);
@@ -296,13 +297,13 @@ class MediaFileController extends Controller
                 'video' => 'video/%',
                 'pdf' => 'application/pdf',
                 'document' => 'application/%',
-                default => "%{$type}%",
+                default => LikePattern::contains((string) $type),
             });
         }
 
         $search = $request->query('search');
         if ($search) {
-            $query->where('original_name', 'like', "%{$search}%");
+            $query->where('original_name', 'like', LikePattern::contains((string) $search));
         }
 
         $perPage = min($request->query('per_page', 24), 100);

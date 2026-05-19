@@ -15,6 +15,7 @@ import {
   toggleFileFavorite,
   downloadMediaFile,
   moveFileToTrash,
+  restoreFile,
 } from '@/lib/cms-admin-client';
 
 import { FileRenameModal } from './file-rename-modal';
@@ -74,10 +75,7 @@ export function QuickActionsDropdown({
   const handleRestore = async () => {
     setIsLoading(true);
     try {
-      await fetch(`${process.env.NEXT_PUBLIC_API_BASE_URL || 'http://localhost:8000/api'}/v1/admin/media-files/${file.id}/restore`, {
-        method: 'POST',
-        credentials: 'include',
-      });
+      await restoreFile(file.id);
       onActionComplete();
     } finally {
       setIsLoading(false);

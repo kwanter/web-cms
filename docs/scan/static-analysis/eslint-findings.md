@@ -1,7 +1,7 @@
 # ESLint Findings
 
 **Scan Date:** 2026-03-27  
-**Command:** `npm run lint` (eslint . --ext .ts,.tsx)
+**Command:** `bun run lint` (eslint . --ext .ts,.tsx)
 
 ## Summary
 

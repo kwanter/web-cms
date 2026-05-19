@@ -4,12 +4,20 @@ namespace Tests\Feature;
 
 use App\Models\Collection;
 use App\Models\User;
+use Illuminate\Foundation\Http\Middleware\ValidateCsrfToken;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
 class StoreCollectionRequestTest extends TestCase
 {
     use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $this->withoutMiddleware(ValidateCsrfToken::class);
+    }
 
     public function test_collection_name_is_required(): void
     {
@@ -51,5 +59,16 @@ class StoreCollectionRequestTest extends TestCase
 
         $collection = Collection::latest()->first();
         $this->assertEquals('custom-slug', $collection->slug);
+    }
+
+    public function test_staff_humas_cannot_create_collections(): void
+    {
+        $staff = User::factory()->staff()->create();
+
+        $this->actingAs($staff, 'sanctum')
+            ->postJson('/api/v1/admin/collections', [
+                'name' => 'Restricted Collection',
+            ])
+            ->assertForbidden();
     }
 }

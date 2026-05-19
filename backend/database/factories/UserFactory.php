@@ -28,6 +28,7 @@ class UserFactory extends Factory
             'nip' => fake()->unique()->numerify('##################'),
             'name' => fake()->name(),
             'role' => fake()->randomElement(['admin_it', 'staff_humas']),
+            'is_active' => true,
             'password' => static::$password ??= Hash::make('password'),
             'remember_token' => Str::random(10),
         ];

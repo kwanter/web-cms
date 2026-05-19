@@ -1,8 +1,8 @@
-# Outdated npm Packages
+# Outdated Bun Packages
 
 **Project:** Web CMS (Next.js Frontend)  
 **Generated:** 2026-03-27  
-**Command:** `npm outdated`
+**Command:** `bun outdated`
 
 ## Outdated Packages Summary
 
@@ -20,7 +20,7 @@
 ## Analysis by Category
 
 ### Compatible Updates (Wanted ≠ Current)
-These updates should be safe to apply with `npm update`:
+These updates should be safe to apply with `bun update`:
 
 | Package | Current → Wanted | Notes |
 |---------|------------------|-------|
@@ -44,7 +44,7 @@ These require manual intervention and compatibility checking:
 ### Immediate Actions (Safe Updates)
 ```bash
 cd frontend
-npm update eslint-config-next next recharts
+bun update eslint-config-next next recharts
 ```
 
 ### Planned Updates (Require Testing)

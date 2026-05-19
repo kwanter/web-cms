@@ -7,6 +7,7 @@ namespace App\Http\Controllers\Api\V1\Admin;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\Api\V1\Admin\ApplicationResource;
 use App\Models\Application;
+use App\Support\LikePattern;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
@@ -28,7 +29,7 @@ class ApplicationController extends Controller
             )
             ->when(
                 $request->string('search')->isNotEmpty(),
-                fn ($query) => $query->where('name', 'like', '%'.$request->string('search')->value().'%')
+                fn ($query) => $query->where('name', 'like', LikePattern::contains($request->string('search')->value()))
             )
             ->orderBy('sort_order')
             ->latest()

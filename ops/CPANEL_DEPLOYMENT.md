@@ -103,8 +103,8 @@ cd ..
 # Frontend build
 cd frontend
 rm -rf .next
-npm install
-npm run build
+bun install
+bun run build
 cd ..
 ```
 
@@ -344,9 +344,9 @@ SSH:
 
 ```bash
 cd /home/CPANEL_USER/web-cms/frontend
-npm ci
+bun install --frozen-lockfile
 rm -rf .next
-npm run build
+bun run build
 ```
 
 For standalone Next.js, ensure these exist after build:
@@ -372,8 +372,8 @@ If hosting memory is too low for build, build locally then upload:
 ```bash
 cd /Users/macbook/Developer/php/web-cms/frontend
 rm -rf .next
-npm ci
-npm run build
+bun install --frozen-lockfile
+bun run build
 cp -R public .next/standalone/public
 mkdir -p .next/standalone/.next
 cp -R .next/static .next/standalone/.next/static
@@ -386,7 +386,7 @@ Upload these directories/files:
 .next/static/
 public/
 package.json
-package-lock.json
+bun.lock
 ```
 
 Then in cPanel app root, make sure startup file still points to:
@@ -488,9 +488,9 @@ php artisan up
 
 # Frontend
 cd /home/CPANEL_USER/web-cms/frontend
-npm ci
+bun install --frozen-lockfile
 rm -rf .next
-npm run build
+bun run build
 cp -R public .next/standalone/public
 mkdir -p .next/standalone/.next
 cp -R .next/static .next/standalone/.next/static
@@ -613,7 +613,7 @@ macOS/local cleanup:
 ```bash
 cd frontend
 rm -rf .next
-npm run build
+bun run build
 ```
 
 Usually caused by hidden files like `.DS_Store` inside `.next`.
@@ -681,7 +681,7 @@ Frontend upload if building on server:
 frontend/src
 frontend/public
 frontend/package.json
-frontend/package-lock.json
+frontend/bun.lock
 frontend/next.config.ts
 frontend/tsconfig.json
 frontend/postcss.config.*
@@ -695,7 +695,7 @@ frontend/.next/standalone
 frontend/.next/static
 frontend/public
 frontend/package.json
-frontend/package-lock.json
+frontend/bun.lock
 ```
 
 Do not upload:

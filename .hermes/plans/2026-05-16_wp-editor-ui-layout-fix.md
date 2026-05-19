@@ -118,8 +118,8 @@ Files under sidebar/
 
 ### 7. Verify
 Commands:
-- `cd frontend && pnpm build`
-- `cd frontend && npx eslint "src/components/cms/wp-editor/**/*.{ts,tsx}" "src/app/cms/dashboard/**/{new-wp,edit-wp}/page.tsx"`
+- `cd frontend && pbun build`
+- `cd frontend && bunx eslint "src/components/cms/wp-editor/**/*.{ts,tsx}" "src/app/cms/dashboard/**/{new-wp,edit-wp}/page.tsx"`
 - `git diff --check`
 Browser:
 - no horizontal page scroll at 1280/1440/1536/1920

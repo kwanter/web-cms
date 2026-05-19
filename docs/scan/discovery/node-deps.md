@@ -2,7 +2,7 @@
 
 **Project:** Web CMS (Next.js Frontend)  
 **Generated:** 2026-03-27  
-**Command:** `npm ls --depth=0`
+**Command:** `bun pm ls --depth=0`
 
 ## Direct Dependencies
 

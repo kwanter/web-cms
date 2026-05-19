@@ -80,4 +80,4 @@ None during build process.
 
 1. **Optimize output size:** Consider `output: 'export'` for fully static deployment
 2. **Enable compression:** Enable gzip/brotli compression in production
-3. **Analyze bundles:** Run `npm run analyze` to identify large dependencies
+3. **Analyze bundles:** Run `bun run analyze` to identify large dependencies

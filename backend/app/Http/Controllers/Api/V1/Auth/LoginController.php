@@ -22,9 +22,20 @@ class LoginController
             ]);
         }
 
+        $user = Auth::guard('web')->user();
+
+        if (! $user->is_active) {
+            Auth::guard('web')->logout();
+            $request->session()->invalidate();
+            $request->session()->regenerateToken();
+
+            throw ValidationException::withMessages([
+                'nip' => ['Akun tidak aktif.'],
+            ]);
+        }
+
         $request->session()->regenerate();
 
-        $user = Auth::guard('web')->user();
         $user->update(['last_login_at' => now()]);
 
         return response()->json([

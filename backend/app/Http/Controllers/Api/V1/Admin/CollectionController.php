@@ -8,6 +8,7 @@ use App\Http\Requests\Api\V1\Admin\UpdateCollectionRequest;
 use App\Http\Resources\Api\V1\Admin\CollectionResource;
 use App\Http\Resources\Api\V1\Admin\MediaFileResource;
 use App\Models\Collection;
+use App\Support\LikePattern;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
@@ -22,7 +23,7 @@ class CollectionController extends Controller
             ->withCount('mediaFiles')
             ->when(
                 $request->string('search')->isNotEmpty(),
-                fn ($query) => $query->where('name', 'like', '%'.$request->string('search')->value().'%')
+                fn ($query) => $query->where('name', 'like', LikePattern::contains($request->string('search')->value()))
             )
             ->orderBy('name')
             ->latest()

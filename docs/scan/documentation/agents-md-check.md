@@ -34,18 +34,18 @@
 
 | Command | Documented | Status | Notes |
 |---------|------------|--------|-------|
-| `npm install` | ✅ | ✅ Works | Standard npm command |
-| `npm run dev` | ✅ | ✅ Works | Next.js dev server |
-| `npm run build` | ✅ | ✅ Works | Production build |
-| `npm run lint` | ✅ | ✅ Works | ESLint |
-| `npm run test` | ✅ | ⚠️ Verify | Maps to `vitest run` |
-| `npx vitest run --reporter=verbose src/components/Button.test.tsx` | ✅ | ⚠️ Verify | Specific test file |
-| `npx vitest run --reporter=verbose --testNamePattern="should render"` | ✅ | ⚠️ Verify | Pattern matching |
-| `npx vitest --watch` | ✅ | ⚠️ Verify | Watch mode |
+| `bun install` | ✅ | ✅ Works | Standard bun command |
+| `bun run dev` | ✅ | ✅ Works | Next.js dev server |
+| `bun run build` | ✅ | ✅ Works | Production build |
+| `bun run lint` | ✅ | ✅ Works | ESLint |
+| `bun run test` | ✅ | ⚠️ Verify | Maps to `vitest run` |
+| `bunx vitest run --reporter=verbose src/components/Button.test.tsx` | ✅ | ⚠️ Verify | Specific test file |
+| `bunx vitest run --reporter=verbose --testNamePattern="should render"` | ✅ | ⚠️ Verify | Pattern matching |
+| `bunx vitest --watch` | ✅ | ⚠️ Verify | Watch mode |
 
 **Frontend Commands Status: ⚠️ NEEDS VERIFICATION**
 
-> Note: Cannot verify `npm run test` without running in the environment. Based on package.json, it maps to `vitest run` which should work.
+> Note: Cannot verify `bun run test` without running in the environment. Based on package.json, it maps to `vitest run` which should work.
 
 ---
 

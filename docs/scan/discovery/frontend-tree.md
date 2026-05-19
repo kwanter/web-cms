@@ -59,7 +59,7 @@ frontend/
 ├── next.config.ts
 ├── next-env.d.ts
 ├── package.json
-├── package-lock.json
+├── bun.lock
 ├── tsconfig.json
 ├── tsconfig.tsbuildinfo
 ├── vitest.config.ts

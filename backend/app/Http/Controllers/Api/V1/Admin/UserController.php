@@ -7,6 +7,7 @@ namespace App\Http\Controllers\Api\V1\Admin;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\Api\V1\Admin\UserResource;
 use App\Models\User;
+use App\Support\LikePattern;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
@@ -18,10 +19,10 @@ class UserController extends Controller
         $query = User::query()->orderBy('name');
 
         if ($request->filled('search')) {
-            $search = $request->input('search');
+            $search = LikePattern::contains((string) $request->input('search'));
             $query->where(function ($q) use ($search): void {
-                $q->where('name', 'like', "%{$search}%")
-                    ->orWhere('nip', 'like', "%{$search}%");
+                $q->where('name', 'like', $search)
+                    ->orWhere('nip', 'like', $search);
             });
         }
 

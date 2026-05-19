@@ -88,6 +88,30 @@ class WordPressRestImportApiTest extends TestCase
             ->assertJsonValidationErrors(['base_url']);
     }
 
+    public function test_analyze_rejects_internal_base_url(): void
+    {
+        $user = User::factory()->admin()->create();
+
+        $this->actingAs($user)
+            ->postJson('/api/v1/admin/wordpress-import/analyze', ['base_url' => 'http://127.0.0.1'])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['base_url']);
+    }
+
+    public function test_import_rejects_internal_base_url(): void
+    {
+        $user = User::factory()->admin()->create();
+
+        $this->actingAs($user)
+            ->postJson('/api/v1/admin/wordpress-import/import', [
+                'base_url' => 'http://192.168.1.10',
+                'limit' => 1,
+                'no_media' => true,
+            ])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['base_url']);
+    }
+
     public function test_analyze_returns_wp_data(): void
     {
         $user = User::factory()->admin()->create();
@@ -134,6 +158,9 @@ class WordPressRestImportApiTest extends TestCase
             ], 200, ['X-WP-Total' => '1', 'X-WP-TotalPages' => '1']),
         ]);
 
+        $postCountBefore = Post::query()->count();
+        $mappingCountBefore = ImportMapping::query()->count();
+
         $this->actingAs($user)
             ->postJson('/api/v1/admin/wordpress-import/dry-run', [
                 'base_url' => 'https://old.test',
@@ -143,8 +170,8 @@ class WordPressRestImportApiTest extends TestCase
             ->assertJsonStructure(['data' => ['id', 'status', 'imported_count']]);
 
         $this->assertSame(1, ImportRun::query()->count());
-        $this->assertSame(0, Post::query()->count());
-        $this->assertSame(0, ImportMapping::query()->count());
+        $this->assertSame($postCountBefore, Post::query()->count());
+        $this->assertSame($mappingCountBefore, ImportMapping::query()->count());
     }
 
     // ── Import ────────────────────────────────────────────────────

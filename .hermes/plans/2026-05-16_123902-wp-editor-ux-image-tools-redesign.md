@@ -76,7 +76,7 @@ Advanced image tools:
   - replace/remove/reset
 - Saved HTML preserves safe image attrs/classes/styles/links required by advanced tools.
 - Sanitizers strip unsafe URL/event attrs.
-- `npm run build`, WP editor state tests, relevant lint, Laravel persistence tests pass.
+- `bun run build`, WP editor state tests, relevant lint, Laravel persistence tests pass.
 
 ---
 
@@ -97,8 +97,8 @@ Advanced image tools:
 1. Run:
    ```bash
    cd /Users/macbook/Developer/php/web-cms/frontend
-   npm test -- wp-editor-state
-   npx eslint "src/components/cms/wp-editor/**/*.{ts,tsx}" src/lib/sanitize-html.ts
+   bun run test -- wp-editor-state
+   bunx eslint "src/components/cms/wp-editor/**/*.{ts,tsx}" src/lib/sanitize-html.ts
    ```
 2. Confirm baseline: tests pass; only known warnings acceptable.
 3. If app server available, open post/page WP editor and capture quick visual notes.
@@ -145,8 +145,8 @@ export type WpImageAttrs = {
 
 **Verification:**
 ```bash
-npm test -- wp-editor-state
-npx eslint src/components/cms/wp-editor/wp-editor-state.ts src/components/cms/wp-editor/wp-block-canvas.tsx
+bun run test -- wp-editor-state
+bunx eslint src/components/cms/wp-editor/wp-editor-state.ts src/components/cms/wp-editor/wp-block-canvas.tsx
 ```
 
 ---
@@ -184,7 +184,7 @@ type ImageSettingsProps = {
 
 **Verification:**
 ```bash
-npx eslint frontend/src/components/cms/wp-editor/sidebar/image-settings.tsx frontend/src/components/cms/wp-editor/sidebar/block-settings.tsx
+bunx eslint frontend/src/components/cms/wp-editor/sidebar/image-settings.tsx frontend/src/components/cms/wp-editor/sidebar/block-settings.tsx
 ```
 
 ---
@@ -296,7 +296,7 @@ php artisan test --filter=WpEditorContentPersistenceTest
 
 **Verification:**
 ```bash
-npx eslint frontend/src/components/cms/wp-editor/wp-editor-topbar.tsx
+bunx eslint frontend/src/components/cms/wp-editor/wp-editor-topbar.tsx
 ```
 
 ---
@@ -436,7 +436,7 @@ php artisan test --filter=WpEditorContentPersistenceTest
 **Verification:**
 ```bash
 cd /Users/macbook/Developer/php/web-cms/frontend
-npm test -- wp-editor-state
+bun run test -- wp-editor-state
 ```
 
 ---
@@ -448,14 +448,14 @@ npm test -- wp-editor-state
 **Commands:**
 ```bash
 cd /Users/macbook/Developer/php/web-cms/frontend
-npm test -- wp-editor-state
-npx eslint "src/components/cms/wp-editor/**/*.{ts,tsx}" src/lib/sanitize-html.ts
+bun run test -- wp-editor-state
+bunx eslint "src/components/cms/wp-editor/**/*.{ts,tsx}" src/lib/sanitize-html.ts
 python3 - <<'PY'
 import pathlib, shutil
 p=pathlib.Path('.next')
 if p.exists(): shutil.rmtree(p)
 PY
-npm run build
+bun run build
 
 cd /Users/macbook/Developer/php/web-cms/backend
 php artisan test --filter=WpEditorContentPersistenceTest

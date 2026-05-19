@@ -7,6 +7,7 @@ use App\Models\ImportRun;
 use App\Support\Imports\WordPressRestImporter;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 class WordPressImportController extends Controller
@@ -19,12 +20,14 @@ class WordPressImportController extends Controller
     {
         $latest = ImportRun::query()
             ->where('source_type', 'wordpress-rest')
-            ->latest()
+            ->latest('started_at')
+            ->latest('id')
             ->first();
 
         $history = ImportRun::query()
             ->where('source_type', 'wordpress-rest')
-            ->latest()
+            ->latest('started_at')
+            ->latest('id')
             ->limit(10)
             ->get();
 
@@ -40,6 +43,7 @@ class WordPressImportController extends Controller
         $validated = $request->validate([
             'base_url' => ['required', 'url', 'max:255'],
         ]);
+        $this->validateImportBaseUrl($validated['base_url']);
 
         $analysis = $this->importer->analyze($validated['base_url']);
 
@@ -69,6 +73,7 @@ class WordPressImportController extends Controller
             'limit' => ['nullable', 'integer', 'min:1', 'max:100'],
             'no_media' => ['nullable', 'boolean'],
         ]);
+        $this->validateImportBaseUrl($validated['base_url']);
 
         $run = $this->importer->import($validated['base_url'], [
             'dry_run' => true,
@@ -89,6 +94,7 @@ class WordPressImportController extends Controller
             'force' => ['nullable', 'boolean'],
             'no_media' => ['nullable', 'boolean'],
         ]);
+        $this->validateImportBaseUrl($validated['base_url']);
 
         if (! (bool) ($validated['no_media'] ?? false)) {
             throw ValidationException::withMessages([
@@ -118,5 +124,28 @@ class WordPressImportController extends Controller
             'data' => $importRun,
             'mapping_count' => $importRun->mappings()->count(),
         ]);
+    }
+
+    protected function validateImportBaseUrl(string $baseUrl): void
+    {
+        $parts = parse_url($baseUrl);
+        $scheme = strtolower((string) ($parts['scheme'] ?? ''));
+        $host = strtolower((string) ($parts['host'] ?? ''));
+
+        if (! in_array($scheme, ['http', 'https'], true) || $host === '') {
+            throw ValidationException::withMessages(['base_url' => 'URL sumber WordPress tidak valid.']);
+        }
+
+        if ($host === 'localhost' || Str::endsWith($host, ['.localhost', '.local'])) {
+            throw ValidationException::withMessages(['base_url' => 'URL sumber WordPress tidak boleh mengarah ke host lokal/internal.']);
+        }
+
+        $addresses = filter_var($host, FILTER_VALIDATE_IP) ? [$host] : gethostbynamel($host);
+
+        foreach ($addresses ?: [] as $address) {
+            if (! filter_var($address, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE)) {
+                throw ValidationException::withMessages(['base_url' => 'URL sumber WordPress tidak boleh mengarah ke alamat privat/internal.']);
+            }
+        }
     }
 }

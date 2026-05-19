@@ -56,7 +56,7 @@
 ```
 .kilo/worktrees/fantasy-pantry/
 ├── prd.md
-├── frontend/package-lock.json
+├── frontend/bun.lock
 ├── frontend/package.json
 ├── frontend/tsconfig.json
 ├── public-pages-plan.md
@@ -87,7 +87,7 @@
 {
   "mcpServers": {
     "mysql": {
-      "command": "npx",
+      "command": "bunx",
       "type": "stdio",
       "args": [
         "-y",

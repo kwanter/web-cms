@@ -343,7 +343,7 @@ export default function PostEditor({ postId }: PostEditorProps) {
           category: form.type_category,
         });
         const { preview_url } = await adminPreview("admin/posts", tempDraft.id);
-        window.open(preview_url, "_blank");
+        window.open(preview_url, "_blank", "noopener,noreferrer");
       } catch (err) {
         setError(err instanceof Error ? err.message : "Gagal memuat pratinjau");
       } finally {
@@ -367,7 +367,7 @@ export default function PostEditor({ postId }: PostEditorProps) {
         published_at: form.published_at,
       });
       const { preview_url } = await adminPreview("admin/posts", postId);
-      window.open(preview_url, "_blank");
+      window.open(preview_url, "_blank", "noopener,noreferrer");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Gagal memuat pratinjau");
     } finally {

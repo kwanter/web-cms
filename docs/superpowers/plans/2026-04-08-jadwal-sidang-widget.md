@@ -153,7 +153,7 @@ export function JadwalSidangWidget() {
 - [ ] **Step 2: Verify**
 
 ```bash
-cd frontend && npx tsc --noEmit
+cd frontend && bunx tsc --noEmit
 ```
 Expected: 0 errors
 
@@ -394,7 +394,7 @@ export default async function HomePage() {
 - [ ] **Step 3: Verify**
 
 ```bash
-cd frontend && npx tsc --noEmit && npm run test
+cd frontend && bunx tsc --noEmit && bun run test
 ```
 Expected: 0 errors, 16 tests pass
 
@@ -424,7 +424,7 @@ After all tasks:
 4. "X jadwal sidang" count visible
 5. Pagination visible when multiple pages
 6. Changing date filter reloads results
-7. `npm run test` — 16 tests pass
+7. `bun run test` — 16 tests pass
 
 ---
 

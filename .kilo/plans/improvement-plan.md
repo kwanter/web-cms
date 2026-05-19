@@ -179,7 +179,7 @@ After implementing each item, run:
 cd backend && composer test && ./vendor/bin/pint --test && ./vendor/bin/phpstan analyse
 
 # Frontend
-cd frontend && npm run lint && npm run build && npm run test
+cd frontend && bun run lint && bun run build && bun run test
 
 # Integration
 cd ops/scripts && bash smoke-check.sh

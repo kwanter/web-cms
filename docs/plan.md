@@ -115,4 +115,4 @@ const pengumumanSlide = sidebarSlides.find(
 - [ ] Visual verification that "Jadwal Sidang Terkini" appears under "Topik Terkini"
 - [ ] Visual verification that "Pengumuman Terkini" appears in sidebar after "RSS MA & Badilum"
 - [ ] Verify sidebar still displays correctly with other widgets
-- [ ] Run `npm run lint` and `npm test` to verify no regressions
+- [ ] Run `bun run lint` and `bun run test` to verify no regressions

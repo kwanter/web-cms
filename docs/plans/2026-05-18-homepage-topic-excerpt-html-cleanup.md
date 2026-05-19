@@ -60,7 +60,7 @@ Steps:
 Command:
 ```bash
 cd frontend
-npx vitest run src/lib/cms-mappers.test.ts
+bunx vitest run src/lib/cms-mappers.test.ts
 ```
 Expected first run before fix: fail if current behavior still leaks HTML.
 
@@ -162,9 +162,9 @@ Only do this if existing style does not already clamp or if visual remains too t
 Run:
 ```bash
 cd frontend
-npx vitest run src/lib/cms-mappers.test.ts src/components/public-pages.test.tsx
-npx eslint "src/lib/cms-mappers.ts" "src/lib/cms-mappers.test.ts" "src/components/home-tabs.tsx" "src/components/public-pages.test.tsx"
-npm run build
+bunx vitest run src/lib/cms-mappers.test.ts src/components/public-pages.test.tsx
+bunx eslint "src/lib/cms-mappers.ts" "src/lib/cms-mappers.test.ts" "src/components/home-tabs.tsx" "src/components/public-pages.test.tsx"
+bun run build
 ```
 
 Manual QA:

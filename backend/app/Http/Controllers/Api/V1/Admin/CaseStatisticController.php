@@ -7,6 +7,7 @@ namespace App\Http\Controllers\Api\V1\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\CaseStatistic;
 use App\Support\Integrations\SippSyncService;
+use App\Support\LikePattern;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -22,11 +23,11 @@ class CaseStatisticController extends Controller
 
         // Generic search parameter
         if ($request->filled('search')) {
-            $search = $request->input('search');
+            $search = LikePattern::contains((string) $request->input('search'));
             $query->where(function ($q) use ($search): void {
-                $q->where('period', 'like', '%'.$search.'%')
-                    ->orWhere('case_type', 'like', '%'.$search.'%')
-                    ->orWhere('classification', 'like', '%'.$search.'%');
+                $q->where('period', 'like', $search)
+                    ->orWhere('case_type', 'like', $search)
+                    ->orWhere('classification', 'like', $search);
             });
         }
 

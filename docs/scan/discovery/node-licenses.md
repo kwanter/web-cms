@@ -2,7 +2,7 @@
 
 **Project:** Web CMS (Next.js Frontend)  
 **Generated:** 2026-03-27  
-**Command:** `npx license-checker --summary`
+**Command:** `bunx license-checker --summary`
 
 ## Status
 
@@ -16,22 +16,22 @@ To generate the Node.js license summary, install `license-checker`:
 
 ```bash
 cd frontend
-npm install -g license-checker
+bun install -g license-checker
 # or
-npm install --save-dev license-checker
+bun install --save-dev license-checker
 ```
 
 Then run:
 
 ```bash
-npx license-checker --summary
+bunx license-checker --summary
 ```
 
 ## Alternative Approaches
 
 ### Option 1: Use npm-license-crawler
 ```bash
-npm install -g npm-license-crawler
+bun install -g npm-license-crawler
 npm-license-crawler --summary
 ```
 
@@ -39,7 +39,7 @@ npm-license-crawler --summary
 Add to your build process for automated license checking.
 
 ### Option 3: Manual Package.json Review
-Review the `package.json` and `package-lock.json` files for dependency licenses.
+Review the `package.json` and `bun.lock` files for dependency licenses.
 
 ## Known License Information (from package.json)
 
@@ -63,12 +63,12 @@ Install `license-checker` to generate a comprehensive license report:
 
 ```bash
 cd frontend
-npm install --save-dev license-checker
-npx license-checker --summary --onlyDirect
+bun install --save-dev license-checker
+bunx license-checker --summary --onlyDirect
 ```
 
 Or for a full report including all transitive dependencies:
 
 ```bash
-npx license-checker --json > licenses.json
+bunx license-checker --json > licenses.json
 ```

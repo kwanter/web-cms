@@ -59,7 +59,7 @@ Steps:
 1. Run `git status --short`.
 2. Confirm only expected tracked changes exist.
 3. Run frontend build before implementation if needed:
-   - `cd frontend && rm -rf .next && npm run build`
+   - `cd frontend && rm -rf .next && bun run build`
 4. Run backend focused tests if backend changes start:
    - `cd backend && php artisan test --filter=PostCrudTest`
 
@@ -100,7 +100,7 @@ Shell layout:
 Verification:
 - Visit new routes.
 - Existing routes still render old editors.
-- `npm run lint` passes.
+- `bun run lint` passes.
 
 ## Phase 2 — Shared document state + API adapter
 
@@ -342,8 +342,8 @@ Acceptance criteria MVP
 Verification commands
 ```bash
 cd /Users/macbook/Developer/php/web-cms/frontend
-npm run lint
-rm -rf .next && npm run build
+bun run lint
+rm -rf .next && bun run build
 
 cd /Users/macbook/Developer/php/web-cms/backend
 php artisan test --filter=PostCrudTest

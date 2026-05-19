@@ -63,7 +63,7 @@ The sort ensures today's items (2026-04-07) appear before older items (2026-03-1
 - [ ] **Step 2: Verify**
 
 ```bash
-cd frontend && npx tsc --noEmit
+cd frontend && bunx tsc --noEmit
 ```
 Expected: 0 errors
 
@@ -144,7 +144,7 @@ In `globals.css`, add after the `.schedule-empty` styles (around line 1072):
 - [ ] **Step 3: Verify**
 
 ```bash
-cd frontend && npx tsc --noEmit && npm run test
+cd frontend && bunx tsc --noEmit && bun run test
 ```
 Expected: 0 errors, 16 tests pass
 
@@ -170,7 +170,7 @@ After all tasks:
 1. Homepage "Jadwal Sidang Terkini" shows April 7 items before March items
 2. `/jadwal-sidang` shows "36 jadwal sidang" count above results
 3. Pagination controls visible below list
-4. `npm run test` — 16 tests pass
+4. `bun run test` — 16 tests pass
 
 ---
 

@@ -1,0 +1,27 @@
+import { describe, expect, it } from "vitest";
+
+import { sanitizeHtml } from "./sanitize-html";
+
+describe("sanitizeHtml security regression", () => {
+  it("removes raw-text script payloads", () => {
+    const output = sanitizeHtml('<xmp><script>alert("xss")</script></xmp><p>safe</p>');
+
+    expect(output).not.toContain("<script");
+    expect(output).toContain("<p>safe</p>");
+  });
+
+  it("drops untrusted iframe sources", () => {
+    const output = sanitizeHtml('<iframe src="https://evil.test/embed"></iframe><p>safe</p>');
+
+    expect(output).not.toContain("iframe");
+    expect(output).toContain("<p>safe</p>");
+  });
+
+  it("forces sandbox and referrer policy on trusted iframes", () => {
+    const output = sanitizeHtml('<iframe src="https://www.youtube.com/embed/demo"></iframe>');
+
+    expect(output).toContain('src="https://www.youtube.com/embed/demo"');
+    expect(output).toContain('sandbox="allow-scripts allow-same-origin allow-presentation"');
+    expect(output).toContain('referrerpolicy="no-referrer"');
+  });
+});

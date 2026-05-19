@@ -16,9 +16,9 @@ All layers: Backend (Laravel 12), Frontend (Next.js 16), Database (MySQL), Infra
 - [ ] `php artisan route:cache` — route conflicts
 - [ ] `php artisan config:cache` — config issues
 - [ ] `php artisan test` — test suite health
-- [ ] `npm run lint` — frontend lint
-- [ ] `npm run test` — frontend test suite
-- [ ] `npm run build` — frontend build
+- [ ] `bun run lint` — frontend lint
+- [ ] `bun run test` — frontend test suite
+- [ ] `bun run build` — frontend build
 
 ## Phase 2: Security Audit (CRITICAL)
 
@@ -125,7 +125,7 @@ All layers: Backend (Laravel 12), Frontend (Next.js 16), Database (MySQL), Infra
 - [ ] Fix all CRITICAL and HIGH before deployment
 - [ ] Regression test after each fix
 - [ ] Re-run full test suite after all fixes
-- [ ] Final `composer audit` + `npm audit`
+- [ ] Final `composer audit` + `bun audit`
 
 ---
 

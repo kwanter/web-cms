@@ -7,6 +7,7 @@ namespace App\Http\Controllers\Api\V1\Admin;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\Api\V1\Admin\AuditLogResource;
 use App\Models\AuditLog;
+use App\Support\LikePattern;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -19,12 +20,12 @@ class AuditLogController extends Controller
             ->orderByDesc('created_at');
 
         if ($request->filled('search')) {
-            $search = $request->input('search');
+            $search = LikePattern::contains((string) $request->input('search'));
             $query->where(function ($q) use ($search): void {
-                $q->where('action_type', 'like', "%{$search}%")
-                    ->orWhere('module', 'like', "%{$search}%")
-                    ->orWhere('record_type', 'like', "%{$search}%")
-                    ->orWhereHas('user', fn ($uq) => $uq->where('name', 'like', "%{$search}%"));
+                $q->where('action_type', 'like', $search)
+                    ->orWhere('module', 'like', $search)
+                    ->orWhere('record_type', 'like', $search)
+                    ->orWhereHas('user', fn ($uq) => $uq->where('name', 'like', $search));
             });
         }
 

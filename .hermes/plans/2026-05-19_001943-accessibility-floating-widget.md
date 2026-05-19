@@ -127,7 +127,7 @@ Run:
 
 ```bash
 cd /Users/macbook/Developer/php/web-cms/frontend
-npm run test -- public-chrome
+bun run test -- public-chrome
 ```
 
 Expected initially: FAIL because widget not rendered / semantics absent.
@@ -164,7 +164,7 @@ Run test:
 
 ```bash
 cd /Users/macbook/Developer/php/web-cms/frontend
-npm run test -- public-chrome
+bun run test -- public-chrome
 ```
 
 Expected: still FAIL until component is upgraded.
@@ -255,7 +255,7 @@ Run:
 
 ```bash
 cd /Users/macbook/Developer/php/web-cms/frontend
-npm run test -- public-chrome
+bun run test -- public-chrome
 ```
 
 Expected: PASS.
@@ -343,7 +343,7 @@ Run:
 
 ```bash
 cd /Users/macbook/Developer/php/web-cms/frontend
-npm run test -- public-chrome
+bun run test -- public-chrome
 ```
 
 Expected: PASS.
@@ -358,14 +358,14 @@ Commands:
 
 ```bash
 cd /Users/macbook/Developer/php/web-cms/frontend
-npm run build
-npm run lint
+bun run build
+bun run lint
 ```
 
 Expected:
 
-- `npm run build`: PASS.
-- `npm run lint`: ideally PASS. If fails, classify whether touched-file issue or existing baseline debt.
+- `bun run build`: PASS.
+- `bun run lint`: ideally PASS. If fails, classify whether touched-file issue or existing baseline debt.
 
 ---
 
@@ -377,7 +377,7 @@ Use running dev server if available; otherwise:
 
 ```bash
 cd /Users/macbook/Developer/php/web-cms/frontend
-npm run dev
+bun run dev
 ```
 
 Browser checks:
@@ -444,8 +444,8 @@ Expected: `high` after high contrast selected.
 - Reset returns defaults and persists reset.
 - WhatsApp bottom-right still works.
 - No horizontal overflow at mobile/tablet widths.
-- `npm run test -- public-chrome` passes.
-- `npm run build` passes.
+- `bun run test -- public-chrome` passes.
+- `bun run build` passes.
 
 ---
 

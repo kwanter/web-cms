@@ -258,11 +258,11 @@ headers() {
 | `postcss` | Moderate | GHSA-qx2v-qp2m-jg93 | < 8.5.10 |
 
 **Details:**
-- `hono`: Improperly handles JSX attribute names allowing HTML injection in Hono JSX SSR. Affects Next.js bundling of `honcho` SDK. Fix: `npm audit fix`.
-- `postcss`: XSS via unescaped `</style>` in CSS stringify output. Affects Next.js bundling. Fix requires `npm audit fix --force` which will update Next.js (potential breaking change -- test before applying).
+- `hono`: Improperly handles JSX attribute names allowing HTML injection in Hono JSX SSR. Affects Next.js bundling of `honcho` SDK. Fix: `bun audit fix`.
+- `postcss`: XSS via unescaped `</style>` in CSS stringify output. Affects Next.js bundling. Fix requires `bun audit fix --force` which will update Next.js (potential breaking change -- test before applying).
 
 **Recommendation:**
-1. Test `npm audit fix` in a staging environment first.
+1. Test `bun audit fix` in a staging environment first.
 2. If `postcss` fix requires Next.js upgrade, schedule it as a separate task.
 3. Monitor for new versions of `@honcho-ai/sdk` that may include the `hono` security fix.
 

@@ -12,6 +12,25 @@ const ALLOWED_TAGS = [
     "table", "tbody", "td", "tfoot", "th", "thead", "time", "tr", "ul", "video",
 ];
 
+const ALLOWED_IFRAME_HOSTS = new Set([
+    "www.youtube.com",
+    "youtube.com",
+    "www.youtube-nocookie.com",
+    "youtube-nocookie.com",
+    "player.vimeo.com",
+]);
+
+function isAllowedIframeSrc(src: string | undefined): boolean {
+    if (!src) return false;
+
+    try {
+        const url = new URL(src);
+        return url.protocol === "https:" && ALLOWED_IFRAME_HOSTS.has(url.hostname.toLowerCase());
+    } catch {
+        return false;
+    }
+}
+
 export function sanitizeHtml(dirty: string | null | undefined): string {
     if (!dirty) return "";
 
@@ -19,7 +38,7 @@ export function sanitizeHtml(dirty: string | null | undefined): string {
         allowedTags: ALLOWED_TAGS,
         allowedAttributes: {
             'a': ['href', 'target', 'title', 'rel', 'class', 'style'],
-            'iframe': ['src', 'width', 'height', 'style', 'title', 'allow', 'allowfullscreen', 'frameborder', 'sandbox'],
+            'iframe': ['src', 'width', 'height', 'style', 'title', 'allow', 'allowfullscreen', 'frameborder', 'sandbox', 'referrerpolicy'],
             'img': ['src', 'alt', 'title', 'width', 'height', 'loading', 'style', 'class', 'data-href', 'data-target', 'data-rel', 'data-caption', 'data-aspect-ratio', 'data-object-fit', 'data-object-position', 'data-border-radius'],
             'table': ['class', 'style', 'width', 'height'],
             'col': ['class', 'style', 'span', 'width'],
@@ -42,6 +61,17 @@ export function sanitizeHtml(dirty: string | null | undefined): string {
                 'object-position': [/^(center|top|bottom|left|right)$/],
             },
         },
+        transformTags: {
+            iframe: (_tagName, attribs) => ({
+                tagName: "iframe",
+                attribs: {
+                    ...attribs,
+                    sandbox: "allow-scripts allow-same-origin allow-presentation",
+                    referrerpolicy: "no-referrer",
+                },
+            }),
+        },
+        exclusiveFilter: (frame) => frame.tag === "iframe" && !isAllowedIframeSrc(frame.attribs.src),
         allowVulnerableTags: false,
     });
 }

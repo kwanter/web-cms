@@ -133,7 +133,7 @@ return (
 - [ ] **Step 3: Verify**
 
 ```bash
-cd frontend && npx tsc --noEmit
+cd frontend && bunx tsc --noEmit
 ```
 Expected: 0 errors
 
@@ -260,7 +260,7 @@ Add to `globals.css`:
 - [ ] **Step 4: Verify**
 
 ```bash
-cd frontend && npx tsc --noEmit && npm run test
+cd frontend && bunx tsc --noEmit && bun run test
 ```
 Expected: 0 errors, 16 tests pass
 
@@ -346,8 +346,8 @@ git commit -m "style: reduce schedule card font sizes for cleaner look"
 ## Verification
 
 After all tasks:
-1. `npm run test` — 16 tests pass
-2. `npm run build` — no build errors
+1. `bun run test` — 16 tests pass
+2. `bun run build` — no build errors
 3. `/jadwal-sidang` shows "Halaman X dari Y" and Prev/Next buttons when more than 1 page
 4. Schedule cards look compact — small but readable fonts
 

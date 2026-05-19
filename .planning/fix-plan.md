@@ -178,10 +178,10 @@ if ($requestedHost !== $allowedHost) {
 ## VERIFICATION CHECKLIST (After Each Batch)
 
 - [ ] Backend tests pass: `cd backend && php artisan test`
-- [ ] Frontend build succeeds: `cd frontend && npm run build`
+- [ ] Frontend build succeeds: `cd frontend && bun run build`
 - [ ] PHPStan clean: `cd backend && ./vendor/bin/phpstan analyse`
 - [ ] Pint clean: `cd backend && ./vendor/bin/pint --test`
-- [ ] Frontend lint clean: `cd frontend && npm run lint`
+- [ ] Frontend lint clean: `cd frontend && bun run lint`
 - [ ] Manual smoke test: login, create post, upload media, view public site
 - [ ] Git commit with `[security]` prefix
 

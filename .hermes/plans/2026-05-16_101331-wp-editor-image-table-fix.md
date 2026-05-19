@@ -144,7 +144,7 @@ cd /Users/macbook/Developer/php/web-cms/backend
 php artisan test --filter='WpEditorContentPersistenceTest|MediaFileUploadMetadataTest'
 
 cd /Users/macbook/Developer/php/web-cms/frontend
-npx eslint src/lib/cms-admin-client.ts
+bunx eslint src/lib/cms-admin-client.ts
 ```
 
 ---
@@ -187,7 +187,7 @@ UX requirements:
 Verification:
 ```bash
 cd /Users/macbook/Developer/php/web-cms/frontend
-npx eslint src/components/cms/wp-editor/wp-media-insert-dialog.tsx src/components/cms/wp-editor/wp-block-canvas.tsx
+bunx eslint src/components/cms/wp-editor/wp-media-insert-dialog.tsx src/components/cms/wp-editor/wp-block-canvas.tsx
 ```
 
 ---
@@ -243,7 +243,7 @@ UI rules:
 Verification:
 ```bash
 cd /Users/macbook/Developer/php/web-cms/frontend
-npx eslint src/components/cms/wp-editor/wp-inline-toolbar.tsx src/components/cms/wp-editor/wp-block-canvas.tsx
+bunx eslint src/components/cms/wp-editor/wp-inline-toolbar.tsx src/components/cms/wp-editor/wp-block-canvas.tsx
 ```
 
 ---
@@ -309,7 +309,7 @@ Allow same safe set:
 Verification:
 ```bash
 cd /Users/macbook/Developer/php/web-cms/frontend
-npx eslint src/lib/sanitize-html.ts
+bunx eslint src/lib/sanitize-html.ts
 ```
 
 ---
@@ -329,7 +329,7 @@ Files:
 Verification:
 ```bash
 cd /Users/macbook/Developer/php/web-cms/frontend
-npx eslint   "src/components/cms/wp-editor/**/*.{ts,tsx}"   "src/app/cms/dashboard/posts/new/page.tsx"   "src/app/cms/dashboard/posts/[id]/edit/page.tsx"   "src/app/cms/dashboard/pages/new/page.tsx"   "src/app/cms/dashboard/pages/[id]/edit/page.tsx"
+bunx eslint   "src/components/cms/wp-editor/**/*.{ts,tsx}"   "src/app/cms/dashboard/posts/new/page.tsx"   "src/app/cms/dashboard/posts/[id]/edit/page.tsx"   "src/app/cms/dashboard/pages/new/page.tsx"   "src/app/cms/dashboard/pages/[id]/edit/page.tsx"
 ```
 
 ---
@@ -348,19 +348,19 @@ php artisan config:clear && php artisan route:cache
 Frontend:
 ```bash
 cd /Users/macbook/Developer/php/web-cms/frontend
-npx eslint   "src/components/cms/wp-editor/**/*.{ts,tsx}"   "src/lib/cms-admin-client.ts"   "src/lib/sanitize-html.ts"   "src/app/cms/dashboard/posts/new/page.tsx"   "src/app/cms/dashboard/posts/[id]/edit/page.tsx"   "src/app/cms/dashboard/pages/new/page.tsx"   "src/app/cms/dashboard/pages/[id]/edit/page.tsx"
+bunx eslint   "src/components/cms/wp-editor/**/*.{ts,tsx}"   "src/lib/cms-admin-client.ts"   "src/lib/sanitize-html.ts"   "src/app/cms/dashboard/posts/new/page.tsx"   "src/app/cms/dashboard/posts/[id]/edit/page.tsx"   "src/app/cms/dashboard/pages/new/page.tsx"   "src/app/cms/dashboard/pages/[id]/edit/page.tsx"
 python3 - <<'PY'
 import shutil, pathlib
 p=pathlib.Path('.next')
 if p.exists(): shutil.rmtree(p)
 PY
-npm run build
+bun run build
 ```
 
 If `.next` cleanup hits ENOTEMPTY:
 ```bash
 mv .next ".next.stale.$(date +%s)" 2>/dev/null || true
-npm run build
+bun run build
 rm -rf .next.stale.*
 ```
 
@@ -399,7 +399,7 @@ Smoke checklist:
 - TipTap table commands availability may differ by installed v3 package; verify command names in installed types before coding.
 - HTMLPurifier style handling may strip some inline table styles; prefer CSS classes for visual defaults.
 - Existing working tree has many uncommitted files. Must diff before edits; avoid overwriting user work.
-- Full `npm run lint` may expose unrelated baseline debt; use targeted ESLint first.
+- Full `bun run lint` may expose unrelated baseline debt; use targeted ESLint first.
 - Browser smoke may need admin auth/session; if unavailable, do API-level verification + ask for credentials only if needed.
 
 ---

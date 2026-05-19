@@ -9,7 +9,7 @@ This repository contains the production web stack for the PN Tanah Grogot CMS:
 ## Local Development
 
 - Backend: `cd backend && composer install && php artisan migrate --seed && php artisan serve`
-- Frontend: `cd frontend && npm install && npm run dev`
+- Frontend: `cd frontend && bun install && bun run dev`
 
 The frontend defaults to `http://localhost:8000/api/v1/public` unless `BACKEND_API_BASE_URL` is set.
 

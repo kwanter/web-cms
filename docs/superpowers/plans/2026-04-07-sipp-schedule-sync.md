@@ -560,7 +560,7 @@ In `frontend/src/app/cms/dashboard/layout.tsx`, add "Jadwal Sidang SIPP" nav ite
 - [ ] **Step 3: Lint + test**
 
 ```bash
-cd frontend && npm run lint -- --quiet && npm run test -- --run
+cd frontend && bun run lint -- --quiet && bun run test -- --run
 ```
 
 - [ ] **Step 4: Commit**

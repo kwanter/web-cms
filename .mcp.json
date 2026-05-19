@@ -9,7 +9,7 @@
       "type": "stdio"
     },
     "firecrawl": {
-      "command": "npx",
+      "command": "bunx",
       "args": [
         "-y",
         "firecrawl-mcp"

@@ -73,14 +73,15 @@ class BackupDatabase extends Command
             '--user='.$username,
         ];
 
-        if (($connection['password'] ?? '') !== '') {
-            $command[] = '--password='.$connection['password'];
-        }
-
         $command[] = '--result-file='.$target;
         $command[] = $database;
 
-        $process = new Process($command);
+        $env = [];
+        if (($connection['password'] ?? '') !== '') {
+            $env['MYSQL_PWD'] = $connection['password'];
+        }
+
+        $process = new Process($command, null, $env);
         $process->setTimeout(120);
         $process->run();
 

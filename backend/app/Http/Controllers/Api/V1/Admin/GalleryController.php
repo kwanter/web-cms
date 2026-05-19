@@ -8,6 +8,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Resources\Api\V1\Admin\GalleryItemResource;
 use App\Models\GalleryItem;
 use App\Models\MediaFile;
+use App\Support\LikePattern;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
@@ -34,7 +35,7 @@ class GalleryController extends Controller
             )
             ->when(
                 $request->has('search') && $request->string('search')->isNotEmpty(),
-                fn ($query) => $query->where('title', 'like', '%'.$request->string('search')->value().'%')
+                fn ($query) => $query->where('title', 'like', LikePattern::contains($request->string('search')->value()))
             )
             ->orderBy('sort_order')
             ->latest()
@@ -209,7 +210,7 @@ class GalleryController extends Controller
             ->with('mediaFile:id,filename,mime_type,size,path,disk')
             ->when(
                 $request->has('search') && $request->string('search')->isNotEmpty(),
-                fn ($q) => $q->where('title', 'like', '%'.$request->string('search')->value().'%')
+                fn ($q) => $q->where('title', 'like', LikePattern::contains($request->string('search')->value()))
             )
             ->orderBy('deleted_at', 'desc')
             ->paginate(24);
