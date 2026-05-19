@@ -1,1 +1,5 @@
-* * * * * www-data cd /var/www/web-cms/backend/current && /usr/bin/php artisan schedule:run >> /var/log/web-cms/scheduler.log 2>&1
+# cPanel Laravel scheduler. Replace CPANEL_USER and PHP path if needed (`which php`).
+* * * * * cd /home/CPANEL_USER/web-cms/backend && /usr/local/bin/php artisan schedule:run >> /home/CPANEL_USER/logs/web-cms-scheduler.log 2>&1
+
+# Optional cPanel queue fallback when no persistent worker/Supervisor is available.
+# * * * * * cd /home/CPANEL_USER/web-cms/backend && /usr/local/bin/php artisan queue:work --stop-when-empty --tries=3 --timeout=90 >> /home/CPANEL_USER/logs/web-cms-queue.log 2>&1

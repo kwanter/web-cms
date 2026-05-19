@@ -1,114 +1,316 @@
 # Deployment Runbook
 
-## Server Prerequisites
+Default target: cPanel shared hosting with Laravel backend + Next.js standalone frontend.
 
-- Ubuntu or Debian VPS with Apache as the public web server.
-- PHP-FPM 8.2+ with the extensions required by Laravel.
-- Node.js 22+ or 25+ and `Bun`.
-- MySQL 8+.
-- Supervisor for queue workers.
-- cron for the Laravel scheduler.
-- Enabled Apache modules:
-  - `proxy`
-  - `proxy_http`
-  - `proxy_fcgi`
-  - `rewrite`
-  - `headers`
-  - `ssl`
+This project is not PHP-only/static-only:
 
-## Suggested Directory Layout
+- Backend: Laravel 12 API + Filament admin, document root must be `backend/public`.
+- Frontend: Next.js 16 `output: "standalone"`, requires cPanel Node.js Application support.
+- If cPanel has no Node.js Application feature, keep Laravel on cPanel and host frontend on Vercel/VPS/other Node-capable hosting.
 
-- Backend release: `/var/www/web-cms/backend/current`
-- Frontend release: `/var/www/web-cms/frontend/current`
-- Frontend env file: `/etc/web-cms/frontend.env`
-- Logs:
-  - `/var/log/apache2/web-cms-access.log`
-  - `/var/log/apache2/web-cms-error.log`
-  - `/var/log/web-cms/frontend.log`
-  - `/var/log/web-cms/frontend-error.log`
-  - `/var/log/web-cms/backend-queue.log`
-  - `/var/log/web-cms/scheduler.log`
+Detailed cPanel guide: `ops/CPANEL_DEPLOYMENT.md`.
+In-app updater guide: `ops/UPDATE-SYSTEM.md`.
 
-## Initial Provisioning
+## Recommended cPanel domain layout
 
-1. Copy the backend and frontend code onto the VPS.
-2. Create the backend `.env` using the values in [ops/ENVIRONMENT.md](/Users/macbook/Documents/Developer/php/web-cms/ops/ENVIRONMENT.md).
-3. Create `/etc/web-cms/frontend.env` with `NODE_ENV`, `HOSTNAME`, `PORT`, `FRONTEND_URL`, and `BACKEND_API_BASE_URL`.
-4. Install the Apache vhost template from [ops/apache/web-cms-vhost.conf.example](/Users/macbook/Documents/Developer/php/web-cms/ops/apache/web-cms-vhost.conf.example) and replace the example domain, certificate paths, PHP-FPM socket, and release paths.
-5. Install the Supervisor config from [ops/supervisor/backend-queue.conf.example](/Users/macbook/Documents/Developer/php/web-cms/ops/supervisor/backend-queue.conf.example).
-6. Install the systemd service from [ops/systemd/web-cms-frontend.service.example](/Users/macbook/Documents/Developer/php/web-cms/ops/systemd/web-cms-frontend.service.example).
-7. Install the cron entry from [ops/cron/web-cms-scheduler.cron.example](/Users/macbook/Documents/Developer/php/web-cms/ops/cron/web-cms-scheduler.cron.example).
-8. Enable the Apache site, reload Apache, reload Supervisor, and enable the frontend systemd service.
+Use split domains/subdomains when possible:
 
-## Backend Deploy Sequence
-
-Use [ops/scripts/deploy-backend.sh](/Users/macbook/Documents/Developer/php/web-cms/ops/scripts/deploy-backend.sh) after updating the backend release directory.
-
-The backend deploy script performs:
-
-- `composer install --no-dev --prefer-dist --optimize-autoloader`
-- maintenance mode
-- `php artisan migrate --force`
-- `php artisan storage:link` if the symlink is missing
-- `php artisan optimize:clear`
-- `php artisan optimize`
-- `php artisan queue:restart`
-- maintenance mode exit
-
-## Frontend Deploy Sequence
-
-Use [ops/scripts/deploy-frontend.sh](/Users/macbook/Documents/Developer/php/web-cms/ops/scripts/deploy-frontend.sh) after updating the frontend release directory.
-
-The frontend deploy script performs:
-
-- `bun install --frozen-lockfile`
-- `bun run build`
-- copies `public/` into `.next/standalone/public`
-- copies `.next/static` into `.next/standalone/.next/static`
-- restarts the `web-cms-frontend` systemd service
-
-The Next.js runtime is configured for `output: "standalone"`, so Apache only needs to proxy requests to `127.0.0.1:3000`.
-
-## Post-Deploy Validation
-
-Run the smoke check script after every backend or frontend deploy:
-
-```bash
-./ops/scripts/smoke-check.sh https://example.com
+```text
+https://pn-tanahgrogot.go.id/        -> Next.js frontend Node app
+https://api.pn-tanahgrogot.go.id/    -> Laravel backend public dir
+https://api.pn-tanahgrogot.go.id/admin -> Filament admin
 ```
 
-Also verify manually:
+Single-domain routing is only recommended if the host supports clean reverse proxy/routing between Node and PHP:
 
-- home page renders dynamic CMS sections
-- `/admin/login` loads
-- `/api/v1/public/homepage` returns JSON
-- `/jadwal-sidang` renders live schedule data
-- `/hubungi-kami` map and contact details render
-- previews from Filament still open on the public domain
+```text
+https://pn-tanahgrogot.go.id/        -> Next.js frontend
+https://pn-tanahgrogot.go.id/api/*   -> Laravel backend
+https://pn-tanahgrogot.go.id/admin   -> Laravel Filament
+```
 
-## In-App Update System
+## Required cPanel features
 
-GitHub package updates are documented in [ops/UPDATE-SYSTEM.md](/Users/macbook/Documents/Developer/php/web-cms/ops/UPDATE-SYSTEM.md).
+- PHP 8.3 preferred; PHP 8.2 minimum
+- MySQL database
+- Composer on server, or ability to upload prebuilt `vendor/`
+- Cron Jobs
+- Node.js Application / Setup Node.js App, Node 22+ recommended
+- SSH recommended
+- Ability to set backend document root to `/home/CPANEL_USER/web-cms/backend/public`
+- Ability to set Node app env vars
 
-Release packages are built by `.github/workflows/release.yml` and installed from the admin dashboard:
+## Initial cPanel provisioning
+
+1. Create MySQL DB + user in cPanel.
+2. Upload backend to:
+
+```text
+/home/CPANEL_USER/web-cms/backend
+```
+
+3. Point backend subdomain document root to:
+
+```text
+/home/CPANEL_USER/web-cms/backend/public
+```
+
+4. Upload frontend to:
+
+```text
+/home/CPANEL_USER/web-cms/frontend
+```
+
+5. Create Node.js app:
+
+```text
+Application root: web-cms/frontend
+Startup file: .next/standalone/server.js
+Application mode: Production
+```
+
+6. Create backend `.env` and frontend Node env vars.
+7. Install cPanel cron entries.
+8. Run migrations/caches.
+9. Restart Node app from cPanel UI.
+10. Run smoke checks.
+
+## Backend `.env` essentials
+
+```env
+APP_ENV=production
+APP_DEBUG=false
+APP_URL=https://api.pn-tanahgrogot.go.id
+FRONTEND_URL=https://pn-tanahgrogot.go.id
+
+DB_CONNECTION=mysql
+DB_HOST=localhost
+DB_DATABASE=CPANELUSER_web_cms
+DB_USERNAME=CPANELUSER_web_cms
+DB_PASSWORD=STRONG_PASSWORD
+
+SESSION_DRIVER=database
+SESSION_ENCRYPT=true
+SESSION_DOMAIN=.pn-tanahgrogot.go.id
+SESSION_SECURE_COOKIE=true
+SANCTUM_STATEFUL_DOMAINS=pn-tanahgrogot.go.id,www.pn-tanahgrogot.go.id,api.pn-tanahgrogot.go.id
+
+CACHE_STORE=database
+QUEUE_CONNECTION=database
+FILESYSTEM_DISK=public
+
+API_SHARED_SECRET=GENERATE_64_CHAR_RANDOM_SECRET
+```
+
+Generate secret:
+
+```bash
+openssl rand -hex 32
+```
+
+Use same value in frontend `BACKEND_API_SHARED_SECRET`.
+
+## Backend deploy sequence
+
+```bash
+cd /home/CPANEL_USER/web-cms/backend
+composer install --no-dev --prefer-dist --optimize-autoloader
+php artisan down
+php artisan migrate --force
+php artisan optimize:clear
+php artisan config:cache
+php artisan route:cache
+php artisan view:cache
+php artisan event:cache
+php artisan optimize
+php artisan storage:link
+php artisan queue:restart
+php artisan up
+chmod -R 775 storage bootstrap/cache
+chmod 600 .env
+```
+
+If Composer is unavailable on hosting, run Composer locally with production flags and upload `vendor/`.
+
+If `storage:link` is blocked, create the symlink via cPanel File Manager if supported. Last-resort fallback is copying `storage/app/public` into `public/storage`, but symlink is preferred.
+
+## Frontend deploy sequence
+
+Preferred on low-memory shared hosting: build locally, upload prebuilt standalone output.
+
+Local build:
+
+```bash
+cd /Users/macbook/Developer/php/web-cms/frontend
+rm -rf .next
+bun install --frozen-lockfile
+bun run build
+cp -R public .next/standalone/public
+mkdir -p .next/standalone/.next
+cp -R .next/static .next/standalone/.next/static
+```
+
+Upload to `/home/CPANEL_USER/web-cms/frontend`:
+
+```text
+.next/standalone/
+.next/static/
+public/
+package.json
+bun.lock
+```
+
+Then restart Node.js App from cPanel UI.
+
+If building on cPanel:
+
+```bash
+cd /home/CPANEL_USER/web-cms/frontend
+bun install --frozen-lockfile
+rm -rf .next
+bun run build
+cp -R public .next/standalone/public
+mkdir -p .next/standalone/.next
+cp -R .next/static .next/standalone/.next/static
+```
+
+Node app env vars:
+
+```env
+NODE_ENV=production
+HOSTNAME=127.0.0.1
+PORT=3000
+FRONTEND_URL=https://pn-tanahgrogot.go.id
+BACKEND_API_BASE_URL=https://api.pn-tanahgrogot.go.id/api/v1/public
+BACKEND_API_SHARED_SECRET=SAME_64_CHAR_SECRET_AS_BACKEND
+```
+
+If cPanel injects its own `PORT`, use the cPanel-provided value.
+
+## cPanel cron
+
+Laravel scheduler, cPanel -> Cron Jobs:
+
+```cron
+* * * * * cd /home/CPANEL_USER/web-cms/backend && /usr/local/bin/php artisan schedule:run >> /home/CPANEL_USER/logs/web-cms-scheduler.log 2>&1
+```
+
+If no persistent queue worker/Supervisor is available, use cron fallback:
+
+```cron
+* * * * * cd /home/CPANEL_USER/web-cms/backend && /usr/local/bin/php artisan queue:work --stop-when-empty --tries=3 --timeout=90 >> /home/CPANEL_USER/logs/web-cms-queue.log 2>&1
+```
+
+Check PHP path on server:
+
+```bash
+which php
+```
+
+Check schedules:
+
+```bash
+cd /home/CPANEL_USER/web-cms/backend
+php artisan schedule:list
+```
+
+## In-app update system
+
+Release packages are built by `.github/workflows/release.yml` and installed from:
 
 ```text
 /cms/dashboard/system-updates
 ```
 
-The updater installs both Laravel backend and Next.js standalone frontend by extracting the GitHub package into a cPanel staging directory, backing up current files, then copying into configured cPanel paths:
+Required GitHub Release assets:
 
 ```text
-UPDATER_BACKEND_PATH=/home/CPANEL_USER/web-cms/backend
-UPDATER_FRONTEND_PATH=/home/CPANEL_USER/web-cms/frontend
+web-cms-{version}.tar.gz
+web-cms-{version}.sha256
+manifest.json
 ```
 
-No systemd or symlink release swap is required in cPanel mode. Production must set `UPDATER_ENABLED=true`, `UPDATER_DRIVER=cpanel`, cPanel paths, and `UPDATER_BACKUP_COMMAND` before using the Install button. If `UPDATER_NODE_RESTART_COMMAND` is empty, restart the Node.js App manually from cPanel after frontend updates.
+Production updater env:
+
+```env
+APP_VERSION=1.2.3
+UPDATER_ENABLED=true
+UPDATER_DRIVER=cpanel
+UPDATER_GITHUB_REPO=kwanter/web-cms
+UPDATER_GITHUB_TOKEN=
+UPDATER_BASE_PATH=/home/CPANEL_USER/web-cms
+UPDATER_BACKEND_PATH=/home/CPANEL_USER/web-cms/backend
+UPDATER_FRONTEND_PATH=/home/CPANEL_USER/web-cms/frontend
+UPDATER_STAGING_PATH=/home/CPANEL_USER/web-cms/backend/storage/app/updates/staging
+UPDATER_BACKUP_PATH=/home/CPANEL_USER/web-cms/backend/storage/app/updates/backups
+UPDATER_BACKUP_COMMAND="php artisan database:backup"
+UPDATER_NODE_RESTART_COMMAND=
+UPDATER_SMOKE_BASE_URL=https://api.pn-tanahgrogot.go.id
+UPDATER_SMOKE_PATHS=/api/v1/health,/admin/login
+```
+
+If `UPDATER_NODE_RESTART_COMMAND` is empty, updater installs files but admin must restart Node.js App manually from cPanel after frontend updates.
+
+Updater copy rules preserve backend `.env`, `storage/`, and `public/storage`.
+
+## Post-deploy smoke checks
+
+Backend:
+
+```bash
+curl -I https://api.pn-tanahgrogot.go.id
+curl https://api.pn-tanahgrogot.go.id/api/v1/health
+curl -I https://api.pn-tanahgrogot.go.id/admin/login
+```
+
+Frontend:
+
+```bash
+curl -I https://pn-tanahgrogot.go.id
+curl -I https://pn-tanahgrogot.go.id/berita
+curl -I https://pn-tanahgrogot.go.id/jadwal-sidang
+```
+
+Manual checks:
+
+- Homepage loads dynamic CMS sections.
+- Public menu loads.
+- Berita/detail page loads.
+- Gallery images load from Laravel `/storage`.
+- `/admin/login` opens on backend domain.
+- Login works.
+- Create/edit post works.
+- Preview link opens frontend.
+- Jadwal sidang loads.
+- Cron-driven integrations run.
 
 ## Rollback
 
-1. Keep the previous backend and frontend release directories until validation passes.
-2. Prefer `php artisan updater:rollback` or the `/cms/dashboard/system-updates` Rollback button.
-3. If the deployment fails before migrations run, switch back to the previous release and restart the frontend service.
-4. If the deployment fails after an irreversible data change, restore the latest database backup using [ops/BACKUP-RESTORE.md](/Users/macbook/Documents/Developer/php/web-cms/ops/BACKUP-RESTORE.md).
-5. Re-run `php artisan queue:restart` after the rollback to ensure workers drop the bad release from memory.
+Before deploy:
+
+- Export DB backup from cPanel/phpMyAdmin or `php artisan database:backup`.
+- Keep timestamped copies of current backend/frontend folders.
+
+Manual rollback:
+
+```bash
+cd /home/CPANEL_USER/web-cms
+mv backend backend_failed_YYYYMMDD_HHMM
+mv backend_YYYYMMDD_HHMM_backup backend
+mv frontend frontend_failed_YYYYMMDD_HHMM
+mv frontend_YYYYMMDD_HHMM_backup frontend
+
+cd backend
+php artisan optimize:clear
+php artisan config:cache
+php artisan route:cache
+php artisan queue:restart
+```
+
+Restart Node.js App from cPanel UI.
+
+Prefer updater rollback from `/cms/dashboard/system-updates` when the update system is available.
+
+## VPS alternative
+
+Older VPS deployment assets still exist under `ops/apache`, `ops/systemd`, `ops/supervisor`, and `ops/scripts`. Use them only for non-cPanel VPS deployments. They assume Apache reverse proxy, systemd, Supervisor, `/var/www/...` paths, and Linux service control. Do not apply those defaults to cPanel shared hosting.

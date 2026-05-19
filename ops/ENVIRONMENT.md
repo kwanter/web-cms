@@ -1,58 +1,107 @@
 # Environment Matrix
 
-The production target is one HTTPS origin served by Apache:
+Default production target: cPanel shared hosting with split frontend/backend origins.
 
-- Public site: `https://example.com/`
-- Laravel admin: `https://example.com/admin`
-- Public API: `https://example.com/api/v1/public/*`
+Recommended origins:
+
+- Public frontend: `https://pn-tanahgrogot.go.id/`
+- Laravel backend/API/Filament: `https://api.pn-tanahgrogot.go.id/`
+- Filament admin: `https://api.pn-tanahgrogot.go.id/admin`
+- Public API base: `https://api.pn-tanahgrogot.go.id/api/v1/public`
+
+Single-origin VPS/reverse-proxy deployments are still possible, but cPanel docs assume the split-domain layout.
 
 ## Shared URL Contract
 
 | Variable | App | Required | Example | Notes |
 | --- | --- | --- | --- | --- |
-| `APP_URL` | backend | yes | `https://example.com` | Used for Laravel-generated URLs and public storage URLs. |
-| `FRONTEND_URL` | backend, frontend | yes | `https://example.com` | Shared public origin. The backend uses this for Filament preview links. The frontend uses it as the same-origin API fallback. |
-| `BACKEND_API_BASE_URL` | frontend | recommended | `https://example.com/api/v1/public` | Overrides `FRONTEND_URL` when the API lives on a different origin. Leave aligned to the public origin for the Apache single-domain deployment. |
+| `APP_URL` | backend | yes | `https://api.pn-tanahgrogot.go.id` | Backend public origin; used for Laravel-generated URLs, Filament, storage URLs, and API links. |
+| `FRONTEND_URL` | backend, frontend | yes | `https://pn-tanahgrogot.go.id` | Public frontend origin; backend uses this for preview links and CORS/session config. |
+| `BACKEND_API_BASE_URL` | frontend | yes | `https://api.pn-tanahgrogot.go.id/api/v1/public` | Public API base consumed by the Next.js frontend. |
+| `API_SHARED_SECRET` | backend | yes | 64 hex chars | HMAC secret for signed public API requests. |
+| `BACKEND_API_SHARED_SECRET` | frontend | yes | same 64 hex chars | Must match backend `API_SHARED_SECRET`. |
+
+Generate shared API secret:
+
+```bash
+openssl rand -hex 32
+```
 
 ## Backend Variables
 
 | Variable | Example | Notes |
 | --- | --- | --- |
 | `APP_ENV` | `production` | Required in production. |
-| `APP_DEBUG` | `false` | Must be `false` on the VPS. |
+| `APP_DEBUG` | `false` | Must be false in production. |
+| `APP_URL` | `https://api.pn-tanahgrogot.go.id` | Backend/API/Filament origin. |
+| `FRONTEND_URL` | `https://pn-tanahgrogot.go.id` | Public frontend origin. |
 | `DB_CONNECTION` | `mysql` | Production default. |
-| `DB_HOST` | `127.0.0.1` | Use the VPS MySQL host. |
+| `DB_HOST` | `localhost` | Typical cPanel MySQL host. |
 | `DB_PORT` | `3306` | Standard MySQL port. |
-| `DB_DATABASE` | `web_cms` | Production database name. |
-| `DB_USERNAME` | `web_cms` | Production database user. |
-| `DB_PASSWORD` | `change-me` | Production database password. |
-| `SESSION_DRIVER` | `database` | Matches the current app defaults. |
-| `CACHE_STORE` | `database` | Matches the current app defaults. |
-| `QUEUE_CONNECTION` | `database` | Required for scheduled jobs and background work. |
+| `DB_DATABASE` | `CPANELUSER_web_cms` | cPanel-prefixed database name. |
+| `DB_USERNAME` | `CPANELUSER_web_cms` | cPanel-prefixed database user. |
+| `DB_PASSWORD` | `change-me` | Strong production database password. |
+| `SESSION_DRIVER` | `database` | Matches current app defaults. |
+| `SESSION_ENCRYPT` | `true` | Required production hardening. |
+| `SESSION_DOMAIN` | `.pn-tanahgrogot.go.id` | Allows frontend/backend subdomain auth flows. |
+| `SESSION_SECURE_COOKIE` | `true` | HTTPS-only cookies. |
+| `SANCTUM_STATEFUL_DOMAINS` | `pn-tanahgrogot.go.id,www.pn-tanahgrogot.go.id,api.pn-tanahgrogot.go.id` | Required for Sanctum SPA auth. |
+| `CACHE_STORE` | `database` | cPanel-safe default. |
+| `QUEUE_CONNECTION` | `database` | Required for scheduled/background work. |
 | `FILESYSTEM_DISK` | `public` | Required for uploaded media exposed through `/storage`. |
 | `MAIL_MAILER` | `smtp` | Use real SMTP in production. |
-| `MAIL_HOST` | `smtp.example.com` | SMTP host. |
+| `MAIL_HOST` | `mail.pn-tanahgrogot.go.id` | SMTP host. |
 | `MAIL_PORT` | `587` | SMTP port. |
-| `MAIL_USERNAME` | `notifications@example.com` | SMTP username. |
+| `MAIL_USERNAME` | `no-reply@pn-tanahgrogot.go.id` | SMTP username. |
 | `MAIL_PASSWORD` | `change-me` | SMTP password. |
-| `MAIL_FROM_ADDRESS` | `notifications@example.com` | Sender address. |
+| `MAIL_FROM_ADDRESS` | `no-reply@pn-tanahgrogot.go.id` | Sender address. |
 | `MAIL_FROM_NAME` | `PN Tanah Grogot CMS` | Sender name. |
-| `MYSQLDUMP_BINARY` | `/usr/bin/mysqldump` | Used by `php artisan database:backup`. |
+| `MYSQLDUMP_BINARY` | `/usr/bin/mysqldump` | Used by `php artisan database:backup`; cPanel path may differ. |
 | `BACKUP_RETENTION_DAYS` | `7` | Removes old backup artifacts automatically. |
 
-## Frontend Variables
+## Frontend Node.js App Variables
 
 | Variable | Example | Notes |
 | --- | --- | --- |
 | `NODE_ENV` | `production` | Required by the standalone Node process. |
-| `PORT` | `3000` | The Apache reverse proxy targets `127.0.0.1:3000`. |
-| `HOSTNAME` | `127.0.0.1` | Keep the standalone server bound to localhost. |
-| `FRONTEND_URL` | `https://example.com` | Same public origin used by Apache. |
-| `BACKEND_API_BASE_URL` | `https://example.com/api/v1/public` | Set explicitly for clarity even though the frontend can derive it from `FRONTEND_URL`. |
+| `PORT` | `3000` | Use cPanel-injected port if Setup Node.js App provides one. |
+| `HOSTNAME` | `127.0.0.1` | Keep standalone server bound to localhost unless cPanel requires otherwise. |
+| `FRONTEND_URL` | `https://pn-tanahgrogot.go.id` | Public frontend origin. |
+| `BACKEND_API_BASE_URL` | `https://api.pn-tanahgrogot.go.id/api/v1/public` | Public API base. |
+| `BACKEND_API_SHARED_SECRET` | same as backend secret | Must match backend `API_SHARED_SECRET`. |
+
+## Updater Variables
+
+| Variable | Example | Notes |
+| --- | --- | --- |
+| `APP_VERSION` | `1.2.3` | Current deployed version. |
+| `UPDATER_ENABLED` | `true` | Enables admin updater. |
+| `UPDATER_DRIVER` | `cpanel` | cPanel file-copy updater. |
+| `UPDATER_GITHUB_REPO` | `kwanter/web-cms` | GitHub release source. |
+| `UPDATER_GITHUB_TOKEN` | blank or token | Required only for private repos/rate limit. |
+| `UPDATER_BASE_PATH` | `/home/CPANEL_USER/web-cms` | Base app dir. |
+| `UPDATER_BACKEND_PATH` | `/home/CPANEL_USER/web-cms/backend` | Backend app path. |
+| `UPDATER_FRONTEND_PATH` | `/home/CPANEL_USER/web-cms/frontend` | Frontend app path. |
+| `UPDATER_STAGING_PATH` | `/home/CPANEL_USER/web-cms/backend/storage/app/updates/staging` | Package extraction path. |
+| `UPDATER_BACKUP_PATH` | `/home/CPANEL_USER/web-cms/backend/storage/app/updates/backups` | File backup path. |
+| `UPDATER_BACKUP_COMMAND` | `php artisan database:backup` | DB backup before install. |
+| `UPDATER_NODE_RESTART_COMMAND` | blank | Leave blank when cPanel requires manual Node app restart. |
+| `UPDATER_SMOKE_BASE_URL` | `https://api.pn-tanahgrogot.go.id` | Smoke-check base URL. |
+| `UPDATER_SMOKE_PATHS` | `/api/v1/health,/admin/login` | Comma-separated smoke paths. |
 
 ## Placement
 
-- Backend env file: `/var/www/web-cms/backend/current/.env`
-- Frontend env file: `/etc/web-cms/frontend.env`
-- Apache vhost template: [ops/apache/web-cms-vhost.conf.example](/Users/macbook/Documents/Developer/php/web-cms/ops/apache/web-cms-vhost.conf.example)
-- systemd service template: [ops/systemd/web-cms-frontend.service.example](/Users/macbook/Documents/Developer/php/web-cms/ops/systemd/web-cms-frontend.service.example)
+cPanel layout:
+
+- Backend env file: `/home/CPANEL_USER/web-cms/backend/.env`
+- Frontend env vars: cPanel `Setup Node.js App` environment variables
+- Backend document root: `/home/CPANEL_USER/web-cms/backend/public`
+- Frontend app root: `/home/CPANEL_USER/web-cms/frontend`
+- Frontend startup file: `.next/standalone/server.js`
+- Scheduler cron: see `ops/cron/web-cms-scheduler.cron.example`
+
+VPS/reverse-proxy alternatives:
+
+- Apache vhost template: `ops/apache/web-cms-vhost.conf.example`
+- systemd service template: `ops/systemd/web-cms-frontend.service.example`
+- Supervisor template: `ops/supervisor/backend-queue.conf.example`
