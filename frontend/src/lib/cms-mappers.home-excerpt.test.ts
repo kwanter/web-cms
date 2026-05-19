@@ -63,6 +63,73 @@ function makeHomepage(post: ApiPost): ApiHomepageResponse {
   };
 }
 
+describe("homepage ketua greeting", () => {
+  it("builds a default chairperson greeting widget", () => {
+    const data = mapHomeScreenData(null);
+
+    expect(data.ketuaGreeting.enabled).toBe(true);
+    expect(data.ketuaGreeting.title).toBe("Pengantar Ketua");
+    expect(data.ketuaGreeting.subtitle).toBe("Pengadilan Negeri Tanah Grogot");
+    expect(data.ketuaGreeting.href).toBe("/halaman/pengantar-ketua");
+    expect(data.ketuaGreeting.image).toBe("");
+    expect(data.ketuaGreeting.excerpt.length).toBeGreaterThan(40);
+  });
+
+  it("uses CMS-managed chairperson greeting settings", () => {
+    const homepage = makeHomepage(makePost({}));
+    homepage.settings = {
+      ketua_greeting_enabled: false,
+      ketua_greeting_title: "Sambutan Ketua",
+      ketua_greeting_subtitle: "PN Test",
+      ketua_greeting_excerpt: "Sambutan ringkas dari pimpinan pengadilan.",
+      ketua_greeting_name: "Dr. Ketua Test",
+      ketua_greeting_role: "Ketua PN Test",
+      ketua_greeting_image: "/storage/ketua/portrait.jpg",
+      ketua_greeting_href: "/halaman/sambutan-ketua",
+    };
+
+    const data = mapHomeScreenData(homepage);
+
+    expect(data.ketuaGreeting).toMatchObject({
+      enabled: false,
+      title: "Sambutan Ketua",
+      subtitle: "PN Test",
+      excerpt: "Sambutan ringkas dari pimpinan pengadilan.",
+      name: "Dr. Ketua Test",
+      role: "Ketua PN Test",
+      href: "/halaman/sambutan-ketua",
+    });
+    expect(data.ketuaGreeting.image).toContain("/storage/ketua/portrait.jpg");
+  });
+});
+
+describe("homepage maklumat cards", () => {
+  it("builds two official maklumat service cards without latest posts", () => {
+    const data = mapHomeScreenData(null);
+
+    expect(data.maklumatCards).toHaveLength(2);
+    expect(data.maklumatCards.map((card) => card.title)).toEqual([
+      "Maklumat Pelayanan",
+      "Maklumat Pelayanan Informasi",
+    ]);
+    expect(data.maklumatCards.every((card) => card.href === "/maklumat-pelayanan")).toBe(true);
+    expect(data.maklumatCards.every((card) => card.description && card.description.length > 24)).toBe(true);
+  });
+
+  it("uses CMS-managed maklumat images when settings are available", () => {
+    const homepage = makeHomepage(makePost({}));
+    homepage.settings = {
+      maklumat_publik_image: "/storage/maklumat/publik.jpg",
+      maklumat_informasi_image: "/storage/maklumat/informasi.jpg",
+    };
+
+    const data = mapHomeScreenData(homepage);
+
+    expect(data.maklumatCards[0]?.image).toContain("/storage/maklumat/publik.jpg");
+    expect(data.maklumatCards[1]?.image).toContain("/storage/maklumat/informasi.jpg");
+  });
+});
+
 describe("homepage topic excerpts", () => {
   it("maps excerpt HTML to a short plain-text description", () => {
     const longHtml =

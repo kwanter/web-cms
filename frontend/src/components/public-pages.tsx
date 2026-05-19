@@ -1,9 +1,8 @@
 "use client";
 
-import { Play, FileText } from "lucide-react";
+import { FileText, Play } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
-import { ReadingProgress } from "@/components/reading-progress";
 import { useState } from "react";
 
 import { ApplicationCarousel } from "@/components/application-carousel";
@@ -13,6 +12,7 @@ import { HomeTabs } from "@/components/home-tabs";
 import { InnovationBannerSlider } from "@/components/innovation-banner-slider";
 import { JadwalSidangWidget } from "@/components/jadwal-sidang-widget";
 import { MaklumatLightbox } from "@/components/maklumat-lightbox";
+import { ReadingProgress } from "@/components/reading-progress";
 import { RssSidebarWidget } from "@/components/rss-sidebar-widget";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { YoutubeCarousel } from "@/components/youtube-carousel";
@@ -417,7 +417,7 @@ function AchievementWidget({ items }: { items: ListItem[] }) {
           </div>
         </a>
       ))}
-      <a href="/prestasi" className="achievement-widget__cta">
+      <Link href="/prestasi" className="achievement-widget__cta">
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
           <circle cx="12" cy="8" r="7" />
           <polyline points="8.21 13.89 7 23 12 20 17 23 15.79 13.88" />
@@ -426,7 +426,7 @@ function AchievementWidget({ items }: { items: ListItem[] }) {
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className="achievement-widget__cta-arrow">
           <path d="M5 12h14M12 5l7 7-7 7" />
         </svg>
-      </a>
+      </Link>
     </div>
   );
 }
@@ -570,18 +570,60 @@ function MaklumatCards({ cards }: { cards: MaklumatCard[] }) {
   }
 
   return (
-    <div className="maklumat-cards">
-      {cards.map((card) => (
-        <a key={card.id} href={card.href} className="maklumat-card">
-          <div className="maklumat-card__image">
-            <Image src={card.image} alt={card.title} fill sizes="(max-width: 768px) 100vw, 50vw" />
-          </div>
-          <div className="maklumat-card__overlay">
-            <h3>{card.title}</h3>
-          </div>
-        </a>
-      ))}
+    <div className="maklumat-widget">
+      <div className="maklumat-cards">
+        {cards.map((card) => (
+          <a key={card.id} href={card.href} className="maklumat-card">
+            <div className="maklumat-card__image">
+              <Image src={card.image} alt={`${card.title} Pengadilan Negeri Tanah Grogot`} fill sizes="(max-width: 768px) 100vw, 50vw" />
+            </div>
+            <div className="maklumat-card__content">
+              {card.badge ? <span className="maklumat-card__badge">{card.badge}</span> : null}
+              <h3>{card.title}</h3>
+              {card.description ? <p>{card.description}</p> : null}
+              <span className="maklumat-card__cta">{card.cta ?? "Lihat maklumat"} →</span>
+            </div>
+          </a>
+        ))}
+      </div>
     </div>
+  );
+}
+
+function KetuaGreetingCard({ data }: { data: HomeScreenData["ketuaGreeting"] }) {
+  if (!data.enabled) {
+    return null;
+  }
+
+  return (
+    <SurfaceCard>
+      <article className="ketua-greeting-card">
+        <div className="ketua-greeting-card__image" aria-hidden={!data.image}>
+          {data.image ? (
+            <Image src={data.image} alt={data.name} fill sizes="(max-width: 768px) 100vw, 220px" />
+          ) : (
+            <div className="ketua-greeting-card__placeholder">
+              <span>PN</span>
+              <strong>Tanah Grogot</strong>
+            </div>
+          )}
+        </div>
+        <div className="ketua-greeting-card__content">
+          <span className="ketua-greeting-card__eyebrow">{data.subtitle}</span>
+          <h2>{data.title}</h2>
+          <p>{data.excerpt}</p>
+          <div className="ketua-greeting-card__footer">
+            <div className="ketua-greeting-card__person">
+              <strong>{data.name}</strong>
+              {data.role !== data.name ? <span>{data.role}</span> : null}
+            </div>
+            <Link href={data.href} className="ketua-greeting-card__cta">
+              Baca selengkapnya →
+            </Link>
+          </div>
+        </div>
+      </article>
+    </SurfaceCard>
   );
 }
 
@@ -625,6 +667,8 @@ export function HomeScreen({
           <SurfaceCard title="Topik Terkini">
             <HomeTabs tabs={data.latestTopicTabs} />
           </SurfaceCard>
+
+          <KetuaGreetingCard data={data.ketuaGreeting} />
 
           {data.maklumatCards.length > 0 && (
             <SurfaceCard title="Maklumat Pelayanan">
