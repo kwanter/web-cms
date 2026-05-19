@@ -469,7 +469,47 @@ If no persistent worker support, use cron fallback every minute:
 
 ## 12. Deployment update sequence
 
-For each new release:
+Preferred production path: use GitHub Release packages + in-app updater at `/cms/dashboard/system-updates`.
+
+Required release assets:
+
+```text
+web-cms-{version}.tar.gz
+web-cms-{version}.sha256
+manifest.json
+```
+
+Required backend `.env` for updater:
+
+```env
+APP_VERSION=1.2.3
+UPDATER_ENABLED=true
+UPDATER_DRIVER=cpanel
+UPDATER_GITHUB_REPO=kwanter/web-cms
+UPDATER_GITHUB_TOKEN=
+UPDATER_BASE_PATH=/home/CPANEL_USER/web-cms
+UPDATER_BACKEND_PATH=/home/CPANEL_USER/web-cms/backend
+UPDATER_FRONTEND_PATH=/home/CPANEL_USER/web-cms/frontend
+UPDATER_STAGING_PATH=/home/CPANEL_USER/web-cms/backend/storage/app/updates/staging
+UPDATER_BACKUP_PATH=/home/CPANEL_USER/web-cms/backend/storage/app/updates/backups
+UPDATER_BACKUP_COMMAND="php artisan database:backup"
+UPDATER_NODE_RESTART_COMMAND=
+UPDATER_SMOKE_BASE_URL=https://api.pn-tanahgrogot.go.id
+UPDATER_SMOKE_PATHS=/api/v1/health,/admin/login
+```
+
+Updater flow:
+
+1. Download GitHub Release package + checksum.
+2. Verify SHA256.
+3. Extract to staging.
+4. Backup configured backend/frontend paths.
+5. Copy files into cPanel app paths.
+6. Preserve backend `.env`, `storage/`, and `public/storage`.
+7. Run Artisan deploy commands.
+8. If `UPDATER_NODE_RESTART_COMMAND` is empty, restart Node.js App manually from cPanel UI.
+
+Manual update fallback for each new release:
 
 ```bash
 # Backend
@@ -486,7 +526,7 @@ php artisan optimize
 php artisan queue:restart
 php artisan up
 
-# Frontend
+# Frontend, if building on cPanel
 cd /home/CPANEL_USER/web-cms/frontend
 bun install --frozen-lockfile
 rm -rf .next
@@ -497,7 +537,7 @@ cp -R .next/static .next/standalone/.next/static
 # Restart Node app from cPanel UI
 ```
 
-If uploading prebuilt frontend, replace the frontend files, then restart Node app.
+If cPanel memory is low, build frontend locally, upload `.next/standalone`, `.next/static`, `public`, `package.json`, and `bun.lock`, then restart Node app.
 
 ---
 
