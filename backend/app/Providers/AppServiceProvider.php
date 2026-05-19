@@ -67,6 +67,12 @@ class AppServiceProvider extends ServiceProvider
             return Limit::perMinute(60)->by($request->ip());
         });
 
+        RateLimiter::for('public-read', function (Request $request): Limit {
+            $maxAttempts = $this->app->environment('local') ? 600 : 300;
+
+            return Limit::perMinute($maxAttempts)->by($request->ip());
+        });
+
         RateLimiter::for('login', function (Request $request): Limit {
             return Limit::perMinute(5)->by($request->input('nip', 'unknown').'|'.$request->ip());
         });

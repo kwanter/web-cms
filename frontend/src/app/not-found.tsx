@@ -1,15 +1,5 @@
-import { PublicChrome } from "@/components/public-chrome";
 import { NotFoundScreen } from "@/components/public-pages";
-import { getHomepage, getNavigation } from "@/lib/cms-client";
-import { mapChromeViewModel } from "@/lib/cms-mappers";
 
-export default async function NotFound() {
-  const [homepage, navigation] = await Promise.all([getHomepage(), getNavigation()]);
-  const chrome = mapChromeViewModel(homepage, navigation);
-
-  return (
-    <PublicChrome {...chrome}>
-      <NotFoundScreen />
-    </PublicChrome>
-  );
+export default function NotFound() {
+  return <NotFoundScreen />;
 }

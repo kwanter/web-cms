@@ -3006,6 +3006,126 @@ body[data-contrast="yellow_black"] .ketua-greeting-card__cta {
   color: #fff200;
 }
 
+.ketua-page {
+  gap: 24px;
+}
+
+.ketua-page__profile {
+  display: grid;
+  grid-template-columns: minmax(140px, 190px) minmax(0, 1fr);
+  gap: 24px;
+  align-items: center;
+  border: 1px solid rgba(122, 30, 9, 0.12);
+  border-radius: 28px;
+  background: linear-gradient(135deg, #fffaf0 0%, #ffffff 56%, #f7efe2 100%);
+  box-shadow: 0 18px 45px rgba(67, 32, 13, 0.08);
+  padding: 24px;
+}
+
+.ketua-page__placeholder {
+  display: grid;
+  min-height: 170px;
+  place-items: center;
+  border-radius: 24px;
+  background: radial-gradient(circle at 30% 20%, rgba(217, 178, 111, 0.42), transparent 44%), #7a1e09;
+  color: #fff8ec;
+}
+
+.ketua-page__placeholder span {
+  display: grid;
+  width: 96px;
+  height: 96px;
+  place-items: center;
+  border: 1px solid rgba(255, 248, 236, 0.45);
+  border-radius: 999px;
+  text-align: center;
+}
+
+.ketua-page__placeholder strong {
+  font-size: 1.5rem;
+  font-weight: 900;
+  line-height: 1;
+}
+
+.ketua-page__placeholder small {
+  max-width: 72px;
+  font-size: 0.68rem;
+  font-weight: 800;
+  line-height: 1.1;
+  text-transform: uppercase;
+}
+
+.ketua-page__profile-copy {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+}
+
+.ketua-page__eyebrow {
+  width: fit-content;
+  margin: 0;
+  border: 1px solid rgba(122, 30, 9, 0.16);
+  border-radius: 999px;
+  background: rgba(122, 30, 9, 0.08);
+  color: #7a1e09;
+  font-size: 0.76rem;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  padding: 6px 10px;
+  text-transform: uppercase;
+}
+
+.ketua-page__profile-copy h2 {
+  margin: 0;
+  color: #20110b;
+  font-size: clamp(1.35rem, 2.2vw, 2rem);
+  line-height: 1.15;
+}
+
+.ketua-page__profile-copy p:not(.ketua-page__eyebrow) {
+  max-width: 62ch;
+  margin: 0;
+  color: #5d4639;
+  line-height: 1.7;
+}
+
+.ketua-page__article {
+  max-width: 72ch;
+}
+
+.ketua-page__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+body[data-contrast="dark"] .ketua-page__profile {
+  border-color: rgba(255, 255, 255, 0.18);
+  background: #181818;
+}
+
+body[data-contrast="dark"] .ketua-page__profile-copy h2,
+body[data-contrast="dark"] .ketua-page__profile-copy p:not(.ketua-page__eyebrow) {
+  color: #f7f7f7;
+}
+
+body[data-contrast="yellow_black"] .ketua-page__profile,
+body[data-contrast="yellow_black"] .ketua-page__placeholder {
+  background: #000000;
+  color: #fff200;
+}
+
+body[data-contrast="yellow_black"] .ketua-page__profile,
+body[data-contrast="yellow_black"] .ketua-page__eyebrow {
+  border-color: #fff200;
+}
+
+body[data-contrast="yellow_black"] .ketua-page__eyebrow,
+body[data-contrast="yellow_black"] .ketua-page__profile-copy h2,
+body[data-contrast="yellow_black"] .ketua-page__profile-copy p:not(.ketua-page__eyebrow) {
+  color: #fff200;
+}
+
 @media (max-width: 760px) {
   .maklumat-cards {
     grid-template-columns: 1fr;
@@ -3027,7 +3147,21 @@ body[data-contrast="yellow_black"] .ketua-greeting-card__cta {
     align-items: flex-start;
     flex-direction: column;
   }
+
+  .ketua-page__profile {
+    grid-template-columns: 1fr;
+    padding: 18px;
+  }
+
+  .ketua-page__placeholder {
+    min-height: 150px;
+  }
+
+  .ketua-page__actions {
+    flex-direction: column;
+  }
 }
+
 
 @media (prefers-reduced-motion: reduce) {
   .maklumat-card,

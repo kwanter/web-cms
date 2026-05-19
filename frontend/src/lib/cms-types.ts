@@ -208,6 +208,7 @@ export type PostDetailScreenData = {
 };
 
 export type StaticPageScreenData = {
+  variant?: "default" | "ketua";
   breadcrumb: string;
   title: string;
   description: string;

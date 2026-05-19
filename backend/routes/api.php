@@ -40,7 +40,7 @@ Route::prefix('v1/auth')->middleware(['web', 'throttle:api'])->group(function ()
 });
 
 // Admin API routes (requires Sanctum auth + admin role)
-Route::prefix('v1/admin')->middleware(['web', 'auth:sanctum', 'admin.role'])->group(function (): void {
+Route::prefix('v1/admin')->middleware(['web', 'auth:sanctum', 'admin.role', 'throttle:api'])->group(function (): void {
     // Dashboard
     Route::get('/dashboard/stats', [DashboardController::class, 'stats']);
 
@@ -165,7 +165,7 @@ Route::prefix('v1/admin')->middleware(['web', 'auth:sanctum', 'admin.role'])->gr
 Route::get('v1/health', HealthController::class);
 
 // Public API routes (HMAC signature required for server-to-server auth)
-Route::prefix('v1/public')->middleware(['throttle:api', 'cache.headers', 'api.signature'])->group(function (): void {
+Route::prefix('v1/public')->middleware(['throttle:public-read', 'cache.headers', 'api.signature'])->group(function (): void {
     Route::get('/navigation', NavigationController::class);
     Route::get('/homepage', HomepageController::class);
     Route::get('/posts', [PostController::class, 'index']);

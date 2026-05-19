@@ -39,7 +39,6 @@ return Application::configure(basePath: dirname(__DIR__))
             'admin.role' => RequireAdminRole::class,
             'api.signature' => ValidateApiSignature::class,
         ]);
-        $middleware->throttleApi();
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         //
