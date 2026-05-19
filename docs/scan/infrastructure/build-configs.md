@@ -180,7 +180,7 @@ export default nextVitals;
 ### Development Workflow
 
 1. **Backend:** `composer dev` - Runs Laravel, Queue, Logs, Vite concurrently
-2. **Frontend:** `npm run dev` - Next.js dev server with Turbopack
+2. **Frontend:** `bun run dev` - Next.js dev server with Turbopack
 
 ### Production Build
 
@@ -193,8 +193,8 @@ export default nextVitals;
 
 2. **Frontend:**
    ```bash
-   npm ci
-   npm run build  # Outputs to .next/standalone/
+   bun install --frozen-lockfile
+   bun run build  # Outputs to .next/standalone/
    ```
 
 ---

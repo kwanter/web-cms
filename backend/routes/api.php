@@ -125,10 +125,10 @@ Route::prefix('v1/admin')->middleware(['web', 'auth:sanctum', 'admin.role', 'thr
     });
 
     // Collections CRUD — admin_it only
-    Route::apiResource('collections', CollectionController::class);
-    Route::post('collections/{collection}/media', [CollectionController::class, 'addMedia']);
-    Route::delete('collections/{collection}/media', [CollectionController::class, 'removeMedia']);
-    Route::get('collections/{collection}/media', [CollectionController::class, 'media']);
+    Route::apiResource('collections', CollectionController::class)->middleware('admin.role:admin_it');
+    Route::post('collections/{collection}/media', [CollectionController::class, 'addMedia'])->middleware('admin.role:admin_it');
+    Route::delete('collections/{collection}/media', [CollectionController::class, 'removeMedia'])->middleware('admin.role:admin_it');
+    Route::get('collections/{collection}/media', [CollectionController::class, 'media'])->middleware('admin.role:admin_it');
 
     // File Manager — both roles can view/upload, only admin_it can delete
     // Static routes MUST come before apiResource to avoid {mediaFile} matching "trash"/"stats"
@@ -179,8 +179,10 @@ Route::prefix('v1/public')->middleware(['throttle:public-read', 'cache.headers',
     Route::get('/jadwal-sidang', JadwalSidangController::class);
     Route::get('/rss', [RssController::class, 'index']);
     Route::get('/previews/posts/{post}', PreviewPostController::class)
+        ->middleware('signed')
         ->name('api.v1.public.previews.posts');
     Route::get('/previews/pages/{post}', PreviewPageController::class)
+        ->middleware('signed')
         ->name('api.v1.public.previews.pages');
     Route::post('/visitors', [VisitorController::class, 'store'])->middleware('throttle:10,1');
 });

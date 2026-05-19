@@ -4,7 +4,7 @@
 
 - Ubuntu or Debian VPS with Apache as the public web server.
 - PHP-FPM 8.2+ with the extensions required by Laravel.
-- Node.js 22+ or 25+ and `npm`.
+- Node.js 22+ or 25+ and `Bun`.
 - MySQL 8+.
 - Supervisor for queue workers.
 - cron for the Laravel scheduler.
@@ -61,8 +61,8 @@ Use [ops/scripts/deploy-frontend.sh](/Users/macbook/Documents/Developer/php/web-
 
 The frontend deploy script performs:
 
-- `npm ci`
-- `npm run build`
+- `bun install --frozen-lockfile`
+- `bun run build`
 - copies `public/` into `.next/standalone/public`
 - copies `.next/static` into `.next/standalone/.next/static`
 - restarts the `web-cms-frontend` systemd service

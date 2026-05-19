@@ -91,7 +91,7 @@ Do not modify:
 3. Both pages share consistent visual language.
 4. Mobile layout does not overflow horizontally.
 5. Targeted ESLint passes.
-6. `npm run build` passes.
+6. `bun run build` passes.
 7. No backend tests required unless backend touched.
 
 ---
@@ -137,7 +137,7 @@ Verification:
 
 ```bash
 cd frontend
-npx eslint "src/components/cms/operation-console.tsx"
+bunx eslint "src/components/cms/operation-console.tsx"
 ```
 
 ---
@@ -167,7 +167,7 @@ Verification:
 
 ```bash
 cd frontend
-npm run build
+bun run build
 ```
 
 ---
@@ -230,8 +230,8 @@ Verification:
 
 ```bash
 cd frontend
-npx eslint "src/app/cms/dashboard/wordpress-import/page.tsx" "src/components/cms/operation-console.tsx"
-npm run build
+bunx eslint "src/app/cms/dashboard/wordpress-import/page.tsx" "src/components/cms/operation-console.tsx"
+bun run build
 ```
 
 ---
@@ -284,8 +284,8 @@ Verification:
 
 ```bash
 cd frontend
-npx eslint "src/app/cms/dashboard/system-updates/page.tsx" "src/components/cms/operation-console.tsx"
-npm run build
+bunx eslint "src/app/cms/dashboard/system-updates/page.tsx" "src/components/cms/operation-console.tsx"
+bun run build
 ```
 
 ---
@@ -319,8 +319,8 @@ Commands:
 
 ```bash
 cd /Users/macbook/Developer/php/web-cms/frontend
-npx eslint "src/components/cms/operation-console.tsx" "src/app/cms/dashboard/wordpress-import/page.tsx" "src/app/cms/dashboard/system-updates/page.tsx" "src/app/globals.css"
-npm run build
+bunx eslint "src/components/cms/operation-console.tsx" "src/app/cms/dashboard/wordpress-import/page.tsx" "src/app/cms/dashboard/system-updates/page.tsx" "src/app/globals.css"
+bun run build
 ```
 
 Backend sanity only if no backend touched:

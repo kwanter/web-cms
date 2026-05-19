@@ -141,8 +141,8 @@ Add/adjust tests only if existing frontend test harness can easily render pages 
 Frontend:
 ```bash
 cd /Users/macbook/Developer/php/web-cms/frontend
-npx eslint "src/components/cms/operation-console.tsx" "src/app/cms/dashboard/wordpress-import/page.tsx" "src/app/cms/dashboard/system-updates/page.tsx" "src/components/cms/system-updates/*.tsx"
-npm run build
+bunx eslint "src/components/cms/operation-console.tsx" "src/app/cms/dashboard/wordpress-import/page.tsx" "src/app/cms/dashboard/system-updates/page.tsx" "src/components/cms/system-updates/*.tsx"
+bun run build
 ```
 
 Backend not needed unless API changes, but optional regression:

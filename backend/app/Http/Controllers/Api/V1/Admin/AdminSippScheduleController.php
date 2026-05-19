@@ -10,6 +10,7 @@ use App\Http\Resources\Api\V1\Admin\SippScheduleResource;
 use App\Models\IntegrationRun;
 use App\Models\SippSchedule;
 use App\Support\Integrations\SippSyncService;
+use App\Support\LikePattern;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -64,10 +65,10 @@ class AdminSippScheduleController extends Controller
         }
 
         if ($request->filled('search')) {
-            $search = $request->input('search');
+            $search = LikePattern::contains((string) $request->input('search'));
             $query->where(function ($q) use ($search): void {
-                $q->where('case_number', 'like', "%{$search}%")
-                    ->orWhere('agenda', 'like', "%{$search}%");
+                $q->where('case_number', 'like', $search)
+                    ->orWhere('agenda', 'like', $search);
             });
         }
 

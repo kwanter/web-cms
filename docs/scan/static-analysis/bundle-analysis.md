@@ -2,7 +2,7 @@
 
 **Scan Date:** 2026-03-27  
 **Scan Target:** `frontend/` (Next.js 16.1.6)  
-**Command:** `ANALYZE=true npm run build`
+**Command:** `ANALYZE=true bun run build`
 
 ---
 
@@ -148,7 +148,7 @@ Based on chunk sizes, expected performance:
 1. **Configure Bundle Analyzer**
    Install `@next/bundle-analyzer` for detailed analysis:
    ```bash
-   npm install --save-dev @next/bundle-analyzer
+   bun install --save-dev @next/bundle-analyzer
    ```
 
    Add to `next.config.js`:
@@ -203,7 +203,7 @@ Add bundle size tracking to CI/CD:
 - name: Analyze Bundle
   run: |
     cd frontend
-    ANALYZE=true npm run build
+    ANALYZE=true bun run build
     # Compare against baseline
 ```
 

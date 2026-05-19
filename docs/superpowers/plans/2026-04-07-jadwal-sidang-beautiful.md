@@ -448,7 +448,7 @@ it("renders schedule cards with correct data", () => {
 - [ ] **Step 2: Run tests**
 
 ```bash
-cd frontend && npm run test
+cd frontend && bun run test
 ```
 Expected: 16 tests pass (was 15, +1 new)
 
@@ -473,9 +473,9 @@ git commit -m "test: add schedule card rendering test"
 ## Verification
 
 After all tasks:
-1. `npm run build` — no TypeScript errors, no build errors
-2. `npm run test` — all tests pass
-3. `npm run lint` — 0 errors, warnings only (existing)
+1. `bun run build` — no TypeScript errors, no build errors
+2. `bun run test` — all tests pass
+3. `bun run lint` — 0 errors, warnings only (existing)
 4. Open homepage + `/jadwal-sidang` — cards should show warm beige surface, red left accent bar, gold labels, shadow on hover
 
 ---

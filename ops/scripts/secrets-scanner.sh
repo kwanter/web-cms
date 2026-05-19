@@ -513,7 +513,7 @@ check_gitignore_coverage() {
         "credentials"
         "secrets"
         ".htpasswd"
-        "npm-debug.log"
+        "bun-debug.log"
         ".DS_Store"
     )
     

@@ -73,9 +73,9 @@ Recommended safest fix:
 4. Validate
    ```bash
    cd /Users/macbook/Developer/php/web-cms/frontend
-   npx eslint "src/app/not-found.tsx" "src/app/(public)/not-found.tsx" "src/components/public-pages.tsx"
-   npm run test -- public-pages
-   npm run build
+   bunx eslint "src/app/not-found.tsx" "src/app/(public)/not-found.tsx" "src/components/public-pages.tsx"
+   bun run test -- public-pages
+   bun run build
    ```
 
 5. Browser smoke

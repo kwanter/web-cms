@@ -238,9 +238,9 @@ php artisan route:cache
 Frontend:
 ```bash
 cd /Users/macbook/Developer/php/web-cms/frontend
-npm run test -- cms-mappers.home-excerpt
-npx eslint 'src/app/(public)/maklumat-pelayanan/page.tsx' 'src/components/maklumat-lightbox.tsx' 'src/components/public-pages.tsx' 'src/lib/cms-mappers.ts' 'src/lib/cms-types.ts' 'src/lib/cms-mappers.home-excerpt.test.ts'
-npm run build
+bun run test -- cms-mappers.home-excerpt
+bunx eslint 'src/app/(public)/maklumat-pelayanan/page.tsx' 'src/components/maklumat-lightbox.tsx' 'src/components/public-pages.tsx' 'src/lib/cms-mappers.ts' 'src/lib/cms-types.ts' 'src/lib/cms-mappers.home-excerpt.test.ts'
+bun run build
 ```
 
 Browser/visual:

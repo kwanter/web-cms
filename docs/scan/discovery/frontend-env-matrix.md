@@ -43,10 +43,10 @@ cp .env.example .env.local
 # FRONTEND_URL and BACKEND_API_BASE_URL
 
 # Install dependencies
-npm install
+bun install
 
 # Run dev server
-npm run dev
+bun run dev
 ```
 
 ## Environment File Priority

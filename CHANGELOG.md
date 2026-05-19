@@ -25,10 +25,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Security: Updated `league/commonmark` to 2.8.2 (CVE-2026-33347)
 - Performance: Added eager loading (`with()`) to eliminate N+1 queries in PostController and HomepagePayload
 - DX: Applied Laravel Pint fixes across 171 files
-- DX: Updated npm dependencies to latest compatible versions
+- DX: Updated Bun dependencies to latest compatible versions
 
 ### Fixed
-- Security: `npm audit fix` resolved 4 vulnerabilities (flatted, picomatch)
+- Security: `bun audit fix` resolved 4 vulnerabilities (flatted, picomatch)
 - Performance: PHPUnit test timeouts resolved (21 tests pass in 1.30s)
 - DX: Frontend test timeouts fixed with `pool: "forks"` configuration
 - DX: ESLint and TypeScript configurations aligned

@@ -209,7 +209,7 @@ alertFilters=\
 
 2. Frontend server (optional, for full-site scan):
    ```bash
-   cd frontend && npm run dev
+   cd frontend && bun run dev
    ```
 
 ### Execute Scan

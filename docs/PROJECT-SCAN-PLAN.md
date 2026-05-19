@@ -27,10 +27,10 @@
 |------|----------------|-------------|
 | PHP dependencies | `cd backend && composer show --tree` | `docs/scan/discovery/php-deps.md` |
 | PHP outdated check | `cd backend && composer outdated --direct --minor-only` | Outdated PHP packages list |
-| Node dependencies (frontend) | `cd frontend && npm ls --depth=0` | `docs/scan/discovery/node-deps.md` |
-| Node outdated check | `cd frontend && npm outdated` | Outdated npm packages list |
+| Node dependencies (frontend) | `cd frontend && bun pm ls --depth=0` | `docs/scan/discovery/node-deps.md` |
+| Node outdated check | `cd frontend && bun outdated` | Outdated Bun packages list |
 | License audit (PHP) | `cd backend && composer licenses` | License summary |
-| License audit (Node) | `cd frontend && npx license-checker --summary` | License summary |
+| License audit (Node) | `cd frontend && bunx license-checker --summary` | License summary |
 
 ### 1.3 Entry Points & Routing
 
@@ -100,12 +100,12 @@ composer require --dev phpstan/phpstan phpstan/extension-laravel nunomaduro/lara
 
 | Check | Tool / Command | What It Catches |
 |-------|----------------|-----------------|
-| Lint | `cd frontend && npm run lint` | ESLint violations |
-| TypeScript typecheck | `cd frontend && npx tsc --noEmit` | Type errors |
-| Dependency vulnerability | `cd frontend && npm audit` | Known CVEs |
+| Lint | `cd frontend && bun run lint` | ESLint violations |
+| TypeScript typecheck | `cd frontend && bunx tsc --noEmit` | Type errors |
+| Dependency vulnerability | `cd frontend && bun audit` | Known CVEs |
 | Hardcoded secrets | `rg -i 'password\|secret\|api_key\|token\|NEXT_PUBLIC_' frontend/src/` | Leaked credentials |
-| Bundle analysis | `cd frontend && ANALYZE=true npm run build` | Oversized bundles |
-| Dead code / unused exports | `npx unimported` or manual grep | Unused code |
+| Bundle analysis | `cd frontend && ANALYZE=true bun run build` | Oversized bundles |
+| Dead code / unused exports | `bunx unimported` or manual grep | Unused code |
 | `any` type usage | `rg ': any' frontend/src/` | Type safety gaps |
 | Console.log remnants | `rg 'console\.log' frontend/src/` | Debug leftovers |
 | Image optimization | Check all `<img>` vs `<Image>` usage | Unoptimized images |
@@ -169,16 +169,16 @@ composer require --dev phpstan/phpstan phpstan/extension-laravel nunomaduro/lara
 
 | Check | Tool / Command | What It Catches |
 |-------|----------------|-----------------|
-| Run unit tests | `cd frontend && npm run test` | Failing tests |
-| Build check | `cd frontend && npm run build` | Build errors |
-| Dev server startup | `cd frontend && npm run dev` then visit all routes | Runtime crashes |
-| Lighthouse audit | Chrome DevTools or `npx lighthouse http://localhost:3000 --output=json` | Performance/SEO/a11y scores |
+| Run unit tests | `cd frontend && bun run test` | Failing tests |
+| Build check | `cd frontend && bun run build` | Build errors |
+| Dev server startup | `cd frontend && bun run dev` then visit all routes | Runtime crashes |
+| Lighthouse audit | Chrome DevTools or `bunx lighthouse http://localhost:3000 --output=json` | Performance/SEO/a11y scores |
 | Core Web Vitals | Lighthouse report — LCP, FID, CLS | Performance bottlenecks |
 | Console error check | Playwright: navigate all routes, collect console errors | JS errors |
 | Network error check | Playwright: navigate all routes, collect failed requests | Broken API calls |
 | 404 page check | Visit invalid routes | Proper 404 handling |
 | Mobile responsiveness | Playwright: screenshot at 375px, 768px, 1280px | Layout breaks |
-| Accessibility scan | `npx axe-core` or Playwright a11y snapshot | ARIA violations, contrast issues |
+| Accessibility scan | `bunx axe-core` or Playwright a11y snapshot | ARIA violations, contrast issues |
 | Keyboard navigation | Manual tab through all interactive elements | Focus traps, missing focus |
 
 ### 3.3 Integration Testing
@@ -296,7 +296,7 @@ composer require --dev phpstan/phpstan phpstan/extension-laravel nunomaduro/lara
 | Check | Method | What to Verify |
 |-------|--------|----------------|
 | License file | Check for LICENSE file | Missing license |
-| Third-party licenses | `cd backend && composer licenses` + `cd frontend && npx license-checker` | Incompatible licenses |
+| Third-party licenses | `cd backend && composer licenses` + `cd frontend && bunx license-checker` | Incompatible licenses |
 | Privacy policy | Check if privacy policy page exists (gov site requirement) | Missing privacy policy |
 | Data retention | Verify visitor data retention policy in code | No data cleanup |
 | Indonesian gov compliance | Verify SIPP integration meets court requirements | Missing compliance features |
@@ -429,11 +429,11 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: '20' }
-      - run: cd frontend && npm ci
-      - run: cd frontend && npm run lint
-      - run: cd frontend && npx tsc --noEmit
-      - run: cd frontend && npm run test
-      - run: cd frontend && npm run build
+      - run: cd frontend && bun install --frozen-lockfile
+      - run: cd frontend && bun run lint
+      - run: cd frontend && bunx tsc --noEmit
+      - run: cd frontend && bun run test
+      - run: cd frontend && bun run build
 ```
 
 ---
@@ -475,14 +475,14 @@ For a single engineer: rotate through phases sequentially. For two: split by bac
 | TypeScript compiler | Type checking | Pre-installed in project |
 | PHPUnit | Backend testing | Pre-installed in project |
 | Vitest | Frontend testing | Pre-installed in project |
-| Lighthouse | Performance/SEO/a11y | `npx lighthouse` |
-| npm audit | Node vulnerability scan | Built-in |
+| Lighthouse | Performance/SEO/a11y | `bunx lighthouse` |
+| bun audit | Node vulnerability scan | Built-in |
 | composer licenses | PHP license audit | Built-in |
-| license-checker | Node license audit | `npx license-checker` |
+| license-checker | Node license audit | `bunx license-checker` |
 | ripgrep (rg) | Fast code search | `brew install ripgrep` |
 | OWASP ZAP | Dynamic security scan | Docker image |
 | Apache Bench (ab) | Load testing | Built-in on macOS |
-| Playwright | Browser automation testing | `npx playwright install` |
+| Playwright | Browser automation testing | `bunx playwright install` |
 | gitleaks | Secret scanning | `brew install gitleaks` |
 | MySQL MCP | Database inspection | Configured in `.kilocode/mcp.json` |
 

@@ -217,18 +217,18 @@ Frontend:
 
 ```bash
 cd /Users/macbook/Developer/php/web-cms/frontend
-npx eslint \
+bunx eslint \
   src/components/cms/wp-editor/wp-block-canvas.tsx \
   src/components/cms/wp-editor/wp-inline-toolbar.tsx \
   src/app/globals.css
-npm run build
+bun run build
 ```
 
 If build hits stale `.next` ENOTEMPTY:
 
 ```bash
 mv .next ".next.stale.$(date +%s)" 2>/dev/null || true
-npm run build
+bun run build
 rm -rf .next.stale.*
 ```
 

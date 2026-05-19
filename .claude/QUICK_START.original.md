@@ -27,16 +27,16 @@ php artisan optimize:clear
 
 ```bash
 # Start Next.js dev server
-npm run dev
+bun run dev
 
 # Run tests
-npm test
+bun run test
 
 # Lint + fix
-npm run lint
+bun run lint
 
 # Build for production
-npm run build
+bun run build
 ```
 
 ## Database
@@ -60,12 +60,12 @@ php artisan migrate:fresh --seed
 
 2. **Running tests**:
    - Backend: `php artisan test`
-   - Frontend: `npm test`
+   - Frontend: `bun run test`
 
 3. **Deploying** (after PR merge):
    - `git checkout master && git pull`
    - `php artisan migrate`
-   - `cd frontend && npm run build`
+   - `cd frontend && bun run build`
 
 ---
 

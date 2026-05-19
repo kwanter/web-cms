@@ -58,7 +58,7 @@ Test:
 - maps command ids to command names consistently
 
 Run before implementation:
-- `cd frontend && npx vitest run src/components/cms/wp-editor/wp-table-tools.test.ts`
+- `cd frontend && bunx vitest run src/components/cms/wp-editor/wp-table-tools.test.ts`
 Expected: fail.
 
 ### 3. Replace prompt-only insertion with small table picker
@@ -115,9 +115,9 @@ If missing attrs found, minimally extend purifier + assertion.
 
 ### 8. Verification
 Frontend:
-- `cd frontend && npx vitest run src/components/cms/wp-editor/wp-table-tools.test.ts src/components/cms/wp-editor/wp-editor-state.test.ts`
-- `cd frontend && npx eslint src/components/cms/wp-editor/wp-inline-toolbar.tsx src/components/cms/wp-editor/wp-slash-inserter.tsx src/components/cms/wp-editor/wp-table-tools.ts src/components/cms/wp-editor/wp-table-tools.test.ts`
-- `cd frontend && npm run build`
+- `cd frontend && bunx vitest run src/components/cms/wp-editor/wp-table-tools.test.ts src/components/cms/wp-editor/wp-editor-state.test.ts`
+- `cd frontend && bunx eslint src/components/cms/wp-editor/wp-inline-toolbar.tsx src/components/cms/wp-editor/wp-slash-inserter.tsx src/components/cms/wp-editor/wp-table-tools.ts src/components/cms/wp-editor/wp-table-tools.test.ts`
+- `cd frontend && bun run build`
 
 Backend:
 - `cd backend && php artisan test --filter=WpEditorContentPersistenceTest`

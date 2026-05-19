@@ -18,6 +18,7 @@ function backendOrigin(): string | null {
 
 function contentSecurityPolicy(): string {
   const connectSrc = ["'self'", "http://localhost:8000", "http://127.0.0.1:8000"];
+  const isProduction = process.env.NODE_ENV === "production";
   const backend = backendOrigin();
 
   if (backend && !connectSrc.includes(backend)) {
@@ -26,18 +27,19 @@ function contentSecurityPolicy(): string {
 
   return [
     "default-src 'self'",
-    "script-src 'self' 'unsafe-inline' 'unsafe-eval'",
+    `script-src 'self' 'unsafe-inline'${isProduction ? "" : " 'unsafe-eval'"}`,
     "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
     "font-src 'self' https://fonts.gstatic.com",
     "img-src 'self' data: https: http://localhost:8000 http://127.0.0.1:8000",
     `connect-src ${connectSrc.join(" ")}`,
     "frame-ancestors 'self'",
+    "permissions-policy geolocation=(), microphone=(), camera=()",
   ].join("; ") + ";";
 }
 
 const nextConfig: NextConfig = {
   output: "standalone",
-  allowedDevOrigins: ["192.168.1.17"],
+  allowedDevOrigins: process.env.NEXT_ALLOWED_DEV_ORIGIN ? [process.env.NEXT_ALLOWED_DEV_ORIGIN] : [],
   async headers() {
     return [{
       source: '/:path*',
@@ -45,7 +47,8 @@ const nextConfig: NextConfig = {
         { key: 'Content-Security-Policy', value: contentSecurityPolicy() },
         { key: 'X-Frame-Options', value: 'SAMEORIGIN' },
         { key: 'X-Content-Type-Options', value: 'nosniff' },
-        { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' }
+        { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
+        { key: 'Permissions-Policy', value: 'geolocation=(), microphone=(), camera=()' }
       ]
     }]
   },

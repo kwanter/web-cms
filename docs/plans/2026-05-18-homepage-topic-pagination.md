@@ -119,7 +119,7 @@ const tabs = [
 Command:
 ```bash
 cd frontend
-npx vitest run src/components/home-tabs.test.tsx --reporter=verbose
+bunx vitest run src/components/home-tabs.test.tsx --reporter=verbose
 ```
 
 Expected before implementation: fail because all items render and controls absent.
@@ -244,9 +244,9 @@ UX notes:
 Commands:
 ```bash
 cd frontend
-npx vitest run src/components/home-tabs.test.tsx --reporter=verbose
-npx eslint "src/components/home-tabs.tsx" "src/components/home-tabs.test.tsx"
-npm run build
+bunx vitest run src/components/home-tabs.test.tsx --reporter=verbose
+bunx eslint "src/components/home-tabs.tsx" "src/components/home-tabs.test.tsx"
+bun run build
 ```
 
 Optional if browser available:

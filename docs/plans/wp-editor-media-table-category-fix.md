@@ -153,7 +153,7 @@
    153|
    154|13. Tests/checks:
    155|   - targeted ESLint wp-editor routes/components.
-   156|   - npm run build with Python .next removal workaround.
+   156|   - bun run build with Python .next removal workaround.
    157|   - Browser smoke via Playwright/Chrome:
    158|     - open new post WP editor
    159|     - category dropdown changes value

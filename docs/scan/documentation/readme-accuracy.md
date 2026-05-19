@@ -19,7 +19,7 @@
 |---------|--------|-------|
 | Project Description | ✅ | Clear description of stack (Laravel 12 + Next.js 16) |
 | Backend Setup | ✅ | `composer install && php artisan migrate --seed && php artisan serve` |
-| Frontend Setup | ✅ | `npm install && npm run dev` |
+| Frontend Setup | ✅ | `bun install && bun run dev` |
 | API Base URL | ✅ | Correctly documents localhost:8000/api/v1/public default |
 | Ops Docs Links | ✅ | All 4 links are valid and files exist |
 
@@ -66,22 +66,22 @@ Next.js 16 public site for PN Tanah Grogot CMS.
 ## Prerequisites
 
 - Node.js 22+ or 25+
-- npm or yarn
+- bun or yarn
 
 ## Setup
 
 ```bash
-npm install
+bun install
 cp .env.example .env.local  # if exists
 ```
 
 ## Development
 
 ```bash
-npm run dev        # Start dev server (http://localhost:3000)
-npm run build      # Build for production
-npm run lint       # Run ESLint
-npm run test       # Run tests with Vitest
+bun run dev        # Start dev server (http://localhost:3000)
+bun run build      # Build for production
+bun run lint       # Run ESLint
+bun run test       # Run tests with Vitest
 ```
 
 ## Environment Variables

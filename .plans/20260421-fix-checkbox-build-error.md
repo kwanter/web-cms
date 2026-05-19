@@ -22,7 +22,7 @@ The `trash_card.tsx` component imports `Checkbox` from `@/components/ui/checkbox
 ### Phase 2: Pattern Analysis ✅
 - [x] Verified other shadcn components installed via CLI
 - [x] Confirmed checkbox is the only missing component
-- [x] Identified installation pattern: `npx shadcn@latest add [component]`
+- [x] Identified installation pattern: `bunx shadcn@latest add [component]`
 
 ### Phase 3: Install Missing Component ✅
 - [x] Step 1: Verify shadcn CLI configuration (components.json exists)

@@ -41,7 +41,7 @@ jobs:
         with:
           node-version: '22'
           cache: npm
-          cache-dependency-path: frontend/package-lock.json
+          cache-dependency-path: frontend/bun.lock
 
       - name: Install backend dependencies
         working-directory: backend
@@ -49,7 +49,7 @@ jobs:
 
       - name: Install frontend dependencies
         working-directory: frontend
-        run: npm ci
+        run: bun install --frozen-lockfile
 
       - name: Build frontend standalone
         working-directory: frontend
@@ -57,7 +57,7 @@ jobs:
           NEXT_PUBLIC_APP_VERSION: ${{ steps.version.outputs.version }}
           NEXT_PUBLIC_GIT_SHA: ${{ github.sha }}
           NEXT_PUBLIC_BACKEND_API_BASE_URL: ${{ env.PRODUCTION_API_URL }}
-        run: npm run build
+        run: bun run build
 
       - name: Assemble package
         run: |
@@ -76,7 +76,7 @@ jobs:
           mkdir -p build-artifact/frontend/.next
           cp -R frontend/.next/static build-artifact/frontend/.next/static
           cp -R frontend/public build-artifact/frontend/public
-          cp frontend/package.json frontend/package-lock.json build-artifact/frontend/
+          cp frontend/package.json frontend/bun.lock build-artifact/frontend/
           cat > build-artifact/manifest.json <<JSON
           {
             "version": "$VERSION",

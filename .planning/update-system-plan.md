@@ -65,7 +65,7 @@ frontend/
   .next/static/
   public/
   package.json
-  package-lock.json
+  bun.lock
 ops/
   scripts/
 ```
@@ -339,14 +339,14 @@ Files:
 Release workflow must run:
 ```bash
 cd frontend
-npm ci
-NEXT_PUBLIC_API_URL="$PRODUCTION_API_URL" npm run build
+bun install --frozen-lockfile
+NEXT_PUBLIC_API_URL="$PRODUCTION_API_URL" bun run build
 mkdir -p ../build-artifact/frontend
 cp -R .next/standalone/* ../build-artifact/frontend/
 mkdir -p ../build-artifact/frontend/.next
 cp -R .next/static ../build-artifact/frontend/.next/static
 cp -R public ../build-artifact/frontend/public
-cp package.json package-lock.json ../build-artifact/frontend/
+cp package.json bun.lock ../build-artifact/frontend/
 ```
 
 Important:
@@ -489,7 +489,7 @@ Workflow steps:
 1. checkout
 2. setup PHP/Node
 3. backend composer install no-dev optimized
-4. frontend npm ci + build
+4. frontend bun install --frozen-lockfile + build
 5. generate `manifest.json`
 6. package tar.gz
 7. generate sha256
@@ -555,9 +555,9 @@ php artisan config:cache
 php artisan route:cache
 
 cd ../frontend
-npm run lint
-npm run test
-npm run build
+bun run lint
+bun run test
+bun run build
 ```
 
 Integration staging:

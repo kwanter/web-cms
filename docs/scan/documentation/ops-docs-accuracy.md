@@ -55,8 +55,8 @@
 ### Frontend Deploy Sequence
 | Step | Command | Status |
 |------|---------|--------|
-| NPM ci | `npm ci` | ✅ |
-| Build | `npm run build` | ✅ |
+| NPM ci | `bun install --frozen-lockfile` | ✅ |
+| Build | `bun run build` | ✅ |
 | Copy public | To standalone | ✅ |
 | Copy static | To standalone | ✅ |
 | Restart service | systemd | ✅ |

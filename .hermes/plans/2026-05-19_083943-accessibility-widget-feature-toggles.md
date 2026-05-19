@@ -174,7 +174,7 @@ Run RED:
 
 ```bash
 cd /Users/macbook/Developer/php/web-cms/frontend
-npm run test -- public-chrome
+bun run test -- public-chrome
 ```
 
 Expected: fails because controls are missing.
@@ -262,9 +262,9 @@ Run:
 
 ```bash
 cd /Users/macbook/Developer/php/web-cms/frontend
-npm run test -- public-chrome
-npm run build
-npx eslint src/components/accessibility-controls.tsx src/components/public-chrome.test.tsx
+bun run test -- public-chrome
+bun run build
+bunx eslint src/components/accessibility-controls.tsx src/components/public-chrome.test.tsx
 
 git diff --check -- frontend/src/components/accessibility-controls.tsx frontend/src/components/public-chrome.test.tsx frontend/src/app/globals.css
 ```

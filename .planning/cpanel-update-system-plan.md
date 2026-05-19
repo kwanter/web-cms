@@ -97,7 +97,7 @@ Replace VPS docs with cPanel docs:
 Local:
 - Backend updater API tests pass.
 - cPanel installer unit test uses temp dirs and verifies copy/exclude rules.
-- `npm run build` passes.
+- `bun run build` passes.
 - route/config cache passes.
 
 Staging cPanel:

@@ -154,7 +154,7 @@
 
 - **tiptap-extension-resize-image**: `^1.3.3` — small Tiptap extension. Verify continued maintenance.
 
-- **NPM dependency vulnerabilities**: L3 security scan reported known CVEs. Run `npm audit` and address critical/high findings.
+- **NPM dependency vulnerabilities**: L3 security scan reported known CVEs. Run `bun audit` and address critical/high findings.
 
 ## Test Coverage
 

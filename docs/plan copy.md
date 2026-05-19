@@ -45,8 +45,8 @@ When an editor opens a saved post and clicks on an inline image, Tiptap creates 
   - Delete confirmation: brief `window.confirm("Hapus gambar ini?")` before executing
 
 - [ ] **6. Run tests and verify**
-  - `npm run build` (type check + bundle)
-  - `npm run lint` (no new errors)
+  - `bun run build` (type check + bundle)
+  - `bun run lint` (no new errors)
   - Manual test: open post with inline images → click image → toolbar shows resize/alt/crop/replace/delete → replace with new file → save → reopen → image is updated
   - Manual test: click image → delete → image removed from editor → save → reopen → image gone
 

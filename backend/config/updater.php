@@ -12,7 +12,6 @@ return [
     'staging_path' => env('UPDATER_STAGING_PATH', storage_path('app/updates/staging')),
     'backup_path' => env('UPDATER_BACKUP_PATH', storage_path('app/updates/backups')),
     'backup_command' => env('UPDATER_BACKUP_COMMAND'),
-    'signature_public_key' => env('UPDATER_SIGNATURE_PUBLIC_KEY'),
     'frontend_service' => env('UPDATER_FRONTEND_SERVICE', ''),
     'node_restart_command' => env('UPDATER_NODE_RESTART_COMMAND', ''),
     'queue' => env('UPDATER_QUEUE', 'updates'),

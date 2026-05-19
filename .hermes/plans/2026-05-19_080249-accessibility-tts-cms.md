@@ -364,8 +364,8 @@ php artisan test --filter=Setting
 php artisan route:cache
 
 cd /Users/macbook/Developer/php/web-cms/frontend
-npm run lint
-npm run build
+bun run lint
+bun run build
 ```
 
 4. Optional automated a11y if dependencies exist or can be added later:

@@ -28,7 +28,7 @@ class WordPressImporter
 
         try {
             $localPath = $this->resolveSource($sourcePath);
-            $xml = simplexml_load_string(file_get_contents($localPath), options: LIBXML_NOCDATA);
+            $xml = simplexml_load_string(file_get_contents($localPath), options: LIBXML_NOCDATA | LIBXML_NONET);
 
             if (! $xml) {
                 throw new \RuntimeException("Unable to parse WordPress XML from {$sourcePath}");

@@ -31,7 +31,7 @@ The scan detected matches in the following files, but these are **not actual sec
 |------|-------|---------|------------|
 | `docs/PROJECT-SCAN-PLAN.md` | 120 | Documentation describing scan patterns | Safe - documentation only |
 | `ops/scripts/secrets-scanner.sh` | 219, 231, 360, 363 | Secret scanner script itself | Safe - tool for detecting secrets |
-| `frontend/package-lock.json` | 6849 | Dependency URL `queue-microtask` | Safe - contains "task" substring match |
+| `frontend/bun.lock` | 6849 | Dependency URL `queue-microtask` | Safe - contains "task" substring match |
 
 ---
 
@@ -44,7 +44,7 @@ The scan detected matches in the following files, but these are **not actual sec
 
 ### OpenAI API Keys
 - **Pattern:** `sk-[a-zA-Z0-9]{48}`
-- **Found:** 0 instances (only false positive in package-lock.json)
+- **Found:** 0 instances (only false positive in bun.lock)
 - **Risk Level:** None
 
 ### GitHub Personal Access Tokens
@@ -89,5 +89,5 @@ The scan detected matches in the following files, but these are **not actual sec
 ./ops/scripts/secrets-scanner.sh:231:        'ghp_[a-zA-Z0-9]{36}' \
 ./ops/scripts/secrets-scanner.sh:360:            add_finding "critical" "${file}" "${linenum}" "private_key" "${match}" "Private key detected"
 ./ops/scripts/secrets-scanner.sh:363:        '-----BEGIN (RSA |DSA |EC |OPENSSH )?PRIVATE KEY-----' \
-./frontend/package-lock.json:6849:      "resolved": "https://registry.npmjs.org/queue-microtask/-/queue-microtask-1.2.3.tgz",
+./frontend/bun.lock:6849:      "resolved": "https://registry.npmjs.org/queue-microtask/-/queue-microtask-1.2.3.tgz",
 ```

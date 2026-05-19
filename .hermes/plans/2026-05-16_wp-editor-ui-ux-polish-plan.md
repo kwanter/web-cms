@@ -199,12 +199,12 @@ Acceptance:
 
 1. Static checks
    - `cd /Users/macbook/Developer/php/web-cms/frontend`
-   - `npx eslint "src/components/cms/wp-editor/**/*.{ts,tsx}" "src/app/cms/dashboard/**/{new-wp,edit-wp}/page.tsx"`
-   - `pnpm build`
+   - `bunx eslint "src/components/cms/wp-editor/**/*.{ts,tsx}" "src/app/cms/dashboard/**/{new-wp,edit-wp}/page.tsx"`
+   - `pbun build`
    - `git diff --check`
 
 2. Browser layout checks
-   - Start: `BACKEND_API_BASE_URL= pnpm exec next dev --hostname 127.0.0.1 --port 3002`
+   - Start: `BACKEND_API_BASE_URL= pbun exec next dev --hostname 127.0.0.1 --port 3002`
    - Test viewports:
      - 1366x768 laptop
      - 1440x900 desktop

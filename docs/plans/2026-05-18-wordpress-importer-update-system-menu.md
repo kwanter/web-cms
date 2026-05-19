@@ -365,8 +365,8 @@ Frontend:
 
 ```bash
 cd /Users/macbook/Developer/php/web-cms/frontend
-npx eslint "src/app/cms/dashboard/wordpress-import/page.tsx" "src/app/cms/dashboard/layout.tsx" "src/lib/cms-admin-client.ts" "src/lib/cms-admin-types.ts"
-npm run build
+bunx eslint "src/app/cms/dashboard/wordpress-import/page.tsx" "src/app/cms/dashboard/layout.tsx" "src/lib/cms-admin-client.ts" "src/lib/cms-admin-types.ts"
+bun run build
 ```
 
 Manual QA:

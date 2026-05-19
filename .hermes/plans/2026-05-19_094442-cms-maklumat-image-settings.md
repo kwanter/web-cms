@@ -31,7 +31,7 @@ Implementation tasks:
    - Commands:
      - `cd /Users/macbook/Developer/php/web-cms && git status --short`
      - `cd backend && php artisan test --filter=Setting`
-     - `cd frontend && npm run test -- cms-mappers.home-excerpt`
+     - `cd frontend && bun run test -- cms-mappers.home-excerpt`
 
 2. Backend RED: public homepage exposes Maklumat image settings
    - Add/extend feature test that creates settings:
@@ -52,7 +52,7 @@ Implementation tasks:
    - Existing mapper test already checks settings. Tighten if needed:
      - assert first card image exactly resolves CMS storage image
      - assert second card image exactly resolves CMS storage image
-   - Run `npm run test -- cms-mappers.home-excerpt` → pass or fail before implementation if regression.
+   - Run `bun run test -- cms-mappers.home-excerpt` → pass or fail before implementation if regression.
 
 5. Admin page implementation
    - Add route: `/cms/dashboard/maklumat-pelayanan`.
@@ -104,9 +104,9 @@ Implementation tasks:
      - `cd backend && ./vendor/bin/pint --test`
      - `cd backend && php artisan route:cache`
    - Frontend:
-     - `cd frontend && npm run test -- cms-mappers.home-excerpt public-chrome home-tabs`
-     - `cd frontend && npx eslint 'src/app/cms/dashboard/maklumat-pelayanan/page.tsx' 'src/app/cms/dashboard/layout.tsx' src/lib/cms-mappers.ts src/lib/cms-mappers.home-excerpt.test.ts --format stylish`
-     - `cd frontend && npm run build`
+     - `cd frontend && bun run test -- cms-mappers.home-excerpt public-chrome home-tabs`
+     - `cd frontend && bunx eslint 'src/app/cms/dashboard/maklumat-pelayanan/page.tsx' 'src/app/cms/dashboard/layout.tsx' src/lib/cms-mappers.ts src/lib/cms-mappers.home-excerpt.test.ts --format stylish`
+     - `cd frontend && bun run build`
    - Manual sanity if dev servers are available:
      - upload image in CMS page
      - save

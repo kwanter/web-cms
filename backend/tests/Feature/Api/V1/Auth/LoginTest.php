@@ -3,6 +3,7 @@
 namespace Tests\Feature\Api\V1\Auth;
 
 use App\Models\User;
+use Illuminate\Foundation\Http\Middleware\ValidateCsrfToken;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -15,6 +16,8 @@ class LoginTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+
+        $this->withoutMiddleware(ValidateCsrfToken::class);
 
         $this->user = User::factory()->create([
             'nip' => '123456789012345678',
@@ -42,6 +45,30 @@ class LoginTest extends TestCase
                 ],
                 'message' => 'Login berhasil.',
             ]);
+    }
+
+    public function test_inactive_user_cannot_login(): void
+    {
+        $this->user->update(['is_active' => false]);
+
+        $response = $this->postJson('/api/v1/auth/login', [
+            'nip' => '123456789012345678',
+            'password' => 'password123',
+        ]);
+
+        $response->assertUnprocessable()
+            ->assertJsonValidationErrors(['nip']);
+
+        $this->assertGuest('web');
+    }
+
+    public function test_inactive_authenticated_user_cannot_access_admin_api(): void
+    {
+        $this->user->update(['is_active' => false]);
+
+        $this->actingAs($this->user, 'sanctum')
+            ->getJson('/api/v1/admin/dashboard/stats')
+            ->assertForbidden();
     }
 
     public function test_login_fails_with_invalid_nip(): void

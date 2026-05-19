@@ -1695,7 +1695,7 @@ describe('Collection API', () => {
 
 - [ ] **Step 2: Run tests to verify they fail**
 
-Run: `cd frontend && npm test collections.test.ts`
+Run: `cd frontend && bun run test collections.test.ts`
 Expected: FAIL with "listCollections is not defined"
 
 - [ ] **Step 3: Add collection API functions**
@@ -1943,7 +1943,7 @@ export async function toggleFileFavorite(id: number): Promise<AdminMediaFile> {
 
 - [ ] **Step 5: Run tests to verify they pass**
 
-Run: `cd frontend && npm test collections.test.ts`
+Run: `cd frontend && bun run test collections.test.ts`
 Expected: PASS
 
 - [ ] **Step 6: Commit**
@@ -1988,7 +1988,7 @@ describe('CollectionsPage', () => {
 
 - [ ] **Step 2: Run test to verify it fails**
 
-Run: `cd frontend && npm test collections/page.test.tsx`
+Run: `cd frontend && bun run test collections/page.test.tsx`
 Expected: FAIL with file not found
 
 - [ ] **Step 3: Create collections page**
@@ -2029,7 +2029,7 @@ export default async function CollectionsPage({
 
 - [ ] **Step 4: Run tests to verify they pass**
 
-Run: `cd frontend && npm test collections/page.test.tsx`
+Run: `cd frontend && bun run test collections/page.test.tsx`
 Expected: PASS (once CollectionGrid component exists)
 
 - [ ] **Step 5: Add collections route to navigation**
@@ -2084,7 +2084,7 @@ describe('CollectionGrid', () => {
 
 - [ ] **Step 2: Run test to verify it fails**
 
-Run: `cd frontend && npm test collection-grid.test.tsx`
+Run: `cd frontend && bun run test collection-grid.test.tsx`
 Expected: FAIL with file not found
 
 - [ ] **Step 3: Create CollectionGrid component**
@@ -2172,7 +2172,7 @@ export function CollectionGrid({ collections, currentPage }: CollectionGridProps
 
 - [ ] **Step 4: Run tests to verify they pass**
 
-Run: `cd frontend && npm test collection-grid.test.tsx`
+Run: `cd frontend && bun run test collection-grid.test.tsx`
 Expected: PASS
 
 - [ ] **Step 5: Commit**
@@ -2235,7 +2235,7 @@ describe('CollectionCard', () => {
 
 - [ ] **Step 2: Run test to verify it fails**
 
-Run: `cd frontend && npm test collection-card.test.tsx`
+Run: `cd frontend && bun run test collection-card.test.tsx`
 Expected: FAIL with file not found
 
 - [ ] **Step 3: Create CollectionCard component**
@@ -2292,17 +2292,17 @@ export function CollectionCard({ collection, onClick }: CollectionCardProps) {
 
 - [ ] **Step 4: Install date-fns if needed**
 
-Run: `cd frontend && npm install date-fns`
+Run: `cd frontend && bun install date-fns`
 
 - [ ] **Step 5: Run tests to verify they pass**
 
-Run: `cd frontend && npm test collection-card.test.tsx`
+Run: `cd frontend && bun run test collection-card.test.tsx`
 Expected: PASS
 
 - [ ] **Step 6: Commit**
 
 ```bash
-git add frontend/src/components/cms/collection-card.tsx frontend/src/components/cms/collection-card.test.tsx frontend/package.json frontend/package-lock.json
+git add frontend/src/components/cms/collection-card.tsx frontend/src/components/cms/collection-card.test.tsx frontend/package.json frontend/bun.lock
 git commit -m "feat(collections): add CollectionCard component with date formatting"
 ```
 
@@ -2342,7 +2342,7 @@ describe('CollectionSelector', () => {
 
 - [ ] **Step 2: Run test to verify it fails**
 
-Run: `cd frontend && npm test collection-selector.test.tsx`
+Run: `cd frontend && bun run test collection-selector.test.tsx`
 Expected: FAIL with file not found
 
 - [ ] **Step 3: Create CollectionSelector component**
@@ -2422,7 +2422,7 @@ export function CollectionSelector({
 
 - [ ] **Step 4: Run tests to verify they pass**
 
-Run: `cd frontend && npm test collection-selector.test.tsx`
+Run: `cd frontend && bun run test collection-selector.test.tsx`
 Expected: PASS
 
 - [ ] **Step 5: Commit**
@@ -2468,7 +2468,7 @@ describe('CreateCollectionModal', () => {
 
 - [ ] **Step 2: Run test to verify it fails**
 
-Run: `cd frontend && npm test create-collection-modal.test.tsx`
+Run: `cd frontend && bun run test create-collection-modal.test.tsx`
 Expected: FAIL with file not found
 
 - [ ] **Step 3: Create CreateCollectionModal component**
@@ -2567,7 +2567,7 @@ export function CreateCollectionModal({ onClose, onSuccess }: CreateCollectionMo
 
 - [ ] **Step 4: Run tests to verify they pass**
 
-Run: `cd frontend && npm test create-collection-modal.test.tsx`
+Run: `cd frontend && bun run test create-collection-modal.test.tsx`
 Expected: PASS
 
 - [ ] **Step 5: Commit**
@@ -3021,9 +3021,9 @@ git commit -m "feat(editor): integrate collection selector into post editor uplo
 
 - [ ] **Step 1: Rebuild frontend**
 
-Run: `cd frontend && npm run build`
+Run: `cd frontend && bun run build`
 
-Or restart dev server: `cd frontend && npm run dev`
+Or restart dev server: `cd frontend && bun run dev`
 
 - [ ] **Step 2: Clear browser cache**
 
@@ -3147,7 +3147,7 @@ describe('File Manager E2E', () => {
 - [ ] **Step 3: Run all tests**
 
 Backend: `php artisan test`
-Frontend: `cd frontend && npm test`
+Frontend: `cd frontend && bun run test`
 
 - [ ] **Step 4: Verify all tests pass**
 
@@ -3179,7 +3179,7 @@ Add component documentation
 - [ ] **Step 3: Run linters**
 
 Backend: `./vendor/bin/pint --test`
-Frontend: `npm run lint`
+Frontend: `bun run lint`
 
 - [ ] **Step 4: Fix any linting issues**
 

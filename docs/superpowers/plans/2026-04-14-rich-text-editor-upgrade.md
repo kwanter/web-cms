@@ -15,7 +15,7 @@
 - **Modify:** `frontend/src/components/cms/rich-text-editor.tsx` — Core editor component (add extensions, toolbar, dialogs, paste cleanup)
 - **Modify:** `frontend/src/components/cms/post-editor.tsx` — Already uses RichTextEditor (no changes needed, verify)
 - **Modify:** `frontend/src/components/cms/page-editor.tsx` — Already uses RichTextEditor (no changes needed, verify)
-- **Modify:** `frontend/package.json` — Add new npm dependencies
+- **Modify:** `frontend/package.json` — Add new Bun dependencies
 - **Create:** `frontend/src/components/cms/editor-toolbar.tsx` — Extracted toolbar component with all button groups
 - **Create:** `frontend/src/components/cms/extensions/ms-office-cleanup.ts` — Tiptap Extension for MS Office paste cleanup
 
@@ -25,11 +25,11 @@
 
 ### Task 1: Install new Tiptap extensions and dependencies
 
-- [ ] **Step 1: Add npm dependencies**
+- [ ] **Step 1: Add Bun dependencies**
 
 Run in `frontend/`:
 ```bash
-npm install \
+bun install \
   @tiptap/extension-typography@^3.22.1 \
   @tiptap/extension-character-count@^3.22.1 \
   @tiptap/extension-color@^3.22.1 \
@@ -46,19 +46,19 @@ npm install \
 
 - [ ] **Step 2: Verify installation**
 
-Run: `npm list @tiptap/extension-typography @tiptap/extension-character-count @tiptap/extension-highlight @tiptap/extension-youtube lowlight 2>/dev/null | head -20`
+Run: `bun pm ls @tiptap/extension-typography @tiptap/extension-character-count @tiptap/extension-highlight @tiptap/extension-youtube lowlight 2>/dev/null | head -20`
 Expected: All packages listed with version numbers
 
 - [ ] **Step 3: Run type check**
 
-Run: `cd frontend && npx tsc --noEmit 2>&1 | head -20`
+Run: `cd frontend && bunx tsc --noEmit 2>&1 | head -20`
 Expected: No new type errors from the new packages
 
 - [ ] **Step 4: Commit**
 
 ```bash
 cd frontend
-git add package.json package-lock.json
+git add package.json bun.lock
 git commit -m "feat(editor): install Tiptap extensions for advanced rich text editing"
 ```
 
@@ -143,7 +143,7 @@ export const MsOfficeCleanup = Extension.create({
 
 - [ ] **Step 2: Verify the file compiles**
 
-Run: `cd /Users/macbook/Documents/Developer/php/web-cms/frontend && npx tsc --noEmit src/components/cms/extensions/ms-office-cleanup.ts 2>&1`
+Run: `cd /Users/macbook/Documents/Developer/php/web-cms/frontend && bunx tsc --noEmit src/components/cms/extensions/ms-office-cleanup.ts 2>&1`
 Expected: No errors
 
 - [ ] **Step 3: Commit**
@@ -465,7 +465,7 @@ Replace the entire inline toolbar `<div className="flex flex-wrap...">` block wi
 
 - [ ] **Step 3: Run build to verify**
 
-Run: `cd /Users/macbook/Documents/Developer/php/web-cms/frontend && npm run build 2>&1 | tail -30`
+Run: `cd /Users/macbook/Documents/Developer/php/web-cms/frontend && bun run build 2>&1 | tail -30`
 Expected: Build succeeds with no errors
 
 - [ ] **Step 4: Commit**
@@ -805,7 +805,7 @@ Highlight picker dialog (same structure, use HIGHLIGHT_COLORS):
 
 - [ ] **Step 6: Run build**
 
-Run: `cd /Users/macbook/Documents/Developer/php/web-cms/frontend && npm run build 2>&1 | tail -20`
+Run: `cd /Users/macbook/Documents/Developer/php/web-cms/frontend && bun run build 2>&1 | tail -20`
 Expected: Successful build
 
 - [ ] **Step 7: Commit**
@@ -944,7 +944,7 @@ Add these styles so pasted/created tables render properly in the editor:
 
 - [ ] **Step 2: Run build**
 
-Run: `cd /Users/macbook/Documents/Developer/php/web-cms/frontend && npm run build 2>&1 | tail -20`
+Run: `cd /Users/macbook/Documents/Developer/php/web-cms/frontend && bun run build 2>&1 | tail -20`
 Expected: Build succeeds
 
 - [ ] **Step 3: Commit**
@@ -984,7 +984,7 @@ Same check for `page-editor.tsx`.
 
 - [ ] **Step 3: Run dev server and test**
 
-Run: `cd frontend && npm run dev &`
+Run: `cd frontend && bun run dev &`
 Wait for startup, then test:
 - Open post editor, type content
 - Test bold, italic, underline
@@ -997,7 +997,7 @@ Wait for startup, then test:
 
 - [ ] **Step 4: Run tests**
 
-Run: `cd frontend && npm run test 2>&1 | tail -30`
+Run: `cd frontend && bun run test 2>&1 | tail -30`
 Expected: All tests pass
 
 - [ ] **Step 5: Commit**

@@ -16,7 +16,7 @@
 ### Top 3 Risks
 
 1. **HIGH-001: Missing Rate Limiting on Public API** - API endpoints lack throttling, vulnerable to abuse and DoS attacks
-2. **HIGH-002: npm Audit High Vulnerabilities** - 2 high-severity vulnerabilities in production dependencies (prototype pollution, ReDoS)
+2. **HIGH-002: Bun Audit High Vulnerabilities** - 2 high-severity vulnerabilities in production dependencies (prototype pollution, ReDoS)
 3. **HIGH-003: CORS Wildcard Configuration** - Allows requests from any origin, potential security risk in production
 
 ### What's Good
@@ -38,7 +38,7 @@
 | ID | Severity | Title | Effort |
 |----|----------|-------|--------|
 | HIGH-001 | High | Missing Rate Limiting on Public API | 2h |
-| HIGH-002 | High | npm Audit High Vulnerabilities | 30m |
+| HIGH-002 | High | Bun Audit High Vulnerabilities | 30m |
 | HIGH-003 | High | CORS Wildcard Configuration | 30m |
 | HIGH-004 | High | N+1 Query Risks in Controllers | 4h |
 | HIGH-005 | High | Missing Production Security Headers | 1h |
@@ -52,7 +52,7 @@
 | MEDIUM-008 | Medium | Visitor Data Retention Policy Missing | 4h |
 | MEDIUM-009 | Medium | PHPStan Not Installed | 1h |
 | MEDIUM-010 | Medium | Outdated PHP Dependencies | 30m |
-| MEDIUM-011 | Medium | Outdated npm Dependencies | 30m |
+| MEDIUM-011 | Medium | Outdated Bun Dependencies | 30m |
 | MEDIUM-012 | Medium | No Security Checker Installed | 15m |
 | MEDIUM-013 | Medium | Test Environment Timeout Issues | 4h |
 | MEDIUM-014 | Medium | Component Test Timeouts | 2h |
@@ -94,9 +94,9 @@ Route::prefix('v1/public')->middleware(['throttle:api'])->group(function () {
 
 ---
 
-### HIGH-002: npm Audit High Vulnerabilities
+### HIGH-002: Bun Audit High Vulnerabilities
 
-**File(s)**: `frontend/package-lock.json`
+**File(s)**: `frontend/bun.lock`
 
 **Description**: Two high-severity vulnerabilities detected in production dependencies
 
@@ -105,7 +105,7 @@ Route::prefix('v1/public')->middleware(['throttle:api'])->group(function () {
 | flatted ≤3.4.1 | GHSA-rf6f-7fwh-wjgh | Prototype Pollution via parse() |
 | picomatch ≤2.3.1 | GHSA-c2c7-rcm5-vvqj | ReDoS vulnerability |
 
-**Fix**: `cd frontend && npm audit fix`
+**Fix**: `cd frontend && bun audit fix`
 
 **Effort**: 30 minutes
 

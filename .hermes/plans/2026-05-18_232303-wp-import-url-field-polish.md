@@ -201,8 +201,8 @@ Also add:
 Commands:
 ```bash
 cd /Users/macbook/Developer/php/web-cms/frontend
-npx eslint "src/app/cms/dashboard/wordpress-import/page.tsx" "src/components/cms/operation-console.tsx"
-npm run build
+bunx eslint "src/app/cms/dashboard/wordpress-import/page.tsx" "src/components/cms/operation-console.tsx"
+bun run build
 ```
 
 Backend regression not needed; no API changes.

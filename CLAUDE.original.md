@@ -70,10 +70,10 @@ php artisan migrate:fresh --seed
 php artisan optimize:clear
 
 # Frontend
-npm run dev    # localhost:3000
-npm test
-npm run lint
-npm run build
+bun run dev    # localhost:3000
+bun run test
+bun run lint
+bun run build
 
 # DB reset
 php artisan migrate:fresh --seed

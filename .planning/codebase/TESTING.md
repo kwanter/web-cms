@@ -57,7 +57,7 @@ php artisan test --parallel
 
 ### Framework & Runner
 
-- **Vitest** — `npm run test` runs `vitest run`
+- **Vitest** — `bun run test` runs `vitest run`
 - **Environment**: `jsdom`
 - **Setup file**: `frontend/vitest.setup.tsx`
 - **Timeout**: 10,000ms (test and hook)
@@ -95,9 +95,9 @@ php artisan test --parallel
 ### CI Commands
 
 ```bash
-npm run lint      # ESLint
-npx tsc --noEmit # TypeScript check
-npm run test      # Vitest
+bun run lint      # ESLint
+bunx tsc --noEmit # TypeScript check
+bun run test      # Vitest
 ```
 
 ---
@@ -119,10 +119,10 @@ Runs on MySQL service container:
 
 ### Frontend Job
 
-1. `npm ci`
-2. `npm run lint` (ESLint flat config)
-3. `npx tsc --noEmit` (TypeScript strict)
-4. `npm run test` (Vitest)
+1. `bun install --frozen-lockfile`
+2. `bun run lint` (ESLint flat config)
+3. `bunx tsc --noEmit` (TypeScript strict)
+4. `bun run test` (Vitest)
 
 ### Security Audit Job
 

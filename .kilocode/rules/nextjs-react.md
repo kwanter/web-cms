@@ -54,7 +54,7 @@
   - Avoid `any` unless absolutely necessary and documented.
   - Type component props and exported functions explicitly.
 - Respect existing ESLint/Prettier configuration; follow the repository’s formatting and lint rules.
-- If changes might break formatting/lint rules, mention that the developer should run `npm run lint` or equivalent.
+- If changes might break formatting/lint rules, mention that the developer should run `bun run lint` or equivalent.
 
 ---
 

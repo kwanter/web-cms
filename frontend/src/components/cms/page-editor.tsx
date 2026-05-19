@@ -170,7 +170,7 @@ export default function PageEditor({ pageId }: PageEditorProps) {
           : await adminCreate("admin/pages", pageData);
         const previewId = isEditing ? pageId : (result as { data: { id: number } }).data.id;
         const { preview_url } = await adminPreview("admin/pages", previewId);
-        window.open(preview_url, "_blank");
+        window.open(preview_url, "_blank", "noopener,noreferrer");
       } catch (err) {
         setError(err instanceof Error ? err.message : "Gagal memuat pratinjau");
       } finally {
@@ -189,7 +189,7 @@ export default function PageEditor({ pageId }: PageEditorProps) {
         excerpt: form.excerpt,
       });
       const { preview_url } = await adminPreview("admin/pages", pageId);
-      window.open(preview_url, "_blank");
+      window.open(preview_url, "_blank", "noopener,noreferrer");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Gagal memuat pratinjau");
     } finally {

@@ -27,11 +27,9 @@ return Application::configure(basePath: dirname(__DIR__))
         $schedule->command('posts:cleanup-temp')->everyFiveMinutes();
     })
     ->withMiddleware(function (Middleware $middleware): void {
-        // H7: Restrict trusted proxies in production — replace at: '*' with specific IPs:
-        //   trustProxies(ips: ['10.0.0.1', '10.0.0.2']) or use trustTrafficFrom() for known load balancers.
-        //   Headers should still include X-FORWARDED-FOR and X-FORWARDED-HOST for HTTPS offloading.
+        $trustedProxies = array_filter(array_map('trim', explode(',', (string) env('TRUSTED_PROXIES', ''))));
         $middleware->trustProxies(
-            at: '*',
+            at: $trustedProxies === [] ? null : $trustedProxies,
             headers: Request::HEADER_X_FORWARDED_FOR | Request::HEADER_X_FORWARDED_HOST | Request::HEADER_X_FORWARDED_PORT,
         );
         $middleware->alias([

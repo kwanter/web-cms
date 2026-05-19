@@ -27,7 +27,7 @@ class RequireAdminRole
         // Default to all admin roles if none specified
         $allowedRoles = $roles !== [] ? $roles : ['admin_it', 'staff_humas'];
 
-        if (! in_array($user->role, $allowedRoles, true)) {
+        if (! $user->is_active || ! in_array($user->role, $allowedRoles, true)) {
             return response()->json(['message' => 'Forbidden.'], 403);
         }
 

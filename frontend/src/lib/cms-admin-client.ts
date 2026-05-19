@@ -47,8 +47,6 @@ export let csrfPromise: Promise<void> | null = null;
 export async function ensureCsrfToken(): Promise<void> {
   if (csrfPromise) return csrfPromise;
 
-  console.log("[CSRF] Fetching CSRF cookie from:", `${resolveBackendBaseUrl()}/sanctum/csrf-cookie`);
-
   csrfPromise = fetch(`${resolveBackendBaseUrl()}/sanctum/csrf-cookie`, {
     method: "GET",
     credentials: "include",
@@ -57,8 +55,6 @@ export async function ensureCsrfToken(): Promise<void> {
     // Note: In browser, we can't access Set-Cookie headers directly
     // The cookie will be set automatically by the browser
     // We verify by checking document.cookie after this call
-    console.log("[CSRF] Response status:", response.status);
-    console.log("[CSRF] Response headers:", Object.fromEntries(response.headers.entries()));
     return undefined;
   });
 
@@ -68,11 +64,6 @@ export async function ensureCsrfToken(): Promise<void> {
 export function getCsrfTokenFromCookie(): string | null {
   if (typeof document === "undefined") return null;
 
-  // Log all cookies for debugging (only in development)
-  if (SHOULD_LOG_ERRORS) {
-    console.log("[CSRF] All cookies:", document.cookie);
-  }
-
   const match = document.cookie.match(/XSRF-TOKEN=([^;]+)/);
   if (!match) {
     if (SHOULD_LOG_ERRORS) {
@@ -80,11 +71,7 @@ export function getCsrfTokenFromCookie(): string | null {
     }
     return null;
   }
-  const token = decodeURIComponent(match[1]);
-  if (SHOULD_LOG_ERRORS) {
-    console.log("[CSRF] Token extracted:", token.substring(0, 20) + "...");
-  }
-  return token;
+  return decodeURIComponent(match[1]);
 }
 
 // ── Error types ─────────────────────────────────────────────
@@ -144,7 +131,6 @@ export async function adminRequest<T>(
 
   let response: Response;
   try {
-    console.log("[CSRF] Request:", method, url.toString(), "headers:", JSON.stringify(options?.headers));
     response = await fetch(url, {
       method,
       credentials: "include",
@@ -212,7 +198,6 @@ export async function adminRequest<T>(
 export async function login(credentials: LoginRequest): Promise<ApiLoginResponse> {
   await ensureCsrfToken();
   const csrfToken = getCsrfTokenFromCookie();
-  console.log("[CSRF] Login request - CSRF token present:", !!csrfToken);
 
   return adminRequest<ApiLoginResponse>("auth/login", {
     method: "POST",
@@ -248,18 +233,7 @@ export async function adminList<T>(
 }
 
 export async function adminShow<T>(resource: string, id: number): Promise<T> {
-  const url = `${ADMIN_API_BASE}/${resource}/${id}`;
-  console.log(`[adminShow] Fetching: ${url}`);
-  const response = await fetch(url, {
-    method: "GET",
-    credentials: "include",
-    headers: { Accept: "application/json" },
-  });
-  const text = await response.text();
-  console.log(`[adminShow] Status: ${response.status}, Body: ${text.substring(0, 500)}`);
-  const result = JSON.parse(text);
-  console.log(`[adminShow] Parsed:`, result);
-  return result as T;
+  return adminRequest<T>(`${resource}/${id}`);
 }
 
 export async function adminCreate<T>(resource: string, data: unknown): Promise<T> {

@@ -165,10 +165,10 @@ Alphabetize within each group, case-insensitive.
 4. `php artisan test --parallel` (SQLite in-memory)
 
 **frontend job** (Node 20, Ubuntu):
-1. `npm ci`
-2. `npm run lint` (ESLint)
-3. `npx tsc --noEmit` (TypeScript check)
-4. `npm run test` (Vitest)
+1. `bun install --frozen-lockfile`
+2. `bun run lint` (ESLint)
+3. `bunx tsc --noEmit` (TypeScript check)
+4. `bun run test` (Vitest)
 
 Triggers: push to `main`, `development`; PRs to `main`, `development`.
 

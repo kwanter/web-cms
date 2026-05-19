@@ -106,7 +106,7 @@ backend/app/Models/Post.php
 backend/composer.json
 backend/composer.lock
 frontend/package.json
-frontend/package-lock.json
+frontend/bun.lock
 ```
 
 ---
@@ -330,7 +330,7 @@ frontend/src/app/(public)/jadwal-sidang/loading.tsx
 **Backend (composer):**
 - `mews/purifier` v3.4.3 — HTML sanitization
 
-**Frontend (npm):**
+**Frontend (Bun):**
 - `dompurify` — XSS prevention
 - `@types/dompurify` — TypeScript definitions
 
@@ -493,10 +493,10 @@ cd /var/www/web-cms/frontend
 cd /etc/web-cms/frontend.env  # Verify BACKEND_API_BASE_URL
 
 # Install new dependencies
-npm ci
+bun install --frozen-lockfile
 
 # Build
-npm run build
+bun run build
 
 # Restart systemd service
 sudo systemctl restart web-cms-frontend

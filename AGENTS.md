@@ -137,28 +137,28 @@ php artisan route:clear
 cd frontend
 
 # Install dependencies
-npm install
+bun install
 
 # Start development server
-npm run dev
+bun run dev
 
 # Build for production
-npm run build
+bun run build
 
 # Start production server
-npm run start
+bun run start
 
 # Linting
-npm run lint
-npm run lint:fix
+bun run lint
+bun run lint:fix
 
 # Testing
-npm run test              # Run tests
-npm run test:watch        # Watch mode
-npm run test:coverage     # With coverage
+bun run test              # Run tests
+bun run test:watch        # Watch mode
+bun run test:coverage     # With coverage
 
 # Type checking
-npm run typecheck
+bun run typecheck
 ```
 
 ### Full Stack Development
@@ -168,7 +168,7 @@ npm run typecheck
 cd backend && php artisan serve
 
 # Terminal 2: Frontend
-cd frontend && npm run dev
+cd frontend && bun run dev
 
 # Access points:
 # - Frontend: http://localhost:3000
@@ -311,14 +311,14 @@ await cmsClient.posts.create({ title: 'New Post', content: '...' })
 | **PHP** | 8.2+ | Laravel backend |
 | **Composer** | 2.x | PHP dependency management |
 | **Node.js** | 20.x+ | Frontend build |
-| **npm** | 10.x+ | Frontend dependencies |
+| **Bun** | 1.3+ | Frontend dependencies/scripts |
 | **MySQL** | 8.x | Production database |
 | **SQLite** | 3.x | Local testing database |
 
 ### Package Managers
 
 - **Backend**: Composer (PHP dependencies)
-- **Frontend**: npm (Node dependencies)
+- **Frontend**: Bun (Node dependencies/scripts)
 
 ### Database Configuration
 
@@ -361,13 +361,13 @@ php artisan test --filter=PostTest
 
 ```bash
 # Run all tests
-cd frontend && npm run test
+cd frontend && bun run test
 
 # Watch mode
-npm run test:watch
+bun run test:watch
 
 # With coverage
-npm run test:coverage
+bun run test:coverage
 ```
 
 **Test Structure**:
@@ -500,7 +500,7 @@ php artisan make:model Article -mcrf
 
 ```bash
 cd frontend
-npx shadcn@latest add button card
+bunx shadcn@latest add button card
 ```
 
 ### Creating a Migration
@@ -526,8 +526,8 @@ composer dump-autoload
 **Frontend build fails**:
 ```bash
 rm -rf node_modules
-rm package-lock.json
-npm install
+rm bun.lock
+bun install
 ```
 
 **Database issues**:

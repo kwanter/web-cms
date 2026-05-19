@@ -103,9 +103,9 @@ Reason: one canonical content source, editable later via CMS/Filament, matches c
    Frontend:
    ```bash
    cd /Users/macbook/Developer/php/web-cms/frontend
-   npm run test -- public-pages
-   npx eslint "src/components/public-pages.tsx" "src/lib/cms-mappers.ts" "src/lib/cms-types.ts" "src/app/(public)/halaman/[slug]/page.tsx"
-   npm run build
+   bun run test -- public-pages
+   bunx eslint "src/components/public-pages.tsx" "src/lib/cms-mappers.ts" "src/lib/cms-types.ts" "src/app/(public)/halaman/[slug]/page.tsx"
+   bun run build
    ```
 
    Visual smoke:

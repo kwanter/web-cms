@@ -69,7 +69,7 @@ Implementation tasks:
      - `mapHomeScreenData(null)` returns fallback `ketuaGreeting.enabled === true`, title `Pengantar Ketua`, href `/halaman/pengantar-ketua`.
      - settings override image/name/excerpt.
    - Run:
-     - `cd frontend && npm run test -- cms-mappers.home-excerpt`
+     - `cd frontend && bun run test -- cms-mappers.home-excerpt`
    - Expected: FAIL before adding type/mapper field.
 
 4. Frontend GREEN: types + mapper
@@ -111,9 +111,9 @@ Implementation tasks:
      - `cd backend && ./vendor/bin/pint --test database/seeders/DatabaseSeeder.php database/migrations/*ketua_greeting_settings.php tests/Feature/PublicApiTest.php`
      - `cd backend && php artisan route:cache`
    - Frontend:
-     - `cd frontend && npm run test -- cms-mappers.home-excerpt public-chrome home-tabs`
-     - `cd frontend && npx eslint 'src/app/(public)/page.tsx' src/components/public-pages.tsx src/lib/cms-mappers.ts src/lib/cms-types.ts src/lib/cms-mappers.home-excerpt.test.ts --format stylish`
-     - `cd frontend && npm run build`
+     - `cd frontend && bun run test -- cms-mappers.home-excerpt public-chrome home-tabs`
+     - `cd frontend && bunx eslint 'src/app/(public)/page.tsx' src/components/public-pages.tsx src/lib/cms-mappers.ts src/lib/cms-types.ts src/lib/cms-mappers.home-excerpt.test.ts --format stylish`
+     - `cd frontend && bun run build`
    - Browser/manual if time:
      - Load homepage, verify widget directly under Aplikasi Publik, desktop/mobile no overflow.
 

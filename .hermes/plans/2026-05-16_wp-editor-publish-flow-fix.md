@@ -132,8 +132,8 @@ php artisan test --filter=WpEditorContentPersistenceTest
 Frontend:
 ```bash
 cd /Users/macbook/Developer/php/web-cms/frontend
-pnpm exec eslint 'src/components/cms/wp-editor/**/*.{ts,tsx}'
-pnpm build
+pbun exec eslint 'src/components/cms/wp-editor/**/*.{ts,tsx}'
+pbun build
 ```
 
 Repo:

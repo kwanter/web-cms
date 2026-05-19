@@ -8,6 +8,7 @@ use App\Http\Resources\Api\V1\Admin\RssItemResource;
 use App\Models\IntegrationRun;
 use App\Models\RssItem;
 use App\Support\Integrations\RssSyncService;
+use App\Support\LikePattern;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -55,10 +56,10 @@ class AdminRssController extends Controller
         $query = RssItem::query()->latest('published_at');
 
         if ($request->filled('search')) {
-            $search = $request->string('search')->value();
+            $search = LikePattern::contains($request->string('search')->value());
             $query->where(function ($q) use ($search): void {
-                $q->where('title', 'like', '%'.$search.'%')
-                    ->orWhere('source_name', 'like', '%'.$search.'%');
+                $q->where('title', 'like', $search)
+                    ->orWhere('source_name', 'like', $search);
             });
         }
 

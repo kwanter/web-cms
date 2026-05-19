@@ -170,7 +170,7 @@ export function AttachmentDialog({ open, onOpenChange, onUpload }: AttachmentDia
 
 - [ ] **Step 2: Verify no build errors**
 
-Run: `cd frontend && npm run build 2>&1 | grep -E "attachment-dialog|error TS|Error:|Compiled"`
+Run: `cd frontend && bun run build 2>&1 | grep -E "attachment-dialog|error TS|Error:|Compiled"`
 Expected: `✓ Compiled successfully` (no errors about attachment-dialog)
 
 ---
@@ -249,7 +249,7 @@ export function PdfEmbedDialog({
 
 - [ ] **Step 2: Verify no build errors**
 
-Run: `cd frontend && npm run build 2>&1 | grep -E "pdf-embed-dialog|error TS|Compiled"`
+Run: `cd frontend && bun run build 2>&1 | grep -E "pdf-embed-dialog|error TS|Compiled"`
 Expected: `✓ Compiled successfully`
 
 ---
@@ -372,7 +372,7 @@ Before the closing `</div>` of the root component, add:
 
 - [ ] **Step 7: Verify no build errors**
 
-Run: `cd frontend && npm run build 2>&1 | grep -E "error TS|Error:|Compiled"`
+Run: `cd frontend && bun run build 2>&1 | grep -E "error TS|Error:|Compiled"`
 Expected: `✓ Compiled successfully`
 
 ---
@@ -404,7 +404,7 @@ onAttachmentDialog?: () => void;
 
 - [ ] **Step 4: Verify no build errors**
 
-Run: `cd frontend && npm run build 2>&1 | grep -E "error TS|Error:|Compiled"`
+Run: `cd frontend && bun run build 2>&1 | grep -E "error TS|Error:|Compiled"`
 Expected: `✓ Compiled successfully`
 
 ---
@@ -434,7 +434,7 @@ const handleEditorFileUpload = useCallback(async (file: File) => {
 
 - [ ] **Step 2: Verify no build errors**
 
-Run: `cd frontend && npm run build 2>&1 | grep -E "error TS|Error:|Compiled"`
+Run: `cd frontend && bun run build 2>&1 | grep -E "error TS|Error:|Compiled"`
 Expected: `✓ Compiled successfully`
 
 ---
