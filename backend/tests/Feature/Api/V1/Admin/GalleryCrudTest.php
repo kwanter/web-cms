@@ -79,6 +79,20 @@ class GalleryCrudTest extends TestCase
             ->assertJsonPath('data.title', $item->title);
     }
 
+    public function test_can_list_trashed_gallery_items_without_binding_trash_as_id(): void
+    {
+        $trashed = GalleryItem::create(['title' => 'Trash Item', 'media_type' => 'image', 'is_active' => true]);
+        GalleryItem::create(['title' => 'Active Item', 'media_type' => 'image', 'is_active' => true]);
+        $trashed->delete();
+
+        $response = $this->actingAs($this->user, 'sanctum')->getJson('/api/v1/admin/gallery/trash');
+
+        $response->assertOk()
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.id', $trashed->id)
+            ->assertJsonPath('data.0.title', 'Trash Item');
+    }
+
     public function test_can_update_gallery_item(): void
     {
         $item = GalleryItem::create(['title' => 'Old Title', 'media_type' => 'image', 'is_active' => true]);

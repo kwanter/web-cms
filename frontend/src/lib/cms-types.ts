@@ -293,9 +293,13 @@ export type ContactScreenData = {
 };
 
 export type MaklumatAsset = {
+  id: "publik" | "informasi";
   title: string;
-  image: string;
-  href: string;
+  badge: string;
+  description: string;
+  image: string | null;
+  href: string | null;
+  isConfigured: boolean;
 };
 
 export type MaklumatCard = {

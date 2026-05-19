@@ -6797,3 +6797,390 @@ body[data-contrast="yellow_black"] .ketua-greeting-card__cta {
   padding: 1rem;
 }
 
+
+
+/* Maklumat Pelayanan production page */
+.maklumat-page__section {
+  display: grid;
+  gap: 24px;
+}
+
+.maklumat-page-intro {
+  display: grid;
+  gap: 16px;
+  margin-bottom: 22px;
+  padding: 20px;
+  border: 1px solid rgba(132, 55, 24, 0.14);
+  border-radius: 22px;
+  background: linear-gradient(135deg, rgba(255, 250, 238, 0.96), rgba(255, 244, 220, 0.68));
+}
+
+.maklumat-page-intro p {
+  max-width: 72ch;
+  margin: 0;
+  color: #5f4638;
+  line-height: 1.7;
+}
+
+.maklumat-page-pill-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.maklumat-page-pill-row span {
+  display: inline-flex;
+  align-items: center;
+  min-height: 34px;
+  padding: 7px 12px;
+  border: 1px solid rgba(132, 55, 24, 0.16);
+  border-radius: 999px;
+  background: #fffaf0;
+  color: #7b2d14;
+  font-size: 0.82rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.maklumat-document-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+}
+
+.maklumat-document-card {
+  display: grid;
+  grid-template-rows: auto 1fr;
+  overflow: hidden;
+  border: 1px solid rgba(132, 55, 24, 0.16);
+  border-radius: 26px;
+  background: linear-gradient(180deg, #fffaf2 0%, #ffffff 100%);
+  box-shadow: 0 18px 45px rgba(74, 36, 17, 0.11);
+}
+
+.maklumat-document-card--empty {
+  background: linear-gradient(180deg, #fff9ed 0%, #fffdf9 100%);
+}
+
+.maklumat-document-card__preview {
+  position: relative;
+  min-height: 430px;
+  background: radial-gradient(circle at 50% 0%, rgba(183, 123, 44, 0.16), transparent 42%), #f7efe2;
+  border-bottom: 1px solid rgba(132, 55, 24, 0.12);
+}
+
+.maklumat-document-card__preview img {
+  object-fit: contain;
+  padding: 18px;
+}
+
+.maklumat-document-card__placeholder {
+  min-height: 430px;
+  display: grid;
+  place-items: center;
+  align-content: center;
+  gap: 10px;
+  padding: 32px;
+  text-align: center;
+  color: #6d4c36;
+}
+
+.maklumat-document-card__monogram {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 86px;
+  height: 86px;
+  border: 3px double rgba(132, 55, 24, 0.32);
+  border-radius: 999px;
+  background: linear-gradient(135deg, #fff7df, #f4dfb3);
+  color: #7b2d14;
+  font-size: 1.45rem;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+}
+
+.maklumat-document-card__placeholder strong {
+  color: #4b2a1a;
+  font-size: 1.08rem;
+}
+
+.maklumat-document-card__placeholder small {
+  max-width: 28ch;
+  color: #7a6254;
+  line-height: 1.5;
+}
+
+.maklumat-document-card__body {
+  display: grid;
+  gap: 12px;
+  padding: 22px;
+}
+
+.maklumat-document-card__badge {
+  width: fit-content;
+  padding: 7px 11px;
+  border-radius: 999px;
+  background: rgba(132, 55, 24, 0.09);
+  color: #7b2d14;
+  font-size: 0.76rem;
+  font-weight: 900;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.maklumat-document-card__body h3 {
+  margin: 0;
+  color: #321a0f;
+  font-size: clamp(1.2rem, 2vw, 1.55rem);
+  line-height: 1.2;
+}
+
+.maklumat-document-card__body p {
+  margin: 0;
+  color: #61483a;
+  line-height: 1.65;
+}
+
+.maklumat-document-card__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin-top: 6px;
+}
+
+.maklumat-document-card__button,
+.maklumat-document-card__link,
+.maklumat-lightbox-open,
+.maklumat-guidance-card a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  border-radius: 999px;
+  font-weight: 800;
+  text-decoration: none;
+}
+
+.maklumat-document-card__button {
+  border: 0;
+  padding: 0 18px;
+  background: linear-gradient(135deg, #7b2d14, #a94819);
+  color: #fff7e8;
+  box-shadow: 0 12px 24px rgba(123, 45, 20, 0.22);
+  cursor: pointer;
+}
+
+.maklumat-document-card__button:hover {
+  transform: translateY(-1px);
+}
+
+.maklumat-document-card__link,
+.maklumat-lightbox-open {
+  color: #7b2d14;
+}
+
+.maklumat-document-card__waiting {
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+  padding: 0 14px;
+  border-radius: 999px;
+  background: #f3eadc;
+  color: #74543e;
+  font-weight: 800;
+}
+
+.maklumat-guidance-card {
+  display: grid;
+  gap: 18px;
+  padding: 24px;
+  border: 1px solid rgba(132, 55, 24, 0.16);
+  border-radius: 26px;
+  background: linear-gradient(135deg, #4a2115, #7b2d14);
+  color: #fff8e8;
+  box-shadow: 0 18px 45px rgba(74, 36, 17, 0.14);
+}
+
+.maklumat-guidance-card__eyebrow,
+.maklumat-lightbox-header p {
+  margin: 0 0 5px;
+  color: #ffd88a;
+  font-size: 0.8rem;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.maklumat-guidance-card h2,
+.maklumat-lightbox-header h2 {
+  margin: 0;
+  line-height: 1.2;
+}
+
+.maklumat-guidance-card ol {
+  display: grid;
+  gap: 12px;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.maklumat-guidance-card li {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  column-gap: 12px;
+  row-gap: 3px;
+  align-items: start;
+}
+
+.maklumat-guidance-card li span {
+  grid-row: span 2;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 999px;
+  background: #f5c56b;
+  color: #4a2115;
+  font-weight: 900;
+}
+
+.maklumat-guidance-card li small {
+  color: rgba(255, 248, 232, 0.78);
+  line-height: 1.55;
+}
+
+.maklumat-guidance-card a {
+  width: fit-content;
+  padding: 0 18px;
+  background: #fff7df;
+  color: #6d240e;
+}
+
+.maklumat-lightbox-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 120;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: rgba(20, 12, 8, 0.82);
+}
+
+.maklumat-lightbox-panel {
+  width: min(1120px, 100%);
+  max-height: calc(100vh - 48px);
+  display: grid;
+  grid-template-rows: auto minmax(320px, 1fr) auto;
+  gap: 16px;
+  padding: 18px;
+  border-radius: 26px;
+  background: #fffaf0;
+  box-shadow: 0 30px 80px rgba(0, 0, 0, 0.4);
+}
+
+.maklumat-lightbox-header {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  align-items: start;
+}
+
+.maklumat-lightbox-header h2 {
+  color: #321a0f;
+}
+
+.maklumat-lightbox-close {
+  min-height: 44px;
+  border: 0;
+  border-radius: 999px;
+  padding: 0 16px;
+  background: #7b2d14;
+  color: #fff8e8;
+  font-weight: 900;
+  cursor: pointer;
+}
+
+.maklumat-lightbox-frame {
+  position: relative;
+  min-height: min(72vh, 760px);
+  overflow: hidden;
+  border-radius: 18px;
+  background: #f3eadc;
+}
+
+.maklumat-lightbox-frame img {
+  object-fit: contain;
+  padding: 16px;
+}
+
+.maklumat-lightbox-open {
+  width: fit-content;
+  padding: 0 14px;
+}
+
+.maklumat-document-card__button:focus-visible,
+.maklumat-document-card__link:focus-visible,
+.maklumat-lightbox-close:focus-visible,
+.maklumat-lightbox-open:focus-visible,
+.maklumat-guidance-card a:focus-visible {
+  outline: 4px solid #f5c56b;
+  outline-offset: 3px;
+}
+
+body[data-contrast="dark"] .maklumat-page-intro,
+body[data-contrast="dark"] .maklumat-document-card,
+body[data-contrast="dark"] .maklumat-lightbox-panel {
+  background: #151515;
+  border-color: rgba(255, 255, 255, 0.22);
+  color: #f7f7f7;
+}
+
+body[data-contrast="dark"] .maklumat-page-intro p,
+body[data-contrast="dark"] .maklumat-document-card__body h3,
+body[data-contrast="dark"] .maklumat-document-card__body p,
+body[data-contrast="dark"] .maklumat-lightbox-header h2 {
+  color: #f7f7f7;
+}
+
+body[data-contrast="yellow_black"] .maklumat-page-intro,
+body[data-contrast="yellow_black"] .maklumat-document-card,
+body[data-contrast="yellow_black"] .maklumat-guidance-card,
+body[data-contrast="yellow_black"] .maklumat-lightbox-panel {
+  background: #000;
+  border-color: #ffeb00;
+  color: #ffeb00;
+}
+
+body[data-contrast="yellow_black"] .maklumat-page-intro p,
+body[data-contrast="yellow_black"] .maklumat-document-card__body h3,
+body[data-contrast="yellow_black"] .maklumat-document-card__body p,
+body[data-contrast="yellow_black"] .maklumat-lightbox-header h2 {
+  color: #ffeb00;
+}
+
+@media (max-width: 900px) {
+  .maklumat-document-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .maklumat-document-card__preview,
+  .maklumat-document-card__placeholder {
+    min-height: 340px;
+  }
+
+  .maklumat-lightbox-panel {
+    max-height: calc(100vh - 24px);
+    padding: 12px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .maklumat-document-card__button:hover {
+    transform: none;
+  }
+}

@@ -1,46 +1,127 @@
 "use client";
 
 import Image from "next/image";
-import { useState } from "react";
+import { useEffect, useId, useState } from "react";
 
 import type { MaklumatAsset } from "@/lib/cms-types";
 
-export function MaklumatLightbox({ assets }: { assets: MaklumatAsset[] }) {
-  const [active, setActive] = useState<MaklumatAsset | null>(null);
+function MaklumatDialog({
+  active,
+  titleId,
+  onClose,
+}: {
+  active: MaklumatAsset | null;
+  titleId: string;
+  onClose: () => void;
+}) {
+  if (!active?.image) return null;
+
+  const image = active.image;
 
   return (
-    <>
-      <div className="viewer-grid viewer-grid--images">
-        {assets.map((asset) => (
-          <button
-            key={asset.title}
-            type="button"
-            className="viewer-panel viewer-panel--button"
-            onClick={() => setActive(asset)}
-          >
-            <div className="viewer-image">
-              <Image src={asset.image} alt={asset.title} fill sizes="(max-width: 900px) 100vw, 50vw" />
-            </div>
-            <h3>{asset.title}</h3>
-            <p>Klik untuk memperbesar dokumen resmi.</p>
-          </button>
-        ))}
-      </div>
-
-      {active ? (
-        <div className="lightbox-backdrop" role="dialog" aria-modal="true">
+    <div
+      className="maklumat-lightbox-backdrop"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby={titleId}
+      onClick={onClose}
+    >
+      <div className="maklumat-lightbox-panel" onClick={(event) => event.stopPropagation()}>
+        <header className="maklumat-lightbox-header">
+          <div>
+            <p>{active.badge}</p>
+            <h2 id={titleId}>{active.title}</h2>
+          </div>
           <button
             type="button"
-            className="lightbox-close"
-            onClick={() => setActive(null)}
+            className="maklumat-lightbox-close"
+            onClick={onClose}
+            aria-label="Tutup tampilan dokumen"
           >
             Tutup
           </button>
-          <div className="lightbox-frame">
-            <Image src={active.image} alt={active.title} fill sizes="100vw" />
-          </div>
+        </header>
+        <div className="maklumat-lightbox-frame">
+          <Image src={image} alt={active.title} fill sizes="100vw" priority />
         </div>
-      ) : null}
+        {active.href ? (
+          <a className="maklumat-lightbox-open" href={active.href} target="_blank" rel="noopener noreferrer">
+            Buka dokumen di tab baru
+          </a>
+        ) : null}
+      </div>
+    </div>
+  );
+}
+
+export function MaklumatLightbox({ assets }: { assets: MaklumatAsset[] }) {
+  const [active, setActive] = useState<MaklumatAsset | null>(null);
+  const titleId = useId();
+
+  useEffect(() => {
+    if (!active) return;
+
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.key === "Escape") {
+        setActive(null);
+      }
+    }
+
+    document.addEventListener("keydown", handleKeyDown);
+    return () => document.removeEventListener("keydown", handleKeyDown);
+  }, [active]);
+
+  return (
+    <>
+      <div className="maklumat-document-grid">
+        {assets.map((asset) => {
+          const image = asset.image;
+
+          return (
+            <article key={asset.id} className={`maklumat-document-card ${asset.isConfigured ? "" : "maklumat-document-card--empty"}`}>
+              <div className="maklumat-document-card__preview" aria-hidden={!asset.isConfigured}>
+                {image ? (
+                  <Image src={image} alt={asset.title} fill sizes="(max-width: 900px) 100vw, 50vw" />
+                ) : (
+                  <div className="maklumat-document-card__placeholder">
+                    <span className="maklumat-document-card__monogram">PN</span>
+                    <strong>Dokumen belum tersedia</strong>
+                    <small>Menunggu unggahan CMS</small>
+                  </div>
+                )}
+              </div>
+
+              <div className="maklumat-document-card__body">
+                <span className="maklumat-document-card__badge">{asset.badge}</span>
+                <h3>{asset.title}</h3>
+                <p>{asset.description}</p>
+                <div className="maklumat-document-card__actions">
+                  {asset.isConfigured && image ? (
+                    <>
+                      <button
+                        type="button"
+                        className="maklumat-document-card__button"
+                        onClick={() => setActive(asset)}
+                      >
+                        Perbesar
+                      </button>
+                      {asset.href ? (
+                        <a className="maklumat-document-card__link" href={asset.href} target="_blank" rel="noopener noreferrer">
+                          Buka dokumen
+                        </a>
+                      ) : null}
+                    </>
+                  ) : (
+                    <span className="maklumat-document-card__waiting">Menunggu unggahan CMS</span>
+                  )}
+                </div>
+              </div>
+            </article>
+          );
+        })}
+      </div>
+
+      <MaklumatDialog active={active} titleId={titleId} onClose={() => setActive(null)} />
     </>
   );
 }
