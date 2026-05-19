@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { mapHomeScreenData } from "@/lib/cms-mappers";
+import { mapChromeViewModel, mapHomeScreenData, mapMaklumatScreenData } from "@/lib/cms-mappers";
 
 import type { ApiHomepageResponse, ApiPost } from "@/lib/cms-types";
 
@@ -127,6 +127,56 @@ describe("homepage maklumat cards", () => {
 
     expect(data.maklumatCards[0]?.image).toContain("/storage/maklumat/publik.jpg");
     expect(data.maklumatCards[1]?.image).toContain("/storage/maklumat/informasi.jpg");
+  });
+});
+
+describe("maklumat pelayanan production page mapper", () => {
+  it("always returns two fixed production assets when CMS images are missing", () => {
+    const settings = mapChromeViewModel(null, { header: [], footer: [] }).settings;
+
+    const data = mapMaklumatScreenData(settings);
+
+    expect(data.title).toBe("Maklumat Pelayanan Publik");
+    expect(data.description).toContain("Komitmen Pengadilan Negeri Tanah Grogot");
+    expect(data.assets).toHaveLength(2);
+    expect(data.assets.map((asset) => asset.id)).toEqual(["publik", "informasi"]);
+    expect(data.assets.map((asset) => asset.title)).toEqual([
+      "Maklumat Pelayanan",
+      "Maklumat Pelayanan Informasi",
+    ]);
+    expect(data.assets.every((asset) => asset.image === null)).toBe(true);
+    expect(data.assets.every((asset) => asset.href === null)).toBe(true);
+    expect(data.assets.every((asset) => asset.isConfigured === false)).toBe(true);
+    expect(data.assets.every((asset) => asset.badge.length > 8)).toBe(true);
+    expect(data.assets.every((asset) => asset.description.length > 40)).toBe(true);
+  });
+
+  it("maps configured CMS images to readable document cards", () => {
+    const homepage = makeHomepage(makePost({}));
+    homepage.settings = {
+      maklumat_publik_image: "/storage/maklumat/publik.jpg",
+      maklumat_informasi_image: "/storage/maklumat/informasi.jpg",
+    };
+    const settings = mapChromeViewModel(homepage, { header: [], footer: [] }).settings;
+
+    const data = mapMaklumatScreenData(settings);
+
+    expect(data.assets[0]).toMatchObject({
+      id: "publik",
+      title: "Maklumat Pelayanan",
+      badge: "Standar Layanan",
+      isConfigured: true,
+    });
+    expect(data.assets[0]?.image).toContain("/storage/maklumat/publik.jpg");
+    expect(data.assets[0]?.href).toContain("/storage/maklumat/publik.jpg");
+    expect(data.assets[1]).toMatchObject({
+      id: "informasi",
+      title: "Maklumat Pelayanan Informasi",
+      badge: "Layanan Informasi Publik",
+      isConfigured: true,
+    });
+    expect(data.assets[1]?.image).toContain("/storage/maklumat/informasi.jpg");
+    expect(data.assets[1]?.href).toContain("/storage/maklumat/informasi.jpg");
   });
 });
 

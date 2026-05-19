@@ -64,6 +64,9 @@ Route::prefix('v1/admin')->middleware(['web', 'auth:sanctum', 'admin.role'])->gr
     Route::get('pages/{page}/preview', [App\Http\Controllers\Api\V1\Admin\PageController::class, 'preview']);
 
     // Gallery CRUD
+    // Static trash routes MUST come before apiResource to avoid {gallery_item} matching "trash".
+    Route::get('gallery/trash', [App\Http\Controllers\Api\V1\Admin\GalleryController::class, 'trash']);
+    Route::delete('gallery/empty-trash', [App\Http\Controllers\Api\V1\Admin\GalleryController::class, 'emptyTrash'])->middleware('admin.role:admin_it');
     Route::apiResource('gallery', App\Http\Controllers\Api\V1\Admin\GalleryController::class)->except(['destroy'])->parameter('gallery', 'gallery_item');
     Route::post('gallery/batch', [App\Http\Controllers\Api\V1\Admin\GalleryController::class, 'storeBatch']);
     Route::delete('gallery/{gallery_item}', [App\Http\Controllers\Api\V1\Admin\GalleryController::class, 'destroy']);

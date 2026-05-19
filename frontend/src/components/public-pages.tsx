@@ -1091,30 +1091,14 @@ export function StatisticsScreen({ data }: { data: StatisticsScreenData }) {
 
 export function MaklumatScreen({ data }: { data: MaklumatScreenData }) {
   return (
-    <div className="page-stack">
+    <div className="page-stack maklumat-page">
       <ScreenIntro
         breadcrumb={data.breadcrumb}
         title={data.title}
-        description={data.description}
       />
-      <section className="shell-inner">
-        <SurfaceCard title="Penjelasan singkat maklumat pelayanan publik">
-          {data.assets.length > 0 ? (
-            <MaklumatLightbox assets={data.assets} />
-          ) : (
-            <div className="viewer-grid">
-              <>
-                <article className="viewer-panel">
-                  <h3>Viewer Maklumat Pelayanan Publik</h3>
-                  <p>Area viewer dokumen resmi dengan toolbar zoom dan aksi unduh.</p>
-                </article>
-                <article className="viewer-panel">
-                  <h3>Viewer Maklumat Informasi Publik</h3>
-                  <p>Menjaga pola dua kolom yang terlihat pada artboard Paper.</p>
-                </article>
-              </>
-            </div>
-          )}
+      <section className="shell-inner maklumat-page__section">
+        <SurfaceCard title="Dokumen Maklumat Resmi">
+          <MaklumatLightbox assets={data.assets} />
         </SurfaceCard>
       </section>
     </div>
