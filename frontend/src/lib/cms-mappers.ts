@@ -24,6 +24,7 @@ import type {
   ListingScreenData,
   ListItem,
   MaklumatCard,
+  KetuaGreeting,
   MaklumatScreenData,
   MediaCard,
   MediaGalleryItem,
@@ -254,6 +255,25 @@ function categoryRoute(category: string | null | undefined) {
   }
 }
 
+function mapHomepageKetuaGreeting(settings: Record<string, unknown> | undefined): KetuaGreeting {
+  return {
+    enabled: getBooleanSetting(settings, "ketua_greeting_enabled", true),
+    title: getStringSetting(settings, "ketua_greeting_title", "Pengantar Ketua"),
+    subtitle: getStringSetting(settings, "ketua_greeting_subtitle", "Pengadilan Negeri Tanah Grogot"),
+    excerpt: getStringSetting(
+      settings,
+      "ketua_greeting_excerpt",
+      "Selamat datang di situs resmi Pengadilan Negeri Tanah Grogot. Melalui kanal ini kami berkomitmen menghadirkan informasi layanan peradilan yang terbuka, akuntabel, dan mudah diakses masyarakat.",
+    ),
+    name: getStringSetting(settings, "ketua_greeting_name", "Ketua Pengadilan Negeri Tanah Grogot"),
+    role: getStringSetting(settings, "ketua_greeting_role", "Ketua Pengadilan Negeri Tanah Grogot"),
+    image: getStringSetting(settings, "ketua_greeting_image", "")
+      ? resolvePublicMedia(getStringSetting(settings, "ketua_greeting_image", ""), "")
+      : "",
+    href: getStringSetting(settings, "ketua_greeting_href", "/halaman/pengantar-ketua"),
+  };
+}
+
 function mapPostListItem(post: ApiPost, prefix = "/berita"): ListItem {
   const href =
     post.post_type === "page"
@@ -362,7 +382,40 @@ function mapMaklumatCard(post: ApiPost): MaklumatCard {
     image: resolveCmsAssetUrl(post.featured_image_path) ?? maklumatFallbackImage,
     href,
     description: post.excerpt ?? undefined,
+    cta: "Baca maklumat",
   };
+}
+
+function mapHomepageMaklumatCards(
+  settings: Record<string, unknown> | undefined,
+  maklumatPosts?: ApiPost[],
+): MaklumatCard[] {
+  const officialCards: MaklumatCard[] = [
+    {
+      id: "pelayanan",
+      title: "Maklumat Pelayanan",
+      badge: "Standar Layanan",
+      description: "Komitmen memberikan layanan peradilan yang cepat, sederhana, transparan, dan akuntabel bagi masyarakat.",
+      image: resolvePublicMedia(getStringSetting(settings, "maklumat_publik_image", ""), maklumatFallbackImage),
+      href: "/maklumat-pelayanan",
+      cta: "Lihat maklumat",
+    },
+    {
+      id: "informasi",
+      title: "Maklumat Pelayanan Informasi",
+      badge: "Layanan Informasi",
+      description: "Komitmen keterbukaan informasi publik melalui layanan yang mudah diakses dan bertanggung jawab.",
+      image: resolvePublicMedia(getStringSetting(settings, "maklumat_informasi_image", ""), "/assets/quick-informasi-perkara.jpg"),
+      href: "/maklumat-pelayanan",
+      cta: "Lihat informasi",
+    },
+  ];
+
+  if (officialCards.length > 0) {
+    return officialCards;
+  }
+
+  return (maklumatPosts ?? []).slice(0, 2).map(mapMaklumatCard);
 }
 
 /**
@@ -616,7 +669,8 @@ export function mapHomeScreenData(
     surveyItems: surveySlide?.items ?? [],
     surveyFormUrl: getStringSetting(settings, "survey_form_url", ""),
     settings: settings ?? {},
-    maklumatCards: (maklumatPosts ?? []).map(mapMaklumatCard),
+    maklumatCards: mapHomepageMaklumatCards(settings, maklumatPosts),
+    ketuaGreeting: mapHomepageKetuaGreeting(settings),
   };
 }
 

@@ -2714,61 +2714,325 @@ body[data-motion="reduce"] .accessibility-reading-guide {
   gap: 14px;
 }
 
-.maklumat-cards {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+.maklumat-widget {
+  display: grid;
+  gap: 16px;
 }
 
-@media (max-width: 640px) {
-  .maklumat-cards {
-    grid-template-columns: 1fr;
-  }
+.maklumat-widget__intro {
+  display: grid;
+  max-width: 62ch;
+  gap: 6px;
+}
+
+.maklumat-widget__intro p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.95rem;
+  line-height: 1.65;
+}
+
+.maklumat-widget__eyebrow {
+  color: #8c2a10;
+  font-size: 0.76rem;
+  font-weight: 900;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.maklumat-cards {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
 }
 
 .maklumat-card {
-  position: relative;
-  aspect-ratio: 16 / 9;
-  border-radius: 22px;
+  display: grid;
+  min-width: 0;
   overflow: hidden;
-  display: block;
-  cursor: pointer;
-  transition: transform 0.2s ease, box-shadow 0.2s ease;
+  border: 1px solid rgba(122, 30, 9, 0.14);
+  border-radius: 24px;
+  background: linear-gradient(145deg, #fffaf5 0%, #fff3e3 100%);
+  box-shadow: 0 1px 2px rgba(36, 17, 10, 0.04), 0 16px 34px rgba(122, 30, 9, 0.08);
+  color: inherit;
+  text-decoration: none;
+  transition: transform 180ms ease, border-color 180ms ease, box-shadow 180ms ease;
 }
 
 .maklumat-card:hover {
   transform: translateY(-3px);
-  box-shadow: 0 12px 28px -6px rgba(0, 0, 0, 0.15);
+  border-color: rgba(122, 30, 9, 0.28);
+  box-shadow: 0 4px 10px rgba(36, 17, 10, 0.08), 0 22px 46px rgba(122, 30, 9, 0.16);
+}
+
+.maklumat-card:focus-visible {
+  outline: 4px solid #fca311;
+  outline-offset: 4px;
 }
 
 .maklumat-card__image {
   position: relative;
-  width: 100%;
-  height: 100%;
+  min-height: 220px;
+  aspect-ratio: 4 / 3;
+  background:
+    radial-gradient(circle at 20% 15%, rgba(252, 163, 17, 0.22), transparent 34%),
+    linear-gradient(135deg, #fff8ec, #f6e4c8);
 }
 
 .maklumat-card__image img {
+  object-fit: contain;
+  padding: 14px;
+}
+
+.maklumat-card__content {
+  display: grid;
+  gap: 10px;
+  padding: 18px;
+}
+
+.maklumat-card__badge {
+  width: fit-content;
+  border: 1px solid rgba(122, 30, 9, 0.16);
+  border-radius: 999px;
+  background: rgba(122, 30, 9, 0.08);
+  color: #7a1e09;
+  font-size: 0.72rem;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  padding: 6px 10px;
+  text-transform: uppercase;
+}
+
+.maklumat-card__content h3 {
+  margin: 0;
+  color: #20110b;
+  font-size: clamp(1.05rem, 1.4vw, 1.28rem);
+  font-weight: 900;
+  line-height: 1.2;
+}
+
+.maklumat-card__content p {
+  margin: 0;
+  color: #5e483d;
+  font-size: 0.92rem;
+  line-height: 1.58;
+}
+
+.maklumat-card__cta {
+  display: inline-flex;
+  width: fit-content;
+  align-items: center;
+  color: #8c2a10;
+  font-size: 0.88rem;
+  font-weight: 900;
+}
+
+body[data-contrast="dark"] .maklumat-card {
+  border-color: rgba(255, 255, 255, 0.18);
+  background: linear-gradient(145deg, #181818, #24201c);
+}
+
+body[data-contrast="dark"] .maklumat-card__content h3,
+body[data-contrast="dark"] .maklumat-card__content p {
+  color: #f7f7f7;
+}
+
+body[data-contrast="yellow_black"] .maklumat-card,
+body[data-contrast="yellow_black"] .maklumat-card__image,
+body[data-contrast="yellow_black"] .maklumat-card__content {
+  background: #000000;
+  color: #fff200;
+}
+
+body[data-contrast="yellow_black"] .maklumat-card__content h3,
+body[data-contrast="yellow_black"] .maklumat-card__content p,
+body[data-contrast="yellow_black"] .maklumat-card__cta,
+body[data-contrast="yellow_black"] .maklumat-widget__intro p,
+body[data-contrast="yellow_black"] .maklumat-widget__eyebrow {
+  color: #fff200;
+}
+
+.ketua-greeting-card {
+  display: grid;
+  grid-template-columns: minmax(150px, 220px) minmax(0, 1fr);
+  gap: clamp(18px, 3vw, 28px);
+  min-width: 0;
+  align-items: stretch;
+}
+
+.ketua-greeting-card__image {
+  position: relative;
+  min-height: 210px;
+  overflow: hidden;
+  border-radius: 20px;
+  background: linear-gradient(145deg, #f2e0c6, #fff8ec);
+}
+
+.ketua-greeting-card__image img {
   object-fit: cover;
 }
 
-.maklumat-card__overlay {
-  position: absolute;
-  bottom: 0;
-  left: 0;
-  right: 0;
-  padding: 1.25rem 1rem;
-  background: linear-gradient(to top, rgba(0, 0, 0, 0.85) 0%, rgba(0, 0, 0, 0.4) 60%, transparent 100%);
-  color: white;
+.ketua-greeting-card__placeholder {
+  display: grid;
+  height: 100%;
+  min-height: inherit;
+  place-content: center;
+  gap: 8px;
+  color: #7a1e09;
+  text-align: center;
 }
 
-.maklumat-card__overlay h3 {
-  font-size: 1rem;
-  font-weight: 600;
+.ketua-greeting-card__placeholder span {
+  display: grid;
+  width: 78px;
+  height: 78px;
+  place-items: center;
+  margin-inline: auto;
+  border: 2px solid rgba(122, 30, 9, 0.18);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.48);
+  font-size: 1.35rem;
+  font-weight: 950;
+  letter-spacing: 0.08em;
+}
+
+.ketua-greeting-card__placeholder strong {
+  font-size: 0.88rem;
+  font-weight: 900;
+}
+
+.ketua-greeting-card__content {
+  display: grid;
+  align-content: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.ketua-greeting-card__eyebrow {
+  width: fit-content;
+  border: 1px solid rgba(122, 30, 9, 0.14);
+  border-radius: 999px;
+  background: rgba(122, 30, 9, 0.08);
+  color: #8c2a10;
+  font-size: 0.72rem;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  padding: 6px 10px;
+  text-transform: uppercase;
+}
+
+.ketua-greeting-card__content h2 {
   margin: 0;
-  line-height: 1.4;
+  color: #20110b;
+  font-size: clamp(1.25rem, 2vw, 1.7rem);
+  font-weight: 950;
+  line-height: 1.14;
 }
 
-@media (max-width: 640px) {
-  .maklumat-card__overlay h3 {
-    font-size: 0.9rem;
+.ketua-greeting-card__content p {
+  max-width: 62ch;
+  margin: 0;
+  color: #5e483d;
+  font-size: 0.96rem;
+  line-height: 1.62;
+}
+
+.ketua-greeting-card__footer {
+  display: flex;
+  gap: 14px;
+  align-items: flex-end;
+  justify-content: space-between;
+  margin-top: 4px;
+}
+
+.ketua-greeting-card__person {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+  border-left: 4px solid #8c2a10;
+  padding-left: 12px;
+}
+
+.ketua-greeting-card__person strong {
+  color: #20110b;
+  font-weight: 900;
+  overflow-wrap: anywhere;
+}
+
+.ketua-greeting-card__person span,
+.ketua-greeting-card__cta {
+  color: #8c2a10;
+  font-size: 0.88rem;
+  font-weight: 800;
+}
+
+.ketua-greeting-card__cta {
+  flex: 0 0 auto;
+  border-radius: 999px;
+  background: #8c2a10;
+  color: #fff8ec;
+  padding: 10px 14px;
+  text-decoration: none;
+}
+
+.ketua-greeting-card__cta:focus-visible {
+  outline: 4px solid #fca311;
+  outline-offset: 3px;
+}
+
+body[data-contrast="dark"] .ketua-greeting-card {
+  border-color: rgba(255, 255, 255, 0.18);
+  background: linear-gradient(145deg, #181818, #24201c);
+}
+
+body[data-contrast="dark"] .ketua-greeting-card__content h2,
+body[data-contrast="dark"] .ketua-greeting-card__content p,
+body[data-contrast="dark"] .ketua-greeting-card__person strong {
+  color: #f7f7f7;
+}
+
+body[data-contrast="yellow_black"] .ketua-greeting-card,
+body[data-contrast="yellow_black"] .ketua-greeting-card__image,
+body[data-contrast="yellow_black"] .ketua-greeting-card__content {
+  background: #000000;
+  color: #fff200;
+}
+
+body[data-contrast="yellow_black"] .ketua-greeting-card__content h2,
+body[data-contrast="yellow_black"] .ketua-greeting-card__content p,
+body[data-contrast="yellow_black"] .ketua-greeting-card__eyebrow,
+body[data-contrast="yellow_black"] .ketua-greeting-card__person strong,
+body[data-contrast="yellow_black"] .ketua-greeting-card__person span,
+body[data-contrast="yellow_black"] .ketua-greeting-card__cta {
+  color: #fff200;
+}
+
+@media (max-width: 760px) {
+  .maklumat-cards {
+    grid-template-columns: 1fr;
+  }
+
+  .maklumat-card__image {
+    min-height: 190px;
+  }
+
+  .ketua-greeting-card {
+    grid-template-columns: 1fr;
+  }
+
+  .ketua-greeting-card__image {
+    min-height: 230px;
+  }
+
+  .ketua-greeting-card__footer {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .maklumat-card,
+  .ketua-greeting-card {
+    transition: none;
   }
 }
 

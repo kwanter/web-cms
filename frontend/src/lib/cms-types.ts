@@ -147,6 +147,17 @@ export type ChromeViewModel = {
   footerMenu: MenuItem[];
 };
 
+export type KetuaGreeting = {
+  enabled: boolean;
+  title: string;
+  subtitle: string;
+  excerpt: string;
+  name: string;
+  role: string;
+  image: string;
+  href: string;
+};
+
 export type HomeScreenData = {
   heroTitle: string;
   heroTagline: string;
@@ -168,6 +179,7 @@ export type HomeScreenData = {
   surveyFormUrl: string;
   settings: Record<string, unknown>;
   maklumatCards: MaklumatCard[];
+  ketuaGreeting: KetuaGreeting;
 };
 
 export type ListingScreenData = {
@@ -287,11 +299,13 @@ export type MaklumatAsset = {
 };
 
 export type MaklumatCard = {
-  id: number;
+  id: number | string;
   title: string;
   image: string;
   href: string;
   description?: string;
+  badge?: string;
+  cta?: string;
 };
 
 export type MaklumatScreenData = {

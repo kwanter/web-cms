@@ -39,6 +39,27 @@ class PublicApiTest extends TestCase
             ]);
     }
 
+    public function test_homepage_payload_exposes_public_maklumat_image_settings(): void
+    {
+        $this->signedGetJson('/api/v1/public/homepage')
+            ->assertOk()
+            ->assertJsonPath('settings.maklumat_publik_image', '/assets/quick-maklumat.jpg')
+            ->assertJsonPath('settings.maklumat_informasi_image', '/assets/quick-informasi-perkara.jpg');
+    }
+
+    public function test_homepage_payload_exposes_ketua_greeting_settings(): void
+    {
+        $this->signedGetJson('/api/v1/public/homepage')
+            ->assertOk()
+            ->assertJsonPath('settings.ketua_greeting_enabled', true)
+            ->assertJsonPath('settings.ketua_greeting_title', 'Pengantar Ketua')
+            ->assertJsonPath('settings.ketua_greeting_subtitle', 'Pengadilan Negeri Tanah Grogot')
+            ->assertJsonPath('settings.ketua_greeting_name', 'Ketua Pengadilan Negeri Tanah Grogot')
+            ->assertJsonPath('settings.ketua_greeting_role', 'Ketua Pengadilan Negeri Tanah Grogot')
+            ->assertJsonPath('settings.ketua_greeting_image', '')
+            ->assertJsonPath('settings.ketua_greeting_href', '/halaman/pengantar-ketua');
+    }
+
     public function test_navigation_endpoint_serializes_nested_children_and_targets(): void
     {
         $parent = Menu::query()->create([
