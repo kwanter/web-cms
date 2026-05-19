@@ -60,6 +60,27 @@ class PublicApiTest extends TestCase
             ->assertJsonPath('settings.ketua_greeting_href', '/halaman/pengantar-ketua');
     }
 
+    public function test_pengantar_ketua_page_is_seeded_and_publicly_available(): void
+    {
+        $this->signedGetJson('/api/v1/public/pages/pengantar-ketua')
+            ->assertOk()
+            ->assertJsonPath('page.slug', 'pengantar-ketua')
+            ->assertJsonPath('page.post_type', 'page')
+            ->assertJsonPath('page.status', 'published')
+            ->assertJsonPath('page.title', 'Pengantar Ketua Pengadilan Negeri Tanah Grogot');
+    }
+
+    public function test_pengantar_ketua_menu_item_is_seeded(): void
+    {
+        $this->signedGetJson('/api/v1/public/navigation')
+            ->assertOk()
+            ->assertJsonFragment([
+                'label' => 'Pengantar Ketua',
+                'url' => '/halaman/pengantar-ketua',
+                'target' => '_self',
+            ]);
+    }
+
     public function test_navigation_endpoint_serializes_nested_children_and_targets(): void
     {
         $parent = Menu::query()->create([
@@ -121,5 +142,37 @@ class PublicApiTest extends TestCase
             ->assertJsonPath('query', 'PTSP')
             ->assertJsonCount(1, 'results')
             ->assertJsonPath('results.0.type', 'application');
+    }
+
+    public function test_public_homepage_uses_relaxed_public_read_rate_limit(): void
+    {
+        for ($i = 0; $i < 61; $i++) {
+            $this->signedGetJson('/api/v1/public/homepage')
+                ->assertOk();
+        }
+    }
+
+    public function test_public_search_keeps_strict_rate_limit(): void
+    {
+        for ($i = 0; $i < 30; $i++) {
+            $this->signedGetJson('/api/v1/public/search?q=PTSP')
+                ->assertOk();
+        }
+
+        $this->signedGetJson('/api/v1/public/search?q=PTSP')
+            ->assertTooManyRequests();
+    }
+
+    public function test_public_visitors_keeps_strict_rate_limit(): void
+    {
+        for ($i = 0; $i < 10; $i++) {
+            $this->signedPostJson('/api/v1/public/visitors', [
+                'path' => '/',
+            ])->assertAccepted();
+        }
+
+        $this->signedPostJson('/api/v1/public/visitors', [
+            'path' => '/',
+        ])->assertTooManyRequests();
     }
 }

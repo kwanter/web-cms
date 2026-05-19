@@ -779,6 +779,8 @@ export function HomeScreen({
 }
 
 export function StaticPageScreen({ data }: { data: StaticPageScreenData }) {
+  const isKetuaPage = data.variant === "ketua";
+
   return (
     <div className="page-stack">
       <ReadingProgress />
@@ -789,12 +791,42 @@ export function StaticPageScreen({ data }: { data: StaticPageScreenData }) {
       />
 
       <section className="shell-inner">
-        <div className="content-column">
+        <div className={isKetuaPage ? "content-column ketua-page" : "content-column"}>
+          {isKetuaPage ? (
+            <section className="ketua-page__profile" aria-label="Informasi Ketua Pengadilan">
+              <div className="ketua-page__placeholder" aria-hidden="true">
+                <span>
+                  <strong>PN</strong>
+                  <small>Tanah Grogot</small>
+                </span>
+              </div>
+              <div className="ketua-page__profile-copy">
+                <p className="ketua-page__eyebrow">Sambutan Pimpinan</p>
+                <h2>Ketua Pengadilan Negeri Tanah Grogot</h2>
+                <p>
+                  Komitmen pelayanan peradilan yang terbuka, akuntabel, profesional,
+                  dan mudah diakses masyarakat.
+                </p>
+              </div>
+            </section>
+          ) : null}
+
           <MetaList items={data.metaItems} />
           <article
-            className="article-body"
+            className={isKetuaPage ? "article-body ketua-page__article" : "article-body"}
             dangerouslySetInnerHTML={{ __html: sanitizeHtml(data.bodyHtml) }}
           />
+
+          {isKetuaPage ? (
+            <div className="ketua-page__actions">
+              <Link href="/" className="button button--primary">
+                Kembali ke Beranda
+              </Link>
+              <Link href="/hubungi-kami" className="button button--ghost">
+                Hubungi Kami
+              </Link>
+            </div>
+          ) : null}
         </div>
       </section>
     </div>

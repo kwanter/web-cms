@@ -771,15 +771,23 @@ export function mapStaticPageScreenData(
 ): StaticPageScreenData {
   const { page } = payload;
 
+  const isKetuaPage = page.slug === "pengantar-ketua";
+
   return {
-    breadcrumb: "Beranda / Halaman",
+    variant: isKetuaPage ? "ketua" : "default",
+    breadcrumb: isKetuaPage ? "Beranda / Pengantar Ketua" : "Beranda / Halaman",
     title: page.title,
     description: page.excerpt ?? mapPostMeta(page),
-    metaItems: [
-      { label: "Tanggal", value: formatDate(page.published_at) },
-      { label: "Penulis", value: page.author?.name ?? "Admin PN Tanah Grogot" },
-      { label: "Slug", value: page.slug },
-    ],
+    metaItems: isKetuaPage
+      ? [
+          { label: "Diperbarui", value: formatDate(page.published_at) },
+          { label: "Halaman", value: "Resmi" },
+        ]
+      : [
+          { label: "Tanggal", value: formatDate(page.published_at) },
+          { label: "Penulis", value: page.author?.name ?? "Admin PN Tanah Grogot" },
+          { label: "Slug", value: page.slug },
+        ],
     bodyHtml: page.content ?? "<p>Konten halaman belum tersedia.</p>",
   };
 }

@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it } from "vitest";
 
 import {
   HomeScreen,
+  NotFoundScreen,
   SearchScreen,
   StaticPageScreen,
 } from "@/components/public-pages";
@@ -55,6 +56,7 @@ describe("public page screens", () => {
           ],
           caseStatisticsHighlights: [{ label: "Perkara Masuk", value: "148", helper: "2026-03" }],
           caseStatisticsChart: [{ label: "Perkara Masuk", value: 148, helper: "2026-03" }],
+          caseStatisticGroups: { keys: [], stats: {} },
           galleryItems: [{ title: "Galeri", image: "/assets/quick-galeri.jpg" }],
           rssItems: [{ title: "RSS Placeholder" }],
           youtubeItems: [
@@ -69,6 +71,19 @@ describe("public page screens", () => {
           achievementItems: [{ title: "Aplikasi Unggulan" }],
           pengumumanItems: [{ title: "Pengumuman PTKA" }],
           surveyItems: [{ title: "SKM 2026", meta: "Indeks Kepuasan" }],
+          surveyFormUrl: "/survei",
+          settings: {},
+          maklumatCards: [],
+          ketuaGreeting: {
+            enabled: false,
+            title: "Pengantar Ketua",
+            subtitle: "Pengadilan Negeri Tanah Grogot",
+            excerpt: "",
+            name: "Ketua Pengadilan Negeri Tanah Grogot",
+            role: "Ketua Pengadilan Negeri Tanah Grogot",
+            image: "",
+            href: "/halaman/pengantar-ketua",
+          },
         }}
       />,
     );
@@ -114,6 +129,7 @@ describe("public page screens", () => {
           latestTopicTabs: [],
           caseStatisticsHighlights: [],
           caseStatisticsChart: [],
+          caseStatisticGroups: { keys: [], stats: {} },
           galleryItems: [],
           rssItems: [],
           youtubeItems: [],
@@ -121,7 +137,7 @@ describe("public page screens", () => {
             {
               case_number: "12/Pdt.G/2026/PN.Tgt",
               agenda: "Mediasi",
-              hearing_date: "2026-03-13",
+              hearing_date: "2026-05-19",
               hearing_time: "09:00",
               courtroom: "Ruang Sidang 1",
               parties_summary: null,
@@ -130,6 +146,19 @@ describe("public page screens", () => {
           achievementItems: [],
           pengumumanItems: [],
           surveyItems: [],
+          surveyFormUrl: "/survei",
+          settings: {},
+          maklumatCards: [],
+          ketuaGreeting: {
+            enabled: false,
+            title: "Pengantar Ketua",
+            subtitle: "Pengadilan Negeri Tanah Grogot",
+            excerpt: "",
+            name: "Ketua Pengadilan Negeri Tanah Grogot",
+            role: "Ketua Pengadilan Negeri Tanah Grogot",
+            image: "",
+            href: "/halaman/pengantar-ketua",
+          },
         }}
       />
     );
@@ -157,6 +186,33 @@ describe("public page screens", () => {
     expect(screen.getByRole("heading", { name: "Profil Layanan" })).toBeInTheDocument();
     expect(screen.getByText("Konten halaman layanan")).toBeInTheDocument();
     expect(screen.getByText("profil-layanan")).toBeInTheDocument();
+  });
+
+  it("renders a dedicated pengantar ketua page variant", () => {
+    render(
+      <StaticPageScreen
+        data={{
+          variant: "ketua",
+          breadcrumb: "Beranda / Pengantar Ketua",
+          title: "Pengantar Ketua Pengadilan Negeri Tanah Grogot",
+          description: "Sambutan resmi Ketua Pengadilan Negeri Tanah Grogot.",
+          metaItems: [{ label: "Halaman", value: "Resmi" }],
+          bodyHtml: "<p>Selamat datang di situs resmi.</p>",
+        }}
+      />,
+    );
+
+    expect(screen.getByText("Sambutan Pimpinan")).toBeInTheDocument();
+    expect(screen.getByText("PN")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Kembali ke Beranda" })).toBeInTheDocument();
+  });
+
+  it("renders 404 screen without embedded chrome", () => {
+    render(<NotFoundScreen />);
+
+    expect(screen.getByRole("heading", { name: "Halaman Tidak Ditemukan" })).toBeInTheDocument();
+    expect(screen.queryByRole("banner")).not.toBeInTheDocument();
+    expect(screen.queryByRole("contentinfo")).not.toBeInTheDocument();
   });
 
   it("renders search empty state without query", () => {

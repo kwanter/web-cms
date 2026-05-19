@@ -1018,16 +1018,13 @@ export async function listGalleryItems(params?: {
   is_active?: boolean;
   search?: string;
 }): Promise<AdminPaginatedResponse<AdminGalleryItem>> {
-  const baseUrl = ADMIN_API_BASE.endsWith("/")
-    ? ADMIN_API_BASE
-    : `${ADMIN_API_BASE}/`;
-  const url = new URL(`admin/gallery`, baseUrl);
-  if (params?.page) url.searchParams.set('page', String(params.page));
-  if (params?.media_type) url.searchParams.set('media_type', params.media_type);
-  if (params?.is_active !== undefined) url.searchParams.set('is_active', params.is_active ? '1' : '0');
-  if (params?.search) url.searchParams.set('search', params.search);
-  return adminRequest<AdminPaginatedResponse<AdminGalleryItem>>(url.pathname + url.search, {
-    searchParams: Object.fromEntries(url.searchParams),
+  return adminRequest<AdminPaginatedResponse<AdminGalleryItem>>('admin/gallery', {
+    searchParams: {
+      page: params?.page,
+      media_type: params?.media_type,
+      is_active: params?.is_active === undefined ? undefined : params.is_active ? '1' : '0',
+      search: params?.search,
+    },
   });
 }
 
@@ -1058,14 +1055,11 @@ export async function getTrashedGalleryItems(params?: {
   page?: number;
   search?: string;
 }): Promise<AdminPaginatedResponse<AdminGalleryItem>> {
-  const baseUrl = ADMIN_API_BASE.endsWith("/")
-    ? ADMIN_API_BASE
-    : `${ADMIN_API_BASE}/`;
-  const url = new URL(`admin/gallery/trash`, baseUrl);
-  if (params?.page) url.searchParams.set('page', String(params.page));
-  if (params?.search) url.searchParams.set('search', params.search);
-  return adminRequest<AdminPaginatedResponse<AdminGalleryItem>>(url.pathname + url.search, {
-    searchParams: Object.fromEntries(url.searchParams),
+  return adminRequest<AdminPaginatedResponse<AdminGalleryItem>>('admin/gallery/trash', {
+    searchParams: {
+      page: params?.page,
+      search: params?.search,
+    },
   });
 }
 

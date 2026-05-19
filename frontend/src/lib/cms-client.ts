@@ -1,5 +1,7 @@
 import { createHmac, createHash } from 'node:crypto';
 
+import { cache } from 'react';
+
 import type {
   ApiApplication,
   ApiCaseStatistic,
@@ -174,14 +176,22 @@ async function requestJson<T>(
   }
 
   if (!response.ok) {
-    const body = await response.text();
+    const body = response.status === 429 ? '' : await response.text();
     if (SHOULD_LOG_CMS_ERRORS) {
-      console.error("CMS response error", {
+      const errorDetails = {
         path,
         url: url.toString(),
         status: response.status,
-        body,
-      });
+      };
+
+      if (response.status === 429) {
+        console.warn("CMS response throttled", errorDetails);
+      } else {
+        console.error("CMS response error", {
+          ...errorDetails,
+          body,
+        });
+      }
     }
 
     if (options?.allow404) {
@@ -194,7 +204,7 @@ async function requestJson<T>(
   return (await response.json()) as T;
 }
 
-export async function getNavigation(): Promise<ApiNavigationResponse> {
+async function getNavigationImpl(): Promise<ApiNavigationResponse> {
   try {
     return (
       (await requestJson<ApiNavigationResponse>("navigation")) ?? {
@@ -214,7 +224,7 @@ export async function getNavigation(): Promise<ApiNavigationResponse> {
   }
 }
 
-export async function getHomepage(): Promise<ApiHomepageResponse | null> {
+async function getHomepageImpl(): Promise<ApiHomepageResponse | null> {
   try {
     return await requestJson<ApiHomepageResponse>("homepage", {
       allow404: true,
@@ -227,6 +237,9 @@ export async function getHomepage(): Promise<ApiHomepageResponse | null> {
     return null;
   }
 }
+
+export const getNavigation = cache(getNavigationImpl);
+export const getHomepage = cache(getHomepageImpl);
 
 export async function getPosts(category?: string, page?: number) {
   try {

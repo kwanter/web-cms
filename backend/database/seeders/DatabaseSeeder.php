@@ -200,6 +200,20 @@ class DatabaseSeeder extends Seeder
             ]
         );
 
+        $pengantarKetuaPage = Post::query()->updateOrCreate(
+            ['slug' => 'pengantar-ketua'],
+            [
+                'title' => 'Pengantar Ketua Pengadilan Negeri Tanah Grogot',
+                'excerpt' => 'Sambutan resmi Ketua Pengadilan Negeri Tanah Grogot mengenai komitmen pelayanan peradilan yang terbuka, akuntabel, dan mudah diakses masyarakat.',
+                'content' => '<p>Assalamu’alaikum warahmatullahi wabarakatuh.</p><p>Selamat datang di situs resmi Pengadilan Negeri Tanah Grogot. Website ini kami hadirkan sebagai sarana informasi dan layanan publik yang terbuka, akuntabel, serta mudah diakses oleh masyarakat.</p><p>Pengadilan Negeri Tanah Grogot berkomitmen memberikan pelayanan peradilan yang profesional, transparan, berintegritas, dan berorientasi pada kebutuhan pencari keadilan.</p><p>Melalui kanal ini, masyarakat dapat memperoleh informasi mengenai layanan pengadilan, publikasi kegiatan, pengumuman, statistik perkara, dan berbagai informasi resmi lainnya.</p><p>Kami terus mendorong perbaikan layanan melalui pemanfaatan teknologi informasi serta membuka ruang masukan dari masyarakat demi terwujudnya pelayanan yang semakin baik.</p><p>Terima kasih atas kepercayaan dan dukungan seluruh pihak. Semoga website ini memberi manfaat bagi masyarakat dan mendukung keterbukaan informasi peradilan.</p><p>Wassalamu’alaikum warahmatullahi wabarakatuh.</p>',
+                'post_type' => 'page',
+                'type_category' => null,
+                'status' => 'published',
+                'author_id' => $admin->id,
+                'published_at' => now()->subDays(4),
+            ]
+        );
+
         $galleryPost = Post::query()->updateOrCreate(
             ['slug' => 'dokumentasi-kegiatan-bulanan'],
             [
@@ -250,7 +264,8 @@ class DatabaseSeeder extends Seeder
         foreach ([
             ['Beranda', '/', 'header', 'route', null, 1],
             ['Tentang Pengadilan', '/halaman/profil-layanan', 'header', 'page', $page->id, 2],
-            ['Publikasi', '/berita', 'header', 'route', null, 3],
+            ['Pengantar Ketua', '/halaman/pengantar-ketua', 'header', 'page', $pengantarKetuaPage->id, 3],
+            ['Publikasi', '/berita', 'header', 'route', null, 4],
             ['Berita', '/berita', 'header', 'route', null, 1, 'Publikasi'],
             ['Pengumuman', '/pengumuman', 'header', 'route', null, 2, 'Publikasi'],
             ['Hubungi Kami', '/hubungi-kami', 'footer', 'route', null, 1],
