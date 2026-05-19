@@ -94,6 +94,44 @@ export type SystemUpdateCheckResponse = {
   update_available: boolean;
 };
 
+export type WordPressImportRun = {
+  id: number;
+  source_type: string;
+  source_path: string;
+  status: string;
+  imported_count: number;
+  skipped_count: number;
+  failed_count: number;
+  started_at: string | null;
+  finished_at: string | null;
+  error_message: string | null;
+  meta_json?: Record<string, unknown> | null;
+  created_at?: string;
+  updated_at?: string;
+};
+
+export type WordPressImportStatusResponse = {
+  default_base_url: string;
+  latest: WordPressImportRun | null;
+  data: WordPressImportRun[];
+};
+
+export type WordPressImportRequest = {
+  base_url: string;
+  limit?: number | null;
+  no_media?: boolean;
+  force?: boolean;
+};
+
+export type WordPressAnalyzeResponse = {
+  base_url: string;
+  posts_count: number;
+  media_count: number;
+  categories: Array<{ id: number | null; slug: string; name: string; count?: number; mapped_to?: string }>;
+  sample_posts: Array<{ id: number | null; title: string; slug: string; date?: string; embedded_media_count?: number; has_featured_media?: boolean }>;
+  warnings: string[];
+};
+
 // ── Dashboard ──────────────────────────────────────────────
 
 export type DashboardStats = {

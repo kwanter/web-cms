@@ -9,9 +9,37 @@ use App\Models\Setting;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 class SettingController extends Controller
 {
+    /** @var array<string, array<int, string>> */
+    private const ENUMS = [
+        'accessibility_default_contrast' => ['normal', 'high', 'dark', 'yellow_black'],
+        'accessibility_default_motion' => ['system', 'reduce'],
+        'tts_provider' => ['browser', 'ninerouter'],
+    ];
+
+    /** @var array<string, array{0: float|int, 1: float|int}> */
+    private const RANGES = [
+        'accessibility_default_font_scale' => [0.875, 1.5],
+        'tts_default_rate' => [0.5, 1.5],
+        'tts_default_pitch' => [0.5, 1.5],
+        'tts_hover_delay_ms' => [300, 3000],
+        'tts_max_chars' => [40, 1000],
+    ];
+
+    private const BOOL_KEYS = [
+        'accessibility_enabled',
+        'accessibility_show_skip_links',
+        'accessibility_show_reading_guide',
+        'accessibility_show_focus_mode',
+        'accessibility_show_dyslexia_font',
+        'tts_enabled',
+        'tts_hover_enabled',
+        'tts_selection_enabled',
+    ];
+
     public function index(): JsonResponse
     {
         $settings = Setting::query()
@@ -41,11 +69,17 @@ class SettingController extends Controller
             'settings.*.value' => ['nullable'],
         ]);
 
-        $keys = collect($validated['settings'])->pluck('key');
+        $items = collect($validated['settings'])->map(function (array $item): array {
+            $item['value'] = $this->normalizeValue($item['key'], $item['value'] ?? null);
+
+            return $item;
+        });
+
+        $keys = $items->pluck('key');
         $existing = Setting::query()->whereIn('key', $keys)->pluck('id', 'key');
 
-        DB::transaction(function () use ($validated, $existing): void {
-            foreach ($validated['settings'] as $item) {
+        DB::transaction(function () use ($items, $existing): void {
+            foreach ($items as $item) {
                 if ($existing->has($item['key'])) {
                     Setting::query()
                         ->where('key', $item['key'])
@@ -55,5 +89,44 @@ class SettingController extends Controller
         });
 
         return response()->json(['message' => 'Settings updated successfully.']);
+    }
+
+    private function normalizeValue(string $key, mixed $value): mixed
+    {
+        if (isset(self::ENUMS[$key])) {
+            if (! is_string($value) || ! in_array($value, self::ENUMS[$key], true)) {
+                throw ValidationException::withMessages([$key => 'Invalid setting value.']);
+            }
+
+            return $value;
+        }
+
+        if (in_array($key, self::BOOL_KEYS, true)) {
+            return json_encode(filter_var($value, FILTER_VALIDATE_BOOLEAN));
+        }
+
+        if (isset(self::RANGES[$key])) {
+            if (! is_numeric($value)) {
+                throw ValidationException::withMessages([$key => 'Setting must be numeric.']);
+            }
+
+            [$min, $max] = self::RANGES[$key];
+            $number = max($min, min($max, (float) $value));
+
+            return (string) (str_ends_with($key, '_ms') || $key === 'tts_max_chars' ? (int) round($number) : $number);
+        }
+
+        if ($key === 'tts_ignore_selectors') {
+            $decoded = is_string($value) ? json_decode($value, true) : $value;
+            if (! is_array($decoded)) {
+                throw ValidationException::withMessages([$key => 'Setting must be an array.']);
+            }
+
+            $selectors = array_values(array_filter($decoded, fn ($item) => is_string($item) && strlen($item) <= 80));
+
+            return json_encode(array_slice($selectors, 0, 20), JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
+        }
+
+        return $value;
     }
 }

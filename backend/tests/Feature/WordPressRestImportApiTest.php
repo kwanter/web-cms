@@ -1,0 +1,252 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\ImportMapping;
+use App\Models\ImportRun;
+use App\Models\Post;
+use App\Models\User;
+use Illuminate\Foundation\Http\Middleware\ValidateCsrfToken;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Http;
+use Tests\TestCase;
+
+class WordPressRestImportApiTest extends TestCase
+{
+    use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->withoutMiddleware(ValidateCsrfToken::class);
+    }
+
+    // ── Auth ──────────────────────────────────────────────────────
+
+    public function test_staff_humas_cannot_access_status(): void
+    {
+        $user = User::factory()->staff()->create();
+
+        $this->actingAs($user)
+            ->getJson('/api/v1/admin/wordpress-import/status')
+            ->assertForbidden();
+    }
+
+    public function test_admin_it_can_access_status(): void
+    {
+        $user = User::factory()->admin()->create();
+
+        $this->actingAs($user)
+            ->getJson('/api/v1/admin/wordpress-import/status')
+            ->assertOk()
+            ->assertJsonStructure(['default_base_url', 'latest', 'data']);
+    }
+
+    // ── Status ────────────────────────────────────────────────────
+
+    public function test_status_returns_latest_run_and_history(): void
+    {
+        $user = User::factory()->admin()->create();
+        $latest = ImportRun::create([
+            'source_type' => 'wordpress-rest',
+            'source_path' => 'https://example.com',
+            'status' => 'success',
+            'imported_count' => 5,
+            'skipped_count' => 0,
+            'failed_count' => 0,
+            'started_at' => now(),
+            'finished_at' => now(),
+        ]);
+        ImportRun::create([
+            'source_type' => 'wordpress-rest',
+            'source_path' => 'https://example.com',
+            'status' => 'success',
+            'imported_count' => 2,
+            'skipped_count' => 0,
+            'failed_count' => 0,
+            'started_at' => now()->subDay(),
+            'finished_at' => now()->subDay(),
+        ]);
+
+        $response = $this->actingAs($user, 'sanctum')
+            ->getJson('/api/v1/admin/wordpress-import/status');
+
+        $response->assertOk()
+            ->assertJsonPath('latest.id', $latest->id)
+            ->assertJsonCount(2, 'data');
+    }
+
+    // ── Analyze ───────────────────────────────────────────────────
+
+    public function test_analyze_validates_base_url(): void
+    {
+        $user = User::factory()->admin()->create();
+
+        $this->actingAs($user)
+            ->postJson('/api/v1/admin/wordpress-import/analyze', ['base_url' => 'not-a-url'])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['base_url']);
+    }
+
+    public function test_analyze_returns_wp_data(): void
+    {
+        $user = User::factory()->admin()->create();
+
+        Http::fake([
+            'example.com/wp-json/wp/v2/categories*' => Http::response([
+                ['id' => 1, 'slug' => 'berita', 'name' => 'Berita', 'count' => 10],
+            ], 200, ['X-WP-Total' => '1']),
+            'example.com/wp-json/wp/v2/posts*' => Http::response([
+                ['id' => 1, 'slug' => 'hello', 'title' => ['rendered' => 'Hello'], 'content' => ['rendered' => ''], 'excerpt' => ['rendered' => '']],
+            ], 200, ['X-WP-Total' => '42', 'X-WP-TotalPages' => '5']),
+            'example.com/wp-json/wp/v2/media*' => Http::response([], 200, ['X-WP-Total' => '100']),
+        ]);
+
+        $this->actingAs($user)
+            ->postJson('/api/v1/admin/wordpress-import/analyze', ['base_url' => 'https://example.com'])
+            ->assertOk()
+            ->assertJsonPath('base_url', 'https://example.com')
+            ->assertJsonPath('posts_count', 42)
+            ->assertJsonPath('media_count', 100)
+            ->assertJsonStructure(['categories', 'sample_posts', 'warnings']);
+    }
+
+    // ── Dry-run ───────────────────────────────────────────────────
+
+    public function test_dry_run_creates_import_run_but_no_posts(): void
+    {
+        $user = User::factory()->admin()->create();
+
+        Http::fake([
+            'old.test/wp-json/wp/v2/categories*' => Http::response([], 200, ['X-WP-Total' => '0']),
+            'old.test/wp-json/wp/v2/posts*' => Http::response([
+                [
+                    'id' => 1,
+                    'date' => '2026-05-10T09:00:00',
+                    'slug' => 'test-post',
+                    'status' => 'publish',
+                    'title' => ['rendered' => 'Test Post'],
+                    'content' => ['rendered' => '<p>Content</p>'],
+                    'excerpt' => ['rendered' => ''],
+                    'categories' => [],
+                    'featured_media' => 0,
+                ],
+            ], 200, ['X-WP-Total' => '1', 'X-WP-TotalPages' => '1']),
+        ]);
+
+        $this->actingAs($user)
+            ->postJson('/api/v1/admin/wordpress-import/dry-run', [
+                'base_url' => 'https://old.test',
+                'limit' => 1,
+            ])
+            ->assertOk()
+            ->assertJsonStructure(['data' => ['id', 'status', 'imported_count']]);
+
+        $this->assertSame(1, ImportRun::query()->count());
+        $this->assertSame(0, Post::query()->count());
+        $this->assertSame(0, ImportMapping::query()->count());
+    }
+
+    // ── Import ────────────────────────────────────────────────────
+
+    public function test_import_requires_limit(): void
+    {
+        $user = User::factory()->admin()->create();
+
+        $this->actingAs($user)
+            ->postJson('/api/v1/admin/wordpress-import/import', [
+                'base_url' => 'https://example.com',
+            ])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['limit']);
+    }
+
+    public function test_import_rejects_limit_above_20(): void
+    {
+        $user = User::factory()->admin()->create();
+
+        $this->actingAs($user)
+            ->postJson('/api/v1/admin/wordpress-import/import', [
+                'base_url' => 'https://example.com',
+                'limit' => 21,
+                'no_media' => true,
+            ])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['limit']);
+    }
+
+    public function test_sync_import_requires_no_media_until_queue_is_available(): void
+    {
+        $user = User::factory()->admin()->create();
+
+        $this->actingAs($user)
+            ->postJson('/api/v1/admin/wordpress-import/import', [
+                'base_url' => 'https://example.com',
+                'limit' => 1,
+                'no_media' => false,
+            ])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['no_media']);
+    }
+
+    public function test_import_accepts_limit_20(): void
+    {
+        $user = User::factory()->admin()->create();
+
+        Http::fake([
+            'old.test/wp-json/wp/v2/categories*' => Http::response([], 200),
+            'old.test/wp-json/wp/v2/posts*' => Http::response([], 200, ['X-WP-Total' => '0', 'X-WP-TotalPages' => '0']),
+        ]);
+
+        $this->actingAs($user)
+            ->postJson('/api/v1/admin/wordpress-import/import', [
+                'base_url' => 'https://old.test',
+                'limit' => 20,
+                'no_media' => true,
+            ])
+            ->assertOk();
+    }
+
+    // ── Show ──────────────────────────────────────────────────────
+
+    public function test_show_returns_wordpress_rest_run(): void
+    {
+        $user = User::factory()->admin()->create();
+        $run = ImportRun::create([
+            'source_type' => 'wordpress-rest',
+            'source_path' => 'https://example.com',
+            'status' => 'success',
+            'imported_count' => 3,
+            'skipped_count' => 0,
+            'failed_count' => 0,
+            'started_at' => now(),
+            'finished_at' => now(),
+        ]);
+
+        $this->actingAs($user)
+            ->getJson("/api/v1/admin/wordpress-import/runs/{$run->id}")
+            ->assertOk()
+            ->assertJsonPath('data.id', $run->id)
+            ->assertJsonPath('data.source_type', 'wordpress-rest')
+            ->assertJsonPath('mapping_count', 0);
+    }
+
+    public function test_show_rejects_non_wordpress_rest_run(): void
+    {
+        $user = User::factory()->admin()->create();
+        $run = ImportRun::create([
+            'source_type' => 'rss',
+            'source_path' => 'https://example.com/feed',
+            'status' => 'success',
+            'imported_count' => 0,
+            'skipped_count' => 0,
+            'failed_count' => 0,
+            'started_at' => now(),
+            'finished_at' => now(),
+        ]);
+
+        $this->actingAs($user)
+            ->getJson("/api/v1/admin/wordpress-import/runs/{$run->id}")
+            ->assertNotFound();
+    }
+}

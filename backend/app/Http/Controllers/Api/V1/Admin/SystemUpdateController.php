@@ -7,6 +7,7 @@ use App\Jobs\RunSystemUpdate;
 use App\Models\SystemUpdate;
 use App\Services\Updater\GitHubReleaseClient;
 use App\Services\Updater\RollbackManager;
+use App\Services\Updater\UpdaterException;
 use App\Services\Updater\VersionChecker;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -26,7 +27,13 @@ class SystemUpdateController extends Controller
 
     public function check(GitHubReleaseClient $github, VersionChecker $versions): JsonResponse
     {
-        $release = $github->latest();
+        try {
+            $release = $github->latest();
+        } catch (UpdaterException $exception) {
+            return response()->json([
+                'message' => $exception->getMessage(),
+            ], 502);
+        }
 
         return response()->json([
             'current_version' => $versions->current(),

@@ -11,6 +11,7 @@ use App\Http\Controllers\Api\V1\Admin\SettingController;
 use App\Http\Controllers\Api\V1\Admin\SystemUpdateController;
 use App\Http\Controllers\Api\V1\Admin\UploadController;
 use App\Http\Controllers\Api\V1\Admin\UserController;
+use App\Http\Controllers\Api\V1\Admin\WordPressImportController;
 use App\Http\Controllers\Api\V1\Auth\LoginController;
 use App\Http\Controllers\Api\V1\Auth\LogoutController;
 use App\Http\Controllers\Api\V1\Auth\MeController;
@@ -94,6 +95,15 @@ Route::prefix('v1/admin')->middleware(['web', 'auth:sanctum', 'admin.role'])->gr
         Route::post('/install', [SystemUpdateController::class, 'install']);
         Route::post('/rollback', [SystemUpdateController::class, 'rollback']);
         Route::get('/{systemUpdate}', [SystemUpdateController::class, 'show']);
+    });
+
+    // WordPress Import — admin_it only, sync-limited MVP
+    Route::prefix('wordpress-import')->middleware('admin.role:admin_it')->group(function (): void {
+        Route::get('/status', [WordPressImportController::class, 'status']);
+        Route::post('/analyze', [WordPressImportController::class, 'analyze']);
+        Route::post('/dry-run', [WordPressImportController::class, 'dryRun']);
+        Route::post('/import', [WordPressImportController::class, 'import']);
+        Route::get('/runs/{importRun}', [WordPressImportController::class, 'show']);
     });
 
     // Audit Logs — read-only

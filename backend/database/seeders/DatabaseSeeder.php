@@ -90,6 +90,24 @@ class DatabaseSeeder extends Seeder
             'sipp_schedule_url' => 'https://sipp.pn-tanahgrogot.go.id/list_jadwal_sidang',
             'integration_toggles' => ['rss' => true, 'youtube' => true, 'sipp' => true],
             'accessibility_defaults' => ['fontScale' => '1', 'contrast' => 'normal'],
+            'accessibility_enabled' => true,
+            'accessibility_default_font_scale' => '1',
+            'accessibility_default_contrast' => 'normal',
+            'accessibility_default_motion' => 'system',
+            'accessibility_show_skip_links' => true,
+            'accessibility_show_reading_guide' => true,
+            'accessibility_show_focus_mode' => true,
+            'accessibility_show_dyslexia_font' => true,
+            'tts_enabled' => true,
+            'tts_provider' => 'browser',
+            'tts_default_voice' => '',
+            'tts_default_rate' => '1',
+            'tts_default_pitch' => '1',
+            'tts_hover_enabled' => false,
+            'tts_hover_delay_ms' => '700',
+            'tts_selection_enabled' => true,
+            'tts_max_chars' => '300',
+            'tts_ignore_selectors' => ['.accessibility-widget', 'input', 'textarea', 'select', 'button', '[data-no-tts]'],
             'maklumat_publik_image' => '/assets/quick-maklumat.jpg',
             'maklumat_informasi_image' => '/assets/quick-galeri.jpg',
             'maintenance_enabled' => false,
@@ -97,11 +115,17 @@ class DatabaseSeeder extends Seeder
         ];
 
         foreach ($settings as $key => $value) {
+            $group = match (true) {
+                str_starts_with($key, 'accessibility_') => 'accessibility',
+                str_starts_with($key, 'tts_') => 'text_to_speech',
+                default => 'general',
+            };
+
             Setting::query()->updateOrCreate(
                 ['key' => $key],
                 [
-                    'group' => 'general',
-                    'value' => is_array($value) ? json_encode($value, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) : $value,
+                    'group' => $group,
+                    'value' => is_array($value) || is_bool($value) ? json_encode($value, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) : $value,
                     'is_public' => true,
                 ]
             );

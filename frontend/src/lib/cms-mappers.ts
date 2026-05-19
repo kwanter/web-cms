@@ -99,11 +99,60 @@ function getRecordSetting(
   );
 }
 
+function getBooleanSetting(settings: Record<string, unknown> | undefined, key: string, fallback: boolean) {
+  const value = settings?.[key];
+  if (typeof value === "boolean") return value;
+  if (typeof value === "string") return value === "true" || value === "1";
+  return fallback;
+}
+
+function getNumberSetting(settings: Record<string, unknown> | undefined, key: string, fallback: number) {
+  const value = settings?.[key];
+  if (typeof value === "number") return value;
+  if (typeof value === "string") {
+    const parsed = Number(value);
+    return Number.isFinite(parsed) ? parsed : fallback;
+  }
+  return fallback;
+}
+
+function getStringArraySetting(settings: Record<string, unknown> | undefined, key: string, fallback: string[]) {
+  const value = settings?.[key];
+  if (Array.isArray(value)) return value.filter((item): item is string => typeof item === "string");
+  return fallback;
+}
+
 function stripHtml(html: string | null | undefined) {
   return (html ?? "")
+    .replace(/<script\b[^<]*(?:(?!<\/script>)<[^<]*)*<\/script>/gi, " ")
+    .replace(/<style\b[^<]*(?:(?!<\/style>)<[^<]*)*<\/style>/gi, " ")
     .replace(/<[^>]+>/g, " ")
     .replace(/\s+/g, " ")
     .trim();
+}
+
+function decodeBasicHtmlEntities(text: string) {
+  return text
+    .replace(/&nbsp;/gi, " ")
+    .replace(/&amp;/gi, "&")
+    .replace(/&quot;/gi, '"')
+    .replace(/&#039;|&apos;/gi, "'")
+    .replace(/&lt;/gi, "<")
+    .replace(/&gt;/gi, ">")
+    .replace(/&#(\d+);/g, (_match, code: string) => String.fromCodePoint(Number(code)))
+    .replace(/&#x([\da-f]+);/gi, (_match, code: string) => String.fromCodePoint(Number.parseInt(code, 16)));
+}
+
+function toPlainExcerpt(primary: string | null | undefined, fallback?: string | null, maxLength = 160) {
+  const source = primary?.trim() ? primary : fallback;
+  const text = decodeBasicHtmlEntities(stripHtml(source))
+    .replace(/\s+/g, " ")
+    .trim();
+
+  if (text.length <= maxLength) return text;
+
+  const clipped = text.slice(0, maxLength).replace(/\s+\S*$/, "").trim();
+  return `${clipped || text.slice(0, maxLength).trim()}…`;
 }
 
 function formatDate(value: string | null | undefined) {
@@ -213,7 +262,7 @@ function mapPostListItem(post: ApiPost, prefix = "/berita"): ListItem {
 
   return {
     title: post.title,
-    description: post.excerpt ?? stripHtml(post.content).slice(0, 160),
+    description: toPlainExcerpt(post.excerpt, post.content, 160),
     meta: mapPostMeta(post),
     href,
     image: post.featured_image_path ?? undefined,
@@ -376,6 +425,30 @@ export function mapChromeViewModel(
       }).filter(([, value]) => value !== ""),
     ),
     accessibilityDefaults: getRecordSetting(settings, "accessibility_defaults"),
+    accessibility: {
+      enabled: getBooleanSetting(settings, "accessibility_enabled", true),
+      defaultFontScale: getNumberSetting(settings, "accessibility_default_font_scale", 1),
+      defaultContrast: getStringSetting(settings, "accessibility_default_contrast", "normal") as "normal" | "high" | "dark" | "yellow_black",
+      defaultMotion: getStringSetting(settings, "accessibility_default_motion", "system") as "system" | "reduce",
+      features: {
+        skipLinks: getBooleanSetting(settings, "accessibility_show_skip_links", true),
+        readingGuide: getBooleanSetting(settings, "accessibility_show_reading_guide", true),
+        focusMode: getBooleanSetting(settings, "accessibility_show_focus_mode", true),
+        dyslexiaFont: getBooleanSetting(settings, "accessibility_show_dyslexia_font", true),
+      },
+    },
+    textToSpeech: {
+      enabled: getBooleanSetting(settings, "tts_enabled", false),
+      provider: getStringSetting(settings, "tts_provider", "browser") as "browser" | "ninerouter",
+      voice: getStringSetting(settings, "tts_default_voice", ""),
+      rate: getNumberSetting(settings, "tts_default_rate", 1),
+      pitch: getNumberSetting(settings, "tts_default_pitch", 1),
+      hoverEnabled: getBooleanSetting(settings, "tts_hover_enabled", false),
+      hoverDelayMs: getNumberSetting(settings, "tts_hover_delay_ms", 700),
+      selectionEnabled: getBooleanSetting(settings, "tts_selection_enabled", true),
+      maxChars: getNumberSetting(settings, "tts_max_chars", 300),
+      ignoreSelectors: getStringArraySetting(settings, "tts_ignore_selectors", [".accessibility-widget", "input", "textarea", "select", "button", "[data-no-tts]"]),
+    },
     visitorStats,
     serviceHoursMonThu: getStringSetting(settings, "service_hours_mon_thu", "08:30 - 16:00 WITA"),
     breakHoursMonThu: getStringSetting(settings, "break_hours_mon_thu", "12:00 - 13:00 WITA"),
