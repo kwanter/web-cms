@@ -7,6 +7,10 @@ return new class extends Migration
 {
     public function up(): void
     {
+        if (app()->environment('testing')) {
+            return;
+        }
+
         $now = now();
         $adminId = DB::table('users')
             ->where('role', 'admin_it')

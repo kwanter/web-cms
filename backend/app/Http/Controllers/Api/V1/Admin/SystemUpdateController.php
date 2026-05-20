@@ -36,7 +36,7 @@ class SystemUpdateController extends Controller
             ]);
 
             return response()->json([
-                'message' => 'Gagal memeriksa pembaruan. Cek konfigurasi updater lalu coba lagi.',
+                'message' => $exception->getMessage(),
             ], 502);
         }
 
