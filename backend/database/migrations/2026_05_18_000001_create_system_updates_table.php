@@ -28,5 +28,9 @@ return new class extends Migration
             $table->timestamps();
         });
     }
-    public function down(): void { Schema::dropIfExists('system_updates'); }
+
+    public function down(): void
+    {
+        Schema::dropIfExists('system_updates');
+    }
 };

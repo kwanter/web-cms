@@ -30,6 +30,12 @@ class VisitorRollupCommandTest extends TestCase
             'visited_at' => now(),
         ]);
 
+        VisitorEvent::query()->create([
+            'session_hash' => 'a',
+            'path' => '/pengumuman',
+            'visited_at' => now(),
+        ]);
+
         $this->artisan('visitors:rollup')
             ->assertSuccessful();
 
