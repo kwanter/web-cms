@@ -21,6 +21,7 @@ import { TextStyle } from "@tiptap/extension-text-style";
 import Typography from "@tiptap/extension-typography";
 import Underline from "@tiptap/extension-underline";
 import Youtube from "@tiptap/extension-youtube";
+import { Plugin, NodeSelection } from "@tiptap/pm/state";
 import { useEditor, EditorContent } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
 import css from "highlight.js/lib/languages/css";
@@ -84,7 +85,6 @@ lowlight.register("php", php);
  * default click handling creates a TextSelection. posAtCoords reliably maps the
  * click coordinates to a document position for both inline and block images.
  */
-import { Plugin, NodeSelection } from "@tiptap/pm/state";
 
 const ImageNodeSelection = Extension.create({
   name: "imageNodeSelection",

@@ -1,7 +1,8 @@
+import { redirect } from "next/navigation";
+
 import { PublicChrome } from "@/components/public-chrome";
 import { getHomepage, getNavigation, ApiAuthError } from "@/lib/cms-client";
 import { mapChromeViewModel } from "@/lib/cms-mappers";
-import { redirect } from "next/navigation";
 
 export default async function PublicLayout({
   children,

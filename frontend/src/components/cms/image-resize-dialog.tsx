@@ -66,6 +66,7 @@ export function ImageResizeDialog({
     // Case 1: node has stored attrs — always prefer these so the dialog matches
     // what the editor already shows (e.g. 500×281 after a previous resize).
     if (currentWidth > 0 && currentHeight > 0) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- intentional dimension sync.
       setWidth(currentWidth);
       setHeight(currentHeight);
       setAspectRatio(currentWidth / currentHeight);

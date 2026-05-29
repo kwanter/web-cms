@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useLayoutEffect } from "react";
 import { toast } from "sonner";
 
 import { Badge } from "@/components/ui/badge";
@@ -77,11 +77,18 @@ function getTrashExpiresAt(item: TrashItemSource): string | null {
 
 export function TrashCard({ item, selected, onSelect, onRestore }: TrashCardProps) {
   const [isRestoring, setIsRestoring] = useState(false);
-
   const trashExpiresAt = getTrashExpiresAt(item);
-  const daysUntilExpiry = trashExpiresAt
-    ? Math.floor((new Date(trashExpiresAt).getTime() - Date.now()) / (1000 * 60 * 60 * 24))
-    : null;
+  const [daysUntilExpiry, setDaysUntilExpiry] = useState<number | null>(null);
+  // Compute days until expiry in an effect so Date.now() does not run during render.
+  // Init: compute sync on first render via useLayoutEffect to avoid flash.
+  useLayoutEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- relative timestamp must be computed outside render.
+    setDaysUntilExpiry(
+      trashExpiresAt
+        ? Math.floor((new Date(trashExpiresAt).getTime() - Date.now()) / (1000 * 60 * 60 * 24))
+        : null
+    );
+  }, [trashExpiresAt]);
   const isExpiringSoon = daysUntilExpiry !== null && daysUntilExpiry <= 7;
 
   const handleRestore = async () => {

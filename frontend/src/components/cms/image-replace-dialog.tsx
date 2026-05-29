@@ -34,7 +34,9 @@ export function ImageReplaceDialog({
   // Sync alt when dialog opens or currentAlt changes
   useEffect(() => {
     if (open) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- intentional dialog-state sync.
       setFile(null);
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- intentional dialog-state sync.
       setAlt(currentAlt ?? "");
     }
   }, [open, currentAlt]);

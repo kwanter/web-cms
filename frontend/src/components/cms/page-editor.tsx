@@ -416,7 +416,7 @@ export default function PageEditor({ pageId }: PageEditorProps) {
                 <div className="content-column">
                   <div className="surface">
                     <h2 className="surface__title">Konten halaman</h2>
-                    {/* eslint-disable-next-line react/no-dangerously-set-inner-html */}
+                    
                     <div className="article-body"
                       dangerouslySetInnerHTML={{ __html: sanitizeHtml(form.content || "<p><em>Belum ada konten</em></p>") }}
                     />
