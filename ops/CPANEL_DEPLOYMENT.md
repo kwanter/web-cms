@@ -339,19 +339,19 @@ If cPanel assigns its own port, use the cPanel-provided `PORT` value. Do not har
 
 ---
 
-## 10. Frontend install/build on cPanel
+## 10. Frontend build (local, then upload via cPanel File Manager)
 
-SSH:
+No SSH required. Build the frontend on your local machine, then upload the output:
 
 ```bash
-cd /home/CPANEL_USER/web-cms/frontend
-# cPanel typically has npm but not bun — check which is available:
+# local machine
+cd /Users/macbook/Developer/php/web-cms/frontend
 bun install --frozen-lockfile || npm install --legacy-peer-deps
 rm -rf .next
 bun run build || npm run build
 ```
 
-For standalone Next.js, ensure these exist after build:
+Ensure these files/dirs exist after build:
 
 ```text
 .next/standalone/server.js
@@ -359,7 +359,7 @@ For standalone Next.js, ensure these exist after build:
 public/
 ```
 
-If needed, copy static assets into standalone bundle:
+Copy static assets into standalone bundle if not already included:
 
 ```bash
 cp -R public .next/standalone/public
@@ -367,19 +367,7 @@ mkdir -p .next/standalone/.next
 cp -R .next/static .next/standalone/.next/static
 ```
 
-Restart Node app from cPanel UI.
-
-If hosting memory is too low for build, build locally then upload:
-
-```bash
-cd /Users/macbook/Developer/php/web-cms/frontend
-rm -rf .next
-bun install --frozen-lockfile || npm install --legacy-peer-deps
-bun run build || npm run build
-cp -R public .next/standalone/public
-mkdir -p .next/standalone/.next
-cp -R .next/static .next/standalone/.next/static
-```
+Upload the entire `frontend/` folder (or only the generated standalone assets) to `/home/CPANEL_USER/web-cms/frontend` via cPanel File Manager. Do not overwrite existing Node app configuration.
 
 Upload these directories/files:
 
