@@ -162,12 +162,10 @@ describe("public page screens", () => {
         }}
       />
     );
-    // Should render the case number
-    expect(screen.getByText("12/Pdt.G/2026/PN.Tgt")).toBeInTheDocument();
-    // Should render the agenda
-    expect(screen.getByText("Mediasi")).toBeInTheDocument();
-    // Should render the date formatted in Indonesian
-    expect(screen.getByText(/13 Maret 2026/)).toBeInTheDocument();
+    // Schedule content is loaded by the client-side JadwalSidangWidget.
+    // HomeScreen should render the widget shell, not pre-render fixture items.
+    expect(screen.getByText("Jadwal Sidang Terkini")).toBeInTheDocument();
+    expect(screen.getByLabelText("Tanggal Sidang")).toBeInTheDocument();
   });
 
   it("renders static page HTML and metadata", () => {
