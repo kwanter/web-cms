@@ -26,7 +26,7 @@ Ask hosting provider / check cPanel for:
 - PHP 8.3 preferred, PHP 8.2 minimum
 - Composer available, or allow uploading `vendor/`
 - MySQL database
-- SSH access recommended
+- No SSH required — all deploy via in-app updater or cPanel File Manager
 - Cron Jobs feature
 - Node.js Application / Setup Node.js App feature
 - Node.js 22+ recommended
@@ -141,7 +141,7 @@ Preferred: configure subdomain document root directly to `backend/public`.
 
 ---
 
-## 5. Backend install on cPanel SSH
+## 5. Backend install via cPanel File Manager
 
 ```bash
 cd /home/CPANEL_USER/web-cms/backend
@@ -512,35 +512,30 @@ Updater flow:
 7. Run Artisan deploy commands.
 8. If `UPDATER_NODE_RESTART_COMMAND` is empty, restart Node.js App manually from cPanel UI.
 
-Manual update fallback for each new release:
+Manual update fallback when the in-app updater cannot be used and SSH is unavailable:
+
+1. Download `web-cms-{version}.tar.gz` and `web-cms-{version}.sha256` from GitHub Releases.
+2. Verify checksum locally:
 
 ```bash
-# Backend
-cd /home/CPANEL_USER/web-cms/backend
-php artisan down
-composer install --no-dev --prefer-dist --optimize-autoloader
-php artisan migrate --force
-php artisan optimize:clear
-php artisan config:cache
-php artisan route:cache
-php artisan view:cache
-php artisan event:cache
-php artisan optimize
-php artisan queue:restart
-php artisan up
-
-# Frontend, if building on cPanel
-cd /home/CPANEL_USER/web-cms/frontend
-bun install --frozen-lockfile || npm install --legacy-peer-deps
-rm -rf .next
-bun run build || npm run build
-cp -R public .next/standalone/public
-mkdir -p .next/standalone/.next
-cp -R .next/static .next/standalone/.next/static
-# Restart Node app from cPanel UI
+shasum -a 256 -c web-cms-{version}.sha256
 ```
 
-If cPanel memory is low, build frontend locally, upload `.next/standalone`, `.next/static`, `public`, `package.json`, and `bun.lock`, then restart Node app.
+3. Extract the archive locally.
+4. Open cPanel File Manager.
+5. Backup current folders by compressing/downloading:
+   - `/home/CPANEL_USER/web-cms/backend`
+   - `/home/CPANEL_USER/web-cms/frontend`
+6. Upload extracted `backend/` files to `/home/CPANEL_USER/web-cms/backend`.
+   - Do not overwrite `.env`.
+   - Do not delete `storage/`.
+   - Do not delete `public/storage`.
+   - If Composer is unavailable on cPanel, include prebuilt `vendor/` from local `composer install --no-dev --prefer-dist --optimize-autoloader`.
+7. Upload extracted frontend standalone files to `/home/CPANEL_USER/web-cms/frontend`.
+8. In cPanel Terminal, if available, run the Artisan deploy commands from section 11. If Terminal is unavailable, use the in-app updater for DB migrations/caches; pure File Manager upload cannot safely run migrations.
+9. Restart the Node.js App from cPanel UI.
+
+If cPanel memory is low, build frontend locally, upload `.next/standalone`, `.next/static`, `public`, `package.json`, and `bun.lock` or `package-lock.json`, then restart Node app.
 
 ---
 
