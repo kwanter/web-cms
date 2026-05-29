@@ -1,13 +1,99 @@
-name: Deploy App to VPS
-  uses: appleboy/ssh-action@master
-  with:
-    host: ${{ secrets.VPS_IP }}
-    username: ${{ secrets.VPS_USERNAME }}
-    key: ${{ secrets.SSH_PRIVATE_KEY }}
-    port: 22
-    script: |
-      cd /var/www/
-      git pull origin main
-      bun install --frozen-lockfile
-      bun run build
-      pm2 restart app --update-env
+name: Deploy to cPanel
+
+on:
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: 'Release tag to deploy, e.g. v1.2.3'
+        required: true
+        type: string
+      restart_node:
+        description: 'Run DEPLOY_NODE_RESTART_COMMAND after upload'
+        required: false
+        default: false
+        type: boolean
+
+concurrency:
+  group: deploy-cpanel-production
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Deploy release package
+    runs-on: ubuntu-latest
+    environment: production
+
+    steps:
+      - name: Download release assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ inputs.release_tag }}
+        run: |
+          set -euo pipefail
+          gh release download "$RELEASE_TAG" \
+            --repo "$GITHUB_REPOSITORY" \
+            --pattern 'web-cms-*.tar.gz' \
+            --pattern 'web-cms-*.sha256' \
+            --pattern 'manifest.json'
+          shasum -a 256 -c web-cms-*.sha256
+          mkdir -p deploy-package
+          tar -xzf web-cms-*.tar.gz -C deploy-package
+
+      - name: Upload package to cPanel staging path
+        uses: appleboy/scp-action@v0.1.7
+        with:
+          host: ${{ secrets.CPANEL_SSH_HOST }}
+          username: ${{ secrets.CPANEL_SSH_USER }}
+          key: ${{ secrets.CPANEL_SSH_KEY }}
+          port: ${{ secrets.CPANEL_SSH_PORT || 22 }}
+          source: 'deploy-package/*'
+          target: ${{ secrets.CPANEL_STAGING_PATH }}
+          strip_components: 1
+
+      - name: Promote package on cPanel
+        uses: appleboy/ssh-action@v1.2.0
+        env:
+          BACKEND_PATH: ${{ secrets.CPANEL_BACKEND_PATH }}
+          FRONTEND_PATH: ${{ secrets.CPANEL_FRONTEND_PATH }}
+          STAGING_PATH: ${{ secrets.CPANEL_STAGING_PATH }}
+          PHP_BIN: ${{ secrets.CPANEL_PHP_BIN || 'php' }}
+          NODE_RESTART_COMMAND: ${{ secrets.DEPLOY_NODE_RESTART_COMMAND }}
+          SHOULD_RESTART_NODE: ${{ inputs.restart_node }}
+        with:
+          host: ${{ secrets.CPANEL_SSH_HOST }}
+          username: ${{ secrets.CPANEL_SSH_USER }}
+          key: ${{ secrets.CPANEL_SSH_KEY }}
+          port: ${{ secrets.CPANEL_SSH_PORT || 22 }}
+          envs: BACKEND_PATH,FRONTEND_PATH,STAGING_PATH,PHP_BIN,NODE_RESTART_COMMAND,SHOULD_RESTART_NODE
+          script: |
+            set -euo pipefail
+            test -d "$STAGING_PATH/backend"
+            test -d "$STAGING_PATH/frontend"
+            mkdir -p "$BACKEND_PATH" "$FRONTEND_PATH"
+            rsync -a --delete \
+              --exclude='.env' \
+              --exclude='storage/' \
+              --exclude='public/storage' \
+              "$STAGING_PATH/backend/" "$BACKEND_PATH/"
+            rsync -a --delete "$STAGING_PATH/frontend/" "$FRONTEND_PATH/"
+            cd "$BACKEND_PATH"
+            "$PHP_BIN" artisan down || true
+            "$PHP_BIN" artisan migrate --force
+            "$PHP_BIN" artisan optimize:clear
+            "$PHP_BIN" artisan config:cache
+            "$PHP_BIN" artisan route:cache
+            "$PHP_BIN" artisan view:cache
+            "$PHP_BIN" artisan event:cache
+            "$PHP_BIN" artisan storage:link || true
+            "$PHP_BIN" artisan queue:restart || true
+            "$PHP_BIN" artisan up
+            if [ "$SHOULD_RESTART_NODE" = "true" ] && [ -n "${NODE_RESTART_COMMAND:-}" ]; then
+              sh -lc "$NODE_RESTART_COMMAND"
+            fi
+
+      - name: Deployment summary
+        run: |
+          echo "## Deploy to cPanel" >> "$GITHUB_STEP_SUMMARY"
+          echo "Release: ${{ inputs.release_tag }}" >> "$GITHUB_STEP_SUMMARY"
+          echo "Backend: ${{ secrets.CPANEL_BACKEND_PATH }}" >> "$GITHUB_STEP_SUMMARY"
+          echo "Frontend: ${{ secrets.CPANEL_FRONTEND_PATH }}" >> "$GITHUB_STEP_SUMMARY"
