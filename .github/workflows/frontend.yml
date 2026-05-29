@@ -1,0 +1,109 @@
+name: Frontend CI
+
+on:
+  push:
+    branches: [master]
+    paths:
+      - 'frontend/**'
+      - '.github/workflows/frontend.yml'
+  pull_request:
+    branches: [master]
+    types: [opened, synchronize, reopened]
+    paths:
+      - 'frontend/**'
+      - '.github/workflows/frontend.yml'
+
+concurrency:
+  group: frontend-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  frontend:
+    name: Node ${{ matrix.node-version }}
+    runs-on: ubuntu-latest
+
+    strategy:
+      fail-fast: false
+      matrix:
+        node-version: ['22', '20']
+
+    defaults:
+      run:
+        working-directory: frontend
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node-version }}
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+
+      - name: Cache Bun dependencies
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.bun/install/cache
+            frontend/node_modules
+          key: node-${{ matrix.node-version }}-bun-${{ hashFiles('frontend/bun.lock') }}
+          restore-keys: |
+            node-${{ matrix.node-version }}-bun-
+
+      - name: Install dependencies
+        run: |
+          if command -v bun >/dev/null 2>&1; then
+            bun install --frozen-lockfile
+          else
+            npm install --legacy-peer-deps
+          fi
+
+      - name: ESLint
+        run: |
+          if command -v bun >/dev/null 2>&1; then
+            bun run lint
+          else
+            npm run lint
+          fi
+
+      - name: TypeScript
+        run: npx tsc --noEmit
+
+      - name: Vitest
+        run: |
+          if command -v bun >/dev/null 2>&1; then
+            bun run test
+          else
+            npm run test
+          fi
+
+      - name: Build Next.js
+        run: |
+          if command -v bun >/dev/null 2>&1; then
+            bun run build
+          else
+            npm run build
+          fi
+
+      - name: Upload standalone build
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: nextjs-standalone-node-${{ matrix.node-version }}
+          path: |
+            frontend/.next/standalone/
+            frontend/.next/static/
+            frontend/public/
+          retention-days: 3
+          if-no-files-found: error
+
+      - name: Summary
+        if: always()
+        run: |
+          echo "## Frontend CI" >> "$GITHUB_STEP_SUMMARY"
+          echo "Node ${{ matrix.node-version }}: install, ESLint, TypeScript, Vitest, Next build." >> "$GITHUB_STEP_SUMMARY"

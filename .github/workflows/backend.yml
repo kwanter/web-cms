@@ -1,0 +1,82 @@
+name: Backend CI
+
+on:
+  push:
+    branches: [master]
+    paths:
+      - 'backend/**'
+      - '.github/workflows/backend.yml'
+  pull_request:
+    branches: [master]
+    types: [opened, synchronize, reopened]
+    paths:
+      - 'backend/**'
+      - '.github/workflows/backend.yml'
+
+concurrency:
+  group: backend-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    name: PHP ${{ matrix.php-version }}
+    runs-on: ubuntu-latest
+
+    strategy:
+      fail-fast: false
+      matrix:
+        php-version: ['8.3', '8.2']
+
+    defaults:
+      run:
+        working-directory: backend
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php-version }}
+          extensions: pdo_sqlite, pdo_mysql, dom, gd, xml, zip, mbstring, intl, fileinfo
+          coverage: none
+          tools: composer:v2
+
+      - name: Cache Composer dependencies
+        uses: actions/cache@v4
+        with:
+          path: backend/vendor
+          key: php-${{ matrix.php-version }}-composer-${{ hashFiles('backend/composer.lock') }}
+          restore-keys: |
+            php-${{ matrix.php-version }}-composer-
+
+      - name: Install dependencies
+        run: composer install --prefer-dist --no-interaction --no-progress
+
+      - name: Prepare Laravel
+        run: |
+          cp .env.example .env
+          php artisan key:generate --force
+
+      - name: Composer audit
+        run: composer audit --no-interaction
+
+      - name: Pint style check
+        run: ./vendor/bin/pint --test
+
+      - name: Cache Laravel config/routes/views/events
+        run: |
+          php artisan route:cache
+          php artisan config:cache
+          php artisan view:cache
+          php artisan event:cache
+
+      - name: PHPUnit
+        run: php -d memory_limit=1G vendor/bin/phpunit
+
+      - name: Summary
+        if: always()
+        run: |
+          echo "## Backend CI" >> "$GITHUB_STEP_SUMMARY"
+          echo "PHP ${{ matrix.php-version }}: composer audit, Pint, artisan caches, PHPUnit." >> "$GITHUB_STEP_SUMMARY"
