@@ -36,7 +36,7 @@ https://pn-tanahgrogot.go.id/admin   -> Laravel Filament
 - Composer on server, or ability to upload prebuilt `vendor/`
 - Cron Jobs
 - Node.js Application / Setup Node.js App, Node 22+ recommended
-- SSH recommended
+- No SSH required; deploy via `/cms/dashboard/system-updates` or cPanel File Manager upload
 - Ability to set backend document root to `/home/CPANEL_USER/web-cms/backend/public`
 - Ability to set Node app env vars
 
@@ -259,6 +259,8 @@ UPDATER_SMOKE_PATHS=/api/v1/health,/admin/login
 If `UPDATER_NODE_RESTART_COMMAND` is empty, updater installs files but admin must restart Node.js App manually from cPanel after frontend updates.
 
 Updater copy rules preserve backend `.env`, `storage/`, and `public/storage`.
+
+No SSH deployment workflow is required. If the in-app updater cannot be used, download the GitHub Release archive, verify the `.sha256` locally, extract it, then upload the backend/frontend folders manually with cPanel File Manager. Keep `.env`, `storage/`, and `public/storage` intact; restart the Node.js App in cPanel UI after frontend upload. Use cPanel Terminal for Artisan commands only if the host provides it; otherwise prefer the in-app updater because File Manager-only upload cannot run migrations safely.
 
 ## Post-deploy smoke checks
 
