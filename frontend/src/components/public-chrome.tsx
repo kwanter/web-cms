@@ -4,7 +4,7 @@ import { Mail, MapPin, Menu, Phone, Search, X } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import React, { useEffect, useState, useRef, Suspense, type ReactNode } from "react";
+import React, { useEffect, useLayoutEffect, useState, useRef, Suspense, type ReactNode } from "react";
 
 import { AccessibilityControls } from "@/components/accessibility-controls";
 import { VisitorTracker } from "@/components/visitor-tracker";
@@ -249,8 +249,10 @@ export function PublicChrome({
     return () => window.removeEventListener("scroll", onScroll);
   }, [forceSticky]);
 
-  useEffect(() => {
-    setMobileOpen(false);
+  useLayoutEffect(() => {
+    import('react-dom').then(({ flushSync }) => {
+      flushSync(() => { setMobileOpen(false); });
+    });
   }, [pathname]);
 
   // Handle escape key to close mobile menu

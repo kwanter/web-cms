@@ -736,7 +736,7 @@ export default function PostEditor({ postId }: PostEditorProps) {
               </section>
               <section className="shell-inner">
                 <div className="content-column">
-                  {/* eslint-disable-next-line react/no-dangerously-set-inner-html */}
+                  
                   <div className="article-body"
                     dangerouslySetInnerHTML={{ __html: sanitizeHtml(form.content || "<p><em>Belum ada konten</em></p>") }}
                   />

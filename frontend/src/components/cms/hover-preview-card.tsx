@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 
 import { Card, CardContent } from '@/components/ui/card';
@@ -15,14 +15,14 @@ interface HoverPreviewCardProps {
 
 export function HoverPreviewCard({ file, triggerRect }: HoverPreviewCardProps) {
   const [position, setPosition] = useState({ top: 0, left: 0 });
-  const [mounted, setMounted] = useState(false);
+  const mountedRef = useRef(false);
 
-  useEffect(() => {
-    setMounted(true);
+  useLayoutEffect(() => {
+    mountedRef.current = true;
   }, []);
 
   useEffect(() => {
-    if (!mounted) return;
+    if (!mountedRef.current) return;
 
     const calculatePosition = () => {
       const viewportWidth = window.innerWidth;
@@ -43,9 +43,9 @@ export function HoverPreviewCard({ file, triggerRect }: HoverPreviewCardProps) {
     };
 
     calculatePosition();
-  }, [triggerRect, mounted]);
+  }, [triggerRect]);
 
-  if (!mounted) return null;
+  if (typeof document === 'undefined') return null;
 
   return createPortal(
     <Card

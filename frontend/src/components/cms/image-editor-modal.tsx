@@ -1,5 +1,6 @@
 'use client';
 
+import { RotateCw, FlipHorizontal, FlipVertical, Crop as CropIcon, Download } from 'lucide-react';
 import { useState, useRef, useCallback } from 'react';
 import ReactCrop, { Crop, PixelCrop } from 'react-image-crop';
 
@@ -14,7 +15,6 @@ import {
 } from '@/components/ui/dialog';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 
-import { RotateCw, FlipHorizontal, FlipVertical, Crop as CropIcon, Download } from 'lucide-react';
 
 interface ImageEditorModalProps {
   imageFile: File;

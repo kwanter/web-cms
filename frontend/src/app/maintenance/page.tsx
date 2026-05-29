@@ -1,8 +1,8 @@
 "use client";
 
-import { Suspense, useState } from "react";
-import { useSearchParams } from "next/navigation";
 import Image from "next/image";
+import { useSearchParams } from "next/navigation";
+import { Suspense, useState } from "react";
 
 const BACKEND_BASE =
   process.env.NEXT_PUBLIC_BACKEND_API_BASE_URL || "http://localhost:8000";
