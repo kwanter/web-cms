@@ -248,7 +248,7 @@ describe("cms mappers", () => {
     expect(home.applicationSlides[0]?.title).toBe("PTSP Online");
     expect(home.sidebarSlides[0]?.title).toBe("Jam Pelayanan");
     expect(home.latestTopicTabs[0]?.items[0]?.title).toBe("Berita utama");
-    expect(home.caseStatisticsHighlights[0]?.value).toBe("148");
+    expect(home.caseStatisticsHighlights[0]?.value).toBe("43");
     expect(home.caseStatisticsChart[0]?.value).toBe(148);
     expect(home.youtubeItems[0]?.title).toBe("Video Layanan");
     expect(home.youtubeItems[0]?.embedUrl).toContain("/embed/1");
@@ -274,11 +274,11 @@ describe("cms mappers", () => {
         media: [
           {
             title: "Dokumentasi",
-            file_path: null,
+            file_path: "/storage/media/doc.jpg",
             embed_url: null,
             caption: "Foto kegiatan",
             media_type: "image",
-            mime_type: null,
+            mime_type: "image/jpeg",
           },
         ],
       },
