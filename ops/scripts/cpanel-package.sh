@@ -103,6 +103,12 @@ cp -R "$PROJECT_DIR/frontend/.next/static" "$BUILD_DIR/frontend/.next/"
 mkdir -p "$BUILD_DIR/frontend/public"
 cp -R "$PROJECT_DIR/frontend/public/"* "$BUILD_DIR/frontend/public/"
 
+# ── cPanel helper files ─────────────────────────────────────────
+mkdir -p "$BUILD_DIR/ops/scripts" "$BUILD_DIR/ops/bootstrap"
+cp "$PROJECT_DIR/ops/scripts/cpanel-deploy.sh" "$BUILD_DIR/ops/scripts/cpanel-deploy.sh"
+cp "$PROJECT_DIR/ops/bootstrap/migrate.php" "$BUILD_DIR/ops/bootstrap/migrate.php"
+cp "$PROJECT_DIR/ops/cpanel.env.template" "$BUILD_DIR/ops/cpanel.env.template"
+
 # ── Manifest ─────────────────────────────────────────────────────
 cat > "$BUILD_DIR/manifest.json" <<EOF
 {
@@ -117,6 +123,11 @@ cat > "$BUILD_DIR/manifest.json" <<EOF
   "upload_to": {
     "backend": "/home/CPANEL_USER/web-cms/backend/",
     "frontend": "/home/CPANEL_USER/web-cms/frontend/"
+  },
+  "helpers": {
+    "terminal_deploy": "ops/scripts/cpanel-deploy.sh",
+    "browser_bootstrap": "ops/bootstrap/migrate.php",
+    "env_template": "ops/cpanel.env.template"
   }
 }
 EOF
