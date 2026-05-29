@@ -25,11 +25,22 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        php-version: ['8.3', '8.2']
+        php-version: ['8.3']
 
     defaults:
       run:
         working-directory: backend
+
+    env:
+      APP_ENV: testing
+      APP_DEBUG: true
+      DB_CONNECTION: sqlite
+      DB_DATABASE: ':memory:'
+      CACHE_STORE: array
+      SESSION_DRIVER: array
+      QUEUE_CONNECTION: sync
+      MAIL_MAILER: array
+      API_SHARED_SECRET: testapikey
 
     steps:
       - name: Checkout

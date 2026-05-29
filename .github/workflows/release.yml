@@ -11,16 +11,23 @@ on:
         required: true
         type: string
 
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   package:
+    name: Build cPanel release artifact
     runs-on: ubuntu-latest
     permissions:
       contents: write
     env:
       VERSION: ${{ github.event.inputs.version || github.ref_name }}
-      PRODUCTION_API_URL: ${{ vars.PRODUCTION_API_URL || 'https://example.com/api/v1' }}
+      PRODUCTION_API_URL: ${{ vars.PRODUCTION_API_URL || 'https://example.com/api/v1/public' }}
+
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout
+        uses: actions/checkout@v4
 
       - name: Normalize version
         id: version
@@ -33,23 +40,32 @@ jobs:
         uses: shivammathur/setup-php@v2
         with:
           php-version: '8.3'
-          extensions: mbstring, mysql, pdo, sqlite3
+          extensions: pdo_mysql, pdo_sqlite, mbstring, dom, gd, xml, zip, intl, fileinfo
           coverage: none
+          tools: composer:v2
 
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
           node-version: '22'
-          cache: npm
-          cache-dependency-path: frontend/bun.lock
 
-      - name: Install backend dependencies
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+
+      - name: Install backend production dependencies
         working-directory: backend
-        run: composer install --no-dev --prefer-dist --optimize-autoloader --no-interaction
+        run: composer install --no-dev --prefer-dist --optimize-autoloader --no-interaction --no-progress
 
       - name: Install frontend dependencies
         working-directory: frontend
-        run: bun install --frozen-lockfile
+        run: |
+          if command -v bun >/dev/null 2>&1; then
+            bun install --frozen-lockfile
+          else
+            npm install --legacy-peer-deps
+          fi
 
       - name: Build frontend standalone
         working-directory: frontend
@@ -57,7 +73,15 @@ jobs:
           NEXT_PUBLIC_APP_VERSION: ${{ steps.version.outputs.version }}
           NEXT_PUBLIC_GIT_SHA: ${{ github.sha }}
           NEXT_PUBLIC_BACKEND_API_BASE_URL: ${{ env.PRODUCTION_API_URL }}
-        run: bun run build
+        run: |
+          if command -v bun >/dev/null 2>&1; then
+            bun run build
+          else
+            npm run build
+          fi
+          cp -R public .next/standalone/public
+          mkdir -p .next/standalone/.next
+          cp -R .next/static .next/standalone/.next/static
 
       - name: Assemble package
         run: |
@@ -65,6 +89,7 @@ jobs:
           VERSION="${{ steps.version.outputs.version }}"
           rm -rf build-artifact
           mkdir -p build-artifact/backend build-artifact/frontend
+
           rsync -a backend/ build-artifact/backend/ \
             --exclude='.env' \
             --exclude='storage/logs/*' \
@@ -72,11 +97,15 @@ jobs:
             --exclude='storage/framework/sessions/*' \
             --exclude='storage/framework/views/*' \
             --exclude='tests'
+
           cp -R frontend/.next/standalone/* build-artifact/frontend/
           mkdir -p build-artifact/frontend/.next
           cp -R frontend/.next/static build-artifact/frontend/.next/static
           cp -R frontend/public build-artifact/frontend/public
-          cp frontend/package.json frontend/bun.lock build-artifact/frontend/
+          cp frontend/package.json build-artifact/frontend/
+          [ -f frontend/bun.lock ] && cp frontend/bun.lock build-artifact/frontend/ || true
+          [ -f frontend/package-lock.json ] && cp frontend/package-lock.json build-artifact/frontend/ || true
+
           cat > build-artifact/manifest.json <<JSON
           {
             "version": "$VERSION",
@@ -86,9 +115,11 @@ jobs:
             "min_node": "20",
             "requires_migration": true,
             "artifact": "web-cms-$VERSION.tar.gz",
+            "target": "cpanel",
             "smoke_paths": ["/api/v1/health", "/admin/login"]
           }
           JSON
+
           tar -C build-artifact -czf "web-cms-$VERSION.tar.gz" .
           shasum -a 256 "web-cms-$VERSION.tar.gz" > "web-cms-$VERSION.sha256"
           cp build-artifact/manifest.json manifest.json
