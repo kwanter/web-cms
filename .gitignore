@@ -21,3 +21,7 @@ logs/security/
 .remember/tmp/save-session.pid
 # Added by code-review-graph
 .code-review-graph/
+web-cms-8df2068.tar.gz
+web-cms-*.tar.gz
+web-cms-*.tar.gz.sha256
+cpanel-package/
