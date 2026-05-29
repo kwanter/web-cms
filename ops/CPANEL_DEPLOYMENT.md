@@ -103,8 +103,9 @@ cd ..
 # Frontend build
 cd frontend
 rm -rf .next
-bun install
-bun run build
+# Use bun if available, npm as cPanel fallback
+bun install   || npm install --legacy-peer-deps
+bun run build || npm run build
 cd ..
 ```
 
@@ -344,9 +345,10 @@ SSH:
 
 ```bash
 cd /home/CPANEL_USER/web-cms/frontend
-bun install --frozen-lockfile
+# cPanel typically has npm but not bun — check which is available:
+bun install --frozen-lockfile || npm install --legacy-peer-deps
 rm -rf .next
-bun run build
+bun run build || npm run build
 ```
 
 For standalone Next.js, ensure these exist after build:
@@ -372,8 +374,8 @@ If hosting memory is too low for build, build locally then upload:
 ```bash
 cd /Users/macbook/Developer/php/web-cms/frontend
 rm -rf .next
-bun install --frozen-lockfile
-bun run build
+bun install --frozen-lockfile || npm install --legacy-peer-deps
+bun run build || npm run build
 cp -R public .next/standalone/public
 mkdir -p .next/standalone/.next
 cp -R .next/static .next/standalone/.next/static
@@ -386,7 +388,8 @@ Upload these directories/files:
 .next/static/
 public/
 package.json
-bun.lock
+bun.lock          # keep if built with bun; delete if built with npm
+package-lock.json # generated if npm was used
 ```
 
 Then in cPanel app root, make sure startup file still points to:
@@ -528,9 +531,9 @@ php artisan up
 
 # Frontend, if building on cPanel
 cd /home/CPANEL_USER/web-cms/frontend
-bun install --frozen-lockfile
+bun install --frozen-lockfile || npm install --legacy-peer-deps
 rm -rf .next
-bun run build
+bun run build || npm run build
 cp -R public .next/standalone/public
 mkdir -p .next/standalone/.next
 cp -R .next/static .next/standalone/.next/static
@@ -653,7 +656,7 @@ macOS/local cleanup:
 ```bash
 cd frontend
 rm -rf .next
-bun run build
+bun run build || npm run build
 ```
 
 Usually caused by hidden files like `.DS_Store` inside `.next`.
