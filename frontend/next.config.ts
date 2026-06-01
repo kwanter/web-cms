@@ -2,6 +2,8 @@ import path from "node:path";
 
 import type { NextConfig } from "next";
 
+const IS_PRODUCTION = process.env.NODE_ENV === "production";
+
 function backendOrigin(): string | null {
   const rawUrl = process.env.NEXT_PUBLIC_BACKEND_API_BASE_URL
     ?? process.env.BACKEND_API_BASE_URL;
@@ -18,7 +20,6 @@ function backendOrigin(): string | null {
 
 function contentSecurityPolicy(): string {
   const connectSrc = ["'self'", "http://localhost:8000", "http://127.0.0.1:8000"];
-  const isProduction = process.env.NODE_ENV === "production";
   const backend = backendOrigin();
 
   if (backend && !connectSrc.includes(backend)) {
@@ -27,7 +28,7 @@ function contentSecurityPolicy(): string {
 
   return [
     "default-src 'self'",
-    `script-src 'self' 'unsafe-inline'${isProduction ? "" : " 'unsafe-eval'"}`,
+    `script-src 'self' 'unsafe-inline'${IS_PRODUCTION ? "" : " 'unsafe-eval'"}`,
     "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
     "font-src 'self' https://fonts.gstatic.com",
     "img-src 'self' data: https: http://localhost:8000 http://127.0.0.1:8000",
@@ -48,7 +49,8 @@ const nextConfig: NextConfig = {
         { key: 'X-Frame-Options', value: 'SAMEORIGIN' },
         { key: 'X-Content-Type-Options', value: 'nosniff' },
         { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
-        { key: 'Permissions-Policy', value: 'geolocation=(), microphone=(), camera=()' }
+        { key: 'Permissions-Policy', value: 'geolocation=(), microphone=(), camera=()' },
+        { key: 'Strict-Transport-Security', value: IS_PRODUCTION ? 'max-age=63072000; includeSubDomains; preload' : 'max-age=0' },
       ]
     }]
   },

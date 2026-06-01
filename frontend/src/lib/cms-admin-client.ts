@@ -193,6 +193,99 @@ export async function adminRequest<T>(
   return (await response.json()) as T;
 }
 
+// ── Multipart / FormData request ────────────────────────────
+//
+// For endpoints that upload files, call this instead of constructing a raw
+// `fetch()` with manual CSRF + URL composition. It mirrors `adminRequest()`
+// for the JSON path: auto-refreshes the XSRF cookie, applies it as a header,
+// and routes through the same `ADMIN_API_BASE`. For Laravel's
+// method-spoofing pattern (PUT/PATCH/DELETE over multipart), pass
+// `method: "PUT" | "PATCH" | "DELETE"` and we transparently POST with
+// `_method` set — matching the rest of the editor code.
+export async function adminFormRequest<T>(
+  path: string,
+  options: {
+    method?: "POST" | "PUT" | "PATCH" | "DELETE";
+    formData: FormData;
+    searchParams?: Record<string, string | number | undefined>;
+    headers?: Record<string, string>;
+  },
+): Promise<T> {
+  const baseUrl = ADMIN_API_BASE.endsWith("/")
+    ? ADMIN_API_BASE
+    : `${ADMIN_API_BASE}/`;
+  const url = new URL(path.replace(/^\//, ""), baseUrl);
+
+  Object.entries(options.searchParams ?? {}).forEach(([key, value]) => {
+    if (value !== undefined && value !== "") {
+      url.searchParams.set(key, String(value));
+    }
+  });
+
+  await ensureCsrfToken();
+  const csrfToken = getCsrfTokenFromCookie();
+  const csrfHeaders: Record<string, string> = csrfToken
+    ? { "X-XSRF-TOKEN": csrfToken }
+    : {};
+
+  const method = options.method ?? "POST";
+  // Laravel method spoofing: real PUT/PATCH/DELETE → POST + _method
+  if (method !== "POST") {
+    options.formData.append("_method", method);
+  }
+
+  let response: Response;
+  try {
+    response = await fetch(url, {
+      method: "POST",
+      credentials: "include",
+      headers: {
+        Accept: "application/json",
+        ...csrfHeaders,
+        ...options.headers,
+      },
+      body: options.formData,
+    });
+  } catch (error) {
+    if (SHOULD_LOG_ERRORS) {
+      console.error("Admin API multipart fetch failed", { path, error });
+    }
+    throw error;
+  }
+
+  if (!response.ok) {
+    let errorData: AdminErrorResponse | null = null;
+    try {
+      errorData = await response.json();
+    } catch {
+      // non-JSON error body
+    }
+    const isUnexpectedError =
+      response.status >= 500 ||
+      (response.status >= 400 && ![401, 403, 419, 422].includes(response.status));
+    if (SHOULD_LOG_ERRORS && isUnexpectedError) {
+      console.error("Admin API multipart error", {
+        path,
+        status: response.status,
+        errorData,
+      });
+    }
+    if (SHOULD_LOG_ERRORS && response.status === 422 && errorData) {
+      console.warn("Admin API multipart validation error", { path, errorData });
+    }
+    if (response.status === 422 && errorData?.errors) {
+      throw new ValidationError(errorData.errors);
+    }
+    throw new AdminApiError(response.status, errorData);
+  }
+
+  if (response.status === 204) {
+    return undefined as T;
+  }
+
+  return (await response.json()) as T;
+}
+
 // ── Auth functions ──────────────────────────────────────────
 
 export async function login(credentials: LoginRequest): Promise<ApiLoginResponse> {

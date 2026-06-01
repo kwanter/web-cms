@@ -17,6 +17,7 @@ import {
 import { Textarea } from "@/components/ui/textarea";
 import {
   adminCreate,
+  adminFormRequest,
   adminShow,
   adminUpdate,
   resolveAdminAssetUrl,
@@ -94,17 +95,6 @@ export default function ApplicationEditor({ applicationId }: ApplicationEditorPr
 
       // Use FormData for banner upload
       if (bannerFile) {
-        // Ensure CSRF token is present
-        const csrfToken = await (async () => {
-          const response = await fetch(
-            `${process.env.NEXT_PUBLIC_BACKEND_API_BASE_URL?.replace(/\/+$/, "") ?? "http://localhost:8000/api/v1"}/../sanctum/csrf-cookie`,
-            { credentials: "include" }
-          );
-          if (!response.ok) return null;
-          const match = document.cookie.match(/XSRF-TOKEN=([^;]+)/);
-          return match ? decodeURIComponent(match[1]) : null;
-        })();
-
         const formData = new FormData();
         formData.append("name", form.name);
         formData.append("slug", slug);
@@ -114,27 +104,14 @@ export default function ApplicationEditor({ applicationId }: ApplicationEditorPr
         if (form.location) formData.append("location", form.location);
         if (form.is_active) formData.append("is_active", "1");
         formData.append("banner", bannerFile);
-        if (isEditing) formData.append("_method", "PUT");
 
-        const baseUrl =
-          process.env.NEXT_PUBLIC_BACKEND_API_BASE_URL?.replace(/\/+$/, "") ??
-          "http://localhost:8000/api/v1";
-        const url = `${baseUrl}/admin/applications${isEditing ? `/${applicationId}` : ""}`;
-
-        const headers: Record<string, string> = {};
-        if (csrfToken) headers["X-XSRF-TOKEN"] = csrfToken;
-
-        const response = await fetch(url, {
-          method: "POST",
-          credentials: "include",
-          headers,
-          body: formData,
-        });
-
-        if (!response.ok) {
-          const data = await response.json().catch(() => ({ message: "Gagal menyimpan" }));
-          throw new Error(data.message ?? "Gagal menyimpan");
-        }
+        await adminFormRequest(
+          `admin/applications${isEditing ? `/${applicationId}` : ""}`,
+          {
+            method: isEditing ? "PUT" : "POST",
+            formData,
+          },
+        );
       } else {
         if (isEditing) {
           await adminUpdate("admin/applications", applicationId!, { ...form, slug });
