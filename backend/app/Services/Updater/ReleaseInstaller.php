@@ -8,6 +8,15 @@ use Symfony\Component\Process\Process;
 
 class ReleaseInstaller
 {
+    /**
+     * Whitelisted frontend restart commands. Keep empty by default for cPanel:
+     * admins should restart the Node.js App from cPanel UI unless a safe argv
+     * command is explicitly added here.
+     *
+     * Format: ['label' => ['cmd', 'arg1', 'arg2', ...]]
+     */
+    private const ALLOWED_NODE_RESTART_COMMANDS = [];
+
     public function install(SystemUpdate $update, string $artifactPath): void
     {
         if (! config('updater.enabled')) {
@@ -68,7 +77,12 @@ class ReleaseInstaller
         $restartCommand = trim((string) config('updater.node_restart_command', ''));
         $frontendRestartRequired = true;
         if ($restartCommand !== '') {
-            $this->runShell($restartCommand, $frontendPath, $update);
+            $resolved = $this->resolveAllowedNodeRestartCommand($restartCommand);
+            if ($resolved === null) {
+                $update->appendLog('UPDATER_NODE_RESTART_COMMAND rejected: not in whitelist.');
+                throw new UpdaterException('Configured node restart command is not in the security whitelist. Update ReleaseInstaller::ALLOWED_NODE_RESTART_COMMANDS to extend, or leave the env empty and restart the Node.js App from the host UI.');
+            }
+            $this->run($resolved, $frontendPath, $update);
             $frontendRestartRequired = false;
         }
 
@@ -143,13 +157,20 @@ class ReleaseInstaller
         }
     }
 
-    protected function runShell(string $command, string $cwd, SystemUpdate $update): void
+    protected function resolveAllowedNodeRestartCommand(string $rawCommand): ?array
     {
-        $process = Process::fromShellCommandline($command, $cwd, null, null, (int) config('updater.process_timeout', 600));
-        $process->run();
-        $update->appendLog('process: '.$command, ['out' => $process->getOutput(), 'err' => $process->getErrorOutput(), 'code' => $process->getExitCode()]);
-        if (! $process->isSuccessful()) {
-            throw new UpdaterException('Process failed: '.$command);
+        $rawCommand = trim($rawCommand);
+        if ($rawCommand === '') {
+            return null;
         }
+
+        foreach (self::ALLOWED_NODE_RESTART_COMMANDS as $argv) {
+            $expected = implode(' ', $argv);
+            if (hash_equals($expected, $rawCommand)) {
+                return $argv;
+            }
+        }
+
+        return null;
     }
 }
