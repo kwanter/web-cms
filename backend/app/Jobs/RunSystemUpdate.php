@@ -35,12 +35,24 @@ class RunSystemUpdate implements ShouldQueue
         $update = SystemUpdate::findOrFail($this->updateId);
         try {
             $release = $github->latest();
-            $manifest = $release['manifest'] ? json_decode($downloader->downloadText($release['manifest']['url']), true) ?: [] : ['version' => $release['version']];
+            $authHeaders = $github->authHeaders();
+            $manifestUrl = $release['manifest']['url'] ?? null;
+            $manifestHeaders = $release['manifest']
+                ? array_merge($authHeaders, $release['manifest']['accept'] ? ['Accept' => $release['manifest']['accept']] : [])
+                : $authHeaders;
+            $manifest = $manifestUrl
+                ? json_decode($downloader->downloadText($manifestUrl, $manifestHeaders), true) ?: []
+                : ['version' => $release['version']];
             $manifest['version'] ??= $release['version'];
             $versions->assertCompatible($manifest);
             $update->forceFill(['version' => $manifest['version'], 'release_url' => $release['release_url'], 'manifest' => $manifest, 'status' => 'downloading'])->save();
-            $artifact = $downloader->download($release['artifact']['url'], $release['artifact']['name']);
-            $checksum = $downloader->downloadText($release['checksum']['url']);
+
+            $artifactHeaders = array_merge($authHeaders, $release['artifact']['accept'] ? ['Accept' => $release['artifact']['accept']] : []);
+            $artifact = $downloader->download($release['artifact']['url'], $release['artifact']['name'], $artifactHeaders);
+
+            $checksumHeaders = array_merge($authHeaders, $release['checksum']['accept'] ? ['Accept' => $release['checksum']['accept']] : []);
+            $checksum = $downloader->downloadText($release['checksum']['url'], $checksumHeaders);
+
             $update->forceFill(['artifact_path' => $artifact, 'status' => 'verifying'])->save();
             $actual = $verifier->verifyChecksum($artifact, $checksum);
             $verifier->assertTarSafe($artifact);

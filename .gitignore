@@ -24,4 +24,6 @@ logs/security/
 web-cms-8df2068.tar.gz
 web-cms-*.tar.gz
 web-cms-*.tar.gz.sha256
+web-cms-*.sha256
 cpanel-package/
+.cpanel-package-build/
