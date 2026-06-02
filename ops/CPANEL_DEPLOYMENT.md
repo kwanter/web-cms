@@ -321,7 +321,7 @@ pn-tanahgrogot.go.id
 7. Application startup file:
 
 ```text
-.next/standalone/server.js
+server.js
 ```
 
 8. Add env vars:
@@ -369,11 +369,13 @@ cp -R .next/static .next/standalone/.next/static
 
 Upload the entire `frontend/` folder (or only the generated standalone assets) to `/home/CPANEL_USER/web-cms/frontend` via cPanel File Manager. Do not overwrite existing Node app configuration.
 
-Upload these directories/files:
+The packaged upload flattens `.next/standalone/` into `/home/CPANEL_USER/web-cms/frontend`, so prefer uploading/extracting the package output instead of hand-copying raw `.next/standalone`.
+
+Upload/extract these package output files/dirs:
 
 ```text
-.next/standalone/
-.next/static/
+server.js
+.next/
 public/
 package.json
 bun.lock          # keep if built with bun; delete if built with npm
@@ -383,7 +385,7 @@ package-lock.json # generated if npm was used
 Then in cPanel app root, make sure startup file still points to:
 
 ```text
-.next/standalone/server.js
+server.js
 ```
 
 ---

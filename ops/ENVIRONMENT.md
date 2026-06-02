@@ -97,7 +97,7 @@ cPanel layout:
 - Frontend env vars: cPanel `Setup Node.js App` environment variables
 - Backend document root: `/home/CPANEL_USER/web-cms/backend/public`
 - Frontend app root: `/home/CPANEL_USER/web-cms/frontend`
-- Frontend startup file: `.next/standalone/server.js`
+- Frontend startup file: `server.js` (the cPanel package flattens Next standalone output into the frontend root)
 - Scheduler cron: see `ops/cron/web-cms-scheduler.cron.example`
 
 VPS/reverse-proxy alternatives:

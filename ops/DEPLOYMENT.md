@@ -65,8 +65,9 @@ https://pn-tanahgrogot.go.id/admin   -> Laravel Filament
 
 ```text
 Application root: web-cms/frontend
-Startup file: .next/standalone/server.js
+Startup file: server.js
 Application mode: Production
+Node version: 22+
 ```
 
 6. Create backend `.env` and frontend Node env vars.
