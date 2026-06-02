@@ -33,6 +33,12 @@ rsync -a \
   --exclude='phpstan*' \
   --exclude='storage/logs/*.log' \
   --exclude='storage/framework/cache/data/*' \
+  --exclude='storage/framework/testing/' \
+  --exclude='storage/app/updates/' \
+  --exclude='storage/app/backups/' \
+  --exclude='storage/app/testing/' \
+  --exclude='storage/app/public/*' \
+  --exclude='storage/app/private/*' \
   --exclude='node_modules/' \
   --exclude='tests/' \
   --exclude='testsprite_tests/' \

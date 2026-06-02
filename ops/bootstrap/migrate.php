@@ -3,23 +3,64 @@
  * Web CMS cPanel Bootstrap Runner
  *
  * Use only when cPanel has NO Terminal / SSH.
- * Upload to: /home/CPANEL_USER/web-cms/backend/public/migrate.php
- * Open once: https://api.pn-tanahgrogot.go.id/migrate.php?token=CHANGE_ME
- * DELETE IMMEDIATELY after success.
+ *
+ * Step 1 (local, before upload): edit the $expectedToken constant below.
+ *   Generate with: openssl rand -hex 24
+ *
+ * Step 2 (cPanel File Manager): upload this file to
+ *   /home/CPANEL_USER/web-cms/backend/public/migrate.php
+ *
+ * Step 3 (browser, ONE TIME):
+ *   https://api.pn-tanahgrogot.go.id/migrate.php?token=YOUR_TOKEN_HERE
+ *
+ * Step 4 (after success): DELETE this file via File Manager.
+ *   The file also self-deletes on success and refuses to run twice.
+ *
+ * Security:
+ *   - Bearer-style token in query string, constant-time compared.
+ *   - Refuses to run with the default/placeholder token.
+ *   - One-shot guard via a marker file in the backend storage dir.
+ *   - Sets Cache-Control: no-store so an admin panel never caches it.
+ *   - No secrets echoed to the response.
  */
 
 $expectedToken = 'CHANGE_ME_SET_RANDOM_TOKEN_BEFORE_UPLOAD';
-$token = $_GET['token'] ?? '';
+$basePath      = dirname(__DIR__);
+$lockFile      = $basePath . '/storage/app/updates/.bootstrap-ran';
+$self          = __FILE__;
 
 header('Content-Type: text/plain; charset=utf-8');
+header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
+header('Pragma: no-cache');
+header('X-Robots-Tag: noindex, nofollow');
 
-if (!hash_equals($expectedToken, $token)) {
+if (PHP_SAPI === 'cli') {
+    fwrite(STDERR, "Web CMS bootstrap is web-only. Run from a browser.\n");
+    exit(1);
+}
+
+if ($expectedToken === '' || $expectedToken === 'CHANGE_ME_SET_RANDOM_TOKEN_BEFORE_UPLOAD') {
+    http_response_code(500);
+    echo "Refusing to run: edit \$expectedToken in this file before uploading.\n";
+    exit;
+}
+
+$token = $_GET['token'] ?? '';
+
+if (!is_string($token) || !hash_equals($expectedToken, $token)) {
     http_response_code(403);
     echo "Forbidden\n";
     exit;
 }
 
-$basePath = dirname(__DIR__);
+if (is_file($lockFile)) {
+    http_response_code(409);
+    echo "Bootstrap already ran on "
+        . htmlspecialchars((string) file_get_contents($lockFile), ENT_QUOTES)
+        . ". Delete this file and the lock file to re-run.\n";
+    exit;
+}
+
 $artisan = $basePath . '/artisan';
 
 if (!is_file($artisan)) {
@@ -43,34 +84,35 @@ $commands = [
     'up',
 ];
 
+$nonFatal = [
+    'down'         => true,
+    'event:cache'  => true,
+    'storage:link' => true,
+    'up'           => true,
+];
+
 $php = PHP_BINARY ?: 'php';
 $failed = false;
 
 echo "Web CMS Bootstrap Runner\n";
 echo "Base: {$basePath}\n";
-echo "PHP: {$php}\n\n";
+echo "PHP:  {$php}\n\n";
 
 foreach ($commands as $command) {
     echo "==> php artisan {$command}\n";
 
     $full = escapeshellcmd($php) . ' ' . escapeshellarg($artisan) . ' ' . $command . ' 2>&1';
     $output = [];
-    $code = 0;
+    $code   = 0;
     exec($full, $output, $code);
 
-    echo implode("\n", $output) . "\n";
+    foreach ($output as $line) {
+        echo $line . "\n";
+    }
     echo "Exit: {$code}\n\n";
 
-    // These are allowed to fail on restrictive shared hosts.
-    $nonFatal = [
-        'down',
-        'event:cache',
-        'storage:link',
-        'up',
-    ];
-
     $name = explode(' ', $command)[0];
-    if ($code !== 0 && !in_array($name, $nonFatal, true)) {
+    if ($code !== 0 && empty($nonFatal[$name])) {
         $failed = true;
         break;
     }
@@ -78,14 +120,17 @@ foreach ($commands as $command) {
 
 if ($failed) {
     http_response_code(500);
-    echo "FAILED. Fix error above, then rerun. Do NOT leave this file public.\n";
+    echo "FAILED. Fix the error above, then re-run after deleting {$lockFile} and this file.\n";
     exit;
 }
 
-// Best-effort self-delete. If it fails, delete manually via File Manager.
-$self = __FILE__;
+@mkdir(dirname($lockFile), 0775, true);
+@file_put_contents($lockFile, gmdate('c'));
+
+// Best-effort self-delete. If it fails, delete via File Manager.
 @unlink($self);
 
 echo "SUCCESS. Bootstrap finished.\n";
-echo "If this file still exists, DELETE it now: {$self}\n";
+echo "If this file is still present, DELETE it now: {$self}\n";
 echo "Restart Node.js App from cPanel UI.\n";
+echo "One-shot lock written to: {$lockFile}\n";
