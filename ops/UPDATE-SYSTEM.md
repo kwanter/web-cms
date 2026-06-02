@@ -24,14 +24,40 @@ Required assets:
 web-cms-{version}.tar.gz
 web-cms-{version}.sha256
 manifest.json
+VERSION
 ```
 
-Create a release by pushing a tag:
+The authoritative package builder is:
+
+```bash
+bash ops/scripts/cpanel-package.sh 1.2.3
+```
+
+The tarball extracts directly to:
+
+```text
+backend/
+frontend/
+ops/
+manifest.json
+```
+
+First test path: run the GitHub workflow manually and create a draft prerelease:
+
+```bash
+gh workflow run release.yml -f version=0.0.1-test -f draft=true -f prerelease=true
+```
+
+Draft releases are not returned by GitHub `/releases/latest`, so production updater will not install them. Publish the draft only after the workflow package/assets look correct.
+
+Stable release path:
 
 ```bash
 git tag v1.2.3
 git push origin v1.2.3
 ```
+
+Tag pushes create a published release for the updater.
 
 ## cPanel Env
 
