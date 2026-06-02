@@ -1,12 +1,25 @@
 #!/usr/bin/env bash
 # ──────────────────────────────────────────────────────────────
 # cpanel-package.sh — Package Web CMS for cPanel upload
+#
+# Usage:
+#   bash ops/scripts/cpanel-package.sh [VERSION]
+#
+# VERSION defaults to latest git tag or short sha.
+#
+# Output (at repo root):
+#   web-cms-${VERSION}.tar.gz
+#   web-cms-${VERSION}.sha256
+#
+# The tarball extracts to backend/, frontend/, ops/, manifest.json
+# at the current directory — compatible with both cPanel File Manager
+# manual upload and the in-app updater.
 # ──────────────────────────────────────────────────────────────
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PROJECT_DIR="$(cd "$SCRIPT_DIR/../.." && pwd)"
-BUILD_DIR="$PROJECT_DIR/cpanel-package"
+BUILD_DIR="$PROJECT_DIR/.cpanel-package-build"
 VERSION=${1:-$(git -C "$PROJECT_DIR" describe --tags --always 2>/dev/null || echo "dev")}
 
 echo "==> Packaging web-cms $VERSION for cPanel..."
@@ -54,7 +67,6 @@ rsync -a \
   --exclude='composer.json' \
   --exclude='composer.lock' \
   --exclude='README.md' \
-  --exclude='README.md' \
   --exclude='package.json' \
   "$PROJECT_DIR/backend/" "$BUILD_DIR/backend/"
 
@@ -89,6 +101,7 @@ rsync -a \
   --exclude='hooks/' \
   --exclude='types/' \
   --exclude='tests/' \
+  --exclude='testsprite_tests/' \
   --exclude='*.test.*' \
   --exclude='*.spec.*' \
   --exclude='tsconfig.json' \
@@ -103,6 +116,7 @@ rsync -a \
 
 # Copy standalone + static assets (flatten: server.js must be at frontend root)
 cp -R "$PROJECT_DIR/frontend/.next/standalone/"* "$BUILD_DIR/frontend/"
+mkdir -p "$BUILD_DIR/frontend/.next"
 cp -R "$PROJECT_DIR/frontend/.next/static" "$BUILD_DIR/frontend/.next/"
 
 # Copy public assets (favicon, robots, etc)
@@ -121,6 +135,9 @@ cat > "$BUILD_DIR/manifest.json" <<EOF
   "name": "web-cms",
   "version": "$VERSION",
   "released_at": "$(date -u +%Y-%m-%dT%H:%M:%SZ)",
+  "min_php": "8.2",
+  "min_node": "20",
+  "requires_migration": true,
   "github_repo": "kwanter/web-cms",
   "files": {
     "backend": "backend/",
@@ -141,22 +158,25 @@ EOF
 # ── Tarball ──────────────────────────────────────────────────────
 PACKAGE_NAME="web-cms-${VERSION}.tar.gz"
 echo "==> Creating $PACKAGE_NAME..."
-cd "$BUILD_DIR/.."
-tar -czf "$PACKAGE_NAME" \
+cd "$BUILD_DIR"
+tar -czf "$PROJECT_DIR/$PACKAGE_NAME" \
   --exclude='.DS_Store' \
   --exclude='*.log' \
-  "cpanel-package/"
+  backend/ frontend/ ops/ manifest.json
 
-# SHA256
-sha256sum "$PACKAGE_NAME" > "${PACKAGE_NAME}.sha256"
+# SHA256 (single-line hash only, compatible with ArtifactVerifier)
+sha256sum "$PROJECT_DIR/$PACKAGE_NAME" | awk '{print $1}' > "$PROJECT_DIR/${PACKAGE_NAME%.tar.gz}.sha256"
+
+# Cleanup
+rm -rf "$BUILD_DIR"
 
 echo ""
 echo "==> Done! Output:"
 echo "   Archive: $PROJECT_DIR/$PACKAGE_NAME"
-echo "   SHA256:  $PROJECT_DIR/${PACKAGE_NAME}.sha256"
+echo "   SHA256:  $PROJECT_DIR/${PACKAGE_NAME%.tar.gz}.sha256"
 echo ""
 echo "==> Extract locally to test:"
-echo "   mkdir cpanel-package && tar -xzf $PACKAGE_NAME -C cpanel-package"
+echo "   mkdir test-extract && tar -xzf $PROJECT_DIR/$PACKAGE_NAME -C test-extract"
 echo ""
 echo "==> Upload checklist:"
 echo "   1. Upload $PACKAGE_NAME to cPanel File Manager"
@@ -165,6 +185,5 @@ echo "   3. Create /home/CPANEL_USER/web-cms/backend/.env from ops/cpanel.env.te
 echo "   4. Fill in DB credentials + secrets in .env"
 echo "   5. Run: php artisan migrate --force && php artisan db:seed --force"
 echo "   6. Run: php artisan config:cache && php artisan route:cache && php artisan view:cache"
-echo "   7. Upload frontend standalone to Node.js app dir"
-echo "   8. Restart Node.js App from cPanel UI"
-echo "   9. Test: curl https://api.pn-tanahgrogot.go.id/api/v1/health"
+echo "   7. Restart Node.js App from cPanel UI"
+echo "   8. Test: curl https://api.pn-tanahgrogot.go.id/api/v1/health"

@@ -17,9 +17,19 @@ class GitHubReleaseClient
         return $this->normalizeRelease($response->json());
     }
 
+    public function authHeaders(): array
+    {
+        return $this->headers();
+    }
+
+    public function needsAuthenticatedAsset(): bool
+    {
+        return (bool) config('updater.github_token');
+    }
+
     protected function headers(): array
     {
-        $headers = ['User-Agent' => 'web-cms-updater'];
+        $headers = ['User-Agent' => 'web-cms-updater', 'Accept' => 'application/vnd.github+json'];
         if ($token = config('updater.github_token')) {
             $headers['Authorization'] = "Bearer {$token}";
         }
@@ -37,14 +47,25 @@ class GitHubReleaseClient
             throw new UpdaterException('Release missing .tar.gz or .sha256 asset.');
         }
 
+        $authenticated = $this->needsAuthenticatedAsset();
+
         return [
             'version' => ltrim((string) ($release['tag_name'] ?? ''), 'v'),
             'tag_name' => $release['tag_name'] ?? null,
             'release_url' => $release['html_url'] ?? null,
             'published_at' => $release['published_at'] ?? null,
-            'artifact' => ['name' => $artifact['name'], 'url' => $artifact['browser_download_url']],
-            'checksum' => ['name' => $checksum['name'], 'url' => $checksum['browser_download_url']],
-            'manifest' => $manifest ? ['name' => $manifest['name'], 'url' => $manifest['browser_download_url']] : null,
+            'artifact' => $this->normalizeAsset($artifact, $authenticated),
+            'checksum' => $this->normalizeAsset($checksum, $authenticated),
+            'manifest' => $manifest ? $this->normalizeAsset($manifest, $authenticated) : null,
+        ];
+    }
+
+    protected function normalizeAsset(array $asset, bool $authenticated): array
+    {
+        return [
+            'name' => $asset['name'],
+            'url' => $authenticated ? ($asset['url'] ?? $asset['browser_download_url']) : ($asset['browser_download_url'] ?? $asset['url']),
+            'accept' => $authenticated ? 'application/octet-stream' : null,
         ];
     }
 }

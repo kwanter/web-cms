@@ -7,13 +7,19 @@ use Illuminate\Support\Facades\Storage;
 
 class ArtifactDownloader
 {
-    public function download(string $url, string $name): string
+    public function download(string $url, string $name, array $headers = []): string
     {
         $dir = 'updates/downloads';
         Storage::disk('local')->makeDirectory($dir);
         $target = storage_path("app/{$dir}/{$name}");
         $tmp = $target.'.tmp';
-        $response = Http::timeout((int) config('updater.download_timeout', 300))->sink($tmp)->get($url);
+        $request = Http::timeout((int) config('updater.download_timeout', 300));
+        foreach ($headers as $key => $value) {
+            if ($value !== null && $value !== '') {
+                $request = $request->withHeaders([$key => $value]);
+            }
+        }
+        $response = $request->sink($tmp)->get($url);
         if (! $response->successful()) {
             @unlink($tmp);
             throw new UpdaterException("Download failed: HTTP {$response->status()}");
@@ -23,9 +29,15 @@ class ArtifactDownloader
         return $target;
     }
 
-    public function downloadText(string $url): string
+    public function downloadText(string $url, array $headers = []): string
     {
-        $response = Http::timeout(60)->get($url);
+        $request = Http::timeout(60);
+        foreach ($headers as $key => $value) {
+            if ($value !== null && $value !== '') {
+                $request = $request->withHeaders([$key => $value]);
+            }
+        }
+        $response = $request->get($url);
         if (! $response->successful()) {
             throw new UpdaterException("Download failed: HTTP {$response->status()}");
         }
