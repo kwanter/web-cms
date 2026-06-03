@@ -27,3 +27,29 @@ web-cms-*.tar.gz.sha256
 web-cms-*.sha256
 cpanel-package/
 .cpanel-package-build/
+
+# InsForge & AI agent skills
+.insforge
+.agent
+.agents
+.augment
+.claude
+.cline
+.github/copilot*
+.kilocode
+.qoder
+.qwen
+.roo
+.trae
+.windsurf
+
+# Local AI/tool/runtime artifacts
+.atlas/
+.hermes/plans/
+.planning/security-audit-*-addendum.md
+testsprite_tests/tmp/
+testsprite_tests/*.html
+testsprite_tests/*.md
+testsprite_tests/*.json
+frontend/*.tsbuildinfo
+testsprite_tests/*.py
