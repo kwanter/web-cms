@@ -9,7 +9,9 @@
 #
 # Output (at repo root):
 #   web-cms-${VERSION}.tar.gz
-#   web-cms-${VERSION}.sha256
+#   web-cms-${VERSION}.tar.gz.sha256
+#   web-cms-${VERSION}.zip
+#   web-cms-${VERSION}.zip.sha256
 #
 # The tarball extracts to backend/, frontend/, ops/, manifest.json
 # at the current directory — compatible with both cPanel File Manager
@@ -176,7 +178,17 @@ tar -czf "$PROJECT_DIR/$PACKAGE_NAME" \
   backend/ frontend/ ops/ manifest.json
 
 # SHA256 (single-line hash only, compatible with ArtifactVerifier)
-sha256sum "$PROJECT_DIR/$PACKAGE_NAME" | awk '{print $1}' > "$PROJECT_DIR/${PACKAGE_NAME%.tar.gz}.sha256"
+shasum -a 256 "$PROJECT_DIR/$PACKAGE_NAME" | awk '{print $1}' > "$PROJECT_DIR/${PACKAGE_NAME}.sha256"
+
+# ── ZIP (alternative for cPanel File Manager) ────────────────────
+ZIP_NAME="web-cms-${VERSION}.zip"
+echo "==> Creating $ZIP_NAME..."
+cd "$BUILD_DIR"
+zip -qr "$PROJECT_DIR/$ZIP_NAME" \
+  backend/ frontend/ ops/ manifest.json \
+  -x '*.DS_Store' -x '*.log'
+
+shasum -a 256 "$PROJECT_DIR/$ZIP_NAME" | awk '{print $1}' > "$PROJECT_DIR/${ZIP_NAME}.sha256"
 
 # Cleanup
 rm -rf "$BUILD_DIR"
@@ -184,7 +196,9 @@ rm -rf "$BUILD_DIR"
 echo ""
 echo "==> Done! Output:"
 echo "   Archive: $PROJECT_DIR/$PACKAGE_NAME"
-echo "   SHA256:  $PROJECT_DIR/${PACKAGE_NAME%.tar.gz}.sha256"
+echo "   SHA256:  $PROJECT_DIR/${PACKAGE_NAME}.sha256"
+echo "   ZIP:     $PROJECT_DIR/$ZIP_NAME"
+echo "   SHA256:  $PROJECT_DIR/${ZIP_NAME}.sha256"
 echo ""
 echo "==> Extract locally to test:"
 echo "   mkdir test-extract && tar -xzf $PROJECT_DIR/$PACKAGE_NAME -C test-extract"
