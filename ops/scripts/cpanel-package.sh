@@ -25,6 +25,11 @@ VERSION=${1:-$(git -C "$PROJECT_DIR" describe --tags --always 2>/dev/null || ech
 echo "==> Packaging web-cms $VERSION for cPanel..."
 echo "==> Build dir: $BUILD_DIR"
 
+# Preflight: nuke stale Laravel cache so we never ship config.php built from a
+# local/dev .env (would leak local DB creds into the package).
+echo "==> Running preflight (clearing stale Laravel cache)..."
+bash "$SCRIPT_DIR/preflight.sh"
+
 # Clean
 rm -rf "$BUILD_DIR"
 mkdir -p "$BUILD_DIR"
@@ -47,6 +52,7 @@ rsync -a \
   --exclude='storage/logs/*.log' \
   --exclude='storage/framework/cache/data/*' \
   --exclude='storage/framework/testing/' \
+  --exclude='bootstrap/cache/*.php' \
   --exclude='storage/app/updates/' \
   --exclude='storage/app/backups/' \
   --exclude='storage/app/testing/' \
@@ -93,6 +99,11 @@ rsync -a \
   --exclude='.env*' \
   --exclude='node_modules/' \
   --exclude='.next/cache/' \
+  --exclude='.atlas/' \
+  --exclude='.remember/' \
+  --exclude='.DS_Store' \
+  --exclude='testsprite_tests/' \
+  --exclude='tsconfig.tsbuildinfo' \
   --exclude='src/' \
   --exclude='app/' \
   --exclude='components/' \
@@ -178,12 +189,15 @@ echo ""
 echo "==> Extract locally to test:"
 echo "   mkdir test-extract && tar -xzf $PROJECT_DIR/$PACKAGE_NAME -C test-extract"
 echo ""
-echo "==> Upload checklist:"
+echo "==> Upload checklist (no SSH, no Terminal):"
 echo "   1. Upload $PACKAGE_NAME to cPanel File Manager"
 echo "   2. Extract to /home/CPANEL_USER/web-cms/"
 echo "   3. Create /home/CPANEL_USER/web-cms/backend/.env from ops/cpanel.env.template"
-echo "   4. Fill in DB credentials + secrets in .env"
-echo "   5. Run: php artisan migrate --force && php artisan db:seed --force"
-echo "   6. Run: php artisan config:cache && php artisan route:cache && php artisan view:cache"
-echo "   7. Restart Node.js App from cPanel UI"
-echo "   8. Test: curl https://api.pn-tanahgrogot.go.id/api/v1/health"
+echo "   4. Fill in DB credentials + secrets in .env (incl. API_SHARED_SECRET)"
+echo "   5. Edit ops/bootstrap/migrate.php — set a random token"
+echo "   6. Upload the edited migrate.php to /home/CPANEL_USER/web-cms/backend/public/migrate.php"
+echo "   7. Open https://api.pn-tanahgrogot.go.id/migrate.php?token=YOUR_TOKEN ONCE"
+echo "   8. DELETE migrate.php via File Manager after success"
+echo "   9. Setup Node.js App: root=frontend, startup=server.js, NODE_ENV=production"
+echo "  10. Add cron: * * * * * cd /home/CPANEL_USER/web-cms/backend && php artisan schedule:run"
+echo "  11. Test: curl https://api.pn-tanahgrogot.go.id/api/v1/health"
