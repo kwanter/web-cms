@@ -72,16 +72,16 @@ if (!is_file($artisan)) {
 chdir($basePath);
 
 $commands = [
-    'key:generate --force',
-    'down',
-    'migrate --force',
-    'db:seed --force',
-    'config:cache',
-    'route:cache',
-    'view:cache',
-    'event:cache',
-    'storage:link',
-    'up',
+    ['key:generate', '--force'],
+    ['down'],
+    ['migrate', '--force'],
+    ['db:seed', '--force'],
+    ['config:cache'],
+    ['route:cache'],
+    ['view:cache'],
+    ['event:cache'],
+    ['storage:link'],
+    ['up'],
 ];
 
 $nonFatal = [
@@ -98,20 +98,28 @@ echo "Web CMS Bootstrap Runner\n";
 echo "Base: {$basePath}\n";
 echo "PHP:  {$php}\n\n";
 
-foreach ($commands as $command) {
-    echo "==> php artisan {$command}\n";
+foreach ($commands as $argv) {
+    $name = $argv[0];
+    $label = implode(' ', $argv);
+    echo "==> php artisan {$label}\n";
 
-    $full = escapeshellcmd($php) . ' ' . escapeshellarg($artisan) . ' ' . $command . ' 2>&1';
-    $output = [];
-    $code   = 0;
-    exec($full, $output, $code);
+    $cmd = array_merge([$php, $artisan], $argv);
+    $pipes = [];
+    $proc = proc_open($cmd, [
+        1 => ['pipe', 'w'],
+        2 => ['pipe', 'w'],
+    ], $pipes);
 
-    foreach ($output as $line) {
-        echo $line . "\n";
-    }
+    $stdout = stream_get_contents($pipes[1]);
+    $stderr = stream_get_contents($pipes[2]);
+    fclose($pipes[1]);
+    fclose($pipes[2]);
+    $code = proc_close($proc);
+
+    echo $stdout;
+    if ($stderr) { echo $stderr; }
     echo "Exit: {$code}\n\n";
 
-    $name = explode(' ', $command)[0];
     if ($code !== 0 && empty($nonFatal[$name])) {
         $failed = true;
         break;

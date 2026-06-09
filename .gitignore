@@ -53,3 +53,5 @@ testsprite_tests/*.md
 testsprite_tests/*.json
 frontend/*.tsbuildinfo
 testsprite_tests/*.py
+web-cms-*.tar.gz
+web-cms-*.sha256

@@ -31,7 +31,7 @@ function contentSecurityPolicy(): string {
     `script-src 'self' 'unsafe-inline'${IS_PRODUCTION ? "" : " 'unsafe-eval'"}`,
     "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
     "font-src 'self' https://fonts.gstatic.com",
-    "img-src 'self' data: https: http://localhost:8000 http://127.0.0.1:8000",
+    "img-src 'self' data: https:",
     `connect-src ${connectSrc.join(" ")}`,
     "frame-ancestors 'self'",
     "permissions-policy geolocation=(), microphone=(), camera=()",
@@ -58,6 +58,11 @@ const nextConfig: NextConfig = {
     formats: ["image/avif", "image/webp"],
     unoptimized: true,
     remotePatterns: [
+      {
+        protocol: "https",
+        hostname: "api.pn-tanahgrogot.go.id",
+        pathname: "/storage/**",
+      },
       {
         protocol: "http",
         hostname: "localhost",
