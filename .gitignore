@@ -55,3 +55,7 @@ frontend/*.tsbuildinfo
 testsprite_tests/*.py
 web-cms-*.tar.gz
 web-cms-*.sha256
+
+web-cms-*.zip
+web-cms-*.zip.sha256
+web-cms-*.tar.gz.sha256
