@@ -20,6 +20,7 @@ use App\Http\Controllers\Api\V1\Public\CaseStatisticController;
 use App\Http\Controllers\Api\V1\Public\GalleryController;
 use App\Http\Controllers\Api\V1\Public\HealthController;
 use App\Http\Controllers\Api\V1\Public\HomepageController;
+use App\Http\Controllers\Api\V1\Public\StatusController;
 use App\Http\Controllers\Api\V1\Public\JadwalSidangController;
 use App\Http\Controllers\Api\V1\Public\NavigationController;
 use App\Http\Controllers\Api\V1\Public\PageController;
@@ -161,10 +162,11 @@ Route::prefix('v1/admin')->middleware(['web', 'auth:sanctum', 'admin.role', 'thr
     });
 });
 
-// Health endpoint (lightweight, no auth)
+// Health endpoint (lightweight, auth)
 Route::get('v1/health', HealthController::class);
 
-// Public API routes (HMAC signature required for server-to-server auth)
+// Status page (token-auth, cached, opt-in via Filament)
+Route::get('v1/status', StatusController::class)->name('api.v1.status');
 Route::prefix('v1/public')->middleware(['throttle:public-read', 'cache.headers', 'api.signature'])->group(function (): void {
     Route::get('/navigation', NavigationController::class);
     Route::get('/homepage', HomepageController::class);

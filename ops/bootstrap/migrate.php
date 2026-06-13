@@ -80,14 +80,12 @@ $commands = [
     ['route:cache'],
     ['view:cache'],
     ['event:cache'],
-    ['storage:link'],
     ['up'],
 ];
 
 $nonFatal = [
     'down'         => true,
     'event:cache'  => true,
-    'storage:link' => true,
     'up'           => true,
 ];
 
