@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # ──────────────────────────────────────────────────────────────
-# deploy.sh — Run on cPanel Terminal after uploading files
+# deploy.sh Run cPanel Terminal after uploading files
 # Usage: bash deploy.sh
 # ──────────────────────────────────────────────────────────────
 set -euo pipefail
@@ -14,41 +14,51 @@ echo "==> Backend: $BACKEND"
 echo "==> PHP: $PHP"
 echo ""
 
-# ── 1. App key ────────────────────────────────────────────────
+# 1. App key ────────────────────────────────────────────────
 echo "[1/9] Generate app key..."
 $PHP "$BACKEND/artisan" key:generate --force
 
-# ── 2. Down ─────────────────────────────────────────────────
-echo "[2/9] Put app in maintenance..."
+# 2. Down ─────────────────────────────────────────────────
+echo "[2/9] Put app maintenance..."
 $PHP "$BACKEND/artisan" down
 
-# ── 3. Migrate ────────────────────────────────────────────────
+# 3. Migrate ────────────────────────────────────────────────
 echo "[3/9] Run migrations..."
 $PHP "$BACKEND/artisan" migrate --force
 
-# ── 4. Seed ──────────────────────────────────────────────────
+# 4. Seed ──────────────────────────────────────────────────
 echo "[4/9] Seed database..."
 $PHP "$BACKEND/artisan" db:seed --force
 
-# ── 5. Config ────────────────────────────────────────────────
+# 5. Config ────────────────────────────────────────────────
 echo "[5/9] Cache config..."
 $PHP "$BACKEND/artisan" config:cache
 
-# ── 6. Routes ────────────────────────────────────────────────
+# 6. Routes ────────────────────────────────────────────────
 echo "[6/9] Cache routes..."
 $PHP "$BACKEND/artisan" route:cache
 
-# ── 7. Views ─────────────────────────────────────────────────
+# 7. Views ─────────────────────────────────────────────────
 echo "[7/9] Cache views..."
 $PHP "$BACKEND/artisan" view:cache
 
-# ── 8. Storage ──────────────────────────────────────────────
+# 8. Storage ──────────────────────────────────────────────
 echo "[8/9] Link storage..."
-$PHP "$BACKEND/artisan" storage:link || true
+$PHP "$BACKEND/artisan" storage:link true
 
-# ── 9. Up ────────────────────────────────────────────────────
+# 9. Bring app online ────────────────────────────────────
 echo "[9/9] Bring app online..."
 $PHP "$BACKEND/artisan" up
 
+# 10. Write deploy marker ────────────────────────────────
+echo "[10] Writing deploy marker..."
+DEPLOY_AT=$(date -u +"%Y-%m-%dT%H:%M:%SZ" 2>/dev/null || date +"%Y-%m-%dT%H:%M:%SZ")
+DEPLOY_SHA=$(cd "$BACKEND/../" && git rev-parse --short HEAD 2>/dev/null || echo "unknown")
+DEPLOY_VERSION=$(cat "$BACKEND/../VERSION" 2>/dev/null || echo "0.0.0")
+cat > "$BACKEND/storage/app/last_deploy.json" <<ENDJSON
+{"at":"$DEPLOY_AT","sha":"$DEPLOY_SHA","version":"$DEPLOY_VERSION","by":"cpanel-deploy"}
+ENDJSON
+echo "    last_deploy.json written."
+
 echo ""
-echo "==> Deploy complete. Restart Node.js App from cPanel UI."
+echo "==> Deploy complete. Restart Node.js App cPanel UI."

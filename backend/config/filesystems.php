@@ -40,8 +40,12 @@ return [
 
         'public' => [
             'driver' => 'local',
-            'root' => storage_path('app/public'),
-            'url' => rtrim(env('APP_URL', 'http://localhost'), '/').'/storage',
+            // On hosts without symlink support (shared cPanel, no SSH), point this
+            // at a REAL directory that lives inside the web-served document root,
+            // e.g. /home/USER/public_html/storage. Locally it defaults to the
+            // usual storage/app/public so dev behaviour is unchanged.
+            'root' => env('PUBLIC_DISK_ROOT', storage_path('app/public')),
+            'url' => env('PUBLIC_DISK_URL', rtrim(env('APP_URL', 'http://localhost'), '/').'/storage'),
             'visibility' => 'public',
             'throw' => false,
             'report' => false,

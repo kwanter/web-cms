@@ -13,21 +13,20 @@ In-app updater guide: `ops/UPDATE-SYSTEM.md`.
 
 ## Recommended cPanel domain layout
 
-Use split domains/subdomains when possible:
+Use split domains/subdomains:
 
 ```text
-https://pn-tanahgrogot.go.id/        -> Next.js frontend Node app
+https://test.pn-tanahgrogot.go.id/   -> Next.js frontend Node app (public_html/test.pn-tanahgrogot.go.id)
 https://api.pn-tanahgrogot.go.id/    -> Laravel backend public dir
 https://api.pn-tanahgrogot.go.id/admin -> Filament admin
 ```
 
-Single-domain routing is only recommended if the host supports clean reverse proxy/routing between Node and PHP:
+The frontend lives in `public_html/test.pn-tanahgrogot.go.id` as a cPanel subdomain
+document root running as a Node.js Application (Setup Node.js App).
+The backend API uses a separate subdomain pointing to `backend/public`.
 
-```text
-https://pn-tanahgrogot.go.id/        -> Next.js frontend
-https://pn-tanahgrogot.go.id/api/*   -> Laravel backend
-https://pn-tanahgrogot.go.id/admin   -> Laravel Filament
-```
+Note: No SSH and no symlinks available on this hosting. Media uploads use a real directory
+inside the backend document root via `PUBLIC_DISK_ROOT` env var instead of `storage:link`.
 
 ## Required cPanel features
 
@@ -37,6 +36,7 @@ https://pn-tanahgrogot.go.id/admin   -> Laravel Filament
 - Cron Jobs
 - Node.js Application / Setup Node.js App, Node 22+ recommended
 - No SSH required; deploy via `/cms/dashboard/system-updates` or cPanel File Manager upload
+- No symlinks required; media storage uses real directory via `PUBLIC_DISK_ROOT`
 - Ability to set backend document root to `/home/CPANEL_USER/web-cms/backend/public`
 - Ability to set Node app env vars
 
@@ -55,26 +55,42 @@ https://pn-tanahgrogot.go.id/admin   -> Laravel Filament
 /home/CPANEL_USER/web-cms/backend/public
 ```
 
-4. Upload frontend to:
+4. Create `storage` directory inside backend public dir (real directory, no symlink):
 
 ```text
-/home/CPANEL_USER/web-cms/frontend
+/home/CPANEL_USER/web-cms/backend/public/storage
 ```
 
-5. Create Node.js app:
+Create subdirectories as needed:
 
 ```text
-Application root: web-cms/frontend
+/home/CPANEL_USER/web-cms/backend/public/storage/posts
+/home/CPANEL_USER/web-cms/backend/public/storage/pages
+/home/CPANEL_USER/web-cms/backend/public/storage/gallery
+/home/CPANEL_USER/web-cms/backend/public/storage/applications
+/home/CPANEL_USER/web-cms/backend/public/storage/settings
+```
+
+5. Upload frontend to:
+
+```text
+/home/CPANEL_USER/public_html/test.pn-tanahgrogot.go.id
+```
+
+6. Create Node.js app:
+
+```text
+Application root: public_html/test.pn-tanahgrogot.go.id
 Startup file: server.js
 Application mode: Production
 Node version: 22+
 ```
 
-6. Create backend `.env` and frontend Node env vars.
-7. Install cPanel cron entries.
-8. Run migrations/caches.
-9. Restart Node app from cPanel UI.
-10. Run smoke checks.
+7. Create backend `.env` and frontend Node env vars.
+8. Install cPanel cron entries.
+9. Run migrations/caches via browser bootstrap (`migrate.php`).
+10. Restart Node app from cPanel UI.
+11. Run smoke checks.
 
 ## Backend `.env` essentials
 
@@ -82,7 +98,7 @@ Node version: 22+
 APP_ENV=production
 APP_DEBUG=false
 APP_URL=https://api.pn-tanahgrogot.go.id
-FRONTEND_URL=https://pn-tanahgrogot.go.id
+FRONTEND_URL=https://test.pn-tanahgrogot.go.id
 
 DB_CONNECTION=mysql
 DB_HOST=localhost
@@ -94,7 +110,7 @@ SESSION_DRIVER=database
 SESSION_ENCRYPT=true
 SESSION_DOMAIN=.pn-tanahgrogot.go.id
 SESSION_SECURE_COOKIE=true
-SANCTUM_STATEFUL_DOMAINS=pn-tanahgrogot.go.id,www.pn-tanahgrogot.go.id,api.pn-tanahgrogot.go.id
+SANCTUM_STATEFUL_DOMAINS=test.pn-tanahgrogot.go.id,api.pn-tanahgrogot.go.id
 
 CACHE_STORE=database
 QUEUE_CONNECTION=database
@@ -102,6 +118,24 @@ FILESYSTEM_DISK=public
 
 API_SHARED_SECRET=GENERATE_64_CHAR_RANDOM_SECRET
 ```
+
+### Storage without symlinks
+
+Since this hosting has no SSH and symlinks are blocked, the `public` disk writes directly
+to a real directory inside the backend document root. Add these to backend `.env`:
+
+```env
+PUBLIC_DISK_ROOT=/home/CPANEL_USER/web-cms/backend/public/storage
+PUBLIC_DISK_URL=https://api.pn-tanahgrogot.go.id/storage
+```
+
+Create the directory via cPanel File Manager:
+
+```text
+/home/CPANEL_USER/web-cms/backend/public/storage/
+```
+
+Do NOT run `php artisan storage:link`. It is not needed with this approach.
 
 Generate secret:
 
@@ -124,7 +158,6 @@ php artisan route:cache
 php artisan view:cache
 php artisan event:cache
 php artisan optimize
-php artisan storage:link
 php artisan queue:restart
 php artisan up
 chmod -R 775 storage bootstrap/cache
@@ -133,7 +166,7 @@ chmod 600 .env
 
 If Composer is unavailable on hosting, run Composer locally with production flags and upload `vendor/`.
 
-If `storage:link` is blocked, create the symlink via cPanel File Manager if supported. Last-resort fallback is copying `storage/app/public` into `public/storage`, but symlink is preferred.
+Note: `storage:link` is NOT used. Media is served from a real directory at `backend/public/storage/` configured via `PUBLIC_DISK_ROOT` env var.
 
 ## Frontend deploy sequence
 
@@ -152,7 +185,7 @@ mkdir -p .next/standalone/.next
 cp -R .next/static .next/standalone/.next/static
 ```
 
-Upload to `/home/CPANEL_USER/web-cms/frontend`:
+Upload to `/home/CPANEL_USER/public_html/test.pn-tanahgrogot.go.id`:
 
 ```text
 .next/standalone/
@@ -170,7 +203,7 @@ Then restart Node.js App from cPanel UI.
 **If building on cPanel** (check availability first — most cPanel hosts have Node but not `bun`):
 
 ```bash
-cd /home/CPANEL_USER/web-cms/frontend
+cd /home/CPANEL_USER/public_html/test.pn-tanahgrogot.go.id
 # Check which package manager is available:
 which bun || which npm
 # Use whichever is available:
@@ -188,7 +221,7 @@ Node app env vars:
 NODE_ENV=production
 HOSTNAME=127.0.0.1
 PORT=3000
-FRONTEND_URL=https://pn-tanahgrogot.go.id
+FRONTEND_URL=https://test.pn-tanahgrogot.go.id
 BACKEND_API_BASE_URL=https://api.pn-tanahgrogot.go.id/api/v1/public
 BACKEND_API_SHARED_SECRET=SAME_64_CHAR_SECRET_AS_BACKEND
 ```
@@ -248,7 +281,7 @@ UPDATER_GITHUB_REPO=kwanter/web-cms
 UPDATER_GITHUB_TOKEN=
 UPDATER_BASE_PATH=/home/CPANEL_USER/web-cms
 UPDATER_BACKEND_PATH=/home/CPANEL_USER/web-cms/backend
-UPDATER_FRONTEND_PATH=/home/CPANEL_USER/web-cms/frontend
+UPDATER_FRONTEND_PATH=/home/CPANEL_USER/public_html/test.pn-tanahgrogot.go.id
 UPDATER_STAGING_PATH=/home/CPANEL_USER/web-cms/backend/storage/app/updates/staging
 UPDATER_BACKUP_PATH=/home/CPANEL_USER/web-cms/backend/storage/app/updates/backups
 UPDATER_BACKUP_COMMAND="php artisan database:backup"
@@ -276,9 +309,9 @@ curl -I https://api.pn-tanahgrogot.go.id/admin/login
 Frontend:
 
 ```bash
-curl -I https://pn-tanahgrogot.go.id
-curl -I https://pn-tanahgrogot.go.id/berita
-curl -I https://pn-tanahgrogot.go.id/jadwal-sidang
+curl -I https://test.pn-tanahgrogot.go.id
+curl -I https://test.pn-tanahgrogot.go.id/berita
+curl -I https://test.pn-tanahgrogot.go.id/jadwal-sidang
 ```
 
 Manual checks:
@@ -304,17 +337,23 @@ Before deploy:
 Manual rollback:
 
 ```bash
+# Backend
 cd /home/CPANEL_USER/web-cms
 mv backend backend_failed_YYYYMMDD_HHMM
 mv backend_YYYYMMDD_HHMM_backup backend
-mv frontend frontend_failed_YYYYMMDD_HHMM
-mv frontend_YYYYMMDD_HHMM_backup frontend
 
 cd backend
 php artisan optimize:clear
 php artisan config:cache
 php artisan route:cache
 php artisan queue:restart
+```
+
+For frontend, rename folders in cPanel File Manager:
+
+```text
+public_html/test.pn-tanahgrogot.go.id -> test.pn-tanahgrogot.go.id_failed_YYYYMMDD_HHMM
+test.pn-tanahgrogot.go.id_YYYYMMDD_HHMM_backup -> test.pn-tanahgrogot.go.id
 ```
 
 Restart Node.js App from cPanel UI.

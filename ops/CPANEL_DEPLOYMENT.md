@@ -59,25 +59,19 @@ zip
 
 ## 2. Recommended domain layout
 
-Best cPanel layout if hosting supports subdomains:
-
 ```text
-https://pn-tanahgrogot.go.id/        -> Next.js frontend Node app
+https://test.pn-tanahgrogot.go.id/   -> Next.js frontend Node app (public_html/test.pn-tanahgrogot.go.id)
 https://api.pn-tanahgrogot.go.id/    -> Laravel backend public dir
 https://api.pn-tanahgrogot.go.id/admin -> Filament admin
 ```
 
-Simpler single-domain layout is possible only if cPanel supports reverse proxy / Node routing cleanly:
+Frontend lives in `public_html/test.pn-tanahgrogot.go.id` as a cPanel subdomain document root
+running as a Node.js Application (Setup Node.js App). The Node app root is the document root
+of the subdomain.
+Backend API uses a separate subdomain pointing to `backend/public`.
 
-```text
-https://pn-tanahgrogot.go.id/        -> Next.js frontend
-https://pn-tanahgrogot.go.id/api/*   -> Laravel backend
-https://pn-tanahgrogot.go.id/admin   -> Laravel Filament
-```
-
-On shared cPanel, subdomain split is usually easier.
-
-This guide uses subdomain split.
+No SSH and no symlinks available on this hosting. Media uploads use a real directory
+via `PUBLIC_DISK_ROOT` env var.
 
 ---
 
@@ -179,7 +173,7 @@ APP_ENV=production
 APP_KEY=base64:GENERATED_KEY
 APP_DEBUG=false
 APP_URL=https://api.pn-tanahgrogot.go.id
-FRONTEND_URL=https://pn-tanahgrogot.go.id
+FRONTEND_URL=https://test.pn-tanahgrogot.go.id
 
 APP_LOCALE=id
 APP_FALLBACK_LOCALE=id
@@ -203,7 +197,7 @@ SESSION_PATH=/
 SESSION_DOMAIN=.pn-tanahgrogot.go.id
 SESSION_SECURE_COOKIE=true
 
-SANCTUM_STATEFUL_DOMAINS=pn-tanahgrogot.go.id,www.pn-tanahgrogot.go.id,api.pn-tanahgrogot.go.id
+SANCTUM_STATEFUL_DOMAINS=test.pn-tanahgrogot.go.id,api.pn-tanahgrogot.go.id
 
 CACHE_STORE=database
 QUEUE_CONNECTION=database
@@ -260,7 +254,6 @@ If seeding should not run in production after initial install, skip `db:seed` fo
 ```bash
 cd /home/CPANEL_USER/web-cms/backend
 
-php artisan storage:link
 php artisan optimize:clear
 php artisan config:cache
 php artisan route:cache
@@ -269,17 +262,29 @@ php artisan event:cache
 php artisan optimize
 ```
 
-If `storage:link` fails because symlink disabled, create link from cPanel File Manager if available.
+**No `storage:link` needed.** This hosting has no SSH and symlinks are blocked.
+Instead, the `public` disk writes directly to a real directory inside the backend
+document root via `PUBLIC_DISK_ROOT` env var.
 
-Fallback if symlink is blocked:
+Add to backend `.env`:
 
-```bash
-# Not ideal, but works on restrictive shared hosting:
-# copy storage public files into public/storage after uploads/backups as needed
-cp -R storage/app/public public/storage
+```env
+PUBLIC_DISK_ROOT=/home/CPANEL_USER/web-cms/backend/public/storage
+PUBLIC_DISK_URL=https://api.pn-tanahgrogot.go.id/storage
 ```
 
-Better: ask hosting to enable symlink or use cPanel document root that allows Laravel storage symlink.
+Create the real directory via cPanel File Manager:
+
+```text
+/home/CPANEL_USER/web-cms/backend/public/storage/
+/home/CPANEL_USER/web-cms/backend/public/storage/posts/
+/home/CPANEL_USER/web-cms/backend/public/storage/pages/
+/home/CPANEL_USER/web-cms/backend/public/storage/gallery/
+/home/CPANEL_USER/web-cms/backend/public/storage/applications/
+/home/CPANEL_USER/web-cms/backend/public/storage/settings/
+```
+
+Do NOT run `php artisan storage:link`.
 
 Permissions:
 
@@ -297,7 +302,7 @@ On cPanel, do NOT use `www-data`; the owner should be the cPanel account user.
 Upload frontend to:
 
 ```text
-/home/CPANEL_USER/web-cms/frontend
+/home/CPANEL_USER/public_html/test.pn-tanahgrogot.go.id
 ```
 
 In cPanel:
@@ -309,13 +314,13 @@ In cPanel:
 5. Application root:
 
 ```text
-web-cms/frontend
+public_html/test.pn-tanahgrogot.go.id
 ```
 
 6. Application URL:
 
 ```text
-pn-tanahgrogot.go.id
+test.pn-tanahgrogot.go.id
 ```
 
 7. Application startup file:
@@ -330,7 +335,7 @@ server.js
 NODE_ENV=production
 HOSTNAME=127.0.0.1
 PORT=3000
-FRONTEND_URL=https://pn-tanahgrogot.go.id
+FRONTEND_URL=https://test.pn-tanahgrogot.go.id
 BACKEND_API_BASE_URL=https://api.pn-tanahgrogot.go.id/api/v1/public
 BACKEND_API_SHARED_SECRET=SAME_64_CHAR_SECRET_AS_BACKEND
 ```
@@ -367,9 +372,9 @@ mkdir -p .next/standalone/.next
 cp -R .next/static .next/standalone/.next/static
 ```
 
-Upload the entire `frontend/` folder (or only the generated standalone assets) to `/home/CPANEL_USER/web-cms/frontend` via cPanel File Manager. Do not overwrite existing Node app configuration.
+Upload the entire `frontend/` folder (or only the generated standalone assets) to `/home/CPANEL_USER/public_html/test.pn-tanahgrogot.go.id` via cPanel File Manager. Do not overwrite existing Node app configuration.
 
-The packaged upload flattens `.next/standalone/` into `/home/CPANEL_USER/web-cms/frontend`, so prefer uploading/extracting the package output instead of hand-copying raw `.next/standalone`.
+The packaged upload flattens `.next/standalone/` into `/home/CPANEL_USER/public_html/test.pn-tanahgrogot.go.id`, so prefer uploading/extracting the package output instead of hand-copying raw `.next/standalone`.
 
 Upload/extract these package output files/dirs:
 
@@ -482,7 +487,7 @@ UPDATER_GITHUB_REPO=kwanter/web-cms
 UPDATER_GITHUB_TOKEN=
 UPDATER_BASE_PATH=/home/CPANEL_USER/web-cms
 UPDATER_BACKEND_PATH=/home/CPANEL_USER/web-cms/backend
-UPDATER_FRONTEND_PATH=/home/CPANEL_USER/web-cms/frontend
+UPDATER_FRONTEND_PATH=/home/CPANEL_USER/public_html/test.pn-tanahgrogot.go.id
 UPDATER_STAGING_PATH=/home/CPANEL_USER/web-cms/backend/storage/app/updates/staging
 UPDATER_BACKUP_PATH=/home/CPANEL_USER/web-cms/backend/storage/app/updates/backups
 UPDATER_BACKUP_COMMAND="php artisan database:backup"
@@ -515,13 +520,13 @@ shasum -a 256 -c web-cms-{version}.sha256
 4. Open cPanel File Manager.
 5. Backup current folders by compressing/downloading:
    - `/home/CPANEL_USER/web-cms/backend`
-   - `/home/CPANEL_USER/web-cms/frontend`
+   - `/home/CPANEL_USER/public_html/test.pn-tanahgrogot.go.id`
 6. Upload extracted `backend/` files to `/home/CPANEL_USER/web-cms/backend`.
    - Do not overwrite `.env`.
    - Do not delete `storage/`.
    - Do not delete `public/storage`.
    - If Composer is unavailable on cPanel, include prebuilt `vendor/` from local `composer install --no-dev --prefer-dist --optimize-autoloader`.
-7. Upload extracted frontend standalone files to `/home/CPANEL_USER/web-cms/frontend`.
+7. Upload extracted frontend standalone files to `/home/CPANEL_USER/public_html/test.pn-tanahgrogot.go.id`.
 8. In cPanel Terminal, if available, run the Artisan deploy commands from section 11. If Terminal is unavailable, use the in-app updater for DB migrations/caches; pure File Manager upload cannot safely run migrations.
 9. Restart the Node.js App from cPanel UI.
 
@@ -542,9 +547,9 @@ curl -I https://api.pn-tanahgrogot.go.id/admin/login
 Frontend:
 
 ```bash
-curl -I https://pn-tanahgrogot.go.id
-curl -I https://pn-tanahgrogot.go.id/berita
-curl -I https://pn-tanahgrogot.go.id/jadwal-sidang
+curl -I https://test.pn-tanahgrogot.go.id
+curl -I https://test.pn-tanahgrogot.go.id/berita
+curl -I https://test.pn-tanahgrogot.go.id/jadwal-sidang
 ```
 
 Manual checks:
@@ -595,14 +600,22 @@ Fix duplicate route names / closure routes if reported.
 
 ### Storage images 404
 
-Run:
+Since this hosting uses `PUBLIC_DISK_ROOT` (no symlink), check:
 
 ```bash
-php artisan storage:link
+# Verify the real storage directory exists and is web-accessible
 ls -la public/storage
 ```
 
-If symlink blocked, use cPanel symlink option or copy fallback.
+Checklist:
+
+- `PUBLIC_DISK_ROOT` in `.env` points at `backend/public/storage` (a real directory).
+- `PUBLIC_DISK_URL` matches the public URL, e.g. `https://api.pn-tanahgrogot.go.id/storage`.
+- The directory exists and was created via cPanel File Manager.
+- Directory permissions allow web serving (755 dirs, 644 files).
+- `php artisan config:clear && php artisan config:cache` after changing env.
+
+Do NOT run `php artisan storage:link` — it is not used in this setup.
 
 ### Next.js app starts but assets 404
 
@@ -629,8 +642,8 @@ Check backend env:
 
 ```env
 API_SHARED_SECRET=same-as-frontend
-FRONTEND_URL=https://pn-tanahgrogot.go.id
-SANCTUM_STATEFUL_DOMAINS=pn-tanahgrogot.go.id,www.pn-tanahgrogot.go.id,api.pn-tanahgrogot.go.id
+FRONTEND_URL=https://test.pn-tanahgrogot.go.id
+SANCTUM_STATEFUL_DOMAINS=test.pn-tanahgrogot.go.id,api.pn-tanahgrogot.go.id
 SESSION_DOMAIN=.pn-tanahgrogot.go.id
 ```
 

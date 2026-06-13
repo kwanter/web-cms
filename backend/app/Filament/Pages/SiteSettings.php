@@ -20,6 +20,7 @@ use Filament\Schemas\Components\Tabs;
 use Filament\Schemas\Components\Tabs\Tab;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
+use Illuminate\Support\Str;
 
 class SiteSettings extends Page
 {
@@ -267,6 +268,7 @@ class SiteSettings extends Page
                         'maklumat_publik_image', 'maklumat_informasi_image' => 'maklumat',
                         'rss_sources', 'youtube_feed_url', 'sipp_schedule_url', 'integration_toggles' => 'integrations',
                         'accessibility_defaults' => 'accessibility',
+                        'status_page_enabled', 'status_page_token' => 'status',
                         default => 'general',
                     },
                     'value' => is_array($value) ? json_encode($value, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) : $value,
