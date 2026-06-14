@@ -45,3 +45,5 @@ export function VisitorTracker() {
 
   return null;
 }
+
+export default VisitorTracker;
