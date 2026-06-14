@@ -7,8 +7,7 @@ import { usePathname } from "next/navigation";
 import React, { useEffect, useLayoutEffect, useState, useRef, Suspense, type ReactNode } from "react";
 
 import { AccessibilityControls } from "@/components/accessibility-controls";
-import { VisitorTracker } from "@/components/visitor-tracker";
-import { WhatsAppButton } from "@/components/whatsapp-button";
+import VisitorTracker from "@/components/visitor-tracker";
 import { sanitizeHtml } from "@/lib/sanitize-html";
 
 import type { ChromeViewModel, MenuItem } from "@/lib/cms-types";
@@ -736,7 +735,6 @@ export function PublicChrome({
         accessibility={settings.accessibility}
         textToSpeech={settings.textToSpeech}
       />
-      <WhatsAppButton waNumber={settings.waNumber} />
-    </div>
-  );
-}
+              </div>
+          );
+      }
