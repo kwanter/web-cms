@@ -517,6 +517,7 @@ export function PublicChrome({
       {/* ── Main content ─────────────────────────────────────── */}
       <main 
         id="main-content"
+        className="animate-page-entrance"
         tabIndex={-1}
       >{children}</main>
 

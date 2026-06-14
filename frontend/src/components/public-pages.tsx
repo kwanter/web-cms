@@ -227,7 +227,7 @@ function LinkList({
           <CardWrapper
             key={`${item.title}-${item.href ?? item.meta ?? "item"}`}
             href={item.href}
-            className="listing-card"
+            className={`listing-card ${item.href ? "lift-on-hover" : ""}`}
           >
             <div className="listing-card__thumb">
               <svg className="listing-card__thumb-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
@@ -254,7 +254,7 @@ function LinkList({
         <CardWrapper
           key={`${item.title}-${item.href ?? item.meta ?? "item"}`}
           href={item.href}
-          className="list-card"
+          className={`list-card ${item.href ? "lift-on-hover" : ""}`}
         >
           <div>
             <h3>{item.title}</h3>
@@ -275,7 +275,7 @@ function DataRows({ items }: { items: ListItem[] }) {
         <CardWrapper
           key={`${item.title}-${item.href ?? item.meta ?? "row"}`}
           href={item.href}
-          className="row-card"
+          className={`row-card ${item.href ? "lift-on-hover" : ""}`}
         >
           <div>
             <h3>{item.title}</h3>
@@ -296,7 +296,7 @@ function SidebarStack({ title, items }: { title: string; items: ListItem[] }) {
           <CardWrapper
             key={`${item.title}-${item.href ?? item.meta ?? "mini"}`}
             href={item.href}
-            className="mini-card"
+            className={`mini-card ${item.href ? "lift-on-hover" : ""}`}
           >
             <h3>{item.title}</h3>
             {item.description ? <p>{item.description}</p> : null}
@@ -611,15 +611,18 @@ function KetuaGreetingCard({ data }: { data: HomeScreenData["ketuaGreeting"] }) 
         <div className="ketua-greeting-card__content">
           <span className="ketua-greeting-card__eyebrow">{data.subtitle}</span>
           <h2>{data.title}</h2>
-          <p>{data.excerpt}</p>
-          <div className="ketua-greeting-card__footer">
-            <div className="ketua-greeting-card__person">
-              <strong>{data.name}</strong>
-              {data.role !== data.name ? <span>{data.role}</span> : null}
+          <p className="editorial-drop-cap">{data.excerpt}</p>
+          <div className="ketua-greeting-card__footer" style={{ display: 'flex', flexDirection: 'column', gap: '16px', alignItems: 'stretch' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', flexWrap: 'wrap', gap: '16px' }}>
+              <Link href={data.href} className="ketua-greeting-card__cta" style={{ margin: 0, paddingBottom: '6px' }}>
+                Baca selengkapnya →
+              </Link>
+              <div className="greeting-sig-block">
+                <div className="greeting-sig-line" />
+                <span className="greeting-sig-name">{data.name}</span>
+                {data.role !== data.name ? <span className="greeting-sig-title">{data.role}</span> : null}
+              </div>
             </div>
-            <Link href={data.href} className="ketua-greeting-card__cta">
-              Baca selengkapnya →
-            </Link>
           </div>
         </div>
       </article>
