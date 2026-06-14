@@ -7301,3 +7301,189 @@ body[data-contrast="yellow_black"] .maklumat-lightbox-header h2 {
     transform: none;
   }
 }
+
+/* ── UI/UX Redesign System additions ──────────────────────────────── */
+
+/* Pure CSS Page entrance transitions */
+@keyframes pageEntrance {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-page-entrance {
+  animation: pageEntrance 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+/* Elegant Editorial drop cap */
+.editorial-drop-cap::first-letter,
+.article-body p:first-of-type::first-letter {
+  font-family: var(--font-display), serif;
+  float: left;
+  font-size: 3.5rem;
+  line-height: 0.85;
+  font-weight: bold;
+  margin-right: 12px;
+  margin-top: 4px;
+  color: var(--brand-deep);
+}
+
+/* Stylized Signature Block */
+.greeting-sig-block {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  margin-top: 24px;
+  font-family: var(--font-reading), serif;
+  font-style: italic;
+  color: var(--muted);
+}
+
+.greeting-sig-line {
+  width: 140px;
+  height: 1.5px;
+  background: linear-gradient(90deg, transparent, var(--brand-gold), transparent);
+  margin: 12px 0 6px 0;
+}
+
+.greeting-sig-name {
+  font-weight: bold;
+  color: var(--brand-deep);
+  font-family: var(--font-display), serif;
+  font-size: 1.1rem;
+}
+
+.greeting-sig-title {
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+/* Card hover lift effect */
+.lift-on-hover {
+  transition: transform 0.22s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.22s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.lift-on-hover:hover {
+  transform: translateY(-4px);
+  box-shadow: var(--shadow-strong);
+  border-color: var(--brand-gold) !important;
+}
+
+/* Article Body Typography for Reading */
+.article-body {
+  font-family: var(--font-reading), serif;
+  font-size: var(--text-article);
+  line-height: 1.8;
+  color: var(--text);
+  max-width: var(--measure);
+}
+
+.article-body p {
+  margin-bottom: 1.5rem;
+}
+
+.article-body blockquote {
+  border-left: 4px solid var(--brand-gold);
+  padding-left: 20px;
+  margin: 2rem 0;
+  font-style: italic;
+  color: var(--muted);
+}
+
+/* Refined Utility & Navigation items */
+.utility-bar__social-link {
+  min-height: 44px;
+  min-width: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  transition: background 0.2s, transform 0.2s;
+}
+
+.utility-bar__social-link:hover {
+  background: rgba(255, 255, 255, 0.1);
+  transform: scale(1.1);
+}
+
+.nav-link {
+  position: relative;
+  padding: 8px 12px;
+}
+
+.nav-link::after {
+  content: "";
+  position: absolute;
+  bottom: 0;
+  left: 12px;
+  right: 12px;
+  height: 2px;
+  background: var(--brand-gold);
+  transform: scaleX(0);
+  transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.nav-link:hover::after,
+.nav-link--active::after {
+  transform: scaleX(1);
+}
+
+/* Mobile drawer adjustments */
+.site-header__mobile-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  background: rgba(24, 12, 8, 0.65);
+  backdrop-filter: blur(4px);
+  animation: fadeIn 0.2s ease-out;
+}
+
+.site-header__mobile-menu {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: min(320px, 85vw);
+  z-index: 100;
+  background: var(--surface);
+  border-left: 1px solid var(--line);
+  box-shadow: -6px 0 30px rgba(0, 0, 0, 0.15);
+  padding: 24px 16px;
+  display: flex;
+  flex-direction: column;
+  transform: translateX(100%);
+  animation: slideInRight 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes slideInRight {
+  from { transform: translateX(100%); }
+  to { transform: translateX(0); }
+}
+
+.site-header__mobile-menu .nav-link {
+  display: block;
+  font-size: 1.15rem;
+  padding: 12px 16px;
+  border-radius: 8px;
+  transition: background 0.15s, color 0.15s;
+}
+
+.site-header__mobile-menu .nav-link:hover {
+  background: var(--surface-strong);
+  color: var(--brand-deep);
+}
+
+.site-header__mobile-menu .nav-link--active {
+  background: var(--surface-muted);
+  color: var(--brand-deep);
+  font-weight: bold;
+}
+
+.site-header__mobile-menu .nav-link::after {
+  display: none; /* Hide standard underline indicator on mobile menu drawer */
+}

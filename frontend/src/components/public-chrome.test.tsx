@@ -11,6 +11,7 @@ vi.mock("next/navigation", () => ({
 }));
 
 vi.mock("@/components/visitor-tracker", () => ({
+  default: () => null,
   VisitorTracker: () => null,
 }));
 
