@@ -89,6 +89,8 @@ class PageController extends Controller
     {
         abort_unless($page->post_type === 'page', Response::HTTP_NOT_FOUND);
 
+        $this->authorize('update', $page);
+
         $validated = $request->validated();
         $validated['type_category'] = null;
         $validated = $this->normalizePublicationData($validated, $page);
@@ -158,6 +160,8 @@ class PageController extends Controller
     public function destroy(Post $page): JsonResponse
     {
         abort_unless($page->post_type === 'page', Response::HTTP_NOT_FOUND);
+
+        $this->authorize('delete', $page);
 
         $page->delete();
 

@@ -96,6 +96,8 @@ class PostController extends Controller
     {
         abort_unless($post->post_type === 'post', Response::HTTP_NOT_FOUND);
 
+        $this->authorize('update', $post);
+
         $oldContent = $post->content;
         $post->update($this->normalizePublicationData($request->validated(), $post));
 
@@ -120,6 +122,8 @@ class PostController extends Controller
     public function destroy(Post $post): JsonResponse
     {
         abort_unless($post->post_type === 'post', Response::HTTP_NOT_FOUND);
+
+        $this->authorize('delete', $post);
 
         $post->delete();
 
