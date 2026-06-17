@@ -426,18 +426,13 @@ class MediaFileController extends Controller
             'keep_metadata' => ['boolean'],
         ]);
 
-        $oldPath = $mediaFile->path;
         $file = $request->file('file');
         $keepMetadata = $request->boolean('keep_metadata', true);
 
         $disk = $mediaFile->disk;
         $directory = 'media/'.date('Y/m');
-        $newPath = $file->store($directory, $disk);
-
-        Storage::disk($disk)->delete($oldPath);
 
         $updateData = [
-            'path' => $newPath,
             'size' => $file->getSize(),
             'mime_type' => $file->getMimeType(),
         ];
@@ -447,7 +442,23 @@ class MediaFileController extends Controller
             $updateData['description'] = null;
         }
 
-        $mediaFile->update($updateData);
+        // Wrap the swap in a transaction. Store the new file, commit the DB
+        // update, and only then delete the original. If the update throws,
+        // the transaction rolls back and the original file survives.
+        // Use getOriginal('path') so the delete targets the persisted value,
+        // not an in-memory attribute that may already be the new path.
+        // See laravel-review-anti-slop-bugs.md pattern #2.
+        DB::transaction(function () use ($mediaFile, $file, $disk, $directory, $updateData): void {
+            $newPath = $file->store($directory, $disk);
+            $oldPath = $mediaFile->getOriginal('path');
+
+            $updateData['path'] = $newPath;
+            $mediaFile->update($updateData);
+
+            if ($oldPath && $oldPath !== $newPath) {
+                Storage::disk($disk)->delete($oldPath);
+            }
+        });
 
         return response()->json([
             'message' => 'File replaced',

@@ -99,10 +99,13 @@ class PostController extends Controller
         $oldContent = $post->content;
         $post->update($this->normalizePublicationData($request->validated(), $post));
 
-        // If content changed, diff it against tracked PostMedia and clean up orphans
-        if ($post->isDirty('content') && $oldContent !== null) {
+        // If content changed during this update, diff it against tracked
+        // PostMedia and clean up orphans. Use wasChanged() (not isDirty()):
+        // isDirty() is always false after update() because Eloquent clears
+        // dirty state during the write. See laravel-review-anti-slop-bugs.md.
+        if ($post->wasChanged('content') && $oldContent !== null) {
             $cleanup = app(PostMediaCleanupService::class);
-            $filePaths = $cleanup->extractFilePathsFromContent($post->content);
+            $filePaths = $cleanup->extractFilePathsFromContent((string) $post->content);
             $orphans = $cleanup->findOrphansByFilePaths($post, $filePaths);
             foreach ($orphans as $media) {
                 $cleanup->deleteMediaAndFile($media);
