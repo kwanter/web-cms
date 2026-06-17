@@ -15,6 +15,7 @@ use App\Observers\AuditObserver;
 use App\Observers\PostObserver;
 use App\Policies\GalleryItemPolicy;
 use App\Policies\MediaFilePolicy;
+use App\Policies\PostPolicy;
 use App\Support\AuditLogger;
 use Illuminate\Auth\Events\Login;
 use Illuminate\Cache\RateLimiting\Limit;
@@ -79,6 +80,7 @@ class AppServiceProvider extends ServiceProvider
 
         Gate::policy(MediaFile::class, MediaFilePolicy::class);
         Gate::policy(GalleryItem::class, GalleryItemPolicy::class);
+        Gate::policy(Post::class, PostPolicy::class);
 
     }
 }

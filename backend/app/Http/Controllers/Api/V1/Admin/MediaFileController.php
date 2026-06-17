@@ -121,19 +121,18 @@ class MediaFileController extends Controller
     {
         $mediaFile->load(['collections', 'uploader:id,name']);
 
-        // Get posts using this file
-        $posts = Post::all()->filter(function ($post) use ($mediaFile) {
-            if (! is_array($post->media_items)) {
-                return false;
-            }
-            foreach ($post->media_items as $item) {
-                if (is_array($item) && ($item['id'] ?? null) === $mediaFile->id) {
-                    return true;
-                }
-            }
-
-            return false;
-        })->map(fn ($post) => ['id' => $post->id, 'title' => $post->title, 'post_type' => $post->post_type]);
+        // Scope the query at the DB layer so memory scales with the number
+        // of referencing posts, not the total post count. whereJsonContains
+        // works on MySQL/MariaDB/Postgres but returns no rows on SQLite, so
+        // fall back to a LIKE match there (tests run on SQLite).
+        $posts = Post::query()
+            ->when(
+                in_array(DB::getDriverName(), ['mysql', 'mariadb', 'pgsql']),
+                fn ($q) => $q->whereJsonContains('media_items', ['id' => $mediaFile->id]),
+                fn ($q) => $q->where('media_items', 'like', '%"id":'.$mediaFile->id.'%'),
+            )
+            ->get(['id', 'title', 'post_type'])
+            ->map(fn ($post) => ['id' => $post->id, 'title' => $post->title, 'post_type' => $post->post_type]);
 
         // Get pages using this file (subset of posts filtered by type)
         $pages = $posts->filter(fn ($post) => ($post['post_type'] ?? '') === 'page');
@@ -372,7 +371,7 @@ class MediaFileController extends Controller
         ]);
     }
 
-    public function bulkDownload(Request $request): BinaryFileResponse
+    public function bulkDownload(Request $request): Response
     {
         $request->validate([
             'ids' => ['required', 'array', 'min:1'],
@@ -381,18 +380,41 @@ class MediaFileController extends Controller
 
         $files = MediaFile::whereIn('id', $request->input('ids'))->get();
 
-        $zip = new \ZipArchive;
-        $zipPath = storage_path('app/temp/bulk-download-'.time().'.zip');
+        if ($files->isEmpty()) {
+            return response()->json(['message' => 'No files selected.'], 422);
+        }
 
-        if ($zip->open($zipPath, \ZipArchive::CREATE) === true) {
-            foreach ($files as $file) {
-                Gate::authorize('view', $file);
-                $filePath = Storage::disk($file->disk)->path($file->path);
-                if (file_exists($filePath)) {
-                    $zip->addFile($filePath, $file->original_name);
-                }
+        // Ensure the temp directory exists so ZipArchive::open does not fail
+        // purely because the parent dir is missing.
+        $tempDir = storage_path('app/temp');
+        if (! is_dir($tempDir) && ! @mkdir($tempDir, 0775, true) && ! is_dir($tempDir)) {
+            return response()->json(['message' => 'Unable to create temp directory for bulk download.'], 500);
+        }
+
+        $zip = new \ZipArchive;
+        $zipPath = $tempDir.'/bulk-download-'.time().'-'.bin2hex(random_bytes(4)).'.zip';
+
+        if ($zip->open($zipPath, \ZipArchive::CREATE | \ZipArchive::OVERWRITE) !== true) {
+            return response()->json(['message' => 'Unable to create zip archive.'], 500);
+        }
+
+        $added = 0;
+        foreach ($files as $file) {
+            Gate::authorize('view', $file);
+            $filePath = Storage::disk($file->disk)->path($file->path);
+            if (file_exists($filePath)) {
+                $zip->addFile($filePath, $file->original_name);
+                $added++;
             }
-            $zip->close();
+        }
+        $zip->close();
+
+        if ($added === 0) {
+            // No physical files on disk; remove the empty zip and surface a
+            // clear error instead of downloading a 22-byte empty archive.
+            @unlink($zipPath);
+
+            return response()->json(['message' => 'Selected files are missing from storage.'], 404);
         }
 
         return response()->download($zipPath)->deleteFileAfterSend();
