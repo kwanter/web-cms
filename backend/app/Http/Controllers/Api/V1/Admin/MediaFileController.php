@@ -3,6 +3,12 @@
 namespace App\Http\Controllers\Api\V1\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Api\V1\Admin\BulkFavoriteRequest;
+use App\Http\Requests\Api\V1\Admin\BulkRenameRequest;
+use App\Http\Requests\Api\V1\Admin\BulkRestoreRequest;
+use App\Http\Requests\Api\V1\Admin\BulkTrashRequest;
+use App\Http\Requests\Api\V1\Admin\RenameMediaFileRequest;
+use App\Http\Requests\Api\V1\Admin\ReplaceMediaFileRequest;
 use App\Http\Requests\Api\V1\Admin\UpdateMediaFileRequest;
 use App\Http\Resources\Api\V1\Admin\MediaFileResource;
 use App\Models\GalleryItem;
@@ -251,13 +257,8 @@ class MediaFileController extends Controller
         return response()->json($mediaFile->fresh()->load('uploader:id,name'));
     }
 
-    public function bulkRestore(Request $request): JsonResponse
+    public function bulkRestore(BulkRestoreRequest $request): JsonResponse
     {
-        $request->validate([
-            'ids' => ['required', 'array', 'min:1'],
-            'ids.*' => ['integer', 'exists:media_files,id'],
-        ]);
-
         $files = MediaFile::onlyTrashed()
             ->whereIn('id', $request->input('ids'))
             ->get();
@@ -335,14 +336,8 @@ class MediaFileController extends Controller
         return response()->json(['deleted' => $count]);
     }
 
-    public function bulkFavorite(Request $request): JsonResponse
+    public function bulkFavorite(BulkFavoriteRequest $request): JsonResponse
     {
-        $request->validate([
-            'ids' => ['required', 'array', 'min:1'],
-            'ids.*' => ['integer', 'exists:media_files,id'],
-            'is_favorite' => ['required', 'boolean'],
-        ]);
-
         MediaFile::whereIn('id', $request->input('ids'))
             ->update(['is_favorite' => $request->input('is_favorite')]);
 
@@ -352,13 +347,8 @@ class MediaFileController extends Controller
         ]);
     }
 
-    public function bulkTrash(Request $request): JsonResponse
+    public function bulkTrash(BulkTrashRequest $request): JsonResponse
     {
-        $request->validate([
-            'ids' => ['required', 'array', 'min:1'],
-            'ids.*' => ['integer', 'exists:media_files,id'],
-        ]);
-
         MediaFile::whereIn('id', $request->input('ids'))
             ->update([
                 'deleted_at' => now(),
@@ -420,12 +410,8 @@ class MediaFileController extends Controller
         return response()->download($zipPath)->deleteFileAfterSend();
     }
 
-    public function rename(Request $request, MediaFile $mediaFile): JsonResponse
+    public function rename(RenameMediaFileRequest $request, MediaFile $mediaFile): JsonResponse
     {
-        $request->validate([
-            'filename' => ['required', 'string', 'max:255'],
-        ]);
-
         $extension = pathinfo($mediaFile->original_name, PATHINFO_EXTENSION);
         $newFilename = $request->input('filename');
 
@@ -441,13 +427,8 @@ class MediaFileController extends Controller
         ]);
     }
 
-    public function replace(Request $request, MediaFile $mediaFile): JsonResponse
+    public function replace(ReplaceMediaFileRequest $request, MediaFile $mediaFile): JsonResponse
     {
-        $request->validate([
-            'file' => ['required', 'file', 'mimes:jpg,jpeg,png,gif,webp,pdf,doc,docx'],
-            'keep_metadata' => ['boolean'],
-        ]);
-
         $file = $request->file('file');
         $keepMetadata = $request->boolean('keep_metadata', true);
 
@@ -495,17 +476,8 @@ class MediaFileController extends Controller
         return response()->download($filePath, $mediaFile->original_name);
     }
 
-    public function bulkRename(Request $request): JsonResponse
+    public function bulkRename(BulkRenameRequest $request): JsonResponse
     {
-        $request->validate([
-            'ids' => ['required', 'array', 'min:1', 'max:100'],
-            'ids.*' => ['integer', 'exists:media_files,id'],
-            'mode' => ['required', 'in:pattern,replace'],
-            'pattern' => ['required_if:mode,pattern', 'string', 'max:255'],
-            'find' => ['required_if:mode,replace', 'string', 'max:255'],
-            'replace' => ['required_if:mode,replace', 'string', 'max:255'],
-        ]);
-
         $files = MediaFile::whereIn('id', $request->input('ids'))->get();
         $mode = $request->input('mode');
         $replaceMaxLen = 255;

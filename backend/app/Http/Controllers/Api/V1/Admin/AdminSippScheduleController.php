@@ -50,6 +50,8 @@ class AdminSippScheduleController extends Controller
                 'synced_count' => $count,
             ]);
         } catch (\Throwable $e) {
+            report($e);
+
             return response()->json([
                 'message' => 'Sinkronisasi gagal: '.$e->getMessage(),
             ], 500);
