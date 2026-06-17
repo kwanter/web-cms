@@ -204,6 +204,21 @@ async function requestJson<T>(
   return (await response.json()) as T;
 }
 
+/**
+ * Decide what a public fetcher should do with an error thrown by
+ * requestJson. Auth failures (401) and hard server errors must propagate
+ * so the layout's maintenance redirect or the route error.tsx boundary
+ * can react. Bare `catch { return empty }` collapsed every backend
+ * failure into a silent empty payload. See laravel-review-anti-slop-bugs.md
+ * pattern #3.
+ */
+function propagateHardErrors(error: unknown): never {
+  if (SHOULD_LOG_CMS_ERRORS) {
+    console.error("[cms-client] request failed", error);
+  }
+  throw error;
+}
+
 async function getNavigationImpl(): Promise<ApiNavigationResponse> {
   try {
     return (
@@ -213,7 +228,9 @@ async function getNavigationImpl(): Promise<ApiNavigationResponse> {
       }
     );
   } catch (error) {
-    // Re-throw ApiAuthError so the layout can catch and redirect to maintenance
+    // Navigation is layout-critical; if the API is hard-down we still render
+    // chrome with empty menus, but propagate auth failures so the layout
+    // can redirect to maintenance.
     if (error instanceof ApiAuthError) {
       throw error;
     }
@@ -230,11 +247,12 @@ async function getHomepageImpl(): Promise<ApiHomepageResponse | null> {
       allow404: true,
     });
   } catch (error) {
-    // Re-throw ApiAuthError so the layout can catch and redirect to maintenance
     if (error instanceof ApiAuthError) {
       throw error;
     }
-    return null;
+    // Non-auth hard errors (500, network) must surface rather than render a
+    // blank homepage silently. error.tsx handles the thrown error.
+    propagateHardErrors(error);
   }
 }
 
@@ -253,13 +271,13 @@ export async function getPosts(category?: string, page?: number) {
         total: 0,
       }
     );
-  } catch {
-    return {
-      data: [],
-      current_page: 1,
-      last_page: 1,
-      total: 0,
-    };
+  } catch (error) {
+    if (error instanceof ApiAuthError) {
+      throw error;
+    }
+    // Hard server errors (500, network) must surface so error.tsx renders
+    // instead of a fake "no posts" page.
+    propagateHardErrors(error);
   }
 }
 
@@ -268,8 +286,11 @@ export async function getPost(slug: string) {
     return await requestJson<ApiPostDetailResponse>(`posts/${slug}`, {
       allow404: true,
     });
-  } catch {
-    return null;
+  } catch (error) {
+    if (error instanceof ApiAuthError) {
+      throw error;
+    }
+    propagateHardErrors(error);
   }
 }
 
@@ -279,8 +300,11 @@ export async function getPreviewPost(id: string, signature: string, expires: str
       searchParams: { signature, expires },
       allow404: true,
     });
-  } catch {
-    return null;
+  } catch (error) {
+    if (error instanceof ApiAuthError) {
+      throw error;
+    }
+    propagateHardErrors(error);
   }
 }
 
@@ -289,8 +313,11 @@ export async function getPage(slug: string) {
     return await requestJson<ApiPageDetailResponse>(`pages/${slug}`, {
       allow404: true,
     });
-  } catch {
-    return null;
+  } catch (error) {
+    if (error instanceof ApiAuthError) {
+      throw error;
+    }
+    propagateHardErrors(error);
   }
 }
 
@@ -300,8 +327,11 @@ export async function getPreviewPage(id: string, signature: string, expires: str
       searchParams: { signature, expires },
       allow404: true,
     });
-  } catch {
-    return null;
+  } catch (error) {
+    if (error instanceof ApiAuthError) {
+      throw error;
+    }
+    propagateHardErrors(error);
   }
 }
 
@@ -312,8 +342,11 @@ export async function getApplications(location?: string): Promise<ApiApplication
         searchParams: { location },
       })) ?? []
     );
-  } catch {
-    return [];
+  } catch (error) {
+    if (error instanceof ApiAuthError) {
+      throw error;
+    }
+    propagateHardErrors(error);
   }
 }
 
@@ -329,13 +362,11 @@ export async function getGallery(page?: number, perPage?: number) {
         total: 0,
       }
     );
-  } catch {
-    return {
-      data: [],
-      current_page: 1,
-      last_page: 1,
-      total: 0,
-    };
+  } catch (error) {
+    if (error instanceof ApiAuthError) {
+      throw error;
+    }
+    propagateHardErrors(error);
   }
 }
 
@@ -352,14 +383,11 @@ export async function getJadwalSidang(params?: { date?: string; keyword?: string
         total: 0,
       }
     );
-  } catch {
-    return {
-      data: [],
-      current_page: 1,
-      last_page: 1,
-      per_page: 20,
-      total: 0,
-    };
+  } catch (error) {
+    if (error instanceof ApiAuthError) {
+      throw error;
+    }
+    propagateHardErrors(error);
   }
 }
 
@@ -370,8 +398,11 @@ export async function getCaseStatistics(period?: string, caseType?: string) {
         searchParams: { period, case_type: caseType },
       })) ?? []
     );
-  } catch {
-    return [];
+  } catch (error) {
+    if (error instanceof ApiAuthError) {
+      throw error;
+    }
+    propagateHardErrors(error);
   }
 }
 
@@ -380,8 +411,11 @@ export async function getLatestSurveys(): Promise<Record<string, ApiSurvey>> {
     return (
       (await requestJson<Record<string, ApiSurvey>>("surveys/latest")) ?? {}
     );
-  } catch {
-    return {};
+  } catch (error) {
+    if (error instanceof ApiAuthError) {
+      throw error;
+    }
+    propagateHardErrors(error);
   }
 }
 
@@ -402,11 +436,11 @@ export async function searchPublicContent(query: string): Promise<ApiSearchRespo
         results: [],
       }
     );
-  } catch {
-    return {
-      query,
-      results: [],
-    };
+  } catch (error) {
+    if (error instanceof ApiAuthError) {
+      throw error;
+    }
+    propagateHardErrors(error);
   }
 }
 
@@ -453,11 +487,11 @@ export async function getRssFeed(params?: { source?: string; page?: number; per_
         meta: { total: 0, per_page: 10, current_page: 1, last_page: 1, has_more: false },
       }
     );
-  } catch {
-    return {
-      data: [],
-      meta: { total: 0, per_page: 10, current_page: 1, last_page: 1, has_more: false },
-    };
+  } catch (error) {
+    if (error instanceof ApiAuthError) {
+      throw error;
+    }
+    propagateHardErrors(error);
   }
 }
 

@@ -135,4 +135,10 @@ return [
 
     'api_shared_secret' => env('API_SHARED_SECRET'),
 
+    // Explicit opt-in to skip request-signature validation when
+    // API_SHARED_SECRET is not configured. Intended for local dev only.
+    // Defaults to false so non-production environments that are publicly
+    // reachable still get request-integrity protection.
+    'api_signature_skip' => env('API_SIGNATURE_SKIP', false),
+
 ];
