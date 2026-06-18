@@ -132,7 +132,7 @@ class StatusController
     {
         return Cache::remember('status:cache', self::CACHE_TTL_SECONDS, function (): array {
             $driver = config('cache.default');
-            $key = '__status_probe_' . bin2hex(random_bytes(4));
+            $key = '__status_probe_'.bin2hex(random_bytes(4));
 
             try {
                 Cache::put($key, '1', 10);

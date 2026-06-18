@@ -74,6 +74,10 @@ jobs:
         run: composer audit --no-interaction
 
       - name: Pint style check
+        # Pint config (pint.json) lives in backend/. Running from the repo
+        # root makes Pint scan sibling dirs (ops/, cpanel-package/) that are
+        # not part of the Laravel app and have their own style conventions.
+        working-directory: backend
         run: ./vendor/bin/pint --test
 
       - name: Cache Laravel config/routes/views/events

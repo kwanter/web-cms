@@ -1,4 +1,5 @@
 <?php
+
 /**
  * Web CMS cPanel Bootstrap Runner
  *
@@ -23,11 +24,10 @@
  *   - Sets Cache-Control: no-store so an admin panel never caches it.
  *   - No secrets echoed to the response.
  */
-
 $expectedToken = 'CHANGE_ME_SET_RANDOM_TOKEN_BEFORE_UPLOAD';
-$basePath      = dirname(__DIR__);
-$lockFile      = $basePath . '/storage/app/updates/.bootstrap-ran';
-$self          = __FILE__;
+$basePath = dirname(__DIR__);
+$lockFile = $basePath.'/storage/app/updates/.bootstrap-ran';
+$self = __FILE__;
 
 header('Content-Type: text/plain; charset=utf-8');
 header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
@@ -47,7 +47,7 @@ if ($expectedToken === '' || $expectedToken === 'CHANGE_ME_SET_RANDOM_TOKEN_BEFO
 
 $token = $_GET['token'] ?? '';
 
-if (!is_string($token) || !hash_equals($expectedToken, $token)) {
+if (! is_string($token) || ! hash_equals($expectedToken, $token)) {
     http_response_code(403);
     echo "Forbidden\n";
     exit;
@@ -55,15 +55,15 @@ if (!is_string($token) || !hash_equals($expectedToken, $token)) {
 
 if (is_file($lockFile)) {
     http_response_code(409);
-    echo "Bootstrap already ran on "
-        . htmlspecialchars((string) file_get_contents($lockFile), ENT_QUOTES)
-        . ". Delete this file and the lock file to re-run.\n";
+    echo 'Bootstrap already ran on '
+        .htmlspecialchars((string) file_get_contents($lockFile), ENT_QUOTES)
+        .". Delete this file and the lock file to re-run.\n";
     exit;
 }
 
-$artisan = $basePath . '/artisan';
+$artisan = $basePath.'/artisan';
 
-if (!is_file($artisan)) {
+if (! is_file($artisan)) {
     http_response_code(500);
     echo "artisan not found at {$artisan}\n";
     exit;
@@ -84,9 +84,9 @@ $commands = [
 ];
 
 $nonFatal = [
-    'down'         => true,
-    'event:cache'  => true,
-    'up'           => true,
+    'down' => true,
+    'event:cache' => true,
+    'up' => true,
 ];
 
 $php = PHP_BINARY ?: 'php';
@@ -115,7 +115,9 @@ foreach ($commands as $argv) {
     $code = proc_close($proc);
 
     echo $stdout;
-    if ($stderr) { echo $stderr; }
+    if ($stderr) {
+        echo $stderr;
+    }
     echo "Exit: {$code}\n\n";
 
     if ($code !== 0 && empty($nonFatal[$name])) {
