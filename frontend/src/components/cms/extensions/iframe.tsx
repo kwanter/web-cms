@@ -1,4 +1,4 @@
-import { Node, NodeViewWrapper, ReactNodeViewRenderer } from '@tiptap/react';
+import { Node, NodeViewWrapper, NodeViewProps, ReactNodeViewRenderer } from '@tiptap/react';
 import React from 'react';
 
 /**
@@ -8,7 +8,7 @@ import React from 'react';
  * The iframe is wrapped in a div with data-pdf-embed attribute for consistency.
  */
 
-const IframeComponent = ({ node }: { node: any }) => {
+const IframeComponent = ({ node }: NodeViewProps) => {
   // Parse style string to object, or use default
   const parseStyle = (styleStr: string | null) => {
     if (!styleStr) return { display: 'block', border: 'none' } as React.CSSProperties;
