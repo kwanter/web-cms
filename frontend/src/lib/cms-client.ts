@@ -86,6 +86,18 @@ export function getCmsPublicBaseUrl() {
   return CMS_API_BASE_URL.replace(/\/api\/v1\/public\/?$/, "");
 }
 
+/**
+ * True while Next.js is generating the static export (prerender) for
+ * production, false at runtime. Used to let the CMS client degrade to an
+ * empty payload during build, when no live backend is reachable, without
+ * weakening the fail-closed behavior that runs in production at request
+ * time. NEXT_PHASE is set by Next to 'phase-production-build' during
+ * `next build`. See CR-4 / CR-3 in security-audit-2026-06-17.md.
+ */
+function isStaticBuildPhase(): boolean {
+  return process.env.NEXT_PHASE === 'phase-production-build';
+}
+
 export function resolveCmsAssetUrl(path: string | null | undefined) {
   if (!path) {
     return null;
@@ -125,6 +137,13 @@ async function requestJson<T>(
     skipSignature?: boolean;
   },
 ): Promise<T | null> {
+  // During the static production build there is no live backend to sign
+  // against or fetch from. Degrade to an empty payload so prerender can
+  // complete; runtime requests keep the fail-closed behavior below.
+  if (isStaticBuildPhase()) {
+    return null;
+  }
+
   const url = buildCmsUrl(path, options?.searchParams);
   const method = (options?.init?.method ?? 'GET').toUpperCase();
 

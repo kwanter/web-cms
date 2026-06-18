@@ -83,6 +83,14 @@ jobs:
           fi
 
       - name: Build Next.js
+        # The build prerenders public pages that call the public API.
+        # The CMS client (src/lib/cms-client.ts) is fail-closed: it throws
+        # if BACKEND_API_SHARED_SECRET is missing. Provide a non-secret
+        # placeholder for CI builds; it never reaches a real backend and is
+        # only used to satisfy the signature helper during static export.
+        env:
+          BACKEND_API_SHARED_SECRET: ci-build-placeholder-not-a-real-secret
+          NEXT_PUBLIC_BACKEND_API_BASE_URL: http://localhost:8000
         run: |
           if command -v bun >/dev/null 2>&1; then
             bun run build
