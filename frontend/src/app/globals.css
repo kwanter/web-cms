@@ -1431,7 +1431,7 @@ textarea {
   /* Ghost button: smaller, no emphasis */
   .site-header__btn--ghost {
     padding: 0 12px;
-    min-height: 40px;
+    min-height: 44px;
     font-size: 0;
     background: rgba(255, 255, 255, 0.12);
     color: #ffffff;
@@ -6250,9 +6250,15 @@ body[data-contrast="yellow_black"] .ketua-page__profile-copy p:not(.ketua-page__
     flex: 1 1 auto;
   }
 
-  /* Hide sidebar on detail pages at mobile/tablet */
+  /* Hide sidebar on detail pages at mobile/tablet, but display stacked on Home */
   .sidebar-column {
     display: none;
+  }
+
+  .two-column-grid--home .sidebar-column {
+    display: flex;
+    width: 100%;
+    margin-top: 32px;
   }
 
   .card-grid,
