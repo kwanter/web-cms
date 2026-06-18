@@ -51,4 +51,18 @@ describe("cms-client error propagation", () => {
 
     await expect(getPosts()).rejects.toThrow(/CMS request failed/);
   });
+
+  it("degrades to empty payload during static production build (NEXT_PHASE)", async () => {
+    // No live backend is reachable during `next build` prerender. The
+    // client must return an empty payload there so SSG completes, while
+    // keeping fail-closed behavior at request time (covered above).
+    process.env.NEXT_PHASE = "phase-production-build";
+    try {
+      const result = await getPosts();
+      // Paginated fetchers return an object with an empty data array.
+      expect(result.data).toEqual([]);
+    } finally {
+      delete process.env.NEXT_PHASE;
+    }
+  });
 });
