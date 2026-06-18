@@ -89,6 +89,8 @@ class PageController extends Controller
     {
         abort_unless($page->post_type === 'page', Response::HTTP_NOT_FOUND);
 
+        $this->authorize('update', $page);
+
         $validated = $request->validated();
         $validated['type_category'] = null;
         $validated = $this->normalizePublicationData($validated, $page);
@@ -96,10 +98,13 @@ class PageController extends Controller
         $oldContent = $page->content;
         $page->update($validated);
 
-        // If content changed, diff it against tracked PostMedia and clean up orphans
-        if ($page->isDirty('content') && $oldContent !== null) {
+        // If content changed during this update, diff it against tracked
+        // PostMedia and clean up orphans. Use wasChanged() (not isDirty()):
+        // isDirty() is always false after update() because Eloquent clears
+        // dirty state during the write. See laravel-review-anti-slop-bugs.md.
+        if ($page->wasChanged('content') && $oldContent !== null) {
             $cleanup = app(PostMediaCleanupService::class);
-            $filePaths = $cleanup->extractFilePathsFromContent($page->content);
+            $filePaths = $cleanup->extractFilePathsFromContent((string) $page->content);
             $orphans = $cleanup->findOrphansByFilePaths($page, $filePaths);
             foreach ($orphans as $media) {
                 $cleanup->deleteMediaAndFile($media);
@@ -155,6 +160,8 @@ class PageController extends Controller
     public function destroy(Post $page): JsonResponse
     {
         abort_unless($page->post_type === 'page', Response::HTTP_NOT_FOUND);
+
+        $this->authorize('delete', $page);
 
         $page->delete();
 

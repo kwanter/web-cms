@@ -21,17 +21,20 @@ class ValidateApiSignature
      */
     public function handle(Request $request, Closure $next): Response
     {
-        // Shared secret must be configured — fail closed if missing or blank
+        // Shared secret must be configured. Fail closed unless an explicit
+        // opt-in API_SIGNATURE_SKIP is set, so a publicly reachable
+        // non-production instance still gets request-integrity protection.
         $sharedSecret = config('app.api_shared_secret');
+        $signatureSkip = (bool) config('app.api_signature_skip', false);
+
         if (! is_string($sharedSecret) || strlen($sharedSecret) === 0) {
-            if (app()->environment('production')) {
-                abort(500, 'API_SHARED_SECRET is not configured');
+            if ($signatureSkip) {
+                logger()->warning('ValidateApiSignature: API_SHARED_SECRET not set, skipping validation (API_SIGNATURE_SKIP=true).');
+
+                return $next($request);
             }
 
-            // In non-production, log warning and skip validation
-            logger()->warning('ValidateApiSignature: API_SHARED_SECRET not set, skipping validation');
-
-            return $next($request);
+            abort(500, 'API_SHARED_SECRET is not configured. Set it, or set API_SIGNATURE_SKIP=true for local dev only.');
         }
 
         // Extract required headers

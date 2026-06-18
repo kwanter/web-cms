@@ -3,6 +3,12 @@
 namespace App\Http\Controllers\Api\V1\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Api\V1\Admin\BulkFavoriteRequest;
+use App\Http\Requests\Api\V1\Admin\BulkRenameRequest;
+use App\Http\Requests\Api\V1\Admin\BulkRestoreRequest;
+use App\Http\Requests\Api\V1\Admin\BulkTrashRequest;
+use App\Http\Requests\Api\V1\Admin\RenameMediaFileRequest;
+use App\Http\Requests\Api\V1\Admin\ReplaceMediaFileRequest;
 use App\Http\Requests\Api\V1\Admin\UpdateMediaFileRequest;
 use App\Http\Resources\Api\V1\Admin\MediaFileResource;
 use App\Models\GalleryItem;
@@ -121,19 +127,18 @@ class MediaFileController extends Controller
     {
         $mediaFile->load(['collections', 'uploader:id,name']);
 
-        // Get posts using this file
-        $posts = Post::all()->filter(function ($post) use ($mediaFile) {
-            if (! is_array($post->media_items)) {
-                return false;
-            }
-            foreach ($post->media_items as $item) {
-                if (is_array($item) && ($item['id'] ?? null) === $mediaFile->id) {
-                    return true;
-                }
-            }
-
-            return false;
-        })->map(fn ($post) => ['id' => $post->id, 'title' => $post->title, 'post_type' => $post->post_type]);
+        // Scope the query at the DB layer so memory scales with the number
+        // of referencing posts, not the total post count. whereJsonContains
+        // works on MySQL/MariaDB/Postgres but returns no rows on SQLite, so
+        // fall back to a LIKE match there (tests run on SQLite).
+        $posts = Post::query()
+            ->when(
+                in_array(DB::getDriverName(), ['mysql', 'mariadb', 'pgsql']),
+                fn ($q) => $q->whereJsonContains('media_items', ['id' => $mediaFile->id]),
+                fn ($q) => $q->where('media_items', 'like', '%"id":'.$mediaFile->id.'%'),
+            )
+            ->get(['id', 'title', 'post_type'])
+            ->map(fn ($post) => ['id' => $post->id, 'title' => $post->title, 'post_type' => $post->post_type]);
 
         // Get pages using this file (subset of posts filtered by type)
         $pages = $posts->filter(fn ($post) => ($post['post_type'] ?? '') === 'page');
@@ -252,13 +257,8 @@ class MediaFileController extends Controller
         return response()->json($mediaFile->fresh()->load('uploader:id,name'));
     }
 
-    public function bulkRestore(Request $request): JsonResponse
+    public function bulkRestore(BulkRestoreRequest $request): JsonResponse
     {
-        $request->validate([
-            'ids' => ['required', 'array', 'min:1'],
-            'ids.*' => ['integer', 'exists:media_files,id'],
-        ]);
-
         $files = MediaFile::onlyTrashed()
             ->whereIn('id', $request->input('ids'))
             ->get();
@@ -336,14 +336,8 @@ class MediaFileController extends Controller
         return response()->json(['deleted' => $count]);
     }
 
-    public function bulkFavorite(Request $request): JsonResponse
+    public function bulkFavorite(BulkFavoriteRequest $request): JsonResponse
     {
-        $request->validate([
-            'ids' => ['required', 'array', 'min:1'],
-            'ids.*' => ['integer', 'exists:media_files,id'],
-            'is_favorite' => ['required', 'boolean'],
-        ]);
-
         MediaFile::whereIn('id', $request->input('ids'))
             ->update(['is_favorite' => $request->input('is_favorite')]);
 
@@ -353,13 +347,8 @@ class MediaFileController extends Controller
         ]);
     }
 
-    public function bulkTrash(Request $request): JsonResponse
+    public function bulkTrash(BulkTrashRequest $request): JsonResponse
     {
-        $request->validate([
-            'ids' => ['required', 'array', 'min:1'],
-            'ids.*' => ['integer', 'exists:media_files,id'],
-        ]);
-
         MediaFile::whereIn('id', $request->input('ids'))
             ->update([
                 'deleted_at' => now(),
@@ -372,7 +361,7 @@ class MediaFileController extends Controller
         ]);
     }
 
-    public function bulkDownload(Request $request): BinaryFileResponse
+    public function bulkDownload(Request $request): Response
     {
         $request->validate([
             'ids' => ['required', 'array', 'min:1'],
@@ -381,29 +370,48 @@ class MediaFileController extends Controller
 
         $files = MediaFile::whereIn('id', $request->input('ids'))->get();
 
-        $zip = new \ZipArchive;
-        $zipPath = storage_path('app/temp/bulk-download-'.time().'.zip');
+        if ($files->isEmpty()) {
+            return response()->json(['message' => 'No files selected.'], 422);
+        }
 
-        if ($zip->open($zipPath, \ZipArchive::CREATE) === true) {
-            foreach ($files as $file) {
-                Gate::authorize('view', $file);
-                $filePath = Storage::disk($file->disk)->path($file->path);
-                if (file_exists($filePath)) {
-                    $zip->addFile($filePath, $file->original_name);
-                }
+        // Ensure the temp directory exists so ZipArchive::open does not fail
+        // purely because the parent dir is missing.
+        $tempDir = storage_path('app/temp');
+        if (! is_dir($tempDir) && ! @mkdir($tempDir, 0775, true) && ! is_dir($tempDir)) {
+            return response()->json(['message' => 'Unable to create temp directory for bulk download.'], 500);
+        }
+
+        $zip = new \ZipArchive;
+        $zipPath = $tempDir.'/bulk-download-'.time().'-'.bin2hex(random_bytes(4)).'.zip';
+
+        if ($zip->open($zipPath, \ZipArchive::CREATE | \ZipArchive::OVERWRITE) !== true) {
+            return response()->json(['message' => 'Unable to create zip archive.'], 500);
+        }
+
+        $added = 0;
+        foreach ($files as $file) {
+            Gate::authorize('view', $file);
+            $filePath = Storage::disk($file->disk)->path($file->path);
+            if (file_exists($filePath)) {
+                $zip->addFile($filePath, $file->original_name);
+                $added++;
             }
-            $zip->close();
+        }
+        $zip->close();
+
+        if ($added === 0) {
+            // No physical files on disk; remove the empty zip and surface a
+            // clear error instead of downloading a 22-byte empty archive.
+            @unlink($zipPath);
+
+            return response()->json(['message' => 'Selected files are missing from storage.'], 404);
         }
 
         return response()->download($zipPath)->deleteFileAfterSend();
     }
 
-    public function rename(Request $request, MediaFile $mediaFile): JsonResponse
+    public function rename(RenameMediaFileRequest $request, MediaFile $mediaFile): JsonResponse
     {
-        $request->validate([
-            'filename' => ['required', 'string', 'max:255'],
-        ]);
-
         $extension = pathinfo($mediaFile->original_name, PATHINFO_EXTENSION);
         $newFilename = $request->input('filename');
 
@@ -419,25 +427,15 @@ class MediaFileController extends Controller
         ]);
     }
 
-    public function replace(Request $request, MediaFile $mediaFile): JsonResponse
+    public function replace(ReplaceMediaFileRequest $request, MediaFile $mediaFile): JsonResponse
     {
-        $request->validate([
-            'file' => ['required', 'file', 'mimes:jpg,jpeg,png,gif,webp,pdf,doc,docx'],
-            'keep_metadata' => ['boolean'],
-        ]);
-
-        $oldPath = $mediaFile->path;
         $file = $request->file('file');
         $keepMetadata = $request->boolean('keep_metadata', true);
 
         $disk = $mediaFile->disk;
         $directory = 'media/'.date('Y/m');
-        $newPath = $file->store($directory, $disk);
-
-        Storage::disk($disk)->delete($oldPath);
 
         $updateData = [
-            'path' => $newPath,
             'size' => $file->getSize(),
             'mime_type' => $file->getMimeType(),
         ];
@@ -447,7 +445,23 @@ class MediaFileController extends Controller
             $updateData['description'] = null;
         }
 
-        $mediaFile->update($updateData);
+        // Wrap the swap in a transaction. Store the new file, commit the DB
+        // update, and only then delete the original. If the update throws,
+        // the transaction rolls back and the original file survives.
+        // Use getOriginal('path') so the delete targets the persisted value,
+        // not an in-memory attribute that may already be the new path.
+        // See laravel-review-anti-slop-bugs.md pattern #2.
+        DB::transaction(function () use ($mediaFile, $file, $disk, $directory, $updateData): void {
+            $newPath = $file->store($directory, $disk);
+            $oldPath = $mediaFile->getOriginal('path');
+
+            $updateData['path'] = $newPath;
+            $mediaFile->update($updateData);
+
+            if ($oldPath && $oldPath !== $newPath) {
+                Storage::disk($disk)->delete($oldPath);
+            }
+        });
 
         return response()->json([
             'message' => 'File replaced',
@@ -462,17 +476,8 @@ class MediaFileController extends Controller
         return response()->download($filePath, $mediaFile->original_name);
     }
 
-    public function bulkRename(Request $request): JsonResponse
+    public function bulkRename(BulkRenameRequest $request): JsonResponse
     {
-        $request->validate([
-            'ids' => ['required', 'array', 'min:1', 'max:100'],
-            'ids.*' => ['integer', 'exists:media_files,id'],
-            'mode' => ['required', 'in:pattern,replace'],
-            'pattern' => ['required_if:mode,pattern', 'string', 'max:255'],
-            'find' => ['required_if:mode,replace', 'string', 'max:255'],
-            'replace' => ['required_if:mode,replace', 'string', 'max:255'],
-        ]);
-
         $files = MediaFile::whereIn('id', $request->input('ids'))->get();
         $mode = $request->input('mode');
         $replaceMaxLen = 255;
