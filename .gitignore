@@ -63,3 +63,6 @@ web-cms-*.sha256
 web-cms-*.zip
 web-cms-*.zip.sha256
 web-cms-*.tar.gz.sha256
+
+# Stray SQLite database, committed by mistake. Rewritten by every test run/migration.
+backend/web-cms
