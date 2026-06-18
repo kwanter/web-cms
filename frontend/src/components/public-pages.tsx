@@ -665,7 +665,7 @@ export function HomeScreen({
         </div>
       </section>
 
-      <section className="shell-inner two-column-grid">
+      <section className="shell-inner two-column-grid two-column-grid--home">
         <div className="content-column">
           <SurfaceCard title="Topik Terkini">
             <HomeTabs tabs={data.latestTopicTabs} />
@@ -767,7 +767,7 @@ export function HomeScreen({
         </aside>
       </section>
 
-      <section className="shell-inner two-column-grid">
+      <section className="shell-inner two-column-grid two-column-grid--home">
         <div className="content-column">
           <SurfaceCard title="Video terbaru kanal resmi">
             <YoutubeCarousel items={data.youtubeItems} />
