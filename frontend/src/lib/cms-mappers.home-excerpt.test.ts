@@ -54,6 +54,7 @@ function makeHomepage(post: ApiPost): ApiHomepageResponse {
       today: 0,
       week: 0,
       month: 0,
+      year: 0,
     },
     integrations: {
       rss_items: [],
