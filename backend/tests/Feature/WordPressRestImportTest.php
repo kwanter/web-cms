@@ -413,4 +413,71 @@ class WordPressRestImportTest extends TestCase
         $post = Post::query()->where('slug', 'text-excerpt')->firstOrFail();
         $this->assertSame('<p>Ringkasan pendek untuk kartu.</p>', $post->excerpt, 'plain text from cleanExcerpt is wrapped in <p> by the default purifier AutoFormat.AutoParagraph');
     }
+
+    public function test_rest_import_preserves_sticky_flag_in_mapping_meta(): void
+    {
+        Storage::fake('public');
+
+        Http::fake([
+            'old.test/wp-json/wp/v2/categories*' => Http::response([], 200, ['X-WP-Total' => '0', 'X-WP-TotalPages' => '0']),
+            'old.test/wp-json/wp/v2/tags*' => Http::response([], 200, ['X-WP-Total' => '0', 'X-WP-TotalPages' => '0']),
+            'old.test/wp-json/wp/v2/pages*' => Http::response([], 200, ['X-WP-Total' => '0', 'X-WP-TotalPages' => '0']),
+            'old.test/wp-json/wp/v2/posts*' => Http::response([
+                [
+                    'id' => 600,
+                    'date' => '2026-05-01T08:00:00',
+                    'slug' => 'pengumuman-penting-sticky',
+                    'status' => 'publish',
+                    'sticky' => true,
+                    'title' => ['rendered' => 'Pengumuman Penting Sticky'],
+                    'content' => ['rendered' => '<p>Isi</p>'],
+                    'excerpt' => ['rendered' => ''],
+                    'categories' => [],
+                ],
+            ], 200, ['X-WP-Total' => '1', 'X-WP-TotalPages' => '1']),
+        ]);
+
+        $this->artisan('wordpress:import-rest', ['baseUrl' => 'https://old.test'])
+            ->assertSuccessful();
+
+        $mapping = ImportMapping::query()
+            ->where('source_type', 'wordpress-rest:post')
+            ->where('source_id', '600')
+            ->firstOrFail();
+
+        $this->assertTrue($mapping->meta_json['sticky']);
+    }
+
+    public function test_rest_import_sticky_defaults_false_when_absent(): void
+    {
+        Storage::fake('public');
+
+        Http::fake([
+            'old.test/wp-json/wp/v2/categories*' => Http::response([], 200, ['X-WP-Total' => '0', 'X-WP-TotalPages' => '0']),
+            'old.test/wp-json/wp/v2/tags*' => Http::response([], 200, ['X-WP-Total' => '0', 'X-WP-TotalPages' => '0']),
+            'old.test/wp-json/wp/v2/pages*' => Http::response([], 200, ['X-WP-Total' => '0', 'X-WP-TotalPages' => '0']),
+            'old.test/wp-json/wp/v2/posts*' => Http::response([
+                [
+                    'id' => 601,
+                    'date' => '2026-05-01T08:00:00',
+                    'slug' => 'post-normal-tanpa-sticky',
+                    'status' => 'publish',
+                    'title' => ['rendered' => 'Post Normal'],
+                    'content' => ['rendered' => '<p>Isi</p>'],
+                    'excerpt' => ['rendered' => ''],
+                    'categories' => [],
+                ],
+            ], 200, ['X-WP-Total' => '1', 'X-WP-TotalPages' => '1']),
+        ]);
+
+        $this->artisan('wordpress:import-rest', ['baseUrl' => 'https://old.test'])
+            ->assertSuccessful();
+
+        $mapping = ImportMapping::query()
+            ->where('source_type', 'wordpress-rest:post')
+            ->where('source_id', '601')
+            ->firstOrFail();
+
+        $this->assertFalse($mapping->meta_json['sticky']);
+    }
 }
