@@ -72,22 +72,22 @@ Route::prefix('v1/admin')->middleware(['web', 'auth:sanctum', 'admin.role', 'thr
     Route::post('gallery/batch', [App\Http\Controllers\Api\V1\Admin\GalleryController::class, 'storeBatch']);
     Route::delete('gallery/{gallery_item}', [App\Http\Controllers\Api\V1\Admin\GalleryController::class, 'destroy']);
 
-    // Menus CRUD
-    Route::put('menus/reorder', [MenuController::class, 'reorder']);
-    Route::apiResource('menus', MenuController::class);
+    // Menus CRUD — admin_it only (navigation structure is admin-controlled)
+    Route::put('menus/reorder', [MenuController::class, 'reorder'])->middleware('admin.role:admin_it');
+    Route::apiResource('menus', MenuController::class)->middleware('admin.role:admin_it');
 
-    // Applications CRUD
-    Route::apiResource('applications', App\Http\Controllers\Api\V1\Admin\ApplicationController::class)->except(['destroy']);
-    Route::delete('applications/{application}', [App\Http\Controllers\Api\V1\Admin\ApplicationController::class, 'destroy']);
+    // Applications CRUD — admin_it only
+    Route::apiResource('applications', App\Http\Controllers\Api\V1\Admin\ApplicationController::class)->except(['destroy'])->middleware('admin.role:admin_it');
+    Route::delete('applications/{application}', [App\Http\Controllers\Api\V1\Admin\ApplicationController::class, 'destroy'])->middleware('admin.role:admin_it');
 
     // Surveys CRUD
     Route::apiResource('surveys', App\Http\Controllers\Api\V1\Admin\SurveyController::class)->except(['destroy']);
     Route::delete('surveys/{survey}', [App\Http\Controllers\Api\V1\Admin\SurveyController::class, 'destroy']);
 
-    // Case Statistics CRUD
-    Route::post('case-statistics/sync', [App\Http\Controllers\Api\V1\Admin\CaseStatisticController::class, 'sync']);
-    Route::apiResource('case-statistics', App\Http\Controllers\Api\V1\Admin\CaseStatisticController::class)->except(['destroy']);
-    Route::delete('case-statistics/{case_statistic}', [App\Http\Controllers\Api\V1\Admin\CaseStatisticController::class, 'destroy']);
+    // Case Statistics CRUD, admin_it only (sensitive judicial data)
+    Route::post('case-statistics/sync', [App\Http\Controllers\Api\V1\Admin\CaseStatisticController::class, 'sync'])->middleware('admin.role:admin_it');
+    Route::apiResource('case-statistics', App\Http\Controllers\Api\V1\Admin\CaseStatisticController::class)->except(['destroy'])->middleware('admin.role:admin_it');
+    Route::delete('case-statistics/{case_statistic}', [App\Http\Controllers\Api\V1\Admin\CaseStatisticController::class, 'destroy'])->middleware('admin.role:admin_it');
 
     // Users — admin_it only
     Route::apiResource('users', UserController::class)->middleware('admin.role:admin_it');

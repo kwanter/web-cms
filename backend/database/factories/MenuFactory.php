@@ -20,7 +20,7 @@ class MenuFactory extends Factory
             'url' => '/'.Str::slug($label),
             'target' => '_self',
             'menu_location' => fake()->randomElement(['header', 'footer']),
-            'link_type' => 'custom',
+            'link_type' => 'route',
             'route_name' => null,
             'linked_post_id' => null,
             'parent_id' => null,

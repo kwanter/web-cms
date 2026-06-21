@@ -23,7 +23,7 @@ class ApplicationFactory extends Factory
             'icon_path' => null,
             'banner_path' => null,
             'disk' => 'public',
-            'category' => fake()->randomElement(['layanan', 'informasi', 'integrasi']),
+            'category' => fake()->randomElement(['mahkamah_agung', 'pn', 'layanan', 'inovasi_internal']),
             'location' => fake()->randomElement(['homepage', 'sidebar']),
             'sort_order' => fake()->unique()->randomNumber(),
             'is_active' => true,
