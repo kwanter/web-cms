@@ -50,6 +50,7 @@ class WordPressImportController extends Controller
         return response()->json([
             'base_url' => $analysis['base_url'],
             'posts_count' => $analysis['total_posts'],
+            'pages_count' => $analysis['total_pages'] ?? 0,
             'media_count' => $analysis['total_media'],
             'categories' => collect($analysis['categories'])->map(fn (array $cat): array => [
                 'id' => $cat['id'],
@@ -70,6 +71,14 @@ class WordPressImportController extends Controller
                 'categories' => $post['categories'] ?? [],
                 'tags' => $post['tags'] ?? [],
             ])->all(),
+            'sample_pages' => collect($analysis['sample_pages'] ?? [])->map(fn (array $page): array => [
+                'id' => $page['id'],
+                'title' => $page['title'] ?? '',
+                'slug' => $page['slug'] ?? '',
+                'parent' => $page['parent'] ?? 0,
+                'has_featured_media' => $page['has_featured_media'] ?? false,
+                'embedded_media_count' => $page['embedded_media_count'] ?? 0,
+            ])->all(),
             'warnings' => [],
         ]);
     }
@@ -80,6 +89,8 @@ class WordPressImportController extends Controller
             'base_url' => ['required', 'url', 'max:255'],
             'limit' => ['nullable', 'integer', 'min:1', 'max:100'],
             'no_media' => ['nullable', 'boolean'],
+            'with_pages' => ['nullable', 'boolean'],
+            'only_type' => ['nullable', 'in:post,page'],
         ]);
         $this->validateImportBaseUrl($validated['base_url']);
 
@@ -87,6 +98,8 @@ class WordPressImportController extends Controller
             'dry_run' => true,
             'limit' => $validated['limit'] ?? null,
             'no_media' => $validated['no_media'] ?? false,
+            'with_pages' => $validated['with_pages'] ?? false,
+            'only_type' => $validated['only_type'] ?? '',
         ]);
 
         return response()->json([
@@ -101,6 +114,8 @@ class WordPressImportController extends Controller
             'limit' => ['required', 'integer', 'min:1', 'max:20'],
             'force' => ['nullable', 'boolean'],
             'no_media' => ['nullable', 'boolean'],
+            'with_pages' => ['nullable', 'boolean'],
+            'only_type' => ['nullable', 'in:post,page'],
         ]);
         $this->validateImportBaseUrl($validated['base_url']);
 
@@ -115,6 +130,8 @@ class WordPressImportController extends Controller
             'limit' => $validated['limit'],
             'force' => $validated['force'] ?? false,
             'no_media' => true,
+            'with_pages' => $validated['with_pages'] ?? false,
+            'only_type' => $validated['only_type'] ?? '',
             'sleep_ms' => 0,
         ]);
 

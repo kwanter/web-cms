@@ -31,6 +31,7 @@ class WordPressRestImporter
         $categoriesResponse = $this->http()->get("{$baseUrl}/wp-json/wp/v2/categories", ['per_page' => 100])->throw();
         $tagsResponse = $this->http()->get("{$baseUrl}/wp-json/wp/v2/tags", ['per_page' => 100])->throw();
         $postsResponse = $this->http()->get("{$baseUrl}/wp-json/wp/v2/posts", ['per_page' => 5, '_embed' => 1])->throw();
+        $pagesResponse = $this->http()->get("{$baseUrl}/wp-json/wp/v2/pages", ['per_page' => 5, '_embed' => 1])->throw();
         $mediaResponse = $this->http()->get("{$baseUrl}/wp-json/wp/v2/media", ['per_page' => 1])->throw();
 
         $this->categoryMap = collect($categoriesResponse->json() ?? [])
@@ -65,14 +66,26 @@ class WordPressRestImporter
             'tags' => $this->resolveTagLabels($post['tags'] ?? []),
         ])->values()->all();
 
+        $samplePages = collect($pagesResponse->json() ?? [])->map(fn (array $page): array => [
+            'id' => $page['id'] ?? null,
+            'slug' => $page['slug'] ?? '',
+            'title' => html_entity_decode(strip_tags((string) data_get($page, 'title.rendered')), ENT_QUOTES | ENT_HTML5, 'UTF-8'),
+            'embedded_media_count' => count($this->extractUploadUrls((string) data_get($page, 'content.rendered', ''))),
+            'has_featured_media' => $this->featuredMediaUrl($page) !== null,
+            'parent' => $page['parent'] ?? 0,
+        ])->values()->all();
+
         return [
             'base_url' => $baseUrl,
             'total_posts' => (int) $postsResponse->header('X-WP-Total', 0),
             'total_post_pages' => (int) $postsResponse->header('X-WP-TotalPages', 0),
+            'total_pages' => (int) $pagesResponse->header('X-WP-Total', 0),
+            'total_page_pages' => (int) $pagesResponse->header('X-WP-TotalPages', 0),
             'total_media' => (int) $mediaResponse->header('X-WP-Total', 0),
             'categories' => $categories,
             'tags' => $tags,
             'sample_posts' => $samplePosts,
+            'sample_pages' => $samplePages,
         ];
     }
 
@@ -85,6 +98,8 @@ class WordPressRestImporter
         $force = (bool) ($options['force'] ?? false);
         $withMedia = ! (bool) ($options['no_media'] ?? false);
         $sleepMs = (int) ($options['sleep_ms'] ?? 200);
+        $withPages = (bool) ($options['with_pages'] ?? true);
+        $onlyType = (string) ($options['only_type'] ?? '');
 
         $run = ImportRun::query()->create([
             'source_type' => 'wordpress-rest',
@@ -101,46 +116,99 @@ class WordPressRestImporter
             $skipped = 0;
             $failed = 0;
             $processed = 0;
-            $page = $startPage;
-            $totalPages = null;
+            $totalPost = null;
+            $totalPage = null;
 
-            do {
-                $response = $this->http()->get("{$baseUrl}/wp-json/wp/v2/posts", [
-                    'per_page' => 100,
-                    'page' => $page,
-                    '_embed' => 1,
-                ]);
+            $wantsPosts = $onlyType !== 'page';
+            $wantsPages = $withPages && $onlyType !== 'post';
 
-                if ($response->status() === 400 && $page > 1) {
-                    break;
-                }
+            if ($wantsPosts) {
+                $page = $startPage;
+                $totalPages = null;
 
-                $response->throw();
-                $totalPages ??= (int) $response->header('X-WP-TotalPages', 1);
-                $posts = $response->json() ?? [];
+                do {
+                    $response = $this->http()->get("{$baseUrl}/wp-json/wp/v2/posts", [
+                        'per_page' => 100,
+                        'page' => $page,
+                        '_embed' => 1,
+                    ]);
 
-                foreach ($posts as $wpPost) {
-                    if ($limit !== null && $processed >= (int) $limit) {
-                        break 2;
+                    if ($response->status() === 400 && $page > 1) {
+                        break;
                     }
 
-                    $processed++;
+                    $response->throw();
+                    $totalPages ??= (int) $response->header('X-WP-TotalPages', 1);
+                    $totalPost ??= (int) $response->header('X-WP-Total', 0);
+                    $posts = $response->json() ?? [];
 
-                    try {
-                        $result = $this->importPost($wpPost, $baseUrl, $run, $authorId, $dryRun, $force, $withMedia);
-                        $result === 'skipped' ? $skipped++ : $imported++;
-                    } catch (Throwable $exception) {
-                        $failed++;
-                        report($exception);
+                    foreach ($posts as $wpPost) {
+                        if ($limit !== null && $processed >= (int) $limit) {
+                            break 2;
+                        }
+
+                        $processed++;
+
+                        try {
+                            $result = $this->importPost($wpPost, $baseUrl, $run, $authorId, $dryRun, $force, $withMedia);
+                            $result === 'skipped' ? $skipped++ : $imported++;
+                        } catch (Throwable $exception) {
+                            $failed++;
+                            report($exception);
+                        }
                     }
-                }
 
-                if ($sleepMs > 0) {
-                    usleep($sleepMs * 1000);
-                }
+                    if ($sleepMs > 0) {
+                        usleep($sleepMs * 1000);
+                    }
 
-                $page++;
-            } while ($page <= (int) $totalPages);
+                    $page++;
+                } while ($page <= (int) $totalPages);
+            }
+
+            if ($wantsPages) {
+                $page = 1;
+                $totalPages = null;
+
+                do {
+                    $response = $this->http()->get("{$baseUrl}/wp-json/wp/v2/pages", [
+                        'per_page' => 100,
+                        'page' => $page,
+                        '_embed' => 1,
+                    ]);
+
+                    if ($response->status() === 400 && $page > 1) {
+                        break;
+                    }
+
+                    $response->throw();
+                    $totalPages ??= (int) $response->header('X-WP-TotalPages', 1);
+                    $totalPage ??= (int) $response->header('X-WP-Total', 0);
+                    $pages = $response->json() ?? [];
+
+                    foreach ($pages as $wpPage) {
+                        if ($limit !== null && $processed >= (int) $limit) {
+                            break 2;
+                        }
+
+                        $processed++;
+
+                        try {
+                            $result = $this->importPage($wpPage, $baseUrl, $run, $authorId, $dryRun, $force, $withMedia);
+                            $result === 'skipped' ? $skipped++ : $imported++;
+                        } catch (Throwable $exception) {
+                            $failed++;
+                            report($exception);
+                        }
+                    }
+
+                    if ($sleepMs > 0) {
+                        usleep($sleepMs * 1000);
+                    }
+
+                    $page++;
+                } while ($page <= (int) $totalPages);
+            }
 
             $run->update([
                 'status' => $failed > 0 ? 'partial' : 'success',
@@ -148,7 +216,14 @@ class WordPressRestImporter
                 'skipped_count' => $skipped,
                 'failed_count' => $failed,
                 'finished_at' => now(),
-                'meta_json' => ['dry_run' => $dryRun, 'processed' => $processed],
+                'meta_json' => [
+                    'dry_run' => $dryRun,
+                    'processed' => $processed,
+                    'total_posts' => $totalPost,
+                    'total_pages' => $totalPage,
+                    'with_pages' => $withPages,
+                    'only_type' => $onlyType ?: null,
+                ],
             ]);
         } catch (Throwable $exception) {
             $run->update([
@@ -243,6 +318,89 @@ class WordPressRestImporter
                     'slug' => $wpPost['slug'] ?? null,
                     'categories' => $wpPost['categories'] ?? [],
                     'tags' => $wpPost['tags'] ?? [],
+                ],
+            ]
+        );
+
+        return 'imported';
+    }
+
+    protected function importPage(array $wpPage, string $baseUrl, ImportRun $run, ?int $authorId, bool $dryRun, bool $force, bool $withMedia): string
+    {
+        $sourceId = (string) $wpPage['id'];
+        $rawContent = (string) data_get($wpPage, 'content.rendered', '');
+        $checksum = sha1(json_encode([
+            data_get($wpPage, 'title.rendered'),
+            $rawContent,
+            $wpPage['status'] ?? '',
+            $wpPage['parent'] ?? 0,
+            $wpPage['menu_order'] ?? 0,
+            $this->featuredMediaUrl($wpPage),
+        ], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE));
+
+        $mapping = ImportMapping::query()
+            ->where('source_type', 'wordpress-rest:page')
+            ->where('source_id', $sourceId)
+            ->where('entity_type', 'post')
+            ->first();
+
+        if (! $force && $mapping?->checksum === $checksum && $mapping->entity_id) {
+            return 'skipped';
+        }
+
+        if ($dryRun) {
+            return 'imported';
+        }
+
+        $content = $withMedia ? $this->localizeContentMedia($rawContent, $baseUrl, $run) : $rawContent;
+        $featuredPath = null;
+        $featuredUrl = $this->featuredMediaUrl($wpPage);
+
+        if ($withMedia && $featuredUrl) {
+            $featuredPath = $this->downloadMedia($featuredUrl, $run, [
+                'alt_text' => (string) data_get($wpPage, '_embedded.wp:featuredmedia.0.alt_text', ''),
+                'title' => (string) data_get($wpPage, '_embedded.wp:featuredmedia.0.title.rendered', ''),
+                'mime_type' => (string) data_get($wpPage, '_embedded.wp:featuredmedia.0.mime_type', ''),
+            ]);
+        }
+
+        $slug = $this->uniqueSlug((string) ($wpPage['slug'] ?? Str::slug($this->title($wpPage))), $mapping?->entity_id);
+
+        $post = Post::query()->updateOrCreate(
+            ['slug' => $slug],
+            [
+                'title' => $this->title($wpPage),
+                'slug' => $slug,
+                'excerpt' => null,
+                'content' => trim($content) ?: null,
+                'post_type' => 'page',
+                'type_category' => null,
+                'categories_json' => [],
+                'tags_json' => [],
+                'status' => $this->mapStatus((string) ($wpPage['status'] ?? 'publish')),
+                'author_id' => $authorId,
+                'published_at' => $this->normalizeDate((string) ($wpPage['date'] ?? '')),
+                'featured_image_path' => $featuredPath,
+                'featured_image_disk' => 'public',
+            ]
+        );
+
+        ImportMapping::query()->updateOrCreate(
+            [
+                'source_type' => 'wordpress-rest:page',
+                'source_id' => $sourceId,
+                'entity_type' => 'post',
+            ],
+            [
+                'import_run_id' => $run->id,
+                'entity_id' => $post->id,
+                'checksum' => $checksum,
+                'meta_json' => [
+                    'source_url' => $wpPage['link'] ?? null,
+                    'slug' => $wpPage['slug'] ?? null,
+                    'wp_type' => 'page',
+                    'parent' => $wpPage['parent'] ?? 0,
+                    'menu_order' => $wpPage['menu_order'] ?? 0,
                 ],
             ]
         );

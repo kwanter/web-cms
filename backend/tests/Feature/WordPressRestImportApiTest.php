@@ -121,6 +121,7 @@ class WordPressRestImportApiTest extends TestCase
                 ['id' => 1, 'slug' => 'berita', 'name' => 'Berita', 'count' => 10],
             ], 200, ['X-WP-Total' => '1']),
             'example.com/wp-json/wp/v2/tags*' => Http::response([], 200, ['X-WP-Total' => '0']),
+            'example.com/wp-json/wp/v2/pages*' => Http::response([], 200, ['X-WP-Total' => '0']),
             'example.com/wp-json/wp/v2/posts*' => Http::response([
                 ['id' => 1, 'slug' => 'hello', 'title' => ['rendered' => 'Hello'], 'content' => ['rendered' => ''], 'excerpt' => ['rendered' => '']],
             ], 200, ['X-WP-Total' => '42', 'X-WP-TotalPages' => '5']),
@@ -145,6 +146,7 @@ class WordPressRestImportApiTest extends TestCase
         Http::fake([
             'old.test/wp-json/wp/v2/categories*' => Http::response([], 200, ['X-WP-Total' => '0']),
             'old.test/wp-json/wp/v2/tags*' => Http::response([], 200, ['X-WP-Total' => '0']),
+            'old.test/wp-json/wp/v2/pages*' => Http::response([], 200, ['X-WP-Total' => '0']),
             'old.test/wp-json/wp/v2/posts*' => Http::response([
                 [
                     'id' => 1,
@@ -225,6 +227,7 @@ class WordPressRestImportApiTest extends TestCase
         Http::fake([
             'old.test/wp-json/wp/v2/categories*' => Http::response([], 200),
             'old.test/wp-json/wp/v2/tags*' => Http::response([], 200),
+            'old.test/wp-json/wp/v2/pages*' => Http::response([], 200),
             'old.test/wp-json/wp/v2/posts*' => Http::response([], 200, ['X-WP-Total' => '0', 'X-WP-TotalPages' => '0']),
         ]);
 
