@@ -98,8 +98,10 @@ function AnalyzePanel({ analysis }: { analysis: WordPressAnalyzeResponse | null 
 
       <div className="operation-metric-grid">
         <OperationMetricCard label="Total post" value={analysis.posts_count} tone="blue" hint="Dibaca dari WordPress REST" />
+        <OperationMetricCard label="Total halaman" value={analysis.pages_count ?? 0} tone="amber" hint="Page statis dari WP" />
         <OperationMetricCard label="Total media" value={analysis.media_count} tone="amber" hint="Import via CLI/Queue" />
         <OperationMetricCard label="Kategori" value={analysis.categories.length} hint="Mapping otomatis bila tersedia" />
+        <OperationMetricCard label="Tag" value={analysis.tags?.length ?? 0} hint="Disimpan ke tags_json" />
         <OperationMetricCard label="Warning" value={analysis.warnings.length} tone={analysis.warnings.length ? "amber" : "green"} hint="Perlu dicek sebelum import" />
       </div>
 
@@ -159,6 +161,21 @@ function AnalyzePanel({ analysis }: { analysis: WordPressAnalyzeResponse | null 
           </div>
         </div>
       ) : null}
+
+      {(analysis.sample_pages?.length ?? 0) > 0 ? (
+        <div className="mt-4">
+          <h3>Sample halaman ({analysis.sample_pages?.length})</h3>
+          <div className="mt-2 grid gap-2 md:grid-cols-2">
+            {analysis.sample_pages?.map((page) => (
+              <div key={`page-${page.id}-${page.slug}`} className="operation-risk-card">
+                <h3>{page.title || page.slug}</h3>
+                <p>{page.slug} · parent={page.parent ?? 0} · {page.embedded_media_count ?? 0} media embed</p>
+                {page.has_featured_media ? <OperationStatusPill tone="blue">Featured media</OperationStatusPill> : null}
+              </div>
+            ))}
+          </div>
+        </div>
+      ) : null}
     </section>
   );
 }
@@ -170,6 +187,8 @@ export default function WordPressImportPage() {
   const [limit, setLimit] = useState(10);
   const [noMedia, setNoMedia] = useState(true);
   const [force, setForce] = useState(false);
+  const [withPages, setWithPages] = useState(false);
+  const [onlyType, setOnlyType] = useState<"" | "post" | "page">("");
   const [loading, setLoading] = useState(true);
   const [action, setAction] = useState<ActionName | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -204,7 +223,7 @@ export default function WordPressImportPage() {
     }
   }
 
-  const payload = { base_url: baseUrl, limit, no_media: noMedia, force };
+  const payload = { base_url: baseUrl, limit, no_media: noMedia, force, with_pages: withPages, only_type: onlyType };
 
   if (loading) return <div className="cms-page operation-page"><p>Memuat importer...</p></div>;
 
@@ -280,6 +299,24 @@ export default function WordPressImportPage() {
           <label className="operation-option">
             <input type="checkbox" checked={force} onChange={(event) => setForce(event.target.checked)} />
             <span><strong>Force reimport</strong><span>Advanced. Pakai hanya bila perlu.</span></span>
+          </label>
+        </div>
+        <div className="operation-option-row">
+          <label className="operation-option">
+            <input type="checkbox" checked={withPages} onChange={(event) => setWithPages(event.target.checked)} disabled={onlyType === "post"} />
+            <span><strong>Sertakan halaman</strong><span>Import WP pages sebagai post_type=page. Tidak ikut batch jika tipe=post.</span></span>
+          </label>
+          <label className="operation-field operation-field--limit">
+            <span className="operation-field__label">Tipe target</span>
+            <select
+              value={onlyType}
+              onChange={(event) => setOnlyType(event.target.value as "" | "post" | "page")}
+              className="cms-input operation-field__input"
+            >
+              <option value="">Post + halaman</option>
+              <option value="post">Hanya post</option>
+              <option value="page">Hanya halaman</option>
+            </select>
           </label>
         </div>
         <OperationActionBar

@@ -14,9 +14,11 @@ class ImportWordPressRestContent extends Command
         {--page=1 : Starting WordPress REST page}
         {--force : Re-import unchanged posts}
         {--no-media : Do not download/rewrite media}
+        {--no-pages : Skip WordPress pages, only import posts}
+        {--only-type= : Limit to one type: post or page}
         {--sleep-ms=200 : Delay between pages in milliseconds}';
 
-    protected $description = 'Import WordPress posts and media from a live WordPress REST API.';
+    protected $description = 'Import WordPress posts, pages, and media from a live WordPress REST API.';
 
     public function handle(WordPressRestImporter $importer): int
     {
@@ -26,6 +28,8 @@ class ImportWordPressRestContent extends Command
             'page' => (int) $this->option('page'),
             'force' => (bool) $this->option('force'),
             'no_media' => (bool) $this->option('no-media'),
+            'with_pages' => ! (bool) $this->option('no-pages'),
+            'only_type' => (string) ($this->option('only-type') ?? ''),
             'sleep_ms' => (int) $this->option('sleep-ms'),
         ]);
 

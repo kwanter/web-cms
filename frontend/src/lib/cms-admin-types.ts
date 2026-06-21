@@ -121,11 +121,14 @@ export type WordPressImportRequest = {
   limit?: number | null;
   no_media?: boolean;
   force?: boolean;
+  with_pages?: boolean;
+  only_type?: "post" | "page" | "";
 };
 
 export type WordPressAnalyzeResponse = {
   base_url: string;
   posts_count: number;
+  pages_count?: number;
   media_count: number;
   categories: Array<{ id: number | null; slug: string; name: string; count?: number; mapped_to?: string }>;
   tags?: Array<{ id: number | null; slug: string; name: string; count?: number }>;
@@ -138,6 +141,14 @@ export type WordPressAnalyzeResponse = {
     has_featured_media?: boolean;
     categories?: string[];
     tags?: string[];
+  }>;
+  sample_pages?: Array<{
+    id: number | null;
+    title: string;
+    slug: string;
+    parent?: number;
+    has_featured_media?: boolean;
+    embedded_media_count?: number;
   }>;
   warnings: string[];
 };

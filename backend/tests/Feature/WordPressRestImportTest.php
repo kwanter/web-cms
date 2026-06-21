@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\ImportMapping;
 use App\Models\MediaFile;
 use App\Models\Post;
+use App\Support\Imports\WordPressRestImporter;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Http;
@@ -24,6 +25,7 @@ class WordPressRestImportTest extends TestCase
                 ['id' => 72, 'slug' => 'pengumuman-lelang-barang-dan-jasa', 'name' => 'Pengumuman Lelang Barang dan Jasa', 'count' => 1],
             ], 200, ['X-WP-Total' => '1', 'X-WP-TotalPages' => '1']),
             'old.test/wp-json/wp/v2/tags*' => Http::response([], 200, ['X-WP-Total' => '0', 'X-WP-TotalPages' => '0']),
+            'old.test/wp-json/wp/v2/pages*' => Http::response([], 200, ['X-WP-Total' => '0', 'X-WP-TotalPages' => '0']),
             'old.test/wp-json/wp/v2/posts*' => Http::response([
                 [
                     'id' => 123,
@@ -79,6 +81,7 @@ class WordPressRestImportTest extends TestCase
         Http::fake([
             'old.test/wp-json/wp/v2/categories*' => Http::response([], 200, ['X-WP-Total' => '0', 'X-WP-TotalPages' => '0']),
             'old.test/wp-json/wp/v2/tags*' => Http::response([], 200, ['X-WP-Total' => '0', 'X-WP-TotalPages' => '0']),
+            'old.test/wp-json/wp/v2/pages*' => Http::response([], 200, ['X-WP-Total' => '0', 'X-WP-TotalPages' => '0']),
             'old.test/wp-json/wp/v2/posts*' => Http::response([
                 [
                     'id' => 321,
@@ -114,6 +117,7 @@ class WordPressRestImportTest extends TestCase
                 ['id' => 5, 'slug' => 'sidang', 'name' => 'Sidang', 'count' => 1],
                 ['id' => 6, 'slug' => 'putusan', 'name' => 'Putusan', 'count' => 1],
             ], 200, ['X-WP-Total' => '2', 'X-WP-TotalPages' => '1']),
+            'old.test/wp-json/wp/v2/pages*' => Http::response([], 200, ['X-WP-Total' => '0', 'X-WP-TotalPages' => '0']),
             'old.test/wp-json/wp/v2/posts*' => Http::response([
                 [
                     'id' => 555,
@@ -149,6 +153,7 @@ class WordPressRestImportTest extends TestCase
                 ['id' => 10, 'slug' => 'pengumuman', 'name' => 'Pengumuman', 'count' => 1],
             ], 200, ['X-WP-Total' => '1', 'X-WP-TotalPages' => '1']),
             'old.test/wp-json/wp/v2/tags*' => Http::response([], 200, ['X-WP-Total' => '0', 'X-WP-TotalPages' => '0']),
+            'old.test/wp-json/wp/v2/pages*' => Http::response([], 200, ['X-WP-Total' => '0', 'X-WP-TotalPages' => '0']),
             'old.test/wp-json/wp/v2/posts*' => Http::response([
                 [
                     'id' => 999,
@@ -169,5 +174,152 @@ class WordPressRestImportTest extends TestCase
         $post = Post::query()->where('slug', 'pengumuman-penting')->firstOrFail();
         $this->assertSame(['pengumuman'], $post->categories_json);
         $this->assertSame('pengumuman', $post->type_category);
+    }
+
+    public function test_rest_import_pulls_wp_pages_as_post_type_page(): void
+    {
+        Storage::fake('public');
+
+        Http::fake([
+            'old.test/wp-json/wp/v2/categories*' => Http::response([], 200, ['X-WP-Total' => '0', 'X-WP-TotalPages' => '0']),
+            'old.test/wp-json/wp/v2/tags*' => Http::response([], 200, ['X-WP-Total' => '0', 'X-WP-TotalPages' => '0']),
+            'old.test/wp-json/wp/v2/posts*' => Http::response([], 200, ['X-WP-Total' => '0', 'X-WP-TotalPages' => '0']),
+            'old.test/wp-json/wp/v2/pages*' => Http::response([
+                [
+                    'id' => 777,
+                    'date' => '2026-04-01T08:00:00',
+                    'slug' => 'tentang-pengadilan',
+                    'status' => 'publish',
+                    'link' => 'https://old.test/tentang-pengadilan/',
+                    'title' => ['rendered' => 'Tentang Pengadilan'],
+                    'content' => ['rendered' => '<p>Profil pengadilan</p>'],
+                    'parent' => 0,
+                    'menu_order' => 1,
+                    'featured_media' => 0,
+                ],
+            ], 200, ['X-WP-Total' => '1', 'X-WP-TotalPages' => '1']),
+        ]);
+
+        $this->artisan('wordpress:import-rest', ['baseUrl' => 'https://old.test'])
+            ->assertSuccessful();
+
+        $page = Post::query()->where('slug', 'tentang-pengadilan')->firstOrFail();
+
+        $this->assertSame('page', $page->post_type);
+        $this->assertNull($page->type_category);
+        $this->assertSame([], $page->categories_json);
+        $this->assertSame([], $page->tags_json);
+        $this->assertSame('published', $page->status);
+
+        $mapping = ImportMapping::query()
+            ->where('source_type', 'wordpress-rest:page')
+            ->where('source_id', '777')
+            ->firstOrFail();
+
+        $this->assertSame('post', $mapping->entity_type);
+        $this->assertSame($page->id, $mapping->entity_id);
+        $this->assertSame('page', $mapping->meta_json['wp_type']);
+        $this->assertSame(0, $mapping->meta_json['parent']);
+        $this->assertSame(1, $mapping->meta_json['menu_order']);
+    }
+
+    public function test_rest_import_no_pages_skips_pages_endpoint(): void
+    {
+        Storage::fake('public');
+
+        Http::fake([
+            'old.test/wp-json/wp/v2/categories*' => Http::response([], 200, ['X-WP-Total' => '0', 'X-WP-TotalPages' => '0']),
+            'old.test/wp-json/wp/v2/tags*' => Http::response([], 200, ['X-WP-Total' => '0', 'X-WP-TotalPages' => '0']),
+            'old.test/wp-json/wp/v2/posts*' => Http::response([
+                [
+                    'id' => 50,
+                    'date' => '2026-04-01T08:00:00',
+                    'slug' => 'satu-post',
+                    'status' => 'publish',
+                    'title' => ['rendered' => 'Satu Post'],
+                    'content' => ['rendered' => '<p>Isi</p>'],
+                    'excerpt' => ['rendered' => ''],
+                    'categories' => [],
+                ],
+            ], 200, ['X-WP-Total' => '1', 'X-WP-TotalPages' => '1']),
+            'old.test/wp-json/wp/v2/pages*' => Http::response([], 500, []),
+        ]);
+
+        $this->artisan('wordpress:import-rest', ['baseUrl' => 'https://old.test', '--no-pages' => true])
+            ->assertSuccessful();
+
+        $this->assertSame(1, Post::query()->where('post_type', 'post')->count());
+        $this->assertSame(0, Post::query()->where('post_type', 'page')->count());
+    }
+
+    public function test_rest_import_only_type_page_imports_pages_only(): void
+    {
+        Storage::fake('public');
+
+        Http::fake([
+            'old.test/wp-json/wp/v2/categories*' => Http::response([], 200, ['X-WP-Total' => '0', 'X-WP-TotalPages' => '0']),
+            'old.test/wp-json/wp/v2/tags*' => Http::response([], 200, ['X-WP-Total' => '0', 'X-WP-TotalPages' => '0']),
+            'old.test/wp-json/wp/v2/posts*' => Http::response([
+                [
+                    'id' => 80,
+                    'date' => '2026-04-01T08:00:00',
+                    'slug' => 'sebuah-post',
+                    'status' => 'publish',
+                    'title' => ['rendered' => 'Sebuah Post'],
+                    'content' => ['rendered' => '<p>Isi</p>'],
+                    'excerpt' => ['rendered' => ''],
+                    'categories' => [],
+                ],
+            ], 200, ['X-WP-Total' => '1', 'X-WP-TotalPages' => '1']),
+            'old.test/wp-json/wp/v2/pages*' => Http::response([
+                [
+                    'id' => 90,
+                    'date' => '2026-04-01T08:00:00',
+                    'slug' => 'laman-statis',
+                    'status' => 'publish',
+                    'title' => ['rendered' => 'Laman Statis'],
+                    'content' => ['rendered' => '<p>Isi halaman</p>'],
+                    'parent' => 0,
+                    'menu_order' => 2,
+                    'featured_media' => 0,
+                ],
+            ], 200, ['X-WP-Total' => '1', 'X-WP-TotalPages' => '1']),
+        ]);
+
+        $this->artisan('wordpress:import-rest', ['baseUrl' => 'https://old.test', '--only-type' => 'page'])
+            ->assertSuccessful();
+
+        $this->assertSame(0, Post::query()->where('post_type', 'post')->count());
+        $this->assertSame(1, Post::query()->where('post_type', 'page')->count());
+        $this->assertNotNull(Post::query()->where('slug', 'laman-statis')->first());
+    }
+
+    public function test_analyze_returns_pages_count_and_sample_pages(): void
+    {
+        Http::fake([
+            'old.test/wp-json/wp/v2/categories*' => Http::response([], 200, ['X-WP-Total' => '0']),
+            'old.test/wp-json/wp/v2/tags*' => Http::response([], 200, ['X-WP-Total' => '0']),
+            'old.test/wp-json/wp/v2/posts*' => Http::response([], 200, ['X-WP-Total' => '0']),
+            'old.test/wp-json/wp/v2/pages*' => Http::response([
+                [
+                    'id' => 11,
+                    'slug' => 'kontak',
+                    'title' => ['rendered' => 'Kontak'],
+                    'content' => ['rendered' => '<p>Hubungi kami</p>'],
+                    'parent' => 0,
+                ],
+            ], 200, ['X-WP-Total' => '3', 'X-WP-TotalPages' => '1']),
+            'old.test/wp-json/wp/v2/media*' => Http::response([], 200, ['X-WP-Total' => '0']),
+        ]);
+
+        $response = $this->getJson('/api/v1/admin/wordpress-import/analyze', ['base_url' => 'https://old.test'])
+            ?? null;
+
+        // Use the controller directly since /analyze requires auth; call importer instead.
+        $analysis = app(WordPressRestImporter::class)->analyze('https://old.test');
+
+        $this->assertSame(3, $analysis['total_pages']);
+        $this->assertCount(1, $analysis['sample_pages']);
+        $this->assertSame('kontak', $analysis['sample_pages'][0]['slug']);
     }
 }
