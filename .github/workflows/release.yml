@@ -99,7 +99,7 @@ jobs:
           set -euo pipefail
           VERSION="${{ steps.version.outputs.version }}"
           PACKAGE="web-cms-$VERSION.tar.gz"
-          CHECKSUM="web-cms-$VERSION.sha256"
+          CHECKSUM="${PACKAGE}.sha256"
           tar xzfO "$PACKAGE" manifest.json > manifest.json
 
           test -f "$PACKAGE"
