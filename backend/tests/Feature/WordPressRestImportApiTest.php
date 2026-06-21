@@ -2,12 +2,14 @@
 
 namespace Tests\Feature;
 
+use App\Jobs\ImportWordPressMedia;
 use App\Models\ImportMapping;
 use App\Models\ImportRun;
 use App\Models\Post;
 use App\Models\User;
 use Illuminate\Foundation\Http\Middleware\ValidateCsrfToken;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
 
@@ -281,5 +283,49 @@ class WordPressRestImportApiTest extends TestCase
         $this->actingAs($user)
             ->getJson("/api/v1/admin/wordpress-import/runs/{$run->id}")
             ->assertNotFound();
+    }
+
+    // ── Import Media (Queue) ──────────────────────────────────
+
+    public function test_import_media_dispatches_job(): void
+    {
+        Bus::fake();
+
+        $user = User::factory()->admin()->create();
+
+        $this->actingAs($user)
+            ->postJson('/api/v1/admin/wordpress-import/import-media', [
+                'base_url' => 'https://example.com',
+            ])
+            ->assertAccepted()
+            ->assertJsonPath('queue', 'imports');
+
+        Bus::assertDispatched(ImportWordPressMedia::class, function (ImportWordPressMedia $job): bool {
+            return $job->baseUrl === 'https://example.com'
+                && $job->limit === null
+                && $job->force === false;
+        });
+    }
+
+    public function test_import_media_validates_base_url(): void
+    {
+        $user = User::factory()->admin()->create();
+
+        $this->actingAs($user)
+            ->postJson('/api/v1/admin/wordpress-import/import-media', [
+                'base_url' => 'not-a-url',
+            ])
+            ->assertStatus(422);
+    }
+
+    public function test_staff_cannot_dispatch_media_import(): void
+    {
+        $user = User::factory()->staff()->create();
+
+        $this->actingAs($user)
+            ->postJson('/api/v1/admin/wordpress-import/import-media', [
+                'base_url' => 'https://example.com',
+            ])
+            ->assertForbidden();
     }
 }
