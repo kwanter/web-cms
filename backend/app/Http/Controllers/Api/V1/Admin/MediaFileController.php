@@ -23,7 +23,6 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
-use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Symfony\Component\HttpFoundation\Response;
 
 class MediaFileController extends Controller
@@ -469,9 +468,13 @@ class MediaFileController extends Controller
         ]);
     }
 
-    public function download(MediaFile $mediaFile): BinaryFileResponse
+    public function download(MediaFile $mediaFile): Response
     {
         $filePath = Storage::disk($mediaFile->disk)->path($mediaFile->path);
+
+        if (! is_file($filePath)) {
+            return response()->json(['message' => 'File is missing from storage.'], Response::HTTP_NOT_FOUND);
+        }
 
         return response()->download($filePath, $mediaFile->original_name);
     }
