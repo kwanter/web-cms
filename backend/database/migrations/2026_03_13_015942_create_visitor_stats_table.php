@@ -15,7 +15,7 @@ return new class extends Migration
             $table->id();
             $table->date('date')->nullable();
             $table->unsignedInteger('count')->default(0);
-            $table->enum('type', ['daily', 'weekly', 'monthly', 'total']);
+            $table->enum('type', ['daily', 'weekly', 'monthly', 'yearly', 'total']);
             $table->timestamps();
 
             $table->unique(['date', 'type']);

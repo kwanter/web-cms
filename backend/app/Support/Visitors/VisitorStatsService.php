@@ -4,6 +4,7 @@ namespace App\Support\Visitors;
 
 use App\Models\VisitorEvent;
 use App\Models\VisitorStat;
+use Illuminate\Database\Query\Grammars\SQLiteGrammar;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
@@ -11,7 +12,7 @@ use Illuminate\Support\Str;
 
 class VisitorStatsService
 {
-    /** @return array{total: int, today: int, week: int, month: int} */
+    /** @return array{total: int, today: int, week: int, month: int, year: int} */
     public function snapshot(?Carbon $today = null): array
     {
         $today ??= today();
@@ -21,6 +22,7 @@ class VisitorStatsService
             'today' => $this->uniqueCount($today->copy()->startOfDay(), $today->copy()->endOfDay()),
             'week' => $this->uniqueCount($today->copy()->startOfWeek(), $today->copy()->endOfWeek()),
             'month' => $this->uniqueCount($today->copy()->startOfMonth(), $today->copy()->endOfMonth()),
+            'year' => $this->uniqueCount($today->copy()->startOfYear(), $today->copy()->endOfYear()),
         ];
     }
 
@@ -32,6 +34,7 @@ class VisitorStatsService
         $this->upsertStat($today->copy()->startOfDay(), 'daily', $snapshot['today']);
         $this->upsertStat($today->copy()->startOfWeek()->startOfDay(), 'weekly', $snapshot['week']);
         $this->upsertStat($today->copy()->startOfMonth()->startOfDay(), 'monthly', $snapshot['month']);
+        $this->upsertStat($today->copy()->startOfYear()->startOfDay(), 'yearly', $snapshot['year']);
         $this->upsertTotal($snapshot['total']);
 
         return $snapshot;
@@ -69,6 +72,68 @@ class VisitorStatsService
     public function clearHomepageCache(): void
     {
         Cache::forget('homepage:payload');
+    }
+
+    /** Unique visitor count for an arbitrary date range. */
+    public function uniqueCountForRange(Carbon $from, Carbon $to): int
+    {
+        return $this->uniqueCount($from, $to);
+    }
+
+    /**
+     * Grouped breakdown for charts.
+     *
+     * @param  string  $group  'daily' or 'monthly'
+     * @param  int  $year  4 digit year
+     * @param  int|null  $month  1 to 12 (daily group only, optional)
+     * @return array<int, array{label: string, value: int}>
+     */
+    public function breakdown(string $group, int $year, ?int $month = null): array
+    {
+        $yearStart = Carbon::create($year, 1, 1)->startOfDay();
+        $yearEnd = $yearStart->copy()->endOfYear();
+
+        if ($group === 'daily' && $month !== null) {
+            $start = Carbon::create($year, $month, 1)->startOfDay();
+            $end = $start->copy()->endOfMonth();
+
+            return VisitorEvent::query()
+                ->whereBetween('visited_at', [$start, $end])
+                ->selectRaw('DATE(visited_at) as label')
+                ->selectRaw('COUNT(DISTINCT session_hash) as value')
+                ->groupBy('label')
+                ->orderBy('label')
+                ->get()
+                ->map(fn ($row) => ['label' => $row->label, 'value' => (int) $row->value])
+                ->all();
+        }
+
+        if ($group === 'daily') {
+            return VisitorEvent::query()
+                ->whereBetween('visited_at', [$yearStart, $yearEnd])
+                ->selectRaw('DATE(visited_at) as label')
+                ->selectRaw('COUNT(DISTINCT session_hash) as value')
+                ->groupBy('label')
+                ->orderBy('label')
+                ->get()
+                ->map(fn ($row) => ['label' => $row->label, 'value' => (int) $row->value])
+                ->all();
+        }
+
+        // Monthly breakdown for the year
+        $monthExpr = VisitorEvent::query()->getQuery()->getGrammar() instanceof SQLiteGrammar
+            ? "strftime('%m', visited_at)"
+            : "DATE_FORMAT(visited_at, '%m')";
+
+        return VisitorEvent::query()
+            ->whereBetween('visited_at', [$yearStart, $yearEnd])
+            ->selectRaw("{$monthExpr} as label")
+            ->selectRaw('COUNT(DISTINCT session_hash) as value')
+            ->groupBy('label')
+            ->orderBy('label')
+            ->get()
+            ->map(fn ($row) => ['label' => $row->label, 'value' => (int) $row->value])
+            ->all();
     }
 
     protected function uniqueCount(?Carbon $start = null, ?Carbon $end = null): int

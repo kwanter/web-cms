@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Api\V1\Admin\AdminRssController;
 use App\Http\Controllers\Api\V1\Admin\AdminSippScheduleController;
+use App\Http\Controllers\Api\V1\Admin\AdminVisitorController;
 use App\Http\Controllers\Api\V1\Admin\AuditLogController;
 use App\Http\Controllers\Api\V1\Admin\CollectionController;
 use App\Http\Controllers\Api\V1\Admin\DashboardController;
@@ -159,6 +160,13 @@ Route::prefix('v1/admin')->middleware(['web', 'auth:sanctum', 'admin.role', 'thr
         Route::get('/', [AdminRssController::class, 'index']);
         Route::get('/status', [AdminRssController::class, 'status']);
         Route::post('/sync', [AdminRssController::class, 'sync']);
+    });
+
+    // Visitor Analytics, both roles can view
+    Route::prefix('visitors')->group(function (): void {
+        Route::get('/overview', [AdminVisitorController::class, 'overview']);
+        Route::get('/breakdown', [AdminVisitorController::class, 'breakdown']);
+        Route::get('/', [AdminVisitorController::class, 'range']);
     });
 });
 

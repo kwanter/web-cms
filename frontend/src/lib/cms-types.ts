@@ -81,6 +81,7 @@ export type VisitorStats = {
   today: number;
   week: number;
   month: number;
+  year: number;
 };
 
 export type AccessibilityView = {

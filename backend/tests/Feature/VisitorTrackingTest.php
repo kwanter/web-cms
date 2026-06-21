@@ -47,6 +47,10 @@ class VisitorTrackingTest extends TestCase
             'count' => 1,
         ]);
         $this->assertDatabaseHas('visitor_stats', [
+            'type' => 'yearly',
+            'count' => 1,
+        ]);
+        $this->assertDatabaseHas('visitor_stats', [
             'type' => 'total',
             'count' => 1,
         ]);
