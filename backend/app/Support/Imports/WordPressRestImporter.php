@@ -245,6 +245,7 @@ class WordPressRestImporter
         $rawContent = (string) data_get($wpPost, 'content.rendered', '');
         $categoryLabels = $this->resolveCategoryLabels($wpPost['categories'] ?? []);
         $tagLabels = $this->resolveTagLabels($wpPost['tags'] ?? []);
+        $isSticky = (bool) ($wpPost['sticky'] ?? false);
         $checksum = sha1(json_encode([
             data_get($wpPost, 'title.rendered'),
             $rawContent,
@@ -252,6 +253,7 @@ class WordPressRestImporter
             $wpPost['status'] ?? '',
             $categoryLabels,
             $tagLabels,
+            $isSticky,
             $this->featuredMediaUrl($wpPost),
         ], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE));
 
@@ -320,6 +322,7 @@ class WordPressRestImporter
                     'slug' => $wpPost['slug'] ?? null,
                     'categories' => $wpPost['categories'] ?? [],
                     'tags' => $wpPost['tags'] ?? [],
+                    'sticky' => $isSticky,
                 ],
             ]
         );
