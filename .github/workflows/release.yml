@@ -126,7 +126,7 @@ jobs:
             exit 1
           fi
 
-          tar xzf "$PACKAGE" manifest.json -O | php -r 'json_decode(stream_get_contents(STDIN), true, flags: JSON_THROW_ON_ERROR); echo "manifest OK\n";'
+          tar xzfO "$PACKAGE" manifest.json | php -r 'json_decode(stream_get_contents(STDIN), true, flags: JSON_THROW_ON_ERROR); echo "manifest OK\n";'
 
       - name: Upload package artifact
         uses: actions/upload-artifact@v4
