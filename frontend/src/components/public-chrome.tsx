@@ -618,6 +618,9 @@ export function PublicChrome({
                     Minggu ini: <span>{settings.visitorStats.week}</span>
                   </p>
                   <p>
+                    Tahun ini: <span>{settings.visitorStats.year}</span>
+                  </p>
+                  <p>
                     Total: <span>{settings.visitorStats.total}</span>
                   </p>
                 </div>
@@ -716,6 +719,9 @@ export function PublicChrome({
                 </p>
                 <p>
                   Minggu ini: <span>{settings.visitorStats.week}</span>
+                </p>
+                <p>
+                  Tahun ini: <span>{settings.visitorStats.year}</span>
                 </p>
                 <p>
                   Total: <span>{settings.visitorStats.total}</span>

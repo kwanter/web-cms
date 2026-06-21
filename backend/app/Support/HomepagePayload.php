@@ -145,7 +145,7 @@ class HomepagePayload
         ];
     }
 
-    /** @return array{total: int, today: int, week: int, month: int} */
+    /** @return array{total: int, today: int, week: int, month: int, year: int} */
     protected static function storedVisitorStats(): array
     {
         return [
@@ -153,6 +153,7 @@ class HomepagePayload
             'today' => VisitorStat::query()->where('type', 'daily')->whereDate('date', today())->value('count') ?? 0,
             'week' => VisitorStat::query()->where('type', 'weekly')->whereDate('date', today()->startOfWeek())->value('count') ?? 0,
             'month' => VisitorStat::query()->where('type', 'monthly')->whereDate('date', today()->startOfMonth())->value('count') ?? 0,
+            'year' => VisitorStat::query()->where('type', 'yearly')->whereDate('date', today()->startOfYear())->value('count') ?? 0,
         ];
     }
 }
