@@ -57,10 +57,18 @@ class WordPressImportController extends Controller
                 'name' => $cat['name'],
                 'count' => $cat['count'] ?? 0,
             ])->all(),
+            'tags' => collect($analysis['tags'] ?? [])->map(fn (array $tag): array => [
+                'id' => $tag['id'],
+                'slug' => $tag['slug'],
+                'name' => $tag['name'],
+                'count' => $tag['count'] ?? 0,
+            ])->all(),
             'sample_posts' => collect($analysis['sample_posts'])->map(fn (array $post): array => [
                 'id' => $post['id'],
                 'title' => $post['title'] ?? '',
                 'slug' => $post['slug'] ?? '',
+                'categories' => $post['categories'] ?? [],
+                'tags' => $post['tags'] ?? [],
             ])->all(),
             'warnings' => [],
         ]);
