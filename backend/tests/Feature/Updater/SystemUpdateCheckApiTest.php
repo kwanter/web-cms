@@ -118,4 +118,95 @@ class SystemUpdateCheckApiTest extends TestCase
         $this->assertIsArray($cached);
         $this->assertStringContainsString('404', $cached['error']);
     }
+
+    public function test_private_repo_check_sends_github_token_and_prefers_api_asset_url(): void
+    {
+        $user = User::factory()->create(['role' => 'admin_it']);
+
+        config([
+            'updater.github_token' => 'secret-token',
+            'updater.github_repo' => 'kwanter/web-cms',
+        ]);
+
+        Http::fake([
+            'api.github.com/repos/kwanter/web-cms/releases/latest' => Http::response([
+                'tag_name' => 'v1.3.0',
+                'html_url' => 'https://github.com/kwanter/web-cms/releases/tag/v1.3.0',
+                'published_at' => '2026-06-21T00:00:00Z',
+                'body' => 'private release notes',
+                'assets' => [
+                    [
+                        'name' => 'web-cms-1.3.0.tar.gz',
+                        'browser_download_url' => 'https://example.com/public-a.tar.gz',
+                        'url' => 'https://api.github.com/repos/kwanter/web-cms/releases/assets/1',
+                    ],
+                    [
+                        'name' => 'web-cms-1.3.0.sha256',
+                        'browser_download_url' => 'https://example.com/public-a.sha256',
+                        'url' => 'https://api.github.com/repos/kwanter/web-cms/releases/assets/2',
+                    ],
+                    [
+                        'name' => 'manifest.json',
+                        'browser_download_url' => 'https://example.com/m.json',
+                        'url' => 'https://api.github.com/repos/kwanter/web-cms/releases/assets/3',
+                    ],
+                ],
+            ], 200),
+        ]);
+
+        $response = $this->actingAs($user)
+            ->postJson('/api/v1/admin/system-updates/check')
+            ->assertOk();
+
+        $response->assertJsonPath('latest.version', '1.3.0');
+        $response->assertJsonPath('latest.body', 'private release notes');
+
+        Http::assertSent(function ($request, $response) {
+            return $request->url() === 'https://api.github.com/repos/kwanter/web-cms/releases/latest'
+                && $request->header('Authorization') === ['Bearer secret-token']
+                && $response->json('tag_name') === 'v1.3.0';
+        });
+    }
+
+    public function test_public_repo_check_omits_github_token_and_uses_browser_download_url(): void
+    {
+        $user = User::factory()->create(['role' => 'admin_it']);
+
+        config([
+            'updater.github_token' => null,
+            'updater.github_repo' => 'kwanter/web-cms',
+        ]);
+
+        Http::fake([
+            'api.github.com/repos/kwanter/web-cms/releases/latest' => Http::response([
+                'tag_name' => 'v1.5.0',
+                'html_url' => 'https://github.com/kwanter/web-cms/releases/tag/v1.5.0',
+                'published_at' => '2026-06-21T00:00:00Z',
+                'body' => 'public release notes',
+                'assets' => [
+                    [
+                        'name' => 'web-cms-1.5.0.tar.gz',
+                        'browser_download_url' => 'https://github.com/kwanter/web-cms/releases/download/v1.5.0/web-cms-1.5.0.tar.gz',
+                        'url' => 'https://api.github.com/repos/kwanter/web-cms/releases/assets/20',
+                    ],
+                    [
+                        'name' => 'web-cms-1.5.0.sha256',
+                        'browser_download_url' => 'https://github.com/kwanter/web-cms/releases/download/v1.5.0/web-cms-1.5.0.sha256',
+                        'url' => 'https://api.github.com/repos/kwanter/web-cms/releases/assets/21',
+                    ],
+                ],
+            ], 200),
+        ]);
+
+        $response = $this->actingAs($user)
+            ->postJson('/api/v1/admin/system-updates/check')
+            ->assertOk();
+
+        $response->assertJsonPath('latest.version', '1.5.0');
+
+        Http::assertSent(function ($request, $response) {
+            return $request->url() === 'https://api.github.com/repos/kwanter/web-cms/releases/latest'
+                && ! $request->hasHeader('Authorization');
+        });
+    }
 }
