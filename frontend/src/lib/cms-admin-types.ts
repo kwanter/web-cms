@@ -80,7 +80,19 @@ export type SystemUpdateIndexResponse = {
   enabled: boolean;
   driver: string;
   frontend_restart_command_configured: boolean;
+  auto_check: SystemUpdateAutoCheck | null;
   data: SystemUpdate[];
+};
+
+export type SystemUpdateAutoCheck = {
+  checked_at: string;
+  latest_version?: string;
+  current_version?: string;
+  update_available?: boolean;
+  release_url?: string | null;
+  published_at?: string | null;
+  body?: string | null;
+  error?: string;
 };
 
 export type SystemUpdateCheckResponse = {
@@ -90,6 +102,7 @@ export type SystemUpdateCheckResponse = {
     tag_name: string | null;
     release_url: string | null;
     published_at: string | null;
+    body: string | null;
   };
   update_available: boolean;
 };

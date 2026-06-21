@@ -5,6 +5,7 @@ namespace Tests\Feature\Updater;
 use App\Models\User;
 use Illuminate\Foundation\Http\Middleware\ValidateCsrfToken;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
 
@@ -30,5 +31,91 @@ class SystemUpdateCheckApiTest extends TestCase
             ->postJson('/api/v1/admin/system-updates/check')
             ->assertStatus(502)
             ->assertJsonPath('message', 'GitHub release lookup failed: HTTP 404');
+    }
+
+    public function test_check_returns_release_body_with_changelog(): void
+    {
+        $user = User::factory()->create(['role' => 'admin_it']);
+
+        Http::fake([
+            'api.github.com/repos/*/releases/latest' => Http::response([
+                'tag_name' => 'v1.2.0',
+                'html_url' => 'https://github.com/kwanter/web-cms/releases/tag/v1.2.0',
+                'published_at' => '2026-06-20T00:00:00Z',
+                'body' => "## Highlights\n- Visitor analytics\n- WordPress importer multi-source",
+                'assets' => [
+                    ['name' => 'web-cms-1.2.0.tar.gz', 'browser_download_url' => 'https://example.com/a.tar.gz', 'url' => 'https://api.github.com/a'],
+                    ['name' => 'web-cms-1.2.0.sha256', 'browser_download_url' => 'https://example.com/a.sha256', 'url' => 'https://api.github.com/a.sha'],
+                    ['name' => 'manifest.json', 'browser_download_url' => 'https://example.com/m.json', 'url' => 'https://api.github.com/m'],
+                ],
+            ], 200),
+        ]);
+
+        $response = $this->actingAs($user)
+            ->postJson('/api/v1/admin/system-updates/check')
+            ->assertOk();
+
+        $response->assertJsonPath('latest.body', "## Highlights\n- Visitor analytics\n- WordPress importer multi-source");
+        $response->assertJsonPath('latest.version', '1.2.0');
+    }
+
+    public function test_index_exposes_cached_auto_check_when_present(): void
+    {
+        $user = User::factory()->create(['role' => 'admin_it']);
+
+        Cache::put('updater:auto-check', [
+            'checked_at' => now()->toIso8601String(),
+            'latest_version' => '1.2.0',
+            'current_version' => '1.1.0',
+            'update_available' => true,
+            'release_url' => 'https://github.com/kwanter/web-cms/releases/tag/v1.2.0',
+            'published_at' => '2026-06-20T00:00:00Z',
+            'body' => 'changelog',
+        ], now()->addHours(6));
+
+        $response = $this->actingAs($user)
+            ->getJson('/api/v1/admin/system-updates/')
+            ->assertOk();
+
+        $response->assertJsonPath('auto_check.update_available', true);
+        $response->assertJsonPath('auto_check.latest_version', '1.2.0');
+        $response->assertJsonPath('auto_check.body', 'changelog');
+    }
+
+    public function test_auto_check_command_caches_release_summary(): void
+    {
+        Http::fake([
+            'api.github.com/repos/*/releases/latest' => Http::response([
+                'tag_name' => 'v2.0.0',
+                'html_url' => 'https://github.com/kwanter/web-cms/releases/tag/v2.0.0',
+                'published_at' => '2026-06-21T00:00:00Z',
+                'body' => 'release notes',
+                'assets' => [
+                    ['name' => 'web-cms-2.0.0.tar.gz', 'browser_download_url' => 'https://example.com/a.tar.gz', 'url' => 'https://api.github.com/a'],
+                    ['name' => 'web-cms-2.0.0.sha256', 'browser_download_url' => 'https://example.com/a.sha256', 'url' => 'https://api.github.com/a.sha'],
+                ],
+            ], 200),
+        ]);
+
+        $this->artisan('updater:auto-check')->assertSuccessful();
+
+        $cached = Cache::get('updater:auto-check');
+        $this->assertIsArray($cached);
+        $this->assertSame('2.0.0', $cached['latest_version']);
+        $this->assertTrue($cached['update_available']);
+        $this->assertSame('release notes', $cached['body']);
+    }
+
+    public function test_auto_check_caches_error_when_github_returns_404(): void
+    {
+        Http::fake([
+            'api.github.com/repos/*/releases/latest' => Http::response(['message' => 'Not Found'], 404),
+        ]);
+
+        $this->artisan('updater:auto-check')->assertSuccessful();
+
+        $cached = Cache::get('updater:auto-check');
+        $this->assertIsArray($cached);
+        $this->assertStringContainsString('404', $cached['error']);
     }
 }
