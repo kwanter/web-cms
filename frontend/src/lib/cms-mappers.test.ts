@@ -57,6 +57,7 @@ describe("cms mappers", () => {
         today: 5,
         week: 25,
         month: 80,
+        year: 500,
       },
       integrations: {
         rss_items: [],
@@ -208,6 +209,7 @@ describe("cms mappers", () => {
         today: 0,
         week: 0,
         month: 0,
+        year: 0,
       },
       integrations: {
         rss_items: [

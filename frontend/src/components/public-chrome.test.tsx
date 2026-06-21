@@ -80,6 +80,7 @@ const publicChromeProps: ChromeViewModel = {
       today: 1,
       week: 3,
       month: 8,
+      year: 50,
     },
     serviceHoursMonThu: "08:30 - 16:00 WITA",
     breakHoursMonThu: "12:00 - 13:00 WITA",
