@@ -322,4 +322,95 @@ class WordPressRestImportTest extends TestCase
         $this->assertCount(1, $analysis['sample_pages']);
         $this->assertSame('kontak', $analysis['sample_pages'][0]['slug']);
     }
+
+    public function test_rest_import_promotes_first_inline_image_when_no_featured_media(): void
+    {
+        Storage::fake('public');
+
+        Http::fake([
+            'old.test/wp-json/wp/v2/categories*' => Http::response([], 200, ['X-WP-Total' => '0', 'X-WP-TotalPages' => '0']),
+            'old.test/wp-json/wp/v2/tags*' => Http::response([], 200, ['X-WP-Total' => '0', 'X-WP-TotalPages' => '0']),
+            'old.test/wp-json/wp/v2/pages*' => Http::response([], 200, ['X-WP-Total' => '0', 'X-WP-TotalPages' => '0']),
+            'old.test/wp-json/wp/v2/posts*' => Http::response([
+                [
+                    'id' => 314,
+                    'date' => '2026-04-12T09:00:00',
+                    'slug' => 'tanpa-featured',
+                    'status' => 'publish',
+                    'title' => ['rendered' => 'Tanpa Featured'],
+                    'content' => ['rendered' => '<p>Pendahuluan</p><figure><img src="https://old.test/wp-content/uploads/2026/04/lead.jpg" alt="Lead"></figure><p>Lanjutan isi</p>'],
+                    'excerpt' => ['rendered' => '<p>Ringkas</p>'],
+                    'categories' => [],
+                    'featured_media' => 0,
+                ],
+            ], 200, ['X-WP-Total' => '1', 'X-WP-TotalPages' => '1']),
+            'old.test/wp-content/uploads/2026/04/lead.jpg' => Http::response(UploadedFile::fake()->image('lead.jpg')->getContent(), 200, ['Content-Type' => 'image/jpeg']),
+        ]);
+
+        $this->artisan('wordpress:import-rest', ['baseUrl' => 'https://old.test'])
+            ->assertSuccessful();
+
+        $post = Post::query()->where('slug', 'tanpa-featured')->firstOrFail();
+
+        $this->assertSame('imports/wordpress/2026/04/lead.jpg', $post->featured_image_path);
+        Storage::disk('public')->assertExists('imports/wordpress/2026/04/lead.jpg');
+    }
+
+    public function test_rest_import_excerpt_with_only_image_yields_empty_plain_text(): void
+    {
+        Storage::fake('public');
+
+        Http::fake([
+            'old.test/wp-json/wp/v2/categories*' => Http::response([], 200, ['X-WP-Total' => '0', 'X-WP-TotalPages' => '0']),
+            'old.test/wp-json/wp/v2/tags*' => Http::response([], 200, ['X-WP-Total' => '0', 'X-WP-TotalPages' => '0']),
+            'old.test/wp-json/wp/v2/pages*' => Http::response([], 200, ['X-WP-Total' => '0', 'X-WP-TotalPages' => '0']),
+            'old.test/wp-json/wp/v2/posts*' => Http::response([
+                [
+                    'id' => 271,
+                    'date' => '2026-04-12T09:00:00',
+                    'slug' => 'image-only-excerpt',
+                    'status' => 'publish',
+                    'title' => ['rendered' => 'Image Only Excerpt'],
+                    'content' => ['rendered' => '<p>Isi berita</p>'],
+                    'excerpt' => ['rendered' => '<p><img src="https://old.test/wp-content/uploads/2026/04/only.jpg"></p>'],
+                    'categories' => [],
+                ],
+            ], 200, ['X-WP-Total' => '1', 'X-WP-TotalPages' => '1']),
+        ]);
+
+        $this->artisan('wordpress:import-rest', ['baseUrl' => 'https://old.test'])
+            ->assertSuccessful();
+
+        $post = Post::query()->where('slug', 'image-only-excerpt')->firstOrFail();
+        $this->assertSame('', $post->excerpt, 'image-only excerpt strips to empty after cleanExcerpt and the boot purifier keeps empty as empty');
+    }
+
+    public function test_rest_import_excerpt_keeps_plain_text(): void
+    {
+        Storage::fake('public');
+
+        Http::fake([
+            'old.test/wp-json/wp/v2/categories*' => Http::response([], 200, ['X-WP-Total' => '0', 'X-WP-TotalPages' => '0']),
+            'old.test/wp-json/wp/v2/tags*' => Http::response([], 200, ['X-WP-Total' => '0', 'X-WP-TotalPages' => '0']),
+            'old.test/wp-json/wp/v2/pages*' => Http::response([], 200, ['X-WP-Total' => '0', 'X-WP-TotalPages' => '0']),
+            'old.test/wp-json/wp/v2/posts*' => Http::response([
+                [
+                    'id' => 272,
+                    'date' => '2026-04-12T09:00:00',
+                    'slug' => 'text-excerpt',
+                    'status' => 'publish',
+                    'title' => ['rendered' => 'Text Excerpt'],
+                    'content' => ['rendered' => '<p>Isi</p>'],
+                    'excerpt' => ['rendered' => '<p>Ringkasan pendek untuk kartu.</p>'],
+                    'categories' => [],
+                ],
+            ], 200, ['X-WP-Total' => '1', 'X-WP-TotalPages' => '1']),
+        ]);
+
+        $this->artisan('wordpress:import-rest', ['baseUrl' => 'https://old.test'])
+            ->assertSuccessful();
+
+        $post = Post::query()->where('slug', 'text-excerpt')->firstOrFail();
+        $this->assertSame('<p>Ringkasan pendek untuk kartu.</p>', $post->excerpt, 'plain text from cleanExcerpt is wrapped in <p> by the default purifier AutoFormat.AutoParagraph');
+    }
 }
