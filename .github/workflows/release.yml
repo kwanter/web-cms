@@ -100,7 +100,7 @@ jobs:
           VERSION="${{ steps.version.outputs.version }}"
           PACKAGE="web-cms-$VERSION.tar.gz"
           CHECKSUM="web-cms-$VERSION.sha256"
-          tar xzf "$PACKAGE" manifest.json -O > manifest.json
+          tar xzfO "$PACKAGE" manifest.json > manifest.json
 
           test -f "$PACKAGE"
           test -f "$CHECKSUM"
