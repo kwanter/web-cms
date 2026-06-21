@@ -1049,6 +1049,17 @@ export async function runWordPressImport(
   });
 }
 
+export async function dispatchWordPressMediaImport(
+  baseUrl: string,
+  limit?: number,
+  force?: boolean,
+): Promise<{ message: string; queue: string; base_url: string }> {
+  return adminRequest<{ message: string; queue: string; base_url: string }>('admin/wordpress-import/import-media', {
+    method: 'POST',
+    body: { base_url: baseUrl, limit, force },
+  });
+}
+
 export async function getWordPressImportRun(id: number): Promise<{ data: WordPressImportRun; mapping_count: number }> {
   return adminRequest<{ data: WordPressImportRun; mapping_count: number }>(`admin/wordpress-import/runs/${id}`);
 }

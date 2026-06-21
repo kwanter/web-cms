@@ -102,12 +102,13 @@ Route::prefix('v1/admin')->middleware(['web', 'auth:sanctum', 'admin.role', 'thr
         Route::get('/{systemUpdate}', [SystemUpdateController::class, 'show']);
     });
 
-    // WordPress Import — admin_it only, sync-limited MVP
+    // WordPress Import, admin_it only, sync-limited MVP
     Route::prefix('wordpress-import')->middleware('admin.role:admin_it')->group(function (): void {
         Route::get('/status', [WordPressImportController::class, 'status']);
         Route::post('/analyze', [WordPressImportController::class, 'analyze']);
         Route::post('/dry-run', [WordPressImportController::class, 'dryRun']);
         Route::post('/import', [WordPressImportController::class, 'import']);
+        Route::post('/import-media', [WordPressImportController::class, 'importMedia']);
         Route::get('/runs/{importRun}', [WordPressImportController::class, 'show']);
     });
 

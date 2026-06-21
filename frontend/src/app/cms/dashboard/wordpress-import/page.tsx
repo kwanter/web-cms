@@ -13,6 +13,7 @@ import {
 } from "@/components/cms/operation-console";
 import {
   analyzeWordPressImport,
+  dispatchWordPressMediaImport,
   dryRunWordPressImport,
   getWordPressImportStatus,
   runWordPressImport,
@@ -24,7 +25,7 @@ import type {
   WordPressImportStatusResponse,
 } from "@/lib/cms-admin-types";
 
-type ActionName = "analyze" | "dry-run" | "import" | "refresh";
+type ActionName = "analyze" | "dry-run" | "import" | "import-media" | "refresh";
 
 function formatDate(value: string | null | undefined) {
   if (!value) return "-";
@@ -263,7 +264,7 @@ export default function WordPressImportPage() {
 
       <div className="operation-risk-grid">
         <OperationRiskCard title="Backup DB dulu" description="Ambil backup sebelum import nyata agar rollback data aman." tone="amber" />
-        <OperationRiskCard title="Media bukan browser" description="Download media/full import rawan timeout 30 detik. Pakai CLI/Queue nanti." tone="red" />
+        <OperationRiskCard title="Media via Queue" description="Tombol Import media (Queue) mengirim job ke queue imports. Jalankan php artisan queue:work --queue=imports di server." tone="amber" />
         <OperationRiskCard title="Queue pending" description="821 post + media ditunda sampai cPanel cron/queue confirmed." tone="blue" />
       </div>
 
@@ -330,6 +331,9 @@ export default function WordPressImportPage() {
           </OperationButton>
           <OperationButton tone="green" isLoading={action === "import"} disabled={!!action || !canImport} onClick={() => runAction("import", async () => { const res = await runWordPressImport(payload); setMessage(res.message ?? `Import selesai. Run #${res.data.id}`); })}>
             Import {limit} konten
+          </OperationButton>
+          <OperationButton tone="amber" isLoading={action === "import-media"} disabled={!!action} onClick={() => runAction("import-media", async () => { const res = await dispatchWordPressMediaImport(baseUrl, undefined, force); setMessage(res.message); })}>
+            Import media (Queue)
           </OperationButton>
         </OperationActionBar>
       </section>

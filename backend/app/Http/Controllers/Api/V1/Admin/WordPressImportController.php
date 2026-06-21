@@ -3,10 +3,12 @@
 namespace App\Http\Controllers\Api\V1\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Jobs\ImportWordPressMedia;
 use App\Models\ImportRun;
 use App\Support\Imports\WordPressRestImporter;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
@@ -149,6 +151,34 @@ class WordPressImportController extends Controller
             'data' => $importRun,
             'mapping_count' => $importRun->mappings()->count(),
         ]);
+    }
+
+    public function importMedia(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'base_url' => ['required', 'url', 'max:255'],
+            'limit' => ['nullable', 'integer', 'min:1', 'max:500'],
+            'force' => ['nullable', 'boolean'],
+        ]);
+        $this->validateImportBaseUrl($validated['base_url']);
+
+        if (Cache::has('wordpress-media-import')) {
+            throw ValidationException::withMessages([
+                'base_url' => 'Import media lain sedang berjalan. Tunggu hingga selesai atau cek status.',
+            ]);
+        }
+
+        ImportWordPressMedia::dispatch(
+            $validated['base_url'],
+            $validated['limit'] ?? null,
+            (bool) ($validated['force'] ?? false),
+        );
+
+        return response()->json([
+            'message' => 'Import media dikirim ke queue. Jalankan queue worker (php artisan queue:work --queue=imports) untuk memproses.',
+            'queue' => 'imports',
+            'base_url' => $validated['base_url'],
+        ], 202);
     }
 
     protected function validateImportBaseUrl(string $baseUrl): void
