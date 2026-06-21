@@ -66,3 +66,7 @@ web-cms-*.tar.gz.sha256
 
 # Stray SQLite database, committed by mistake. Rewritten by every test run/migration.
 backend/web-cms
+
+# Release manifest is extracted from the tarball by the release workflow
+# (.github/workflows/release.yml) and is not source.
+manifest.json
