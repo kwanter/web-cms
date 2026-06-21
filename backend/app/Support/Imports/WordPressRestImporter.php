@@ -19,6 +19,9 @@ class WordPressRestImporter
     /** @var array<int, string> */
     protected array $categoryMap = [];
 
+    /** @var array<int, string> */
+    protected array $tagMap = [];
+
     /** @var array<string, string> */
     protected array $downloadedUrlMap = [];
 
@@ -26,8 +29,16 @@ class WordPressRestImporter
     {
         $baseUrl = $this->normalizeBaseUrl($baseUrl);
         $categoriesResponse = $this->http()->get("{$baseUrl}/wp-json/wp/v2/categories", ['per_page' => 100])->throw();
+        $tagsResponse = $this->http()->get("{$baseUrl}/wp-json/wp/v2/tags", ['per_page' => 100])->throw();
         $postsResponse = $this->http()->get("{$baseUrl}/wp-json/wp/v2/posts", ['per_page' => 5, '_embed' => 1])->throw();
         $mediaResponse = $this->http()->get("{$baseUrl}/wp-json/wp/v2/media", ['per_page' => 1])->throw();
+
+        $this->categoryMap = collect($categoriesResponse->json() ?? [])
+            ->mapWithKeys(fn (array $category) => [(int) $category['id'] => $this->mapCategorySlug((string) ($category['slug'] ?? ''))])
+            ->all();
+        $this->tagMap = collect($tagsResponse->json() ?? [])
+            ->mapWithKeys(fn (array $tag) => [(int) $tag['id'] => (string) ($tag['name'] ?? '')])
+            ->all();
 
         $categories = collect($categoriesResponse->json() ?? [])->map(fn (array $category): array => [
             'id' => $category['id'] ?? null,
@@ -37,12 +48,21 @@ class WordPressRestImporter
             'mapped_to' => $this->mapCategorySlug((string) ($category['slug'] ?? '')),
         ])->values()->all();
 
+        $tags = collect($tagsResponse->json() ?? [])->map(fn (array $tag): array => [
+            'id' => $tag['id'] ?? null,
+            'slug' => $tag['slug'] ?? '',
+            'name' => $tag['name'] ?? '',
+            'count' => $tag['count'] ?? 0,
+        ])->values()->all();
+
         $samplePosts = collect($postsResponse->json() ?? [])->map(fn (array $post): array => [
             'id' => $post['id'] ?? null,
             'slug' => $post['slug'] ?? '',
             'title' => html_entity_decode(strip_tags((string) data_get($post, 'title.rendered')), ENT_QUOTES | ENT_HTML5, 'UTF-8'),
             'embedded_media_count' => count($this->extractUploadUrls((string) data_get($post, 'content.rendered', ''))),
             'has_featured_media' => $this->featuredMediaUrl($post) !== null,
+            'categories' => $this->resolveCategoryLabels($post['categories'] ?? []),
+            'tags' => $this->resolveTagLabels($post['tags'] ?? []),
         ])->values()->all();
 
         return [
@@ -51,6 +71,7 @@ class WordPressRestImporter
             'total_post_pages' => (int) $postsResponse->header('X-WP-TotalPages', 0),
             'total_media' => (int) $mediaResponse->header('X-WP-Total', 0),
             'categories' => $categories,
+            'tags' => $tags,
             'sample_posts' => $samplePosts,
         ];
     }
@@ -74,6 +95,7 @@ class WordPressRestImporter
 
         try {
             $this->categoryMap = $this->fetchCategoryMap($baseUrl);
+            $this->tagMap = $this->fetchTagMap($baseUrl);
             $authorId = User::query()->value('id');
             $imported = 0;
             $skipped = 0;
@@ -146,12 +168,15 @@ class WordPressRestImporter
     {
         $sourceId = (string) $wpPost['id'];
         $rawContent = (string) data_get($wpPost, 'content.rendered', '');
+        $categoryLabels = $this->resolveCategoryLabels($wpPost['categories'] ?? []);
+        $tagLabels = $this->resolveTagLabels($wpPost['tags'] ?? []);
         $checksum = sha1(json_encode([
             data_get($wpPost, 'title.rendered'),
             $rawContent,
             data_get($wpPost, 'excerpt.rendered'),
             $wpPost['status'] ?? '',
-            $wpPost['categories'] ?? [],
+            $categoryLabels,
+            $tagLabels,
             $this->featuredMediaUrl($wpPost),
         ], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE));
 
@@ -182,6 +207,7 @@ class WordPressRestImporter
         }
 
         $slug = $this->uniqueSlug((string) ($wpPost['slug'] ?? Str::slug($this->title($wpPost))), $mapping?->entity_id);
+        $primaryCategory = $this->primaryTypeCategory($categoryLabels);
 
         $post = Post::query()->updateOrCreate(
             ['slug' => $slug],
@@ -191,7 +217,9 @@ class WordPressRestImporter
                 'excerpt' => $this->cleanExcerpt((string) data_get($wpPost, 'excerpt.rendered', '')),
                 'content' => trim($content) ?: null,
                 'post_type' => 'post',
-                'type_category' => $this->mapPostCategories($wpPost['categories'] ?? []),
+                'type_category' => $primaryCategory,
+                'categories_json' => $categoryLabels,
+                'tags_json' => $tagLabels,
                 'status' => $this->mapStatus((string) ($wpPost['status'] ?? 'publish')),
                 'author_id' => $authorId,
                 'published_at' => $this->normalizeDate((string) ($wpPost['date'] ?? '')),
@@ -214,6 +242,7 @@ class WordPressRestImporter
                     'source_url' => $wpPost['link'] ?? null,
                     'slug' => $wpPost['slug'] ?? null,
                     'categories' => $wpPost['categories'] ?? [],
+                    'tags' => $wpPost['tags'] ?? [],
                 ],
             ]
         );
@@ -340,11 +369,67 @@ class WordPressRestImporter
         return $map;
     }
 
-    protected function mapPostCategories(array $categoryIds): string
+    /** @return array<int, string> */
+    protected function fetchTagMap(string $baseUrl): array
     {
+        $response = $this->http()->get("{$baseUrl}/wp-json/wp/v2/tags", ['per_page' => 100])->throw();
+        $map = [];
+
+        foreach ($response->json() ?? [] as $tag) {
+            $map[(int) $tag['id']] = (string) ($tag['name'] ?? '');
+        }
+
+        return $map;
+    }
+
+    /** @param  array<int, int>  $categoryIds
+     * @return array<int, string>
+     */
+    protected function resolveCategoryLabels(array $categoryIds): array
+    {
+        $labels = [];
+
         foreach ($categoryIds as $id) {
-            if (isset($this->categoryMap[(int) $id])) {
-                return $this->categoryMap[(int) $id];
+            $label = $this->categoryMap[(int) $id] ?? null;
+
+            if ($label !== null && $label !== '' && ! in_array($label, $labels, true)) {
+                $labels[] = $label;
+            }
+        }
+
+        return $labels;
+    }
+
+    /** @param  array<int, int>  $tagIds
+     * @return array<int, string>
+     */
+    protected function resolveTagLabels(array $tagIds): array
+    {
+        $labels = [];
+
+        foreach ($tagIds as $id) {
+            $label = $this->tagMap[(int) $id] ?? null;
+
+            if ($label !== null && $label !== '' && ! in_array($label, $labels, true)) {
+                $labels[] = $label;
+            }
+        }
+
+        return $labels;
+    }
+
+    /**
+     * Primary type_category for posts.type_category enum constraint.
+     *
+     * @param  array<int, string>  $labels
+     */
+    protected function primaryTypeCategory(array $labels): string
+    {
+        $allowed = ['artikel', 'berita', 'kegiatan', 'pengumuman', 'relaas', 'lelang', 'maklumat', 'liputan', 'prestasi', 'ucapan'];
+
+        foreach ($labels as $label) {
+            if (in_array($label, $allowed, true)) {
+                return $label;
             }
         }
 

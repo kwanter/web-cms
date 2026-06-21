@@ -128,7 +128,17 @@ export type WordPressAnalyzeResponse = {
   posts_count: number;
   media_count: number;
   categories: Array<{ id: number | null; slug: string; name: string; count?: number; mapped_to?: string }>;
-  sample_posts: Array<{ id: number | null; title: string; slug: string; date?: string; embedded_media_count?: number; has_featured_media?: boolean }>;
+  tags?: Array<{ id: number | null; slug: string; name: string; count?: number }>;
+  sample_posts: Array<{
+    id: number | null;
+    title: string;
+    slug: string;
+    date?: string;
+    embedded_media_count?: number;
+    has_featured_media?: boolean;
+    categories?: string[];
+    tags?: string[];
+  }>;
   warnings: string[];
 };
 

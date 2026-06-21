@@ -128,10 +128,37 @@ function AnalyzePanel({ analysis }: { analysis: WordPressAnalyzeResponse | null 
             <div key={`${post.id}-${post.slug}`} className="operation-risk-card">
               <h3>{post.title || post.slug}</h3>
               <p>{post.slug} · {post.embedded_media_count ?? 0} media embed</p>
+              {(post.categories?.length ?? 0) > 0 ? (
+                <div className="operation-chip-list mt-2">
+                  {post.categories?.map((cat) => (
+                    <OperationStatusPill key={`${post.id}-${cat}`} tone="blue">{cat}</OperationStatusPill>
+                  ))}
+                </div>
+              ) : null}
+              {(post.tags?.length ?? 0) > 0 ? (
+                <div className="operation-chip-list mt-1">
+                  {post.tags?.map((tag) => (
+                    <OperationStatusPill key={`${post.id}-tag-${tag}`} tone="neutral">#{tag}</OperationStatusPill>
+                  ))}
+                </div>
+              ) : null}
             </div>
           ))}
         </div>
       </div>
+
+      {(analysis.tags?.length ?? 0) > 0 ? (
+        <div className="mt-4">
+          <h3>Tag tersedia ({analysis.tags?.length})</h3>
+          <div className="operation-chip-list mt-2">
+            {analysis.tags?.slice(0, 30).map((tag) => (
+              <OperationStatusPill key={`tag-${tag.id}-${tag.slug}`} tone="neutral">
+                #{tag.name} ({tag.count ?? 0})
+              </OperationStatusPill>
+            ))}
+          </div>
+        </div>
+      ) : null}
     </section>
   );
 }
