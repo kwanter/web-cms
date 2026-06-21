@@ -279,6 +279,8 @@ class WordPressRestImporter
                 'title' => (string) data_get($wpPost, '_embedded.wp:featuredmedia.0.title.rendered', ''),
                 'mime_type' => (string) data_get($wpPost, '_embedded.wp:featuredmedia.0.mime_type', ''),
             ]);
+        } elseif ($withMedia) {
+            $featuredPath = $this->promoteLeadImageToFeatured($rawContent, $baseUrl, $run);
         }
 
         $slug = $this->uniqueSlug((string) ($wpPost['slug'] ?? Str::slug($this->title($wpPost))), $mapping?->entity_id);
@@ -362,6 +364,8 @@ class WordPressRestImporter
                 'title' => (string) data_get($wpPage, '_embedded.wp:featuredmedia.0.title.rendered', ''),
                 'mime_type' => (string) data_get($wpPage, '_embedded.wp:featuredmedia.0.mime_type', ''),
             ]);
+        } elseif ($withMedia) {
+            $featuredPath = $this->promoteLeadImageToFeatured($rawContent, $baseUrl, $run);
         }
 
         $slug = $this->uniqueSlug((string) ($wpPage['slug'] ?? Str::slug($this->title($wpPage))), $mapping?->entity_id);
@@ -424,7 +428,7 @@ class WordPressRestImporter
     /** @return array<int, string> */
     protected function extractUploadUrls(string $html): array
     {
-        preg_match_all('#https?://[^\s"\']+/wp-content/uploads/[^\s"\'<>]+#i', $html, $matches);
+        preg_match_all('#https?://[^\s"\'<>]+/wp-content/uploads/[^\s"\'<>]+#i', $html, $matches);
 
         return collect($matches[0] ?? [])
             ->map(fn (string $url): string => html_entity_decode($url, ENT_QUOTES | ENT_HTML5, 'UTF-8'))
@@ -432,6 +436,21 @@ class WordPressRestImporter
             ->unique()
             ->values()
             ->all();
+    }
+
+    /**
+     * When WP has no featured_media, take the first inline /wp-content/uploads/ image
+     * from the content as the featured image. Returns the storage path or null.
+     */
+    protected function promoteLeadImageToFeatured(string $content, string $baseUrl, ImportRun $run): ?string
+    {
+        $urls = $this->extractUploadUrls($content);
+
+        foreach ($urls as $url) {
+            return $this->downloadMedia($url, $run);
+        }
+
+        return null;
     }
 
     protected function downloadMedia(string $url, ImportRun $run, array $meta = []): ?string
