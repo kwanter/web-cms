@@ -23,7 +23,7 @@ import {
 } from "@/lib/cms-admin-client";
 import { appVersion, gitSha } from "@/lib/version";
 
-import type { SystemUpdate, SystemUpdateCheckResponse, SystemUpdateIndexResponse } from "@/lib/cms-admin-types";
+import type { SystemUpdate, SystemUpdateAutoCheck, SystemUpdateCheckResponse, SystemUpdateIndexResponse } from "@/lib/cms-admin-types";
 
 function updateTone(status: string | undefined): "green" | "amber" | "red" | "blue" | "neutral" {
   if (status === "completed") return "green";
@@ -113,6 +113,8 @@ export default function SystemUpdatesPage() {
         <OperationMetricCard label="Restart frontend" value={index?.frontend_restart_command_configured ? "Otomatis" : "Manual"} tone={index?.frontend_restart_command_configured ? "green" : "amber"} hint="cPanel Node.js App" />
       </div>
 
+      {index?.auto_check ? <AutoCheckBanner autoCheck={index.auto_check} currentVersion={index.current_version ?? "?"} /> : null}
+
       <div className="operation-stepper">
         <OperationStep index={1} title="Check" description="Ambil versi rilis terbaru dan bandingkan dengan current." tone="blue" />
         <OperationStep index={2} title="Install" description="Download, verify, backup, apply, smoke test." tone="green" />
@@ -132,6 +134,7 @@ export default function SystemUpdatesPage() {
           <p className="operation-panel__muted">
             Current: {check.current_version}. Latest: {check.latest.version}. {check.latest.release_url ? "Release URL tersedia." : "Release URL tidak tersedia."}
           </p>
+          {check.latest.body ? <ReleaseNotesPanel body={check.latest.body} version={check.latest.version} /> : null}
         </section>
       ) : null}
 
@@ -140,6 +143,7 @@ export default function SystemUpdatesPage() {
         <OperationRiskCard title="cPanel-safe" description="Tidak mengandalkan systemd/symlink release. Ikuti flow hosting cPanel." tone="green" />
         {index?.driver === "cpanel" && !index.frontend_restart_command_configured ? <OperationRiskCard title="Restart manual" description="Setelah update, restart Node.js App dari menu cPanel bila frontend berubah." tone="amber" /> : null}
         {latestUpdate?.manifest?.["frontend_restart_required"] ? <OperationRiskCard title="Frontend restart required" description="Manifest meminta restart. Jalankan restart Node.js App dari cPanel." tone="amber" /> : null}
+        <OperationRiskCard title="Repo private butuh token" description="Set UPDATER_GITHUB_TOKEN (fine-grained PAT dengan contents:read) di .env cPanel. Tanpa token, /repos/.../releases/latest dan asset download keduanya gagal 404." tone="amber" />
         <OperationRiskCard title="Rollback hati-hati" description="Rollback mengembalikan artefak terakhir. Pakai setelah cek log/error." tone="red" />
       </div>
 
@@ -158,5 +162,55 @@ export default function SystemUpdatesPage() {
       />
       <UpdateHistoryTable updates={index?.data ?? []} />
     </div>
+  );
+}
+
+function formatCheckedAt(iso: string): string {
+  try {
+    return new Intl.DateTimeFormat("id-ID", { dateStyle: "medium", timeStyle: "short" }).format(new Date(iso));
+  } catch {
+    return iso;
+  }
+}
+
+function AutoCheckBanner({ autoCheck, currentVersion }: { autoCheck: SystemUpdateAutoCheck; currentVersion: string }) {
+  if (autoCheck.error) {
+    return (
+      <div className="cms-alert cms-alert--warning">
+        <strong>Auto-check terakhir gagal.</strong> {autoCheck.error}. Cek UPDATER_GITHUB_TOKEN dan koneksi keluar dari server.
+        <div className="text-xs opacity-70">Dicek {formatCheckedAt(autoCheck.checked_at)}.</div>
+      </div>
+    );
+  }
+
+  if (autoCheck.update_available) {
+    return (
+      <div className="cms-alert cms-alert--info">
+        <strong>Update tersedia: v{autoCheck.latest_version}</strong> (current v{currentVersion}). Klik &ldquo;Cek update&rdquo; lalu &ldquo;Install rilis&rdquo;.
+        <div className="text-xs opacity-70">Dicek {formatCheckedAt(autoCheck.checked_at)} via cron tiap 6 jam.</div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="cms-alert cms-alert--success">
+      Versi sudah terbaru (v{autoCheck.latest_version ?? currentVersion}). Auto-check OK {formatCheckedAt(autoCheck.checked_at)}.
+    </div>
+  );
+}
+
+function ReleaseNotesPanel({ body, version }: { body: string; version: string }) {
+  const lines = body.split(/\r?\n/);
+
+  return (
+    <details className="operation-release-notes mt-4" open>
+      <summary>Catatan rilis v{version}</summary>
+      <pre className="operation-release-notes__body">
+        {lines.map((line, i) => (
+          <span key={i}>{line}
+            {"\n"}</span>
+        ))}
+      </pre>
+    </details>
   );
 }

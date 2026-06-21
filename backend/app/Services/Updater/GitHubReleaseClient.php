@@ -54,6 +54,7 @@ class GitHubReleaseClient
             'tag_name' => $release['tag_name'] ?? null,
             'release_url' => $release['html_url'] ?? null,
             'published_at' => $release['published_at'] ?? null,
+            'body' => trim((string) ($release['body'] ?? '')) ?: null,
             'artifact' => $this->normalizeAsset($artifact, $authenticated),
             'checksum' => $this->normalizeAsset($checksum, $authenticated),
             'manifest' => $manifest ? $this->normalizeAsset($manifest, $authenticated) : null,

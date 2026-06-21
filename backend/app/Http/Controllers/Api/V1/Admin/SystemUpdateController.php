@@ -11,6 +11,7 @@ use App\Services\Updater\UpdaterException;
 use App\Services\Updater\VersionChecker;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 
 class SystemUpdateController extends Controller
@@ -22,6 +23,7 @@ class SystemUpdateController extends Controller
             'enabled' => (bool) config('updater.enabled'),
             'driver' => config('updater.driver'),
             'frontend_restart_command_configured' => trim((string) config('updater.node_restart_command')) !== '',
+            'auto_check' => Cache::get('updater:auto-check'),
             'data' => SystemUpdate::query()->latest()->limit(25)->get(),
         ]);
     }
