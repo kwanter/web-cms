@@ -17,6 +17,10 @@ concurrency:
   group: frontend-${{ github.ref }}
   cancel-in-progress: true
 
+permissions:
+  contents: read
+  actions: write
+
 jobs:
   frontend:
     name: Node ${{ matrix.node-version }}
@@ -56,31 +60,16 @@ jobs:
             node-${{ matrix.node-version }}-bun-
 
       - name: Install dependencies
-        run: |
-          if command -v bun >/dev/null 2>&1; then
-            bun install --frozen-lockfile
-          else
-            npm install --legacy-peer-deps
-          fi
+        run: bun install --frozen-lockfile
 
       - name: ESLint
-        run: |
-          if command -v bun >/dev/null 2>&1; then
-            bun run lint
-          else
-            npm run lint
-          fi
+        run: bun run lint
 
       - name: TypeScript
         run: npx tsc --noEmit
 
       - name: Vitest
-        run: |
-          if command -v bun >/dev/null 2>&1; then
-            bun run test
-          else
-            npm run test
-          fi
+        run: bun run test
 
       - name: Build Next.js
         # The build prerenders public pages that call the public API.
@@ -91,12 +80,7 @@ jobs:
         env:
           BACKEND_API_SHARED_SECRET: ci-build-placeholder-not-a-real-secret
           NEXT_PUBLIC_BACKEND_API_BASE_URL: http://localhost:8000
-        run: |
-          if command -v bun >/dev/null 2>&1; then
-            bun run build
-          else
-            npm run build
-          fi
+        run: bun run build
 
       - name: Upload standalone build
         if: success()
