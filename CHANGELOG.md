@@ -7,31 +7,34 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-### Added
-- Security: Rate limiting on all public API endpoints (`throttle:api`)
-- Security: Stricter rate limits on `/search` (30/min) and `/visitors` (10/min)
-- Security: CORS configuration restricting origins to `FRONTEND_URL`
-- Security: Apache security headers (X-Frame-Options, X-Content-Type-Options, X-XSS-Protection, Referrer-Policy)
-- Security: Visitor data retention policy with `visitors:purge` command (90-day retention)
-- Privacy: Privacy policy page at `/kebijakan-privasi`
-- DX: PHPStan static analysis with Larastan (level 6)
-- DX: API documentation at `docs/api.md`
-- DX: Frontend README with setup instructions
-- DX: Test coverage reporting in Vitest
-- DX: Pre-commit hooks with Husky for linting
-
-### Changed
-- Security: Updated `filament/filament` to 4.9.1 (CVE-2026-33080)
-- Security: Updated `league/commonmark` to 2.8.2 (CVE-2026-33347)
-- Performance: Added eager loading (`with()`) to eliminate N+1 queries in PostController and HomepagePayload
-- DX: Applied Laravel Pint fixes across 171 files
-- DX: Updated Bun dependencies to latest compatible versions
+## [1.1.1] - 2026-06-22
 
 ### Fixed
-- Security: `bun audit fix` resolved 4 vulnerabilities (flatted, picomatch)
-- Performance: PHPUnit test timeouts resolved (21 tests pass in 1.30s)
-- DX: Frontend test timeouts fixed with `pool: "forks"` configuration
-- DX: ESLint and TypeScript configurations aligned
+- CI: Backend Pint check failing on `tests/Feature/Updater/PrivateRepoInstallPathTest.php` due to inline FQCNs instead of `use` imports
+- CI: Drop Node.js 20 from Frontend CI matrix (deprecated on GitHub Actions runners, Next.js 16 needs 22+)
+- CI: Add least-privilege `permissions` blocks to Backend and Frontend workflows
+- CI: Remove dead `if command -v bun / else npm` fallback branches in Frontend CI (setup-bun always installs bun)
+
+## [1.1.0] - 2026-06-21
+
+### Added
+- Updater: Release notes display, auto-check cron, private repo guidance
+- WordPress import: preserve sticky flag in import mapping meta
+- WordPress import: queued media import job with admin dispatch endpoint
+- WordPress import: promote first inline image to featured when WP has no featured media
+- WordPress import: import WordPress pages as post_type=page
+- WordPress import: preserve multiple categories and tags per post
+- Visitors: yearly stat and admin analytics with date range and chart breakdown
+- cPanel release packaging: tar + zip artifacts with SHA256, manifest.json, version normalization, forbidden file scan
+- Release workflow: tag and manual dispatch with draft/prerelease flags
+
+### Fixed
+- API: return 404 from MediaFileController download when file missing
+- Auth: restrict menu, case statistic, and application admin routes to admin_it
+- UI: stack Home sidebar on mobile and bump ghost button touch target
+- Deps: bump guzzlehttp/guzzle and guzzlehttp/psr7 (CVE-2026-55766, CVE-2026-55767)
+- CI: add year field to test fixtures for VisitorStats type
+- CI: release workflow package verification (tar -O placement, PACKAGE var for CHECKSUM)
 
 ## [1.0.0] - 2026-03-29
 
