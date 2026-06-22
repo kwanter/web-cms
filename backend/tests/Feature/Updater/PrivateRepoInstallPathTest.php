@@ -2,6 +2,8 @@
 
 namespace Tests\Feature\Updater;
 
+use App\Jobs\RunSystemUpdate;
+use App\Models\SystemUpdate;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
@@ -131,9 +133,9 @@ class PrivateRepoInstallPathTest extends TestCase
         $this->assertSame('queued', $queued['status']);
         $this->assertSame('1.6.0', $queued['version']);
 
-        $update = \App\Models\SystemUpdate::findOrFail($queued['id']);
+        $update = SystemUpdate::findOrFail($queued['id']);
 
-        $job = new \App\Jobs\RunSystemUpdate($update->id);
+        $job = new RunSystemUpdate($update->id);
         app()->call([$job, 'handle']);
 
         $update->refresh();
@@ -253,9 +255,9 @@ class PrivateRepoInstallPathTest extends TestCase
             ->assertStatus(202)
             ->json('data');
 
-        $update = \App\Models\SystemUpdate::findOrFail($queued['id']);
+        $update = SystemUpdate::findOrFail($queued['id']);
 
-        $job = new \App\Jobs\RunSystemUpdate($update->id);
+        $job = new RunSystemUpdate($update->id);
         app()->call([$job, 'handle']);
 
         $update->refresh();
