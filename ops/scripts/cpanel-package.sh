@@ -51,6 +51,7 @@ rsync -a \
   --exclude='phpunit.xml' \
   --exclude='.phpunit.cache/' \
   --exclude='phpstan*' \
+  --exclude='storage/logs/' \
   --exclude='storage/logs/*.log' \
   --exclude='storage/framework/cache/data/*' \
   --exclude='storage/framework/testing/' \
@@ -58,7 +59,9 @@ rsync -a \
   --exclude='storage/app/updates/' \
   --exclude='storage/app/backups/' \
   --exclude='storage/app/testing/' \
+  --exclude='storage/app/public/' \
   --exclude='storage/app/public/*' \
+  --exclude='storage/app/private/' \
   --exclude='storage/app/private/*' \
   --exclude='node_modules/' \
   --exclude='tests/' \
