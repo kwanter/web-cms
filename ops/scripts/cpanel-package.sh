@@ -128,8 +128,9 @@ rsync -a \
   --exclude='.eslintrc*' \
   --exclude='vitest.config.*' \
   --exclude='.nvmrc' \
-  --exclude='bun.lockb' \
   "$PROJECT_DIR/frontend/" "$BUILD_DIR/frontend/"
+# bun.lock (current text format) is intentionally shipped — it's the
+# runtime lockfile. The old bun.lockb binary format is no longer produced.
 
 # Copy standalone + static assets (flatten: server.js must be at frontend root)
 cp -R "$PROJECT_DIR/frontend/.next/standalone/"* "$BUILD_DIR/frontend/"
