@@ -40,10 +40,22 @@ class RunSystemUpdate implements ShouldQueue
             $manifestHeaders = $release['manifest']
                 ? array_merge($authHeaders, $release['manifest']['accept'] ? ['Accept' => $release['manifest']['accept']] : [])
                 : $authHeaders;
-            $manifest = $manifestUrl
-                ? json_decode($downloader->downloadText($manifestUrl, $manifestHeaders), true) ?: []
-                : ['version' => $release['version']];
+            // Strict manifest parse — invalid JSON must fail, not silently default.
+            if ($manifestUrl) {
+                $raw = $downloader->downloadText($manifestUrl, $manifestHeaders);
+                $manifest = json_decode($raw, true, 512, JSON_THROW_ON_ERROR);
+            } else {
+                $manifest = ['version' => $release['version']];
+            }
             $manifest['version'] ??= $release['version'];
+            // Enforce requested version: admin clicks "install 1.5.0" — they get
+            // 1.5.0, not whatever GitHub reports as latest. Empty/null request
+            // is allowed (uses latest from GitHub).
+            $requested = ltrim((string) $update->version, 'v');
+            $resolved = ltrim((string) $manifest['version'], 'v');
+            if ($requested !== '' && $requested !== $resolved) {
+                throw new \RuntimeException("Requested version {$requested} but manifest reports {$resolved}. Refusing to install.");
+            }
             $versions->assertCompatible($manifest);
             $update->forceFill(['version' => $manifest['version'], 'release_url' => $release['release_url'], 'manifest' => $manifest, 'status' => 'downloading'])->save();
 
