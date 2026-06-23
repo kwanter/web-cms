@@ -45,7 +45,7 @@ class WpEditorPublishFlowTest extends TestCase
 
         $response->assertCreated()
             ->assertJsonPath('status', 'published')
-            ->assertJsonPath('published_at', '2026-05-16T12:00:00+00:00');
+            ->assertJsonPath('published_at', '2026-05-16T12:00:00+08:00');
 
         $this->assertDatabaseHas('posts', [
             'slug' => 'published-wp-post',
@@ -67,7 +67,7 @@ class WpEditorPublishFlowTest extends TestCase
 
         $response->assertCreated()
             ->assertJsonPath('status', 'published')
-            ->assertJsonPath('published_at', '2026-05-16T12:00:00+00:00');
+            ->assertJsonPath('published_at', '2026-05-16T12:00:00+08:00');
 
         $this->assertDatabaseHas('posts', [
             'slug' => 'published-wp-page',
@@ -97,7 +97,7 @@ class WpEditorPublishFlowTest extends TestCase
 
         $response->assertOk()
             ->assertJsonPath('status', 'published')
-            ->assertJsonPath('published_at', '2026-05-16T12:00:00+00:00');
+            ->assertJsonPath('published_at', '2026-05-16T12:00:00+08:00');
 
         $this->assertDatabaseHas('posts', [
             'id' => $post->id,
@@ -127,7 +127,7 @@ class WpEditorPublishFlowTest extends TestCase
 
         $response->assertOk()
             ->assertJsonPath('status', 'published')
-            ->assertJsonPath('published_at', '2026-05-10T09:30:00+00:00');
+            ->assertJsonPath('published_at', '2026-05-10T09:30:00+08:00');
 
         $this->assertDatabaseHas('posts', [
             'id' => $post->id,

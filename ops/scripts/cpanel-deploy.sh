@@ -43,8 +43,11 @@ echo "[7/9] Cache views..."
 $PHP "$BACKEND/artisan" view:cache
 
 # 8. Storage ──────────────────────────────────────────────
-echo "[8/9] Link storage..."
-$PHP "$BACKEND/artisan" storage:link true
+# NOTE: storage:link is intentionally NOT run. The cPanel design uses
+# PUBLIC_DISK_ROOT to serve media from a real directory inside the
+# document root. Symlinks are unsupported on the target host and would
+# point at the wrong place on hosts that allow them.
+echo "[8/9] Storage (PUBLIC_DISK_ROOT — no symlink needed)"
 
 # 9. Bring app online ────────────────────────────────────
 echo "[9/9] Bring app online..."

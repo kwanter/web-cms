@@ -69,7 +69,11 @@ class ReleaseInstaller
             $this->run(['php', $artisan, 'route:cache'], $backendPath, $update);
             $this->run(['php', $artisan, 'view:cache'], $backendPath, $update);
             $this->run(['php', $artisan, 'event:cache'], $backendPath, $update, false);
-            $this->run(['php', $artisan, 'storage:link'], $backendPath, $update, false);
+            // NOTE: storage:link is intentionally NOT called here. The cPanel
+            // design uses PUBLIC_DISK_ROOT to serve media from a real directory
+            // inside the document root. Symlinks are unsupported on the target
+            // host; on hosts that DO allow symlinks, storage:link would create
+            // one pointing at the wrong place and break media serving.
             $this->run(['php', $artisan, 'queue:restart'], $backendPath, $update, false);
             $this->run(['php', $artisan, 'up'], $backendPath, $update, false);
         }

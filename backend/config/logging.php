@@ -18,7 +18,11 @@ return [
     |
     */
 
-    'default' => env('LOG_CHANNEL', 'stack'),
+    // Default to daily rotation: cPanel shared hosting has disk quotas, and
+    // an unbounded single-file log (the framework default of 'stack' → 'single')
+    // can fill the quota during error storms, taking the site down with no SSH
+    // to truncate. 'daily' rotates + purges old files (see channels.daily.days).
+    'default' => env('LOG_CHANNEL', 'daily'),
 
     /*
     |--------------------------------------------------------------------------
