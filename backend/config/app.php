@@ -65,7 +65,12 @@ return [
     |
     */
 
-    'timezone' => 'UTC',
+    // WITA (Asia/Makassar, UTC+8). Tanah Grogot is in East Kalimantan.
+    // Scheduled publishes, backups, and visitor rollups run in local time.
+    // Note: Eloquent writes the app-local wall-clock value into timestamp
+    // columns (not UTC) — DB and app timezone are coupled. Asia/Makassar
+    // is DST-free so the +08:00 offset is stable year-round.
+    'timezone' => 'Asia/Makassar',
 
     /*
     |--------------------------------------------------------------------------
