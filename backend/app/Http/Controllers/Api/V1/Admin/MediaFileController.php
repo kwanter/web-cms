@@ -75,7 +75,11 @@ class MediaFileController extends Controller
         /** @var UploadedFile $file */
         $file = $request->file('file');
 
-        $disk = config('filesystems.default', 'local');
+        // Hardcode 'public' (which respects PUBLIC_DISK_ROOT) rather than
+        // falling back to 'local' if FILESYSTEM_DISK is unset. A 'local'
+        // fallback would write uploads to a non-web-served directory while
+        // the returned /storage/{path} URL 404s — silent breakage on cPanel.
+        $disk = config('filesystems.default', 'public');
         $subdir = Str::random(8);
         $directory = "media/{$subdir}/".date('Y/m');
         $path = $file->store($directory, $disk);
