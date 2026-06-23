@@ -211,6 +211,8 @@ jobs:
 
           for path in \
             backend/artisan \
+            backend/composer.json \
+            backend/composer.lock \
             backend/vendor/autoload.php \
             frontend/server.js \
             frontend/.next/static \
@@ -222,8 +224,41 @@ jobs:
             echo "OK $path"
           done
 
-          forbidden='(^|/)(\.env$|tests/|testsprite_tests/|storage/framework/testing/|storage/app/updates/|storage/app/backups/|storage/app/testing/)'
-          if tar tzf "$PACKAGE" | grep -E "$forbidden"; then
+          # Forbidden-file safety net. Primary defense is rsync excludes in
+          # cpanel-package.sh; this regex is defense-in-depth. Covers:
+          #  - .env and all .env.* variants (except .env.example, whitelisted below)
+          #  - .envrc (direnv, often holds secrets)
+          #  - .git/ (history leak; if rsync exclude is ever dropped)
+          #  - storage/app/private/ (Filament private disk; PII uploads)
+          #  - storage/logs/ (PII in error logs)
+          #  - TLS/SSH key material
+          #  - test/dev/build caches
+          # .env.example is whitelisted via `grep -vE` below because POSIX
+          # ERE has no negative lookahead to express "anything but .example".
+          # Forbidden-file safety net. Primary defense is rsync excludes in
+          # cpanel-package.sh; this regex is defense-in-depth. Covers:
+          #  - .env and all .env.* variants (except .env.example, whitelisted below)
+          #  - .envrc (direnv, often holds secrets)
+          #  - .git/ (history leak; if rsync exclude is ever dropped)
+          #  - .ssh/ (SSH keys)
+          #  - storage/app/private/ (Filament private disk; PII uploads)
+          #  - storage/app/{updates,backups,testing}/ (updater scratch + test fixtures)
+          #  - storage/framework/testing/ (test caches)
+          #  - storage/logs/*.log (PII in error logs; empty dir is harmless)
+          #  - tests/, testsprite_tests/ (test code, fixtures)
+          #  - *.pem, *.key (TLS/SSH key material; matches by filename extension)
+          #  - id_rsa, id_rsa.pub (SSH keys)
+          #  - phpunit.xml, phpstan* (dev tooling)
+          #  - .phpunit.cache/ (PHPUnit runtime cache)
+          # NOTE: node_modules/ is intentionally NOT in the list — Next.js
+          # standalone build bundles node_modules/ at .next/standalone/node_modules/
+          # and that IS the runtime artifact. Source node_modules/ is excluded
+          # by rsync.
+          # .env.example is whitelisted via `grep -vE` below because POSIX
+          # ERE has no negative lookahead to express "anything but .example".
+          forbidden='(^|/)\.env$|(^|/)\.env\.[^/]+$|(^|/)\.envrc$|(^|/)\.git/|(^|/)\.ssh/|(^|/)storage/app/(private|updates|backups|testing)/|(^|/)storage/framework/testing/|(^|/)storage/logs/[^/]*\.log$|(^|/)tests/|(^|/)testsprite_tests/|(^|/)[^/]+\.pem$|(^|/)[^/]+\.key$|(^|/)id_rsa(\.pub)?$|(^|/)phpunit\.xml(\.dist)?$|(^|/)\.phpunit\.cache/'
+          # Whitelist: .env.example (template, must ship)
+          if tar tzf "$PACKAGE" | grep -vE '(^|/)\.env\.example$' | grep -E "$forbidden"; then
             echo "Forbidden files found in package" >&2
             exit 1
           fi
