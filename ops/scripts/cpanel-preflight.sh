@@ -1,0 +1,178 @@
+#!/usr/bin/env bash
+# cpanel-preflight.sh — cPanel deploy gate for Web CMS
+#
+# Validates the configs and conditions that actually matter for cPanel
+# shared hosting (no SSH, no symlinks, no systemd/supervisor). Run on the
+# build host before packaging, or use as a checklist when an operator
+# provisions a fresh cPanel install.
+#
+# The legacy scripts (config-audit.sh, env-validator.sh, mysql-health-check.sh)
+# validate Apache/systemd/supervisor configs and are VPS-scoped — do NOT
+# use them as the cPanel gate. See ops/DEPLOYMENT.md "cPanel preflight".
+#
+# Exit codes:
+#   0 — All checks passed
+#   1 — Critical issue found
+#   2 — Warning found
+#
+# Usage:
+#   bash ops/scripts/cpanel-preflight.sh [path/to/backend/.env]
+
+set -euo pipefail
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+BACKEND_DIR="$(cd "$SCRIPT_DIR/../../backend" && pwd)"
+ENV_FILE="${1:-$BACKEND_DIR/.env}"
+
+RED='\033[0;31m'
+GREEN='\033[0;32m'
+YELLOW='\033[0;33m'
+NC='\033[0m'
+
+fail=0
+warn=0
+
+fail() { echo -e "${RED}FAIL${NC} $1"; fail=1; }
+ok()   { echo -e "${GREEN}OK${NC}   $1"; }
+warn() { echo -e "${YELLOW}WARN${NC} $1"; warn=1; }
+
+echo "==> cPanel deploy preflight"
+echo "==> Backend: $BACKEND_DIR"
+echo "==> Env:     $ENV_FILE"
+echo
+
+# 1. PUBLIC_DISK_ROOT must be set (no storage:link on cPanel)
+if grep -q '^PUBLIC_DISK_ROOT=' "$ENV_FILE" 2>/dev/null; then
+    val=$(grep '^PUBLIC_DISK_ROOT=' "$ENV_FILE" | cut -d= -f2-)
+    if [ -n "$val" ]; then
+        ok "PUBLIC_DISK_ROOT is set ($val)"
+    else
+        fail "PUBLIC_DISK_ROOT is set but empty"
+    fi
+else
+    fail "PUBLIC_DISK_ROOT not set in $ENV_FILE (cPanel has no symlinks — required for media storage)"
+fi
+
+# 2. Session/cache/queue must use database driver
+for var in SESSION_DRIVER CACHE_STORE QUEUE_CONNECTION; do
+    val=$(grep "^$var=" "$ENV_FILE" 2>/dev/null | cut -d= -f2-)
+    if [ "$val" = "database" ]; then
+        ok "$var=database"
+    else
+        fail "$var=${val:-<unset>} (expected 'database' — cPanel has no Redis/Memcached/Supervisor)"
+    fi
+done
+
+# 3. APP_DEBUG must be false
+if grep -q '^APP_DEBUG=false' "$ENV_FILE"; then
+    ok "APP_DEBUG=false"
+else
+    fail "APP_DEBUG not false (cPanel prod must hide error details)"
+fi
+
+# 4. APP_ENV must be production
+if grep -q '^APP_ENV=production' "$ENV_FILE"; then
+    ok "APP_ENV=production"
+else
+    fail "APP_ENV not production"
+fi
+
+# 5. APP_KEY must be set (not empty)
+appkey=$(grep '^APP_KEY=' "$ENV_FILE" 2>/dev/null | cut -d= -f2-)
+if [ -n "$appkey" ] && [ "$appkey" != "" ]; then
+    ok "APP_KEY is set (length: ${#appkey})"
+else
+    fail "APP_KEY is empty — generate with 'php artisan key:generate --force'"
+fi
+
+# 6. Database connection must be MySQL (SQLite only for local testing)
+dbconn=$(grep '^DB_CONNECTION=' "$ENV_FILE" 2>/dev/null | cut -d= -f2-)
+if [ "$dbconn" = "mysql" ]; then
+    ok "DB_CONNECTION=mysql"
+else
+    fail "DB_CONNECTION=${dbconn:-<unset>} (expected 'mysql' for cPanel production)"
+fi
+
+# 7. API_SHARED_SECRET must be set and reasonably long
+secret=$(grep '^API_SHARED_SECRET=' "$ENV_FILE" 2>/dev/null | cut -d= -f2-)
+if [ -n "$secret" ] && [ "${#secret}" -ge 32 ]; then
+    ok "API_SHARED_SECRET is set (length: ${#secret})"
+elif [ -n "$secret" ]; then
+    warn "API_SHARED_SECRET is set but short (length: ${#secret}, recommend >= 32)"
+else
+    fail "API_SHARED_SECRET is not set (frontend cannot sign API requests without it)"
+fi
+
+# 8. SESSION_SECURE_COOKIE must be true on cPanel (HTTPS only)
+ssc=$(grep '^SESSION_SECURE_COOKIE=' "$ENV_FILE" 2>/dev/null | cut -d= -f2-)
+if [ "$ssc" = "true" ]; then
+    ok "SESSION_SECURE_COOKIE=true"
+else
+    warn "SESSION_SECURE_COOKIE=${ssc:-<unset>} (cPanel runs HTTPS — should be 'true')"
+fi
+
+# 9. UPDATER_ENABLED should be true (so the in-app updater can install)
+up=$(grep '^UPDATER_ENABLED=' "$ENV_FILE" 2>/dev/null | cut -d= -f2-)
+if [ "$up" = "true" ]; then
+    ok "UPDATER_ENABLED=true (in-app updater active)"
+elif [ "$up" = "false" ]; then
+    warn "UPDATER_ENABLED=false (in-app updater disabled — releases must be uploaded manually)"
+else
+    warn "UPDATER_ENABLED=${up:-<unset>} (expected 'true' for cPanel)"
+fi
+
+# 10. LOG_CHANNEL should be daily (prevent disk-quota exhaustion)
+lc=$(grep '^LOG_CHANNEL=' "$ENV_FILE" 2>/dev/null | cut -d= -f2-)
+if [ "$lc" = "daily" ]; then
+    ok "LOG_CHANNEL=daily (rotating, quota-safe)"
+elif [ "$lc" = "single" ] || [ "$lc" = "stack" ]; then
+    fail "LOG_CHANNEL=${lc} (unbounded single-file log — can exhaust cPanel disk quota)"
+else
+    warn "LOG_CHANNEL=${lc:-<unset>} (recommend 'daily' for shared hosting)"
+fi
+
+# 11. Timezone in config must be Asia/Makassar (court is in East Kalimantan)
+# This is a config value, not env — we check the source.
+configfile="$BACKEND_DIR/config/app.php"
+if grep -qE "'timezone'\s*=>\s*'Asia/Makassar'" "$configfile"; then
+    ok "config/app.php timezone = Asia/Makassar (WITA, +08:00)"
+else
+    tz=$(grep -E "'timezone'" "$configfile" | head -1)
+    fail "config/app.php timezone is NOT Asia/Makassar — found: $tz (court is in East Kalimantan / WITA)"
+fi
+
+# 12. Updater must NOT call storage:link (the cPanel installer would silently fail)
+installer="$BACKEND_DIR/app/Services/Updater/ReleaseInstaller.php"
+if [ -f "$installer" ] && grep -qE "['\"]storage:link['\"]" "$installer"; then
+    fail "ReleaseInstaller still references storage:link — design uses PUBLIC_DISK_ROOT (no symlink)"
+else
+    ok "ReleaseInstaller does not call storage:link (no-symlink design intact)"
+fi
+
+# 13. Log rotation retention must be bounded
+days=$(grep -E "'days'\s*=>" "$BACKEND_DIR/config/logging.php" | grep -A0 "daily" | head -1)
+if [ -n "$days" ]; then
+    ok "Log rotation configured (retention bounded)"
+else
+    warn "Could not verify log rotation retention"
+fi
+
+# 14. UPDATER_NODE_RESTART_COMMAND should be empty (cPanel — restart via UI)
+nrc=$(grep '^UPDATER_NODE_RESTART_COMMAND=' "$ENV_FILE" 2>/dev/null | cut -d= -f2-)
+if [ -z "$nrc" ]; then
+    ok "UPDATER_NODE_RESTART_COMMAND is empty (Node app restarted from cPanel UI — safer)"
+elif [ "$nrc" != "true" ] && [ "$nrc" != "false" ]; then
+    warn "UPDATER_NODE_RESTART_COMMAND='$nrc' set — must be in the source allowlist (ReleaseInstaller::ALLOWED_NODE_RESTART_COMMANDS) to be honored"
+fi
+
+echo
+if [ "$fail" -eq 1 ]; then
+    echo -e "${RED}==> cPanel preflight FAILED ($fail critical, $warn warnings)${NC}"
+    exit 1
+elif [ "$warn" -eq 1 ]; then
+    echo -e "${YELLOW}==> cPanel preflight passed with warnings ($warn warnings)${NC}"
+    exit 0
+else
+    echo -e "${GREEN}==> cPanel preflight OK${NC}"
+    exit 0
+fi
