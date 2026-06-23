@@ -360,6 +360,31 @@ Restart Node.js App from cPanel UI.
 
 Prefer updater rollback from `/cms/dashboard/system-updates` when the update system is available.
 
+## cPanel preflight
+
+Before packaging a release (or after a fresh cPanel install), run:
+
+```bash
+bash ops/scripts/cpanel-preflight.sh [path/to/backend/.env]
+```
+
+This validates the configs and conditions that actually matter for cPanel shared hosting:
+
+- `PUBLIC_DISK_ROOT` is set (no `storage:link` on cPanel)
+- `SESSION_DRIVER`, `CACHE_STORE`, `QUEUE_CONNECTION` are all `database` (no Redis)
+- `APP_DEBUG=false`, `APP_ENV=production`, `APP_KEY` is set
+- `DB_CONNECTION=mysql`
+- `API_SHARED_SECRET` is set and reasonably long (≥ 32 chars)
+- `SESSION_SECURE_COOKIE=true`, `UPDATER_ENABLED=true`, `LOG_CHANNEL=daily`
+- `config/app.php` timezone is `Asia/Makassar` (court is in East Kalimantan / WITA)
+- `ReleaseInstaller` does NOT call `storage:link` (the no-symlink design)
+
+The preflight returns exit code 0 on success, 1 on critical failure, 0 with warnings on soft issues.
+
+### Legacy VPS scripts (not for cPanel)
+
+`ops/scripts/config-audit.sh`, `env-validator.sh`, and `mysql-health-check.sh` validate Apache/systemd/supervisor configs — none of which exist on cPanel shared hosting. They are retained for VPS deployments only. **Do not use them as the cPanel gate — use `cpanel-preflight.sh` instead.**
+
 ## VPS alternative
 
 Older VPS deployment assets still exist under `ops/apache`, `ops/systemd`, `ops/supervisor`, and `ops/scripts`. Use them only for non-cPanel VPS deployments. They assume Apache reverse proxy, systemd, Supervisor, `/var/www/...` paths, and Linux service control. Do not apply those defaults to cPanel shared hosting.
