@@ -7,6 +7,43 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-06-23
+
+### Changed
+- App timezone UTC → `Asia/Makassar` (WITA, +08:00). Scheduled publishes, backups, visitor rollups now fire at correct local time for the East Kalimantan court. (CP-B01)
+- Default log channel `single`/`stack` → `daily` (14-day rotation) to prevent disk-quota exhaustion on cPanel shared hosting. (CP-B02)
+- Removed `storage:link` from `ReleaseInstaller::installForCpanel` AND the sibling `ops/scripts/cpanel-deploy.sh` first-deploy script. The cPanel design uses `PUBLIC_DISK_ROOT` (a real directory); symlinks are unsupported on the target host. (CP-B03)
+- Release workflow forbidden-file regex broadened: now covers all `.env*` variants (except `.env.example`, whitelisted), `.envrc`, `.git/`, `.ssh/`, `storage/app/private/`, `storage/logs/*.log`, TLS/SSH key material (`*.pem`, `*.key`, `id_rsa*`), `phpunit.xml`, dev tooling. POSIX ERE-compliant. (CP-P03)
+- In-app updater: requested version is now enforced (admin clicking "install 1.5.0" actually gets 1.5.0); manifest JSON parse is strict (`JSON_THROW_ON_ERROR`); downloader rejects non-GitHub hosts and HTTP redirects (`withoutRedirecting()`, host allowlist = `github.com`, `api.github.com`, `objects.githubusercontent.com`). (CP-P04)
+- cPanel release package now includes `composer.json` and `composer.lock` (was previously excluded) so on-server `composer install` is possible if `vendor/` is ever incomplete. (CP-P01)
+- `cpanel-package.sh` rsync excludes strengthened: `storage/logs/`, `storage/app/public/`, `storage/app/private/` are now excluded as directories (not just contents).
+- `MediaFileController::store()` falls back to `'public'` disk (not `'local'`) if `FILESYSTEM_DISK` is unset. Closes silent-404 path on cPanel.
+- Frontend dead code removed: `frontend/src/lib/honcho.ts` + `honcho-dev-memory.ts` (instantiated a `@honcho-ai/sdk` client at module load, imported by nothing) and the `@honcho-ai/sdk` dependency itself. (CP-F01)
+
+### Added
+- `ops/scripts/cpanel-preflight.sh` — cPanel-specific deploy gate. Validates PUBLIC_DISK_ROOT, database drivers, APP_DEBUG/ENV/KEY, DB_CONNECTION=mysql, API_SHARED_SECRET length, SESSION_SECURE_COOKIE, UPDATER_ENABLED, LOG_CHANNEL=daily, timezone=Asia/Makassar, no storage:link. (CP-O01)
+- `cpanel-preflight` documented in `DEPLOYMENT.md` as the cPanel deploy gate. Legacy VPS scripts (`config-audit.sh`, `env-validator.sh`, `mysql-health-check.sh`) explicitly documented as NOT for cPanel.
+- `ops/cpanel.env.template` documents 8 previously-undocumented env() vars: `APP_VERSION`, `FRONTEND_APP_URL`, `TRUSTED_PROXIES`, `UPDATER_CHANNEL`, `UPDATER_DOWNLOAD_TIMEOUT`, `UPDATER_PROCESS_TIMEOUT`, `UPDATER_QUEUE`, `BACKUP_RETENTION_DAYS`. (CP-O02)
+
+### Verified clean
+- All 9 scheduled jobs WITA-safe (zero UTC assumptions, zero `setTimezone('UTC')`, zero `gmdate()`). Storage and comparison timezones are consistent. (CP-B04)
+- Session/cache/queue tables present (sessions, cache, cache_locks, jobs, job_batches, failed_jobs). Fresh `migrate:fresh` smoke test clean. (CP-B05)
+- Filament respects `PUBLIC_DISK_ROOT`. Every `FileUpload`/`ImageColumn` uses `disk('public')` explicitly. (CP-B06)
+- Release workflow test gate: `package` job has `needs: [backend-test, frontend-test]`. No `continue-on-error` or skippable `if:`. Both `workflow_dispatch` and tag pushes honor the gate. (CP-P02)
+- Shell injection allowlist complete. `ALLOWED_NODE_RESTART_COMMANDS` (empty) + `ALLOWED_BACKUP_COMMANDS` use `hash_equals` constant-time comparison. `Process` invoked with argv arrays (no `fromShellCommandline`). (CP-P05)
+- Frontend standalone build path: `output: "standalone"` → `.next/standalone/server.js` → flattened to `frontend/server.js` in package. Docs say "Startup file: server.js". Smoke test boots, returns HTTP 200. (CP-F03)
+- Frontend lockfile hygiene: `bun.lock` (current text format) ships correctly. CI uses `--frozen-lockfile` in all 3 workflows. (CP-F04)
+- DEPLOYMENT.md and CPANEL_DEPLOYMENT.md consistency + cron entry documentation. (CP-O03, CP-O04)
+
+### Known issue (deferred)
+- **CP-F02-1**: `frontend/src/lib/cms-client.ts` is imported by 3 client components (`jadwal-sidang-widget.tsx`, `rss-sidebar-widget.tsx`, `rss-widget.tsx`). No active leak (the shared secret is NOT `NEXT_PUBLIC_`-prefixed so it's absent from the browser bundle), but the signing module is reachable from client code. These widgets fail at runtime in the browser today (they call `getJadwalSidang`/`getRssFeed` which require a signed request). The correct fix is to refactor the widgets to fetch via internal Next.js API routes and add `import "server-only"` to `cms-client.ts`. Deferred as a follow-up because it requires API route scaffolding beyond a deploy-readiness audit.
+
+### Documentation
+- `docs/superpowers/specs/2026-06-23-cpanel-production-readiness-audit-design.md` — design
+- `docs/plans/2026-06-23-cpanel-production-readiness-audit.md` — implementation plan
+- `docs/audit-2026-06-23/{backend,pipeline,frontend,ops}-summary.md` — per-area findings
+- `docs/audit-2026-06-23/REPORT.md` — closeout
+
 ## [1.1.2] - 2026-06-22
 
 ### Changed
