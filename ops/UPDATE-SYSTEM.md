@@ -134,12 +134,11 @@ php artisan config:cache
 php artisan route:cache
 php artisan view:cache
 php artisan event:cache
-php artisan storage:link
 php artisan queue:restart
 php artisan up
 ```
 
-`down`, `event:cache`, `storage:link`, `queue:restart`, and `up` are non-fatal best-effort commands.
+`down`, `event:cache`, `queue:restart`, and `up` are non-fatal best-effort commands. `storage:link` is intentionally NOT run — the cPanel design uses `PUBLIC_DISK_ROOT` (a real directory inside the document root), so symlinks are neither needed nor supported on the target host.
 
 ## Admin UI
 
