@@ -30,10 +30,15 @@ class LoggingRotationTest extends TestCase
     {
         // 14 days is the chosen retention for cPanel shared hosting: long
         // enough to debug post-deploy issues, short enough to bound disk use
-        // under quota. Asserted literally because the value is the contract.
+        // under quota. The value is the contract.
+        //
+        // env() returns strings when set (e.g. LOG_DAILY_DAYS=14 in .env) but
+        // the config default is an int (14). Cast to int so the assertion
+        // holds in both environments — the safety property is the numeric
+        // value, not the type.
         $daily = config('logging.channels.daily');
         $this->assertIsArray($daily);
         $this->assertSame('daily', $daily['driver']);
-        $this->assertSame(14, $daily['days']);
+        $this->assertSame(14, (int) $daily['days']);
     }
 }
