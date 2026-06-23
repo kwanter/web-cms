@@ -211,6 +211,8 @@ jobs:
 
           for path in \
             backend/artisan \
+            backend/composer.json \
+            backend/composer.lock \
             backend/vendor/autoload.php \
             frontend/server.js \
             frontend/.next/static \

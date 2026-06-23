@@ -72,11 +72,12 @@ rsync -a \
   --exclude='1' \
   --exclude='.atlas/' \
   --exclude='.remember/' \
-  --exclude='composer.json' \
-  --exclude='composer.lock' \
   --exclude='README.md' \
   --exclude='package.json' \
   "$PROJECT_DIR/backend/" "$BUILD_DIR/backend/"
+# NOTE: composer.json and composer.lock are intentionally NOT excluded —
+# shipping them enables on-server `composer install` if vendor/ is ever
+# incomplete (e.g. PHP extension mismatch forces a rebuild). Tiny files.
 
 # Keep these dirs even if empty
 mkdir -p "$BUILD_DIR/backend/storage/app/public"
