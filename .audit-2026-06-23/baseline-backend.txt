@@ -1,0 +1,53 @@
+=== PINT (style) ===
+
+  ............................................................................
+  ............................................................................
+  ............................................................................
+  ............................................................................
+  ..........................................
+
+  ──────────────────────────────────────────────────────────────────── Laravel  
+    PASS   ......................................................... 346 files  
+
+
+=== PHPSTAN ===
+     n/phpstan.phar/vendor/symfony/console/Formatter/OutputFormatter.php(163):  
+     _PHPStan_37ef388af\Symfony\Component\Console\Helper\Helper::substr('', 0)  
+     #6                                                                         
+     phar:///Users/macbook/Developer/php/web-cms/backend/vendor/phpstan/phpsta  
+     n/phpstan.phar/vendor/symfony/console/Formatter/OutputFormatter.php(119):  
+     _PHPStan_37ef388af\Symfony\Component\Console\Formatter\OutputFormatter->   
+     formatAndWrap('', 0)                                                       
+     #7                                                                         
+     phar:///Users/macbook/Developer/php/web-cms/backend/vendor/phpstan/phpsta  
+     n/phpstan.phar/vendor/symfony/console/Output/Output.php(138):              
+     _PHPStan_37ef388af\Symfony\Component\Console\Formatter\OutputFormatter->   
+     format('')                                                                 
+     #8                                                                         
+     phar:///Users/macbook/Developer/php/web-cms/backend/vendor/phpstan/phpsta  
+     n/phpstan.phar/vendor/symfony/console/Output/Output.php(118):              
+     _PHPStan_37ef388af\Symfony\Component\Console\Output\Output->write(Array,   
+     true, 1)                                                                   
+     #9                                                                         
+     phar:///Users/macbook/Developer/php/web-cms/backend/vendor/phpstan/phpsta  
+     n/phpstan.phar/src/Command/Symfony/SymfonyOutput.php(27):                  
+     _PHPStan_37ef388af\Symfony\Component\Console\Output\Output->writeln('',    
+     1)                                                                         
+     #10                                                                        
+     phar:///Users/macbook/Developer/php/web-cms/backend/vendor/phpstan/phpsta  
+     n/phpstan.phar/src/Command/CommandHelper.php(129):                         
+     PHPStan\Command\Symfony\SymfonyOutput->writeLineFormatted('')              
+     #11 [internal function]:                                                   
+     PHPStan\Command\CommandHelper::{closure:PHPStan\Command\CommandHelper::be  
+     gin():117}()                                                               
+     #12 {main}                                                                 
+      while running parallel worker                                             
+ -- --------------------------------------------------------------------------- 
+
+
+ [ERROR] Found 3 errors                                                         
+
+⚠️  Result is incomplete because of severe errors. ⚠️
+   Fix these errors first and then re-run PHPStan
+   to get all reported errors.
+
