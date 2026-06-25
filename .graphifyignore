@@ -1,0 +1,69 @@
+# Dependencies (gitignore-style: match at any depth)
+node_modules/
+vendor/
+bun.lock
+package-lock.json
+
+# Build / cache artifacts
+bootstrap/cache/
+storage/
+.next/
+out/
+dist/
+build/
+public/
+
+# Framework published assets (Filament/Laravel bundled JS — not our code)
+backend/public/
+
+# Manifests (parse as singletons, pollute graph)
+package.json
+composer.json
+package-lock.json
+bun.lock
+bun.lockb
+
+# Tooling / agent state
+.graphify/
+.atlas/
+.audit-2026-06-23/
+.planning/
+.remember/
+.playwright-mcp/
+.testsprite_tests/
+serialization/
+.kilocode/
+.claude/
+.opencode/
+.obsidian/
+.agent/
+.agents/
+.plans/
+.serena/
+.mcp.json
+
+# Tests + generated
+backend/tests/
+**/*.test.*
+**/*.spec.*
+**/*.min.js
+
+# Docs + non-code (we want code relationships, not prose)
+docs/
+**/*.md
+**/*.mdx
+
+# Asset binaries
+*.png
+*.jpg
+*.jpeg
+*.gif
+*.webp
+*.pdf
+*.zip
+*.tar
+*.gz
+
+# Config lockfiles
+bun.lockb
+yarn.lock

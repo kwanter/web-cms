@@ -1,0 +1,358 @@
+=== BACKEND TESTS (baseline) ===
+
+   PASS  Tests\Unit\CollectionPolicyTest
+  ✓ admin can view any collection                                        0.25s  
+  ✓ staff can view any collection                                        0.01s  
+  ✓ admin can view specific collection                                   0.01s  
+  ✓ staff can view specific collection                                   0.01s  
+  ✓ only admin can create collections                                    0.01s  
+  ✓ only admin can update collections                                    0.01s  
+  ✓ only admin can delete collections                                    0.01s  
+  ✓ admin can add media to collection                                    0.01s  
+  ✓ staff can add media to collection                                    0.01s  
+  ✓ admin can remove media from collection                               0.01s  
+  ✓ staff can remove media from collection                               0.01s  
+
+   PASS  Tests\Unit\CollectionTest
+  ✓ collection can be created                                            0.02s  
+  ✓ collection has fillable fields                                       0.01s  
+
+   PASS  Tests\Unit\ExampleTest
+  ✓ that true is true
+
+   PASS  Tests\Unit\MediaFileMetadataTest
+  ✓ media file has metadata fields                                       0.02s  
+  ✓ media file can be soft deleted                                       0.02s  
+  ✓ media file collections relationship                                  0.02s  
+  ✓ scope favorites filters favorite files                               0.01s  
+  ✓ scope trashed filters soft deleted files                             0.01s  
+
+   PASS  Tests\Unit\MediaFilePolicyEnhancedTest
+  ✓ users can update their own files                                     0.01s  
+  ✓ admin can update any file                                            0.01s  
+  ✓ staff cannot update others files                                     0.01s  
+  ✓ users can trash files                                                0.01s  
+  ✓ admin can trash any file                                             0.01s  
+  ✓ users can restore files                                              0.01s  
+  ✓ admin can restore any file                                           0.01s  
+  ✓ only admin can permanently delete files                              0.01s  
+  ✓ only admin can bulk delete files                                     0.01s  
+
+   PASS  Tests\Feature\AdminAccessTest
+  ✓ user can authenticate with nip                                       0.02s  
+  ✓ staff humas cannot access users or settings but can access posts     0.36s  
+  ✓ admin it can access users and settings                               0.17s  
+
+   PASS  Tests\Feature\AdminVisitorApiTest
+  ✓ overview returns all five periods                                    0.03s  
+  ✓ range query returns unique and total visits                          0.02s  
+  ✓ range requires from and to                                           0.02s  
+  ✓ breakdown monthly returns grouped data                               0.02s  
+  ✓ breakdown daily with month                                           0.02s  
+  ✓ unauthenticated request is rejected                                  0.02s  
+
+   PASS  Tests\Feature\AdminWorkflowTest
+  ✓ admin can save grouped settings and homepage uses sidebar panel val… 0.22s  
+  ✓ sidebar innovation requires banner asset                             0.08s  
+
+   PASS  Tests\Feature\Api\V1\Admin\AdminAuthorizationTest
+  ✓ unauthenticated user cannot access admin routes                      0.02s  
+  ✓ staff humas can access posts                                         0.02s  
+  ✓ staff humas cannot access users                                      0.02s  
+  ✓ staff humas cannot access settings                                   0.02s  
+  ✓ admin it can access users                                            0.02s  
+  ✓ admin it can access settings                                         0.02s  
+
+   PASS  Tests\Feature\Api\V1\Admin\ApplicationCrudTest
+  ✓ can list applications                                                0.02s  
+  ✓ can create application                                               0.02s  
+  ✓ can update application                                               0.02s  
+  ✓ can delete application                                               0.02s  
+
+   PASS  Tests\Feature\Api\V1\Admin\DashboardStatsTest
+  ✓ stats returns counts                                                 0.08s  
+  ✓ stats requires authentication                                        0.02s  
+  ✓ stats recent posts returns latest five                               0.03s  
+
+   PASS  Tests\Feature\Api\V1\Admin\GalleryCrudTest
+  ✓ can list gallery items                                               0.02s  
+  ✓ can create gallery item                                              0.02s  
+  ✓ can show gallery item                                                0.02s  
+  ✓ can list trashed gallery items without binding trash as id           0.02s  
+  ✓ can update gallery item                                              0.02s  
+  ✓ can delete gallery item                                              0.02s  
+
+   PASS  Tests\Feature\Api\V1\Admin\MediaFileBulkDownloadErrorTest
+  ✓ returns 404 when selected files are missing from storage             0.02s  
+  ✓ returns successful download when files exist                         0.03s  
+
+   PASS  Tests\Feature\Api\V1\Admin\MediaFileDownloadTest
+  ✓ download returns 404 when file missing from disk                     0.02s  
+  ✓ download succeeds when file present                                  0.03s  
+
+   PASS  Tests\Feature\Api\V1\Admin\MediaFileFormRequestWiringTest
+  ✓ rename rejects path separators in filename                           0.02s  
+  ✓ rename accepts clean filename                                        0.02s  
+  ✓ replace rejects file over size cap                                   0.02s  
+
+   PASS  Tests\Feature\Api\V1\Admin\MediaFileReplaceDataLossTest
+  ✓ original file survives when db update fails                          0.03s  
+  ✓ successful replace swaps file and updates record                     0.02s  
+
+   PASS  Tests\Feature\Api\V1\Admin\MediaFileUsageQueryScopeTest
+  ✓ usage does not load all posts into memory                            0.10s  
+
+   PASS  Tests\Feature\Api\V1\Admin\MediaFileUsageTest
+  ✓ returns usage in posts and pages                                     0.02s  
+  ✓ returns empty usage for unused files                                 0.02s  
+  ✓ returns collection memberships                                       0.02s  
+
+   PASS  Tests\Feature\Api\V1\Admin\MenuCrudTest
+  ✓ can list menus as tree                                               0.02s  
+  ✓ can create menu                                                      0.02s  
+  ✓ can update menu                                                      0.02s  
+  ✓ can delete menu with children                                        0.02s  
+  ✓ can reorder menus                                                    0.02s  
+
+   PASS  Tests\Feature\Api\V1\Admin\PostCrudTest
+  ✓ can list posts                                                       0.03s  
+  ✓ can filter posts by status                                           0.02s  
+  ✓ can search posts                                                     0.02s  
+  ✓ can create post                                                      0.02s  
+  ✓ can show post                                                        0.02s  
+  ✓ can update post                                                      0.02s  
+  ✓ can delete post                                                      0.02s  
+  ✓ pages are excluded                                                   0.02s  
+  ✓ unauthenticated returns 401                                          0.02s  
+
+   PASS  Tests\Feature\Api\V1\Admin\PostMediaOrphanCleanupTest
+  ✓ removing media reference from post content cleans up orphan          0.03s  
+  ✓ removing media reference from page content cleans up orphan          0.03s  
+
+   PASS  Tests\Feature\Api\V1\Admin\PostPolicyAuthorizationTest
+  ✓ staff humas cannot update another authors post                       0.03s  
+  ✓ staff humas cannot destroy another authors post                      0.02s  
+  ✓ staff humas can update their own post                                0.02s  
+  ✓ staff humas cannot update another authors page                       0.02s  
+  ✓ admin it can update any post                                         0.02s  
+
+   PASS  Tests\Feature\Api\V1\Admin\PostSyncGalleryTest
+  ✓ sync creates gallery items for synced media                          0.02s  
+  ✓ untoggling media sync deletes orphaned gallery item                  0.02s  
+  ✓ untoggling all media deletes all gallery items                       0.02s  
+  ✓ does not delete manual gallery items                                 0.02s  
+  ✓ untoggling embed sync deletes embed gallery item                     0.02s  
+  ✓ mixed media sync selectively deletes                                 0.02s  
+  ✓ api update media triggers sync and deletes orphan                    0.03s  
+  ✓ per media sync works even when post level sync is off                0.02s  
+  ✓ draft post sync deletes all gallery items                            0.02s  
+  ✓ page type sync deletes all gallery items                             0.01s  
+  ✓ toggling sync on auto names media with post title                    0.02s  
+  ✓ auto name does not overwrite custom title                            0.02s  
+  ✓ already synced media does not get renamed                            0.02s  
+
+   PASS  Tests\Feature\Api\V1\Admin\RestrictedRoutesTest
+  ✓ staff humas cannot create menu                                       0.02s  
+  ✓ staff humas cannot update menu                                       0.02s  
+  ✓ staff humas cannot delete menu                                       0.02s  
+  ✓ staff humas cannot create case statistic                             0.02s  
+  ✓ staff humas cannot update case statistic                             0.02s  
+  ✓ staff humas cannot delete case statistic                             0.02s  
+  ✓ staff humas cannot update application                                0.02s  
+  ✓ staff humas cannot delete application                                0.02s  
+  ✓ admin it can manage menus                                            0.03s  
+  ✓ admin it can manage case statistics                                  0.02s  
+
+   PASS  Tests\Feature\Api\V1\Auth\LoginTest
+  ✓ successful login                                                     0.03s  
+  ✓ inactive user cannot login                                           0.02s  
+  ✓ inactive authenticated user cannot access admin api                  0.02s  
+  ✓ login fails with invalid nip                                         0.22s  
+  ✓ login fails with invalid password                                    0.23s  
+  ✓ login requires nip                                                   0.03s  
+  ✓ login requires password                                              0.02s  
+  ✓ login rate limiting                                                  1.09s  
+
+   PASS  Tests\Feature\Api\V1\Auth\LogoutTest
+  ✓ successful logout                                                    0.02s  
+  ✓ logout requires authentication                                       0.02s  
+
+   PASS  Tests\Feature\Api\V1\Auth\MeTest
+  ✓ returns authenticated user                                           0.02s  
+  ✓ returns 401 when not authenticated                                   0.02s  
+
+   PASS  Tests\Feature\BackupCommandTest
+  ✓ backup command creates sqlite backup                                 0.02s  
+  ✓ backup command fails cleanly for missing mysql credentials           0.02s  
+
+   PASS  Tests\Feature\ExampleTest
+  ✓ the application returns a successful response                        0.02s  
+
+   PASS  Tests\Feature\HomepagePayloadShapeTest
+  ✓ latest posts payload excludes author relation                        0.02s  
+
+   PASS  Tests\Feature\IntegrationSyncTest
+  ✓ rss sync parses and persists feed items                              0.04s  
+  ✓ youtube sync populates homepage payload                              0.02s  
+  ✓ sipp sync populates public schedule endpoint                         0.02s  
+
+   PASS  Tests\Feature\MediaFileEnhancedApiTest
+  ✓ can update file metadata                                             0.02s  
+  ✓ can move file to trash                                               0.02s  
+  ✓ can restore file from trash                                          0.02s  
+
+   PASS  Tests\Feature\MediaFileUploadMetadataTest
+  ✓ can upload file with alt text and description                        0.02s  
+
+   PASS  Tests\Feature\Middleware\ValidateApiSignatureBypassTest
+  ✓ rejects unsigned request in non production when secret is set        0.02s  
+  ✓ rejects request with wrong signature in non production               0.02s  
+  ✓ allows skip only with explicit opt in env                            0.02s  
+  ✓ skip env defaults to disabled                                        0.02s  
+
+   PASS  Tests\Feature\PostObserverTest
+  ✓ sync to gallery mirrors media and writes audit logs                  0.02s  
+
+   PASS  Tests\Feature\PreviewApiTest
+  ✓ signed preview routes allow unpublished posts and pages              0.02s  
+  ✓ unsigned preview requests are forbidden                              0.02s  
+  ✓ hmac signed but laravel unsigned preview requests are forbidden      0.02s  
+  ✓ tampered preview signature is forbidden                              0.02s  
+
+   PASS  Tests\Feature\PublicApiTest
+  ✓ homepage payload contains expected sections                          0.05s  
+  ✓ homepage payload exposes public maklumat image settings              0.05s  
+  ✓ homepage payload exposes ketua greeting settings                     0.05s  
+  ✓ pengantar ketua page is seeded and publicly available                0.04s  
+  ✓ pengantar ketua menu item is seeded                                  0.04s  
+  ✓ navigation endpoint serializes nested children and targets           0.04s  
+  ✓ post listing filters unpublished content                             0.04s  
+  ✓ search returns mixed content types                                   0.04s  
+  ✓ public homepage uses relaxed public read rate limit                  0.19s  
+  ✓ public search keeps strict rate limit                                0.06s  
+  ✓ public visitors keeps strict rate limit                              0.05s  
+
+   PASS  Tests\Feature\ScheduledPostPublishingTest
+  ✓ scheduled post not visible in public api                             0.02s  
+  ✓ publish scheduled command promotes due posts                         0.02s  
+  ✓ published post remains published                                     0.02s  
+  ✓ only due posts are promoted                                          0.02s  
+
+   PASS  Tests\Feature\StatusControllerTest
+  ✓ status disabled by default                                           0.02s  
+  ✓ status unauthorized without token                                    0.02s  
+  ✓ status unauthorized with wrong token                                 0.02s  
+  ✓ status ok with valid token                                           0.02s  
+  ✓ status accepts header token                                          0.02s  
+
+   PASS  Tests\Feature\StoreCollectionRequestTest
+  ✓ collection name is required                                          0.02s  
+  ✓ collection slug is auto generated from name                          0.02s  
+  ✓ collection slug can be provided explicitly                           0.02s  
+  ✓ staff humas cannot create collections                                0.02s  
+
+   PASS  Tests\Feature\UpdateMediaFileRequestTest
+  ✓ alt text max 255 characters                                          0.02s  
+  ✓ description is nullable                                              0.02s  
+
+   PASS  Tests\Feature\Updater\BackupManagerSecurityTest
+  ✓ backup manager rejects non whitelisted shell command                 0.01s  
+
+   PASS  Tests\Feature\Updater\CpanelReleaseInstallerShellWhitelistTest
+  ✓ rejects arbitrary shell style node restart command                   0.01s  
+  ✓ returns null for empty or whitespace string                          0.01s  
+  ✓ production whitelist is empty by default                             0.01s  
+
+   PASS  Tests\Feature\Updater\CpanelReleaseInstallerTest
+  ✓ cpanel installer copies release without systemd or symlink assumpti… 0.63s  
+
+   PASS  Tests\Feature\Updater\PrivateRepoInstallPathTest
+  ✓ install path uses authenticated api urls for private repo            0.59s  
+  ✓ install path for public repo omits github token from asset download… 0.59s  
+
+   PASS  Tests\Feature\Updater\SystemUpdateApiTest
+  ✓ admin it can view update history                                     0.02s  
+  ✓ staff humas cannot access updates                                    0.02s  
+
+   PASS  Tests\Feature\Updater\SystemUpdateCheckApiTest
+  ✓ check returns json error when release lookup fails                   0.02s  
+  ✓ check returns release body with changelog                            0.02s  
+  ✓ index exposes cached auto check when present                         0.02s  
+  ✓ auto check command caches release summary                            0.01s  
+  ✓ auto check caches error when github returns 404                      0.01s  
+  ✓ private repo check sends github token and prefers api asset url      0.02s  
+  ✓ public repo check omits github token and uses browser download url   0.02s  
+
+   PASS  Tests\Feature\Api\V1\Admin\UserApiTest
+  ✓ index returns paginated users                                        0.02s  
+  ✓ store creates user with is active                                    0.02s  
+  ✓ store defaults is active to true                                     0.02s  
+  ✓ show returns user with is active                                     0.02s  
+  ✓ update toggles is active                                             0.02s  
+  ✓ destroy deletes user                                                 0.02s  
+  ✓ store rejects invalid is active value                                0.02s  
+
+   PASS  Tests\Feature\VisitorPurgeCommandTest
+  ✓ purge removes old events and keeps recent                            0.02s  
+  ✓ purge rejects invalid retention days                                 0.01s  
+  ✓ purge uses default 90 day retention                                  0.01s  
+
+   PASS  Tests\Feature\VisitorRollupCommandTest
+  ✓ visitor rollup command aggregates daily weekly monthly and total co… 0.02s  
+
+   PASS  Tests\Feature\VisitorTrackingTest
+  ✓ same visitor across different paths counts once after rollup         0.02s  
+  ✓ tracking clears homepage payload cache                               0.02s  
+  ✓ rollup does not duplicate total rows when run repeatedly             0.01s  
+
+   PASS  Tests\Feature\WordPressImportTest
+  ✓ wordpress import is idempotent for posts pages and menus             0.02s  
+
+   PASS  Tests\Feature\WordPressRestImportApiTest
+  ✓ staff humas cannot access status                                     0.02s  
+  ✓ admin it can access status                                           0.02s  
+  ✓ status returns latest run and history                                0.03s  
+  ✓ analyze validates base url                                           0.02s  
+  ✓ analyze rejects internal base url                                    0.02s  
+  ✓ import rejects internal base url                                     0.02s  
+  ✓ analyze returns wp data                                              0.10s  
+  ✓ dry run creates import run but no posts                              0.34s  
+  ✓ import requires limit                                                0.03s  
+  ✓ import rejects limit above 20                                        0.02s  
+  ✓ sync import requires no media until queue is available               0.02s  
+  ✓ import accepts limit 20                                              0.02s  
+  ✓ show returns wordpress rest run                                      0.02s  
+  ✓ show rejects non wordpress rest run                                  0.02s  
+  ✓ import media dispatches job                                          0.02s  
+  ✓ import media validates base url                                      0.02s  
+  ✓ staff cannot dispatch media import                                   0.02s  
+
+   PASS  Tests\Feature\WordPressRestImportTest
+  ✓ rest import downloads media rewrites content maps category and is i… 0.84s  
+  ✓ rest import dry run writes nothing                                   0.44s  
+  ✓ rest import persists multiple categories and tags                    0.44s  
+  ✓ rest import deduplicates categories and drops unknown                0.44s  
+  ✓ rest import pulls wp pages as post type page                         0.44s  
+  ✓ rest import no pages skips pages endpoint                            0.23s  
+  ✓ rest import only type page imports pages only                        0.23s  
+  ✓ analyze returns pages count and sample pages                         0.03s  
+  ✓ rest import promotes first inline image when no featured media       0.43s  
+  ✓ rest import excerpt with only image yields empty plain text          0.44s  
+  ✓ rest import excerpt keeps plain text                                 0.44s  
+  ✓ rest import preserves sticky flag in mapping meta                    0.44s  
+  ✓ rest import sticky defaults false when absent                        0.43s  
+
+   PASS  Tests\Feature\WpEditorContentPersistenceTest
+  ✓ wp editor table and gallery markup survives post save                0.05s  
+  ✓ wp editor image upload creates media file library record             0.02s  
+
+   PASS  Tests\Feature\WpEditorPublishFlowTest
+  ✓ wp editor can publish new post with publish timestamp                0.02s  
+  ✓ wp editor can publish new page with publish timestamp                0.02s  
+  ✓ wp editor can publish existing draft post with publish timestamp     0.03s  
+  ✓ wp editor update published post preserves original publish timestam… 0.03s  
+  ✓ wp editor draft save clears publish timestamp                        0.02s  
+
+  Tests:    241 passed (905 assertions)
+  Duration: 15.04s
+
