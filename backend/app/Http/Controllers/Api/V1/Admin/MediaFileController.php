@@ -196,7 +196,11 @@ class MediaFileController extends Controller
         $files = MediaFile::whereIn('id', $request->input('ids'))->get();
 
         foreach ($files as $file) {
-            Gate::authorize('restore', $file);
+            // Defense-in-depth: per-file delete check. The bulkDelete ability
+            // above already restricts to admin_it, but the per-file gate is
+            // the boundary that protects cross-user files if the ability is
+            // ever relaxed. Must be `delete`, not `restore` (historical typo).
+            Gate::authorize('delete', $file);
         }
 
         DB::transaction(function () use ($files) {
@@ -341,18 +345,38 @@ class MediaFileController extends Controller
 
     public function bulkFavorite(BulkFavoriteRequest $request): JsonResponse
     {
-        MediaFile::whereIn('id', $request->input('ids'))
+        // Per-file authorization: staff_humas can only favorite their own
+        // uploads; admin_it retains cross-user capability via the update
+        // policy (owner-or-admin_it). Without this, the bulk query would
+        // mutate any media id supplied by the client.
+        $files = MediaFile::whereIn('id', $request->input('ids'))->get();
+        $authorized = $files->filter(fn ($file) => Gate::allows('update', $file));
+
+        if ($authorized->isEmpty()) {
+            return response()->json(['message' => 'No selected files may be modified by this account.'], 403);
+        }
+
+        MediaFile::whereIn('id', $authorized->pluck('id'))
             ->update(['is_favorite' => $request->input('is_favorite')]);
 
         return response()->json([
             'message' => 'Favorites updated',
-            'updated' => count($request->input('ids')),
+            'updated' => $authorized->count(),
         ]);
     }
 
     public function bulkTrash(BulkTrashRequest $request): JsonResponse
     {
-        MediaFile::whereIn('id', $request->input('ids'))
+        // Per-file authorization: same owner-or-admin_it boundary as
+        // bulkFavorite. Trashing is a soft-delete and must respect ownership.
+        $files = MediaFile::whereIn('id', $request->input('ids'))->get();
+        $authorized = $files->filter(fn ($file) => Gate::allows('update', $file));
+
+        if ($authorized->isEmpty()) {
+            return response()->json(['message' => 'No selected files may be modified by this account.'], 403);
+        }
+
+        MediaFile::whereIn('id', $authorized->pluck('id'))
             ->update([
                 'deleted_at' => now(),
                 'trash_expires_at' => now()->addDays(30),
@@ -360,7 +384,7 @@ class MediaFileController extends Controller
 
         return response()->json([
             'message' => 'Files moved to trash',
-            'trashed' => count($request->input('ids')),
+            'trashed' => $authorized->count(),
         ]);
     }
 
@@ -375,6 +399,17 @@ class MediaFileController extends Controller
 
         if ($files->isEmpty()) {
             return response()->json(['message' => 'No files selected.'], 422);
+        }
+
+        // Per-file authorization for bulk ZIP export: owner-or-admin_it via
+        // the update policy. This is intentionally stricter than single-file
+        // download() — bulk export aggregates many files at once and is the
+        // higher-risk exfiltration path. See download() for the single-file
+        // behavior, which remains broader by design.
+        $authorized = $files->filter(fn ($file) => Gate::allows('update', $file));
+
+        if ($authorized->isEmpty()) {
+            return response()->json(['message' => 'No selected files may be downloaded by this account.'], 403);
         }
 
         // Ensure the temp directory exists so ZipArchive::open does not fail
@@ -392,8 +427,7 @@ class MediaFileController extends Controller
         }
 
         $added = 0;
-        foreach ($files as $file) {
-            Gate::authorize('view', $file);
+        foreach ($authorized as $file) {
             $filePath = Storage::disk($file->disk)->path($file->path);
             if (file_exists($filePath)) {
                 $zip->addFile($filePath, $file->original_name);
@@ -474,6 +508,14 @@ class MediaFileController extends Controller
 
     public function download(MediaFile $mediaFile): Response
     {
+        // INTENTIONAL PRODUCT BEHAVIOR — do not narrow without a separate
+        // product/security decision. Single-file download is open to any
+        // authenticated admin user (the route sits under the admin API and
+        // view() returns true). This is broader than bulk ZIP export
+        // (bulkDownload), which enforces an owner-or-admin_it boundary via
+        // the update policy. Bulk export aggregates many files and is the
+        // higher-risk exfiltration path; single-file download is preserved
+        // as a broader CMS capability. See MediaFileBulkAuthorizationTest.
         $filePath = Storage::disk($mediaFile->disk)->path($mediaFile->path);
 
         if (! is_file($filePath)) {
