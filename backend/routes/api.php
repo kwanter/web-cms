@@ -120,11 +120,12 @@ Route::prefix('v1/admin')->middleware(['web', 'auth:sanctum', 'admin.role', 'thr
     Route::get('settings', [SettingController::class, 'index'])->middleware('admin.role:admin_it');
     Route::put('settings', [SettingController::class, 'update'])->middleware('admin.role:admin_it');
 
-    // SIPP Schedules — sync and view
+    // SIPP Schedules — view (both roles), sync (admin_it only — outbound HTTP to third party)
     Route::prefix('sipp-schedules')->group(function (): void {
         Route::get('/', [AdminSippScheduleController::class, 'index']);
         Route::get('/status', [AdminSippScheduleController::class, 'status']);
-        Route::post('/sync', [AdminSippScheduleController::class, 'sync']);
+        Route::post('/sync', [AdminSippScheduleController::class, 'sync'])
+            ->middleware('admin.role:admin_it');
     });
 
     // Collections CRUD — admin_it only
@@ -156,11 +157,12 @@ Route::prefix('v1/admin')->middleware(['web', 'auth:sanctum', 'admin.role', 'thr
     Route::post('media-files/{mediaFile}/replace', [MediaFileController::class, 'replace']);
     Route::get('media-files/{mediaFile}/download', [MediaFileController::class, 'download']);
 
-    // RSS Feeds — sync and view
+    // RSS Feeds — view (both roles), sync (admin_it only — outbound HTTP to third party)
     Route::prefix('rss-feeds')->group(function (): void {
         Route::get('/', [AdminRssController::class, 'index']);
         Route::get('/status', [AdminRssController::class, 'status']);
-        Route::post('/sync', [AdminRssController::class, 'sync']);
+        Route::post('/sync', [AdminRssController::class, 'sync'])
+            ->middleware('admin.role:admin_it');
     });
 
     // Visitor Analytics, both roles can view
