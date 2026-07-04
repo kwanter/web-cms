@@ -23,6 +23,7 @@ class VisitorPiiMinimizationTest extends TestCase
     use SignsApiRequests;
 
     private const RAW_IP = '203.0.113.42';
+
     private const RAW_UA = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 14_2) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.2 Safari/605.1.15 BuildXYZ-distinctive-token-98765';
 
     public function test_raw_ip_is_not_stored(): void
