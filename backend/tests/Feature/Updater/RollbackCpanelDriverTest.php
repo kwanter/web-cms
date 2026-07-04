@@ -160,6 +160,10 @@ class RollbackCpanelDriverTest extends TestCase
         // fails mid-copy because a backed-up nested file needs a parent
         // directory (assets/) that collides with a pre-existing regular file
         // at live/frontend/assets — File::ensureDirectoryExists throws there.
+        // This coupling to Laravel's filesystem helper is deliberate: if a
+        // future framework version makes ensureDirectoryExists no-op on a
+        // conflicting file, this test stops exercising the failure path and
+        // must be reworked to trigger the exception another way.
         File::ensureDirectoryExists($this->root.'/backups/partial/frontend/assets');
         file_put_contents($this->root.'/backups/partial/frontend/assets/app.js', 'nested');
         file_put_contents($this->root.'/live/frontend/assets', 'blocks-subdir');
