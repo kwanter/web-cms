@@ -65,6 +65,12 @@ class MediaFileController extends Controller
                 'file',
                 'max:51200',
                 'mimes:jpg,jpeg,png,gif,webp,mp4,mpeg,avi,mov,pdf,doc,docx,xls,xlsx,ppt,pptx,zip,rar,7z,txt,csv,mp3,ogg,wav',
+                // Defense-in-depth: cross-check the real MIME detected from file
+                // content, not just the client extension. SVG is intentionally
+                // excluded — SVG can carry <script> and would be served inline.
+                // Polyglot files whose actual content-type isn't in this set are
+                // rejected even if their extension is allowed.
+                'mimetypes:image/jpeg,image/png,image/gif,image/webp,video/mp4,video/mpeg,video/x-msvideo,video/quicktime,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-powerpoint,application/vnd.openxmlformats-officedocument.presentationml.presentation,application/zip,application/x-rar-compressed,application/x-7z-compressed,text/plain,text/csv,audio/mpeg,audio/ogg,audio/wav',
             ],
             'alt_text' => ['nullable', 'string', 'max:255'],
             'description' => ['nullable', 'string', 'max:1000'],
@@ -233,8 +239,8 @@ class MediaFileController extends Controller
         $trashStats = MediaFile::onlyTrashed()
             ->selectRaw('
                 COUNT(*) as trash_count,
-                COUNT(CASE WHEN trash_expires_at <= NOW() + INTERVAL 7 DAY THEN 1 END) as expiring_soon
-            ')
+                COUNT(CASE WHEN trash_expires_at <= ? THEN 1 END) as expiring_soon
+            ', [now()->addDays(7)])
             ->first();
 
         return response()->json(array_merge($stats->toArray(), $trashStats->toArray()));

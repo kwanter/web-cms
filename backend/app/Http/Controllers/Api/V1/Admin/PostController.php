@@ -182,7 +182,14 @@ class PostController extends Controller
         abort_unless($post->post_type === 'post', Response::HTTP_NOT_FOUND);
 
         $request->validate([
-            'file' => ['required', 'file', 'mimes:jpg,jpeg,png,gif,webp,mp4,webm,mov', 'max:51200'],
+            'file' => [
+                'required',
+                'file',
+                'mimes:jpg,jpeg,png,gif,webp,mp4,webm,mov',
+                // Cross-check real MIME from content; SVG intentionally excluded.
+                'mimetypes:image/jpeg,image/png,image/gif,image/webp,video/mp4,video/webm,video/quicktime',
+                'max:51200',
+            ],
             'title' => ['nullable', 'string', 'max:255'],
             'caption' => ['nullable', 'string', 'max:1000'],
             'alt_text' => ['nullable', 'string', 'max:500'],
