@@ -304,30 +304,32 @@ validate_mysql_config() {
 }
 
 validate_cache_config() {
-    local cache_driver="${CACHE_DRIVER:-}"
+    # Laravel 11+ renamed CACHE_DRIVER → CACHE_STORE. Prefer the new name and
+    # accept the legacy alias so older deployments still validate.
+    local cache_store="${CACHE_STORE:-${CACHE_DRIVER:-}}"
     local cache_prefix="${CACHE_PREFIX:-}"
     local redis_host="${REDIS_HOST:-}"
-    
-    if [[ -n "${cache_driver}" ]]; then
-        local valid_drivers=("file" "database" "apc" "memcached" "redis" "dynamodb" "array")
+
+    if [[ -n "${cache_store}" ]]; then
+        local valid_stores=("file" "database" "apc" "memcached" "redis" "dynamodb" "array")
         local valid=false
-        for driver in "${valid_drivers[@]}"; do
-            if [[ "${cache_driver}" == "${driver}" ]]; then
+        for store in "${valid_stores[@]}"; do
+            if [[ "${cache_store}" == "${store}" ]]; then
                 valid=true
                 break
             fi
         done
-        
+
         if [[ "${valid}" == "true" ]]; then
-            add_result "pass" "cache_driver" "Cache driver is valid: ${cache_driver}"
+            add_result "pass" "cache_store" "Cache store is valid: ${cache_store}"
         else
-            add_result "warning" "cache_driver" "Cache driver may be invalid: ${cache_driver}"
+            add_result "warning" "cache_store" "Cache store may be invalid: ${cache_store}"
         fi
     fi
-    
+
     # Check Redis configuration if using Redis
-    if [[ "${cache_driver}" == "redis" ]] && [[ -z "${redis_host}" ]]; then
-        add_result "warning" "redis_config" "Redis cache driver selected but REDIS_HOST not set"
+    if [[ "${cache_store}" == "redis" ]] && [[ -z "${redis_host}" ]]; then
+        add_result "warning" "redis_config" "Redis cache store selected but REDIS_HOST not set"
     fi
 }
 

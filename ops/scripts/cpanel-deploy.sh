@@ -1,7 +1,14 @@
 #!/usr/bin/env bash
 # ──────────────────────────────────────────────────────────────
 # deploy.sh Run cPanel Terminal after uploading files
-# Usage: bash deploy.sh
+# Usage: CPANEL_USER=youruser bash deploy.sh
+#        — or —
+#        bash deploy.sh youruser
+#
+# CPANEL_USER may be supplied via env or the first positional arg. The
+# script aborts if it is missing or still the literal placeholder, so an
+# operator who forgets to substitute gets a clean failure rather than a
+# deploy against the wrong home directory.
 #
 # Seeding is OFF by default. Routine production deploys must not re-run
 # seeders — seeders can duplicate bootstrap data, reset configured values,
@@ -11,8 +18,17 @@
 # ──────────────────────────────────────────────────────────────
 set -euo pipefail
 
-BACKEND="/home/CPANEL_USER/web-cms/backend"
-FRONTEND="/home/CPANEL_USER/web-cms/frontend"
+# Positional arg wins over env; reject placeholder/empty.
+CPANEL_USER="${1:-${CPANEL_USER:-}}"
+if [[ -z "${CPANEL_USER}" || "${CPANEL_USER}" == "CPANEL_USER" ]]; then
+  echo "ERROR: CPANEL_USER is not set." >&2
+  echo "       Pass it as an env var (CPANEL_USER=you bash deploy.sh)" >&2
+  echo "       or as the first positional arg (bash deploy.sh you)." >&2
+  exit 1
+fi
+
+BACKEND="/home/${CPANEL_USER}/web-cms/backend"
+FRONTEND="/home/${CPANEL_USER}/web-cms/frontend"
 PHP="${CPANEL_PHP_BIN:-php}"
 RUN_SEED_ON_DEPLOY="${RUN_SEED_ON_DEPLOY:-false}"
 
