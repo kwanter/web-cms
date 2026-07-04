@@ -18,11 +18,14 @@ class VisitorController extends Controller
             return response()->json(['status' => 'ignored'], 202);
         }
 
+        // PII minimization (audit F8): store a keyed-HMAC pseudonym of the IP
+        // (fits string(45)) and a coarse UA family instead of the raw values.
+        // session_hash is itself a keyed HMAC, so no plain SHA-256 is stored.
         VisitorEvent::query()->create([
             'session_hash' => $visitors->sessionHash($request, $data['path']),
             'path' => $data['path'],
-            'ip_address' => $request->ip(),
-            'user_agent' => $request->userAgent(),
+            'ip_address' => $visitors->ipPseudonym($request),
+            'user_agent' => $visitors->minimizedUserAgent($request),
             'referer' => $data['referer'] ?? null,
             'visited_at' => now(),
         ]);

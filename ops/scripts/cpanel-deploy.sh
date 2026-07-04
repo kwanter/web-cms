@@ -2,12 +2,19 @@
 # ──────────────────────────────────────────────────────────────
 # deploy.sh Run cPanel Terminal after uploading files
 # Usage: bash deploy.sh
+#
+# Seeding is OFF by default. Routine production deploys must not re-run
+# seeders — seeders can duplicate bootstrap data, reset configured values,
+# or bypass Laravel's production confirmation prompt. To run seeders on a
+# first install (or when you intentionally want to reseed), export
+# RUN_SEED_ON_DEPLOY=true before invoking this script.
 # ──────────────────────────────────────────────────────────────
 set -euo pipefail
 
 BACKEND="/home/CPANEL_USER/web-cms/backend"
 FRONTEND="/home/CPANEL_USER/web-cms/frontend"
 PHP="${CPANEL_PHP_BIN:-php}"
+RUN_SEED_ON_DEPLOY="${RUN_SEED_ON_DEPLOY:-false}"
 
 echo "==> Web CMS Deploy"
 echo "==> Backend: $BACKEND"
@@ -15,31 +22,40 @@ echo "==> PHP: $PHP"
 echo ""
 
 # 1. App key ────────────────────────────────────────────────
-echo "[1/9] Generate app key..."
+echo "[1/8] Generate app key..."
 $PHP "$BACKEND/artisan" key:generate --force
 
 # 2. Down ─────────────────────────────────────────────────
-echo "[2/9] Put app maintenance..."
+echo "[2/8] Put app maintenance..."
 $PHP "$BACKEND/artisan" down
 
 # 3. Migrate ────────────────────────────────────────────────
-echo "[3/9] Run migrations..."
+echo "[3/8] Run migrations..."
 $PHP "$BACKEND/artisan" migrate --force
 
-# 4. Seed ──────────────────────────────────────────────────
-echo "[4/9] Seed database..."
-$PHP "$BACKEND/artisan" db:seed --force
+# 4. Seed (opt-in) ─────────────────────────────────────────
+# Off by default for routine deploys. Set RUN_SEED_ON_DEPLOY=true for a
+# first install or an intentional reseed. Seeders are NOT idempotent and
+# may duplicate bootstrap data or reset configured values.
+if [[ "$RUN_SEED_ON_DEPLOY" == "true" ]]; then
+  echo "[4/8] Seed database (RUN_SEED_ON_DEPLOY=true)..."
+  echo "    WARNING: db:seed will run. This can duplicate or reset data."
+  $PHP "$BACKEND/artisan" db:seed --force
+else
+  echo "[4/8] Seed database: SKIPPED (RUN_SEED_ON_DEPLOY != true)."
+  echo "    First install? Run: RUN_SEED_ON_DEPLOY=true bash deploy.sh"
+fi
 
 # 5. Config ────────────────────────────────────────────────
-echo "[5/9] Cache config..."
+echo "[5/8] Cache config..."
 $PHP "$BACKEND/artisan" config:cache
 
 # 6. Routes ────────────────────────────────────────────────
-echo "[6/9] Cache routes..."
+echo "[6/8] Cache routes..."
 $PHP "$BACKEND/artisan" route:cache
 
 # 7. Views ─────────────────────────────────────────────────
-echo "[7/9] Cache views..."
+echo "[7/8] Cache views..."
 $PHP "$BACKEND/artisan" view:cache
 
 # 8. Storage ──────────────────────────────────────────────
@@ -47,10 +63,10 @@ $PHP "$BACKEND/artisan" view:cache
 # PUBLIC_DISK_ROOT to serve media from a real directory inside the
 # document root. Symlinks are unsupported on the target host and would
 # point at the wrong place on hosts that allow them.
-echo "[8/9] Storage (PUBLIC_DISK_ROOT — no symlink needed)"
+echo "[8/8] Storage (PUBLIC_DISK_ROOT — no symlink needed)"
 
 # 9. Bring app online ────────────────────────────────────
-echo "[9/9] Bring app online..."
+echo "[9] Bring app online..."
 $PHP "$BACKEND/artisan" up
 
 # 10. Write deploy marker ────────────────────────────────

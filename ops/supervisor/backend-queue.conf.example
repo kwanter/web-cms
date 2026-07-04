@@ -1,7 +1,13 @@
 [program:web-cms-backend-queue]
 process_name=%(program_name)s_%(process_num)02d
 directory=/var/www/web-cms/backend/current
-command=/usr/bin/php artisan queue:work --queue=default --sleep=3 --tries=3 --max-time=3600
+# Process all three queues the app dispatches to:
+#   default  — general jobs
+#   updates  — RunSystemUpdate (in-app updater; config('updater.queue'))
+#   imports  — WordPress media import (WordPressImportController)
+# A VPS worker that only listens on `default` leaves update/import jobs
+# queued forever, so all three must be listed here.
+command=/usr/bin/php artisan queue:work --queue=default,updates,imports --sleep=3 --tries=3 --max-time=3600
 user=www-data
 numprocs=2
 autostart=true
