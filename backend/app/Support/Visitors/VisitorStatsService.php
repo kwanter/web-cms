@@ -46,6 +46,10 @@ class VisitorStatsService
         // the value server-specific so it is not a plain SHA-256 dictionary
         // target, while remaining deterministic so repeat visits from the
         // same client/IP+UA still dedupe via COUNT(DISTINCT session_hash).
+        //
+        // Input set is IP + UA, deliberately different from ipPseudonym()
+        // (IP-only). UA inclusion is what makes this a per-session dedup key
+        // rather than a per-IP grouping key — do not unify the two input sets.
         return $this->hmac($this->pseudonymInputs($request));
     }
 
@@ -54,6 +58,10 @@ class VisitorStatsService
      * keyed HMAC encoded as base64url (43 chars for SHA-256) so the value is
      * not reversible and not a generic SHA-256 rainbow target. Same IP + salt
      * => same pseudonym, preserving distinct-visitor counts.
+     *
+     * Input set is IP-only, deliberately different from sessionHash()
+     * (IP + UA). This column groups by visitor IP; session_hash handles
+     * per-session dedup. Do not unify the two input sets.
      */
     public function ipPseudonym(Request $request): string
     {

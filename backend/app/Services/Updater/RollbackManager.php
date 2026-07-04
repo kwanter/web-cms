@@ -92,6 +92,44 @@ class RollbackManager
         // as complete unless both restores finish.
         $this->restoreCpanelBackup("{$backupRoot}/backend", $backendPath, self::CPANEL_BACKEND_EXCLUSIONS, 'backend', $target);
         $this->restoreCpanelBackup("{$backupRoot}/frontend", $frontendPath, [], 'frontend', $target);
+
+        $this->finalizeCpanelRollback($backendPath, $target);
+    }
+
+    /**
+     * Best-effort cache/maintenance recovery after the cPanel restore, mirroring
+     * the tail of ReleaseInstaller::installForCpanel. The restore is the
+     * critical step; these calls recover from a possible `artisan down` left by
+     * a failed install and drop caches compiled against the rolled-back-from
+     * code. Both are non-fatal — a successful restore must not be reported as
+     * failed because a cache clear could not run.
+     */
+    protected function finalizeCpanelRollback(string $backendPath, SystemUpdate $target): void
+    {
+        $artisan = "{$backendPath}/artisan";
+        if (! file_exists($artisan)) {
+            return;
+        }
+
+        $this->runCpanelArtisan($artisan, $backendPath, ['optimize:clear'], $target);
+        $this->runCpanelArtisan($artisan, $backendPath, ['up'], $target);
+    }
+
+    /**
+     * Run one artisan command during cPanel rollback. Always non-fatal: logs
+     * the result on the SystemUpdate row and returns. A restore that succeeded
+     * must not flip to failed because a best-effort cache clear or `up` failed.
+     */
+    protected function runCpanelArtisan(string $artisan, string $cwd, array $command, SystemUpdate $target): void
+    {
+        $cmd = array_merge(['php', $artisan], $command);
+        $process = (new Process($cmd, $cwd))->run();
+
+        $target->appendLog('cPanel rollback process: '.implode(' ', $cmd), [
+            'out' => $process->getOutput(),
+            'err' => $process->getErrorOutput(),
+            'code' => $process->getExitCode(),
+        ]);
     }
 
     protected function resolveCpanelTarget(?string $version): SystemUpdate
