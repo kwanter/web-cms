@@ -146,4 +146,12 @@ return [
     // reachable still get request-integrity protection.
     'api_signature_skip' => env('API_SIGNATURE_SKIP', false),
 
+    // Server-side salt for visitor analytics pseudonymization (audit F8).
+    // Used to derive a keyed HMAC over the visitor IP for the ip_address
+    // column and over IP+UA for session_hash, so neither raw IPs nor plain
+    // SHA-256 hashes (dictionary targets) are stored. Defaults to APP_KEY so
+    // no additional secret must be provisioned, but operators may set a
+    // dedicated VISITOR_PSEUDONYM_SALT to rotate independently of APP_KEY.
+    'visitor_pseudonym_salt' => env('VISITOR_PSEUDONYM_SALT', env('APP_KEY')),
+
 ];

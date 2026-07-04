@@ -237,7 +237,7 @@ Create MySQL DB + user in cPanel:
 4. Add user to DB with ALL PRIVILEGES
 5. Put cPanel-prefixed DB name/user into `.env`
 
-Then run:
+Then run **first-install setup** (migrate + seed once):
 
 ```bash
 cd /home/CPANEL_USER/web-cms/backend
@@ -245,7 +245,25 @@ php artisan migrate --force
 php artisan db:seed --force
 ```
 
-If seeding should not run in production after initial install, skip `db:seed` for later deploys.
+These two commands are for the **first install only**. The `db:seed` step
+creates bootstrap data (default admin, roles, settings) and is NOT idempotent
+— re-running it can duplicate rows or reset configured values. Do not re-run
+`db:seed` on routine deploys.
+
+For routine deploys via `ops/scripts/cpanel-deploy.sh`, seeding is **off by
+default**. The deploy script runs `migrate --force` every time (safe) but
+gates `db:seed --force` behind an explicit opt-in:
+
+```bash
+# Routine deploy — no seeding:
+bash ops/scripts/cpanel-deploy.sh
+
+# First install, or an intentional reseed:
+RUN_SEED_ON_DEPLOY=true bash ops/scripts/cpanel-deploy.sh
+```
+
+If you prefer to seed outside the deploy script on a fresh install, run
+`php artisan db:seed --force` manually once after the first deploy instead.
 
 ---
 

@@ -105,3 +105,25 @@ VPS/reverse-proxy alternatives:
 - Apache vhost template: `ops/apache/web-cms-vhost.conf.example`
 - systemd service template: `ops/systemd/web-cms-frontend.service.example`
 - Supervisor template: `ops/supervisor/backend-queue.conf.example`
+
+### Queue names (VPS Supervisor)
+
+The backend dispatches jobs to three named queues. A worker that only listens
+on `default` will leave update and import jobs queued forever:
+
+| Queue     | Producer                                              | Config                       |
+|-----------|-------------------------------------------------------|------------------------------|
+| `default` | general jobs                                          | Laravel default              |
+| `updates` | `RunSystemUpdate` (in-app updater)                    | `UPDATER_QUEUE` (default `updates`) |
+| `imports` | WordPress media import (`WordPressImportController`)  | hardcoded `imports`          |
+
+`ops/supervisor/backend-queue.conf.example` runs one worker program covering
+all three: `--queue=default,updates,imports`. If you prefer one program per
+queue (e.g. to scale `imports` independently), run three Supervisor programs
+each listening on a single queue — but every queue must be covered.
+
+The cPanel cron fallback (`queue:work --stop-when-empty` with no `--queue`
+flag) processes only the `default` queue. On cPanel, set
+`UPDATER_QUEUE=default` and dispatch imports to `default` as well, or run
+additional cron lines for `updates` and `imports`. The Supervisor template is
+the authoritative all-queues layout.

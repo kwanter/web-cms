@@ -42,10 +42,75 @@ class VisitorStatsService
 
     public function sessionHash(Request $request, string $path): string
     {
-        return hash('sha256', implode('|', [
+        // Keyed HMAC over the same logical inputs (IP + UA). The salt makes
+        // the value server-specific so it is not a plain SHA-256 dictionary
+        // target, while remaining deterministic so repeat visits from the
+        // same client/IP+UA still dedupe via COUNT(DISTINCT session_hash).
+        //
+        // Input set is IP + UA, deliberately different from ipPseudonym()
+        // (IP-only). UA inclusion is what makes this a per-session dedup key
+        // rather than a per-IP grouping key — do not unify the two input sets.
+        return $this->hmac($this->pseudonymInputs($request));
+    }
+
+    /**
+     * Compact, schema-safe (string(45)) pseudonym for the visitor IP. Uses a
+     * keyed HMAC encoded as base64url (43 chars for SHA-256) so the value is
+     * not reversible and not a generic SHA-256 rainbow target. Same IP + salt
+     * => same pseudonym, preserving distinct-visitor counts.
+     *
+     * Input set is IP-only, deliberately different from sessionHash()
+     * (IP + UA). This column groups by visitor IP; session_hash handles
+     * per-session dedup. Do not unify the two input sets.
+     */
+    public function ipPseudonym(Request $request): string
+    {
+        return $this->hmac($request->ip() ?: 'unknown-ip');
+    }
+
+    /**
+     * Coarse browser/device family parsed from the raw User-Agent. Reduces a
+     * high-entropy, often PII-bearing string to a short label (or null) so
+     * distinctive raw tokens (exact versions, locale, build ids) are not
+     * persisted. Length truncation alone is NOT sufficient and is avoided.
+     */
+    public function minimizedUserAgent(Request $request): ?string
+    {
+        $ua = trim((string) $request->userAgent());
+        if ($ua === '') {
+            return null;
+        }
+
+        // Order matters: Chrome/Edg/OPR must be checked before Safari because
+        // all of them include the Safari compatibility token.
+        return match (true) {
+            str_contains($ua, 'Edg/') => 'edge',
+            str_contains($ua, 'OPR/') => 'opera',
+            str_contains($ua, 'Firefox/') => 'firefox',
+            str_contains($ua, 'Chrome/') => 'chrome',
+            str_contains($ua, 'Safari/') => 'safari',
+            str_contains($ua, 'curl') => 'curl',
+            str_contains($ua, 'Wget') => 'wget',
+            default => 'other',
+        };
+    }
+
+    protected function hmac(string $value): string
+    {
+        $salt = (string) config('app.visitor_pseudonym_salt');
+        $raw = hash_hmac('sha256', $value, $salt, true);
+
+        // base64url of SHA-256 = 43 chars, fits the existing string(45)
+        // ip_address column without a schema migration.
+        return rtrim(strtr(base64_encode($raw), '+/', '-_'), '=');
+    }
+
+    protected function pseudonymInputs(Request $request): string
+    {
+        return implode('|', [
             $request->ip() ?: 'unknown-ip',
-            Str::limit((string) $request->userAgent(), 255, ''),
-        ]));
+            trim((string) $request->userAgent()),
+        ]);
     }
 
     public function shouldIgnore(Request $request): bool
