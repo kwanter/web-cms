@@ -19,7 +19,14 @@ class UploadController extends Controller
     public function uploadImage(Request $request): JsonResponse
     {
         $request->validate([
-            'file' => ['required', 'file', 'mimes:jpg,jpeg,png,gif,webp', 'max:51200'],
+            'file' => [
+                'required',
+                'file',
+                'mimes:jpg,jpeg,png,gif,webp',
+                // Cross-check real MIME; SVG intentionally excluded (script risk).
+                'mimetypes:image/jpeg,image/png,image/gif,image/webp',
+                'max:51200',
+            ],
         ]);
 
         /** @var UploadedFile $file */
@@ -52,7 +59,14 @@ class UploadController extends Controller
     public function uploadAttachment(Request $request): JsonResponse
     {
         $request->validate([
-            'file' => ['required', 'file', 'mimes:pdf,doc,docx,xls,xlsx,ppt,pptx,zip,rar,7z,txt,csv,jpg,jpeg,png,gif,webp,mp3,mp4,webm', 'max:51200'],
+            'file' => [
+                'required',
+                'file',
+                'mimes:pdf,doc,docx,xls,xlsx,ppt,pptx,zip,rar,7z,txt,csv,jpg,jpeg,png,gif,webp,mp3,mp4,webm',
+                // Cross-check real MIME from content; SVG intentionally excluded.
+                'mimetypes:application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-powerpoint,application/vnd.openxmlformats-officedocument.presentationml.presentation,application/zip,application/x-rar-compressed,application/x-7z-compressed,text/plain,text/csv,image/jpeg,image/png,image/gif,image/webp,audio/mpeg,video/mp4,video/webm',
+                'max:51200',
+            ],
         ]);
 
         /** @var UploadedFile $file */
