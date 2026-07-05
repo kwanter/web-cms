@@ -300,7 +300,48 @@ class WordPressRestImporter
             ->where('entity_type', 'post')
             ->first();
 
-        if (! $force && $mapping?->checksum === $checksum && $mapping->entity_id) {
+        // Ticket 02: mapped entity_id wins over slug. When a mapping points at
+        // an existing post, update that row by id (preserving edited CMS
+        // slugs) instead of updateOrCreate-by-slug. If mapping points at a
+        // missing post, fall through and create using unique-slug behavior.
+        $mappedPost = null;
+        if ($mapping?->entity_id) {
+            $mappedPost = Post::query()->find($mapping->entity_id);
+        }
+
+        $mappedPostInScopeUrls = $mappedPost
+            ? $this->extractInScopeUploadUrls((string) $mappedPost->content)
+            : [];
+        $mappingMeta = $mapping?->meta_json ?? [];
+        if (! is_array($mappingMeta)) {
+            $mappingMeta = [];
+        }
+        $hasMediaCompleteFlag = is_array($mappingMeta) && array_key_exists('media_complete', $mappingMeta);
+        $mediaCompleteForSkip = $hasMediaCompleteFlag
+            ? (bool) data_get($mappingMeta, 'media_complete', false)
+            : $mappedPostInScopeUrls === [];
+
+        // Ticket 02: skip only when checksum matches, mapping has entity_id,
+        // mapped post still exists, media is complete, and the mapped post
+        // content has no in-scope source-site /wp-content/uploads URLs.
+        // Legacy mappings without media_complete are treated as complete only
+        // when saved content already has no source-site upload URLs.
+        if (! $force
+            && $mappedPost
+            && $mapping?->checksum === $checksum
+            && $mediaCompleteForSkip
+            && $mappedPostInScopeUrls === []
+        ) {
+            if ($mapping && ! $hasMediaCompleteFlag) {
+                $mapping->update([
+                    'meta_json' => array_merge($mappingMeta, [
+                        'media_complete' => true,
+                        'missed_in_scope_urls' => [],
+                        'media_failed_count' => 0,
+                    ]),
+                ]);
+            }
+
             return $this->mediaResultPayload('skipped');
         }
 
@@ -313,6 +354,7 @@ class WordPressRestImporter
             : null;
         $content = $mediaResult['html'] ?? $rawContent;
         $featuredPath = null;
+        $featuredRef = null;
         $featuredUrl = $this->featuredMediaUrl($wpPost);
 
         if ($withMedia && $featuredUrl) {
@@ -321,31 +363,77 @@ class WordPressRestImporter
                 'title' => (string) data_get($wpPost, '_embedded.wp:featuredmedia.0.title.rendered', ''),
                 'mime_type' => (string) data_get($wpPost, '_embedded.wp:featuredmedia.0.mime_type', ''),
             ]);
+            $featuredRef = $featuredPath !== null
+                ? $this->featuredMediaRefFromPath($featuredUrl, $featuredPath)
+                : null;
         } elseif ($withMedia && $mediaResult !== null) {
             $featuredPath = $this->promoteLeadImageToFeaturedFromRefs($mediaResult['refs']);
         }
 
-        $slug = $this->uniqueSlug((string) ($wpPost['slug'] ?? Str::slug($this->title($wpPost))), $mapping?->entity_id);
         $primaryCategory = $this->primaryTypeCategory($categoryLabels);
 
-        $post = Post::query()->updateOrCreate(
-            ['slug' => $slug],
-            [
-                'title' => $this->title($wpPost),
-                'slug' => $slug,
-                'excerpt' => $this->cleanExcerpt((string) data_get($wpPost, 'excerpt.rendered', '')),
-                'content' => trim($content) ?: null,
-                'post_type' => 'post',
-                'type_category' => $primaryCategory,
-                'categories_json' => $categoryLabels,
-                'tags_json' => $tagLabels,
-                'status' => $this->mapStatus((string) ($wpPost['status'] ?? 'publish')),
-                'author_id' => $authorId,
-                'published_at' => $this->normalizeDate((string) ($wpPost['date'] ?? '')),
-                'featured_image_path' => $featuredPath,
-                'featured_image_disk' => 'public',
-            ]
-        );
+        // Mapped posts keep their existing slug; new posts use the unique
+        // slug helper against the WordPress slug/title.
+        if ($mappedPost) {
+            $post = $mappedPost;
+        } else {
+            $candidateSlug = (string) ($wpPost['slug'] ?? Str::slug($this->title($wpPost)));
+            $newSlug = $this->uniqueSlug($candidateSlug, null);
+            $post = Post::query()->firstOrCreate(
+                ['slug' => $newSlug],
+                ['slug' => $newSlug, 'title' => $this->title($wpPost)],
+            );
+        }
+
+        $post->fill([
+            'title' => $this->title($wpPost),
+            'excerpt' => $this->cleanExcerpt((string) data_get($wpPost, 'excerpt.rendered', '')),
+            'content' => trim($content) ?: null,
+            'post_type' => 'post',
+            'type_category' => $primaryCategory,
+            'categories_json' => $categoryLabels,
+            'tags_json' => $tagLabels,
+            'status' => $this->mapStatus((string) ($wpPost['status'] ?? 'publish')),
+            'author_id' => $authorId,
+            'published_at' => $this->normalizeDate((string) ($wpPost['date'] ?? '')),
+            'featured_image_path' => $featuredPath,
+            'featured_image_disk' => 'public',
+        ])->save();
+
+        // Ticket 02: persist posts.media_items for every localized imported
+        // MediaFile used by this post, deduplicated by MediaFile id. Skip the
+        // polymorphic media_items pivot table per tech plan.
+        if ($mediaResult !== null) {
+            $post->media_items = $this->collectMediaItemsFromRefs(array_values(array_filter([
+                ...$mediaResult['refs'],
+                $featuredRef,
+            ])));
+            $post->save();
+        }
+
+        // media_complete is true only when no image failed and no in-scope
+        // source-site URL remains in saved content.
+        $missedInScopeUrls = (array) ($mediaResult['missed_in_scope_urls'] ?? []);
+        $mediaFailedCount = (int) ($mediaResult['media_failed'] ?? 0);
+        $mediaComplete = $mediaFailedCount === 0 && $missedInScopeUrls === [];
+
+        $postMappingMeta = array_merge($mappingMeta, [
+            'source_url' => $wpPost['link'] ?? null,
+            'slug' => $wpPost['slug'] ?? null,
+            'categories' => $wpPost['categories'] ?? [],
+            'tags' => $wpPost['tags'] ?? [],
+            'sticky' => $isSticky,
+            // Ticket 02 media state. media_complete gates the
+            // checksum skip; missed_in_scope_urls and warning summary
+            // support post-import audit.
+            'media_complete' => $mediaComplete,
+            'missed_in_scope_urls' => array_values(array_unique($missedInScopeUrls)),
+            'media_failed_count' => $mediaFailedCount,
+            'media_success' => (int) ($mediaResult['media_success'] ?? 0),
+            'media_skipped' => (int) ($mediaResult['media_skipped'] ?? 0),
+            'media_failed' => $mediaFailedCount,
+            'media_warnings' => $mediaResult['warnings'] ?? [],
+        ]);
 
         ImportMapping::query()->updateOrCreate(
             [
@@ -357,20 +445,7 @@ class WordPressRestImporter
                 'import_run_id' => $run->id,
                 'entity_id' => $post->id,
                 'checksum' => $checksum,
-                'meta_json' => [
-                    'source_url' => $wpPost['link'] ?? null,
-                    'slug' => $wpPost['slug'] ?? null,
-                    'categories' => $wpPost['categories'] ?? [],
-                    'tags' => $wpPost['tags'] ?? [],
-                    'sticky' => $isSticky,
-                    // Seam for ticket 3: per-post media state lives here so the
-                    // checksum skip can later consult media_complete.
-                    'media_success' => $mediaResult['media_success'] ?? 0,
-                    'media_skipped' => $mediaResult['media_skipped'] ?? 0,
-                    'media_failed' => $mediaResult['media_failed'] ?? 0,
-                    'missed_in_scope_urls' => $mediaResult['missed_in_scope_urls'] ?? [],
-                    'media_warnings' => $mediaResult['warnings'] ?? [],
-                ],
+                'meta_json' => $postMappingMeta,
             ]
         );
 
@@ -391,6 +466,71 @@ class WordPressRestImporter
             'missed_in_scope_urls' => $mediaResult['missed_in_scope_urls'] ?? [],
             'warnings' => $mediaResult['warnings'] ?? [],
         ];
+    }
+
+    /**
+     * Build the posts.media_items array from a structured media-localization
+     * ref table. Includes only localized refs that have a MediaFile id and a
+     * storage path, deduplicated by MediaFile id. Each entry records id,
+     * title/filename, file_path, mime_type when available, source, original
+     * url, and canonical url.
+     *
+     * @param  array<int, array<string, mixed>>  $refs
+     * @return array<int, array<string, mixed>>
+     */
+    protected function collectMediaItemsFromRefs(array $refs): array
+    {
+        $items = [];
+        $seen = [];
+
+        foreach ($refs as $ref) {
+            $disposition = (string) ($ref['disposition'] ?? '');
+            $mediaFileId = $ref['media_file_id'] ?? null;
+            $storagePath = $ref['storage_path'] ?? null;
+
+            if ($mediaFileId === null || $storagePath === null) {
+                continue;
+            }
+            if (! in_array($disposition, ['localized', 'canonical_probe_failed'], true)) {
+                continue;
+            }
+            if (isset($seen[(int) $mediaFileId])) {
+                continue;
+            }
+            $seen[(int) $mediaFileId] = true;
+
+            $filename = basename((string) $storagePath);
+
+            $items[] = [
+                'id' => (int) $mediaFileId,
+                'title' => $filename,
+                'filename' => $filename,
+                'file_path' => (string) $storagePath,
+                'mime_type' => $ref['mime_type'] ?? null,
+                'source' => 'wordpress-rest',
+                'original_url' => (string) ($ref['original_url'] ?? ''),
+                'canonical_url' => $ref['canonical_url'] ?? null,
+            ];
+        }
+
+        return $items;
+    }
+
+    protected function featuredMediaRefFromPath(string $url, string $path): ?array
+    {
+        $media = MediaFile::query()
+            ->where('disk', 'public')
+            ->where('path', $path)
+            ->first();
+
+        if (! $media) {
+            return null;
+        }
+
+        $fetchUrl = strtok($url, '?#') ?: $url;
+        $canonicalUrl = $this->canonicalizeUrl($fetchUrl) ?? $fetchUrl;
+
+        return $this->baseRef($fetchUrl, $canonicalUrl, $media->path, 'localized', $media->id, $media->mime_type);
     }
 
     protected function importPage(array $wpPage, string $baseUrl, ImportRun $run, ?int $authorId, bool $dryRun, bool $force, bool $withMedia): array
