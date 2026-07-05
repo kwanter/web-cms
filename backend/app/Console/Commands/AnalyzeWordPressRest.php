@@ -26,7 +26,16 @@ class AnalyzeWordPressRest extends Command
 
         $this->newLine();
         $this->line('Sample posts:');
-        $this->table(['ID', 'Slug', 'Title', 'Embedded Media', 'Featured Media'], $analysis['sample_posts']);
+        $this->table(
+            ['ID', 'Slug', 'Title', 'Embedded Media', 'Featured Media'],
+            collect($analysis['sample_posts'])->map(fn (array $post): array => [
+                'id' => $post['id'] ?? null,
+                'slug' => $post['slug'] ?? '',
+                'title' => $post['title'] ?? '',
+                'embedded_media_count' => $post['embedded_media_count'] ?? 0,
+                'has_featured_media' => $post['has_featured_media'] ?? false,
+            ])->all()
+        );
 
         return self::SUCCESS;
     }

@@ -298,13 +298,102 @@ class WordPressRestImportApiTest extends TestCase
                 'base_url' => 'https://example.com',
             ])
             ->assertAccepted()
-            ->assertJsonPath('queue', 'imports');
+            ->assertJsonPath('queue', 'imports')
+            ->assertJsonPath('page', 1)
+            ->assertJsonPath('only_type', 'post')
+            ->assertJsonPath('with_pages', false);
 
         Bus::assertDispatched(ImportWordPressMedia::class, function (ImportWordPressMedia $job): bool {
             return $job->baseUrl === 'https://example.com'
+                && $job->page === 1
                 && $job->limit === null
-                && $job->force === false;
+                && $job->force === false
+                && $job->onlyType === 'post'
+                && $job->withPages === false;
         });
+    }
+
+    public function test_import_media_passes_page_limit_force_with_posts_only_scope(): void
+    {
+        Bus::fake();
+
+        $user = User::factory()->admin()->create();
+
+        $this->actingAs($user)
+            ->postJson('/api/v1/admin/wordpress-import/import-media', [
+                'base_url' => 'https://example.com',
+                'page' => 3,
+                'limit' => 25,
+                'force' => true,
+                'only_type' => 'post',
+            ])
+            ->assertAccepted()
+            ->assertJsonPath('page', 3)
+            ->assertJsonPath('limit', 25)
+            ->assertJsonPath('force', true)
+            ->assertJsonPath('only_type', 'post')
+            ->assertJsonPath('with_pages', false);
+
+        Bus::assertDispatched(ImportWordPressMedia::class, function (ImportWordPressMedia $job): bool {
+            return $job->baseUrl === 'https://example.com'
+                && $job->page === 3
+                && $job->limit === 25
+                && $job->force === true
+                && $job->onlyType === 'post'
+                && $job->withPages === false;
+        });
+    }
+
+    public function test_import_media_rejects_invalid_only_type(): void
+    {
+        $user = User::factory()->admin()->create();
+
+        $this->actingAs($user)
+            ->postJson('/api/v1/admin/wordpress-import/import-media', [
+                'base_url' => 'https://example.com',
+                'only_type' => 'attachment',
+            ])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['only_type']);
+    }
+
+    public function test_import_media_rejects_page_only_type(): void
+    {
+        $user = User::factory()->admin()->create();
+
+        $this->actingAs($user)
+            ->postJson('/api/v1/admin/wordpress-import/import-media', [
+                'base_url' => 'https://example.com',
+                'only_type' => 'page',
+            ])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['only_type']);
+    }
+
+    public function test_import_media_rejects_with_pages_true(): void
+    {
+        $user = User::factory()->admin()->create();
+
+        $this->actingAs($user)
+            ->postJson('/api/v1/admin/wordpress-import/import-media', [
+                'base_url' => 'https://example.com',
+                'with_pages' => true,
+            ])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['with_pages']);
+    }
+
+    public function test_import_media_rejects_invalid_page(): void
+    {
+        $user = User::factory()->admin()->create();
+
+        $this->actingAs($user)
+            ->postJson('/api/v1/admin/wordpress-import/import-media', [
+                'base_url' => 'https://example.com',
+                'page' => 0,
+            ])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['page']);
     }
 
     public function test_import_media_validates_base_url(): void

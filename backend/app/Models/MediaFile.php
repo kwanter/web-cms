@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\Media\MediaUsageResolver;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -51,27 +52,12 @@ class MediaFile extends Model
 
     public function getIsUsedAttribute(): bool
     {
-        return $this->posts()->exists() ||
-               $this->pages()->exists() ||
-               $this->collections()->exists();
-    }
-
-    public function posts()
-    {
-        return $this->morphedByMany(Post::class, 'media', 'media_items');
-    }
-
-    public function pages()
-    {
-        return $this->morphedByMany(Post::class, 'media', 'media_items')
-            ->where('post_type', 'page');
+        return app(MediaUsageResolver::class)->isUsed($this);
     }
 
     public function getUsageCountAttribute(): int
     {
-        return $this->posts()->count() +
-               $this->pages()->count() +
-               $this->collections()->count();
+        return app(MediaUsageResolver::class)->usageCount($this);
     }
 
     public function getUrlAttribute(): string
