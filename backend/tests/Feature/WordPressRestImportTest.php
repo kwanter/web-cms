@@ -3,9 +3,11 @@
 namespace Tests\Feature;
 
 use App\Models\ImportMapping;
+use App\Models\ImportRun;
 use App\Models\MediaFile;
 use App\Models\Post;
 use App\Support\Imports\WordPressRestImporter;
+use Illuminate\Filesystem\FilesystemAdapter;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Http;
@@ -479,5 +481,691 @@ class WordPressRestImportTest extends TestCase
             ->firstOrFail();
 
         $this->assertFalse($mapping->meta_json['sticky']);
+    }
+
+    public function test_rest_import_skips_external_and_non_image_media(): void
+    {
+        Storage::fake('public');
+
+        Http::fake([
+            'old.test/wp-json/wp/v2/categories*' => Http::response([], 200, ['X-WP-Total' => '0', 'X-WP-TotalPages' => '0']),
+            'old.test/wp-json/wp/v2/tags*' => Http::response([], 200, ['X-WP-Total' => '0', 'X-WP-TotalPages' => '0']),
+            'old.test/wp-json/wp/v2/pages*' => Http::response([], 200, ['X-WP-Total' => '0', 'X-WP-TotalPages' => '0']),
+            'old.test/wp-json/wp/v2/posts*' => Http::response([
+                [
+                    'id' => 700,
+                    'date' => '2026-05-01T08:00:00',
+                    'slug' => 'post-mixed-media',
+                    'status' => 'publish',
+                    'title' => ['rendered' => 'Post Mixed Media'],
+                    'content' => ['rendered' => '<p><img src="https://example.com/external.jpg"></p><p><img src="https://old.test/wp-content/uploads/2026/05/doc.pdf"></p>'],
+                    'excerpt' => ['rendered' => ''],
+                    'categories' => [],
+                ],
+            ], 200, ['X-WP-Total' => '1', 'X-WP-TotalPages' => '1']),
+            'old.test/wp-content/uploads/2026/05/doc.pdf' => Http::response('%PDF-1.4 fake', 200, ['Content-Type' => 'application/pdf']),
+        ]);
+
+        $this->artisan('wordpress:import-rest', ['baseUrl' => 'https://old.test'])
+            ->assertSuccessful();
+
+        // External image and non-image upload URLs are left unchanged; no media downloaded.
+        $post = Post::query()->where('slug', 'post-mixed-media')->firstOrFail();
+        $this->assertStringContainsString('https://example.com/external.jpg', $post->content);
+        $this->assertStringContainsString('https://old.test/wp-content/uploads/2026/05/doc.pdf', $post->content);
+        $this->assertSame(0, MediaFile::query()->count());
+
+        $run = ImportRun::query()->where('source_type', 'wordpress-rest')->latest('id')->first();
+        $this->assertGreaterThan(0, ($run->meta_json['media_skipped'] ?? 0) + ($run->meta_json['media_failed'] ?? 0));
+    }
+
+    public function test_rest_import_per_image_download_failure_saves_post_as_partial(): void
+    {
+        Storage::fake('public');
+
+        Http::fake([
+            'old.test/wp-json/wp/v2/categories*' => Http::response([], 200, ['X-WP-Total' => '0', 'X-WP-TotalPages' => '0']),
+            'old.test/wp-json/wp/v2/tags*' => Http::response([], 200, ['X-WP-Total' => '0', 'X-WP-TotalPages' => '0']),
+            'old.test/wp-json/wp/v2/pages*' => Http::response([], 200, ['X-WP-Total' => '0', 'X-WP-TotalPages' => '0']),
+            'old.test/wp-json/wp/v2/posts*' => Http::response([
+                [
+                    'id' => 701,
+                    'date' => '2026-05-01T08:00:00',
+                    'slug' => 'post-broken-image',
+                    'status' => 'publish',
+                    'title' => ['rendered' => 'Post Broken Image'],
+                    'content' => ['rendered' => '<p><img src="https://old.test/wp-content/uploads/2026/05/missing.jpg"></p>'],
+                    'excerpt' => ['rendered' => ''],
+                    'categories' => [],
+                ],
+            ], 200, ['X-WP-Total' => '1', 'X-WP-TotalPages' => '1']),
+            'old.test/wp-content/uploads/2026/05/missing.jpg' => Http::response('', 404),
+        ]);
+
+        $this->artisan('wordpress:import-rest', ['baseUrl' => 'https://old.test'])
+            ->assertSuccessful();
+
+        // Post is saved even though media failed.
+        $post = Post::query()->where('slug', 'post-broken-image')->firstOrFail();
+        $this->assertNotNull($post);
+        // Source URL remains because localization failed.
+        $this->assertStringContainsString('https://old.test/wp-content/uploads/2026/05/missing.jpg', $post->content);
+
+        $run = ImportRun::query()->where('source_type', 'wordpress-rest')->latest('id')->first();
+        $this->assertSame('partial', $run->status);
+        $this->assertGreaterThan(0, $run->meta_json['media_failed'] ?? 0);
+        $this->assertNotEmpty($run->meta_json['missed_in_scope_urls'] ?? []);
+    }
+
+    public function test_rest_import_persistence_failure_yields_persistence_failed_ref_not_post_failure(): void
+    {
+        Http::fake([
+            'old.test/wp-json/wp/v2/categories*' => Http::response([], 200, ['X-WP-Total' => '0', 'X-WP-TotalPages' => '0']),
+            'old.test/wp-json/wp/v2/tags*' => Http::response([], 200, ['X-WP-Total' => '0', 'X-WP-TotalPages' => '0']),
+            'old.test/wp-json/wp/v2/pages*' => Http::response([], 200, ['X-WP-Total' => '0', 'X-WP-TotalPages' => '0']),
+            'old.test/wp-json/wp/v2/posts*' => Http::response([
+                [
+                    'id' => 702,
+                    'date' => '2026-05-01T08:00:00',
+                    'slug' => 'post-persistence-fail',
+                    'status' => 'publish',
+                    'title' => ['rendered' => 'Post Persistence Fail'],
+                    'content' => ['rendered' => '<p><img src="https://old.test/wp-content/uploads/2026/05/photo.jpg"></p>'],
+                    'excerpt' => ['rendered' => ''],
+                    'categories' => [],
+                ],
+            ], 200, ['X-WP-Total' => '1', 'X-WP-TotalPages' => '1']),
+            'old.test/wp-content/uploads/2026/05/photo.jpg' => Http::response(UploadedFile::fake()->image('photo.jpg')->getContent(), 200, ['Content-Type' => 'image/jpeg']),
+        ]);
+
+        // Force Storage::disk('public')->put() to fail to simulate disk-full / permission error.
+        // We mock the disk facade so any put() returns false; other disk calls fall through.
+        $disk = \Mockery::mock(FilesystemAdapter::class)->makePartial();
+        $disk->shouldReceive('put')->andReturn(false);
+        Storage::shouldReceive('disk')->with('public')->andReturn($disk);
+        Storage::shouldReceive('url')->andReturnUsing(fn ($path) => '/storage/'.$path);
+
+        $this->artisan('wordpress:import-rest', ['baseUrl' => 'https://old.test'])
+            ->assertSuccessful();
+
+        // Post is saved even when media persistence fails.
+        $post = Post::query()->where('slug', 'post-persistence-fail')->firstOrFail();
+        $this->assertNotNull($post, 'post must still save when media persistence fails');
+        // No MediaFile row written.
+        $this->assertSame(0, MediaFile::query()->count());
+
+        $run = ImportRun::query()->where('source_type', 'wordpress-rest')->latest('id')->first();
+        $this->assertSame('partial', $run->status);
+        $this->assertGreaterThan(0, $run->meta_json['media_failed'] ?? 0);
+    }
+
+    public function test_rest_import_legacy_exact_url_mapping_reused_without_duplicate_media_file(): void
+    {
+        Storage::fake('public');
+
+        // Seed a legacy RESPONSIVE exact-URL mapping as the previous importer
+        // (keyed sha1(exact_url)) would have. The post references the SAME
+        // responsive URL, so the importer must: probe the unsized canonical,
+        // miss on canonical mapping, fall back to legacy exact lookup, REUSE
+        // the legacy MediaFile, forward-fill the canonical mapping, and NOT
+        // re-download. This is the real migration path the test must exercise.
+        $legacyResponsiveUrl = 'https://old.test/wp-content/uploads/2026/05/legacy-300x200.jpg';
+        $canonicalUrl = 'https://old.test/wp-content/uploads/2026/05/legacy.jpg';
+
+        $legacyMedia = MediaFile::query()->create([
+            'filename' => 'legacy-300x200.jpg',
+            'original_name' => 'legacy-300x200.jpg',
+            'mime_type' => 'image/jpeg',
+            'size' => 100,
+            'disk' => 'public',
+            'path' => 'imports/wordpress/2026/05/legacy-300x200.jpg',
+            'alt_text' => '',
+            'description' => '',
+        ]);
+        $legacyRun = ImportRun::query()->create([
+            'source_type' => 'wordpress-rest',
+            'source_path' => 'https://old.test',
+            'status' => 'success',
+            'started_at' => now(),
+            'finished_at' => now(),
+        ]);
+        ImportMapping::query()->create([
+            'import_run_id' => $legacyRun->id,
+            'source_type' => 'wordpress-rest:media-url',
+            'source_id' => sha1($legacyResponsiveUrl), // legacy exact-URL key
+            'entity_type' => 'media_file',
+            'entity_id' => $legacyMedia->id,
+            'checksum' => sha1($legacyResponsiveUrl),
+            'meta_json' => ['url' => $legacyResponsiveUrl],
+        ]);
+
+        Http::fake([
+            'old.test/wp-json/wp/v2/categories*' => Http::response([], 200, ['X-WP-Total' => '0', 'X-WP-TotalPages' => '0']),
+            'old.test/wp-json/wp/v2/tags*' => Http::response([], 200, ['X-WP-Total' => '0', 'X-WP-TotalPages' => '0']),
+            'old.test/wp-json/wp/v2/pages*' => Http::response([], 200, ['X-WP-Total' => '0', 'X-WP-TotalPages' => '0']),
+            'old.test/wp-json/wp/v2/posts*' => Http::response([
+                [
+                    'id' => 703,
+                    'date' => '2026-05-01T08:00:00',
+                    'slug' => 'post-legacy-mapping',
+                    'status' => 'publish',
+                    'title' => ['rendered' => 'Post Legacy Mapping'],
+                    'content' => ['rendered' => '<p><img src="'.$legacyResponsiveUrl.'"></p>'],
+                    'excerpt' => ['rendered' => ''],
+                    'categories' => [],
+                ],
+            ], 200, ['X-WP-Total' => '1', 'X-WP-TotalPages' => '1']),
+            // If the importer regresses and tries to re-download either URL,
+            // these fakes serve an image but the duplicate-row assertions below
+            // will catch it.
+            'old.test/wp-content/uploads/2026/05/legacy.jpg' => Http::response(UploadedFile::fake()->image('legacy.jpg')->getContent(), 200, ['Content-Type' => 'image/jpeg']),
+            'old.test/wp-content/uploads/2026/05/legacy-300x200.jpg' => Http::response(UploadedFile::fake()->image('legacy-300x200.jpg')->getContent(), 200, ['Content-Type' => 'image/jpeg']),
+        ]);
+
+        $this->artisan('wordpress:import-rest', ['baseUrl' => 'https://old.test'])
+            ->assertSuccessful();
+
+        $post = Post::query()->where('slug', 'post-legacy-mapping')->firstOrFail();
+
+        // (a) Canonical mapping sha1(canonical_url) now exists pointing at the SAME entity_id.
+        $canonicalMapping = ImportMapping::query()
+            ->where('source_type', 'wordpress-rest:media-url')
+            ->where('source_id', sha1($canonicalUrl))
+            ->where('entity_type', 'media_file')
+            ->firstOrFail();
+        $this->assertSame($legacyMedia->id, $canonicalMapping->entity_id, 'canonical mapping must forward-fill to the legacy MediaFile');
+
+        // (b) Legacy exact responsive-URL mapping preserved (not purged).
+        $this->assertSame(1, ImportMapping::query()
+            ->where('source_type', 'wordpress-rest:media-url')
+            ->where('source_id', sha1($legacyResponsiveUrl))
+            ->where('entity_type', 'media_file')
+            ->count(), 'legacy exact-URL mapping must be retained for traceability');
+
+        // (c) No duplicate MediaFile row was created — still exactly one.
+        $this->assertSame(1, MediaFile::query()->count(), 'importer must not re-download an already-mapped legacy media file');
+
+        // (d) Post HTML points at the existing legacy media's Storage path.
+        $this->assertStringContainsString('/storage/imports/wordpress/2026/05/legacy-300x200.jpg', $post->content);
+        $this->assertStringNotContainsString('https://old.test/wp-content/uploads', $post->content);
+    }
+
+    public function test_rest_import_canonical_vs_legacy_mapping_conflict_records_warning(): void
+    {
+        Storage::fake('public');
+
+        // Use a sized URL so canonicalization produces a DIFFERENT source_id
+        // than the legacy exact-URL mapping.
+        $responsiveUrl = 'https://old.test/wp-content/uploads/2026/05/conflict-300x200.jpg';
+        $canonicalUrl = 'https://old.test/wp-content/uploads/2026/05/conflict.jpg';
+
+        // Legacy exact-URL mapping (old importer keyed sha1(responsiveUrl)) → media A.
+        $mediaA = MediaFile::query()->create([
+            'filename' => 'conflict-a.jpg',
+            'original_name' => 'conflict-a.jpg',
+            'mime_type' => 'image/jpeg',
+            'size' => 100,
+            'disk' => 'public',
+            'path' => 'imports/wordpress/2026/05/conflict-a.jpg',
+            'alt_text' => '',
+            'description' => '',
+        ]);
+        // Canonical mapping (new importer keys sha1(canonicalUrl)) → media B.
+        $mediaB = MediaFile::query()->create([
+            'filename' => 'conflict-b.jpg',
+            'original_name' => 'conflict-b.jpg',
+            'mime_type' => 'image/jpeg',
+            'size' => 100,
+            'disk' => 'public',
+            'path' => 'imports/wordpress/2026/05/conflict-b.jpg',
+            'alt_text' => '',
+            'description' => '',
+        ]);
+        $legacyRun = ImportRun::query()->create([
+            'source_type' => 'wordpress-rest',
+            'source_path' => 'https://old.test',
+            'status' => 'success',
+            'started_at' => now(),
+            'finished_at' => now(),
+        ]);
+        ImportMapping::query()->create([
+            'import_run_id' => $legacyRun->id,
+            'source_type' => 'wordpress-rest:media-url',
+            'source_id' => sha1($responsiveUrl),
+            'entity_type' => 'media_file',
+            'entity_id' => $mediaA->id,
+            'checksum' => sha1($responsiveUrl),
+            'meta_json' => ['url' => $responsiveUrl],
+        ]);
+        ImportMapping::query()->create([
+            'import_run_id' => $legacyRun->id,
+            'source_type' => 'wordpress-rest:media-url',
+            'source_id' => sha1($canonicalUrl),
+            'entity_type' => 'media_file',
+            'entity_id' => $mediaB->id,
+            'checksum' => sha1($canonicalUrl),
+            'meta_json' => ['canonical_url' => $canonicalUrl],
+        ]);
+
+        Http::fake([
+            'old.test/wp-json/wp/v2/categories*' => Http::response([], 200, ['X-WP-Total' => '0', 'X-WP-TotalPages' => '0']),
+            'old.test/wp-json/wp/v2/tags*' => Http::response([], 200, ['X-WP-Total' => '0', 'X-WP-TotalPages' => '0']),
+            'old.test/wp-json/wp/v2/pages*' => Http::response([], 200, ['X-WP-Total' => '0', 'X-WP-TotalPages' => '0']),
+            'old.test/wp-json/wp/v2/posts*' => Http::response([
+                [
+                    'id' => 704,
+                    'date' => '2026-05-01T08:00:00',
+                    'slug' => 'post-conflict-mapping',
+                    'status' => 'publish',
+                    'title' => ['rendered' => 'Post Conflict Mapping'],
+                    'content' => ['rendered' => '<p><img src="'.$responsiveUrl.'"></p>'],
+                    'excerpt' => ['rendered' => ''],
+                    'categories' => [],
+                ],
+            ], 200, ['X-WP-Total' => '1', 'X-WP-TotalPages' => '1']),
+        ]);
+
+        $this->artisan('wordpress:import-rest', ['baseUrl' => 'https://old.test'])
+            ->assertSuccessful();
+
+        // Post is saved — not failed.
+        $this->assertNotNull(Post::query()->where('slug', 'post-conflict-mapping')->first());
+
+        // A canonical_legacy_conflict warning was recorded somewhere in run meta,
+        // because canonical (mediaB) and legacy (mediaA) disagree on entity_id.
+        $run = ImportRun::query()->where('source_type', 'wordpress-rest')->latest('id')->first();
+        $allWarnings = json_encode($run->meta_json ?? []);
+        $this->assertStringContainsString('canonical_legacy_conflict', $allWarnings);
+    }
+
+    public function test_rest_import_canonicalizes_numeric_and_scaled_suffixes_but_not_edit_track(): void
+    {
+        Storage::fake('public');
+
+        Http::fake([
+            'old.test/wp-json/wp/v2/categories*' => Http::response([], 200, ['X-WP-Total' => '0', 'X-WP-TotalPages' => '0']),
+            'old.test/wp-json/wp/v2/tags*' => Http::response([], 200, ['X-WP-Total' => '0', 'X-WP-TotalPages' => '0']),
+            'old.test/wp-json/wp/v2/pages*' => Http::response([], 200, ['X-WP-Total' => '0', 'X-WP-TotalPages' => '0']),
+            'old.test/wp-json/wp/v2/posts*' => Http::response([
+                [
+                    'id' => 705,
+                    'date' => '2026-05-01T08:00:00',
+                    'slug' => 'post-responsive-images',
+                    'status' => 'publish',
+                    'title' => ['rendered' => 'Responsive Images'],
+                    // Numeric -WIDTHxHEIGHT, -scaled, and an edit-track -e<digits> suffix.
+                    'content' => ['rendered' => '<p><img src="https://old.test/wp-content/uploads/2026/05/photo-819x1024.jpg"></p><p><img src="https://old.test/wp-content/uploads/2026/05/poster-scaled.jpg"></p><p><img src="https://old.test/wp-content/uploads/2026/05/edit-e1700000000000.jpg"></p>'],
+                    'excerpt' => ['rendered' => ''],
+                    'categories' => [],
+                ],
+            ], 200, ['X-WP-Total' => '1', 'X-WP-TotalPages' => '1']),
+            // Canonical unsized URLs return image MIME.
+            'old.test/wp-content/uploads/2026/05/photo.jpg' => Http::response(UploadedFile::fake()->image('photo.jpg')->getContent(), 200, ['Content-Type' => 'image/jpeg']),
+            'old.test/wp-content/uploads/2026/05/poster.jpg' => Http::response(UploadedFile::fake()->image('poster.jpg')->getContent(), 200, ['Content-Type' => 'image/jpeg']),
+            // Edit-track suffix should NOT be canonicalized — the importer probes the exact URL.
+            'old.test/wp-content/uploads/2026/05/edit-e1700000000000.jpg' => Http::response(UploadedFile::fake()->image('edit.jpg')->getContent(), 200, ['Content-Type' => 'image/jpeg']),
+        ]);
+
+        $this->artisan('wordpress:import-rest', ['baseUrl' => 'https://old.test'])
+            ->assertSuccessful();
+
+        // Three distinct media files (canonical for the two sized ones, exact for edit-track).
+        $this->assertSame(3, MediaFile::query()->count());
+
+        // Canonical mappings key on the unsized URL.
+        $this->assertTrue(ImportMapping::query()
+            ->where('source_type', 'wordpress-rest:media-url')
+            ->where('source_id', sha1('https://old.test/wp-content/uploads/2026/05/photo.jpg'))
+            ->where('entity_type', 'media_file')
+            ->exists());
+        $this->assertTrue(ImportMapping::query()
+            ->where('source_type', 'wordpress-rest:media-url')
+            ->where('source_id', sha1('https://old.test/wp-content/uploads/2026/05/poster.jpg'))
+            ->where('entity_type', 'media_file')
+            ->exists());
+        // Edit-track kept its suffix in the canonical identity.
+        $this->assertTrue(ImportMapping::query()
+            ->where('source_type', 'wordpress-rest:media-url')
+            ->where('source_id', sha1('https://old.test/wp-content/uploads/2026/05/edit-e1700000000000.jpg'))
+            ->where('entity_type', 'media_file')
+            ->exists());
+    }
+
+    public function test_rest_import_canonical_probe_failure_falls_back_to_responsive_url(): void
+    {
+        Storage::fake('public');
+
+        Http::fake([
+            'old.test/wp-json/wp/v2/categories*' => Http::response([], 200, ['X-WP-Total' => '0', 'X-WP-TotalPages' => '0']),
+            'old.test/wp-json/wp/v2/tags*' => Http::response([], 200, ['X-WP-Total' => '0', 'X-WP-TotalPages' => '0']),
+            'old.test/wp-json/wp/v2/pages*' => Http::response([], 200, ['X-WP-Total' => '0', 'X-WP-TotalPages' => '0']),
+            'old.test/wp-json/wp/v2/posts*' => Http::response([
+                [
+                    'id' => 706,
+                    'date' => '2026-05-01T08:00:00',
+                    'slug' => 'post-probe-fail',
+                    'status' => 'publish',
+                    'title' => ['rendered' => 'Probe Fail'],
+                    'content' => ['rendered' => '<p><img src="https://old.test/wp-content/uploads/2026/05/fallback-300x200.jpg"></p>'],
+                    'excerpt' => ['rendered' => ''],
+                    'categories' => [],
+                ],
+            ], 200, ['X-WP-Total' => '1', 'X-WP-TotalPages' => '1']),
+            // Canonical unsized probe returns 404.
+            'old.test/wp-content/uploads/2026/05/fallback.jpg' => Http::response('', 404),
+            // Exact responsive URL serves a valid image.
+            'old.test/wp-content/uploads/2026/05/fallback-300x200.jpg' => Http::response(UploadedFile::fake()->image('fallback.jpg')->getContent(), 200, ['Content-Type' => 'image/jpeg']),
+        ]);
+
+        $this->artisan('wordpress:import-rest', ['baseUrl' => 'https://old.test'])
+            ->assertSuccessful();
+
+        $post = Post::query()->where('slug', 'post-probe-fail')->firstOrFail();
+        // Image was localized (responsive variant) — no source URL leaks.
+        $this->assertStringNotContainsString('https://old.test/wp-content/uploads', $post->content);
+        $this->assertSame(1, MediaFile::query()->count());
+
+        $run = ImportRun::query()->where('source_type', 'wordpress-rest')->latest('id')->first();
+        $allMeta = json_encode($run->meta_json ?? []);
+        $this->assertStringContainsString('canonical_probe_failed', $allMeta, 'fallback must be surfaced as canonical_probe_failed warning');
+    }
+
+    public function test_rest_import_strips_srcset_in_ticket_1a(): void
+    {
+        Storage::fake('public');
+
+        Http::fake([
+            'old.test/wp-json/wp/v2/categories*' => Http::response([], 200, ['X-WP-Total' => '0', 'X-WP-TotalPages' => '0']),
+            'old.test/wp-json/wp/v2/tags*' => Http::response([], 200, ['X-WP-Total' => '0', 'X-WP-TotalPages' => '0']),
+            'old.test/wp-json/wp/v2/pages*' => Http::response([], 200, ['X-WP-Total' => '0', 'X-WP-TotalPages' => '0']),
+            'old.test/wp-json/wp/v2/posts*' => Http::response([
+                [
+                    'id' => 707,
+                    'date' => '2026-05-01T08:00:00',
+                    'slug' => 'post-srcset-strip',
+                    'status' => 'publish',
+                    'title' => ['rendered' => 'Srcset Strip'],
+                    'content' => ['rendered' => '<p><img src="https://old.test/wp-content/uploads/2026/05/main-300x200.jpg" srcset="https://old.test/wp-content/uploads/2026/05/main-300x200.jpg 300w, https://old.test/wp-content/uploads/2026/05/main-1024x683.jpg 1024w" alt="Main"></p>'],
+                    'excerpt' => ['rendered' => ''],
+                    'categories' => [],
+                ],
+            ], 200, ['X-WP-Total' => '1', 'X-WP-TotalPages' => '1']),
+            'old.test/wp-content/uploads/2026/05/main.jpg' => Http::response(UploadedFile::fake()->image('main.jpg')->getContent(), 200, ['Content-Type' => 'image/jpeg']),
+            'old.test/wp-content/uploads/2026/05/main-300x200.jpg' => Http::response(UploadedFile::fake()->image('main.jpg')->getContent(), 200, ['Content-Type' => 'image/jpeg']),
+            'old.test/wp-content/uploads/2026/05/main-1024x683.jpg' => Http::response(UploadedFile::fake()->image('main.jpg')->getContent(), 200, ['Content-Type' => 'image/jpeg']),
+        ]);
+
+        $this->artisan('wordpress:import-rest', ['baseUrl' => 'https://old.test'])
+            ->assertSuccessful();
+
+        $post = Post::query()->where('slug', 'post-srcset-strip')->firstOrFail();
+        $this->assertStringNotContainsString('srcset', $post->content, 'srcset must be stripped entirely in ticket 1a');
+        $this->assertStringNotContainsString('https://old.test/wp-content/uploads', $post->content);
+    }
+
+    public function test_rest_import_rewrites_multiple_distinct_exact_upload_urls(): void
+    {
+        Storage::fake('public');
+
+        Http::fake([
+            'old.test/wp-json/wp/v2/categories*' => Http::response([], 200, ['X-WP-Total' => '0', 'X-WP-TotalPages' => '0']),
+            'old.test/wp-json/wp/v2/tags*' => Http::response([], 200, ['X-WP-Total' => '0', 'X-WP-TotalPages' => '0']),
+            'old.test/wp-json/wp/v2/pages*' => Http::response([], 200, ['X-WP-Total' => '0', 'X-WP-TotalPages' => '0']),
+            'old.test/wp-json/wp/v2/posts*' => Http::response([
+                [
+                    'id' => 708,
+                    'date' => '2026-05-01T08:00:00',
+                    'slug' => 'post-two-exact-images',
+                    'status' => 'publish',
+                    'title' => ['rendered' => 'Two Exact Images'],
+                    // Two distinct exact (non-canonicalizable) upload URLs in one post.
+                    'content' => ['rendered' => '<p><img src="https://old.test/wp-content/uploads/2026/05/alpha.jpg"></p><p><img src="https://old.test/wp-content/uploads/2026/05/beta.jpg"></p>'],
+                    'excerpt' => ['rendered' => ''],
+                    'categories' => [],
+                ],
+            ], 200, ['X-WP-Total' => '1', 'X-WP-TotalPages' => '1']),
+            'old.test/wp-content/uploads/2026/05/alpha.jpg' => Http::response(UploadedFile::fake()->image('alpha.jpg')->getContent(), 200, ['Content-Type' => 'image/jpeg']),
+            'old.test/wp-content/uploads/2026/05/beta.jpg' => Http::response(UploadedFile::fake()->image('beta.jpg')->getContent(), 200, ['Content-Type' => 'image/jpeg']),
+        ]);
+
+        $this->artisan('wordpress:import-rest', ['baseUrl' => 'https://old.test'])
+            ->assertSuccessful();
+
+        $post = Post::query()->where('slug', 'post-two-exact-images')->firstOrFail();
+
+        // BOTH images rewritten to local Storage URLs.
+        $this->assertStringContainsString('/storage/imports/wordpress/2026/05/alpha.jpg', $post->content, 'first exact image must be rewritten');
+        $this->assertStringContainsString('/storage/imports/wordpress/2026/05/beta.jpg', $post->content, 'second exact image must be rewritten (memo-key must not collapse)');
+        $this->assertStringNotContainsString('https://old.test/wp-content/uploads', $post->content);
+
+        $this->assertSame(2, MediaFile::query()->count());
+
+        $run = ImportRun::query()->where('source_type', 'wordpress-rest')->latest('id')->first();
+        $this->assertSame('success', $run->status, 'run must be success when both images localize');
+        $this->assertEmpty($run->meta_json['missed_in_scope_urls'] ?? [], 'no source-site URLs should remain');
+    }
+
+    public function test_rest_import_rewrites_urls_with_query_and_fragment(): void
+    {
+        Storage::fake('public');
+
+        Http::fake([
+            'old.test/wp-json/wp/v2/categories*' => Http::response([], 200, ['X-WP-Total' => '0', 'X-WP-TotalPages' => '0']),
+            'old.test/wp-json/wp/v2/tags*' => Http::response([], 200, ['X-WP-Total' => '0', 'X-WP-TotalPages' => '0']),
+            'old.test/wp-json/wp/v2/pages*' => Http::response([], 200, ['X-WP-Total' => '0', 'X-WP-TotalPages' => '0']),
+            'old.test/wp-json/wp/v2/posts*' => Http::response([
+                [
+                    'id' => 709,
+                    'date' => '2026-05-01T08:00:00',
+                    'slug' => 'post-query-fragment',
+                    'status' => 'publish',
+                    'title' => ['rendered' => 'Query Fragment'],
+                    // WordPress cache-buster query + fragment anchor.
+                    'content' => ['rendered' => '<p><img src="https://old.test/wp-content/uploads/2026/05/cachebust.jpg?ver=12345"></p><p><img src="https://old.test/wp-content/uploads/2026/05/anchor.jpg#section"></p>'],
+                    'excerpt' => ['rendered' => ''],
+                    'categories' => [],
+                ],
+            ], 200, ['X-WP-Total' => '1', 'X-WP-TotalPages' => '1']),
+            'old.test/wp-content/uploads/2026/05/cachebust.jpg' => Http::response(UploadedFile::fake()->image('cachebust.jpg')->getContent(), 200, ['Content-Type' => 'image/jpeg']),
+            'old.test/wp-content/uploads/2026/05/anchor.jpg' => Http::response(UploadedFile::fake()->image('anchor.jpg')->getContent(), 200, ['Content-Type' => 'image/jpeg']),
+        ]);
+
+        $this->artisan('wordpress:import-rest', ['baseUrl' => 'https://old.test'])
+            ->assertSuccessful();
+
+        $post = Post::query()->where('slug', 'post-query-fragment')->firstOrFail();
+
+        // Both query-bearing and fragment-bearing URLs rewrite to local Storage URLs.
+        $this->assertStringContainsString('/storage/imports/wordpress/2026/05/cachebust.jpg', $post->content, 'query-bearing src must be rewritten');
+        $this->assertStringContainsString('/storage/imports/wordpress/2026/05/anchor.jpg', $post->content, 'fragment-bearing src must be rewritten');
+        $this->assertStringNotContainsString('https://old.test/wp-content/uploads', $post->content);
+
+        $this->assertSame(2, MediaFile::query()->count());
+
+        $run = ImportRun::query()->where('source_type', 'wordpress-rest')->latest('id')->first();
+        $this->assertEmpty($run->meta_json['missed_in_scope_urls'] ?? [], 'no source-site URLs should remain');
+    }
+
+    public function test_rest_import_unknown_registered_size_suffix_not_unsized(): void
+    {
+        Storage::fake('public');
+
+        Http::fake([
+            'old.test/wp-json/wp/v2/categories*' => Http::response([], 200, ['X-WP-Total' => '0', 'X-WP-TotalPages' => '0']),
+            'old.test/wp-json/wp/v2/tags*' => Http::response([], 200, ['X-WP-Total' => '0', 'X-WP-TotalPages' => '0']),
+            'old.test/wp-json/wp/v2/pages*' => Http::response([], 200, ['X-WP-Total' => '0', 'X-WP-TotalPages' => '0']),
+            'old.test/wp-json/wp/v2/posts*' => Http::response([
+                [
+                    'id' => 710,
+                    'date' => '2026-05-01T08:00:00',
+                    'slug' => 'post-unknown-size-suffix',
+                    'status' => 'publish',
+                    'title' => ['rendered' => 'Unknown Size Suffix'],
+                    // Unknown registered/custom size suffix must NOT be canonicalized.
+                    'content' => ['rendered' => '<p><img src="https://old.test/wp-content/uploads/2026/05/photo-large.jpg"></p>'],
+                    'excerpt' => ['rendered' => ''],
+                    'categories' => [],
+                ],
+            ], 200, ['X-WP-Total' => '1', 'X-WP-TotalPages' => '1']),
+            'old.test/wp-content/uploads/2026/05/photo-large.jpg' => Http::response(UploadedFile::fake()->image('photo-large.jpg')->getContent(), 200, ['Content-Type' => 'image/jpeg']),
+            // If the importer regresses and tries to probe an unsized canonical,
+            // this fake serves a 404 so the test catches the unwanted probe.
+            'old.test/wp-content/uploads/2026/05/photo.jpg' => Http::response('', 404),
+        ]);
+
+        $this->artisan('wordpress:import-rest', ['baseUrl' => 'https://old.test'])
+            ->assertSuccessful();
+
+        $post = Post::query()->where('slug', 'post-unknown-size-suffix')->firstOrFail();
+        $this->assertStringContainsString('/storage/imports/wordpress/2026/05/photo-large.jpg', $post->content);
+        $this->assertStringNotContainsString('https://old.test/wp-content/uploads', $post->content);
+
+        // Mapping is keyed on the EXACT photo-large.jpg URL — no canonical entry for photo.jpg.
+        $this->assertTrue(ImportMapping::query()
+            ->where('source_type', 'wordpress-rest:media-url')
+            ->where('source_id', sha1('https://old.test/wp-content/uploads/2026/05/photo-large.jpg'))
+            ->where('entity_type', 'media_file')
+            ->exists(), 'exact identity must be preserved for unknown-size suffix');
+        $this->assertFalse(ImportMapping::query()
+            ->where('source_type', 'wordpress-rest:media-url')
+            ->where('source_id', sha1('https://old.test/wp-content/uploads/2026/05/photo.jpg'))
+            ->where('entity_type', 'media_file')
+            ->exists(), 'unknown-size suffix must NOT be unsized to a canonical URL');
+    }
+
+    public function test_rest_import_srcset_collapses_when_multiple_candidates_map_to_one_stored_file(): void
+    {
+        Storage::fake('public');
+
+        Http::fake([
+            'old.test/wp-json/wp/v2/categories*' => Http::response([], 200, ['X-WP-Total' => '0', 'X-WP-TotalPages' => '0']),
+            'old.test/wp-json/wp/v2/tags*' => Http::response([], 200, ['X-WP-Total' => '0', 'X-WP-TotalPages' => '0']),
+            'old.test/wp-json/wp/v2/pages*' => Http::response([], 200, ['X-WP-Total' => '0', 'X-WP-TotalPages' => '0']),
+            'old.test/wp-json/wp/v2/posts*' => Http::response([
+                [
+                    'id' => 711,
+                    'date' => '2026-05-01T08:00:00',
+                    'slug' => 'post-srcset-collapse',
+                    'status' => 'publish',
+                    'title' => ['rendered' => 'Srcset Collapse'],
+                    // Both responsive variants canonicalize to gallery.jpg → one stored file.
+                    'content' => ['rendered' => '<p><img src="https://old.test/wp-content/uploads/2026/05/gallery-300x200.jpg" srcset="https://old.test/wp-content/uploads/2026/05/gallery-300x200.jpg 300w, https://old.test/wp-content/uploads/2026/05/gallery-1024x683.jpg 1024w" alt="Gallery"></p>'],
+                    'excerpt' => ['rendered' => ''],
+                    'categories' => [],
+                ],
+            ], 200, ['X-WP-Total' => '1', 'X-WP-TotalPages' => '1']),
+            'old.test/wp-content/uploads/2026/05/gallery.jpg' => Http::response(UploadedFile::fake()->image('gallery.jpg')->getContent(), 200, ['Content-Type' => 'image/jpeg']),
+            'old.test/wp-content/uploads/2026/05/gallery-300x200.jpg' => Http::response(UploadedFile::fake()->image('gallery-300x200.jpg')->getContent(), 200, ['Content-Type' => 'image/jpeg']),
+            'old.test/wp-content/uploads/2026/05/gallery-1024x683.jpg' => Http::response(UploadedFile::fake()->image('gallery-1024x683.jpg')->getContent(), 200, ['Content-Type' => 'image/jpeg']),
+        ]);
+
+        $this->artisan('wordpress:import-rest', ['baseUrl' => 'https://old.test'])
+            ->assertSuccessful();
+
+        $post = Post::query()->where('slug', 'post-srcset-collapse')->firstOrFail();
+
+        // Collapse rule: srcset attribute is removed; only localized img[src] remains.
+        $this->assertStringNotContainsString('srcset=', $post->content, 'srcset must be removed when variants collapse to one stored file');
+        $this->assertStringNotContainsString('https://old.test/wp-content/uploads', $post->content, 'no source-site URL may remain');
+        $this->assertStringContainsString('/storage/imports/wordpress/2026/05/gallery.jpg', $post->content, 'img[src] must point to localized canonical file');
+        // Exactly one media record — variants collapsed, not duplicated.
+        $this->assertSame(1, MediaFile::query()->count(), 'collapsed variants must produce one media record');
+        // No duplicate local URLs with different w descriptors leaked into final HTML.
+        $this->assertSame(
+            1,
+            substr_count($post->content, '/storage/imports/wordpress/2026/05/gallery.jpg'),
+            'collapsed srcset must not emit duplicate local URLs'
+        );
+    }
+
+    public function test_rest_import_srcset_preserved_for_distinct_local_candidates_with_trusted_dimensions(): void
+    {
+        Storage::fake('public');
+
+        Http::fake([
+            'old.test/wp-json/wp/v2/categories*' => Http::response([], 200, ['X-WP-Total' => '0', 'X-WP-TotalPages' => '0']),
+            'old.test/wp-json/wp/v2/tags*' => Http::response([], 200, ['X-WP-Total' => '0', 'X-WP-TotalPages' => '0']),
+            'old.test/wp-json/wp/v2/pages*' => Http::response([], 200, ['X-WP-Total' => '0', 'X-WP-TotalPages' => '0']),
+            'old.test/wp-json/wp/v2/posts*' => Http::response([
+                [
+                    'id' => 712,
+                    'date' => '2026-05-01T08:00:00',
+                    'slug' => 'post-srcset-preserve',
+                    'status' => 'publish',
+                    'title' => ['rendered' => 'Srcset Preserve'],
+                    // Unknown custom suffix "thumb300" and "thumb1024" are NOT
+                    // canonicalized by canonicalizeUrl, so each candidate stays
+                    // a distinct stored file carrying its own -WIDTHxHEIGHT.
+                    'content' => ['rendered' => '<p><img src="https://old.test/wp-content/uploads/2026/05/banner-thumb300-300x200.jpg" srcset="https://old.test/wp-content/uploads/2026/05/banner-thumb300-300x200.jpg 300w, https://old.test/wp-content/uploads/2026/05/banner-thumb1024-1024x683.jpg 1024w" alt="Banner"></p>'],
+                    'excerpt' => ['rendered' => ''],
+                    'categories' => [],
+                ],
+            ], 200, ['X-WP-Total' => '1', 'X-WP-TotalPages' => '1']),
+            // 404 on any unsized canonical probe — these custom-suffix URLs are
+            // treated as exact identity (canonicalizeUrl returns null for them
+            // because the -WIDTHxHEIGHT suffix IS recognized, producing banner-thumb300.jpg
+            // and banner-thumb1024.jpg as distinct canonicals — both probes 404,
+            // forcing exact-URL fetch which serves distinct files below).
+            'old.test/wp-content/uploads/2026/05/banner-thumb300.jpg' => Http::response('', 404),
+            'old.test/wp-content/uploads/2026/05/banner-thumb1024.jpg' => Http::response('', 404),
+            'old.test/wp-content/uploads/2026/05/banner-thumb300-300x200.jpg' => Http::response(UploadedFile::fake()->image('banner-thumb300-300x200.jpg')->getContent(), 200, ['Content-Type' => 'image/jpeg']),
+            'old.test/wp-content/uploads/2026/05/banner-thumb1024-1024x683.jpg' => Http::response(UploadedFile::fake()->image('banner-thumb1024-1024x683.jpg')->getContent(), 200, ['Content-Type' => 'image/jpeg']),
+        ]);
+
+        $this->artisan('wordpress:import-rest', ['baseUrl' => 'https://old.test'])
+            ->assertSuccessful();
+
+        $post = Post::query()->where('slug', 'post-srcset-preserve')->firstOrFail();
+
+        // Preservation case: srcset remains, both entries localized with matching w descriptors.
+        $this->assertStringContainsString('srcset=', $post->content, 'srcset must be preserved for distinct local candidates with trusted widths');
+        $this->assertStringContainsString('-300x200.jpg 300w', $post->content, '300w entry preserved with matching width');
+        $this->assertStringContainsString('-1024x683.jpg 1024w', $post->content, '1024w entry preserved with matching width');
+        $this->assertStringNotContainsString('https://old.test/wp-content/uploads', $post->content, 'no source-site URL may remain');
+        // Two distinct media records — no collapse.
+        $this->assertSame(2, MediaFile::query()->count(), 'distinct local candidates must produce two media records');
+    }
+
+    public function test_rest_import_srcset_strips_skipped_and_failed_entries_without_retaining_source_urls(): void
+    {
+        Storage::fake('public');
+
+        Http::fake([
+            'old.test/wp-json/wp/v2/categories*' => Http::response([], 200, ['X-WP-Total' => '0', 'X-WP-TotalPages' => '0']),
+            'old.test/wp-json/wp/v2/tags*' => Http::response([], 200, ['X-WP-Total' => '0', 'X-WP-TotalPages' => '0']),
+            'old.test/wp-json/wp/v2/pages*' => Http::response([], 200, ['X-WP-Total' => '0', 'X-WP-TotalPages' => '0']),
+            'old.test/wp-json/wp/v2/posts*' => Http::response([
+                [
+                    'id' => 713,
+                    'date' => '2026-05-01T08:00:00',
+                    'slug' => 'post-srcset-partial-failure',
+                    'status' => 'publish',
+                    'title' => ['rendered' => 'Srcset Partial Failure'],
+                    // ok-300x200.jpg canonicalizes to ok.jpg (localized).
+                    // 404-image-300x200.jpg canonicalizes to 404-image.jpg (probe fails, fallback also 404 → failed).
+                    // external-image-300x200.jpg is on a different host (skipped as external).
+                    'content' => ['rendered' => '<p><img src="https://old.test/wp-content/uploads/2026/05/ok-300x200.jpg" srcset="https://old.test/wp-content/uploads/2026/05/ok-300x200.jpg 300w, https://old.test/wp-content/uploads/2026/05/404-image-300x200.jpg 600w, https://example.com/external-image-300x200.jpg 900w" alt="Mixed"></p>'],
+                    'excerpt' => ['rendered' => ''],
+                    'categories' => [],
+                ],
+            ], 200, ['X-WP-Total' => '1', 'X-WP-TotalPages' => '1']),
+            'old.test/wp-content/uploads/2026/05/ok.jpg' => Http::response(UploadedFile::fake()->image('ok.jpg')->getContent(), 200, ['Content-Type' => 'image/jpeg']),
+            'old.test/wp-content/uploads/2026/05/ok-300x200.jpg' => Http::response(UploadedFile::fake()->image('ok-300x200.jpg')->getContent(), 200, ['Content-Type' => 'image/jpeg']),
+            'old.test/wp-content/uploads/2026/05/404-image.jpg' => Http::response('', 404),
+            'old.test/wp-content/uploads/2026/05/404-image-300x200.jpg' => Http::response('', 404),
+        ]);
+
+        $this->artisan('wordpress:import-rest', ['baseUrl' => 'https://old.test'])
+            ->assertSuccessful();
+
+        $post = Post::query()->where('slug', 'post-srcset-partial-failure')->firstOrFail();
+
+        // The single localized candidate (ok-300x200.jpg → ok.jpg, unsized) collapses: srcset removed.
+        // What matters here: no source-site URL survives, no failed/skipped entry retained.
+        $this->assertStringNotContainsString('https://old.test/wp-content/uploads', $post->content, 'no source-site URL may remain');
+        $this->assertStringNotContainsString('https://example.com/external-image', $post->content, 'external skipped URL must not be retained in srcset');
+        $this->assertStringNotContainsString('404-image', $post->content, 'failed candidate URL must not be retained in srcset');
+        // Only ok.jpg was localized.
+        $this->assertSame(1, MediaFile::query()->count(), 'only the one resolvable candidate is stored');
     }
 }
