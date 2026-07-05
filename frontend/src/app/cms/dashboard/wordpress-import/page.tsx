@@ -44,6 +44,30 @@ function statusTone(status: string | undefined): "green" | "amber" | "red" | "bl
   return "neutral";
 }
 
+function runMeta(run: WordPressImportRun | null): Record<string, unknown> {
+  const meta = run?.meta_json;
+  return meta && typeof meta === "object" && !Array.isArray(meta) ? meta : {};
+}
+
+function metaNumber(meta: Record<string, unknown>, key: string): number | null {
+  const value = meta[key];
+  return typeof value === "number" && Number.isFinite(value) ? value : null;
+}
+
+function metaText(meta: Record<string, unknown>, key: string): string | null {
+  const value = meta[key];
+  return typeof value === "string" && value !== "" ? value : null;
+}
+
+function metaBool(meta: Record<string, unknown>, key: string): boolean | null {
+  const value = meta[key];
+  return typeof value === "boolean" ? value : null;
+}
+
+function formatMaybeNumber(value: number | null) {
+  return value ?? "-";
+}
+
 function RunCard({ run }: { run: WordPressImportRun | null }) {
   if (!run) {
     return (
@@ -65,6 +89,18 @@ function RunCard({ run }: { run: WordPressImportRun | null }) {
     );
   }
 
+  const meta = runMeta(run);
+  const mediaSuccess = metaNumber(meta, "media_success");
+  const mediaSkipped = metaNumber(meta, "media_skipped");
+  const mediaFailed = metaNumber(meta, "media_failed");
+  const warningCount = metaNumber(meta, "warning_count");
+  const missedUrls = metaNumber(meta, "missed_in_scope_url_count");
+  const runPage = metaNumber(meta, "page");
+  const runLimit = metaNumber(meta, "limit");
+  const runOnlyType = metaText(meta, "only_type") ?? "post";
+  const runWithPages = metaBool(meta, "with_pages") ?? false;
+  const hasMediaCounters = [mediaSuccess, mediaSkipped, mediaFailed, warningCount, missedUrls].some((value) => value !== null);
+
   return (
     <section className="operation-panel">
       <div className="operation-panel__header">
@@ -78,7 +114,17 @@ function RunCard({ run }: { run: WordPressImportRun | null }) {
         <div className="operation-run-timeline__row"><strong>Mulai</strong><span>{formatDate(run.started_at)}</span></div>
         <div className="operation-run-timeline__row"><strong>Selesai</strong><span>{formatDate(run.finished_at)}</span></div>
         <div className="operation-run-timeline__row"><strong>Sumber</strong><span>{run.source_path}</span></div>
+        <div className="operation-run-timeline__row"><strong>Scope</strong><span>{runOnlyType === "post" && !runWithPages ? "Posts only" : `${runOnlyType}${runWithPages ? " + pages" : ""}`}</span></div>
+        <div className="operation-run-timeline__row"><strong>Batch</strong><span>Page {formatMaybeNumber(runPage)} · Limit {formatMaybeNumber(runLimit)}</span></div>
       </div>
+      {hasMediaCounters ? (
+        <div className="operation-metric-grid mt-4">
+          <OperationMetricCard label="Media OK" value={formatMaybeNumber(mediaSuccess)} tone="green" hint="File tersimpan" />
+          <OperationMetricCard label="Media skip" value={formatMaybeNumber(mediaSkipped)} tone="amber" hint="Eksternal/non-image" />
+          <OperationMetricCard label="Media gagal" value={formatMaybeNumber(mediaFailed)} tone={mediaFailed ? "red" : "neutral"} hint="Perlu retry/audit" />
+          <OperationMetricCard label="Warning" value={formatMaybeNumber(warningCount)} tone={warningCount ? "amber" : "green"} hint={`Sisa URL: ${formatMaybeNumber(missedUrls)}`} />
+        </div>
+      ) : null}
       {run.error_message ? <div className="cms-alert cms-alert--danger mt-4">{run.error_message}</div> : null}
     </section>
   );
@@ -186,10 +232,10 @@ export default function WordPressImportPage() {
   const [analysis, setAnalysis] = useState<WordPressAnalyzeResponse | null>(null);
   const [baseUrl, setBaseUrl] = useState("https://www.pn-tanahgrogot.go.id");
   const [limit, setLimit] = useState(10);
+  const [mediaPage, setMediaPage] = useState(1);
+  const [mediaLimit, setMediaLimit] = useState(25);
   const [noMedia, setNoMedia] = useState(true);
   const [force, setForce] = useState(false);
-  const [withPages, setWithPages] = useState(false);
-  const [onlyType, setOnlyType] = useState<"" | "post" | "page">("");
   const [loading, setLoading] = useState(true);
   const [action, setAction] = useState<ActionName | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -197,6 +243,7 @@ export default function WordPressImportPage() {
 
   const latest = useMemo(() => status?.latest ?? null, [status]);
   const canImport = limit >= 1 && limit <= 20 && noMedia;
+  const canDispatchMedia = mediaPage >= 1 && mediaLimit >= 1 && mediaLimit <= 500;
 
   const refresh = useCallback(async () => {
     const data = await getWordPressImportStatus();
@@ -224,7 +271,15 @@ export default function WordPressImportPage() {
     }
   }
 
-  const payload = { base_url: baseUrl, limit, no_media: noMedia, force, with_pages: withPages, only_type: onlyType };
+  const payload = { base_url: baseUrl, limit, no_media: noMedia, force, with_pages: false, only_type: "post" as const };
+  const mediaPayload = {
+    base_url: baseUrl,
+    page: mediaPage,
+    limit: mediaLimit,
+    force,
+    only_type: "post" as const,
+    with_pages: false as const,
+  };
 
   if (loading) return <div className="cms-page operation-page"><p>Memuat importer...</p></div>;
 
@@ -237,8 +292,8 @@ export default function WordPressImportPage() {
         tone="blue"
         meta={(
           <>
-            <OperationStatusPill tone="blue">Mode: Browser batch</OperationStatusPill>
-            <OperationStatusPill tone="amber">Media: CLI/Queue only</OperationStatusPill>
+            <OperationStatusPill tone="blue">Scope: Posts only</OperationStatusPill>
+            <OperationStatusPill tone="amber">Media: Queue</OperationStatusPill>
             <OperationStatusPill>Limit: 1–20</OperationStatusPill>
           </>
         )}
@@ -258,19 +313,20 @@ export default function WordPressImportPage() {
 
       <div className="operation-stepper">
         <OperationStep index={1} title="Analyze" description="Baca REST API lama. Tidak menulis data." tone="blue" />
-        <OperationStep index={2} title="Dry Run" description="Simulasi run. Validasi batch sebelum import." tone="amber" />
+        <OperationStep index={2} title="Dry Run" description="Simulasi posts-only run sebelum import." tone="amber" />
         <OperationStep index={3} title="Import Batch" description="Tulis konten kecil, tanpa media, limit 1–20." tone="green" />
       </div>
 
       <div className="operation-risk-grid">
         <OperationRiskCard title="Backup DB dulu" description="Ambil backup sebelum import nyata agar rollback data aman." tone="amber" />
-        <OperationRiskCard title="Media via Queue" description="Tombol Import media (Queue) mengirim job ke queue imports. Jalankan php artisan queue:work --queue=imports di server." tone="amber" />
-        <OperationRiskCard title="Queue pending" description="821 post + media ditunda sampai cPanel cron/queue confirmed." tone="blue" />
+        <OperationRiskCard title="Media via Queue" description="Tombol Import media (Queue) mengirim posts-only job ke queue imports. Jalankan php artisan queue:work --queue=imports di server." tone="amber" />
+        <OperationRiskCard title="Resume per page" description="Gunakan Page dan Limit media untuk melanjutkan batch tanpa mengulang semua post." tone="blue" />
       </div>
 
       {error ? <div className="cms-alert cms-alert--danger">{error}</div> : null}
       {message ? <div className="cms-alert cms-alert--info">{message}</div> : null}
       {!canImport ? <div className="cms-alert cms-alert--warning">Import batch aktif hanya jika limit 1–20 dan Tanpa media dicentang.</div> : null}
+      {!canDispatchMedia ? <div className="cms-alert cms-alert--warning">Import media queue membutuhkan Page minimal 1 dan Limit 1–500.</div> : null}
 
       <section className="operation-panel">
         <div className="operation-panel__header">
@@ -292,6 +348,18 @@ export default function WordPressImportPage() {
             <span className="operation-field-hint">Maks. 20 agar aman dari timeout cPanel.</span>
           </label>
         </div>
+        <div className="operation-form-grid mt-4">
+          <label className="operation-field operation-field--limit">
+            <span className="operation-field__label">Page media</span>
+            <input className="cms-input operation-field__input" type="number" min={1} value={mediaPage} onChange={(event) => setMediaPage(Number(event.target.value))} />
+            <span className="operation-field-hint">Mulai dari page WordPress REST ini.</span>
+          </label>
+          <label className="operation-field operation-field--limit">
+            <span className="operation-field__label">Limit media</span>
+            <input className="cms-input operation-field__input" type="number" min={1} max={500} value={mediaLimit} onChange={(event) => setMediaLimit(Number(event.target.value))} />
+            <span className="operation-field-hint">Maks. 500 per queue run.</span>
+          </label>
+        </div>
         <div className="operation-option-row">
           <label className="operation-option">
             <input type="checkbox" checked={noMedia} onChange={(event) => setNoMedia(event.target.checked)} />
@@ -301,24 +369,9 @@ export default function WordPressImportPage() {
             <input type="checkbox" checked={force} onChange={(event) => setForce(event.target.checked)} />
             <span><strong>Force reimport</strong><span>Advanced. Pakai hanya bila perlu.</span></span>
           </label>
-        </div>
-        <div className="operation-option-row">
-          <label className="operation-option">
-            <input type="checkbox" checked={withPages} onChange={(event) => setWithPages(event.target.checked)} disabled={onlyType === "post"} />
-            <span><strong>Sertakan halaman</strong><span>Import WP pages sebagai post_type=page. Tidak ikut batch jika tipe=post.</span></span>
-          </label>
-          <label className="operation-field operation-field--limit">
-            <span className="operation-field__label">Tipe target</span>
-            <select
-              value={onlyType}
-              onChange={(event) => setOnlyType(event.target.value as "" | "post" | "page")}
-              className="cms-input operation-field__input"
-            >
-              <option value="">Post + halaman</option>
-              <option value="post">Hanya post</option>
-              <option value="page">Hanya halaman</option>
-            </select>
-          </label>
+          <div className="operation-option">
+            <span><strong>Posts only</strong><span>Dashboard ini tidak menjalankan import halaman WordPress.</span></span>
+          </div>
         </div>
         <OperationActionBar
           hint={canImport ? "Aman untuk batch kecil. Jalankan dry run sebelum import nyata." : "Import browser wajib limit 1–20 dan Tanpa media aktif."}
@@ -332,8 +385,8 @@ export default function WordPressImportPage() {
           <OperationButton tone="green" isLoading={action === "import"} disabled={!!action || !canImport} onClick={() => runAction("import", async () => { const res = await runWordPressImport(payload); setMessage(res.message ?? `Import selesai. Run #${res.data.id}`); })}>
             Import {limit} konten
           </OperationButton>
-          <OperationButton tone="amber" isLoading={action === "import-media"} disabled={!!action} onClick={() => runAction("import-media", async () => { const res = await dispatchWordPressMediaImport(baseUrl, undefined, force); setMessage(res.message); })}>
-            Import media (Queue)
+          <OperationButton tone="amber" isLoading={action === "import-media"} disabled={!!action || !canDispatchMedia} onClick={() => runAction("import-media", async () => { const res = await dispatchWordPressMediaImport(mediaPayload); setMessage(`${res.message} Page ${res.page}, limit ${res.limit ?? "semua"}, scope ${res.only_type}.`); })}>
+            Import media page {mediaPage}
           </OperationButton>
         </OperationActionBar>
       </section>
@@ -345,18 +398,23 @@ export default function WordPressImportPage() {
         <div className="operation-panel__header"><h2>Riwayat import</h2></div>
         <div className="overflow-x-auto">
           <table className="operation-table">
-            <thead><tr><th>ID</th><th>Status</th><th>Imported</th><th>Skipped</th><th>Failed</th><th>Selesai</th></tr></thead>
+            <thead><tr><th>ID</th><th>Status</th><th>Imported</th><th>Skipped</th><th>Failed</th><th>Media OK</th><th>Media gagal</th><th>Selesai</th></tr></thead>
             <tbody>
               {(status?.data ?? []).map((run) => (
                 <tr key={run.id}>
                   <td>#{run.id}</td>
                   <td><OperationStatusPill tone={statusTone(run.status)}>{statusLabel(run.status)}</OperationStatusPill></td>
-                  <td>{run.imported_count}</td><td>{run.skipped_count}</td><td>{run.failed_count}</td><td>{formatDate(run.finished_at)}</td>
+                  <td>{run.imported_count}</td>
+                  <td>{run.skipped_count}</td>
+                  <td>{run.failed_count}</td>
+                  <td>{formatMaybeNumber(metaNumber(runMeta(run), "media_success"))}</td>
+                  <td>{formatMaybeNumber(metaNumber(runMeta(run), "media_failed"))}</td>
+                  <td>{formatDate(run.finished_at)}</td>
                 </tr>
               ))}
               {(status?.data ?? []).length === 0 ? (
                 <tr>
-                  <td colSpan={6}>
+                  <td colSpan={8}>
                     <div className="operation-empty-state">
                       <strong>Belum ada riwayat import.</strong>
                       <span>Jalankan Analisis atau Dry Run untuk mulai mencatat run.</span>

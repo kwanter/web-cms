@@ -138,6 +138,26 @@ export type WordPressImportRequest = {
   only_type?: "post" | "page" | "";
 };
 
+export type WordPressMediaImportRequest = {
+  base_url: string;
+  page?: number | null;
+  limit?: number | null;
+  force?: boolean;
+  only_type?: "post";
+  with_pages?: false;
+};
+
+export type WordPressMediaImportResponse = {
+  message: string;
+  queue: string;
+  base_url: string;
+  page: number;
+  limit: number | null;
+  only_type: "post";
+  with_pages: false;
+  force: boolean;
+};
+
 export type WordPressAnalyzeResponse = {
   base_url: string;
   posts_count: number;
@@ -567,4 +587,3 @@ export type MediaFileFilters = {
   uploader?: number;
   collections?: number[];
 };
-
