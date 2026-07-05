@@ -678,12 +678,13 @@ class WordPressRestImporter
                 $memoKey = $canonicalUrl ?? $fetchUrl;
 
                 if (isset($memo[$memoKey])) {
-                    $refs[] = $memo[$memoKey];
+                    $refs[] = $this->withCandidateMetadata($memo[$memoKey], $candidate);
 
                     continue;
                 }
 
                 $ref = $this->resolveMediaRef($attributeUrl, $fetchUrl, $canonicalUrl, $run);
+                $ref = $this->withCandidateMetadata($ref, $candidate);
                 $memo[$memoKey] = $ref;
                 $refs[] = $ref;
 
@@ -692,6 +693,7 @@ class WordPressRestImporter
                     $success++;
                 } elseif (in_array($disposition, ['external_skipped', 'non_image_skipped'], true)) {
                     $skipped++;
+                    $warnings[] = ['type' => $disposition, 'url' => $attributeUrl];
                 } elseif ($disposition === 'canonical_probe_failed') {
                     // Responsive variant was localized; surface as a warning so
                     // ticket 1b/2 can retry the unsized original, but the file
@@ -772,25 +774,46 @@ class WordPressRestImporter
      * Dedup is keyed by attribute URL so two distinct src attributes that
      * normalize to the same fetch URL still produce distinct rewrite entries.
      *
-     * @return array<int, array{attribute_url: string, fetch_url: string}>
+     * @return array<int, array{attribute_url: string, fetch_url: string, srcset_descriptors: array<int, string>, srcset_widths: array<int, int>}>
      */
     protected function extractImageCandidates(string $html): array
     {
-        $attributeUrls = [];
+        $candidates = [];
         $dom = $this->loadHtmlDocument($html);
         $xpath = new \DOMXPath($dom);
+        $addCandidate = function (string $url, ?string $srcsetDescriptor = null, ?int $srcsetWidth = null) use (&$candidates): void {
+            $attributeUrl = html_entity_decode($url, ENT_QUOTES | ENT_HTML5, 'UTF-8');
+            if (filter_var($attributeUrl, FILTER_VALIDATE_URL) === false) {
+                return;
+            }
+
+            $candidates[$attributeUrl] ??= [
+                'attribute_url' => $attributeUrl,
+                'fetch_url' => $this->normalizeSourceUrl(strtok($attributeUrl, '?#') ?: $attributeUrl),
+                'srcset_descriptors' => [],
+                'srcset_widths' => [],
+            ];
+
+            if ($srcsetDescriptor !== null && $srcsetDescriptor !== '') {
+                $candidates[$attributeUrl]['srcset_descriptors'][] = $srcsetDescriptor;
+            }
+
+            if ($srcsetWidth !== null) {
+                $candidates[$attributeUrl]['srcset_widths'][] = $srcsetWidth;
+            }
+        };
 
         foreach ($xpath->query('//img') as $node) {
             /** @var \DOMElement $node */
             $src = trim((string) $node->getAttribute('src'));
             if ($src !== '') {
-                $attributeUrls[] = $src;
+                $addCandidate($src);
             }
 
             $srcset = trim((string) $node->getAttribute('srcset'));
             if ($srcset !== '') {
-                foreach ($this->parseSrcsetUrls($srcset) as $candidateUrl) {
-                    $attributeUrls[] = $candidateUrl;
+                foreach ($this->parseSrcsetDescriptors($srcset) as $candidate) {
+                    $addCandidate($candidate['url'], $candidate['descriptor'], $candidate['width']);
                 }
             }
         }
@@ -800,21 +823,11 @@ class WordPressRestImporter
             /** @var \DOMElement $node */
             $href = trim((string) $node->getAttribute('href'));
             if ($href !== '' && $this->looksLikeUploadUrl($href)) {
-                $attributeUrls[] = $href;
+                $addCandidate($href);
             }
         }
 
-        return collect($attributeUrls)
-            ->map(fn (string $url): string => html_entity_decode($url, ENT_QUOTES | ENT_HTML5, 'UTF-8'))
-            ->filter(fn (string $url): bool => filter_var($url, FILTER_VALIDATE_URL) !== false)
-            // Dedup by exact attribute URL first (preserves ?# distinctions).
-            ->unique()
-            ->values()
-            ->map(fn (string $attributeUrl): array => [
-                'attribute_url' => $attributeUrl,
-                'fetch_url' => strtok($attributeUrl, '?#') ?: $attributeUrl,
-            ])
-            ->all();
+        return array_values($candidates);
     }
 
     /** @return array<int, string> */
@@ -838,7 +851,7 @@ class WordPressRestImporter
      * anything else (e.g. "1x") returns null — the entry is then only
      * eligible for srcset preservation when it collapses alongside a width.
      *
-     * @return list<array{url: string, width: ?int}>
+     * @return list<array{url: string, descriptor: string, width: ?int}>
      */
     protected function parseSrcsetDescriptors(string $srcset): array
     {
@@ -857,7 +870,7 @@ class WordPressRestImporter
                 $width = (int) $m[1];
             }
 
-            $entries[] = ['url' => $url, 'width' => $width];
+            $entries[] = ['url' => $url, 'descriptor' => $descriptor, 'width' => $width];
         }
 
         return $entries;
@@ -979,18 +992,53 @@ class WordPressRestImporter
         return 'upload';
     }
 
-    /** @return array{original_url: string, normalized_url: ?string, canonical_url: ?string, storage_path: ?string, media_file_id: ?int, mime_type: ?string, disposition: string} */
-    protected function baseRef(string $originalUrl, ?string $canonicalUrl, ?string $storagePath, string $disposition, ?int $mediaFileId = null, ?string $mimeType = null): array
+    /** @return array{original_url: string, normalized_url: ?string, canonical_url: ?string, storage_path: ?string, media_file_id: ?int, mime_type: ?string, disposition: string, srcset_descriptors: array<int, string>, srcset_widths: array<int, int>} */
+    protected function baseRef(string $originalUrl, ?string $canonicalUrl, ?string $storagePath, string $disposition, ?int $mediaFileId = null, ?string $mimeType = null, ?string $normalizedUrl = null, array $srcsetDescriptors = [], array $srcsetWidths = []): array
     {
         return [
             'original_url' => $originalUrl,
-            'normalized_url' => $originalUrl,
+            'normalized_url' => $normalizedUrl ?? $this->normalizeSourceUrl(strtok($originalUrl, '?#') ?: $originalUrl),
             'canonical_url' => $canonicalUrl,
             'storage_path' => $storagePath,
             'media_file_id' => $mediaFileId,
             'mime_type' => $mimeType,
             'disposition' => $disposition,
+            'srcset_descriptors' => array_values(array_unique($srcsetDescriptors)),
+            'srcset_widths' => array_values(array_unique($srcsetWidths)),
         ];
+    }
+
+    /** @param array{attribute_url: string, fetch_url: string, srcset_descriptors: array<int, string>, srcset_widths: array<int, int>} $candidate */
+    protected function withCandidateMetadata(array $ref, array $candidate): array
+    {
+        $ref['original_url'] = $candidate['attribute_url'];
+        $ref['normalized_url'] = $candidate['fetch_url'];
+        $ref['srcset_descriptors'] = array_values(array_unique($candidate['srcset_descriptors']));
+        $ref['srcset_widths'] = array_values(array_unique($candidate['srcset_widths']));
+
+        return $ref;
+    }
+
+    protected function normalizeSourceUrl(string $url): string
+    {
+        $components = parse_url($url);
+        if (! is_array($components)) {
+            return $url;
+        }
+
+        $host = strtolower((string) ($components['host'] ?? ''));
+        if ($host !== '') {
+            $components['host'] = $host;
+        }
+
+        if ($this->sourceHost !== null && $host === strtolower($this->sourceHost)) {
+            $scheme = strtolower((string) ($components['scheme'] ?? ''));
+            if (in_array($scheme, ['http', 'https'], true)) {
+                $components['scheme'] = 'https';
+            }
+        }
+
+        return $this->buildUrl($components);
     }
 
     /**
@@ -1088,14 +1136,28 @@ class WordPressRestImporter
                 return $this->baseRef($attributeUrl, $canonicalUrl, null, 'persistence_failed');
             }
 
-            $this->persistMediaMapping(
-                $run,
-                $canonicalUrl ?? $effectiveUrl,
-                $fetchUrl,
-                $effectiveUrl,
-                $media->id,
-                strlen($body)
-            );
+            try {
+                $this->persistMediaMapping(
+                    $run,
+                    $canonicalUrl ?? $effectiveUrl,
+                    $fetchUrl,
+                    $effectiveUrl,
+                    $media->id,
+                    strlen($body)
+                );
+            } catch (Throwable $mappingException) {
+                try {
+                    Storage::disk('public')->delete($storagePath);
+                } catch (Throwable) {
+                }
+
+                try {
+                    $media->forceDelete();
+                } catch (Throwable) {
+                }
+
+                return $this->baseRef($attributeUrl, $canonicalUrl, null, 'persistence_failed');
+            }
 
             // canonical_probe_failed means we still localized a responsive
             // variant after the unsized original was unusable. The file is
