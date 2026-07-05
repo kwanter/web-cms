@@ -13,8 +13,8 @@ use App\Http\Requests\Api\V1\Admin\UpdateMediaFileRequest;
 use App\Http\Resources\Api\V1\Admin\MediaFileResource;
 use App\Models\GalleryItem;
 use App\Models\MediaFile;
-use App\Models\Post;
 use App\Support\LikePattern;
+use App\Support\Media\MediaUsageResolver;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
@@ -134,19 +134,14 @@ class MediaFileController extends Controller
 
     public function usage(MediaFile $mediaFile): JsonResponse
     {
+        $resolver = app(MediaUsageResolver::class);
         $mediaFile->load(['collections', 'uploader:id,name']);
 
         // Scope the query at the DB layer so memory scales with the number
         // of referencing posts, not the total post count. whereJsonContains
         // works on MySQL/MariaDB/Postgres but returns no rows on SQLite, so
         // fall back to a LIKE match there (tests run on SQLite).
-        $posts = Post::query()
-            ->when(
-                in_array(DB::getDriverName(), ['mysql', 'mariadb', 'pgsql']),
-                fn ($q) => $q->whereJsonContains('media_items', ['id' => $mediaFile->id]),
-                fn ($q) => $q->where('media_items', 'like', '%"id":'.$mediaFile->id.'%'),
-            )
-            ->get(['id', 'title', 'post_type'])
+        $posts = $resolver->referencingPosts($mediaFile->id)
             ->map(fn ($post) => ['id' => $post->id, 'title' => $post->title, 'post_type' => $post->post_type]);
 
         // Get pages using this file (subset of posts filtered by type)
@@ -163,7 +158,7 @@ class MediaFileController extends Controller
                 'collections' => $collections,
             ],
             'total_references' => $totalReferences,
-            'safe_to_delete' => $totalReferences === 0,
+            'safe_to_delete' => $resolver->isSafeToDelete($mediaFile),
         ]);
     }
 
@@ -179,6 +174,15 @@ class MediaFileController extends Controller
     public function destroy(MediaFile $mediaFile): JsonResponse
     {
         $this->authorize('delete', $mediaFile);
+
+        $resolver = app(MediaUsageResolver::class);
+        if (! $resolver->isSafeToDelete($mediaFile)) {
+            return response()->json([
+                'message' => 'Cannot delete a media file that is still referenced by posts or collections.',
+                'safe_to_delete' => false,
+                'total_references' => $resolver->totalReferences($mediaFile),
+            ], 422);
+        }
 
         DB::transaction(function () use ($mediaFile) {
             if (Storage::disk($mediaFile->disk)->exists($mediaFile->path)) {
@@ -199,6 +203,7 @@ class MediaFileController extends Controller
 
         $this->authorize('bulkDelete', MediaFile::class);
 
+        $resolver = app(MediaUsageResolver::class);
         $files = MediaFile::whereIn('id', $request->input('ids'))->get();
 
         foreach ($files as $file) {
@@ -209,8 +214,11 @@ class MediaFileController extends Controller
             Gate::authorize('delete', $file);
         }
 
-        DB::transaction(function () use ($files) {
-            foreach ($files as $file) {
+        $protected = $files->filter(fn ($file) => ! $resolver->isSafeToDelete($file));
+        $deletable = $files->reject(fn ($file) => ! $resolver->isSafeToDelete($file));
+
+        DB::transaction(function () use ($deletable) {
+            foreach ($deletable as $file) {
                 if (Storage::disk($file->disk)->exists($file->path)) {
                     Storage::disk($file->disk)->delete($file->path);
                 }
@@ -219,7 +227,8 @@ class MediaFileController extends Controller
         });
 
         return response()->json([
-            'deleted' => $files->count(),
+            'deleted' => $deletable->count(),
+            'protected' => $protected->pluck('id')->values(),
         ]);
     }
 
@@ -249,6 +258,15 @@ class MediaFileController extends Controller
     public function trash(MediaFile $mediaFile): JsonResponse
     {
         Gate::authorize('trash', $mediaFile);
+
+        $resolver = app(MediaUsageResolver::class);
+        if ($resolver->isUsed($mediaFile)) {
+            return response()->json([
+                'message' => 'Cannot trash a media file that is still referenced by posts or collections.',
+                'safe_to_delete' => false,
+                'total_references' => $resolver->totalReferences($mediaFile),
+            ], 422);
+        }
 
         $mediaFile->update([
             'deleted_at' => now(),
@@ -333,9 +351,13 @@ class MediaFileController extends Controller
             ->where('trash_expires_at', '<', now())
             ->get();
 
-        $count = DB::transaction(function () use ($expiredFiles) {
+        $resolver = app(MediaUsageResolver::class);
+        $protected = $expiredFiles->filter(fn ($file) => $resolver->isUsed($file));
+        $deletable = $expiredFiles->reject(fn ($file) => $resolver->isUsed($file));
+
+        $count = DB::transaction(function () use ($deletable) {
             $deleted = 0;
-            foreach ($expiredFiles as $file) {
+            foreach ($deletable as $file) {
                 if (Storage::disk($file->disk)->exists($file->path)) {
                     Storage::disk($file->disk)->delete($file->path);
                 }
@@ -346,7 +368,10 @@ class MediaFileController extends Controller
             return $deleted;
         });
 
-        return response()->json(['deleted' => $count]);
+        return response()->json([
+            'deleted' => $count,
+            'protected' => $protected->pluck('id')->values(),
+        ]);
     }
 
     public function bulkFavorite(BulkFavoriteRequest $request): JsonResponse
@@ -382,7 +407,11 @@ class MediaFileController extends Controller
             return response()->json(['message' => 'No selected files may be modified by this account.'], 403);
         }
 
-        MediaFile::whereIn('id', $authorized->pluck('id'))
+        $resolver = app(MediaUsageResolver::class);
+        $protected = $authorized->filter(fn ($file) => $resolver->isUsed($file));
+        $trashable = $authorized->reject(fn ($file) => $resolver->isUsed($file));
+
+        MediaFile::whereIn('id', $trashable->pluck('id'))
             ->update([
                 'deleted_at' => now(),
                 'trash_expires_at' => now()->addDays(30),
@@ -390,7 +419,8 @@ class MediaFileController extends Controller
 
         return response()->json([
             'message' => 'Files moved to trash',
-            'trashed' => $authorized->count(),
+            'trashed' => $trashable->count(),
+            'protected' => $protected->pluck('id')->values(),
         ]);
     }
 
