@@ -22,6 +22,8 @@ import type {
   WordPressImportRequest,
   WordPressImportRun,
   WordPressImportStatusResponse,
+  WordPressMediaImportRequest,
+  WordPressMediaImportResponse,
 } from "@/lib/cms-admin-types";
 
 const SHOULD_LOG_ERRORS = process.env.NODE_ENV !== "production";
@@ -1050,13 +1052,11 @@ export async function runWordPressImport(
 }
 
 export async function dispatchWordPressMediaImport(
-  baseUrl: string,
-  limit?: number,
-  force?: boolean,
-): Promise<{ message: string; queue: string; base_url: string }> {
-  return adminRequest<{ message: string; queue: string; base_url: string }>('admin/wordpress-import/import-media', {
+  payload: WordPressMediaImportRequest,
+): Promise<WordPressMediaImportResponse> {
+  return adminRequest<WordPressMediaImportResponse>('admin/wordpress-import/import-media', {
     method: 'POST',
-    body: { base_url: baseUrl, limit, force },
+    body: payload,
   });
 }
 
