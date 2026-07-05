@@ -157,10 +157,19 @@ class WordPressImportController extends Controller
     {
         $validated = $request->validate([
             'base_url' => ['required', 'url', 'max:255'],
+            'page' => ['nullable', 'integer', 'min:1'],
             'limit' => ['nullable', 'integer', 'min:1', 'max:500'],
             'force' => ['nullable', 'boolean'],
+            'only_type' => ['nullable', 'in:post'],
+            'with_pages' => ['nullable', 'boolean'],
         ]);
         $this->validateImportBaseUrl($validated['base_url']);
+
+        if ((bool) ($validated['with_pages'] ?? false)) {
+            throw ValidationException::withMessages([
+                'with_pages' => 'Import media via queue dibatasi untuk WordPress post pada fase ini.',
+            ]);
+        }
 
         if (Cache::has('wordpress-media-import')) {
             throw ValidationException::withMessages([
@@ -170,14 +179,22 @@ class WordPressImportController extends Controller
 
         ImportWordPressMedia::dispatch(
             $validated['base_url'],
+            (int) ($validated['page'] ?? 1),
             $validated['limit'] ?? null,
             (bool) ($validated['force'] ?? false),
+            'post',
+            false,
         );
 
         return response()->json([
             'message' => 'Import media dikirim ke queue. Jalankan queue worker (php artisan queue:work --queue=imports) untuk memproses.',
             'queue' => 'imports',
             'base_url' => $validated['base_url'],
+            'page' => (int) ($validated['page'] ?? 1),
+            'limit' => $validated['limit'] ?? null,
+            'only_type' => 'post',
+            'with_pages' => false,
+            'force' => (bool) ($validated['force'] ?? false),
         ], 202);
     }
 

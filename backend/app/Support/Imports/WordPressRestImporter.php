@@ -249,6 +249,8 @@ class WordPressRestImporter
                 'meta_json' => [
                     'dry_run' => $dryRun,
                     'processed' => $processed,
+                    'page' => $startPage,
+                    'limit' => $limit !== null ? (int) $limit : null,
                     'total_posts' => $totalPost,
                     'total_pages' => $totalPage,
                     'with_pages' => $withPages,
