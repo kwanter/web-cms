@@ -18,16 +18,28 @@ class ImportWordPressMedia implements ShouldQueue
 
     public int $tries = 1;
 
+    /**
+     * Default to posts-only media import. The ticket 03 contract restricts the
+     * media queue path to WordPress posts (onlyType='post', withPages=false).
+     * Page support stays available through CLI paths, not this queue job.
+     */
     public function __construct(
         public string $baseUrl,
+        public ?int $page = 1,
         public ?int $limit = null,
         public bool $force = false,
+        public string $onlyType = 'post',
+        public bool $withPages = false,
     ) {
         $this->onQueue('imports');
     }
 
     public function handle(WordPressRestImporter $importer): void
     {
+        if ($this->onlyType !== 'post' || $this->withPages) {
+            throw new \RuntimeException('WordPress media queue imports are limited to posts in this phase.');
+        }
+
         $lock = Cache::lock('wordpress-media-import', 1800);
 
         if (! $lock->get()) {
@@ -37,10 +49,12 @@ class ImportWordPressMedia implements ShouldQueue
         try {
             $importer->import($this->baseUrl, [
                 'dry_run' => false,
+                'page' => $this->page,
                 'limit' => $this->limit,
                 'force' => $this->force,
                 'no_media' => false,
-                'with_pages' => true,
+                'with_pages' => $this->withPages,
+                'only_type' => $this->onlyType,
                 'sleep_ms' => 300,
             ]);
         } finally {

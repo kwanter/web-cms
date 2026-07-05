@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Jobs\ImportWordPressMedia;
 use App\Models\ImportMapping;
 use App\Models\ImportRun;
 use App\Models\MediaFile;
@@ -1615,5 +1616,117 @@ class WordPressRestImportTest extends TestCase
             $post->media_items[0]['file_path'],
             'media_items entry file_path must match featured image storage path',
         );
+    }
+
+    public function test_rest_import_meta_json_carries_page_limit_and_existing_keys(): void
+    {
+        Http::fake([
+            'old.test/wp-json/wp/v2/categories*' => Http::response([], 200, ['X-WP-Total' => '0', 'X-WP-TotalPages' => '0']),
+            'old.test/wp-json/wp/v2/tags*' => Http::response([], 200, ['X-WP-Total' => '0', 'X-WP-TotalPages' => '0']),
+            'old.test/wp-json/wp/v2/pages*' => Http::response([], 200, ['X-WP-Total' => '0', 'X-WP-TotalPages' => '0']),
+            'old.test/wp-json/wp/v2/posts*' => Http::response([
+                [
+                    'id' => 901,
+                    'date' => '2026-07-01T08:00:00',
+                    'slug' => 'meta-page-limit',
+                    'status' => 'publish',
+                    'title' => ['rendered' => 'Meta Page Limit'],
+                    'content' => ['rendered' => '<p>Isi</p>'],
+                    'excerpt' => ['rendered' => ''],
+                    'categories' => [],
+                ],
+            ], 200, ['X-WP-Total' => '1', 'X-WP-TotalPages' => '1']),
+        ]);
+
+        $this->artisan('wordpress:import-rest', [
+            'baseUrl' => 'https://old.test',
+            '--page' => 2,
+            '--limit' => 5,
+            '--no-pages' => true,
+            '--only-type' => 'post',
+        ])->assertSuccessful();
+
+        $run = ImportRun::query()->where('source_type', 'wordpress-rest')->latest('id')->first();
+        $meta = $run->meta_json ?? [];
+
+        // New keys (ticket 03 contract).
+        $this->assertSame(2, $meta['page']);
+        $this->assertSame(5, $meta['limit']);
+
+        // Existing keys preserved.
+        $this->assertArrayHasKey('dry_run', $meta);
+        $this->assertArrayHasKey('processed', $meta);
+        $this->assertArrayHasKey('total_posts', $meta);
+        $this->assertArrayHasKey('total_pages', $meta);
+        $this->assertArrayHasKey('with_pages', $meta);
+        $this->assertArrayHasKey('only_type', $meta);
+        $this->assertSame('post', $meta['only_type']);
+        $this->assertFalse((bool) $meta['with_pages']);
+
+        // Media summary keys from tickets 01/02 stay present.
+        $this->assertArrayHasKey('media_success', $meta);
+        $this->assertArrayHasKey('media_skipped', $meta);
+        $this->assertArrayHasKey('media_failed', $meta);
+        $this->assertArrayHasKey('warning_count', $meta);
+        $this->assertArrayHasKey('missed_in_scope_url_count', $meta);
+        $this->assertArrayHasKey('missed_in_scope_urls', $meta);
+        $this->assertArrayHasKey('media_warnings', $meta);
+    }
+
+    public function test_rest_import_default_handle_cannot_import_pages(): void
+    {
+        Storage::fake('public');
+
+        Http::fake([
+            'old.test/wp-json/wp/v2/categories*' => Http::response([], 200, ['X-WP-Total' => '0', 'X-WP-TotalPages' => '0']),
+            'old.test/wp-json/wp/v2/tags*' => Http::response([], 200, ['X-WP-Total' => '0', 'X-WP-TotalPages' => '0']),
+            'old.test/wp-json/wp/v2/posts*' => Http::response([
+                [
+                    'id' => 902,
+                    'date' => '2026-07-01T08:00:00',
+                    'slug' => 'job-default-post',
+                    'status' => 'publish',
+                    'title' => ['rendered' => 'Job Default Post'],
+                    'content' => ['rendered' => '<p>Isi</p>'],
+                    'excerpt' => ['rendered' => ''],
+                    'categories' => [],
+                ],
+            ], 200, ['X-WP-Total' => '1', 'X-WP-TotalPages' => '1']),
+            'old.test/wp-json/wp/v2/pages*' => Http::response([
+                [
+                    'id' => 903,
+                    'date' => '2026-07-01T08:00:00',
+                    'slug' => 'job-default-page',
+                    'status' => 'publish',
+                    'title' => ['rendered' => 'Job Default Page'],
+                    'content' => ['rendered' => '<p>Laman</p>'],
+                    'parent' => 0,
+                    'menu_order' => 1,
+                    'featured_media' => 0,
+                ],
+            ], 500, []),
+        ]);
+
+        // Drive the job's handle() directly with its default constructor.
+        $job = new ImportWordPressMedia('https://old.test');
+        $job->handle(app(WordPressRestImporter::class));
+
+        // Posts-only default: post imported, page never requested.
+        $this->assertSame(1, Post::query()->where('slug', 'job-default-post')->count());
+        $this->assertSame(0, Post::query()->where('post_type', 'page')->count());
+
+        $run = ImportRun::query()->where('source_type', 'wordpress-rest')->latest('id')->first();
+        $this->assertSame('post', $run->meta_json['only_type']);
+        $this->assertFalse((bool) $run->meta_json['with_pages']);
+    }
+
+    public function test_rest_import_media_job_rejects_page_scope(): void
+    {
+        $job = new ImportWordPressMedia('https://old.test', 1, null, false, 'page', true);
+
+        $this->expectException(\RuntimeException::class);
+        $this->expectExceptionMessage('limited to posts');
+
+        $job->handle(app(WordPressRestImporter::class));
     }
 }
