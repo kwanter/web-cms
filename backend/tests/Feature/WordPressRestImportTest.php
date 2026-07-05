@@ -1168,4 +1168,452 @@ class WordPressRestImportTest extends TestCase
         // Only ok.jpg was localized.
         $this->assertSame(1, MediaFile::query()->count(), 'only the one resolvable candidate is stored');
     }
+
+    public function test_post_idempotency_preserves_manually_edited_slug_and_updates_same_post_id(): void
+    {
+        Storage::fake('public');
+
+        // Closure-based fake so a second source-content value can be returned
+        // without re-registering Http::fake (which appends rather than
+        // replaces for callback-style stubs).
+        $callCount = 0;
+        Http::fake([
+            'old.test/wp-json/wp/v2/categories*' => Http::response([], 200, ['X-WP-Total' => '0', 'X-WP-TotalPages' => '0']),
+            'old.test/wp-json/wp/v2/tags*' => Http::response([], 200, ['X-WP-Total' => '0', 'X-WP-TotalPages' => '0']),
+            'old.test/wp-json/wp/v2/pages*' => Http::response([], 200, ['X-WP-Total' => '0', 'X-WP-TotalPages' => '0']),
+            'old.test/wp-json/wp/v2/posts*' => function () use (&$callCount) {
+                $callCount++;
+                $content = $callCount === 1 ? '<p>Konten awal</p>' : '<p>Konten diperbarui</p>';
+
+                return Http::response([
+                    [
+                        'id' => 801,
+                        'date' => '2026-06-01T08:00:00',
+                        'slug' => 'pengumuman-asli',
+                        'status' => 'publish',
+                        'title' => ['rendered' => 'Pengumuman Asli'],
+                        'content' => ['rendered' => $content],
+                        'excerpt' => ['rendered' => ''],
+                        'categories' => [],
+                    ],
+                ], 200, ['X-WP-Total' => '1', 'X-WP-TotalPages' => '1']);
+            },
+        ]);
+
+        $this->artisan('wordpress:import-rest', ['baseUrl' => 'https://old.test'])
+            ->assertSuccessful();
+
+        $mapping = ImportMapping::query()
+            ->where('source_type', 'wordpress-rest:post')
+            ->where('source_id', '801')
+            ->firstOrFail();
+        $originalPostId = $mapping->entity_id;
+        $post = Post::query()->findOrFail($originalPostId);
+
+        // Editor changes the slug in the CMS without re-running import.
+        $post->slug = 'pengumuman-diedit-manual';
+        $post->save();
+
+        $this->artisan('wordpress:import-rest', ['baseUrl' => 'https://old.test'])
+            ->assertSuccessful();
+
+        // Same CMS post id is updated, no duplicate created.
+        $this->assertSame(1, Post::query()->count(), 'no duplicate post on rerun');
+        $reloaded = Post::query()->findOrFail($originalPostId);
+        $this->assertSame($originalPostId, $reloaded->id, 'same entity id must be updated');
+        $this->assertSame('pengumuman-diedit-manual', $reloaded->slug, 'manually edited CMS slug must be preserved');
+        $this->assertStringContainsString('Konten diperbarui', (string) $reloaded->content, 'content reflects new source content');
+        $this->assertNotNull($reloaded->media_items, 'media_items column should persist (empty array when no media)');
+    }
+
+    public function test_post_mapping_meta_preserves_prior_custom_keys_on_update(): void
+    {
+        Storage::fake('public');
+
+        $callCount = 0;
+        Http::fake([
+            'old.test/wp-json/wp/v2/categories*' => Http::response([], 200, ['X-WP-Total' => '0', 'X-WP-TotalPages' => '0']),
+            'old.test/wp-json/wp/v2/tags*' => Http::response([], 200, ['X-WP-Total' => '0', 'X-WP-TotalPages' => '0']),
+            'old.test/wp-json/wp/v2/pages*' => Http::response([], 200, ['X-WP-Total' => '0', 'X-WP-TotalPages' => '0']),
+            'old.test/wp-json/wp/v2/posts*' => function () use (&$callCount) {
+                $callCount++;
+                $content = $callCount === 1 ? '<p>Meta lama</p>' : '<p>Meta baru</p>';
+
+                return Http::response([
+                    [
+                        'id' => 806,
+                        'date' => '2026-06-01T08:00:00',
+                        'slug' => 'pengumuman-meta',
+                        'status' => 'publish',
+                        'title' => ['rendered' => 'Pengumuman Meta'],
+                        'content' => ['rendered' => $content],
+                        'excerpt' => ['rendered' => ''],
+                        'categories' => [],
+                    ],
+                ], 200, ['X-WP-Total' => '1', 'X-WP-TotalPages' => '1']);
+            },
+        ]);
+
+        $this->artisan('wordpress:import-rest', ['baseUrl' => 'https://old.test'])
+            ->assertSuccessful();
+
+        $mapping = ImportMapping::query()
+            ->where('source_type', 'wordpress-rest:post')
+            ->where('source_id', '806')
+            ->firstOrFail();
+        $mapping->update([
+            'meta_json' => array_merge($mapping->meta_json, [
+                'manual_review_note' => 'preserve this',
+                'custom_nested' => ['kept' => true],
+            ]),
+        ]);
+
+        $this->artisan('wordpress:import-rest', ['baseUrl' => 'https://old.test'])
+            ->assertSuccessful();
+
+        $mapping->refresh();
+        $post = Post::query()->findOrFail($mapping->entity_id);
+
+        $this->assertStringContainsString('Meta baru', (string) $post->content);
+        $this->assertSame('preserve this', $mapping->meta_json['manual_review_note'] ?? null);
+        $this->assertSame(['kept' => true], $mapping->meta_json['custom_nested'] ?? null);
+        $this->assertTrue((bool) data_get($mapping->meta_json, 'media_complete'));
+    }
+
+    public function test_post_media_partial_retry_runs_again_on_unchanged_checksum(): void
+    {
+        Storage::fake('public');
+
+        // Closure-based fake: first pass returns 404 for the image; second
+        // pass returns the same 404 stub plus a successful image response.
+        // We cannot re-call Http::fake to swap responses cleanly because
+        // Laravel appends callback stubs, so closures drive both behaviours.
+        // The first pass also returns 404 for the canonical probe (if any)
+        // by failing on every call during the first pass.
+        $runIndex = 0;
+        $imageCalls = 0;
+        Http::fake([
+            'old.test/wp-json/wp/v2/categories*' => Http::response([], 200, ['X-WP-Total' => '0', 'X-WP-TotalPages' => '0']),
+            'old.test/wp-json/wp/v2/tags*' => Http::response([], 200, ['X-WP-Total' => '0', 'X-WP-TotalPages' => '0']),
+            'old.test/wp-json/wp/v2/pages*' => Http::response([], 200, ['X-WP-Total' => '0', 'X-WP-TotalPages' => '0']),
+            'old.test/wp-json/wp/v2/posts*' => Http::response([
+                [
+                    'id' => 802,
+                    'date' => '2026-06-01T08:00:00',
+                    'slug' => 'pengumuman-media-partial',
+                    'status' => 'publish',
+                    'title' => ['rendered' => 'Pengumuman Media Partial'],
+                    'content' => ['rendered' => '<p><img src="https://old.test/wp-content/uploads/2026/06/photo.jpg"></p>'],
+                    'excerpt' => ['rendered' => ''],
+                    'categories' => [],
+                ],
+            ], 200, ['X-WP-Total' => '1', 'X-WP-TotalPages' => '1']),
+            'old.test/wp-content/uploads/2026/06/photo.jpg' => function () use (&$runIndex, &$imageCalls) {
+                $imageCalls++;
+                // First run: every image call fails. Second run: image is
+                // reachable. photo.jpg has no canonical probe because it
+                // does not carry a numeric/-scaled suffix.
+                if ($runIndex === 1) {
+                    return Http::response(
+                        UploadedFile::fake()->image('photo.jpg')->getContent(),
+                        200,
+                        ['Content-Type' => 'image/jpeg'],
+                    );
+                }
+
+                return Http::response('', 404);
+            },
+        ]);
+
+        $this->artisan('wordpress:import-rest', ['baseUrl' => 'https://old.test'])
+            ->assertSuccessful();
+
+        $mapping = ImportMapping::query()
+            ->where('source_type', 'wordpress-rest:post')
+            ->where('source_id', '802')
+            ->firstOrFail();
+        $post = Post::query()->findOrFail($mapping->entity_id);
+
+        // Source URL still in saved content, so media_complete must be false.
+        $this->assertFalse(
+            (bool) data_get($mapping->meta_json, 'media_complete', false),
+            'media_complete must be false when an in-scope image failed',
+        );
+        $this->assertNotEmpty($mapping->meta_json['missed_in_scope_urls']);
+        $this->assertGreaterThan(0, (int) ($mapping->meta_json['media_failed_count'] ?? 0));
+        $this->assertStringContainsString('photo.jpg', (string) $post->content);
+
+        // Second pass: identical source (unchanged checksum) but image is
+        // now reachable. No --force flag, normal re-run.
+        $runIndex = 1;
+        $this->artisan('wordpress:import-rest', ['baseUrl' => 'https://old.test'])
+            ->assertSuccessful();
+
+        $mapping->refresh();
+        $post->refresh();
+        $this->assertTrue(
+            (bool) data_get($mapping->meta_json, 'media_complete', false),
+            'media_complete must be true after successful retry',
+        );
+        $this->assertSame([], $mapping->meta_json['missed_in_scope_urls']);
+        $this->assertSame(0, (int) ($mapping->meta_json['media_failed_count'] ?? 0));
+        $this->assertStringNotContainsString('old.test/wp-content/uploads', (string) $post->content);
+        $this->assertNotEmpty($post->media_items, 'media_items should record the localized image');
+    }
+
+    public function test_legacy_mapping_without_media_complete_skips_when_content_already_local(): void
+    {
+        Storage::fake('public');
+        $sourceContent = '<p>Sudah lokal.</p>';
+        $checksum = sha1(json_encode([
+            'Pengumuman Lama',
+            $sourceContent,
+            '',
+            'publish',
+            [],
+            [],
+            false,
+            null,
+        ], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE));
+
+        // Seed a legacy mapping with entity_id but no media_complete flag.
+        // Save a post whose content has already been rewritten and contains
+        // no in-scope source-site URLs, so retry should be skipped.
+        $existingPost = Post::query()->create([
+            'title' => 'Pengumuman Lama',
+            'slug' => 'pengumuman-lama',
+            'excerpt' => '',
+            'content' => '<p>Sudah lokal.</p><p><img src="/storage/imports/wordpress/2026/06/already.jpg" alt=""></p>',
+            'post_type' => 'post',
+            'type_category' => 'berita',
+            'categories_json' => [],
+            'tags_json' => [],
+            'status' => 'published',
+            'published_at' => now(),
+            'featured_image_disk' => 'public',
+            'media_items' => [],
+        ]);
+
+        $run = ImportRun::query()->create([
+            'source_type' => 'wordpress-rest',
+            'source_base_url' => 'https://old.test',
+            'source_path' => '/',
+            'status' => 'running',
+            'started_at' => now(),
+        ]);
+
+        ImportMapping::query()->create([
+            'import_run_id' => $run->id,
+            'source_type' => 'wordpress-rest:post',
+            'source_id' => '803',
+            'entity_type' => 'post',
+            'entity_id' => $existingPost->id,
+            'checksum' => $checksum,
+            'meta_json' => [
+                'source_url' => 'https://old.test/pengumuman-lama/',
+                'slug' => 'pengumuman-lama',
+                'categories' => [],
+                'tags' => [],
+                'sticky' => false,
+                // Deliberately missing media_complete to simulate a legacy
+                // mapping from before ticket 02.
+            ],
+        ]);
+
+        Http::fake([
+            'old.test/wp-json/wp/v2/categories*' => Http::response([], 200, ['X-WP-Total' => '0', 'X-WP-TotalPages' => '0']),
+            'old.test/wp-json/wp/v2/tags*' => Http::response([], 200, ['X-WP-Total' => '0', 'X-WP-TotalPages' => '0']),
+            'old.test/wp-json/wp/v2/pages*' => Http::response([], 200, ['X-WP-Total' => '0', 'X-WP-TotalPages' => '0']),
+            'old.test/wp-json/wp/v2/posts*' => Http::response([
+                [
+                    'id' => 803,
+                    'date' => '2026-06-01T08:00:00',
+                    'slug' => 'pengumuman-lama',
+                    'status' => 'publish',
+                    'title' => ['rendered' => 'Pengumuman Lama'],
+                    'content' => ['rendered' => $sourceContent],
+                    'excerpt' => ['rendered' => ''],
+                    'categories' => [],
+                ],
+            ], 200, ['X-WP-Total' => '1', 'X-WP-TotalPages' => '1']),
+        ]);
+
+        $this->artisan('wordpress:import-rest', ['baseUrl' => 'https://old.test'])
+            ->assertSuccessful();
+
+        // Post must remain untouched: no new file written, same content body.
+        $existingPost->refresh();
+        $mapping = ImportMapping::query()
+            ->where('source_type', 'wordpress-rest:post')
+            ->where('source_id', '803')
+            ->firstOrFail();
+        $latestRun = ImportRun::query()->where('source_type', 'wordpress-rest')->latest('id')->firstOrFail();
+
+        Storage::disk('public')->assertMissing('imports/wordpress/2026/06/already.jpg');
+        $this->assertSame(0, $latestRun->imported_count, 'legacy local post should not be re-imported');
+        $this->assertSame(1, $latestRun->skipped_count, 'legacy local post should be counted as skipped');
+        $this->assertTrue((bool) data_get($mapping->meta_json, 'media_complete'), 'legacy mapping should be forward-filled as media complete');
+        $this->assertStringContainsString('Sudah lokal.', (string) $existingPost->content);
+        $this->assertStringContainsString('/storage/imports/wordpress/2026/06/already.jpg', (string) $existingPost->content);
+        $this->assertSame(1, Post::query()->count(), 'no new post must be created');
+        $this->assertSame(0, MediaFile::query()->count(), 'no media must be re-downloaded');
+    }
+
+    public function test_media_items_persisted_with_id_file_path_source_and_canonical(): void
+    {
+        Storage::fake('public');
+
+        Http::fake([
+            'old.test/wp-json/wp/v2/categories*' => Http::response([], 200, ['X-WP-Total' => '0', 'X-WP-TotalPages' => '0']),
+            'old.test/wp-json/wp/v2/tags*' => Http::response([], 200, ['X-WP-Total' => '0', 'X-WP-TotalPages' => '0']),
+            'old.test/wp-json/wp/v2/pages*' => Http::response([], 200, ['X-WP-Total' => '0', 'X-WP-TotalPages' => '0']),
+            'old.test/wp-json/wp/v2/posts*' => Http::response([
+                [
+                    'id' => 804,
+                    'date' => '2026-06-01T08:00:00',
+                    'slug' => 'pengumuman-dengan-gambar',
+                    'status' => 'publish',
+                    'title' => ['rendered' => 'Pengumuman Dengan Gambar'],
+                    'content' => [
+                        'rendered' => '<p><img src="https://old.test/wp-content/uploads/2026/06/photo-819x1024.png" alt=""></p>',
+                    ],
+                    'excerpt' => ['rendered' => ''],
+                    'categories' => [],
+                ],
+            ], 200, ['X-WP-Total' => '1', 'X-WP-TotalPages' => '1']),
+            // Canonical (unsized) candidate is the one storage probes.
+            'old.test/wp-content/uploads/2026/06/photo.png' => Http::response(
+                UploadedFile::fake()->image('photo.png')->getContent(),
+                200,
+                ['Content-Type' => 'image/png'],
+            ),
+            'old.test/wp-content/uploads/2026/06/photo-819x1024.png' => Http::response(
+                UploadedFile::fake()->image('photo-819x1024.png')->getContent(),
+                200,
+                ['Content-Type' => 'image/png'],
+            ),
+        ]);
+
+        $this->artisan('wordpress:import-rest', ['baseUrl' => 'https://old.test'])
+            ->assertSuccessful();
+
+        $post = Post::query()->where('slug', 'pengumuman-dengan-gambar')->firstOrFail();
+        $this->assertNotEmpty($post->media_items, 'media_items must be populated for localized inline image');
+
+        $entry = $post->media_items[0];
+        $this->assertArrayHasKey('id', $entry, 'media_items entry must include MediaFile id');
+        $this->assertSame('wordpress-rest', $entry['source']);
+        $this->assertArrayHasKey('file_path', $entry);
+        $this->assertArrayHasKey('original_url', $entry);
+        $this->assertArrayHasKey('canonical_url', $entry);
+
+        // Entry id must match a real MediaFile row.
+        $media = MediaFile::query()->find((int) $entry['id']);
+        $this->assertNotNull($media, 'media_items id must reference an existing MediaFile row');
+        // MediaFile stores its under-disk path on the `path` column.
+        $this->assertNotEmpty($media->path, 'MediaFile row must reference a stored image path');
+    }
+
+    public function test_featured_media_only_post_persists_media_item_usage(): void
+    {
+        Storage::fake('public');
+
+        Http::fake([
+            'old.test/wp-json/wp/v2/categories*' => Http::response([], 200, ['X-WP-Total' => '0', 'X-WP-TotalPages' => '0']),
+            'old.test/wp-json/wp/v2/tags*' => Http::response([], 200, ['X-WP-Total' => '0', 'X-WP-TotalPages' => '0']),
+            'old.test/wp-json/wp/v2/pages*' => Http::response([], 200, ['X-WP-Total' => '0', 'X-WP-TotalPages' => '0']),
+            'old.test/wp-json/wp/v2/posts*' => Http::response([
+                [
+                    'id' => 807,
+                    'date' => '2026-06-01T08:00:00',
+                    'slug' => 'featured-only',
+                    'status' => 'publish',
+                    'title' => ['rendered' => 'Featured Only'],
+                    'content' => ['rendered' => '<p>Tidak ada gambar inline.</p>'],
+                    'excerpt' => ['rendered' => ''],
+                    'categories' => [],
+                    'featured_media' => 900,
+                    '_embedded' => [
+                        'wp:featuredmedia' => [[
+                            'id' => 900,
+                            'source_url' => 'https://old.test/wp-content/uploads/2026/06/featured-only.jpg',
+                            'alt_text' => 'Featured only',
+                            'mime_type' => 'image/jpeg',
+                            'title' => ['rendered' => 'Featured Only'],
+                        ]],
+                    ],
+                ],
+            ], 200, ['X-WP-Total' => '1', 'X-WP-TotalPages' => '1']),
+            'old.test/wp-content/uploads/2026/06/featured-only.jpg' => Http::response(
+                UploadedFile::fake()->image('featured-only.jpg')->getContent(),
+                200,
+                ['Content-Type' => 'image/jpeg'],
+            ),
+        ]);
+
+        $this->artisan('wordpress:import-rest', ['baseUrl' => 'https://old.test'])
+            ->assertSuccessful();
+
+        $post = Post::query()->where('slug', 'featured-only')->firstOrFail();
+        $this->assertSame('imports/wordpress/2026/06/featured-only.jpg', $post->featured_image_path);
+        $this->assertNotEmpty($post->media_items, 'featured-only import must still populate media_items usage');
+
+        $entry = $post->media_items[0];
+        $media = MediaFile::query()->findOrFail((int) $entry['id']);
+
+        $this->assertSame('imports/wordpress/2026/06/featured-only.jpg', $entry['file_path']);
+        $this->assertSame($post->featured_image_path, $entry['file_path']);
+        $this->assertSame('wordpress-rest', $entry['source']);
+        $this->assertSame('https://old.test/wp-content/uploads/2026/06/featured-only.jpg', $entry['original_url']);
+        $this->assertSame('https://old.test/wp-content/uploads/2026/06/featured-only.jpg', $entry['canonical_url']);
+        $this->assertSame($entry['file_path'], $media->path);
+    }
+
+    public function test_inline_fallback_featured_image_works_with_persisted_media_items(): void
+    {
+        Storage::fake('public');
+
+        Http::fake([
+            'old.test/wp-json/wp/v2/categories*' => Http::response([], 200, ['X-WP-Total' => '0', 'X-WP-TotalPages' => '0']),
+            'old.test/wp-json/wp/v2/tags*' => Http::response([], 200, ['X-WP-Total' => '0', 'X-WP-TotalPages' => '0']),
+            'old.test/wp-json/wp/v2/pages*' => Http::response([], 200, ['X-WP-Total' => '0', 'X-WP-TotalPages' => '0']),
+            'old.test/wp-json/wp/v2/posts*' => Http::response([
+                [
+                    'id' => 805,
+                    'date' => '2026-06-01T08:00:00',
+                    'slug' => 'inline-featured-fallback',
+                    'status' => 'publish',
+                    'title' => ['rendered' => 'Inline Featured Fallback'],
+                    'content' => [
+                        'rendered' => '<p><img src="https://old.test/wp-content/uploads/2026/06/lead.png" alt="Lead"></p>',
+                    ],
+                    'excerpt' => ['rendered' => ''],
+                    'categories' => [],
+                    'featured_media' => 0,
+                ],
+            ], 200, ['X-WP-Total' => '1', 'X-WP-TotalPages' => '1']),
+            'old.test/wp-content/uploads/2026/06/lead.png' => Http::response(
+                UploadedFile::fake()->image('lead.png')->getContent(),
+                200,
+                ['Content-Type' => 'image/png'],
+            ),
+        ]);
+
+        $this->artisan('wordpress:import-rest', ['baseUrl' => 'https://old.test'])
+            ->assertSuccessful();
+
+        $post = Post::query()->where('slug', 'inline-featured-fallback')->firstOrFail();
+        // Inline fallback promotes the first localized ref to featured.
+        $this->assertSame('imports/wordpress/2026/06/lead.png', $post->featured_image_path);
+        Storage::disk('public')->assertExists('imports/wordpress/2026/06/lead.png');
+
+        // media_items should also include that same image (idempotency
+        // across featured image promotion and inline usage).
+        $this->assertNotEmpty($post->media_items);
+        $this->assertSame(
+            $post->featured_image_path,
+            $post->media_items[0]['file_path'],
+            'media_items entry file_path must match featured image storage path',
+        );
+    }
 }
