@@ -518,6 +518,55 @@ class WordPressRestImportTest extends TestCase
 
         $run = ImportRun::query()->where('source_type', 'wordpress-rest')->latest('id')->first();
         $this->assertGreaterThan(0, ($run->meta_json['media_skipped'] ?? 0) + ($run->meta_json['media_failed'] ?? 0));
+        $this->assertContains('external_skipped', collect($run->meta_json['media_warnings'] ?? [])->pluck('type')->all());
+        $this->assertContains('non_image_skipped', collect($run->meta_json['media_warnings'] ?? [])->pluck('type')->all());
+    }
+
+    public function test_structured_media_refs_preserve_srcset_descriptors_and_normalized_urls(): void
+    {
+        Storage::fake('public');
+
+        Http::fake([
+            'old.test/wp-content/uploads/2026/05/main.jpg' => Http::response(UploadedFile::fake()->image('main.jpg')->getContent(), 200, ['Content-Type' => 'image/jpeg']),
+            'old.test/wp-content/uploads/2026/05/main-300x200.jpg' => Http::response(UploadedFile::fake()->image('main-300x200.jpg')->getContent(), 200, ['Content-Type' => 'image/jpeg']),
+            'old.test/wp-content/uploads/2026/05/main-1024x683.jpg' => Http::response(UploadedFile::fake()->image('main-1024x683.jpg')->getContent(), 200, ['Content-Type' => 'image/jpeg']),
+        ]);
+
+        $run = ImportRun::query()->create([
+            'source_type' => 'wordpress-rest',
+            'source_path' => 'https://old.test',
+            'status' => 'running',
+            'started_at' => now(),
+        ]);
+
+        $importer = new class extends WordPressRestImporter
+        {
+            public function localizeForTest(string $html, string $baseUrl, ImportRun $run): array
+            {
+                $this->sourceHost = strtolower((string) parse_url($baseUrl, PHP_URL_HOST));
+
+                return $this->localizeContentMediaStructured($html, $baseUrl, $run);
+            }
+        };
+
+        $result = $importer->localizeForTest(
+            '<p><img src="http://old.test/wp-content/uploads/2026/05/main-300x200.jpg" srcset="http://old.test/wp-content/uploads/2026/05/main-300x200.jpg 300w, http://old.test/wp-content/uploads/2026/05/main-1024x683.jpg 1024w" alt="Main"></p>',
+            'https://old.test',
+            $run,
+        );
+
+        $refsByOriginalUrl = collect($result['refs'])->keyBy('original_url');
+        $firstRef = $refsByOriginalUrl->get('http://old.test/wp-content/uploads/2026/05/main-300x200.jpg');
+        $secondRef = $refsByOriginalUrl->get('http://old.test/wp-content/uploads/2026/05/main-1024x683.jpg');
+
+        $this->assertNotNull($firstRef, 'img[src] and matching srcset candidate must keep a ref for its original URL');
+        $this->assertNotNull($secondRef, 'each srcset candidate must keep a ref for its original URL');
+        $this->assertSame('https://old.test/wp-content/uploads/2026/05/main-300x200.jpg', $firstRef['normalized_url']);
+        $this->assertSame('https://old.test/wp-content/uploads/2026/05/main-1024x683.jpg', $secondRef['normalized_url']);
+        $this->assertSame(['300w'], $firstRef['srcset_descriptors']);
+        $this->assertSame([300], $firstRef['srcset_widths']);
+        $this->assertSame(['1024w'], $secondRef['srcset_descriptors']);
+        $this->assertSame([1024], $secondRef['srcset_widths']);
     }
 
     public function test_rest_import_per_image_download_failure_saves_post_as_partial(): void
@@ -598,6 +647,52 @@ class WordPressRestImportTest extends TestCase
         $run = ImportRun::query()->where('source_type', 'wordpress-rest')->latest('id')->first();
         $this->assertSame('partial', $run->status);
         $this->assertGreaterThan(0, $run->meta_json['media_failed'] ?? 0);
+    }
+
+    public function test_media_url_mapping_persistence_failure_yields_persistence_failed_ref(): void
+    {
+        Storage::fake('public');
+
+        Http::fake([
+            'old.test/wp-content/uploads/2026/05/mapped.jpg' => Http::response(UploadedFile::fake()->image('mapped.jpg')->getContent(), 200, ['Content-Type' => 'image/jpeg']),
+        ]);
+
+        $run = ImportRun::query()->create([
+            'source_type' => 'wordpress-rest',
+            'source_path' => 'https://old.test',
+            'status' => 'running',
+            'started_at' => now(),
+        ]);
+
+        $importer = new class extends WordPressRestImporter
+        {
+            public function localizeForTest(string $html, string $baseUrl, ImportRun $run): array
+            {
+                $this->sourceHost = strtolower((string) parse_url($baseUrl, PHP_URL_HOST));
+
+                return $this->localizeContentMediaStructured($html, $baseUrl, $run);
+            }
+
+            protected function persistMediaMapping(ImportRun $run, string $canonicalUrl, string $originalUrl, string $effectiveUrl, int $mediaId, ?int $size, ?ImportMapping $legacyMapping = null): void
+            {
+                throw new \RuntimeException('mapping write failed');
+            }
+        };
+
+        $result = $importer->localizeForTest(
+            '<p><img src="https://old.test/wp-content/uploads/2026/05/mapped.jpg"></p>',
+            'https://old.test',
+            $run,
+        );
+
+        $this->assertSame(0, $result['media_success']);
+        $this->assertSame(1, $result['media_failed']);
+        $this->assertSame('persistence_failed', $result['refs'][0]['disposition']);
+        $this->assertSame('persistence_failed', $result['warnings'][0]['type']);
+        $this->assertSame(['https://old.test/wp-content/uploads/2026/05/mapped.jpg'], $result['missed_in_scope_urls']);
+        $this->assertSame(0, MediaFile::query()->count(), 'mapping persistence failure must not leave a reusable MediaFile row without a mapping');
+        $this->assertSame(0, MediaFile::withTrashed()->count(), 'mapping persistence failure must hard-delete the just-created MediaFile row');
+        Storage::disk('public')->assertMissing('imports/wordpress/2026/05/mapped.jpg');
     }
 
     public function test_rest_import_legacy_exact_url_mapping_reused_without_duplicate_media_file(): void
