@@ -24,9 +24,10 @@ Important: this app is NOT a simple static PHP-only site.
 Ask hosting provider / check cPanel for:
 
 - PHP 8.3 preferred, PHP 8.2 minimum
-- Composer available, or allow uploading `vendor/`
+- Composer available, or allow uploading prebuilt `vendor/`
 - MySQL database
-- No SSH required — all deploy via in-app updater or cPanel File Manager
+- No SSH required
+- No cPanel Terminal required if using the File Manager + browser bootstrap path below
 - Cron Jobs feature
 - Node.js Application / Setup Node.js App feature
 - Node.js 22+ recommended
@@ -75,7 +76,340 @@ via `PUBLIC_DISK_ROOT` env var.
 
 ---
 
-## 3. Local build before upload
+## 3. No-terminal first install path
+
+Use this path when the hosting account has cPanel UI access but **no SSH and no
+cPanel Terminal**. The server operator should not run Composer, npm, Bun, or
+Artisan commands on the hosting account.
+
+This path requires a release archive that was already prepared by a developer or
+CI. The archive must include:
+
+```text
+backend/                 Laravel app
+backend/vendor/          Composer production dependencies
+frontend/server.js       Next.js standalone server
+frontend/.next/          Next.js standalone/static output
+frontend/public/         Frontend public assets
+ops/bootstrap/migrate.php
+ops/cpanel.env.template
+manifest.json
+```
+
+The frontend in that archive must be built with the production browser API base:
+
+```env
+NEXT_PUBLIC_BACKEND_API_BASE_URL=https://api.pn-tanahgrogot.go.id/api/v1
+```
+
+This is a build-time value for browser/admin code. Setting it only in cPanel
+after the frontend is already built will not repair the client bundle; it can
+fall back to localhost.
+
+Prefer the `.zip` release package for cPanel File Manager extraction. A
+`.tar.gz` package is also fine if the hosting File Manager can extract it.
+
+### 3.1 Create database in cPanel
+
+1. Open cPanel -> `MySQL Databases`.
+2. Create database, for example `web_cms`.
+3. Create a database user with a strong password.
+4. Add the user to the database with `ALL PRIVILEGES`.
+5. Note the cPanel-prefixed names, for example:
+
+```text
+DB_DATABASE=cpaneluser_web_cms
+DB_USERNAME=cpaneluser_webcms
+DB_PASSWORD=the_password_you_created
+```
+
+### 3.2 Upload backend and frontend with File Manager
+
+1. Open cPanel -> `File Manager`.
+2. Create this backend folder if it does not exist:
+
+```text
+/home/CPANEL_USER/web-cms/backend
+```
+
+3. Upload the release archive.
+4. Extract it.
+5. Move or copy the extracted `backend/` contents into:
+
+```text
+/home/CPANEL_USER/web-cms/backend
+```
+
+6. Move or copy the extracted `frontend/` contents into:
+
+```text
+/home/CPANEL_USER/public_html/test.pn-tanahgrogot.go.id
+```
+
+Do not place the whole Laravel backend inside `public_html`. The backend
+subdomain document root should point to:
+
+```text
+/home/CPANEL_USER/web-cms/backend/public
+```
+
+### 3.3 Create backend `.env`
+
+In File Manager, create:
+
+```text
+/home/CPANEL_USER/web-cms/backend/.env
+```
+
+Use `ops/cpanel.env.template` from the release archive as the starting point.
+Replace at minimum:
+
+```env
+APP_URL=https://api.pn-tanahgrogot.go.id
+FRONTEND_URL=https://test.pn-tanahgrogot.go.id
+FRONTEND_APP_URL=https://test.pn-tanahgrogot.go.id
+
+DB_HOST=localhost
+DB_DATABASE=CPANEL_PREFIXED_DATABASE
+DB_USERNAME=CPANEL_PREFIXED_USER
+DB_PASSWORD=DATABASE_PASSWORD
+
+API_SHARED_SECRET=GENERATE_64_CHAR_HEX_SECRET
+
+PUBLIC_DISK_ROOT=/home/CPANEL_USER/web-cms/backend/public/storage
+PUBLIC_DISK_URL=https://api.pn-tanahgrogot.go.id/storage
+
+UPDATER_BASE_PATH=/home/CPANEL_USER/web-cms
+UPDATER_BACKEND_PATH=/home/CPANEL_USER/web-cms/backend
+UPDATER_FRONTEND_PATH=/home/CPANEL_USER/public_html/test.pn-tanahgrogot.go.id
+UPDATER_STAGING_PATH=/home/CPANEL_USER/web-cms/backend/storage/app/updates/staging
+UPDATER_BACKUP_PATH=/home/CPANEL_USER/web-cms/backend/storage/app/updates/backups
+UPDATER_SMOKE_BASE_URL=https://api.pn-tanahgrogot.go.id
+```
+
+Leave `APP_KEY=` empty for first install. The browser bootstrap generates it.
+
+Generate `API_SHARED_SECRET` on a trusted local machine or password manager as
+64 random hex characters. Use the same value later in the Node.js app
+environment as `BACKEND_API_SHARED_SECRET`.
+
+Use the MySQL hostname shown by cPanel if the host provides one. Otherwise,
+`localhost` is the safest default for cPanel MySQL.
+
+### 3.4 Create storage folders without symlinks
+
+In File Manager, create these real directories:
+
+```text
+/home/CPANEL_USER/web-cms/backend/public/storage
+/home/CPANEL_USER/web-cms/backend/public/storage/posts
+/home/CPANEL_USER/web-cms/backend/public/storage/pages
+/home/CPANEL_USER/web-cms/backend/public/storage/gallery
+/home/CPANEL_USER/web-cms/backend/public/storage/applications
+/home/CPANEL_USER/web-cms/backend/public/storage/settings
+```
+
+Do not create a symlink and do not run `storage:link`.
+
+Also make sure these folders exist and are writable by the cPanel account:
+
+```text
+/home/CPANEL_USER/web-cms/backend/storage
+/home/CPANEL_USER/web-cms/backend/bootstrap/cache
+```
+
+Use File Manager `Permissions` if needed:
+
+```text
+directories: 755 or 775
+files:       644
+.env:        600 if the host allows it, otherwise 640 or 644
+```
+
+### 3.5 Point domains/subdomains
+
+In cPanel `Domains` or `Subdomains`, configure:
+
+```text
+api.pn-tanahgrogot.go.id
+Document root: /home/CPANEL_USER/web-cms/backend/public
+
+test.pn-tanahgrogot.go.id
+Document root: /home/CPANEL_USER/public_html/test.pn-tanahgrogot.go.id
+```
+
+Enable HTTPS/SSL for both domains before running the bootstrap.
+
+### 3.6 Run first-install bootstrap from browser
+
+The release archive includes:
+
+```text
+ops/bootstrap/migrate.php
+```
+
+Before uploading it into the public backend folder, edit this line:
+
+```php
+$expectedToken = 'CHANGE_ME_SET_RANDOM_TOKEN_BEFORE_UPLOAD';
+```
+
+Set it to a random one-time token, for example 48+ random hex characters. Do
+not use a normal password.
+
+Upload the edited file to:
+
+```text
+/home/CPANEL_USER/web-cms/backend/public/migrate.php
+```
+
+Open this URL exactly once:
+
+```text
+https://api.pn-tanahgrogot.go.id/migrate.php?token=YOUR_RANDOM_TOKEN
+```
+
+The bootstrap runs:
+
+```text
+key:generate --force
+down
+migrate --force
+db:seed --force
+config:cache
+route:cache
+view:cache
+event:cache
+up
+```
+
+It writes a one-shot lock file and attempts to delete itself after success.
+After the browser shows `SUCCESS`, immediately check File Manager and delete the
+file if it still exists:
+
+```text
+/home/CPANEL_USER/web-cms/backend/public/migrate.php
+```
+
+Never leave `migrate.php` publicly accessible. Do not use it for routine
+updates. It runs `db:seed --force`, which is only for first install.
+
+If bootstrap fails:
+
+- Copy the visible error text.
+- Delete `public/migrate.php` while fixing `.env`, database credentials, or
+  permissions.
+- Re-upload a freshly tokenized `migrate.php` only when ready to retry.
+- If the lock file exists after a failed or partial run, remove it only after
+  confirming the database can safely be retried:
+
+```text
+/home/CPANEL_USER/web-cms/backend/storage/app/updates/.bootstrap-ran
+```
+
+### 3.7 Secure seeded accounts
+
+The bootstrap seeder creates initial admin/staff accounts so the CMS can be
+opened after first install. Before considering the install complete:
+
+1. Open `https://api.pn-tanahgrogot.go.id/admin/login`.
+2. Log in with the seeded admin account.
+3. Change all seeded account passwords immediately.
+4. Remove or disable seeded users that are not needed in production.
+5. Confirm no default credentials remain usable.
+
+Do this before sharing the public admin URL with staff.
+
+### 3.8 Configure Next.js Node app from cPanel UI
+
+Open cPanel -> `Setup Node.js App`:
+
+```text
+Node.js version:      22+ if available
+Application mode:    Production
+Application root:    public_html/test.pn-tanahgrogot.go.id
+Application URL:     test.pn-tanahgrogot.go.id
+Startup file:        server.js
+```
+
+Add environment variables:
+
+```env
+NODE_ENV=production
+HOSTNAME=127.0.0.1
+FRONTEND_URL=https://test.pn-tanahgrogot.go.id
+BACKEND_API_BASE_URL=https://api.pn-tanahgrogot.go.id/api/v1/public
+BACKEND_API_SHARED_SECRET=SAME_64_HEX_VALUE_AS_BACKEND_API_SHARED_SECRET_FROM_ENV
+```
+
+`BACKEND_API_SHARED_SECRET` must exactly match backend `.env`
+`API_SHARED_SECRET`.
+
+If the same Node.js App UI also includes `NEXT_PUBLIC_BACKEND_API_BASE_URL`, set
+it to `https://api.pn-tanahgrogot.go.id/api/v1` for consistency. That value is
+still primarily a build-time requirement for the release archive.
+
+If cPanel provides a `PORT` value, keep the cPanel-provided value. Otherwise use
+the UI default for the Node app.
+
+Start or restart the Node.js App from the cPanel UI.
+
+### 3.9 Add Cron Jobs from cPanel UI
+
+Open cPanel -> `Cron Jobs` and add the Laravel scheduler:
+
+```cron
+* * * * * cd /home/CPANEL_USER/web-cms/backend && /usr/local/bin/php artisan schedule:run >> /home/CPANEL_USER/logs/web-cms-scheduler.log 2>&1
+```
+
+If the host shows a different PHP path in MultiPHP Manager or Cron examples,
+use that path instead of `/usr/local/bin/php`.
+
+If there is no persistent queue worker support, add the queue fallback:
+
+```cron
+* * * * * cd /home/CPANEL_USER/web-cms/backend && /usr/local/bin/php artisan queue:work --stop-when-empty --tries=3 --timeout=90 >> /home/CPANEL_USER/logs/web-cms-queue.log 2>&1
+```
+
+### 3.10 Verify in browser
+
+Open:
+
+```text
+https://api.pn-tanahgrogot.go.id/api/v1/health
+https://api.pn-tanahgrogot.go.id/admin/login
+https://test.pn-tanahgrogot.go.id/
+https://test.pn-tanahgrogot.go.id/berita
+```
+
+Then log in to the admin panel and verify:
+
+- Dashboard loads.
+- A post can be created or edited.
+- Uploaded media appears from `https://api.pn-tanahgrogot.go.id/storage/...`.
+- `/cms/dashboard/system-updates` is available for future updates.
+
+### 3.11 Future updates with no terminal
+
+After first install, use the in-app updater:
+
+```text
+https://test.pn-tanahgrogot.go.id/cms/dashboard/system-updates
+```
+
+The updater downloads release packages, backs up files, runs migrations and
+cache commands from Laravel, and copies backend/frontend files into the cPanel
+paths. If `UPDATER_NODE_RESTART_COMMAND` is empty, restart the Node.js App
+manually from the cPanel UI after a frontend update.
+
+If the updater is unavailable and there is still no cPanel Terminal, a manual
+File Manager upload can replace files, but it cannot safely run migrations or
+cache commands. Avoid manual update fallback for releases that require database
+migrations.
+
+---
+
+## 4. Local build before upload
 
 From local machine:
 
@@ -107,7 +441,7 @@ If build passes, package files.
 
 ---
 
-## 4. Backend upload package
+## 5. Backend upload package
 
 Upload `backend/` to cPanel, for example:
 
@@ -135,7 +469,9 @@ Preferred: configure subdomain document root directly to `backend/public`.
 
 ---
 
-## 5. Backend install via cPanel File Manager
+## 6. Backend install with cPanel Terminal
+
+Skip this section if cPanel Terminal is unavailable. Use section 3 instead.
 
 ```bash
 cd /home/CPANEL_USER/web-cms/backend
@@ -157,7 +493,7 @@ composer install --no-dev --prefer-dist --optimize-autoloader
 
 ---
 
-## 6. Backend .env for cPanel
+## 7. Backend .env for cPanel
 
 Edit:
 
@@ -212,7 +548,7 @@ MAIL_ENCRYPTION=tls
 MAIL_FROM_ADDRESS=no-reply@pn-tanahgrogot.go.id
 MAIL_FROM_NAME="PN Tanah Grogot CMS"
 
-API_SHARED_SECRET=GENERATE_64_CHAR_RANDOM_SECRET
+API_SHARED_SECRET=GENERATE_64_CHAR_HEX_SECRET
 MYSQLDUMP_BINARY=/usr/bin/mysqldump
 BACKUP_RETENTION_DAYS=7
 ```
@@ -223,11 +559,11 @@ Generate API secret locally:
 openssl rand -hex 32
 ```
 
-Use same value in frontend `BACKEND_API_SHARED_SECRET`.
+Use the same value in frontend `BACKEND_API_SHARED_SECRET`. It must exactly match backend `.env` `API_SHARED_SECRET`.
 
 ---
 
-## 7. Backend database setup
+## 8. Backend database setup
 
 Create MySQL DB + user in cPanel:
 
@@ -265,9 +601,12 @@ RUN_SEED_ON_DEPLOY=true bash ops/scripts/cpanel-deploy.sh
 If you prefer to seed outside the deploy script on a fresh install, run
 `php artisan db:seed --force` manually once after the first deploy instead.
 
+If cPanel Terminal is unavailable, do not run these commands manually. Use the
+browser bootstrap in section 3.6 for the first install.
+
 ---
 
-## 8. Backend optimize + storage
+## 9. Backend optimize + storage
 
 ```bash
 cd /home/CPANEL_USER/web-cms/backend
@@ -313,9 +652,12 @@ chmod 600 .env
 
 On cPanel, do NOT use `www-data`; the owner should be the cPanel account user.
 
+If cPanel Terminal is unavailable, the browser bootstrap in section 3.6 runs the
+cache commands for the first install.
+
 ---
 
-## 9. Frontend cPanel Node app setup
+## 10. Frontend cPanel Node app setup
 
 Upload frontend to:
 
@@ -355,14 +697,16 @@ HOSTNAME=127.0.0.1
 PORT=3000
 FRONTEND_URL=https://test.pn-tanahgrogot.go.id
 BACKEND_API_BASE_URL=https://api.pn-tanahgrogot.go.id/api/v1/public
-BACKEND_API_SHARED_SECRET=SAME_64_CHAR_SECRET_AS_BACKEND
+BACKEND_API_SHARED_SECRET=SAME_64_HEX_VALUE_AS_BACKEND_API_SHARED_SECRET_FROM_ENV
 ```
+
+`BACKEND_API_SHARED_SECRET` must exactly match backend `.env` `API_SHARED_SECRET`.
 
 If cPanel assigns its own port, use the cPanel-provided `PORT` value. Do not hardcode `3000` if Setup Node.js App injects `PORT`.
 
 ---
 
-## 10. Frontend build (local, then upload via cPanel File Manager)
+## 11. Frontend build (local, then upload via cPanel File Manager)
 
 No SSH required. Build the frontend on your local machine, then upload the output:
 
@@ -413,7 +757,7 @@ server.js
 
 ---
 
-## 11. Cron jobs
+## 12. Cron jobs
 
 Laravel scheduler, cPanel → Cron Jobs:
 
@@ -483,7 +827,7 @@ If no persistent worker support, use cron fallback every minute:
 
 ---
 
-## 12. Deployment update sequence
+## 13. Deployment update sequence
 
 Preferred production path: use GitHub Release packages + in-app updater at `/cms/dashboard/system-updates`.
 
@@ -545,14 +889,14 @@ shasum -a 256 -c web-cms-{version}.sha256
    - Do not delete `public/storage`.
    - If Composer is unavailable on cPanel, include prebuilt `vendor/` from local `composer install --no-dev --prefer-dist --optimize-autoloader`.
 7. Upload extracted frontend standalone files to `/home/CPANEL_USER/public_html/test.pn-tanahgrogot.go.id`.
-8. In cPanel Terminal, if available, run the Artisan deploy commands from section 11. If Terminal is unavailable, use the in-app updater for DB migrations/caches; pure File Manager upload cannot safely run migrations.
+8. In cPanel Terminal, if available, run the required Artisan deploy commands for the release. If Terminal is unavailable, use the in-app updater for DB migrations/caches; pure File Manager upload cannot safely run migrations.
 9. Restart the Node.js App from cPanel UI.
 
 If cPanel memory is low, build frontend locally, upload `.next/standalone`, `.next/static`, `public`, `package.json`, and `bun.lock` or `package-lock.json`, then restart Node app.
 
 ---
 
-## 13. Smoke tests after deploy
+## 14. Smoke tests after deploy
 
 Backend:
 
@@ -585,7 +929,7 @@ Manual checks:
 
 ---
 
-## 14. Common cPanel problems
+## 15. Common cPanel problems
 
 ### 500 error after upload
 
@@ -653,13 +997,15 @@ Check frontend env:
 
 ```env
 BACKEND_API_BASE_URL=https://api.pn-tanahgrogot.go.id/api/v1/public
-BACKEND_API_SHARED_SECRET=same-as-backend
+BACKEND_API_SHARED_SECRET=SAME_64_HEX_VALUE_AS_BACKEND_API_SHARED_SECRET_FROM_ENV
 ```
+
+`BACKEND_API_SHARED_SECRET` must exactly match backend `.env` `API_SHARED_SECRET`.
 
 Check backend env:
 
 ```env
-API_SHARED_SECRET=same-as-frontend
+API_SHARED_SECRET=GENERATE_64_CHAR_HEX_SECRET
 FRONTEND_URL=https://test.pn-tanahgrogot.go.id
 SANCTUM_STATEFUL_DOMAINS=test.pn-tanahgrogot.go.id,api.pn-tanahgrogot.go.id
 SESSION_DOMAIN=.pn-tanahgrogot.go.id
@@ -687,13 +1033,14 @@ Options:
 
 ---
 
-## 15. Security checklist
+## 16. Security checklist
 
 - `APP_ENV=production`
 - `APP_DEBUG=false`
 - Strong `APP_KEY`
 - Strong `API_SHARED_SECRET` 64 hex chars
 - Strong DB password
+- Seeded/default account passwords changed and unused seeded users disabled
 - `.env` permission `600`
 - HTTPS enabled on frontend + backend domains
 - Force HTTPS in cPanel
@@ -706,7 +1053,7 @@ Options:
 
 ---
 
-## 16. Minimal file upload checklist
+## 17. Minimal file upload checklist
 
 Backend upload:
 
@@ -766,7 +1113,7 @@ frontend/.git
 
 ---
 
-## 17. Rollback
+## 18. Rollback
 
 Before deploy:
 
