@@ -18,6 +18,7 @@ class AdminRssController extends Controller
     {
         $lastRun = IntegrationRun::where('integration_name', 'rss')
             ->orderByDesc('started_at')
+            ->orderByDesc('id')
             ->first();
 
         $totalItems = RssItem::query()->count();
@@ -38,6 +39,7 @@ class AdminRssController extends Controller
             $count = $service->sync();
             $lastRun = IntegrationRun::where('integration_name', 'rss')
                 ->orderByDesc('started_at')
+                ->orderByDesc('id')
                 ->first();
 
             return response()->json([

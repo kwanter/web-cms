@@ -469,15 +469,33 @@ export type AdminSippSchedule = {
   updated_at: string;
 };
 
+// `partial` is a first-class status value (T4). There is no is_partial flag.
+export type AdminIntegrationRunStatus = "running" | "success" | "partial" | "failed";
+
+// Typed metadata for a SIPP schedule sync aggregate run. Mirrors the PHP
+// IntegrationRunResource `meta` shape (see SippSyncSummary::toArray). Null for
+// non-SIPP integrations (RSS, sipp_stats) which do not produce these keys.
+export type AdminSippRunMeta = {
+  operation: "rolling_window" | "single_date" | null;
+  requested_dates: string[];
+  successful_dates: string[];
+  failed_dates: Array<{ date: string; message: string }>;
+  warnings: string[];
+  rows_upserted: number;
+  rows_deactivated: number;
+};
+
 export type AdminIntegrationRun = {
   id: number;
   integration_name: string;
   source: string | null;
-  status: "running" | "success" | "failed";
+  status: AdminIntegrationRunStatus;
   items_synced: number | null;
   error_message: string | null;
   started_at: string;
   finished_at: string | null;
+  // Present only for `sipp` schedule runs; null for other integrations.
+  meta?: AdminSippRunMeta | null;
 };
 
 export type AdminSippStatusResponse = {
@@ -488,9 +506,25 @@ export type AdminSippStatusResponse = {
   };
 };
 
+// 200 response envelope for POST /admin/sipp-schedules/sync (T4).
+// Mirrors SippSyncSummary::toArray + the wrapped IntegrationRun resource.
 export type AdminSippSyncResponse = {
   data: AdminIntegrationRun | null;
+  status: AdminIntegrationRunStatus;
   synced_count: number;
+  deactivated_count: number;
+  requested_dates: string[];
+  successful_dates: string[];
+  failed_dates: Array<{ date: string; message: string }>;
+  warnings: string[];
+  lock: { acquired: true };
+};
+
+// 409 Conflict response when a SIPP sync is already in flight (T4).
+// No new IntegrationRun row is created in this case.
+export type AdminSippSyncConflictResponse = {
+  lock: { acquired: false };
+  active_run_id: number | null;
   message?: string;
 };
 

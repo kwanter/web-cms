@@ -35,6 +35,7 @@ class IntegrationRun extends Model
     {
         return $query
             ->where('integration_name', $integrationName)
-            ->latest('started_at');
+            ->latest('started_at')
+            ->latest('id');
     }
 }
