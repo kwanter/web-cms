@@ -1,0 +1,402 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature;
+
+use App\Models\IntegrationRun;
+use App\Models\Setting;
+use App\Models\SippSchedule;
+use App\Support\Integrations\SippSyncService;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Client\Request;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Http;
+use Tests\TestCase;
+
+class SippRollingSyncTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private const SIPP_BASE = 'https://example.test/list_jadwal_sidang';
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->travelTo(now()->startOfDay());
+
+        Setting::query()->create([
+            'group' => 'integrations',
+            'key' => 'sipp_schedule_url',
+            'value' => self::SIPP_BASE,
+            'is_public' => true,
+        ]);
+
+        Cache::flush();
+    }
+
+    public function test_rolling_window_requests_exactly_today_through_today_plus_14d(): void
+    {
+        $today = now()->format('Y-m-d');
+        $requested = [];
+
+        Http::fake(function (Request $request) use (&$requested) {
+            $requested[] = $request->url();
+
+            return Http::response($this->recognizedEmptyHtmlForDate($today));
+        });
+
+        $summary = app(SippSyncService::class)->syncRollingWindow();
+
+        $this->assertSame([$today], array_slice($summary->requestedDates, 0, 1));
+        $this->assertCount(15, $summary->requestedDates);
+        $this->assertSame(
+            now()->addDays(14)->format('Y-m-d'),
+            $summary->requestedDates[14],
+        );
+
+        // Exactly 15 unique date URLs hit, all under the configured host.
+        $uniqueUrls = array_values(array_unique($requested));
+        $this->assertCount(15, $uniqueUrls);
+        foreach ($uniqueUrls as $url) {
+            $this->assertStringStartsWith('https://example.test/list_jadwal_sidang/search/1/', $url);
+        }
+    }
+
+    public function test_failed_fetch_leaves_existing_rows_for_that_date_intact(): void
+    {
+        $today = now()->format('Y-m-d');
+        SippSchedule::query()->create([
+            'external_id' => sha1('pre-existing|'.$today),
+            'hearing_date' => $today,
+            'case_number' => '999/Pdt.G/2026/PN.Tgt',
+            'source_url' => 'https://example.test/seeded',
+            'is_active' => true,
+        ]);
+
+        Http::fake([
+            $this->searchUrl($today) => Http::response('', 500),
+            'example.test/*' => Http::response($this->recognizedEmptyHtmlForDate($today)),
+        ]);
+
+        $summary = app(SippSyncService::class)->syncRollingWindow();
+
+        $this->assertSame('partial', $summary->status);
+        $this->assertDatabaseHas('sipp_schedules', [
+            'case_number' => '999/Pdt.G/2026/PN.Tgt',
+            'is_active' => true,
+        ]);
+
+        $failedDates = array_column($summary->failedDates, 'date');
+        $this->assertContains($today, $failedDates);
+    }
+
+    public function test_unrecognized_html_does_not_deactivate_or_upsert(): void
+    {
+        $today = now()->format('Y-m-d');
+        SippSchedule::query()->create([
+            'external_id' => sha1('seeded|'.$today),
+            'hearing_date' => $today,
+            'case_number' => '777/Pdt.G/2026/PN.Tgt',
+            'source_url' => 'https://example.test/seeded',
+            'is_active' => true,
+        ]);
+
+        Http::fake(fn () => Http::response('<html><body><p>totally unrelated html</p></body></html>'));
+
+        $summary = app(SippSyncService::class)->syncRollingWindow();
+
+        $this->assertSame('failed', $summary->status);
+        $this->assertSame(0, $summary->rowsUpserted);
+        $this->assertSame(0, $summary->rowsDeactivated);
+        $this->assertDatabaseHas('sipp_schedules', [
+            'case_number' => '777/Pdt.G/2026/PN.Tgt',
+            'is_active' => true,
+        ]);
+    }
+
+    public function test_recognized_empty_deactivates_only_that_date(): void
+    {
+        $today = now()->format('Y-m-d');
+
+        SippSchedule::query()->create([
+            'external_id' => sha1("today-stale|{$today}"),
+            'hearing_date' => $today,
+            'case_number' => '111/Pdt.G/2026/PN.Tgt',
+            'source_url' => 'https://example.test/seeded',
+            'is_active' => true,
+        ]);
+
+        // All other dates also empty: their deactivations stay 0 (no seeded rows there),
+        // and they do not touch today's row.
+        Http::fake([
+            $this->searchUrl($today) => Http::response($this->recognizedEmptyHtmlForDate($today)),
+            'example.test/*' => Http::response($this->recognizedEmptyHtmlForDate($today)),
+        ]);
+
+        $summary = app(SippSyncService::class)->syncRollingWindow();
+
+        $this->assertSame(1, $summary->rowsDeactivated);
+        $this->assertDatabaseHas('sipp_schedules', [
+            'case_number' => '111/Pdt.G/2026/PN.Tgt',
+            'is_active' => false,
+            'deactivated_at' => now()->format('Y-m-d H:i:s'),
+        ]);
+    }
+
+    public function test_rolling_failure_does_not_clear_other_dates_rows(): void
+    {
+        $today = now()->format('Y-m-d');
+        $tomorrow = now()->addDay()->format('Y-m-d');
+
+        SippSchedule::query()->create([
+            'external_id' => sha1("today-stale|{$today}"),
+            'hearing_date' => $today,
+            'case_number' => '111/Pdt.G/2026/PN.Tgt',
+            'source_url' => 'https://example.test/seeded',
+            'is_active' => true,
+        ]);
+        SippSchedule::query()->create([
+            'external_id' => sha1("tomorrow-row|{$tomorrow}"),
+            'hearing_date' => $tomorrow,
+            'case_number' => '222/Pdt.G/2026/PN.Tgt',
+            'source_url' => 'https://example.test/seeded',
+            'is_active' => true,
+        ]);
+
+        Http::fake([
+            $this->searchUrl($today) => Http::response('', 500),
+            'example.test/*' => Http::response($this->recognizedEmptyHtmlForDate($today)),
+        ]);
+
+        $summary = app(SippSyncService::class)->syncRollingWindow();
+
+        $this->assertSame('partial', $summary->status);
+        // Today failed → its stale row untouched (no cascade). Other dates returned
+        // empty and correctly deactivated their own missing rows.
+        $this->assertSame(1, $summary->rowsDeactivated);
+        $this->assertDatabaseHas('sipp_schedules', [
+            'case_number' => '111/Pdt.G/2026/PN.Tgt',
+            'is_active' => true,
+        ]);
+        $this->assertDatabaseHas('sipp_schedules', [
+            'case_number' => '222/Pdt.G/2026/PN.Tgt',
+            'is_active' => false,
+        ]);
+    }
+
+    public function test_wrong_date_response_is_non_reconcilable(): void
+    {
+        $today = now()->format('Y-m-d');
+        $tomorrow = now()->addDay()->format('Y-m-d');
+
+        Http::fake(function (Request $request) use ($today, $tomorrow) {
+            // SIPP returns rows but they reference a different date than requested.
+            if (str_contains($request->url(), $this->searchUrl($today))) {
+                return Http::response($this->recognizedWithRowsHtmlForDate($tomorrow));
+            }
+
+            return Http::response($this->recognizedEmptyHtmlForDate($today));
+        });
+
+        $summary = app(SippSyncService::class)->syncRollingWindow();
+
+        $failedDates = array_column($summary->failedDates, 'date');
+        $this->assertContains($today, $failedDates);
+        $this->assertSame(0, SippSchedule::query()->count());
+    }
+
+    public function test_public_read_excludes_active_rows_outside_window(): void
+    {
+        $today = now()->format('Y-m-d');
+        $far = now()->addDays(60)->format('Y-m-d');
+
+        SippSchedule::query()->insert([
+            [
+                'external_id' => sha1("inside|{$today}"),
+                'hearing_date' => $today,
+                'case_number' => '1/Pdt.G/2026/PN.Tgt',
+                'source_url' => 'https://example.test/seeded',
+                'is_active' => true,
+                'created_at' => now(),
+                'updated_at' => now(),
+            ],
+            [
+                'external_id' => sha1("outside|{$far}"),
+                'hearing_date' => $far,
+                'case_number' => '2/Pdt.G/2026/PN.Tgt',
+                'source_url' => 'https://example.test/seeded',
+                'is_active' => true,
+                'created_at' => now(),
+                'updated_at' => now(),
+            ],
+            [
+                'external_id' => sha1('past|yesterday'),
+                'hearing_date' => now()->subDay()->format('Y-m-d'),
+                'case_number' => '3/Pdt.G/2026/PN.Tgt',
+                'source_url' => 'https://example.test/seeded',
+                'is_active' => true,
+                'created_at' => now(),
+                'updated_at' => now(),
+            ],
+        ]);
+
+        $visible = SippSchedule::public()->get();
+
+        $this->assertCount(1, $visible);
+        $this->assertSame('1/Pdt.G/2026/PN.Tgt', $visible->first()->case_number);
+    }
+
+    public function test_manual_past_date_sync_persists_but_stays_non_public(): void
+    {
+        $pastDate = now()->subDays(30)->format('Y-m-d');
+
+        Http::fake([
+            $this->searchUrl($pastDate) => Http::response($this->recognizedWithRowsHtmlForDate($pastDate)),
+        ]);
+
+        $summary = app(SippSyncService::class)->syncDate($pastDate);
+
+        $this->assertSame('success', $summary->status);
+        $this->assertGreaterThan(0, SippSchedule::query()->whereDate('hearing_date', $pastDate)->count());
+
+        // Persisted for admin but outside the public rolling window.
+        $this->assertCount(0, SippSchedule::public()->get());
+    }
+
+    public function test_lock_blocks_second_entrance_with_no_new_run_row(): void
+    {
+        $today = now()->format('Y-m-d');
+
+        // Pre-acquire the lock to simulate an in-flight sync.
+        $held = Cache::lock('sipp-sync', 900)->get();
+        $this->assertTrue($held);
+
+        $runsBefore = IntegrationRun::query()->where('integration_name', 'sipp')->count();
+
+        Http::fake(fn () => Http::response($this->recognizedEmptyHtmlForDate($today)));
+
+        $summary = app(SippSyncService::class)->syncRollingWindow();
+
+        $this->assertFalse($summary->lock['acquired']);
+        $this->assertNull($summary->runId);
+        $runsAfter = IntegrationRun::query()->where('integration_name', 'sipp')->count();
+        $this->assertSame($runsBefore, $runsAfter, 'Locked entrance must not write an IntegrationRun row.');
+    }
+
+    public function test_terminal_runs_invalidate_homepage_payload_cache(): void
+    {
+        $today = now()->format('Y-m-d');
+
+        Cache::put('homepage:payload', ['stale' => true], now()->addHour());
+        $this->assertTrue(Cache::has('homepage:payload'));
+
+        Http::fake(fn () => Http::response($this->recognizedEmptyHtmlForDate($today)));
+
+        app(SippSyncService::class)->syncRollingWindow();
+
+        $this->assertFalse(Cache::has('homepage:payload'), 'Terminal run must clear homepage:payload.');
+    }
+
+    public function test_locked_run_still_invalidates_homepage_payload_cache(): void
+    {
+        Cache::put('homepage:payload', ['stale' => true], now()->addHour());
+        Cache::lock('sipp-sync', 900)->get();
+
+        $today = now()->format('Y-m-d');
+        Http::fake(fn () => Http::response($this->recognizedEmptyHtmlForDate($today)));
+
+        app(SippSyncService::class)->syncRollingWindow();
+
+        $this->assertFalse(Cache::has('homepage:payload'), 'Locked/skipped run must still fire cache invalidation hook.');
+    }
+
+    public function test_aggregate_run_meta_carries_requested_successful_failed_dates(): void
+    {
+        $today = now()->format('Y-m-d');
+        $tomorrow = now()->addDay()->format('Y-m-d');
+
+        Http::fake(function (Request $request) use ($today, $tomorrow) {
+            if (str_contains($request->url(), $this->searchUrl($today))) {
+                return Http::response($this->recognizedWithRowsHtmlForDate($today));
+            }
+            if (str_contains($request->url(), $this->searchUrl($tomorrow))) {
+                return Http::response('', 500);
+            }
+
+            return Http::response($this->recognizedEmptyHtmlForDate($today));
+        });
+
+        app(SippSyncService::class)->syncRollingWindow();
+
+        $run = IntegrationRun::query()
+            ->where('integration_name', 'sipp')
+            ->latest('id')
+            ->first();
+
+        $this->assertNotNull($run);
+        $this->assertSame('partial', $run->status);
+        $this->assertNotNull($run->meta_json);
+        $this->assertContains($today, $run->meta_json['successful_dates'] ?? []);
+        $this->assertCount(15, $run->meta_json['requested_dates'] ?? []);
+    }
+
+    public function test_sync_date_with_invalid_format_throws(): void
+    {
+        $this->expectException(\InvalidArgumentException::class);
+        app(SippSyncService::class)->syncDate('07/07/2026');
+    }
+
+    private function searchUrl(string $date): string
+    {
+        [$year, $month, $day] = explode('-', $date);
+
+        return self::SIPP_BASE.'/search/1/'.$day.'/'.$month.'/'.$year;
+    }
+
+    private function recognizedEmptyHtmlForDate(string $date): string
+    {
+        [$year, $month, $day] = explode('-', $date);
+        $indo = $this->indoDate($day, $month, $year);
+
+        return <<<HTML
+        <html><body>
+        <table id="tablePerkaraAll"><tbody>
+            <tr>
+                <td>No</td><td>Tanggal Sidang</td><td>Nomor Perkara</td>
+                <td>Sidang Keliling</td><td>Ruangan</td><td>Agenda</td><td>Detil</td>
+            </tr>
+            <tr><td colspan="7" align="center">Data Tidak diTemukan</td></tr>
+        </tbody></table>
+        <div id="pageTitle"><b>JADWAL SIDANG - {$indo}</b></div>
+        </body></html>
+        HTML;
+    }
+
+    private function recognizedWithRowsHtmlForDate(string $date): string
+    {
+        [$year, $month, $day] = explode('-', $date);
+        $indo = $this->indoDate($day, $month, $year);
+
+        return <<<HTML
+        <html><body>
+        <table id="tablePerkaraAll"><tbody>
+            <tr>
+                <td>No</td><td>Tanggal Sidang</td><td>Nomor Perkara</td>
+                <td>Sidang Keliling</td><td>Ruangan</td><td>Agenda</td><td>Detil</td>
+            </tr>
+            <tr><td>1</td><td>{$indo}</td><td>105/Pid.B/{$year}/PN.Tgt</td><td>TIDAK</td><td>Koesoemah Atmadja</td><td>Pemeriksaan Terdakwa</td><td>[Detil]</td></tr>
+            <tr><td>2</td><td>{$indo}</td><td>11/Pdt.G/{$year}/PN.Tgt</td><td>TIDAK</td><td>Koesoemah Atmadja</td><td>Mediasi</td><td>[Detil]</td></tr>
+        </tbody></table>
+        <div id="pageTitle"><b>JADWAL SIDANG - {$indo}</b></div>
+        </body></html>
+        HTML;
+    }
+
+    private function indoDate(string $day, string $month, string $year): string
+    {
+        $months = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+
+        return $day.' '.($months[(int) $month - 1] ?? 'Jan').'. '.$year;
+    }
+}

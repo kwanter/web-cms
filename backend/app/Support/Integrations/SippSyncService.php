@@ -1,36 +1,57 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Support\Integrations;
 
 use App\Models\CaseStatistic;
 use App\Models\IntegrationRun;
 use App\Models\SippSchedule;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
 use Throwable;
 
 class SippSyncService
 {
+    private const LOCK_KEY = 'sipp-sync';
+
+    private const LOCK_TTL_SECONDS = 900;
+
+    public const STATUS_RUNNING = 'running';
+
+    public const STATUS_SUCCESS = 'success';
+
+    public const STATUS_PARTIAL = 'partial';
+
+    public const STATUS_FAILED = 'failed';
+
+    /**
+     * Legacy single-date sync entrypoint. Still returns an int for callers that
+     * only care about the row count. Prefer {@see syncDate()} / {@see syncRollingWindow()}
+     * for new code — those return a structured {@see SippSyncSummary} and create
+     * the proper aggregate IntegrationRun.
+     */
     public function sync(?string $sourceUrl = null, ?string $date = null): int
     {
         $sourceUrl ??= IntegrationSettings::sippScheduleUrl();
 
-        // SSRF prevention: only allow requests to the configured SIPP host
+        // SSRF prevention: only allow requests to the configured SIPP host.
         $allowedHost = parse_url(IntegrationSettings::sippScheduleUrl(), PHP_URL_HOST);
         $requestedHost = parse_url($sourceUrl, PHP_URL_HOST);
         if ($requestedHost !== null && $requestedHost !== $allowedHost) {
             throw new \InvalidArgumentException('SIPP sync URL host must match configured SIPP domain: '.$allowedHost);
         }
 
-        // If date provided, use the SIPP search endpoint: /list_jadwal_sidang/search/1/{DD/MM/YYYY}
         // Preserve the original Y-m-d requested date for the parser's date-match invariant.
         $requestedDate = null;
         if ($date !== null && $date !== '') {
             $requestedDate = $date;
-            // SIPP expects DD/MM/YYYY format in the URL path
+            // SIPP expects DD/MM/YYYY in the URL path.
             $parts = explode('-', $date);
             if (count($parts) === 3) {
-                $urlDate = $parts[2].'/'.$parts[1].'/'.$parts[0]; // DD/MM/YYYY
+                $urlDate = $parts[2].'/'.$parts[1].'/'.$parts[0];
                 $sourceUrl = rtrim($sourceUrl, '/').'/search/1/'.$urlDate;
             }
         }
@@ -38,7 +59,7 @@ class SippSyncService
         $run = IntegrationRun::query()->create([
             'integration_name' => 'sipp',
             'source' => $sourceUrl,
-            'status' => 'running',
+            'status' => self::STATUS_RUNNING,
             'started_at' => now(),
         ]);
 
@@ -46,21 +67,15 @@ class SippSyncService
             $response = Http::timeout(20)->get($sourceUrl)->throw();
             $result = $this->parsePage($response->body(), $sourceUrl, $requestedDate);
 
-            // Parser only reports; orchestration (T2) decides per-date
-            // deactivation. For the current single-date sync entrypoint we
-            // upsert only when the parser is confident and reconcilable.
+            // Legacy single-date path: gate upserts on canReconcile (T1 confidence gate).
+            $upserted = 0;
             if ($result->canReconcile) {
-                foreach ($result->rows as $schedule) {
-                    SippSchedule::query()->updateOrCreate(
-                        ['external_id' => $schedule['external_id']],
-                        $schedule
-                    );
-                }
+                $upserted = $this->upsertReturnedRows($result->rows);
             }
 
             $run->update([
-                'status' => 'success',
-                'items_synced' => count($result->rows),
+                'status' => self::STATUS_SUCCESS,
+                'items_synced' => $upserted,
                 'finished_at' => now(),
                 'meta_json' => [
                     'outcome' => $result->outcome,
@@ -70,26 +85,329 @@ class SippSyncService
                 ],
             ]);
 
-            return count($result->rows);
+            $this->invalidatePublicCaches();
+
+            return $upserted;
         } catch (Throwable $exception) {
             $run->update([
-                'status' => 'failed',
+                'status' => self::STATUS_FAILED,
                 'error_message' => $exception->getMessage(),
                 'finished_at' => now(),
             ]);
+
+            $this->invalidatePublicCaches();
 
             throw $exception;
         }
     }
 
     /**
-     * @return array<int, array<string, mixed>>
+     * Sync the backend-local rolling window: today through today + 14 days, in app timezone.
+     *
+     * One aggregate `sipp` IntegrationRun represents the whole operation. Per-date
+     * outcomes (success/failed/unrecognized) are aggregated into the run's meta_json
+     * and surfaced as a {@see SippSyncSummary}.
+     *
+     * Locked entrances (scheduled skips, admin 409) do NOT create a new run row.
+     * Locked entrances still fire the public-cache invalidation hook so visible
+     * status metadata refreshes.
      */
+    public function syncRollingWindow(): SippSyncSummary
+    {
+        return $this->runWithLock(
+            $this->buildRollingWindowDates(),
+            sourceUrl: IntegrationSettings::sippScheduleUrl(),
+            date: null,
+            isRolling: true,
+        );
+    }
+
+    /**
+     * Sync a single specific date (used by selected-date manual admin sync).
+     * Persists the result for admin visibility even when the date is outside
+     * the public rolling window — but `SippSchedule::public()` still hides it
+     * outside today..today+14d.
+     */
+    public function syncDate(string $date): SippSyncSummary
+    {
+        // Validate Y-m-d format up front; date_match invariant depends on it.
+        $parsed = Carbon::createFromFormat('Y-m-d', $date);
+        if ($parsed === false || $parsed->format('Y-m-d') !== $date) {
+            throw new \InvalidArgumentException("Invalid date format, expected Y-m-d: {$date}");
+        }
+
+        return $this->runWithLock(
+            [$date],
+            sourceUrl: IntegrationSettings::sippScheduleUrl(),
+            date: $date,
+            isRolling: false,
+        );
+    }
+
+    /**
+     * Shared orchestration: acquire lock, create aggregate run, per-date fetch+reconcile,
+     * finalize run, fire public cache invalidation. Releases the lock via block callback.
+     *
+     * @param  list<string>  $dates  Y-m-d dates the operation will attempt.
+     */
+    protected function runWithLock(array $dates, string $sourceUrl, ?string $date, bool $isRolling): SippSyncSummary
+    {
+        $lock = Cache::lock(self::LOCK_KEY, self::LOCK_TTL_SECONDS);
+
+        if (! $lock->get()) {
+            // Another sync is in flight. Do NOT create a new IntegrationRun row.
+            $activeRun = IntegrationRun::query()
+                ->where('integration_name', 'sipp')
+                ->where('status', self::STATUS_RUNNING)
+                ->latest('started_at')
+                ->first();
+
+            $summary = new SippSyncSummary(
+                status: self::STATUS_RUNNING,
+                requestedDates: $dates,
+                lock: ['acquired' => false],
+                activeRunId: $activeRun?->getKey(),
+                runId: null,
+                date: $date,
+            );
+
+            // Locked/skipped still fires the post-run cache invalidation hook —
+            // visible status metadata can change.
+            $this->invalidatePublicCaches();
+
+            return $summary;
+        }
+
+        try {
+            $run = IntegrationRun::query()->create([
+                'integration_name' => 'sipp',
+                'source' => $sourceUrl,
+                'status' => self::STATUS_RUNNING,
+                'started_at' => now(),
+                'meta_json' => [
+                    'operation' => $isRolling ? 'rolling_window' : 'single_date',
+                    'requested_dates' => $dates,
+                ],
+            ]);
+
+            $successful = [];
+            $failed = [];
+            $warnings = [];
+            $rowsUpserted = 0;
+            $rowsDeactivated = 0;
+
+            foreach ($dates as $targetDate) {
+                $outcome = $this->syncOneDate($sourceUrl, $targetDate);
+
+                $successful[] = $targetDate;
+                $rowsUpserted += $outcome['rows_upserted'];
+                $rowsDeactivated += $outcome['rows_deactivated'];
+                $warnings = array_merge($warnings, $outcome['warnings']);
+
+                if (! $outcome['success']) {
+                    // Pop the date we optimistically appended — it actually failed.
+                    array_pop($successful);
+                    $failed[] = ['date' => $targetDate, 'message' => $outcome['failure_message']];
+                }
+            }
+
+            $status = $this->aggregateStatus($dates, $successful, $failed);
+
+            $run->update([
+                'status' => $status,
+                'items_synced' => $rowsUpserted,
+                'finished_at' => now(),
+                'meta_json' => [
+                    'operation' => $isRolling ? 'rolling_window' : 'single_date',
+                    'requested_dates' => $dates,
+                    'successful_dates' => $successful,
+                    'failed_dates' => $failed,
+                    'warnings' => $warnings,
+                    'rows_upserted' => $rowsUpserted,
+                    'rows_deactivated' => $rowsDeactivated,
+                ],
+            ]);
+
+            $this->invalidatePublicCaches();
+
+            return new SippSyncSummary(
+                status: $status,
+                requestedDates: $dates,
+                successfulDates: $successful,
+                failedDates: $failed,
+                warnings: $warnings,
+                rowsUpserted: $rowsUpserted,
+                rowsDeactivated: $rowsDeactivated,
+                lock: ['acquired' => true],
+                activeRunId: null,
+                runId: $run->getKey(),
+                date: $date,
+            );
+        } finally {
+            optional($lock)->release();
+        }
+    }
+
+    /**
+     * Fetch + reconcile a single date. Returns a per-date result array; never
+     * throws so a single date failure does not abort the rolling operation.
+     *
+     * @return array{success:bool, rows_upserted:int, rows_deactivated:int, warnings:list<string>, failure_message:?string}
+     */
+    protected function syncOneDate(string $baseUrl, string $date): array
+    {
+        $urlDate = Carbon::createFromFormat('Y-m-d', $date)
+            ->format('d/m/Y');
+        $sourceUrl = rtrim($baseUrl, '/').'/search/1/'.$urlDate;
+
+        try {
+            $response = Http::timeout(20)->get($sourceUrl)->throw();
+        } catch (Throwable $exception) {
+            return [
+                'success' => false,
+                'rows_upserted' => 0,
+                'rows_deactivated' => 0,
+                'warnings' => [],
+                'failure_message' => 'fetch: '.$exception->getMessage(),
+            ];
+        }
+
+        $result = $this->parsePage($response->body(), $sourceUrl, $date);
+
+        if (! $result->canReconcile) {
+            // Per plan: failed/unrecognized/date-mismatch → leave existing active rows for that date.
+            $failureMessage = match ($result->outcome) {
+                SippScheduleParseResult::OUTCOME_UNRECOGNIZED => 'unrecognized',
+                default => 'non_reconcilable',
+            };
+
+            return [
+                'success' => false,
+                'rows_upserted' => 0,
+                'rows_deactivated' => 0,
+                'warnings' => $result->warnings,
+                'failure_message' => $failureMessage,
+            ];
+        }
+
+        $upserted = $this->upsertReturnedRows($result->rows);
+
+        $deactivated = $this->deactivateMissingRowsForDate($date, $result->rows);
+
+        return [
+            'success' => true,
+            'rows_upserted' => $upserted,
+            'rows_deactivated' => $deactivated,
+            'warnings' => $result->warnings,
+            'failure_message' => null,
+        ];
+    }
+
+    /**
+     * Upsert parsed rows. Bumps `last_seen_at` on existing rows so audit trail
+     * distinguishes "freshly fetched" from "leftover from prior sync".
+     *
+     * @param  list<array<string, mixed>>  $rows
+     */
+    protected function upsertReturnedRows(array $rows): int
+    {
+        $now = now();
+        $count = 0;
+
+        foreach ($rows as $schedule) {
+            SippSchedule::query()->updateOrCreate(
+                ['external_id' => $schedule['external_id']],
+                array_merge($schedule, [
+                    'is_active' => true,
+                    'last_seen_at' => $now,
+                    'deactivated_at' => null,
+                ])
+            );
+            $count++;
+        }
+
+        return $count;
+    }
+
+    /**
+     * Mark active rows for `$date` inactive when they were NOT returned by the
+     * current confident fetch. Reconciliation is strictly scoped by hearing_date;
+     * failed/unrecognized fetches skip this entirely.
+     *
+     * @param  list<array<string, mixed>>  $returnedRows
+     */
+    protected function deactivateMissingRowsForDate(string $date, array $returnedRows): int
+    {
+        $returnedIds = array_column($returnedRows, 'external_id');
+
+        $query = SippSchedule::query()
+            ->whereDate('hearing_date', $date)
+            ->where('is_active', true)
+            ->whereNotIn('external_id', $returnedIds);
+
+        $count = (clone $query)->count();
+        if ($count === 0) {
+            return 0;
+        }
+
+        $query->update([
+            'is_active' => false,
+            'deactivated_at' => now(),
+        ]);
+
+        return $count;
+    }
+
+    /**
+     * Aggregate status: failed if zero successful dates, partial if some succeed,
+     * success if all succeed.
+     *
+     * @param  list<string>  $requested
+     * @param  list<string>  $successful
+     * @param  list<array{date:string, message:string}>  $failed
+     */
+    protected function aggregateStatus(array $requested, array $successful, array $failed): string
+    {
+        if ($successful === []) {
+            return self::STATUS_FAILED;
+        }
+
+        if ($failed !== [] || count($successful) < count($requested)) {
+            return self::STATUS_PARTIAL;
+        }
+
+        return self::STATUS_SUCCESS;
+    }
+
+    /**
+     * @return list<string>
+     */
+    protected function buildRollingWindowDates(): array
+    {
+        $start = now(config('app.timezone'))->startOfDay();
+        $dates = [];
+
+        for ($i = 0; $i <= 14; $i++) {
+            $dates[] = $start->copy()->addDays($i)->toDateString();
+        }
+
+        return $dates;
+    }
+
+    /**
+     * Shared post-run cache invalidation. Hook is unconditional so admin status
+     * metadata refreshes after every terminal state (success/partial/failed/locked).
+     */
+    protected function invalidatePublicCaches(): void
+    {
+        Cache::forget('homepage:payload');
+    }
+
     /**
      * Parse a SIPP schedule HTML page into a typed, confidence-gated result.
      *
      * The parser only REPORTS via {@see SippScheduleParseResult::$canReconcile};
-     * it never deactivates or upserts rows. Orchestration (T2) acts on the verdict.
+     * it never deactivates or upserts rows. Orchestration (this class) acts on the verdict.
      *
      * @param  string  $html  Raw HTML body from the SIPP fetch.
      * @param  string  $sourceUrl  Canonical source URL (for diagnostics + row payload).
@@ -163,9 +481,6 @@ class SippSyncService
         }
 
         // Confidence check 3: requested-date context visible somewhere in the page.
-        // SIPP echoes the requested date inside row cells; an empty page carries no
-        // date cell, so we only enforce this when a requested date was supplied AND
-        // the page is not the explicit empty marker.
         $emptyMarkerPresent = $this->hasEmptyMarker($xpath);
         $markers['empty_marker'] = $emptyMarkerPresent;
 
@@ -262,10 +577,6 @@ class SippSyncService
     /**
      * Extract non-header cell arrays from the schedule table's rows.
      *
-     * Skips the header row (first `<tr>` with `No` / `Tanggal Sidang` cells) and
-     * the explicit `Data Tidak diTemukan` empty-marker row, which must never
-     * leak through as a malformed data row.
-     *
      * @return list<list<string>>
      */
     protected function extractRowCells(\DOMXPath $xpath, \DOMElement $table): array
@@ -286,7 +597,6 @@ class SippSyncService
             $firstCell = mb_strtolower($cells[0] ?? '');
             $rowJoined = mb_strtolower(implode(' ', $cells));
 
-            // Header row: "No" + header labels.
             if ($firstCell === 'no' || Str::contains($firstCell, ['tanggal', 'nomor perkara', 'no perkara'])) {
                 continue;
             }
@@ -306,16 +616,11 @@ class SippSyncService
     }
 
     /**
-     * Shape a recognized cell array into a SippSchedule upsert payload, or null if it is not a data row.
-     *
      * @param  list<string>  $cells
      * @return array<string, mixed>|null
      */
     protected function shapeRow(array $cells, string $sourceUrl): ?array
     {
-        // Pattern A (date in $cells[1]): cells[0]=No, cells[1]=date, cells[2]=case,
-        //   cells[3]=Sidang Keliling (TIDAK/YA), cells[4]=Ruangan, cells[5]=Agenda, cells[6]=Detil
-        // Pattern B (no date row): cells[0]=No, cells[1]=case_number
         $hasDateInSecondCell = $this->isDateString($cells[1] ?? '');
         $caseNumberIndex = $hasDateInSecondCell ? 2 : 1;
         $caseNumberCandidate = trim($cells[$caseNumberIndex] ?? '');
@@ -331,7 +636,6 @@ class SippSyncService
         $caseNumber = $caseNumberCandidate;
         $dateValue = $this->extractDate($cells);
         $hearingTime = $this->extractTime($cells);
-        // Pattern A: agenda=cells[5], courtroom=cells[4]. Pattern B: agenda=cells[count-2], courtroom=cells[count-1].
         $agenda = $hasDateInSecondCell
             ? ($cells[5] ?? null)
             : ($cells[count($cells) - 2] ?? null);
@@ -362,10 +666,6 @@ class SippSyncService
         ];
     }
 
-    /**
-     * Detect the SIPP explicit empty marker (`Data Tidak diTemukan`) anywhere in the table.
-     * Case-insensitive — note the internal capital `T` in `diTemukan`.
-     */
     protected function hasEmptyMarker(\DOMXPath $xpath): bool
     {
         $table = $xpath->query("//table[@id='tablePerkaraAll']")->item(0);
@@ -379,17 +679,11 @@ class SippSyncService
 
     protected function isEmptyMarkerText(string $text): bool
     {
-        // Normalize: lowercase + strip the internal capitalization quirks of "diTemukan".
         $normalized = mb_strtolower(preg_replace('/\s+/', ' ', $text) ?? '');
 
-        // Match "data tidak ditemukan" tolerantly (any spacing/casing of the middle word).
         return (bool) preg_match('/data\s+tidak\s+di\s*temukan/i', $normalized);
     }
 
-    /**
-     * Verify the requested date appears in the page (row cells or another schedule marker).
-     * Accepts `Y-m-d`, `DD/MM/YYYY`, and Indonesian `DD Mon. YYYY` forms.
-     */
     protected function pageReferencesDate(string $pageText, string $requestedDate): bool
     {
         $iso = $requestedDate;
@@ -431,7 +725,6 @@ class SippSyncService
         $forms = [];
         $zeroDay = sprintf('%02d', $day);
 
-        // "07 Jul. 2026" and "7 Jul. 2026"; SIPP uses dotted abbreviations.
         foreach ([$zeroDay, (string) $day] as $d) {
             $forms[] = "{$d} {$monthName}. {$year}";
             $forms[] = "{$d} {$monthName} {$year}";
@@ -457,13 +750,11 @@ class SippSyncService
 
     protected function isDateString(string $value): bool
     {
-        // Matches: "07 Apr. 2026", "Selasa, 15 Jan. 2026", "Kamis, 15 Jan. 2026"
         return (bool) preg_match('/^(?:\w+,\s+)?\d{1,2}\s+\w{3,4}\.?\s+\d{4}$/i', trim($value));
     }
 
     protected function isCaseNumber(string $value): bool
     {
-        // Matches: "31/Pdt.G/2025/PN Tgt", "1/Pid.Sus-Anak/2026/PN Tgt"
         return (bool) preg_match('/\/[\w-]{2,4}\.[\w-]+\//i', $value);
     }
 
@@ -473,19 +764,16 @@ class SippSyncService
     protected function extractDate(array $cells): ?string
     {
         foreach ($cells as $cell) {
-            // YYYY-MM-DD (ISO)
             if (preg_match('/\b(\d{4}-\d{2}-\d{2})\b/', $cell, $matches) === 1) {
                 return $matches[1];
             }
 
-            // DD/MM/YYYY
             if (preg_match('/\b(\d{2}\/\d{2}\/\d{4})\b/', $cell, $matches) === 1) {
                 [$day, $month, $year] = explode('/', $matches[1]);
 
                 return "{$year}-{$month}-{$day}";
             }
 
-            // Indonesian: "15 Jan. 2026" or "Selasa, 07 Apr. 2026"
             if (preg_match('/(\d{1,2})\s+(\w{3,4})\.?\s+(\d{4})/i', $cell, $matches) === 1) {
                 $day = $matches[1];
                 $monthRaw = $matches[2];
@@ -528,19 +816,16 @@ class SippSyncService
 
     /**
      * Scrape statistik perkara from SIPP and upsert into case_statistics.
-     *
-     * @return int Number of rows synced
      */
     public function syncStatistics(string $month, string $year): int
     {
         $baseUrl = IntegrationSettings::sippScheduleUrl();
-        // Derive stats URL from schedule URL: replace /list_jadwal_sidang with /statistik_perkara
         $statsUrl = Str::replaceLast('/list_jadwal_sidang', '/statistik_perkara', $baseUrl);
 
         $run = IntegrationRun::query()->create([
             'integration_name' => 'sipp_stats',
             'source' => $statsUrl,
-            'status' => 'running',
+            'status' => self::STATUS_RUNNING,
             'started_at' => now(),
         ]);
 
@@ -571,7 +856,7 @@ class SippSyncService
             }
 
             $run->update([
-                'status' => 'success',
+                'status' => self::STATUS_SUCCESS,
                 'items_synced' => $synced,
                 'finished_at' => now(),
             ]);
@@ -579,7 +864,7 @@ class SippSyncService
             return $synced;
         } catch (Throwable $exception) {
             $run->update([
-                'status' => 'failed',
+                'status' => self::STATUS_FAILED,
                 'error_message' => $exception->getMessage(),
                 'finished_at' => now(),
             ]);
@@ -589,14 +874,6 @@ class SippSyncService
     }
 
     /**
-     * Parse the SIPP statistik_perkara HTML table.
-     *
-     * The table has 31 fixed rows:
-     *   Rows 1-22  = perdata classifications
-     *   Rows 23-31 = pidana classifications
-     *
-     * Columns: No, Klasifikasi, Sisa Bulan Lalu, Perkara Masuk, Putus, Minutasi, Belum Minutasi, Sisa
-     *
      * @return array<int, array<string, mixed>>
      */
     protected function extractStatisticRows(string $html): array
@@ -616,13 +893,11 @@ class SippSyncService
                 $cells[] = trim(preg_replace('/\s+/', ' ', $cell->textContent));
             }
 
-            // Skip header rows
             $firstCell = mb_strtolower($cells[0] ?? '');
             if ($firstCell === 'no' || $firstCell === '' || ! is_numeric($cells[0] ?? null)) {
                 continue;
             }
 
-            // Need at least 8 columns: No, Klasifikasi, + 6 numeric fields
             if (\count($cells) < 8) {
                 continue;
             }
@@ -632,9 +907,6 @@ class SippSyncService
                 continue;
             }
 
-            // SIPP table row numbers are in the first cell:
-            //   1-22  = perdata
-            //   23-31 = pidana
             $rowNum = (int) ($cells[0] ?? 0);
             $caseType = $rowNum >= 23 ? 'pidana' : 'perdata';
 

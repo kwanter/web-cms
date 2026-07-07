@@ -21,7 +21,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $schedule->command('posts:publish-scheduled')->everyMinute();
         $schedule->command('visitors:purge')->dailyAt('03:00');
         $schedule->command('integrations:sync-rss')->hourly();
-        $schedule->command('integrations:sync-sipp')->everyThirtyMinutes();
+        $schedule->command('integrations:sync-sipp')->everyThirtyMinutes()->withoutOverlapping(60);
         $schedule->command('integrations:sync-youtube')->everySixHours();
         $schedule->command('database:backup')->dailyAt('01:30');
         $schedule->command('posts:cleanup-temp')->everyFiveMinutes();
