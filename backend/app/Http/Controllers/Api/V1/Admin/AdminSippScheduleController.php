@@ -20,6 +20,7 @@ class AdminSippScheduleController extends Controller
     {
         $lastRun = IntegrationRun::where('integration_name', 'sipp')
             ->orderByDesc('started_at')
+            ->orderByDesc('id')
             ->first();
 
         $totalSchedules = SippSchedule::query()->count();

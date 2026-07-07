@@ -160,6 +160,7 @@ class SippSyncService
                 ->where('integration_name', 'sipp')
                 ->where('status', self::STATUS_RUNNING)
                 ->latest('started_at')
+                ->latest('id')
                 ->first();
 
             $summary = new SippSyncSummary(
