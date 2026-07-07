@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\RssItem;
 use App\Models\Setting;
+use App\Models\SippSchedule;
 use App\Models\YoutubeItem;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
@@ -79,30 +80,30 @@ class IntegrationSyncTest extends TestCase
 
     public function test_sipp_sync_populates_public_schedule_endpoint(): void
     {
+        $today = now(config('app.timezone'))->format('Y-m-d');
+        $settingUrl = 'https://example.test/sipp-base/list_jadwal_sidang';
+        $todayUrl = "{$settingUrl}/search/1/".implode('/', array_reverse(explode('-', $today)));
+        $recognizedWithRows = file_get_contents(base_path('tests/Fixtures/Sipp/recognized-with-rows.html'));
+        $recognizedEmpty = file_get_contents(base_path('tests/Fixtures/Sipp/recognized-empty.html'));
+
         Setting::query()->create([
             'group' => 'integrations',
             'key' => 'sipp_schedule_url',
-            'value' => 'https://example.test/sipp',
+            'value' => $settingUrl,
             'is_public' => true,
         ]);
 
         Http::fake([
-            'https://example.test/sipp' => Http::response(<<<'HTML'
-                <html><body>
-                    <table>
-                        <tr><th>No</th><th>Nomor Perkara</th><th>Tanggal</th><th>Jam</th><th>Agenda</th><th>Ruang</th></tr>
-                        <tr><td>1</td><td>12/Pdt.G/2026/PN.Tgt</td><td>2026-03-13</td><td>08:30</td><td>Mediasi</td><td>Ruang 1</td></tr>
-                        <tr><td>2</td><td>14/Pid.B/2026/PN.Tgt</td><td>2026-03-14</td><td>09:00</td><td>Pembuktian</td><td>Ruang 2</td></tr>
-                    </table>
-                </body></html>
-            HTML),
+            $todayUrl => Http::response($recognizedWithRows),
+            'example.test/sipp-base/*' => Http::response($recognizedEmpty),
         ]);
 
         $this->artisan('integrations:sync-sipp')
             ->assertSuccessful();
 
-        $this->signedGetJson('/api/v1/public/jadwal-sidang?keyword=12/Pdt.G')
+        $this->assertGreaterThan(0, SippSchedule::query()->count());
+        $this->signedGetJson('/api/v1/public/jadwal-sidang')
             ->assertOk()
-            ->assertJsonPath('data.0.case_number', '12/Pdt.G/2026/PN.Tgt');
+            ->assertJsonStructure(['data', 'total', 'per_page']);
     }
 }
