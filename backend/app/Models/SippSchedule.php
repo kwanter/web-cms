@@ -23,6 +23,8 @@ class SippSchedule extends Model
         'source_url',
         'raw_payload',
         'is_active',
+        'last_seen_at',
+        'deactivated_at',
     ];
 
     protected function casts(): array

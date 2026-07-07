@@ -347,6 +347,92 @@ class SippRollingSyncTest extends TestCase
         app(SippSyncService::class)->syncDate('07/07/2026');
     }
 
+    public function test_throwable_mid_rolling_sync_finalizes_run_as_failed_and_clears_cache(): void
+    {
+        $today = now()->format('Y-m-d');
+        Http::fake(fn () => Http::response($this->recognizedEmptyHtmlForDate($today)));
+
+        Cache::put('homepage:payload', ['stale' => true], now()->addHour());
+
+        // Service subclass that throws mid-loop on the SECOND date, bypassing
+        // syncOneDate's own try/catch (which only catches per-date HTTP failures).
+        $service = new class extends SippSyncService
+        {
+            private int $calls = 0;
+
+            protected function syncOneDate(string $baseUrl, string $date): array
+            {
+                $this->calls++;
+                if ($this->calls === 2) {
+                    throw new \RuntimeException('boom mid-loop');
+                }
+
+                return parent::syncOneDate($baseUrl, $date);
+            }
+        };
+
+        try {
+            $service->syncRollingWindow();
+            $this->fail('Expected the rolling sync to rethrow the mid-loop exception.');
+        } catch (\RuntimeException $e) {
+            $this->assertSame('boom mid-loop', $e->getMessage());
+        }
+
+        $run = IntegrationRun::query()
+            ->where('integration_name', 'sipp')
+            ->latest('id')
+            ->first();
+
+        $this->assertNotNull($run, 'Aggregate run must exist after the throw.');
+        $this->assertSame('failed', $run->status, 'Run must be finalized as failed, not left at running.');
+        $this->assertNotNull($run->finished_at, 'finished_at must be set on the failed run.');
+        $this->assertSame('boom mid-loop', $run->error_message);
+        $this->assertFalse(
+            Cache::has('homepage:payload'),
+            'Terminal failed run must still clear homepage:payload.',
+        );
+
+        // Lock was released by the finally block — a fresh sync can acquire it.
+        $freshLock = Cache::lock('sipp-sync', 900);
+        $this->assertTrue($freshLock->get(), 'Lock must be released after the throwable.');
+        $freshLock->release();
+    }
+
+    public function test_reconciliation_persists_last_seen_at_and_clears_deactivated_at(): void
+    {
+        $today = now()->format('Y-m-d');
+        [$year, $month, $day] = explode('-', $today);
+        // Match the case_number produced by recognizedWithRowsHtmlForDate() so the
+        // parser yields the same external_id as the seeded row.
+        $caseNumber = "11/Pdt.G/{$year}/PN.Tgt";
+        $externalId = sha1(implode('|', [$caseNumber, $today, '', 'Mediasi']));
+
+        // Pre-existing inactive row with deactivated_at set — a confident re-fetch
+        // should reactivate it and clear deactivated_at while stamping last_seen_at.
+        SippSchedule::query()->create([
+            'external_id' => $externalId,
+            'hearing_date' => $today,
+            'case_number' => $caseNumber,
+            'agenda' => 'Mediasi',
+            'source_url' => 'https://example.test/seeded',
+            'is_active' => false,
+            'deactivated_at' => now()->subHour(),
+        ]);
+
+        Http::fake([
+            $this->searchUrl($today) => Http::response($this->recognizedWithRowsHtmlForDate($today)),
+            'example.test/*' => Http::response($this->recognizedEmptyHtmlForDate($today)),
+        ]);
+
+        app(SippSyncService::class)->syncRollingWindow();
+
+        $row = SippSchedule::query()->where('external_id', $externalId)->first();
+        $this->assertNotNull($row, 'Pre-existing row must still exist after sync.');
+        $this->assertTrue($row->is_active, 'Row must be reactivated by a confident re-fetch.');
+        $this->assertNull($row->deactivated_at, 'deactivated_at must be cleared on reactivation.');
+        $this->assertNotNull($row->last_seen_at, 'last_seen_at must be persisted through updateOrCreate.');
+    }
+
     private function searchUrl(string $date): string
     {
         [$year, $month, $day] = explode('-', $date);
