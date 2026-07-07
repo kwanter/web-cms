@@ -178,6 +178,13 @@ class SippSyncService
             return $summary;
         }
 
+        $run = null;
+        $successful = [];
+        $failed = [];
+        $warnings = [];
+        $rowsUpserted = 0;
+        $rowsDeactivated = 0;
+
         try {
             $run = IntegrationRun::query()->create([
                 'integration_name' => 'sipp',
@@ -189,12 +196,6 @@ class SippSyncService
                     'requested_dates' => $dates,
                 ],
             ]);
-
-            $successful = [];
-            $failed = [];
-            $warnings = [];
-            $rowsUpserted = 0;
-            $rowsDeactivated = 0;
 
             foreach ($dates as $targetDate) {
                 $outcome = $this->syncOneDate($sourceUrl, $targetDate);
@@ -243,6 +244,36 @@ class SippSyncService
                 runId: $run->getKey(),
                 date: $date,
             );
+        } catch (Throwable $e) {
+            // A non-HTTP Throwable mid-loop would otherwise leave the aggregate run
+            // stuck at status=running. Finalize as failed, preserving whatever
+            // partial state accumulated, then fire the terminal cache-clear hook.
+            // Rethrow so the CLI/admin caller still sees the error.
+            if ($run instanceof IntegrationRun) {
+                $run->update([
+                    'status' => self::STATUS_FAILED,
+                    'items_synced' => $rowsUpserted,
+                    'finished_at' => now(),
+                    'error_message' => $e->getMessage(),
+                    'meta_json' => [
+                        'operation' => $isRolling ? 'rolling_window' : 'single_date',
+                        'requested_dates' => $dates,
+                        'successful_dates' => $successful,
+                        'failed_dates' => $failed,
+                        'warnings' => $warnings,
+                        'rows_upserted' => $rowsUpserted,
+                        'rows_deactivated' => $rowsDeactivated,
+                        'fatal_error' => $e->getMessage(),
+                    ],
+                ]);
+            }
+
+            // Terminal failed run clears public caches per the plan. Also covers
+            // the case where $run was never created (pre-create throw): the lock
+            // is still released by the finally block below.
+            $this->invalidatePublicCaches();
+
+            throw $e;
         } finally {
             optional($lock)->release();
         }
