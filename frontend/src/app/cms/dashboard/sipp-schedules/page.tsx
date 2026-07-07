@@ -23,26 +23,20 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import {
+  AdminApiError,
   getSippScheduleStatus,
   syncSippSchedules,
 } from "@/lib/cms-admin-client";
 
-import type { AdminIntegrationRun, AdminSippSchedule } from "@/lib/cms-admin-types";
+import type {
+  AdminIntegrationRun,
+  AdminIntegrationRunStatus,
+  AdminSippSchedule,
+  AdminSippStatusResponse,
+  AdminSippSyncConflictResponse,
+} from "@/lib/cms-admin-types";
 
-const INDONESIAN_MONTHS = [
-  { value: "01", label: "Januari" },
-  { value: "02", label: "Februari" },
-  { value: "03", label: "Maret" },
-  { value: "04", label: "April" },
-  { value: "05", label: "Mei" },
-  { value: "06", label: "Juni" },
-  { value: "07", label: "Juli" },
-  { value: "08", label: "Agustus" },
-  { value: "09", label: "September" },
-  { value: "10", label: "Oktober" },
-  { value: "11", label: "November" },
-  { value: "12", label: "Desember" },
-];
+type SyncAction = "rolling" | "date";
 
 function formatDateTime(dt: string | null): string {
   if (!dt) return "-";
@@ -55,49 +49,132 @@ function formatDateTime(dt: string | null): string {
   });
 }
 
+function formatDate(d: string): string {
+  return new Date(d).toLocaleDateString("id-ID", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+  });
+}
+
 function SyncStatusCard({
   run,
   syncing,
-  onSync,
+  lockMessage,
+  onSyncRolling,
+  onSyncDate,
 }: {
   run: AdminIntegrationRun | null;
   syncing: boolean;
-  onSync: () => void;
+  lockMessage: string | null;
+  onSyncRolling: () => void;
+  onSyncDate: () => void;
 }) {
+  const statusLabel: Record<AdminIntegrationRunStatus, string> = {
+    running: "Berjalan",
+    success: "Berhasil",
+    partial: "Sebagian",
+    failed: "Gagal",
+  };
+
   const statusVariant =
     run?.status === "success"
       ? "default"
       : run?.status === "failed"
         ? "destructive"
-        : "secondary";
+        : run?.status === "partial"
+          ? "secondary"
+          : "outline";
+
+  const statusBadgeClass =
+    run?.status === "partial"
+      ? "bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/40"
+      : undefined;
+
+  const meta = run?.meta;
+  const failedDates = meta?.failed_dates ?? [];
+  const warnings = meta?.warnings ?? [];
 
   return (
     <Card>
       <CardHeader>
         <CardTitle className="text-base">Status Sinkronisasi SIPP</CardTitle>
       </CardHeader>
-      <CardContent className="space-y-3">
-        <div className="flex items-center gap-3">
-          <Badge variant={statusVariant}>
-            {run?.status ?? "Belum pernah"}
+      <CardContent className="space-y-4">
+        {lockMessage && (
+          <div className="rounded-md border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-sm text-amber-800 dark:text-amber-200">
+            {lockMessage}
+          </div>
+        )}
+
+        <div className="flex flex-wrap items-center gap-3">
+          <Badge variant={statusVariant} className={statusBadgeClass}>
+            {run ? statusLabel[run.status] : "Belum pernah"}
           </Badge>
           {run?.items_synced != null && (
             <span className="text-sm text-muted-foreground">
               {run.items_synced} jadwal disinkronkan
             </span>
           )}
+          {meta?.rows_deactivated != null && meta.rows_deactivated > 0 && (
+            <span className="text-sm text-muted-foreground">
+              {meta.rows_deactivated} dinonaktifkan
+            </span>
+          )}
         </div>
+
+        {run?.status === "running" && (
+          <p className="text-sm text-muted-foreground">
+            Sinkronisasi sedang berjalan...
+          </p>
+        )}
+
         {run?.error_message && (
           <p className="text-sm text-destructive">{run.error_message}</p>
         )}
+
+        {failedDates.length > 0 && (
+          <div className="space-y-1">
+            <p className="text-sm font-medium">Tanggal gagal:</p>
+            <ul className="space-y-1 text-sm text-muted-foreground">
+              {failedDates.map((f) => (
+                <li key={f.date}>
+                  <span className="font-medium text-foreground">
+                    {formatDate(f.date)}
+                  </span>
+                  {" — "}
+                  {f.message}
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+
+        {warnings.length > 0 && (
+          <div className="space-y-1">
+            <p className="text-sm font-medium">Peringatan:</p>
+            <ul className="list-disc space-y-1 pl-4 text-sm text-muted-foreground">
+              {warnings.map((w, i) => (
+                <li key={i}>{w}</li>
+              ))}
+            </ul>
+          </div>
+        )}
+
         {run?.finished_at && (
           <p className="text-xs text-muted-foreground">
             Terakhir: {formatDateTime(run.finished_at)}
           </p>
         )}
-        <Button onClick={onSync} disabled={syncing}>
-          {syncing ? "Menyinkronkan..." : "Sinkronisasi Sekarang"}
-        </Button>
+
+        <div className="flex flex-wrap gap-2 pt-1">
+          <Button onClick={onSyncRolling} disabled={syncing}>
+            {syncing ? "Menyinkronkan..." : "Sinkronisasi Rolling Window"}
+          </Button>
+          <Button variant="outline" onClick={onSyncDate} disabled={syncing}>
+            Sinkronisasi Tanggal Terpilih
+          </Button>
+        </div>
       </CardContent>
     </Card>
   );
@@ -122,87 +199,44 @@ function ScheduleStats({
   );
 }
 
-function SyncModal({
+function SyncDateModal({
   open,
   onClose,
-  month,
-  year,
   date,
-  onMonthChange,
-  onYearChange,
   onDateChange,
   onConfirm,
   syncing,
 }: {
   open: boolean;
-  onClose: () => void;
-  month: string;
-  year: string;
   date: string;
-  onMonthChange: (v: string) => void;
-  onYearChange: (v: string) => void;
   onDateChange: (v: string) => void;
   onConfirm: () => void;
+  onClose: () => void;
   syncing: boolean;
 }) {
-  const currentYear = new Date().getFullYear();
-  const years = Array.from({ length: 5 }, (_, i) => String(currentYear - 2 + i));
-
   return (
     <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Sinkronisasi Jadwal Sidang</DialogTitle>
+          <DialogTitle>Sinkronisasi Tanggal Terpilih</DialogTitle>
           <DialogDescription>
-            Pilih periode untuk menyinkronkan jadwal dari SIPP.
+            Pilih satu tanggal untuk menyinkronkan jadwal dari SIPP.
           </DialogDescription>
         </DialogHeader>
-        <div className="space-y-4 py-2">
-          <div className="space-y-2">
-            <label className="text-sm font-medium">Tanggal</label>
-            <input
-              type="date"
-              value={date}
-              onChange={(e) => onDateChange(e.target.value)}
-              className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
-            />
-          </div>
-          <div className="grid grid-cols-2 gap-3">
-            <div className="space-y-2">
-              <label className="text-sm font-medium">Bulan</label>
-              <select
-                value={month}
-                onChange={(e) => onMonthChange(e.target.value)}
-                className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
-              >
-                {INDONESIAN_MONTHS.map((m) => (
-                  <option key={m.value} value={m.value}>
-                    {m.label}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div className="space-y-2">
-              <label className="text-sm font-medium">Tahun</label>
-              <select
-                value={year}
-                onChange={(e) => onYearChange(e.target.value)}
-                className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
-              >
-                {years.map((y) => (
-                  <option key={y} value={y}>
-                    {y}
-                  </option>
-                ))}
-              </select>
-            </div>
-          </div>
+        <div className="space-y-2 py-2">
+          <label className="text-sm font-medium">Tanggal</label>
+          <input
+            type="date"
+            value={date}
+            onChange={(e) => onDateChange(e.target.value)}
+            className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+          />
         </div>
         <DialogFooter>
           <Button variant="outline" onClick={onClose} disabled={syncing}>
             Batal
           </Button>
-          <Button onClick={onConfirm} disabled={syncing}>
+          <Button onClick={onConfirm} disabled={syncing || !date}>
             {syncing ? "Menyinkronkan..." : "Sinkronkan"}
           </Button>
         </DialogFooter>
@@ -222,16 +256,15 @@ export default function SippSchedulesPage() {
   const [total, setTotal] = useState(0);
   const [date, setDate] = useState("");
   const [search, setSearch] = useState("");
-  const [syncOpen, setSyncOpen] = useState(false);
-  const [syncMonth, setSyncMonth] = useState(
-    new Date().toLocaleDateString("id-ID", { month: "2-digit" }).replace(/\D/g, "").padStart(2, "0"),
+  const [syncDateOpen, setSyncDateOpen] = useState(false);
+  const [syncDate, setSyncDate] = useState(
+    new Date().toISOString().split("T")[0],
   );
-  const [syncYear, setSyncYear] = useState(new Date().getFullYear().toString());
-  const [syncDate, setSyncDate] = useState(new Date().toISOString().split("T")[0]);
+  const [lockMessage, setLockMessage] = useState<string | null>(null);
 
   const fetchStatus = useCallback(async () => {
     try {
-      const res = await getSippScheduleStatus();
+      const res: AdminSippStatusResponse = await getSippScheduleStatus();
       setStatus(res.data);
       setStats(res.stats);
     } catch {
@@ -276,19 +309,45 @@ export default function SippSchedulesPage() {
     void fetchSchedules();
   }, [fetchSchedules]);
 
-  const handleSync = async () => {
+  // Poll while a run is in-flight so the card converges on a terminal state
+  // without a manual refresh. Stops once the latest run is terminal.
+  useEffect(() => {
+    if (status?.status !== "running") return;
+    const id = setInterval(() => {
+      void fetchStatus();
+    }, 4000);
+    return () => clearInterval(id);
+  }, [status, fetchStatus]);
+
+  const runSync = async (action: SyncAction, selectedDate?: string) => {
     setSyncing(true);
+    setLockMessage(null);
     try {
-      await syncSippSchedules(syncDate);
+      await syncSippSchedules(action === "date" ? selectedDate : undefined);
       await fetchStatus();
       await fetchSchedules();
     } catch (e) {
-      console.error(e);
+      if (e instanceof AdminApiError && e.status === 409) {
+        const payload = (e.data ?? {}) as AdminSippSyncConflictResponse;
+        const activeRunId = payload.active_run_id ?? null;
+        setLockMessage(
+          activeRunId
+            ? `Sinkronisasi lain sedang berjalan (run #${activeRunId}). Coba lagi sebentar.`
+            : "Sinkronisasi lain sedang berjalan. Coba lagi sebentar.",
+        );
+        // Surface the still-running run so the card reflects reality.
+        await fetchStatus();
+      } else {
+        // Non-lock errors: keep the card truthful; fetchStatus may show a failed run.
+        await fetchStatus();
+      }
     } finally {
       setSyncing(false);
-      setSyncOpen(false);
+      setSyncDateOpen(false);
     }
   };
+
+  const sippRun = status;
 
   return (
     <div className="space-y-6">
@@ -303,9 +362,11 @@ export default function SippSchedulesPage() {
       </div>
 
       <SyncStatusCard
-        run={status}
+        run={sippRun}
         syncing={syncing}
-        onSync={() => setSyncOpen(true)}
+        lockMessage={lockMessage}
+        onSyncRolling={() => void runSync("rolling")}
+        onSyncDate={() => setSyncDateOpen(true)}
       />
 
       <Card>
@@ -405,16 +466,12 @@ export default function SippSchedulesPage() {
         </CardContent>
       </Card>
 
-      <SyncModal
-        open={syncOpen}
-        onClose={() => setSyncOpen(false)}
-        month={syncMonth}
-        year={syncYear}
+      <SyncDateModal
+        open={syncDateOpen}
         date={syncDate}
-        onMonthChange={setSyncMonth}
-        onYearChange={setSyncYear}
         onDateChange={setSyncDate}
-        onConfirm={handleSync}
+        onConfirm={() => void runSync("date", syncDate)}
+        onClose={() => setSyncDateOpen(false)}
         syncing={syncing}
       />
     </div>
