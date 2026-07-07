@@ -1,0 +1,275 @@
+<html>
+<head>
+	<link rel="shortcut icon" href="https://sipp.pn-tanahgrogot.go.id/resources/img/favicon.ico" type="image/png">
+	<title>SIPP</title>
+	<link rel="stylesheet" type="text/css" href="https://sipp.pn-tanahgrogot.go.id/resources/css/style.css">
+	<link rel="stylesheet" type="text/css" href="https://sipp.pn-tanahgrogot.go.id/resources/css/table.css">
+	<link rel="stylesheet" type="text/css" href="https://sipp.pn-tanahgrogot.go.id/resources/css/date-css.css" />
+	<link rel="stylesheet" type="text/css" href="https://sipp.pn-tanahgrogot.go.id/resources/css/simplePagination.css">
+	<script type="text/javascript" src="https://sipp.pn-tanahgrogot.go.id/resources/js/jquery-1.7.1.min.js"></script>
+	<script type="text/javascript" src="https://sipp.pn-tanahgrogot.go.id/resources/js/jquery-sipp.js"></script>
+	<script type="text/javascript" src="https://sipp.pn-tanahgrogot.go.id/resources/js/jquery-ui-1.8.18.custom.min.js"></script>
+	<script src="https://sipp.pn-tanahgrogot.go.id/resources/js/Modernizr.js"></script>
+	<script type="text/javascript" src="https://sipp.pn-tanahgrogot.go.id/resources/js/jquery.idTabs.min.js"></script>
+
+	<link rel="stylesheet" type="text/css" href="https://sipp.pn-tanahgrogot.go.id/resources/css/bootstrap.css">
+</head>
+<div id="loading" class="popup_loading">
+	<div style="margin: 0px auto;margin-left: 40%;margin-top: 15%;width:0;">
+		<img src="https://sipp.pn-tanahgrogot.go.id/resources/img/loading_ma.gif">
+	</div>
+</div>
+<body>
+	<script type="text/javascript">
+		$("body").css({overflow: 'hidden'});
+		$('#loading').fadeIn();
+	</script>
+	<div id="wrapper">
+		<div id="atas">		
+			<div class="logo">
+				<a href="https://sipp.pn-tanahgrogot.go.id/">
+				<img src="https://sipp.pn-tanahgrogot.go.id/resources/img/logo.png"></a>
+			</div>
+			<div class="front">
+				<font><b>Sistem Informasi Penelusuran Perkara</b><span><br><strong>PENGADILAN NEGERI TANAH GROGOT</strong></br></span></font>
+			</div>
+			<div class="h_right">
+			</div>
+			<div class="version_shading">
+				<label>600</label>
+			</div>
+		</div>
+		<div class="clear"></div>
+	</div>
+	<style type="text/css">
+	.has-sub i{
+		font-weight: bold;
+		color:#defc3b;
+		position: absolute;
+		top:10px;
+		left:7px;
+	}
+</style>
+<div class="cssmenu"><ul><li class="has-sub"><a href="https://sipp.pn-tanahgrogot.go.id/list_perkara">Beranda</a><ul></ul></li><li class="has-sub"><a href="#">Perdata Umum</a><ul><li class="has-sub"><a href="https://sipp.pn-tanahgrogot.go.id/list_perkara/type/SXAreXJLbC9TRU5nT3pGdmRoNUhBRUtrN0RsdEJ3djlUSmNUL1ZDd3dhZ3NoNmdjSEZuRnJuWTY4SzNSZHp1QmRtc0x1VU9TbUpJbGNkWXhvV3lFSFE9PQ==">Perdata Gugatan</a><ul></ul></li><li class="has-sub"><a href="https://sipp.pn-tanahgrogot.go.id/list_perkara/type/V0ZJaEc4S3dvRXhzZ2pPTktTdS9HZlg2RDRMR3k4NGJaRlJDelRiaEhXNWZ6S1RZaVNZTlIvWEZPVkxvdWplNEVDMjFtNzM4UVljUmY0enVMNGNNK2c9PQ==">Perdata Gugatan Sederhana</a><ul></ul></li><li class="has-sub"><a href="https://sipp.pn-tanahgrogot.go.id/list_perkara/type/Ui8yY1FEZDVWVkljQmVFem9aSmtjNmlTOEJ1cFZFUzNsUVlhMzlIOEFUaVdDSVpWT0FWWHY3K1pvMHBDMUlUWUMzeWdpeEpmK2oySVNNUExzcmpOa1E9PQ==">Perdata Gugatan Bantahan</a><ul></ul></li><li class="has-sub"><a href="https://sipp.pn-tanahgrogot.go.id/list_perkara/type/bVNmU01YTUR5MnN4dEVORG9ISEd5eENQcENuMGNYSm96cXBXZlVPR3g1ZzJjQmtUZTNVdFBaek50eDl5SWhlRVFXeUJ4UmwwWWZ5QzIyYnhHTUZpQ3c9PQ==">Perdata Permohonan</a><ul></ul></li></ul></li><li class="has-sub"><a href="#">Perdata Khusus</a><ul><li class="has-sub"><a href="https://sipp.pn-tanahgrogot.go.id/list_perkara/type/eFl1ZVk0V2x4NHFYSmV5Ui9HdXhGd3FhamN1WFhXRDljSHkrYnR4S2ZKTWRBbnJSSW5jUjZXekFWZXJqM2RWZG53WU5LSldyMUV3eTd3ZjB6U1lYTVE9PQ==">Hak Kekayaan Intelektual (HKI)</a><ul></ul></li><li class="has-sub"><a href="https://sipp.pn-tanahgrogot.go.id/list_perkara/type/Sk9mMlFyV1oyWWw2bGU5VkJ2ek0xRUc4WHJXK0kyQ0RrNUJVL0UwUG94UVdjSU5yU2lISUZ0Q0xKdnhRazhXNHNkUTFOL3QySG5uYWFoWTcwU1RadGc9PQ==">Kepailitan & PKPU</a><ul></ul></li><li class="has-sub"><a href="https://sipp.pn-tanahgrogot.go.id/list_perkara/type/T0RVYTFxSmhGcGdSMyszdGJZdGlkOFhBNW4yTWlsZG4wY0E1dFZyZ3hKT3NQcXM2cDVSbmg2aDRTVHdEbTdhaTJSY3BYMkZSRlMvSlp1V29QR0paK0E9PQ==">Pengadilan Hubungan Industrial (PHI)</a><ul></ul></li><li class="has-sub"><a href="https://sipp.pn-tanahgrogot.go.id/list_perkara/type/NkptR1FmT0FYVk5EWEdzT1U3K0Z4SkpVbnFpZFBmbXZ0LzJMdDFrQjR0bFhBY240YVVwSi9ZTlV3MjcxMmFwb2N5VkZTUE5keXdKUmZwaXRkNUhGT0E9PQ==">KPPU</a><ul></ul></li></ul></li><li class="has-sub"><a href="#">Pidana</a><ul><li class="has-sub"><a href="https://sipp.pn-tanahgrogot.go.id/list_perkara/type/TklZd0JDL0d0U1k0bC9oSlhjNUNyTHpkWW9SWWJoMC8xMjU0aitTd2FHR2Y4SWk3aDgwa2laUHRtTXE0ZjUvYWRMYUlhQ3RHWCs0eWpBeDA1blBhdFE9PQ==">Pidana Biasa</a><ul></ul></li><li class="has-sub"><a href="https://sipp.pn-tanahgrogot.go.id/list_perkara/type/b2prNlFKYmhSY2dYNEVGV3NON0J4c0pOd0tLZlFuZXE4SmUrRisySEJKTmNXeW5yTVBIWUtJL3UzQ3BGT0RrRWdHTzliZ3pOTU1EbVhPZzNjZjdhc1E9PQ==">Pidana Singkat</a><ul></ul></li><li class="has-sub"><a href="https://sipp.pn-tanahgrogot.go.id/list_perkara/type/eWFKcXdwTmd2b292UFhUTExzYnVOMVpxc2h1MXhKU2pLdDVkNXh6OWpUajk3M1VEd0ZjVUhabjlNQkZRR3lWK25NZXRmLzJ5Y2wvQm1PdjRON0JCSXc9PQ==">Pidana Cepat</a><ul></ul></li><li class="has-sub"><a href="https://sipp.pn-tanahgrogot.go.id/list_perkara/type/bGtkMTFnOEFvb1hUcFBXdGZPcWVEL3d4WFZIcFV0ZGNvNkg3WjZSVGJmR0dhd244Yng2TXRMd1pmVzhVTFhjMlF5N3pLSldVVmo4bUw3V2YvYjBFa0E9PQ==">Pidana Pra Peradilan</a><ul></ul></li><li class="has-sub"><a href="https://sipp.pn-tanahgrogot.go.id/list_perkara/type/cnJWdkE3Rlh4UktzSlo2TFd5MzZEUEZxcW05NzEwbTU5SVFUL1E2b1o5ekZFVG9mamFNNEl5ZFY5alFWbTV0TWtZYjc2eGtQN3VEMXpUL0U1Slo3N0E9PQ==">Perkara Lalu Lintas</a><ul></ul></li></ul></li><li class="has-sub"><a href="#">Pidana Khusus</a><ul><li class="has-sub"><a href="https://sipp.pn-tanahgrogot.go.id/list_perkara/type/Q1NmZmF3dFpNVDhNUEtoZm1MWWxhNXRSclJ0dW9xcVBMRjk0MnBrcUs5RGhBYUJpUy8wdGR4U2lsU3ZCMjVTMTdHMWlwbnZZQ1UzejBYcGw3bHR3Z1E9PQ==">Pidana Anak</a><ul></ul></li><li class="has-sub"><a href="https://sipp.pn-tanahgrogot.go.id/list_perkara/type/R1NMbVJxdnNuWGhHcG5Scm9Xb25vQkhMdHpJK3hMNnhYYW81TktzUUlBU3B4aUpKVm5nWWlKMmxHdDQ2ZWQ4OUtKSHdyV0VpdHYySkRaakVDcE5US2c9PQ==">Tindak Pidana Korupsi</a><ul></ul></li><li class="has-sub"><a href="https://sipp.pn-tanahgrogot.go.id/list_perkara/type/Qk5CSE5rbFRoam9NK3N6NXZGcnFyL2pheE9UVlYyWXhJQzZsMVFBeEFBQi8wUnFoSTRuNzdZanl4bjdiUlUxVnFLKzRtMWdHQ3hsV2tzbFZzM0lZYmc9PQ==">Pidana Perikanan</a><ul></ul></li><li class="has-sub"><a href="https://sipp.pn-tanahgrogot.go.id/list_perkara/type/aDF1a2QrZ0JadW9jZFpOSGNNdmUxVS9mSnl2enJLQ2UzZFZyRWVOeTBFSHduWGVnQWN3aHFsSThqdlZCajE0aUw5RHRDSWM3allKS01XdmxjVUZNNHc9PQ==">Hak Asasi Manusia</a><ul></ul></li></ul></li><li class="has-sub"><a href="https://sipp.pn-tanahgrogot.go.id/list_jadwal_sidang">Jadwal Sidang</a><ul></ul></li><li class="has-sub"><a href="#">Laporan</a><ul><li class="has-sub"><a href="https://sipp.pn-tanahgrogot.go.id/statistik_perkara">Statistik Perkara</a><ul></ul></li></ul></li><li class="has-sub"><a href="#">Delegasi</a><ul><li class="has-sub"><a href="https://sipp.pn-tanahgrogot.go.id/list_delegasi/type/TUMrWTh6cHJodnJuNXNKaTBZRXo2VkhEUmdpQnh4bmsyZnAzb2t2WG0yNnFrODZJSzRiWERmTExrNjh1TGJ1NlY3UTIwUUJIYjlUbTlUL1RyVWpidUE9PQ==">Delegasi Keluar</a><ul></ul></li><li class="has-sub"><a href="https://sipp.pn-tanahgrogot.go.id/list_delegasi/type/aU9ORmkwUkVLWWh2SHkvWVFIMTZPK3RUUkk4UDRJQ1daa1d1NTV2cTFDMk1TNHVwZFZNQXNYaXpibm11SFZJNHdmdTZKSXRFTlhIemNjWXJhWVltRGc9PQ==">Delegasi Masuk</a><ul></ul></li></ul></li></ul></div>
+<script type="text/javascript">
+$()
+  $(window).bind("scroll", function() {
+  if ($(window).scrollTop() + 50 > 110) {
+    $(".cssmenu").addClass("menufixed");
+    $(".cssmenu").removeClass("has-sub");
+    
+  } else {
+    $(".cssmenu").removeClass("menufixed");
+  }
+  
+});
+
+</script>
+	<div id="content"><div id="konten">
+	<div id="pageTitle">
+		<b>JADWAL SIDANG - Selasa, 07 Jul. 2026</b>
+	</div>
+	<div id="right">
+    	<div class="total_perkara">
+        	Pembaharuan Data : Selasa, 07 Jul. 2026 13:01:33 WITA 
+            , Total : 20 Perkara
+    	</div>
+	</div>
+    <br>
+<link rel="stylesheet" type="text/css" href="https://sipp.pn-tanahgrogot.go.id/resources/css/simplePagination.css">
+<hr class="thick-line" style="clear:both;">
+<div id="left" style="width:80%;text-align:left;padding:0px;padding-left:5px;min-height:50px">
+	<tr style="padding:0px;padding-left:5px;"
+		<td>Cari tanggal sidang :</td>
+		<td>
+		<input style="padding:0px;padding-left:5px;min-height:30px" id="tgl_sidang" name="tgl_sidang" value="" class="datepicker" maxlength="10" placeholder="tgl/bln/tahun">
+		<input type="hidden" id="tgl_sidang_value" name="tgl_sidang_value" value="">
+		</td>
+		<td>
+		<input id="cari_sidang" onClick="cari()" type="submit" value="cari" class="btn"></input>
+		</td>
+		<td>
+		<input id="sidang_hari_ini" onClick="cariHariIni('07/07/2026')" type="submit" value="Sidang Hari Ini" class="btn"></input>
+		</td>
+	</tr>
+</div>
+<div id="pages">
+    <div id="selector"></div>
+</div>
+<div class="cssTable">
+	<table id="tablePerkaraAll">
+		<col  width="3%" />
+        <col  width="10%" />
+        <col  width="20%" />
+        <col  width="8%" />
+        <col  width="10%" />
+        <col  width="20%" />
+        <col  width="4%" />
+		<tbody>
+			<tr>
+				<td>No</td>
+				<td onclick="sorting(2)">Tanggal Sidang</td>
+				<td onclick="sorting(1)">Nomor Perkara</td>
+				<td onclick="sorting(3)">Sidang Keliling</td>
+				<td onclick="sorting(4)">Ruangan</td>
+				<td onclick="sorting(5)">Agenda</td>
+				<td onclick="sorting(8)">Detil</td>
+			</tr>
+			<tr><td>1</td><td align="center">Selasa, 07 Jul. 2026</td><td>105/Pid.B/2026/PN Tgt</td><td>TIDAK</td><td>Koesoemah Atmadja</td><td>Pemeriksaan Terdakwa</td><td align="center">[<a id="detilJadwalSidang" href="#" onClick="detilSidang('REDACTED_FIXTURE')" >Detil</a>]</td></tr><tr><td>2</td><td align="center">Selasa, 07 Jul. 2026</td><td>107/Pid.B/2026/PN Tgt</td><td>TIDAK</td><td>Koesoemah Atmadja</td><td>Tuntutan penuntut umum</td><td align="center">[<a id="detilJadwalSidang" href="#" onClick="detilSidang('REDACTED_FIXTURE')" >Detil</a>]</td></tr><tr><td>3</td><td align="center">Selasa, 07 Jul. 2026</td><td>11/Pdt.G/2026/PN Tgt</td><td>TIDAK</td><td>Koesoemah Atmadja</td><td>Tambahan Bukti Surat Para Pihak</td><td align="center">[<a id="detilJadwalSidang" href="#" onClick="detilSidang('REDACTED_FIXTURE')" >Detil</a>]</td></tr><tr><td>4</td><td align="center">Selasa, 07 Jul. 2026</td><td>111/Pid.Sus/2026/PN Tgt</td><td>TIDAK</td><td>Koesoemah Atmadja</td><td>Pledoi dari Terdakwa</td><td align="center">[<a id="detilJadwalSidang" href="#" onClick="detilSidang('REDACTED_FIXTURE')" >Detil</a>]</td></tr><tr><td>5</td><td align="center">Selasa, 07 Jul. 2026</td><td>115/Pid.Sus/2026/PN Tgt</td><td>TIDAK</td><td>Koesoemah Atmadja</td><td>Pengucapan Putusan</td><td align="center">[<a id="detilJadwalSidang" href="#" onClick="detilSidang('REDACTED_FIXTURE')" >Detil</a>]</td></tr><tr><td>6</td><td align="center">Selasa, 07 Jul. 2026</td><td>116/Pid.Sus/2026/PN Tgt</td><td>TIDAK</td><td>Koesoemah Atmadja</td><td>Pengucapan putusan</td><td align="center">[<a id="detilJadwalSidang" href="#" onClick="detilSidang('REDACTED_FIXTURE')" >Detil</a>]</td></tr><tr><td>7</td><td align="center">Selasa, 07 Jul. 2026</td><td>119/Pid.Sus/2026/PN Tgt</td><td>TIDAK</td><td>Koesoemah Atmadja</td><td>Pembacaan Tuntutan</td><td align="center">[<a id="detilJadwalSidang" href="#" onClick="detilSidang('REDACTED_FIXTURE')" >Detil</a>]</td></tr><tr><td>8</td><td align="center">Selasa, 07 Jul. 2026</td><td>120/Pid.Sus/2026/PN Tgt</td><td>TIDAK</td><td>Koesoemah Atmadja</td><td>Pembacaan Tuntutan</td><td align="center">[<a id="detilJadwalSidang" href="#" onClick="detilSidang('REDACTED_FIXTURE')" >Detil</a>]</td></tr><tr><td>9</td><td align="center">Selasa, 07 Jul. 2026</td><td>121/Pid.B/2026/PN Tgt</td><td>TIDAK</td><td>Koesoemah Atmadja</td><td>PENUNTUT UMUM AKAN MENGAJUKAN ALAT BUKTI TAMBAHAN</td><td align="center">[<a id="detilJadwalSidang" href="#" onClick="detilSidang('REDACTED_FIXTURE')" >Detil</a>]</td></tr><tr><td>10</td><td align="center">Selasa, 07 Jul. 2026</td><td>123/Pid.Sus/2026/PN Tgt</td><td>TIDAK</td><td>Koesoemah Atmadja</td><td>Pemeriksaan Terdakwa</td><td align="center">[<a id="detilJadwalSidang" href="#" onClick="detilSidang('REDACTED_FIXTURE')" >Detil</a>]</td></tr><tr><td>11</td><td align="center">Selasa, 07 Jul. 2026</td><td>124/Pid.Sus/2026/PN Tgt</td><td>TIDAK</td><td>Koesoemah Atmadja</td><td>Pengucapan Putusan</td><td align="center">[<a id="detilJadwalSidang" href="#" onClick="detilSidang('REDACTED_FIXTURE')" >Detil</a>]</td></tr><tr><td>12</td><td align="center">Selasa, 07 Jul. 2026</td><td>125/Pid.B/2026/PN Tgt</td><td>TIDAK</td><td>Wirjono Prodjodikoro</td><td>Pemeriksaan terdakwa</td><td align="center">[<a id="detilJadwalSidang" href="#" onClick="detilSidang('REDACTED_FIXTURE')" >Detil</a>]</td></tr><tr><td>13</td><td align="center">Selasa, 07 Jul. 2026</td><td>127/Pid.B/2026/PN Tgt</td><td>TIDAK</td><td>Koesoemah Atmadja</td><td>Pembuktian Penuntut Umum</td><td align="center">[<a id="detilJadwalSidang" href="#" onClick="detilSidang('REDACTED_FIXTURE')" >Detil</a>]</td></tr><tr><td>14</td><td align="center">Selasa, 07 Jul. 2026</td><td>129/Pid.B/2026/PN Tgt</td><td>TIDAK</td><td>Koesoemah Atmadja</td><td>pembacaan tuntutan</td><td align="center">[<a id="detilJadwalSidang" href="#" onClick="detilSidang('REDACTED_FIXTURE')" >Detil</a>]</td></tr><tr><td>15</td><td align="center">Selasa, 07 Jul. 2026</td><td>130/Pid.Sus/2026/PN Tgt</td><td>TIDAK</td><td>Koesoemah Atmadja</td><td>Tuntutan penuntut Umum</td><td align="center">[<a id="detilJadwalSidang" href="#" onClick="detilSidang('REDACTED_FIXTURE')" >Detil</a>]</td></tr><tr><td>16</td><td align="center">Selasa, 07 Jul. 2026</td><td>131/Pid.Sus/2026/PN Tgt</td><td>TIDAK</td><td>Koesoemah Atmadja</td><td>Pembuktian dari Penuntut Umum</td><td align="center">[<a id="detilJadwalSidang" href="#" onClick="detilSidang('REDACTED_FIXTURE')" >Detil</a>]</td></tr><tr><td>17</td><td align="center">Selasa, 07 Jul. 2026</td><td>133/Pid.Sus/2026/PN Tgt</td><td>TIDAK</td><td>Koesoemah Atmadja</td><td>Pembuktian Penuntut Umum</td><td align="center">[<a id="detilJadwalSidang" href="#" onClick="detilSidang('REDACTED_FIXTURE')" >Detil</a>]</td></tr><tr><td>18</td><td align="center">Selasa, 07 Jul. 2026</td><td>134/Pid.Sus/2026/PN Tgt</td><td>TIDAK</td><td>Koesoemah Atmadja</td><td>Pembuktian Penuntut Umum</td><td align="center">[<a id="detilJadwalSidang" href="#" onClick="detilSidang('REDACTED_FIXTURE')" >Detil</a>]</td></tr><tr><td>19</td><td align="center">Selasa, 07 Jul. 2026</td><td>135/Pid.Sus/2026/PN Tgt</td><td>TIDAK</td><td>Koesoemah Atmadja</td><td>Pembuktian Penuntut Umum</td><td align="center">[<a id="detilJadwalSidang" href="#" onClick="detilSidang('REDACTED_FIXTURE')" >Detil</a>]</td></tr><tr><td>20</td><td align="center">Selasa, 07 Jul. 2026</td><td>41/Pdt.P/2026/PN Tgt</td><td>TIDAK</td><td>Koesoemah Atmadja</td><td>Pembacaan Permohonan, Pemeriksaan Bukti Surat dan Pemeriksaan Saksi - Saksi</td><td align="center">[<a id="detilJadwalSidang" href="#" onClick="detilSidang('REDACTED_FIXTURE')" >Detil</a>]</td></tr>		</tbody>
+	</table>
+</div>
+<div id="pages_bottom" style="width:100%;padding-left:5px;padding-top:5px;">
+    <div id="selector_bottom"></div>
+</div>
+<script type="text/javascript">
+$('.datepicker').keyup(function(e){
+	if( (e.keyCode<8 || e.keyCode>57)){
+		return;
+	}
+
+    if(e.keyCode != '8'){
+    	if(e.target.value.length == 1){
+    		if(e.target.value>3){
+    			alert('Input Tidak Benar Format, Tanggal tidak boleh lebih dari 30')
+    			e.target.value = '';
+    		}
+    	}
+
+    	if(e.target.value.length == 4 && e.keyCode!='13'){
+    		if(e.keyCode!=49 && e.keyCode!=48){
+    			alert('Input Tidak Benar Format, Bulan Tidak Boleh dari 12')
+    			var val = e.target.value;
+    			val = val.substring(0, val.length - 1);
+    			e.target.value = val;
+    		}
+    	}
+
+    	if(e.target.value.length == 5){
+    		var val = e.target.value;
+    		var bln = val.substr(val.length -2);
+    		if(bln>12){
+    			alert('Input Tidak Benar Format, Bulan Tidak Boleh dari 12')
+    			val = val.substring(0, val.length - 1);
+    			e.target.value = val;
+    		}
+    	}
+    	if(e.target.value.length == 7 && e.keyCode!='13'){
+    		if( e.keyCode>50 && e.keyCode!=48){
+    			alert('Anda Yakin dengan Tahun yang anda masukan?')
+    			var val = e.target.value;
+    			val = val.substring(0, val.length - 1);
+    			e.target.value = val;
+    		}
+    	}
+    	if(e.target.value.length == 10){
+			if(isDateValid(e.target.value)==false){
+				var val = e.target.value;
+    			val = val.substring(0, val.length - 1);
+    			e.target.value = val;
+			}
+		}
+        if (e.target.value.length == 2) e.target.value = e.target.value + "/";
+        if (e.target.value.length == 5) e.target.value = e.target.value + "/";
+    }
+})
+
+$( document ).ready(function() {
+    $( function() {
+        $('#tgl_sidang').datepicker({
+            inline: true,
+            showOtherMonths: true,
+            dateFormat: 'dd/mm/yy',
+            dayNamesMin: ['Ming', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'],
+            beforeShowDay: $.datepicker.noWeekends,
+        });
+    });
+    
+});
+
+$("#tgl_sidang").change(function() {
+	var tgl=$("#tgl_sidang").val();
+	$('#tgl_sidang_value').val(tgl);
+	// cari(tgl); 
+});
+
+function cari(){
+		var key=$('#tgl_sidang_value').val();
+		// console.log(key);
+		window.open('https://sipp.pn-tanahgrogot.go.id/list_jadwal_sidang/search/'+'1'+'/'+key,'_self')
+}
+
+function detilSidang(IDperkara){	
+	popup_form('https://sipp.pn-tanahgrogot.go.id/detil_jadwal_sidang/'+IDperkara)
+}
+
+function cariHariIni(tgl){
+		var key=tgl;
+		window.open('https://sipp.pn-tanahgrogot.go.id/list_jadwal_sidang/search/'+'1'+'/'+key,'_self')
+}
+
+</script>
+ 
+<script type="text/javascript" src="https://sipp.pn-tanahgrogot.go.id/resources/js/jquery.simplePagination.js"></script>
+
+
+<script type="text/javascript">
+$(function() {
+    var totalPage = '20';
+    var page = '1';
+    $('#selector').pagination({
+        items: totalPage,
+        itemsOnPage: 20,
+        displayedPages: 3,
+        cssStyle: 'light-theme',
+        currentPage:page,
+        onPageClick: function(pageNumber){
+            window.open('https://sipp.pn-tanahgrogot.go.id/list_jadwal_sidang/search/page/'+pageNumber+'/aUdLYW5ZUnVRRlhOUm8zVUhQeFJsRVJEWi8vQkFSdTFkWnFnM0x1U0V4eEswSEkxWW9tN1dTREtwRDZINWw1UlE3aE5TZHU4LzRPWTFVVm42aEVxWGc9PQ==/2026-07-07/col/2','_self')
+        	}
+        });
+    $('#selector_bottom').pagination({
+        items: totalPage,
+        itemsOnPage: 20,
+        displayedPages: 3,
+        cssStyle: 'light-theme',
+        currentPage:page,
+        onPageClick: function(pageNumber){
+            window.open('https://sipp.pn-tanahgrogot.go.id/list_jadwal_sidang/search/page/'+pageNumber+'/aUdLYW5ZUnVRRlhOUm8zVUhQeFJsRVJEWi8vQkFSdTFkWnFnM0x1U0V4eEswSEkxWW9tN1dTREtwRDZINWw1UlE3aE5TZHU4LzRPWTFVVm42aEVxWGc9PQ==/2026-07-07/col/2','_self')
+        	}
+        });
+    });
+</script>
+</div>
+	<div id="footer">
+		<table width="100%">
+			<tr>
+				<td width="90%" align="center" style="font-size: 12px;vertical-align:middle;">Hak Cipta &copy; Mahkamah Agung Republik Indonesia 2026</td>
+			    <td width="10%" align="right" style="font-size: 12px;padding-right:30px;vertical-align:middle;padding-right:10px;">SIPP Lokal Versi 6.1.9-2</td>
+			</tr>
+		</table>
+	</div>
+	</div>
+</body>
+<script type="text/javascript">
+$( document ).ready(function() {
+    $("body").css({ overflow: 'inherit' })
+	$('#loading').fadeOut();
+	$('a').click(function(event){
+		var id = $(this).attr('id');
+		if($(this).attr('href')!='#' && $(this).attr('href').substring(1,0)!='#' && id !='noLoading'){
+			openLoadingDialog()
+		}
+	});
+});
+
+function closeLoading(){
+    $("body").css({ overflow: 'inherit' })
+    $('#loading').fadeOut();
+}
+
+function openLoadingDialog(){
+	$("body").css({overflow: 'hidden'});
+	$('#loading').fadeIn();
+}
+
+</script>
+</html>
