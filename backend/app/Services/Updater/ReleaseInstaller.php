@@ -57,7 +57,7 @@ class ReleaseInstaller
         $this->backupDirectory($backendPath, "{$backupRoot}/backend");
         $this->backupDirectory($frontendPath, "{$backupRoot}/frontend");
 
-        $this->copyDirectoryForCpanel("{$extract}/backend", $backendPath, ['.env', 'storage', 'public/storage']);
+        $this->copyDirectoryForCpanel("{$extract}/backend", $backendPath, $this->cpanelBackendExclusions());
         $this->copyDirectoryForCpanel("{$extract}/frontend", $frontendPath, []);
 
         $artisan = "{$backendPath}/artisan";
@@ -140,6 +140,39 @@ class ReleaseInstaller
             File::ensureDirectoryExists(dirname("{$to}/{$relative}"));
             File::copy($file->getPathname(), "{$to}/{$relative}");
         }
+    }
+
+    /**
+     * Backend file-exclusion list for the cPanel copy step.
+     *
+     * Layout detection: in the public_html-all-in layout the backend lives at
+     * `public_html/src/`. The `storage/` and `public/storage/` subtrees are
+     * already covered by `src/storage/` (runtime) and the OUTSIDE-OF-SRC
+     * `public_html/storage/` directory (PUBLIC_DISK_ROOT). The latter is not
+     * part of the backend source tree, so it can never be an exclusion target
+     * — excluding it would be a no-op.
+     *
+     * In the split-domain layout, `public/storage/` IS the public disk root
+     * inside the backend source tree and must be excluded to preserve user
+     * uploads.
+     */
+    protected function cpanelBackendExclusions(): array
+    {
+        $exclusions = ['.env', 'storage'];
+
+        $backendPath = (string) config('updater.backend_path', base_path());
+        $parent = dirname($backendPath);
+        $parentIndex = "{$parent}/index.php";
+        if (is_file($parentIndex) && str_contains((string) file_get_contents($parentIndex), 'src/vendor/autoload.php')) {
+            // public_html-all-in layout: backend lives in src/. The web root
+            // has its own `storage/` outside of src/ — nothing inside the
+            // backend tree maps to it, so no extra exclusion is needed.
+            return $exclusions;
+        }
+
+        $exclusions[] = 'public/storage';
+
+        return $exclusions;
     }
 
     protected function backupDirectory(string $from, string $to): void
