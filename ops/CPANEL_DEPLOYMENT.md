@@ -583,6 +583,114 @@ Manual checks:
 - Jadwal sidang loads
 - Cron-driven integrations run
 
+## 13b. public_html-all-in layout (no SSH, no subdomain docroots)
+
+Some cPanel hosts force all files under `public_html/` and offer neither SSH
+nor custom subdomain document roots. The split-domain layout (above) is
+impossible there. Use this alternative layout instead.
+
+### Layout
+
+```text
+/home/CPANEL_USER/public_html/
+├── .htaccess                # Blocks /src/, rewrites to index.php
+├── index.php                # Front controller → src/vendor/autoload.php
+├── favicon.ico, robots.txt  # Laravel public assets (copied from backend/public/)
+├── storage/                 # PUBLIC_DISK_ROOT (web-accessible, real dir, no symlink)
+│   ├── posts/
+│   ├── pages/
+│   ├── gallery/
+│   ├── applications/
+│   └── settings/
+├── frontend/                # Next.js standalone Node.js App
+│   ├── server.js
+│   ├── .next/
+│   └── public/
+└── src/                     # Laravel application (PROTECTED by .htaccess)
+    ├── .htaccess            # Require all denied (defense-in-depth)
+    ├── app/
+    ├── bootstrap/
+    ├── config/
+    ├── database/
+    ├── resources/
+    ├── routes/
+    ├── storage/             # Laravel runtime storage (logs, cache, sessions)
+    ├── vendor/
+    ├── artisan
+    ├── composer.json
+    ├── composer.lock
+    └── .env
+```
+
+### Build the package
+
+Build with the `--layout public-html` flag instead of the default
+split-domain packaging:
+
+```bash
+bash ops/scripts/cpanel-package.sh 0.0.1-test --layout public-html
+```
+
+This produces a tarball/zip containing an `index.php` and `.htaccess` at the
+root and an `.htaccess` inside `src/`.
+
+### First deploy steps
+
+1. Upload `web-cms-{version}.tar.gz` via cPanel File Manager.
+2. Extract directly into `/home/CPANEL_USER/public_html/`. The package ships
+   the layout files at the right place — no manual file shuffling required.
+3. Create subdirs under `public_html/storage/`:
+   `posts/`, `pages/`, `gallery/`, `applications/`, `settings/`.
+4. Add `public_html/storage/.htaccess` containing `Require all denied`
+   (defense-in-depth on the media directory).
+5. Copy `ops/cpanel.env.template` to `public_html/src/.env`. Fill in:
+   - `APP_KEY` (generate locally with `php artisan key:generate --show`)
+   - `DB_DATABASE`, `DB_USERNAME`, `DB_PASSWORD`
+   - `API_SHARED_SECRET` (≥32 chars)
+   - `PUBLIC_DISK_ROOT=/home/CPANEL_USER/public_html/storage`
+   - `UPDATER_BACKEND_PATH=/home/CPANEL_USER/public_html/src`
+   - `UPDATER_FRONTEND_PATH=/home/CPANEL_USER/public_html/frontend`
+6. Run migrations via `migrate.php`:
+   - Edit `ops/bootstrap/migrate.php` and set `$token` to a random string.
+   - Upload it to `public_html/migrate.php`.
+   - Open `https://YOURDOMAIN/migrate.php?token=YOUR_TOKEN` ONCE.
+   - DELETE `migrate.php` from the server afterwards.
+7. Setup Node.js App in cPanel:
+   - Application root: `public_html/frontend`
+   - Startup file: `server.js`
+   - Application mode: Production
+   - Node version: 22+
+8. Add cPanel cron (every minute):
+   ```text
+   * * * * * cd /home/CPANEL_USER/public_html/src && php artisan schedule:run >> /dev/null 2>&1
+   ```
+9. Smoke test: `curl https://YOURDOMAIN/api/v1/health`
+
+### Updates
+
+The in-app updater at `/cms/dashboard/system-updates` works in this layout.
+Path overrides are in `public_html/src/.env`. The updater copies into the
+paths configured by `UPDATER_BACKEND_PATH` and `UPDATER_FRONTEND_PATH`, which
+point at `public_html/src` and `public_html/frontend` respectively.
+
+The `storage/` subdirectory at `public_html/storage/` is preserved across
+updates (it's the public disk, configured as an exclusion).
+
+The `src/storage/` directory is also preserved (it's Laravel's runtime
+storage — logs, framework cache, sessions, app updates/backups staging).
+
+After the updater finishes, restart the Node.js App from cPanel UI. There's
+no SSH command available, so leave `UPDATER_NODE_RESTART_COMMAND` empty.
+
+### Security
+
+- Root `.htaccess` blocks `/src/`, `artisan`, `composer.json`, `composer.lock`.
+- `src/.htaccess` adds `Require all denied` (defense-in-depth — even if root
+  rules fail, source is still denied).
+- `storage/.htaccess` blocks direct access to media controller internals if
+  they ever leak (Filament private disk).
+- `migrate.php` self-deletes after success and uses a token + lock file.
+
 ---
 
 ## 14. Common cPanel problems

@@ -3,9 +3,14 @@
 # cpanel-package.sh — Package Web CMS for cPanel upload
 #
 # Usage:
-#   bash ops/scripts/cpanel-package.sh [VERSION]
+#   bash ops/scripts/cpanel-package.sh [VERSION] [--layout split-domain|public-html]
 #
 # VERSION defaults to latest git tag or short sha.
+#
+# Layouts:
+#   split-domain  Default. Backend outside public_html, frontend Node.js App.
+#   public-html   Everything under public_html. .htaccess protects src/.
+#                 Ships public-html-index.php as index.php.
 #
 # Output (at repo root):
 #   web-cms-${VERSION}.tar.gz
@@ -23,8 +28,32 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PROJECT_DIR="$(cd "$SCRIPT_DIR/../.." && pwd)"
 BUILD_DIR="$PROJECT_DIR/.cpanel-package-build"
 VERSION=${1:-$(git -C "$PROJECT_DIR" describe --tags --always 2>/dev/null || echo "dev")}
+LAYOUT="split-domain"
+
+# Parse optional --layout flag
+for arg in "$@"; do
+  case "$arg" in
+    --layout) ;; # handled below
+    --layout=*) LAYOUT="${arg#*=}" ;;
+    split-domain) LAYOUT="split-domain" ;;
+    public-html) LAYOUT="public-html" ;;
+  esac
+done
+# Handle --layout <value> (space-separated)
+for i in $(seq 1 $#); do
+  if [ "${!i}" = "--layout" ] && [ $((i+1)) -le $# ]; then
+    next=$((i+1))
+    LAYOUT="${!next}"
+  fi
+done
+
+if [ "$LAYOUT" != "split-domain" ] && [ "$LAYOUT" != "public-html" ]; then
+  echo "ERROR: Unsupported layout '$LAYOUT'. Use split-domain or public-html." >&2
+  exit 1
+fi
 
 echo "==> Packaging web-cms $VERSION for cPanel..."
+echo "==> Layout: $LAYOUT"
 echo "==> Build dir: $BUILD_DIR"
 
 # Preflight: nuke stale Laravel cache so we never ship config.php built from a
@@ -147,11 +176,23 @@ cp "$PROJECT_DIR/ops/scripts/cpanel-deploy.sh" "$BUILD_DIR/ops/scripts/cpanel-de
 cp "$PROJECT_DIR/ops/bootstrap/migrate.php" "$BUILD_DIR/ops/bootstrap/migrate.php"
 cp "$PROJECT_DIR/ops/cpanel.env.template" "$BUILD_DIR/ops/cpanel.env.template"
 
+# ── public_html layout helpers ────────────────────────────────────
+if [ "$LAYOUT" = "public-html" ]; then
+  echo "==> Adding public_html layout files..."
+  # index.php at package root (replaces backend/public/index.php)
+  cp "$PROJECT_DIR/ops/bootstrap/public-html-index.php" "$BUILD_DIR/index.php"
+  # Root .htaccess blocking src/ and composer files
+  cp "$PROJECT_DIR/ops/bootstrap/public-html-htaccess.txt" "$BUILD_DIR/.htaccess"
+  # Defense-in-depth .htaccess inside src/
+  cp "$PROJECT_DIR/ops/bootstrap/src-htaccess.txt" "$BUILD_DIR/backend/.htaccess"
+fi
+
 # ── Manifest ─────────────────────────────────────────────────────
 cat > "$BUILD_DIR/manifest.json" <<EOF
 {
   "name": "web-cms",
   "version": "$VERSION",
+  "layout": "$LAYOUT",
   "released_at": "$(date -u +%Y-%m-%dT%H:%M:%SZ)",
   "min_php": "8.2",
   "min_node": "20",
@@ -180,7 +221,8 @@ cd "$BUILD_DIR"
 tar -czf "$PROJECT_DIR/$PACKAGE_NAME" \
   --exclude='.DS_Store' \
   --exclude='*.log' \
-  backend/ frontend/ ops/ manifest.json
+  backend/ frontend/ ops/ manifest.json \
+  $([ "$LAYOUT" = "public-html" ] && echo "index.php .htaccess")
 
 # SHA256 (single-line hash only, compatible with ArtifactVerifier)
 shasum -a 256 "$PROJECT_DIR/$PACKAGE_NAME" | awk '{print $1}' > "$PROJECT_DIR/${PACKAGE_NAME}.sha256"
@@ -191,6 +233,7 @@ echo "==> Creating $ZIP_NAME..."
 cd "$BUILD_DIR"
 zip -qr "$PROJECT_DIR/$ZIP_NAME" \
   backend/ frontend/ ops/ manifest.json \
+  $([ "$LAYOUT" = "public-html" ] && echo "index.php .htaccess") \
   -x '*.DS_Store' -x '*.log'
 
 shasum -a 256 "$PROJECT_DIR/$ZIP_NAME" | awk '{print $1}' > "$PROJECT_DIR/${ZIP_NAME}.sha256"
@@ -209,6 +252,23 @@ echo "==> Extract locally to test:"
 echo "   mkdir test-extract && tar -xzf $PROJECT_DIR/$PACKAGE_NAME -C test-extract"
 echo ""
 echo "==> Upload checklist (no SSH, no Terminal):"
+if [ "$LAYOUT" = "public-html" ]; then
+echo "   Layout: public_html-all-in (everything under public_html/)"
+echo "   1. Upload $PACKAGE_NAME to cPanel File Manager"
+echo "   2. Extract directly into /home/CPANEL_USER/public_html/"
+echo "   3. Create storage/ subdirs in public_html/: storage/posts, storage/pages, storage/gallery,"
+echo "      storage/applications, storage/settings"
+echo "   4. Create src/.env from ops/cpanel.env.template — fill DB creds, APP_KEY, API_SHARED_SECRET"
+echo "   5. Create public_html/storage/.htaccess with: Require all denied (security)"
+echo "   6. Edit ops/bootstrap/migrate.php — set a random token"
+echo "   7. Upload migrate.php to /home/CPANEL_USER/public_html/migrate.php"
+echo "   8. Open https://YOURDOMAIN/migrate.php?token=YOUR_TOKEN ONCE"
+echo "   9. DELETE migrate.php via File Manager after success"
+echo "  10. Setup Node.js App: root=public_html/frontend, startup=server.js, NODE_ENV=production"
+echo "  11. Add cron: * * * * * cd /home/CPANEL_USER/public_html/src && php artisan schedule:run"
+echo "  12. Test: curl https://YOURDOMAIN/api/v1/health"
+else
+echo "   Layout: split-domain (backend outside public_html, frontend in subdomain)"
 echo "   1. Upload $PACKAGE_NAME to cPanel File Manager"
 echo "   2. Extract to /home/CPANEL_USER/web-cms/"
 echo "   3. Create /home/CPANEL_USER/web-cms/backend/.env from ops/cpanel.env.template"
@@ -220,3 +280,4 @@ echo "   8. DELETE migrate.php via File Manager after success"
 echo "   9. Setup Node.js App: root=frontend, startup=server.js, NODE_ENV=production"
 echo "  10. Add cron: * * * * * cd /home/CPANEL_USER/web-cms/backend && php artisan schedule:run"
 echo "  11. Test: curl https://api.pn-tanahgrogot.go.id/api/v1/health"
+fi

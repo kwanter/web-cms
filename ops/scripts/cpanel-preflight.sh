@@ -24,6 +24,15 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 BACKEND_DIR="$(cd "$SCRIPT_DIR/../../backend" && pwd)"
 ENV_FILE="${1:-$BACKEND_DIR/.env}"
 
+# Detect public_html-all-in layout: when index.php at script grandparent references
+# src/vendor/autoload.php, we're inside a public_html-all-in install rather than
+# the standard backend/public/. That changes which checks apply.
+PUBLIC_HTML_LAYOUT=0
+if [ -f "$BACKEND_DIR/../index.php" ] && grep -q "src/vendor/autoload.php" "$BACKEND_DIR/../index.php" 2>/dev/null; then
+  PUBLIC_HTML_LAYOUT=1
+  PUBLIC_HTML_DIR="$(cd "$BACKEND_DIR/.." && pwd)"
+fi
+
 RED='\033[0;31m'
 GREEN='\033[0;32m'
 YELLOW='\033[0;33m'
@@ -163,6 +172,43 @@ if [ -z "$nrc" ]; then
     ok "UPDATER_NODE_RESTART_COMMAND is empty (Node app restarted from cPanel UI — safer)"
 elif [ "$nrc" != "true" ] && [ "$nrc" != "false" ]; then
     warn "UPDATER_NODE_RESTART_COMMAND='$nrc' set — must be in the source allowlist (ReleaseInstaller::ALLOWED_NODE_RESTART_COMMANDS) to be honored"
+fi
+
+# 15. public_html-all-in layout checks
+if [ "$PUBLIC_HTML_LAYOUT" = "1" ]; then
+    echo "  -- public_html-all-in layout detected ($PUBLIC_HTML_DIR) --"
+
+    # 15a. Root .htaccess blocks src/ and sensitive files
+    if [ -f "$PUBLIC_HTML_DIR/.htaccess" ] && grep -q "RewriteRule \^src/" "$PUBLIC_HTML_DIR/.htaccess" 2>/dev/null; then
+        ok "Root .htaccess blocks /src/"
+    else
+        fail "Root .htaccess missing or doesn't block /src/ (CRITICAL: source leak)"
+    fi
+
+    # 15b. Defense-in-depth: src/.htaccess denies access
+    if [ -f "$BACKEND_DIR/.htaccess" ] && grep -qi "Require all denied\|Deny from all" "$BACKEND_DIR/.htaccess"; then
+        ok "src/.htaccess denies direct access (defense-in-depth)"
+    else
+        fail "src/.htaccess missing or doesn't deny access (defense-in-depth)"
+    fi
+
+    # 15c. PUBLIC_DISK_ROOT points into public_html storage (not into src)
+    pdr=$(grep '^PUBLIC_DISK_ROOT=' "$ENV_FILE" 2>/dev/null | cut -d= -f2-)
+    case "$pdr" in
+        */public_html/storage|*/public_html/storage/)
+            ok "PUBLIC_DISK_ROOT points to public_html/storage (web-accessible)"
+            ;;
+        *)
+            fail "PUBLIC_DISK_ROOT='$pdr' must point inside public_html/storage for public_html layout"
+            ;;
+    esac
+
+    # 15d. index.php at public_html root must exist and reference src/
+    if [ -f "$PUBLIC_HTML_DIR/index.php" ] && grep -q "src/vendor/autoload.php" "$PUBLIC_HTML_DIR/index.php"; then
+        ok "public_html/index.php routes to src/"
+    else
+        fail "public_html/index.php missing or doesn't reference src/vendor/autoload.php"
+    fi
 fi
 
 echo

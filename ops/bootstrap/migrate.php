@@ -25,8 +25,14 @@
  *   - No secrets echoed to the response.
  */
 $expectedToken = 'CHANGE_ME_SET_RANDOM_TOKEN_BEFORE_UPLOAD';
-$basePath = dirname(__DIR__);
-$lockFile = $basePath.'/storage/app/updates/.bootstrap-ran';
+// Detect public_html-all-in layout: if migrate.php lives in public_html/ and
+// src/artisan exists, the Laravel app root is the src/ subdirectory.
+$appRoot = is_dir(dirname(__DIR__).'/src') && is_file(dirname(__DIR__).'/src/artisan')
+    ? dirname(__DIR__).'/src'
+    : dirname(__DIR__);
+
+$basePath = $appRoot;
+$lockFile = $appRoot.'/storage/app/updates/.bootstrap-ran';
 $self = __FILE__;
 
 header('Content-Type: text/plain; charset=utf-8');
