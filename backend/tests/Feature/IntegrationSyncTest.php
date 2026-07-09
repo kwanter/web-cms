@@ -7,6 +7,7 @@ use App\Models\Setting;
 use App\Models\SippSchedule;
 use App\Models\YoutubeItem;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Http;
 use Tests\Concerns\SignsApiRequests;
 use Tests\TestCase;
@@ -80,6 +81,9 @@ class IntegrationSyncTest extends TestCase
 
     public function test_sipp_sync_populates_public_schedule_endpoint(): void
     {
+        // Fixture recognized-with-rows.html contains "Selasa, 07 Jul. 2026".
+        // Freeze time so the date-match invariant in parsePage() passes.
+        $this->travelTo(Carbon::create(2026, 7, 7));
         $today = now(config('app.timezone'))->format('Y-m-d');
         $settingUrl = 'https://example.test/sipp-base/list_jadwal_sidang';
         $todayUrl = "{$settingUrl}/search/1/".implode('/', array_reverse(explode('-', $today)));
