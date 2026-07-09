@@ -7,6 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.3.0] - 2026-07-09
+
+### Added
+- **SIPP rolling-window sync (T1–T5):** typed SIPP parse result with confidence gate + date-match; rolling-window sync, aggregate IntegrationRun, lock, and public window; admin sync endpoint + IntegrationRunResource meta + TS types; dashboard sync actions with partial status. Deterministic tie-breaker for latest IntegrationRun ordering.
+- **`public_html-all-in` cPanel layout (`--layout public-html`):** for cPanel hosts that force all files under `public_html/` and offer no Terminal/SSH or subdomain docroots. Ships `public-html-index.php` as the Laravel front controller, with `src/.htaccess` denying direct access. `migrate.php` auto-detects the `src/` subdirectory.
+- **No-Terminal first-install path surfaced:** `CPANEL_DEPLOYMENT.md` §7 split into 7a (Terminal/SSH) and 7b (browser bootstrap via `migrate.php`); `cpanel-package.sh` upload checklist labels the public-html layout as the no-Terminal path.
+- **WordPress import:** resume controls + production runbook; referenced-media deletion protection; posts-only media queue; retryable post imports; hardened media localization.
+- `ops/scripts/setup-github-mcp.sh` — GitHub MCP server setup script + docs.
+- Real SIPP HTML fixtures captured for the sync test suite.
+
+### Fixed
+- `sipp sync` test now freezes time to match the fixture date (was flaky).
+- `runWithLock` throwable finalization + fillable audit columns (T2 amend).
+- `analyze-rest` sample posts table scalarized.
+
 ## [1.2.0] - 2026-06-23
 
 ### Changed
