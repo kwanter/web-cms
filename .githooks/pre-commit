@@ -1,0 +1,54 @@
+#!/usr/bin/env bash
+# Repo-local pre-commit hook.
+# Enable with: git config core.hooksPath .githooks
+#
+# Catches the bug from v1.3.0: editing frontend/package.json without
+# regenerating frontend/bun.lock. The release workflow's
+# `bun install --frozen-lockfile` would fail on the tag.
+
+set -euo pipefail
+
+staged=$(git diff --cached --name-only)
+
+# Only care if frontend/package.json is in the staged set.
+case "$staged" in
+  *"frontend/package.json"*) ;;
+  *) exit 0 ;;
+esac
+
+# If bun.lock is also staged, the user has already regenerated — trust them.
+case "$staged" in
+  *"frontend/bun.lock"*) exit 0 ;;
+esac
+
+# Drift check. `bun install --frozen-lockfile` against the working tree:
+# - exits 0 if package.json is consistent with bun.lock
+# - exits 1 if package.json needs lockfile regen (the bug we want to catch)
+if ! command -v bun >/dev/null 2>&1 && [ ! -x "$HOME/.bun/bin/bun" ]; then
+  cat >&2 <<EOF
+[pre-commit] frontend/package.json changed. bun not on PATH; cannot verify
+frontend/bun.lock is in sync. Either:
+  - install bun (https://bun.sh) and re-commit, or
+  - verify manually: cd frontend && bun install && git add bun.lock, or
+  - bypass with: git commit --no-verify
+EOF
+  exit 1
+fi
+
+bun_cmd="bun"
+[ -x "$HOME/.bun/bin/bun" ] && bun_cmd="$HOME/.bun/bin/bun"
+
+if ! (cd frontend && "$bun_cmd" install --frozen-lockfile >/dev/null 2>&1); then
+  cat >&2 <<EOF
+[pre-commit] frontend/package.json changed but frontend/bun.lock is stale.
+
+Fix:
+  cd frontend && bun install && git add bun.lock
+
+Or bypass (CI will fail the build on a frozen-lockfile mismatch):
+  git commit --no-verify
+EOF
+  exit 1
+fi
+
+exit 0

@@ -60,6 +60,9 @@ jobs:
             node-${{ matrix.node-version }}-bun-
 
       - name: Install dependencies
+        # --frozen-lockfile fails fast if frontend/package.json was edited
+        # without regenerating frontend/bun.lock. If this fails:
+        #   cd frontend && bun install && git add bun.lock
         run: bun install --frozen-lockfile
 
       - name: ESLint

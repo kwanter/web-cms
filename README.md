@@ -13,6 +13,14 @@ This repository contains the production web stack for the PN Tanah Grogot CMS:
 
 The frontend defaults to `http://localhost:8000/api/v1/public` unless `BACKEND_API_BASE_URL` is set.
 
+### Optional: git pre-commit hook
+
+Catch `frontend/package.json` edits without a regenerated `frontend/bun.lock` before pushing (CI also enforces this via `bun install --frozen-lockfile`):
+
+```bash
+git config core.hooksPath .githooks
+```
+
 ## Production Ops
 
 Start with these docs:
