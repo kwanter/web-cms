@@ -9,8 +9,11 @@
 #
 # Layouts:
 #   split-domain  Default. Backend outside public_html, frontend Node.js App.
+#                 Requires Terminal/SSH OR subdomain docroot support in cPanel.
 #   public-html   Everything under public_html. .htaccess protects src/.
 #                 Ships public-html-index.php as index.php.
+#                 No Terminal/SSH needed — for hosts that force all files
+#                 under public_html/ and offer no subdomain docroots.
 #
 # Output (at repo root):
 #   web-cms-${VERSION}.tar.gz
@@ -254,6 +257,9 @@ echo ""
 echo "==> Upload checklist (no SSH, no Terminal):"
 if [ "$LAYOUT" = "public-html" ]; then
 echo "   Layout: public_html-all-in (everything under public_html/)"
+echo "   Use this layout ONLY on hosts that have NO Terminal/SSH AND force"
+echo "   everything under public_html/. If you have Terminal access, prefer"
+echo "   --layout split-domain instead (backend stays outside public_html/)."
 echo "   1. Upload $PACKAGE_NAME to cPanel File Manager"
 echo "   2. Extract directly into /home/CPANEL_USER/public_html/"
 echo "   3. Create storage/ subdirs in public_html/: storage/posts, storage/pages, storage/gallery,"

@@ -237,7 +237,10 @@ Create MySQL DB + user in cPanel:
 4. Add user to DB with ALL PRIVILEGES
 5. Put cPanel-prefixed DB name/user into `.env`
 
-Then run **first-install setup** (migrate + seed once):
+Then run **first-install setup** (migrate + seed once). Two paths depending
+on hosting access:
+
+### 7a. Host WITH Terminal / SSH
 
 ```bash
 cd /home/CPANEL_USER/web-cms/backend
@@ -245,7 +248,28 @@ php artisan migrate --force
 php artisan db:seed --force
 ```
 
-These two commands are for the **first install only**. The `db:seed` step
+### 7b. Host WITHOUT Terminal / SSH (no-Terminal cPanel)
+
+Use the browser bootstrap runner `ops/bootstrap/migrate.php`. It runs
+`key:generate`, `migrate`, `db:seed`, and the cache commands in one shot —
+no Terminal needed, all driven from cPanel File Manager + a browser:
+
+1. Locally, edit `ops/bootstrap/migrate.php` and set `$expectedToken` to a
+   random value (`openssl rand -hex 24`).
+2. Upload it via cPanel File Manager:
+   - split-domain layout → `backend/public/migrate.php`
+   - public_html-all-in layout → `public_html/migrate.php`
+3. Open once in a browser:
+   `https://YOUR_DOMAIN/migrate.php?token=YOUR_TOKEN`
+4. After SUCCESS, **delete `migrate.php`** via File Manager. The script
+   also self-deletes and refuses to run twice (lock file in
+   `storage/app/updates/.bootstrap-ran`).
+
+Full steps for the all-in layout are in [§13b](#13b-public_html-all-in-layout-no-ssh-no-subdomain-docroots).
+
+---
+
+Both paths are for the **first install only**. The `db:seed` step
 creates bootstrap data (default admin, roles, settings) and is NOT idempotent
 — re-running it can duplicate rows or reset configured values. Do not re-run
 `db:seed` on routine deploys.
