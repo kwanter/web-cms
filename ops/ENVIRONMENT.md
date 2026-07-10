@@ -45,6 +45,7 @@ openssl rand -hex 32
 | `SESSION_ENCRYPT` | `true` | Required production hardening. |
 | `SESSION_DOMAIN` | `.pn-tanahgrogot.go.id` | Allows frontend/backend subdomain auth flows. |
 | `SESSION_SECURE_COOKIE` | `true` | HTTPS-only cookies. |
+| `SESSION_COOKIE` | `web-cms-session` | Canonical session-cookie name. Pin it so production does not derive the cookie from `APP_NAME`. Must equal the frontend `SESSION_COOKIE`. After changing it, refresh the config cache (`php artisan config:cache`). |
 | `SANCTUM_STATEFUL_DOMAINS` | `pn-tanahgrogot.go.id,www.pn-tanahgrogot.go.id,api.pn-tanahgrogot.go.id` | Required for Sanctum SPA auth. |
 | `CACHE_STORE` | `database` | cPanel-safe default. |
 | `QUEUE_CONNECTION` | `database` | Required for scheduled/background work. |
@@ -69,6 +70,11 @@ openssl rand -hex 32
 | `FRONTEND_URL` | `https://pn-tanahgrogot.go.id` | Public frontend origin. |
 | `BACKEND_API_BASE_URL` | `https://api.pn-tanahgrogot.go.id/api/v1/public` | Public API base. |
 | `BACKEND_API_SHARED_SECRET` | same as backend secret | Must match backend `API_SHARED_SECRET`. |
+| `SESSION_COOKIE` | `web-cms-session` | Server-only. Must equal backend `SESSION_COOKIE`; the proxy gates `/cms/dashboard` on this cookie's presence. A value change only needs a Node process restart — no rebuild. |
+
+### `SESSION_COOKIE` equality requirement
+
+The backend `SESSION_COOKIE` and the frontend Node `SESSION_COOKIE` must be the same string. The Laravel session cookie and the Next.js proxy cookie gate must agree, or `/cms/dashboard` redirects to the login page even when the user is authenticated. Source-code changes to the proxy require a frontend rebuild/redeploy; runtime value changes require a backend `php artisan config:cache` refresh and a frontend Node process restart.
 
 ## Updater Variables
 
