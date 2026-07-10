@@ -6,8 +6,6 @@ Route::get('/', function () {
     return response()->json([
         'name' => config('app.name'),
         'status' => 'ok',
-        'admin' => url('/admin'),
-        'api' => url('/api/v1/public/homepage'),
     ]);
 })->name('home');
 
