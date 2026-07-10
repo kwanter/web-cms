@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.3.1] - 2026-07-10
+
+### Fixed
+- **Mobile menu display (cascade conflict):** `globals.css` defined `.site-header__mobile-menu` twice. An unscoped right-side drawer (`position: fixed; right: 0; width: min(320px, 85vw); background: var(--surface)`, light cream) overrode the intended `@media (max-width: 768px)` full-width dark-red dropdown (`position: absolute; top: 100%; left/right: 0; background: #5a0e0e`) by cascade order, producing the broken narrow light drawer seen on phones. Removed the unscoped duplicate block, its `slideInRight` keyframes, and the orphan unscoped `.nav-link::after` underline it shipped with. No JSX changes.
+
 ## [1.3.0] - 2026-07-09
 
 ### Added

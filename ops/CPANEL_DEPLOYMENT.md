@@ -786,7 +786,7 @@ server.js
 Laravel scheduler, cPanel → Cron Jobs:
 
 ```cron
-* * * * * cd /home/CPANEL_USER/web-cms/backend && /usr/local/bin/php artisan schedule:run >> /home/CPANEL_USER/logs/web-cms-scheduler.log 2>&1
+* * * * * cd /home/pntanahf/public_html/web-cms/backend && /usr/local/bin/php artisan schedule:run >> /home/CPANEL_USER/logs/web-cms-scheduler.log 2>&1
 ```
 
 If PHP path differs:
