@@ -6,6 +6,13 @@ const CMS_DASHBOARD_PATTERN = /^\/cms\/dashboard(?:\/|$)/;
 const CMS_LOGIN_PATH = "/cms/login";
 const MAINTENANCE_PATH = "/maintenance";
 
+// Canonical session-cookie name. Resolved from the server-only SESSION_COOKIE
+// env so Laravel and the proxy share one value; the fallback matches the
+// confirmed live cookie. Bound at module load — restart the Node process after
+// changing SESSION_COOKIE so this re-resolves.
+const SESSION_COOKIE_NAME =
+  process.env.SESSION_COOKIE?.trim() || "web-cms-session";
+
 const CACHE_TTL_MS = 30_000;
 let healthCache: { timestamp: number; isMaintenance: boolean } = {
   timestamp: 0,
@@ -66,7 +73,7 @@ export async function proxy(request: NextRequest) {
   }
 
   if (CMS_DASHBOARD_PATTERN.test(pathname)) {
-    const hasSession = request.cookies.has("laravel-session");
+    const hasSession = request.cookies.has(SESSION_COOKIE_NAME);
     if (!hasSession) {
       const loginUrl = new URL(CMS_LOGIN_PATH, request.url);
       loginUrl.searchParams.set("redirect", pathname);

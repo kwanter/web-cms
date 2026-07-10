@@ -340,6 +340,7 @@ HOSTNAME=127.0.0.1
 FRONTEND_URL=https://test.pn-tanahgrogot.go.id
 BACKEND_API_BASE_URL=https://api.pn-tanahgrogot.go.id/api/v1/public
 BACKEND_API_SHARED_SECRET=SAME_64_HEX_VALUE_AS_BACKEND_API_SHARED_SECRET_FROM_ENV
+SESSION_COOKIE=web-cms-session
 ```
 
 `BACKEND_API_SHARED_SECRET` must exactly match backend `.env`
@@ -532,6 +533,7 @@ SESSION_ENCRYPT=true
 SESSION_PATH=/
 SESSION_DOMAIN=.pn-tanahgrogot.go.id
 SESSION_SECURE_COOKIE=true
+SESSION_COOKIE=web-cms-session
 
 SANCTUM_STATEFUL_DOMAINS=test.pn-tanahgrogot.go.id,api.pn-tanahgrogot.go.id
 
@@ -560,6 +562,13 @@ openssl rand -hex 32
 ```
 
 Use the same value in frontend `BACKEND_API_SHARED_SECRET`. It must exactly match backend `.env` `API_SHARED_SECRET`.
+
+`SESSION_COOKIE` pins the canonical session-cookie name so production does not derive it from `APP_NAME`. It must equal the frontend Node app `SESSION_COOKIE`. After changing it, refresh the cached config so Laravel picks up the new cookie name:
+
+```bash
+cd /home/CPANEL_USER/web-cms/backend
+php artisan config:cache
+```
 
 ---
 
@@ -722,9 +731,12 @@ PORT=3000
 FRONTEND_URL=https://test.pn-tanahgrogot.go.id
 BACKEND_API_BASE_URL=https://api.pn-tanahgrogot.go.id/api/v1/public
 BACKEND_API_SHARED_SECRET=SAME_64_HEX_VALUE_AS_BACKEND_API_SHARED_SECRET_FROM_ENV
+SESSION_COOKIE=web-cms-session
 ```
 
 `BACKEND_API_SHARED_SECRET` must exactly match backend `.env` `API_SHARED_SECRET`.
+
+`SESSION_COOKIE` is server-only and must equal the backend `SESSION_COOKIE`. The proxy resolves it once at process startup, so after changing the value, restart the Node.js App from the cPanel UI so the cookie gate reloads it — no rebuild is needed for a value-only change.
 
 If cPanel assigns its own port, use the cPanel-provided `PORT` value. Do not hardcode `3000` if Setup Node.js App injects `PORT`.
 
@@ -921,6 +933,8 @@ If cPanel memory is low, build frontend locally, upload `.next/standalone`, `.ne
 ---
 
 ## 14. Smoke tests after deploy
+
+For the canonical CMS session-authentication smoke flow (login → `/api/v1/auth/user` → `/cms/dashboard` → cookie-expiry redirect), see [CMS session authentication in `DEPLOYMENT.md`](DEPLOYMENT.md#cms-session-authentication). Run it after any change to `SESSION_COOKIE` or session handling.
 
 Backend:
 

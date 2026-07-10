@@ -224,9 +224,12 @@ PORT=3000
 FRONTEND_URL=https://test.pn-tanahgrogot.go.id
 BACKEND_API_BASE_URL=https://api.pn-tanahgrogot.go.id/api/v1/public
 BACKEND_API_SHARED_SECRET=SAME_64_CHAR_SECRET_AS_BACKEND
+SESSION_COOKIE=web-cms-session
 ```
 
 If cPanel injects its own `PORT`, use the cPanel-provided value.
+
+`SESSION_COOKIE` is server-only (do not prefix it with `NEXT_PUBLIC_`). It must equal the backend `SESSION_COOKIE` so the proxy recognizes the Laravel session cookie. The proxy reads it once at process startup, so after changing the value, restart the Node.js App from the cPanel UI — no rebuild is needed for a value-only change. Source-code changes to the proxy still require a rebuild and redeploy.
 
 ## cPanel cron
 
@@ -326,6 +329,18 @@ Manual checks:
 - Preview link opens frontend.
 - Jadwal sidang loads.
 - Cron-driven integrations run.
+
+### CMS session authentication
+
+Run this after any deploy that touches session handling or the `SESSION_COOKIE` value. Use one browser session with a single cookie jar:
+
+1. Confirm the backend Laravel process and the frontend Node process both receive `SESSION_COOKIE=web-cms-session`.
+2. Log in to the CMS and confirm the response sets the `web-cms-session` cookie for `.pn-tanahgrogot.go.id`.
+3. Confirm `GET /api/v1/auth/user` returns `200` and identifies the logged-in user.
+4. Confirm `GET /cms/dashboard` returns `200` rather than a `307` redirect to the CMS login page.
+5. Remove or expire the `web-cms-session` cookie and confirm `GET /cms/dashboard` redirects to the CMS login page as intended.
+
+If `GET /api/v1/auth/user` returns `401`, treat it as a separate Sanctum or session-configuration blocker — not part of the proxy cookie gate.
 
 ## Rollback
 
