@@ -213,6 +213,13 @@ jobs:
         run: |
           set -euo pipefail
 
+          # Skip preflight when PRODUCTION_API_URL is the fallback placeholder
+          if [[ "${PREFLIGHT_URL}" == *example.com* ]]; then
+            echo "Preflight: skipping — PRODUCTION_API_URL is placeholder (${PREFLIGHT_URL})"
+            echo "preflight=skipped" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
           # Health endpoint is at the API base with /health suffix
           HEALTH_URL="${PREFLIGHT_URL%/}/health"
           echo "Preflight: checking $HEALTH_URL"
