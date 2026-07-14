@@ -117,7 +117,7 @@ jobs:
           node-version: '22'
 
       - name: Setup Bun
-        uses: oven-sh/setup-bun@f4d14e03ff726c06358e5557344e098507cffa0c # v2.0.2
+        uses: oven-sh/setup-bun@v2.0.2
         with:
           bun-version: latest
 
@@ -198,7 +198,7 @@ jobs:
           node-version: '22'
 
       - name: Setup Bun
-        uses: oven-sh/setup-bun@f4d14e03ff726c06358e5557344e098507cffa0c # v2.0.2
+        uses: oven-sh/setup-bun@v2.0.2
         with:
           bun-version: latest
 
