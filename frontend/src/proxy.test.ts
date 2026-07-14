@@ -104,3 +104,124 @@ describe("proxy session-cookie gate", () => {
     expect(response.headers.get("location")).toBeNull();
   });
 });
+
+describe("proxy maintenance probe (fail open on uncertainty)", () => {
+  function healthResponse(
+    status: number,
+    body: unknown = {},
+    jsonThrows = false,
+  ): Response {
+    return {
+      ok: status >= 200 && status < 300,
+      status,
+      json: async () => {
+        if (jsonThrows) throw new Error("invalid json");
+        return body;
+      },
+      text: async () => (typeof body === "string" ? body : JSON.stringify(body)),
+    } as Response;
+  }
+
+  async function runProxy(opts: {
+    status: number;
+    body?: unknown;
+    jsonThrows?: boolean;
+    fetchThrows?: boolean;
+  }): Promise<Response> {
+    process.env.BACKEND_API_BASE_URL = "http://stub.local/api/v1/public";
+    const fetchImpl = opts.fetchThrows
+      ? vi.fn(async () => {
+          throw new Error("ECONNREFUSED");
+        })
+      : vi.fn(async () =>
+          healthResponse(opts.status, opts.body, opts.jsonThrows),
+        );
+    vi.stubGlobal("fetch", fetchImpl);
+    try {
+      const { proxy } = await import("@/proxy");
+      return await proxy(buildRequest("/some-page"));
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  }
+
+  it("rewrites to maintenance on an authoritative 503", async () => {
+    const response = await runProxy({ status: 503 });
+    expect(response.headers.get("x-middleware-rewrite")).not.toBeNull();
+  });
+
+  it("rewrites on HTTP 200 with maintenance === true", async () => {
+    const response = await runProxy({ status: 200, body: { maintenance: true } });
+    expect(response.headers.get("x-middleware-rewrite")).not.toBeNull();
+  });
+
+  it("continues on HTTP 200 with maintenance !== true", async () => {
+    const response = await runProxy({ status: 200, body: { maintenance: false } });
+    expect(response.headers.get("x-middleware-rewrite")).toBeNull();
+  });
+
+  it("fails open (continues) when the probe throws a network error", async () => {
+    const response = await runProxy({ status: 200, fetchThrows: true });
+    expect(response.headers.get("x-middleware-rewrite")).toBeNull();
+  });
+
+  it("fails open (continues) on invalid JSON", async () => {
+    const response = await runProxy({ status: 200, jsonThrows: true });
+    expect(response.headers.get("x-middleware-rewrite")).toBeNull();
+  });
+
+  it("fails open (continues) on an unrelated 5xx", async () => {
+    const response = await runProxy({ status: 500 });
+    expect(response.headers.get("x-middleware-rewrite")).toBeNull();
+  });
+
+  it("fails open (continues) on 404/401", async () => {
+    const r1 = await runProxy({ status: 404 });
+    expect(r1.headers.get("x-middleware-rewrite")).toBeNull();
+    const r2 = await runProxy({ status: 401 });
+    expect(r2.headers.get("x-middleware-rewrite")).toBeNull();
+  });
+});
+
+describe("proxy maintenance no-store headers", () => {
+  it("sets private/no-store on authoritative maintenance rewrite", async () => {
+    process.env.BACKEND_API_BASE_URL = "http://stub.local/api/v1/public";
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => ({
+        ok: false,
+        status: 503,
+        json: async () => ({}),
+        text: async () => "",
+      }) as Response),
+    );
+    try {
+      const { proxy } = await import("@/proxy");
+      const response = await proxy(buildRequest("/berita"));
+      expect(response.headers.get("cache-control")).toContain("no-store");
+      expect(response.headers.get("cdn-cache-control")).toBe("no-store");
+      expect(response.headers.get("surrogate-control")).toBe("no-store");
+      expect(response.headers.get("x-middleware-rewrite")).not.toBeNull();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it("does not set maintenance no-store when failing open", async () => {
+    process.env.BACKEND_API_BASE_URL = "http://stub.local/api/v1/public";
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => {
+        throw new Error("ECONNREFUSED");
+      }),
+    );
+    try {
+      const { proxy } = await import("@/proxy");
+      const response = await proxy(buildRequest("/berita"));
+      expect(response.headers.get("x-middleware-rewrite")).toBeNull();
+      expect(response.headers.get("cdn-cache-control")).toBeNull();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+});

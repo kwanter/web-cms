@@ -1,6 +1,9 @@
-import { createHmac, createHash } from 'node:crypto';
+import "server-only";
 
-import { cache } from 'react';
+import { cache } from "react";
+
+import { shouldEmitValidationFixture } from "@/lib/api-config";
+import { signedCmsRequestWithRetry } from "@/lib/cms-transport";
 
 import type {
   ApiApplication,
@@ -14,504 +17,208 @@ import type {
   ApiPostDetailResponse,
   ApiScheduleResponse,
   ApiSearchResponse,
+  ApiRssFeedResponse,
   ApiSurvey,
 } from "@/lib/cms-types";
 
-const CMS_REVALIDATE_SECONDS = 60;
+// Re-export so existing imports (`@/lib/cms-client`) keep working. The layout
+// no longer catches ApiAuthError, but tests and other consumers reference it.
+export { ApiAuthError } from "@/lib/cms-transport";
+export type { ApiRssFeedResponse } from "@/lib/cms-types";
+
 const SHOULD_LOG_CMS_ERRORS = process.env.NODE_ENV !== "production";
 
-function resolveCmsApiBaseUrl() {
-  const explicitApiBaseUrl = process.env.BACKEND_API_BASE_URL;
-  if (explicitApiBaseUrl) {
-    return explicitApiBaseUrl;
-  }
-
-  const frontendUrl = process.env.FRONTEND_URL;
-  if (frontendUrl) {
-    return `${frontendUrl.replace(/\/+$/, "")}/api/v1/public`;
-  }
-
-  return "http://localhost:8000/api/v1/public";
-}
-
-const CMS_API_BASE_URL = resolveCmsApiBaseUrl();
-
 /**
- * Thrown when API authentication fails (401 response).
- * Indicates either the API secret is not configured or is mismatched.
+ * Server CMS read. Bypassed only under the explicit validation-CI fixture
+ * gate (build phase + CI=true + CI_ALLOW_EMPTY_CMS_PRERENDER=1), in which
+ * case it resolves to null so callers can fall back to inert fixture
+ * payloads. Otherwise it performs a signed Node HTTP read that throws a
+ * sanitized error on any failure — it never returns null to signal a failure.
  */
-export class ApiAuthError extends Error {
-  constructor(message: string) {
-    super(message);
-    this.name = "ApiAuthError";
-  }
-}
-
-/**
- * Sign a request for server-to-server HMAC authentication.
- * Only works in Node.js environment (not browser).
- *
- * @param method - HTTP method (GET, POST, etc.)
- * @param path - Request path (e.g. /api/v1/public/navigation)
- * @param body - Request body as string, or empty string/undefined for GET
- * @returns Headers with X-API-Timestamp and X-API-Signature
- * @throws Error if BACKEND_API_SHARED_SECRET is not set
- */
-export function signRequest(
-  method: string,
-  path: string,
-  body?: string,
-): { 'X-API-Timestamp': string; 'X-API-Signature': string } {
-  const secret = process.env.BACKEND_API_SHARED_SECRET;
-  if (!secret) {
-    throw new Error(
-      'Missing BACKEND_API_SHARED_SECRET environment variable. ' +
-        'Add it to .env or .env.local to enable server-to-server API authentication.',
-    );
-  }
-
-  const timestamp = Math.floor(Date.now() / 1000).toString();
-  const normalizedBody = body ?? '';
-  const bodyHash = createHash('sha256').update(normalizedBody).digest('hex');
-  const stringToSign = [timestamp, method.toUpperCase(), path, bodyHash].join('.');
-  const signature = createHmac('sha256', secret).update(stringToSign).digest('hex');
-
-  return {
-    'X-API-Timestamp': timestamp,
-    'X-API-Signature': signature,
-  };
-}
-
-export function getCmsPublicBaseUrl() {
-  return CMS_API_BASE_URL.replace(/\/api\/v1\/public\/?$/, "");
-}
-
-/**
- * True while Next.js is generating the static export (prerender) for
- * production, false at runtime. Used to let the CMS client degrade to an
- * empty payload during build, when no live backend is reachable, without
- * weakening the fail-closed behavior that runs in production at request
- * time. NEXT_PHASE is set by Next to 'phase-production-build' during
- * `next build`. See CR-4 / CR-3 in security-audit-2026-06-17.md.
- */
-function isStaticBuildPhase(): boolean {
-  return process.env.NEXT_PHASE === 'phase-production-build';
-}
-
-export function resolveCmsAssetUrl(path: string | null | undefined) {
-  if (!path) {
-    return null;
-  }
-
-  if (path.startsWith("http://") || path.startsWith("https://") || path.startsWith("/")) {
-    return path;
-  }
-
-  return `${getCmsPublicBaseUrl()}/storage/${path.replace(/^\/+/, "")}`;
-}
-
-function buildCmsUrl(path: string, searchParams?: Record<string, string | number | undefined>) {
-  const normalizedBase = CMS_API_BASE_URL.endsWith("/")
-    ? CMS_API_BASE_URL
-    : `${CMS_API_BASE_URL}/`;
-  const url = new URL(path.replace(/^\//, ""), normalizedBase);
-
-  Object.entries(searchParams ?? {}).forEach(([key, value]) => {
-    if (value === undefined || value === "") {
-      return;
-    }
-
-    url.searchParams.set(key, String(value));
-  });
-
-  return url;
-}
-
-async function requestJson<T>(
+async function readCms<T>(
   path: string,
   options?: {
-    searchParams?: Record<string, string | number | undefined>;
-    init?: RequestInit;
-    allow404?: boolean;
-    revalidate?: number;
-    skipSignature?: boolean;
+    query?: Record<string, string | number | undefined | null>;
+    allowUserResource404?: boolean;
   },
 ): Promise<T | null> {
-  // During the static production build there is no live backend to sign
-  // against or fetch from. Degrade to an empty payload so prerender can
-  // complete; runtime requests keep the fail-closed behavior below.
-  if (isStaticBuildPhase()) {
+  if (shouldEmitValidationFixture()) {
     return null;
   }
 
-  const url = buildCmsUrl(path, options?.searchParams);
-  const method = (options?.init?.method ?? 'GET').toUpperCase();
-
-  let signatureHeaders: Record<string, string> = {};
-  if (!options?.skipSignature) {
-    // Sign the request — throws if BACKEND_API_SHARED_SECRET is not set
-    const body = typeof options?.init?.body === 'string'
-      ? options.init.body
-      : options?.init?.body instanceof URLSearchParams
-        ? options.init.body.toString()
-        : undefined;
-    signatureHeaders = signRequest(method, `/api/v1/public/${path.replace(/^\//, '')}`, body);
-  }
-
-  let response: Response;
-
   try {
-    response = await fetch(url, {
-      ...options?.init,
-      headers: {
-        Accept: 'application/json',
-        ...signatureHeaders,
-        ...(options?.init?.headers ?? {}),
-      },
-      next:
-        method === 'GET'
-          ? {
-              revalidate: options?.revalidate ?? CMS_REVALIDATE_SECONDS,
-            }
-          : undefined,
+    return await signedCmsRequestWithRetry<T>({
+      path,
+      query: options?.query,
+      allowUserResource404: options?.allowUserResource404,
     });
   } catch (error) {
     if (SHOULD_LOG_CMS_ERRORS) {
-      console.error("CMS fetch failed", { path, url: url.toString(), error });
+      // Log only sanitized category info; the transport errors carry no body
+      // or secret material.
+      console.error("[cms-client] signed request failed", error);
     }
     throw error;
   }
-
-  if (response.status === 401) {
-    const body = await response.text().catch(() => '');
-    throw new ApiAuthError(
-      `API authentication failed (401) for ${path}. ` +
-      `This usually means BACKEND_API_SHARED_SECRET is not configured or does not match the backend's API_SHARED_SECRET.`
-    );
-  }
-
-  if (response.status === 404 && options?.allow404) {
-    return null;
-  }
-
-  if (!response.ok) {
-    const body = response.status === 429 ? '' : await response.text();
-    if (SHOULD_LOG_CMS_ERRORS) {
-      const errorDetails = {
-        path,
-        url: url.toString(),
-        status: response.status,
-      };
-
-      if (response.status === 429) {
-        console.warn("CMS response throttled", errorDetails);
-      } else {
-        console.error("CMS response error", {
-          ...errorDetails,
-          body,
-        });
-      }
-    }
-
-    if (options?.allow404) {
-      return null;
-    }
-
-    throw new Error(`CMS request failed for ${path}: ${response.status}`);
-  }
-
-  return (await response.json()) as T;
-}
-
-/**
- * Decide what a public fetcher should do with an error thrown by
- * requestJson. Auth failures (401) and hard server errors must propagate
- * so the layout's maintenance redirect or the route error.tsx boundary
- * can react. Bare `catch { return empty }` collapsed every backend
- * failure into a silent empty payload. See laravel-review-anti-slop-bugs.md
- * pattern #3.
- */
-function propagateHardErrors(error: unknown): never {
-  if (SHOULD_LOG_CMS_ERRORS) {
-    console.error("[cms-client] request failed", error);
-  }
-  throw error;
 }
 
 async function getNavigationImpl(): Promise<ApiNavigationResponse> {
-  try {
-    return (
-      (await requestJson<ApiNavigationResponse>("navigation")) ?? {
-        header: [],
-        footer: [],
-      }
-    );
-  } catch (error) {
-    // Navigation is layout-critical; if the API is hard-down we still render
-    // chrome with empty menus, but propagate auth failures so the layout
-    // can redirect to maintenance.
-    if (error instanceof ApiAuthError) {
-      throw error;
-    }
-    return {
-      header: [],
-      footer: [],
-    };
+  // Validation fixture: render chrome with empty menus so prerender completes.
+  if (shouldEmitValidationFixture()) {
+    return { header: [], footer: [] };
   }
+
+  // Navigation is layout-critical and a REQUIRED resource. Failures (401,
+  // 429, 5xx, transport) must propagate so the layout throws and ISR retains
+  // the prior successful page (or the error boundary renders on first miss).
+  // The previous `catch { return empty menus }` collapsed every backend
+  // failure into a silent empty chrome — see plan required-resource policy.
+  return signedCmsRequestWithRetry<ApiNavigationResponse>({ path: "navigation" });
 }
 
 async function getHomepageImpl(): Promise<ApiHomepageResponse | null> {
-  try {
-    return await requestJson<ApiHomepageResponse>("homepage", {
-      allow404: true,
-    });
-  } catch (error) {
-    if (error instanceof ApiAuthError) {
-      throw error;
-    }
-    // Non-auth hard errors (500, network) must surface rather than render a
-    // blank homepage silently. error.tsx handles the thrown error.
-    propagateHardErrors(error);
+  // Validation fixture: no live backend during validation CI.
+  if (shouldEmitValidationFixture()) {
+    return null;
   }
+
+  // Homepage is a REQUIRED resource. A 404 here is a contract/deployment
+  // failure (not a user-resource 404), so the transport throws
+  // ApiContractError. `allow404` is intentionally gone.
+  return signedCmsRequestWithRetry<ApiHomepageResponse>({ path: "homepage" });
 }
 
 export const getNavigation = cache(getNavigationImpl);
 export const getHomepage = cache(getHomepageImpl);
 
 export async function getPosts(category?: string, page?: number) {
-  try {
-    return (
-      (await requestJson<ApiPaginatedResponse<ApiPost>>("posts", {
-        searchParams: { category, page },
-      })) ?? {
-        data: [],
-        current_page: 1,
-        last_page: 1,
-        total: 0,
-      }
-    );
-  } catch (error) {
-    if (error instanceof ApiAuthError) {
-      throw error;
-    }
-    // Hard server errors (500, network) must surface so error.tsx renders
-    // instead of a fake "no posts" page.
-    propagateHardErrors(error);
-  }
+  // A 200 with empty `data` is a valid published state and renders the
+  // intentional empty state; that path returns through `readCms` untouched.
+  // The `??` fallback fires only under the validation fixture gate.
+  return (
+    (await readCms<ApiPaginatedResponse<ApiPost>>("posts", {
+      query: { category, page },
+    })) ?? { data: [], current_page: 1, last_page: 1, total: 0 }
+  );
 }
 
 export async function getPost(slug: string) {
-  try {
-    return await requestJson<ApiPostDetailResponse>(`posts/${slug}`, {
-      allow404: true,
-    });
-  } catch (error) {
-    if (error instanceof ApiAuthError) {
-      throw error;
-    }
-    propagateHardErrors(error);
-  }
+  // Detail fetcher: a 404 is a missing user-addressed resource → null, so the
+  // caller invokes notFound(). Other failures throw.
+  if (shouldEmitValidationFixture()) return null;
+  return signedCmsRequestWithRetry<ApiPostDetailResponse>({
+    path: `posts/${slug}`,
+    allowUserResource404: true,
+  });
 }
 
 export async function getPreviewPost(id: string, signature: string, expires: string) {
-  try {
-    return await requestJson<ApiPostDetailResponse>(`previews/posts/${id}`, {
-      searchParams: { signature, expires },
-      allow404: true,
-    });
-  } catch (error) {
-    if (error instanceof ApiAuthError) {
-      throw error;
-    }
-    propagateHardErrors(error);
-  }
+  if (shouldEmitValidationFixture()) return null;
+  return signedCmsRequestWithRetry<ApiPostDetailResponse>({
+    path: `previews/posts/${id}`,
+    query: { signature, expires },
+    allowUserResource404: true,
+  });
 }
 
 export async function getPage(slug: string) {
-  try {
-    return await requestJson<ApiPageDetailResponse>(`pages/${slug}`, {
-      allow404: true,
-    });
-  } catch (error) {
-    if (error instanceof ApiAuthError) {
-      throw error;
-    }
-    propagateHardErrors(error);
-  }
+  if (shouldEmitValidationFixture()) return null;
+  return signedCmsRequestWithRetry<ApiPageDetailResponse>({
+    path: `pages/${slug}`,
+    allowUserResource404: true,
+  });
 }
 
 export async function getPreviewPage(id: string, signature: string, expires: string) {
-  try {
-    return await requestJson<ApiPageDetailResponse>(`previews/pages/${id}`, {
-      searchParams: { signature, expires },
-      allow404: true,
-    });
-  } catch (error) {
-    if (error instanceof ApiAuthError) {
-      throw error;
-    }
-    propagateHardErrors(error);
-  }
+  if (shouldEmitValidationFixture()) return null;
+  return signedCmsRequestWithRetry<ApiPageDetailResponse>({
+    path: `previews/pages/${id}`,
+    query: { signature, expires },
+    allowUserResource404: true,
+  });
 }
 
 export async function getApplications(location?: string): Promise<ApiApplication[]> {
-  try {
-    return (
-      (await requestJson<ApiApplication[]>("applications", {
-        searchParams: { location },
-      })) ?? []
-    );
-  } catch (error) {
-    if (error instanceof ApiAuthError) {
-      throw error;
-    }
-    propagateHardErrors(error);
-  }
+  return (
+    (await readCms<ApiApplication[]>("applications", {
+      query: { location },
+    })) ?? []
+  );
 }
 
 export async function getGallery(page?: number, perPage?: number) {
-  try {
-    return (
-      (await requestJson<ApiPaginatedResponse<ApiGalleryItem>>("gallery", {
-        searchParams: { page, per_page: perPage },
-      })) ?? {
-        data: [],
-        current_page: 1,
-        last_page: 1,
-        total: 0,
-      }
-    );
-  } catch (error) {
-    if (error instanceof ApiAuthError) {
-      throw error;
-    }
-    propagateHardErrors(error);
-  }
+  return (
+    (await readCms<ApiPaginatedResponse<ApiGalleryItem>>("gallery", {
+      query: { page, per_page: perPage },
+    })) ?? { data: [], current_page: 1, last_page: 1, total: 0 }
+  );
 }
 
 export async function getJadwalSidang(params?: { date?: string; keyword?: string; page?: number; per_page?: number }) {
-  try {
-    return (
-      (await requestJson<ApiScheduleResponse>("jadwal-sidang", {
-        searchParams: params,
-      })) ?? {
-        data: [],
-        current_page: 1,
-        last_page: 1,
-        per_page: 20,
-        total: 0,
-      }
-    );
-  } catch (error) {
-    if (error instanceof ApiAuthError) {
-      throw error;
-    }
-    propagateHardErrors(error);
-  }
+  return (
+    (await readCms<ApiScheduleResponse>("jadwal-sidang", {
+      query: params,
+    })) ?? { data: [], current_page: 1, last_page: 1, per_page: 20, total: 0 }
+  );
 }
 
 export async function getCaseStatistics(period?: string, caseType?: string) {
-  try {
-    return (
-      (await requestJson<ApiCaseStatistic[]>("case-statistics", {
-        searchParams: { period, case_type: caseType },
-      })) ?? []
-    );
-  } catch (error) {
-    if (error instanceof ApiAuthError) {
-      throw error;
-    }
-    propagateHardErrors(error);
-  }
+  return (
+    (await readCms<ApiCaseStatistic[]>("case-statistics", {
+      query: { period, case_type: caseType },
+    })) ?? []
+  );
 }
 
 export async function getLatestSurveys(): Promise<Record<string, ApiSurvey>> {
-  try {
-    return (
-      (await requestJson<Record<string, ApiSurvey>>("surveys/latest")) ?? {}
-    );
-  } catch (error) {
-    if (error instanceof ApiAuthError) {
-      throw error;
-    }
-    propagateHardErrors(error);
-  }
+  return (
+    (await readCms<Record<string, ApiSurvey>>("surveys/latest")) ?? {}
+  );
 }
 
 export async function searchPublicContent(query: string): Promise<ApiSearchResponse> {
   if (!query.trim()) {
-    return {
-      query: "",
-      results: [],
-    };
+    return { query: "", results: [] };
   }
 
-  try {
-    return (
-      (await requestJson<ApiSearchResponse>("search", {
-        searchParams: { q: query.trim() },
-      })) ?? {
-        query,
-        results: [],
-      }
-    );
-  } catch (error) {
-    if (error instanceof ApiAuthError) {
-      throw error;
-    }
-    propagateHardErrors(error);
-  }
+  return (
+    (await readCms<ApiSearchResponse>("search", {
+      query: { q: query.trim() },
+    })) ?? { query, results: [] }
+  );
 }
 
 export async function trackVisitor(path: string, referer?: string) {
-  return requestJson<{ status: string }>("visitors", {
-    init: {
+  // Visitor POST uses the same transport mechanics with the runtime
+  // credential. It is never cached (no fetch-cache entries) and is always
+  // dynamic — the Node HTTP transport has no Next cache integration.
+  if (shouldEmitValidationFixture()) {
+    return { status: "skipped" };
+  }
+
+  try {
+    return await signedCmsRequestWithRetry<{ status: string }>({
+      path: "visitors",
       method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        path,
-        referer,
-      }),
-    },
-  });
+      body: JSON.stringify({ path, referer }),
+    });
+  } catch (error) {
+    if (SHOULD_LOG_CMS_ERRORS) {
+      console.error("[cms-client] visitor track failed", error);
+    }
+    throw error;
+  }
 }
 
-export type ApiRssFeedResponse = {
-  data: {
-    id: number;
-    source_name: string;
-    title: string;
-    link_url: string;
-    summary: string | null;
-    published_at: string | null;
-  }[];
-  meta: {
-    total: number;
-    per_page: number;
-    current_page: number;
-    last_page: number;
-    has_more: boolean;
-  };
-};
-
 export async function getRssFeed(params?: { source?: string; page?: number; per_page?: number }): Promise<ApiRssFeedResponse> {
-  try {
-    return (
-      (await requestJson<ApiRssFeedResponse>("rss", {
-        searchParams: params,
-      })) ?? {
-        data: [],
-        meta: { total: 0, per_page: 10, current_page: 1, last_page: 1, has_more: false },
-      }
-    );
-  } catch (error) {
-    if (error instanceof ApiAuthError) {
-      throw error;
+  return (
+    (await readCms<ApiRssFeedResponse>("rss", {
+      query: params,
+    })) ?? {
+      data: [],
+      meta: { total: 0, per_page: 10, current_page: 1, last_page: 1, has_more: false },
     }
-    propagateHardErrors(error);
-  }
+  );
 }
 
 export async function getLatestMaklumatPosts(limit: number = 2) {

@@ -140,6 +140,10 @@ return [
 
     'api_shared_secret' => env('API_SHARED_SECRET'),
 
+    // Distinct GET-only release-build credential. Must differ from the runtime
+    // secret and is never used by the deployed Node runtime.
+    'api_build_shared_secret' => env('API_BUILD_SHARED_SECRET'),
+
     // Explicit opt-in to skip request-signature validation when
     // API_SHARED_SECRET is not configured. Intended for local dev only.
     // Defaults to false so non-production environments that are publicly

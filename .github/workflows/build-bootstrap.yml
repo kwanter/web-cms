@@ -1,0 +1,224 @@
+name: Build Backend Bootstrap Package
+
+on:
+  workflow_dispatch:
+    inputs:
+      commit:
+        description: 'Commit SHA to build from (defaults to HEAD)'
+        required: false
+        type: string
+      source_version:
+        description: 'Source version this bootstrap targets (semver, e.g. 1.2.0)'
+        required: true
+        type: string
+
+# Never triggered by tags/pushes — workflow_dispatch only ensures
+# this artifact NEVER appears in the releases/latest discovery path.
+concurrency:
+  group: build-bootstrap-${{ github.sha }}
+  cancel-in-progress: true
+
+jobs:
+  build-bootstrap:
+    name: Build backend-bootstrap artifact
+    runs-on: ubuntu-latest
+    # contents: read only — no write permission, no release creation possible.
+    permissions:
+      contents: read
+
+    env:
+      BUILD_COMMIT: ${{ inputs.commit || github.sha }}
+      SOURCE_VERSION: ${{ inputs.source_version }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ env.BUILD_COMMIT }}
+          fetch-depth: 1
+
+      - name: Validate inputs
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ ! "$SOURCE_VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+([.\-][0-9A-Za-z.\-]+)?$ ]]; then
+            echo "::error::Invalid source_version: $SOURCE_VERSION"
+            exit 1
+          fi
+          COMMIT=$(git rev-parse HEAD)
+          if [[ ${#COMMIT} -ne 40 ]]; then
+            echo "::error::Unable to resolve commit SHA"
+            exit 1
+          fi
+          echo "RESOLVED_COMMIT=$COMMIT" >> "$GITHUB_ENV"
+          echo "Resolved commit: $COMMIT"
+          echo "Source version: $SOURCE_VERSION"
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: pdo_sqlite, pdo_mysql, mbstring, dom, gd, xml, zip, intl, fileinfo
+          coverage: none
+          tools: composer:v2
+
+      - name: Install production dependencies
+        working-directory: backend
+        run: composer install --no-dev --prefer-dist --optimize-autoloader --no-interaction --no-progress
+
+      - name: Generate file inventory
+        id: inventory
+        working-directory: backend
+        shell: bash
+        run: |
+          set -euo pipefail
+          # Inventory: all files in the backend tree relative to backend/
+          find . -type f \
+            ! -path './.env' \
+            ! -path './.env.*' \
+            ! -path './storage/logs/*' \
+            ! -path './storage/app/private/*' \
+            ! -path './storage/app/updates/*' \
+            ! -path './storage/app/backups/*' \
+            ! -path './storage/framework/testing/*' \
+            ! -path './tests/*' \
+            ! -path './phpunit.xml*' \
+            ! -path './.phpunit.cache/*' \
+            ! -name 'phpstan*' \
+            | sed 's|^\./||' \
+            | sort \
+            > /tmp/file-inventory.txt
+          echo "count=$(wc -l < /tmp/file-inventory.txt | tr -d ' ')" >> "$GITHUB_OUTPUT"
+
+      - name: Build manifest
+        working-directory: backend
+        shell: bash
+        run: |
+          set -euo pipefail
+          # Build JSON inventory array
+          INVENTORY_JSON=$(cat /tmp/file-inventory.txt | jq -R -s 'split("\n") | map(select(. != ""))')
+
+          cat > /tmp/bootstrap-manifest.json <<EOF
+          {
+            "package_kind": "backend-bootstrap",
+            "bootstrap_protocol": 1,
+            "source_version": "$SOURCE_VERSION",
+            "package_commit": "$RESOLVED_COMMIT",
+            "installs_updater_protocol": 2,
+            "file_inventory": $INVENTORY_JSON,
+            "built_at": "$(date -u +%Y-%m-%dT%H:%M:%SZ)",
+            "builder": "github-actions"
+          }
+          EOF
+
+          # Validate manifest JSON
+          php -r 'json_decode(file_get_contents("/tmp/bootstrap-manifest.json"), true, flags: JSON_THROW_ON_ERROR); echo "Manifest OK\n";'
+
+      - name: Package backend tree
+        shell: bash
+        run: |
+          set -euo pipefail
+          PACKAGE_NAME="pn-web-cms-backend-bootstrap-v1-${RESOLVED_COMMIT}"
+
+          # Create staging directory
+          mkdir -p /tmp/bootstrap-stage
+
+          # Copy backend tree (production only, no dev/test artifacts)
+          rsync -a --delete \
+            --exclude='.env' \
+            --exclude='.env.*' \
+            --exclude='!.env.example' \
+            --exclude='storage/logs/*.log' \
+            --exclude='storage/app/private/' \
+            --exclude='storage/app/updates/' \
+            --exclude='storage/app/backups/' \
+            --exclude='storage/app/testing/' \
+            --exclude='storage/framework/testing/' \
+            --exclude='tests/' \
+            --exclude='phpunit.xml' \
+            --exclude='phpunit.xml.dist' \
+            --exclude='.phpunit.cache/' \
+            --exclude='phpstan*' \
+            --exclude='bootstrap/cache/*.php' \
+            backend/ /tmp/bootstrap-stage/backend/
+
+          # Embed manifest inside the package
+          cp /tmp/bootstrap-manifest.json /tmp/bootstrap-stage/backend/bootstrap-manifest.json
+
+          # Create zip (reproducible: no timestamps in filenames)
+          cd /tmp/bootstrap-stage
+          find . -type f | sort | zip -X -@ "/tmp/${PACKAGE_NAME}.zip"
+
+          # Generate detached SHA-256 checksum
+          sha256sum "/tmp/${PACKAGE_NAME}.zip" | awk '{print $1}' > "/tmp/${PACKAGE_NAME}.zip.sha256"
+
+          echo "PACKAGE_NAME=${PACKAGE_NAME}" >> "$GITHUB_ENV"
+          echo "Package: ${PACKAGE_NAME}.zip"
+          echo "Checksum: $(cat /tmp/${PACKAGE_NAME}.zip.sha256)"
+          echo "Size: $(du -h /tmp/${PACKAGE_NAME}.zip | cut -f1)"
+
+      - name: Verify package integrity
+        shell: bash
+        run: |
+          set -euo pipefail
+          CHECKSUM=$(cat "/tmp/${PACKAGE_NAME}.zip.sha256")
+          echo "${CHECKSUM}  /tmp/${PACKAGE_NAME}.zip" | sha256sum -c -
+
+          # Verify manifest is extractable
+          unzip -p "/tmp/${PACKAGE_NAME}.zip" backend/bootstrap-manifest.json > /tmp/extracted-manifest.json
+          php -r '
+            $m = json_decode(file_get_contents("/tmp/extracted-manifest.json"), true, flags: JSON_THROW_ON_ERROR);
+            assert($m["package_kind"] === "backend-bootstrap");
+            assert($m["bootstrap_protocol"] === 1);
+            assert(strlen($m["package_commit"]) === 40);
+            assert(count($m["file_inventory"]) > 0);
+            echo "Manifest verified: " . count($m["file_inventory"]) . " files\n";
+          '
+
+          # Verify critical files exist in package
+          for path in \
+            backend/artisan \
+            backend/composer.json \
+            backend/composer.lock \
+            backend/vendor/autoload.php \
+            backend/bootstrap-manifest.json \
+            backend/.env.example; do
+            unzip -l "/tmp/${PACKAGE_NAME}.zip" "$path" >/dev/null
+            echo "OK $path"
+          done
+
+          # Verify NO secrets leaked
+          if unzip -l "/tmp/${PACKAGE_NAME}.zip" | grep -E '\.env$|id_rsa|\.key$|\.pem$'; then
+            echo "::error::Forbidden secret files found in package"
+            exit 1
+          fi
+
+      - name: Upload workflow artifact (NOT a GitHub Release)
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ env.PACKAGE_NAME }}
+          path: |
+            /tmp/${{ env.PACKAGE_NAME }}.zip
+            /tmp/${{ env.PACKAGE_NAME }}.zip.sha256
+          retention-days: 30
+          if-no-files-found: error
+
+      # Explicit: NO softprops/action-gh-release step.
+      # This package must NEVER appear in GitHub Releases.
+      # The releases/latest selector cannot discover workflow artifacts.
+
+      - name: Summary
+        if: always()
+        run: |
+          echo "## Backend Bootstrap Package" >> "$GITHUB_STEP_SUMMARY"
+          echo "" >> "$GITHUB_STEP_SUMMARY"
+          echo "| Field | Value |" >> "$GITHUB_STEP_SUMMARY"
+          echo "|-------|-------|" >> "$GITHUB_STEP_SUMMARY"
+          echo "| Package | \`${PACKAGE_NAME}.zip\` |" >> "$GITHUB_STEP_SUMMARY"
+          echo "| Commit | \`${RESOLVED_COMMIT}\` |" >> "$GITHUB_STEP_SUMMARY"
+          echo "| Source Version | \`${SOURCE_VERSION}\` |" >> "$GITHUB_STEP_SUMMARY"
+          echo "| Files | ${{ steps.inventory.outputs.count }} |" >> "$GITHUB_STEP_SUMMARY"
+          echo "| Checksum | \`$(cat /tmp/${PACKAGE_NAME}.zip.sha256 2>/dev/null || echo 'N/A')\` |" >> "$GITHUB_STEP_SUMMARY"
+          echo "" >> "$GITHUB_STEP_SUMMARY"
+          echo "⚠️ **Workflow artifact only** — not published to GitHub Releases." >> "$GITHUB_STEP_SUMMARY"
+          echo "Download from Actions → this run → Artifacts." >> "$GITHUB_STEP_SUMMARY"

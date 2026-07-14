@@ -8,6 +8,7 @@ use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Request;
+use Illuminate\Support\Env;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -28,7 +29,16 @@ return Application::configure(basePath: dirname(__DIR__))
         $schedule->command('updater:auto-check')->everySixHours()->when(fn () => (bool) config('updater.enabled'));
     })
     ->withMiddleware(function (Middleware $middleware): void {
-        $trustedProxies = array_filter(array_map('trim', explode(',', (string) env('TRUSTED_PROXIES', ''))));
+        // A1: Exempt /admin and /admin/* from PreventRequestsDuringMaintenance
+        // so the operator can reach the Filament cutover UI and POST
+        // /admin/cutover/resume while the public site is in artisan down
+        // maintenance. The bare 'admin' entry covers the panel redirect at
+        // /admin — Str::is('admin/*', 'admin') is false, so without it the
+        // natural panel entry returns 503 during maintenance. Filament auth,
+        // CSRF, session, and CutoverNonceProvenance remain enforced.
+        $middleware->preventRequestsDuringMaintenance(except: ['admin', 'admin/*']);
+
+        $trustedProxies = array_filter(array_map('trim', explode(',', (string) Env::get('TRUSTED_PROXIES', ''))));
         $middleware->trustProxies(
             at: $trustedProxies === [] ? null : $trustedProxies,
             headers: Request::HEADER_X_FORWARDED_FOR | Request::HEADER_X_FORWARDED_HOST | Request::HEADER_X_FORWARDED_PORT,

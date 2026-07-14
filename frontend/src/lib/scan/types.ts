@@ -184,18 +184,25 @@ export const DEFAULT_BUNDLE_BUDGET_BYTES = 500 * 1024;
 
 export const DEFAULT_API_ENDPOINTS: ApiEndpointConfig[] = [
   {
-    url: "/api/v1/public/navigation",
+    url: "/api/v1/health",
     method: "GET",
-    expectedStatus: [200],
+    expectedStatus: [200, 503],
     timeoutMs: 5000,
-    description: "Navigation API",
+    description: "Health probe",
   },
   {
     url: "/api/v1/public/homepage",
     method: "GET",
-    expectedStatus: [200, 404],
+    expectedStatus: [200],
     timeoutMs: 10000,
-    description: "Homepage API",
+    description: "Homepage API (required; 404 is a failure)",
+  },
+  {
+    url: "/api/v1/public/navigation",
+    method: "GET",
+    expectedStatus: [200],
+    timeoutMs: 5000,
+    description: "Navigation API (required)",
   },
   {
     url: "/api/v1/public/posts",

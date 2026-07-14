@@ -3,7 +3,7 @@
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 
-import { getRssFeed, type ApiRssFeedResponse } from "@/lib/cms-client";
+import { getRssFeed, type ApiRssFeedResponse } from "@/lib/cms-browser-client";
 
 const SIDEBAR_PER_PAGE = 5;
 

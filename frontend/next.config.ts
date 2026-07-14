@@ -1,18 +1,21 @@
 import path from "node:path";
 
+import { getBrowserApiBase } from "./src/lib/api-config";
+
 import type { NextConfig } from "next";
+
 
 const IS_PRODUCTION = process.env.NODE_ENV === "production";
 
+/**
+ * Origin the browser actually connects to (admin/auth/Sanctum). CSP connect-src
+ * only needs to whitelist the browser-visible backend origin — server-only
+ * bases are never reached by the browser. Routed through the canonical browser
+ * resolver; wrapped so a misconfigured value never aborts the build.
+ */
 function backendOrigin(): string | null {
-  const rawUrl = process.env.NEXT_PUBLIC_BACKEND_API_BASE_URL
-    ?? process.env.BACKEND_API_BASE_URL;
-
-  if (!rawUrl) return null;
-
   try {
-    const url = new URL(rawUrl);
-    return url.origin;
+    return new URL(getBrowserApiBase()).origin;
   } catch {
     return null;
   }
@@ -42,17 +45,49 @@ const nextConfig: NextConfig = {
   output: "standalone",
   allowedDevOrigins: process.env.NEXT_ALLOWED_DEV_ORIGIN ? [process.env.NEXT_ALLOWED_DEV_ORIGIN] : [],
   async headers() {
-    return [{
-      source: '/:path*',
-      headers: [
-        { key: 'Content-Security-Policy', value: contentSecurityPolicy() },
-        { key: 'X-Frame-Options', value: 'SAMEORIGIN' },
-        { key: 'X-Content-Type-Options', value: 'nosniff' },
-        { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
-        { key: 'Permissions-Policy', value: 'geolocation=(), microphone=(), camera=()' },
-        { key: 'Strict-Transport-Security', value: IS_PRODUCTION ? 'max-age=63072000; includeSubDomains; preload' : 'max-age=0' },
-      ]
-    }]
+    const securityHeaders = [
+      { key: "Content-Security-Policy", value: contentSecurityPolicy() },
+      { key: "X-Frame-Options", value: "SAMEORIGIN" },
+      { key: "X-Content-Type-Options", value: "nosniff" },
+      { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+      { key: "Permissions-Policy", value: "geolocation=(), microphone=(), camera=()" },
+      {
+        key: "Strict-Transport-Security",
+        value: IS_PRODUCTION
+          ? "max-age=63072000; includeSubDomains; preload"
+          : "max-age=0",
+      },
+    ];
+
+    // Authoritative maintenance must be private/no-store at every proxy layer
+    // (HTML, RSC, router-prefetch, HEAD). Applied to /maintenance and inherited
+    // by middleware rewrites that surface the maintenance page under the
+    // original public URL.
+    const maintenanceNoStore = [
+      {
+        key: "Cache-Control",
+        value: "private, no-store, max-age=0, must-revalidate",
+      },
+      { key: "CDN-Cache-Control", value: "no-store" },
+      { key: "Surrogate-Control", value: "no-store" },
+      { key: "Pragma", value: "no-cache" },
+      { key: "Expires", value: "0" },
+    ];
+
+    return [
+      {
+        source: "/maintenance",
+        headers: [...securityHeaders, ...maintenanceNoStore],
+      },
+      {
+        source: "/maintenance/:path*",
+        headers: [...securityHeaders, ...maintenanceNoStore],
+      },
+      {
+        source: "/:path*",
+        headers: securityHeaders,
+      },
+    ];
   },
   images: {
     formats: ["image/avif", "image/webp"],

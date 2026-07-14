@@ -10,6 +10,11 @@ import {
 } from "lucide-react";
 
 import StatusTile from "@/components/status-tile";
+import { getBackendOrigin } from "@/lib/api-config";
+
+/** Status is allowed an intentional 30-second ISR interval (below the public 60s default). */
+export const revalidate = 30;
+
 
 interface StatusResponse {
   app: {
@@ -50,14 +55,13 @@ interface StatusResponse {
 }
 
 async function fetchStatus(): Promise<StatusResponse | null> {
-  const baseUrl =
-    process.env.BACKEND_API_BASE_URL ??
-    process.env.NEXT_PUBLIC_BACKEND_URL ??
-    "http://localhost:8000";
+  // Status is a separate token-authenticated endpoint (not a signed CMS read),
+  // so it derives the backend origin and keeps its 30s ISR revalidation. The
+  // deprecated NEXT_PUBLIC_BACKEND_URL fallback is removed per the URL contract.
   const token = process.env.STATUS_PAGE_TOKEN ?? "";
 
   try {
-    const res = await fetch(`${baseUrl}/api/v1/status?token=${token}`, {
+    const res = await fetch(`${getBackendOrigin()}/api/v1/status?token=${token}`, {
       next: { revalidate: 30 },
     });
 

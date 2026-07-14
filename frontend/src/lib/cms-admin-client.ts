@@ -1,3 +1,5 @@
+import { getBrowserApiBase, getBrowserBackendOrigin } from "@/lib/api-config";
+
 import type {
   AdminCollection,
   AdminGalleryItem,
@@ -28,18 +30,13 @@ import type {
 
 const SHOULD_LOG_ERRORS = process.env.NODE_ENV !== "production";
 
-function resolveAdminApiBaseUrl(): string {
-  const explicit = process.env.NEXT_PUBLIC_BACKEND_API_BASE_URL;
-  if (explicit) {
-    return explicit.replace(/\/+$/, "");
-  }
-  return "http://localhost:8000/api/v1";
-}
-
-const ADMIN_API_BASE = resolveAdminApiBaseUrl();
+// Browser/admin API base resolved once through the canonical URL contract.
+// NEXT_PUBLIC_* values are embedded at build time, so module-load resolution
+// is correct for the browser bundle.
+const ADMIN_API_BASE = getBrowserApiBase();
 
 function resolveBackendBaseUrl(): string {
-  return ADMIN_API_BASE.replace(/\/api\/v1\/?$/, "");
+  return getBrowserBackendOrigin();
 }
 
 // ── CSRF ────────────────────────────────────────────────────
@@ -585,7 +582,7 @@ export function resolveAdminAssetUrl(path: string | null | undefined): string | 
     return `${resolveBackendBaseUrl()}${path}`;
   }
   // For admin assets, storage is served from /storage/, not /api/v1/public/storage/
-  return `${resolveBackendBaseUrl().replace(/\/api\/v1\/public$/, "")}/storage/${path.replace(/^\/+/, "")}`;
+  return `${resolveBackendBaseUrl()}/storage/${path.replace(/^\/+/, "")}`;
 }
 
 // ── SIPP Schedule sync ──────────────────────────────────────

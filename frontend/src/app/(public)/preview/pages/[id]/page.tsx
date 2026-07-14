@@ -4,6 +4,10 @@ import { StaticPageScreen } from "@/components/public-pages";
 import { getPreviewPage } from "@/lib/cms-client";
 import { mapStaticPageScreenData } from "@/lib/cms-mappers";
 
+/** Intentionally dynamic: query/signature-driven; no stale Full Route Cache reuse. */
+export const dynamic = "force-dynamic";
+
+
 export default async function PreviewPagePage({
   params,
   searchParams,

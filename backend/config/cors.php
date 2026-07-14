@@ -12,6 +12,7 @@ return [
         'Authorization',
         'Content-Type',
         'Origin',
+        'X-API-Key-Id',
         'X-API-Signature',
         'X-API-Timestamp',
         'X-Requested-With',

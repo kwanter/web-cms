@@ -3,6 +3,10 @@ import React from "react";
 import "@testing-library/jest-dom/vitest";
 import { vi } from "vitest";
 
+// server-only throws at import time outside Next's server bundle rewrite.
+vi.mock("server-only", () => ({}));
+
+
 class ResizeObserverMock {
   observe() {}
 

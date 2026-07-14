@@ -515,3 +515,22 @@ export type ApiSearchResponse = {
 };
 
 export type ApiScheduleResponse = ApiPaginatedResponse<ApiSippSchedule>;
+
+export type ApiRssFeedResponse = {
+  data: {
+    id: number;
+    source_name: string;
+    title: string;
+    link_url: string;
+    summary: string | null;
+    published_at: string | null;
+  }[];
+  meta: {
+    total: number;
+    per_page: number;
+    current_page: number;
+    last_page: number;
+    has_more: boolean;
+  };
+};
+

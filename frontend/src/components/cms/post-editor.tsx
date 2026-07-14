@@ -19,6 +19,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { getBrowserApiBase } from "@/lib/api-config";
 import {
   adminCreate,
   adminCreateTempDraft,
@@ -254,7 +255,7 @@ export default function PostEditor({ postId }: PostEditorProps) {
       }
 
       const response = await fetch(
-        `${process.env.NEXT_PUBLIC_BACKEND_API_BASE_URL ?? "http://localhost:8000/api/v1"}/admin/posts/${postId}/media/batch`,
+        `${getBrowserApiBase()}/admin/posts/${postId}/media/batch`,
         {
           method: "POST",
           credentials: "include",

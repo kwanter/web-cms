@@ -14,6 +14,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { getBrowserApiBase } from "@/lib/api-config";
 import {
   getRssStatus,
   syncRssFeeds,
@@ -114,9 +115,7 @@ export default function RssFeedsPage() {
   const fetchItems = useCallback(async () => {
     setLoading(true);
     try {
-      const baseUrl =
-        process.env.NEXT_PUBLIC_BACKEND_API_BASE_URL?.replace(/\/+$/, "") ??
-        "http://localhost:8000/api/v1";
+      const baseUrl = getBrowserApiBase();
       const params: Record<string, string> = { page: String(page) };
       if (search) params.search = search;
       const query = new URLSearchParams(params).toString();

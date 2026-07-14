@@ -18,6 +18,9 @@ class ArtifactDownloader
         'objects.githubusercontent.com',
     ];
 
+    /**
+     * @param  array<string, string|null>  $headers
+     */
     public function download(string $url, string $name, array $headers = []): string
     {
         $this->assertAllowedUrl($url);
@@ -42,6 +45,9 @@ class ArtifactDownloader
         return $target;
     }
 
+    /**
+     * @param  array<string, string|null>  $headers
+     */
     public function downloadText(string $url, array $headers = []): string
     {
         $this->assertAllowedUrl($url);

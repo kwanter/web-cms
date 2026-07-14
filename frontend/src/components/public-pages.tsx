@@ -16,6 +16,7 @@ import { ReadingProgress } from "@/components/reading-progress";
 import { RssSidebarWidget } from "@/components/rss-sidebar-widget";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { YoutubeCarousel } from "@/components/youtube-carousel";
+import { resolveBrowserMediaUrl } from "@/lib/api-config";
 import { sanitizeHtml } from "@/lib/sanitize-html";
 
 import type {
@@ -1371,7 +1372,6 @@ export function ProcurementScreen({ data }: { data: ListingScreenData }) {
 
 export function AchievementScreen({ data }: { data: ListingScreenData }) {
   const allItems = data.featured ? [data.featured, ...data.items] : data.items;
-  const BACKEND = process.env.NEXT_PUBLIC_BACKEND_API_BASE_URL || "http://localhost:8000";
 
   return (
     <div className="page-stack">
@@ -1383,9 +1383,7 @@ export function AchievementScreen({ data }: { data: ListingScreenData }) {
         {allItems.length > 0 ? (
           <div className="prestasi-grid">
             {allItems.map((item) => {
-              const imgSrc = item.image
-                ? `${BACKEND}/storage/${item.image}`
-                : null;
+              const imgSrc = resolveBrowserMediaUrl(item.image);
               return (
                 <a
                   key={item.href}

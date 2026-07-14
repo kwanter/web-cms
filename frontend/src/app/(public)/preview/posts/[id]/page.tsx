@@ -4,6 +4,10 @@ import { NewsDetailScreen } from "@/components/public-pages";
 import { getPreviewPost } from "@/lib/cms-client";
 import { mapPostDetailScreenData } from "@/lib/cms-mappers";
 
+/** Intentionally dynamic: query/signature-driven; no stale Full Route Cache reuse. */
+export const dynamic = "force-dynamic";
+
+
 export default async function PreviewPostPage({
   params,
   searchParams,

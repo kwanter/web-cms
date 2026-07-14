@@ -14,6 +14,9 @@ class VersionChecker
         return version_compare($version, $this->current(), '>');
     }
 
+    /**
+     * @param  array<string, mixed>  $manifest
+     */
     public function assertCompatible(array $manifest): void
     {
         if (($manifest['min_php'] ?? null) && version_compare(PHP_VERSION, $manifest['min_php'], '<')) {

@@ -88,26 +88,46 @@ function collectSourceFiles(rootDir: string): Array<{ path: string; content: str
   return files;
 }
 
+async function normalizeScanOrigin(override?: string): Promise<string> {
+  // Scan endpoints are absolute paths like `/api/v1/public/...` and
+  // `/api/v1/health`, so the base must be a backend ORIGIN (no API suffix).
+  // Accept either a bare origin or a full API base and strip known suffixes.
+  const {
+    getBackendOrigin,
+    SERVER_API_SUFFIX,
+    BROWSER_API_SUFFIX,
+  } = await import("../src/lib/api-config");
+
+  if (!override) {
+    return getBackendOrigin();
+  }
+
+  let value = override.trim().replace(/\/+$/, "");
+  if (value.endsWith(SERVER_API_SUFFIX)) {
+    value = value.slice(0, -SERVER_API_SUFFIX.length);
+  } else if (value.endsWith(BROWSER_API_SUFFIX)) {
+    value = value.slice(0, -BROWSER_API_SUFFIX.length);
+  }
+  value = value.replace(/\/+$/, "");
+
+  try {
+    return new URL(value).origin;
+  } catch {
+    // Fall back to the canonical origin rather than probing a malformed base.
+    return getBackendOrigin();
+  }
+}
+
 async function runApiHealthScan(baseUrl?: string): Promise<unknown> {
   const { runApiHealthScan: runScan } = await import(
     "../src/lib/scan/api-health-checker"
   );
   const { DEFAULT_API_ENDPOINTS } = await import("../src/lib/scan/types");
 
-  const endpoints = DEFAULT_API_ENDPOINTS.map((ep) => ({
-    ...ep,
-    url: ep.url.replace("/api/v1/public", "/api/health").replace(/\/$/, ""),
-  }));
-
-  endpoints.push({
-    url: "/api/v1/public/navigation",
-    method: "GET",
-    expectedStatus: [200],
-    timeoutMs: 5000,
-    description: "Navigation endpoint",
-  });
-
-  return runScan(endpoints, { baseUrl });
+  // Inventory: health + required homepage/navigation + posts listing.
+  // Homepage 404 is a failure (expectedStatus is [200] only).
+  const origin = await normalizeScanOrigin(baseUrl);
+  return runScan(DEFAULT_API_ENDPOINTS, { baseUrl: origin });
 }
 
 async function runBundleAnalysis(budgetBytes?: number): Promise<unknown> {
@@ -435,12 +455,17 @@ async function main(): Promise<void> {
     const allFindings = extractFindings(results as Parameters<typeof extractFindings>[0]);
     const summary = countFindingsBySeverity(allFindings);
 
+    // Report metadata only. Frontend origin is for identity reporting —
+    // never used as a backend API discovery base. Backend origin comes
+    // from the canonical resolver (or an explicit CLI override).
+    const { getFrontendOrigin } = await import("../src/lib/api-config");
+
     const report: ScanReport = {
       version: REPORT_VERSION,
       generatedAt: new Date().toISOString(),
       environment: process.env.NODE_ENV ?? "development",
-      frontendUrl: process.env.FRONTEND_URL,
-      apiBaseUrl: options.apiBaseUrl ?? process.env.BACKEND_API_BASE_URL,
+      frontendUrl: getFrontendOrigin() ?? undefined,
+      apiBaseUrl: await normalizeScanOrigin(options.apiBaseUrl),
       apiHealth: results.apiHealth,
       bundleAnalysis: results.bundleAnalysis,
       security: results.security,
