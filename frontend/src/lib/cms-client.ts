@@ -36,7 +36,7 @@ const SHOULD_LOG_CMS_ERRORS = process.env.NODE_ENV !== "production";
 
 /**
  * Server CMS read. Bypassed only under the explicit validation-CI fixture
- * gate (build phase + CI_ALLOW_EMPTY_CMS_PRERENDER=1), in which
+ * gate (build phase + CI=true + CI_ALLOW_EMPTY_CMS_PRERENDER=1), in which
  * case it resolves to null so callers can fall back to inert fixture
  * payloads. Otherwise it performs a signed Node HTTP read that throws a
  * sanitized error on any failure — it never returns null to signal a failure.

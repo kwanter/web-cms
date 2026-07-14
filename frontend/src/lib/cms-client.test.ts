@@ -94,12 +94,13 @@ function pointAt(stub: Stub) {
 function setGate(on: boolean) {
   if (on) {
     process.env.NEXT_PHASE = "phase-production-build";
+    process.env.CI = "true";
     process.env.CI_ALLOW_EMPTY_CMS_PRERENDER = "1";
   }
 }
 
 describe("validation-CI fixture gate", () => {
-  it("returns inert payloads (no backend) when both conditions hold", async () => {
+  it("returns inert payloads (no backend) when all three conditions hold", async () => {
     setGate(true);
     // No backend configured at all — fixture mode must NOT attempt a request.
     expect(await getHomepage()).toBeNull();
@@ -113,15 +114,17 @@ describe("validation-CI fixture gate", () => {
     expect(await getPost("anything")).toBeNull();
   });
 
-  it("fails closed (performs a real read) when only NEXT_PHASE is set", async () => {
+  it("fails closed (performs a real read) when only NEXT_PHASE + CI are set", async () => {
     process.env.NEXT_PHASE = "phase-production-build";
+    process.env.CI = "true";
     const port = await closedPort();
     process.env.BACKEND_API_BASE_URL = `http://127.0.0.1:${port}/api/v1/public`;
     // No fixture flag → real request attempted → connection refused.
     await expect(getPosts()).rejects.toThrow();
   });
 
-  it("fails closed when fixture flag is set but NEXT_PHASE is not build phase", async () => {
+  it("fails closed when CI flag is set but NEXT_PHASE is not build phase", async () => {
+    process.env.CI = "true";
     process.env.CI_ALLOW_EMPTY_CMS_PRERENDER = "1";
     const port = await closedPort();
     process.env.BACKEND_API_BASE_URL = `http://127.0.0.1:${port}/api/v1/public`;
