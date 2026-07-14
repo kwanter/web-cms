@@ -49,9 +49,15 @@ function collectSecrets() {
     "BACKEND_API_BUILD_SHARED_SECRET",
   ];
 
+  const SYNTHETIC_CANARIES = new Set([
+    "ci-build-placeholder-not-a-real-secret",
+    "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+  ]);
+
   for (const key of envKeys) {
     const val = process.env[key];
-    if (val && val.trim() && val !== "ci-build-placeholder-not-a-real-secret") {
+    if (val && val.trim() && !SYNTHETIC_CANARIES.has(val.trim())) {
       secrets.add(val.trim());
     }
   }
