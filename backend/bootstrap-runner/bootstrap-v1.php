@@ -1,4 +1,5 @@
 <?php
+
 /**
  * Backend Bootstrap Runner v1 — Self-Contained No-Terminal Installer.
  *
@@ -54,7 +55,7 @@ if (PHP_SAPI === 'cli') {
 
 if (PHP_VERSION_ID < 80200) {
     http_response_code(500);
-    echo "PHP >= 8.2 required; this server has " . PHP_VERSION . "\n";
+    echo 'PHP >= 8.2 required; this server has '.PHP_VERSION."\n";
     exit;
 }
 
@@ -103,7 +104,7 @@ if (! in_array($mode, ['install', 'rollback'], true)) {
 
 if ($token === '' || strlen($token) < TOKEN_MIN_BYTES) {
     http_response_code(400);
-    echo "token must be provided and at least " . TOKEN_MIN_BYTES . " characters.\n";
+    echo 'token must be provided and at least '.TOKEN_MIN_BYTES." characters.\n";
     exit;
 }
 
@@ -124,9 +125,9 @@ $controlRootObj = make_control_root($controlRoot, $paths);
 // Ensure control root + subdirs exist with 0700.
 try {
     $controlRootObj->ensure();
-} catch (\RuntimeException $e) {
+} catch (RuntimeException $e) {
     http_response_code(500);
-    echo "Control root initialization failed: " . $e->getMessage() . "\n";
+    echo 'Control root initialization failed: '.$e->getMessage()."\n";
     exit;
 }
 
@@ -161,7 +162,7 @@ if ($state !== 'seeded') {
     exit;
 }
 
-$markerPath = $controlRoot . '/tokens/' . $operationId . '.json.claim';
+$markerPath = $controlRoot.'/tokens/'.$operationId.'.json.claim';
 $marker = @fopen($markerPath, 'xb');
 
 if ($marker === false) {
@@ -201,33 +202,33 @@ try {
     $parent = dirname($backendPath);
     $mediaIsInTree = ($layout['layout_type'] === 'split-domain');
     $mediaPath = $mediaIsInTree
-        ? $backendPath . '/public/storage'
-        : dirname($backendPath, 1) . '/storage';
+        ? $backendPath.'/public/storage'
+        : dirname($backendPath, 1).'/storage';
 
     // Preflight
     if ($mode === 'install') {
         $extractedPath = (string) ($_POST['extracted_path'] ?? '');
         if ($extractedPath === '' || ! is_dir($extractedPath)) {
-            throw new \RuntimeException("extracted_path required and must be an existing directory for install mode.");
+            throw new RuntimeException('extracted_path required and must be an existing directory for install mode.');
         }
 
-        $manifestPath = $extractedPath . '/bootstrap-manifest.json';
+        $manifestPath = $extractedPath.'/bootstrap-manifest.json';
         if (! is_file($manifestPath)) {
-            throw new \RuntimeException("bootstrap-manifest.json not found in extracted tree: {$manifestPath}");
+            throw new RuntimeException("bootstrap-manifest.json not found in extracted tree: {$manifestPath}");
         }
 
         $manifest = json_decode((string) file_get_contents($manifestPath), true, 512, JSON_THROW_ON_ERROR);
         validate_manifest($manifest);
 
-        $checksum = hash_file('sha256', $extractedPath . '/../bootstrap.zip');
+        $checksum = hash_file('sha256', $extractedPath.'/../bootstrap.zip');
         $expectedChecksum = (string) ($_POST['checksum'] ?? '');
 
         if ($expectedChecksum === '') {
-            throw new \RuntimeException('Checksum required; refusing to proceed without verification.');
+            throw new RuntimeException('Checksum required; refusing to proceed without verification.');
         }
 
         if (! hash_equals($expectedChecksum, $checksum)) {
-            throw new \RuntimeException('Checksum mismatch; refusing to proceed.');
+            throw new RuntimeException('Checksum mismatch; refusing to proceed.');
         }
 
         journal_append($controlRoot, $operationId, 'bootstrap_preflighted', [
@@ -235,14 +236,14 @@ try {
             'source_version' => $manifest['source_version'] ?? '',
         ]);
 
-        $stageDir = $parent . '/backend.bootstrap-stage.' . $operationId;
+        $stageDir = $parent.'/backend.bootstrap-stage.'.$operationId;
 
         if (is_dir($stageDir)) {
-            throw new \RuntimeException("Stage directory already exists: {$stageDir}");
+            throw new RuntimeException("Stage directory already exists: {$stageDir}");
         }
 
         if (! @rename($extractedPath, $stageDir)) {
-            throw new \RuntimeException("Unable to move extracted tree to staging: {$stageDir}");
+            throw new RuntimeException("Unable to move extracted tree to staging: {$stageDir}");
         }
 
         copy_mutable_state($backendPath, $stageDir, $mediaIsInTree, $mediaPath);
@@ -254,7 +255,7 @@ try {
         ]);
 
         // Atomic swap: live → snapshot, stage → live
-        $snapshotDir = $parent . '/backend.pre-bootstrap.' . $operationId;
+        $snapshotDir = $parent.'/backend.pre-bootstrap.'.$operationId;
 
         journal_append($controlRoot, $operationId, 'before_live_to_snapshot', [
             'live' => $backendPath,
@@ -263,7 +264,7 @@ try {
 
         if (! @rename($backendPath, $snapshotDir)) {
             journal_append($controlRoot, $operationId, 'aborted_pre_swap');
-            throw new \RuntimeException("First rename failed (live → snapshot): {$backendPath} → {$snapshotDir}");
+            throw new RuntimeException("First rename failed (live → snapshot): {$backendPath} → {$snapshotDir}");
         }
 
         journal_append($controlRoot, $operationId, 'live_moved_to_snapshot');
@@ -278,7 +279,7 @@ try {
 
             if (@rename($snapshotDir, $backendPath)) {
                 journal_append($controlRoot, $operationId, 'compensation_succeeded');
-                throw new \RuntimeException("Second rename failed; compensation succeeded. Stage dir retained: {$stageDir}");
+                throw new RuntimeException("Second rename failed; compensation succeeded. Stage dir retained: {$stageDir}");
             }
 
             journal_append($controlRoot, $operationId, 'recovery_required');
@@ -287,7 +288,7 @@ try {
                 'snapshot' => $snapshotDir,
                 'stage' => $stageDir,
             ]);
-            throw new \RuntimeException("CRITICAL: both renames failed; recovery marker written for {$operationId}.");
+            throw new RuntimeException("CRITICAL: both renames failed; recovery marker written for {$operationId}.");
         }
 
         journal_append($controlRoot, $operationId, 'stage_moved_to_live');
@@ -298,7 +299,7 @@ try {
         journal_append($controlRoot, $operationId, 'bootstrap_post_swap_validated', $validation);
 
         // Write provisional receipt
-        $receiptPath = $controlRoot . '/recovery/' . $operationId . '-receipt.json';
+        $receiptPath = $controlRoot.'/recovery/'.$operationId.'-receipt.json';
         $receipt = [
             'type' => 'provisional_bootstrap_receipt',
             'operation_id' => $operationId,
@@ -335,7 +336,7 @@ try {
             $deletionErrors[] = 'runner';
         }
 
-        $inboxPayload = sys_get_temp_dir() . '/bootstrap-inbox-' . $operationId;
+        $inboxPayload = sys_get_temp_dir().'/bootstrap-inbox-'.$operationId;
         if (is_file($inboxPayload) && ! @unlink($inboxPayload)) {
             $deletionErrors[] = 'inbox';
         }
@@ -346,7 +347,7 @@ try {
             echo json_encode([
                 'status' => 'partial_completion',
                 'deletion_errors' => $deletionErrors,
-            ], JSON_PRETTY_PRINT) . "\n";
+            ], JSON_PRETTY_PRINT)."\n";
             exit;
         }
 
@@ -360,18 +361,18 @@ try {
             'snapshot' => $snapshotDir,
             'receipt' => $receiptPath,
             'runner_self_deleted' => true,
-        ], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES) . "\n";
+        ], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES)."\n";
         exit;
     }
 
     if ($mode === 'rollback') {
-        $snapshotDir = $parent . '/backend.pre-bootstrap.' . $operationId;
+        $snapshotDir = $parent.'/backend.pre-bootstrap.'.$operationId;
 
         if (! is_dir($snapshotDir)) {
-            throw new \RuntimeException("Cannot rollback: snapshot not found: {$snapshotDir}");
+            throw new RuntimeException("Cannot rollback: snapshot not found: {$snapshotDir}");
         }
 
-        $asideDir = $parent . '/backend.bootstrap-aside.' . $operationId;
+        $asideDir = $parent.'/backend.bootstrap-aside.'.$operationId;
 
         journal_append($controlRoot, $operationId, 'before_live_to_rollback', [
             'live' => $backendPath,
@@ -384,7 +385,7 @@ try {
                 'reason' => 'rollback_first_rename_failed',
                 'live' => $backendPath,
             ]);
-            throw new \RuntimeException("Rollback first rename failed: {$backendPath} → {$asideDir}");
+            throw new RuntimeException("Rollback first rename failed: {$backendPath} → {$asideDir}");
         }
 
         journal_append($controlRoot, $operationId, 'live_moved_to_rollback');
@@ -399,7 +400,7 @@ try {
 
             if (@rename($asideDir, $backendPath)) {
                 journal_append($controlRoot, $operationId, 'compensation_succeeded');
-                throw new \RuntimeException("Rollback second rename failed; compensation succeeded.");
+                throw new RuntimeException('Rollback second rename failed; compensation succeeded.');
             }
 
             journal_append($controlRoot, $operationId, 'recovery_required');
@@ -408,7 +409,7 @@ try {
                 'aside' => $asideDir,
                 'snapshot' => $snapshotDir,
             ]);
-            throw new \RuntimeException("CRITICAL: rollback compensation failed; recovery marker written.");
+            throw new RuntimeException('CRITICAL: rollback compensation failed; recovery marker written.');
         }
 
         journal_append($controlRoot, $operationId, 'rollback_moved_to_live');
@@ -431,11 +432,11 @@ try {
             'operation_id' => $operationId,
             'restored_from' => $snapshotDir,
             'aside_dir' => $asideDir,
-        ], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES) . "\n";
+        ], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES)."\n";
         exit;
     }
-} catch (\Throwable $e) {
-    $tokenClaim->invalidate($operationId, 'runner_failure: ' . $e->getMessage());
+} catch (Throwable $e) {
+    $tokenClaim->invalidate($operationId, 'runner_failure: '.$e->getMessage());
     @unlink($markerPath);
 
     http_response_code(500);
@@ -445,7 +446,7 @@ try {
         'operation_id' => $operationId,
         'mode' => $mode,
         'error' => $e->getMessage(),
-    ], JSON_PRETTY_PRINT) . "\n";
+    ], JSON_PRETTY_PRINT)."\n";
     exit;
 }
 
@@ -455,7 +456,7 @@ try {
 
 function require_control_root_env(): void
 {
-    $envFile = dirname(__DIR__, 3) . '/.env';
+    $envFile = dirname(__DIR__, 3).'/.env';
     if (! is_file($envFile)) {
         return;
     }
@@ -480,7 +481,8 @@ function require_control_root_env(): void
 
 function resolve_paths(): object
 {
-    return new class {
+    return new class
+    {
         public function normalize(string $p): string
         {
             if ($p === '') {
@@ -490,18 +492,21 @@ function resolve_paths(): object
             $segments = preg_split('#/+#', $p, -1, PREG_SPLIT_NO_EMPTY) ?: [];
             $out = [];
             foreach ($segments as $seg) {
-                if ($seg === '.') continue;
+                if ($seg === '.') {
+                    continue;
+                }
                 if ($seg === '..') {
                     if ($out !== []) {
                         array_pop($out);
                     } elseif ($isAbsolute) {
                         continue;
                     }
+
                     continue;
                 }
                 $out[] = $seg;
             }
-            $result = ($isAbsolute ? '/' : '') . implode('/', $out);
+            $result = ($isAbsolute ? '/' : '').implode('/', $out);
 
             return $result === '' ? ($isAbsolute ? '/' : '.') : $result;
         }
@@ -509,10 +514,10 @@ function resolve_paths(): object
         public function assertSafeSegment(string $segment, string $label): void
         {
             if ($segment === '' || $segment === '.' || $segment === '..') {
-                throw new \RuntimeException("Unsafe segment for {$label}: empty or relative.");
+                throw new RuntimeException("Unsafe segment for {$label}: empty or relative.");
             }
             if (str_contains($segment, '/') || str_contains($segment, '\\') || str_contains($segment, "\0")) {
-                throw new \RuntimeException("Unsafe segment for {$label}: contains separator or null byte.");
+                throw new RuntimeException("Unsafe segment for {$label}: contains separator or null byte.");
             }
         }
     };
@@ -520,36 +525,37 @@ function resolve_paths(): object
 
 function make_atomic_file(): object
 {
-    return new class {
+    return new class
+    {
         public function writeJson(string $path, array $data, ?int $mode = null, bool $exclusive = false): void
         {
             $directory = dirname($path);
             if (! is_dir($directory)) {
-                throw new \RuntimeException("Directory does not exist: {$directory}");
+                throw new RuntimeException("Directory does not exist: {$directory}");
             }
             if (is_link($path)) {
-                throw new \RuntimeException("Path is a symlink: {$path}");
+                throw new RuntimeException("Path is a symlink: {$path}");
             }
             if ($exclusive && is_file($path)) {
-                throw new \RuntimeException("File already exists: {$path}");
+                throw new RuntimeException("File already exists: {$path}");
             }
 
             $encoded = json_encode($data, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT | JSON_THROW_ON_ERROR);
-            $tmp = $directory . '/.tmp-' . bin2hex(random_bytes(8));
+            $tmp = $directory.'/.tmp-'.bin2hex(random_bytes(8));
             $handle = @fopen($tmp, 'xb');
             if ($handle === false) {
-                throw new \RuntimeException("Unable to create temp file: {$tmp}");
+                throw new RuntimeException("Unable to create temp file: {$tmp}");
             }
 
             try {
-                if (fwrite($handle, $encoded . "\n") === false) {
-                    throw new \RuntimeException("Unable to write temp file: {$tmp}");
+                if (fwrite($handle, $encoded."\n") === false) {
+                    throw new RuntimeException("Unable to write temp file: {$tmp}");
                 }
                 if (fflush($handle) === false) {
-                    throw new \RuntimeException("Unable to flush temp file: {$tmp}");
+                    throw new RuntimeException("Unable to flush temp file: {$tmp}");
                 }
                 if (fsync($handle) === false) {
-                    throw new \RuntimeException("Unable to fsync temp file: {$tmp}");
+                    throw new RuntimeException("Unable to fsync temp file: {$tmp}");
                 }
             } finally {
                 fclose($handle);
@@ -562,19 +568,20 @@ function make_atomic_file(): object
             if ($exclusive) {
                 if (@link($tmp, $path)) {
                     @unlink($tmp);
+
                     return;
                 }
                 if (file_exists($path)) {
                     @unlink($tmp);
-                    throw new \RuntimeException("File already exists: {$path}");
+                    throw new RuntimeException("File already exists: {$path}");
                 }
                 @unlink($tmp);
-                throw new \RuntimeException("Unable to exclusively create file: {$path}");
+                throw new RuntimeException("Unable to exclusively create file: {$path}");
             }
 
             if (! @rename($tmp, $path)) {
                 @unlink($tmp);
-                throw new \RuntimeException("Unable to atomically rename: {$path}");
+                throw new RuntimeException("Unable to atomically rename: {$path}");
             }
         }
 
@@ -592,7 +599,8 @@ function make_atomic_file(): object
 
 function make_control_root(string $controlRoot, object $paths): object
 {
-    return new class($controlRoot, $paths) {
+    return new class($controlRoot, $paths)
+    {
         public function __construct(
             private readonly string $controlRoot,
             private readonly object $paths,
@@ -601,23 +609,23 @@ function make_control_root(string $controlRoot, object $paths): object
         public function ensure(): void
         {
             if (! is_dir($this->controlRoot)) {
-                throw new \RuntimeException("Control root does not exist: {$this->controlRoot}");
+                throw new RuntimeException("Control root does not exist: {$this->controlRoot}");
             }
             if (is_link($this->controlRoot)) {
-                throw new \RuntimeException("Control root is a symlink: {$this->controlRoot}");
+                throw new RuntimeException("Control root is a symlink: {$this->controlRoot}");
             }
 
             if (! @chmod($this->controlRoot, CONTROL_ROOT_MODE)) {
-                throw new \RuntimeException("Unable to set control root to mode 0700");
+                throw new RuntimeException('Unable to set control root to mode 0700');
             }
 
             foreach (SUBDIRS as $subdir) {
-                $path = $this->controlRoot . '/' . $subdir;
+                $path = $this->controlRoot.'/'.$subdir;
                 if (! is_dir($path) && ! @mkdir($path, CONTROL_ROOT_MODE, true) && ! is_dir($path)) {
-                    throw new \RuntimeException("Unable to create subdirectory: {$subdir}");
+                    throw new RuntimeException("Unable to create subdirectory: {$subdir}");
                 }
                 if (! @chmod($path, CONTROL_ROOT_MODE)) {
-                    throw new \RuntimeException("Unable to set subdirectory to mode 0700: {$subdir}");
+                    throw new RuntimeException("Unable to set subdirectory to mode 0700: {$subdir}");
                 }
             }
         }
@@ -626,19 +634,20 @@ function make_control_root(string $controlRoot, object $paths): object
 
 function make_token_claim(string $controlRoot, object $paths): object
 {
-    return new class($controlRoot) {
+    return new class($controlRoot)
+    {
         public function __construct(private readonly string $controlRoot) {}
 
         public function record(string $operationId): ?array
         {
-            $path = $this->controlRoot . '/tokens/' . $operationId . '.json';
+            $path = $this->controlRoot.'/tokens/'.$operationId.'.json';
 
             return is_file($path) ? json_decode((string) file_get_contents($path), true) : null;
         }
 
         public function invalidate(string $operationId, string $reason): void
         {
-            $path = $this->controlRoot . '/tokens/' . $operationId . '.json';
+            $path = $this->controlRoot.'/tokens/'.$operationId.'.json';
             if (! is_file($path)) {
                 return;
             }
@@ -651,7 +660,7 @@ function make_token_claim(string $controlRoot, object $paths): object
 
         public function transition_seeded_to_claimed(string $operationId): void
         {
-            $path = $this->controlRoot . '/tokens/' . $operationId . '.json';
+            $path = $this->controlRoot.'/tokens/'.$operationId.'.json';
             $record = json_decode((string) file_get_contents($path), true);
             $record['state'] = 'claimed';
             $record['claimed_at'] = gmdate('c');
@@ -661,7 +670,7 @@ function make_token_claim(string $controlRoot, object $paths): object
 
         public function consume(string $operationId): void
         {
-            $path = $this->controlRoot . '/tokens/' . $operationId . '.json';
+            $path = $this->controlRoot.'/tokens/'.$operationId.'.json';
             $record = json_decode((string) file_get_contents($path), true);
             $record['state'] = 'consumed';
             $record['consumed_at'] = gmdate('c');
@@ -677,10 +686,10 @@ function resolve_layout(string $controlRoot, object $paths, array $bindings): ar
     $frontendPath = trim((string) ($_ENV['UPDATER_FRONTEND_PATH'] ?? ''));
 
     if ($backendPath === '') {
-        throw new \RuntimeException("UPDATER_BACKEND_PATH is not configured.");
+        throw new RuntimeException('UPDATER_BACKEND_PATH is not configured.');
     }
     if ($frontendPath === '') {
-        throw new \RuntimeException("UPDATER_FRONTEND_PATH is not configured.");
+        throw new RuntimeException('UPDATER_FRONTEND_PATH is not configured.');
     }
 
     $backendPath = $paths->normalize($backendPath);
@@ -688,7 +697,7 @@ function resolve_layout(string $controlRoot, object $paths, array $bindings): ar
 
     // Detect layout via parent index.php heuristic.
     $parent = dirname($backendPath);
-    $parentIndex = rtrim($parent, '/') . '/index.php';
+    $parentIndex = rtrim($parent, '/').'/index.php';
     $layoutType = 'split-domain';
 
     if (is_file($parentIndex)) {
@@ -712,56 +721,56 @@ function validate_manifest(array $manifest): void
 
     foreach ($required as $field) {
         if (! array_key_exists($field, $manifest)) {
-            throw new \RuntimeException("Manifest missing field: {$field}");
+            throw new RuntimeException("Manifest missing field: {$field}");
         }
     }
 
     if ($manifest['package_kind'] !== 'backend-bootstrap') {
-        throw new \RuntimeException("Invalid package_kind: {$manifest['package_kind']}");
+        throw new RuntimeException("Invalid package_kind: {$manifest['package_kind']}");
     }
 
     if (! is_int($manifest['bootstrap_protocol']) || $manifest['bootstrap_protocol'] !== BOOTSTRAP_PROTOCOL) {
-        throw new \RuntimeException("Invalid bootstrap_protocol: {$manifest['bootstrap_protocol']}");
+        throw new RuntimeException("Invalid bootstrap_protocol: {$manifest['bootstrap_protocol']}");
     }
 
     if (! is_int($manifest['installs_updater_protocol']) || $manifest['installs_updater_protocol'] < 1) {
-        throw new \RuntimeException("Invalid installs_updater_protocol");
+        throw new RuntimeException('Invalid installs_updater_protocol');
     }
 
     if (! preg_match('/^\d+\.\d+\.\d+/', $manifest['source_version'])) {
-        throw new \RuntimeException("Invalid source_version: {$manifest['source_version']}");
+        throw new RuntimeException("Invalid source_version: {$manifest['source_version']}");
     }
 
     if (! preg_match('/^[a-f0-9]{40}$/', $manifest['package_commit'])) {
-        throw new \RuntimeException("Invalid package_commit");
+        throw new RuntimeException('Invalid package_commit');
     }
 
     if (! is_array($manifest['file_inventory']) || $manifest['file_inventory'] === []) {
-        throw new \RuntimeException("file_inventory must be a non-empty array");
+        throw new RuntimeException('file_inventory must be a non-empty array');
     }
 }
 
 function copy_mutable_state(string $source, string $target, bool $mediaInTree, string $mediaPath): void
 {
-    $envSource = $source . '/.env';
-    $envTarget = $target . '/.env';
+    $envSource = $source.'/.env';
+    $envTarget = $target.'/.env';
 
     if (is_file($envSource)) {
         if (! @copy($envSource, $envTarget)) {
-            throw new \RuntimeException("Unable to copy .env");
+            throw new RuntimeException('Unable to copy .env');
         }
     }
 
-    $storageSource = $source . '/storage';
-    $storageTarget = $target . '/storage';
+    $storageSource = $source.'/storage';
+    $storageTarget = $target.'/storage';
 
     if (is_dir($storageSource)) {
         recursive_copy($storageSource, $storageTarget);
     }
 
     if ($mediaInTree) {
-        $mediaSource = $source . '/public/storage';
-        $mediaTarget = $target . '/public/storage';
+        $mediaSource = $source.'/public/storage';
+        $mediaTarget = $target.'/public/storage';
 
         if (is_link($mediaSource)) {
             $linkTarget = readlink($mediaSource);
@@ -776,11 +785,11 @@ function copy_mutable_state(string $source, string $target, bool $mediaInTree, s
 
 function clear_bootstrap_cache(string $treeDir): void
 {
-    $cacheDir = $treeDir . '/bootstrap/cache';
+    $cacheDir = $treeDir.'/bootstrap/cache';
     if (! is_dir($cacheDir)) {
         return;
     }
-    foreach (glob($cacheDir . '/*.php') ?: [] as $file) {
+    foreach (glob($cacheDir.'/*.php') ?: [] as $file) {
         @unlink($file);
     }
 }
@@ -788,22 +797,22 @@ function clear_bootstrap_cache(string $treeDir): void
 function post_swap_validate(string $backendPath): array
 {
     $results = [];
-    $envExists = is_file($backendPath . '/.env');
-    $artisanExists = is_file($backendPath . '/artisan');
-    $autoloadExists = is_file($backendPath . '/vendor/autoload.php');
+    $envExists = is_file($backendPath.'/.env');
+    $artisanExists = is_file($backendPath.'/artisan');
+    $autoloadExists = is_file($backendPath.'/vendor/autoload.php');
 
     $results['env_exists'] = $envExists;
     $results['artisan_exists'] = $artisanExists;
     $results['autoload_exists'] = $autoloadExists;
 
     if (! $envExists) {
-        throw new \RuntimeException('Post-swap: .env is missing from the new live backend.');
+        throw new RuntimeException('Post-swap: .env is missing from the new live backend.');
     }
     if (! $artisanExists) {
-        throw new \RuntimeException('Post-swap: artisan is missing.');
+        throw new RuntimeException('Post-swap: artisan is missing.');
     }
     if (! $autoloadExists) {
-        throw new \RuntimeException('Post-swap: vendor/autoload.php is missing.');
+        throw new RuntimeException('Post-swap: vendor/autoload.php is missing.');
     }
 
     return $results;
@@ -812,25 +821,25 @@ function post_swap_validate(string $backendPath): array
 function validate_legacy_reads(string $backendPath): void
 {
     // The restored snapshot is the previous live backend; .env must be intact.
-    if (! is_file($backendPath . '/.env')) {
-        throw new \RuntimeException('Rollback validation: .env is missing from restored backend.');
+    if (! is_file($backendPath.'/.env')) {
+        throw new RuntimeException('Rollback validation: .env is missing from restored backend.');
     }
-    if (! is_file($backendPath . '/artisan')) {
-        throw new \RuntimeException('Rollback validation: artisan is missing.');
+    if (! is_file($backendPath.'/artisan')) {
+        throw new RuntimeException('Rollback validation: artisan is missing.');
     }
 }
 
 function journal_append(string $controlRoot, string $operationId, string $phase, array $payload = []): void
 {
-    $dir = $controlRoot . '/journal/' . $operationId;
+    $dir = $controlRoot.'/journal/'.$operationId;
     if (! is_dir($dir) && ! @mkdir($dir, CONTROL_ROOT_MODE, true) && ! is_dir($dir)) {
-        throw new \RuntimeException("Unable to create journal directory: {$operationId}");
+        throw new RuntimeException("Unable to create journal directory: {$operationId}");
     }
 
-    $existing = glob($dir . '/*.json') ?: [];
+    $existing = glob($dir.'/*.json') ?: [];
     $sequence = count($existing) + 1;
-    $id = str_pad((string) $sequence, 6, '0', STR_PAD_LEFT) . '-' . $phase;
-    $path = $dir . '/' . $id . '.json';
+    $id = str_pad((string) $sequence, 6, '0', STR_PAD_LEFT).'-'.$phase;
+    $path = $dir.'/'.$id.'.json';
 
     $entry = [
         'operation_id' => $operationId,
@@ -846,11 +855,11 @@ function journal_append(string $controlRoot, string $operationId, string $phase,
 
 function read_journal_phases(string $controlRoot, string $operationId): array
 {
-    $dir = $controlRoot . '/journal/' . $operationId;
+    $dir = $controlRoot.'/journal/'.$operationId;
     if (! is_dir($dir)) {
         return [];
     }
-    $files = glob($dir . '/*.json') ?: [];
+    $files = glob($dir.'/*.json') ?: [];
     $phases = [];
     foreach ($files as $file) {
         $entry = json_decode((string) file_get_contents($file), true);
@@ -864,7 +873,7 @@ function read_journal_phases(string $controlRoot, string $operationId): array
 
 function write_recovery_marker(string $controlRoot, string $operationId, array $context): void
 {
-    $path = $controlRoot . '/recovery/' . $operationId . '.json';
+    $path = $controlRoot.'/recovery/'.$operationId.'.json';
     $record = [
         'operation_id' => $operationId,
         'status' => 'recovery_required',
@@ -885,14 +894,14 @@ function recursive_copy(string $source, string $target): void
         @mkdir($target, 0755, true);
     }
 
-    $iterator = new \RecursiveIteratorIterator(
-        new \RecursiveDirectoryIterator($source, \FilesystemIterator::SKIP_DOTS),
-        \RecursiveIteratorIterator::SELF_FIRST,
+    $iterator = new RecursiveIteratorIterator(
+        new RecursiveDirectoryIterator($source, FilesystemIterator::SKIP_DOTS),
+        RecursiveIteratorIterator::SELF_FIRST,
     );
 
     foreach ($iterator as $item) {
         $relative = substr($item->getPathname(), strlen($source) + 1);
-        $destPath = $target . '/' . $relative;
+        $destPath = $target.'/'.$relative;
 
         if ($item->isDir()) {
             if (! is_dir($destPath)) {
