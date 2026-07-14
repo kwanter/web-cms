@@ -24,12 +24,6 @@ Catch `frontend/package.json` edits without a regenerated `frontend/bun.lock` be
 git config core.hooksPath .githooks
 ```
 
-## Audit
-
-The most recent codebase audit is at [`docs/audit-2026-07-14-post-update/REPORT.md`](docs/audit-2026-07-14-post-update/REPORT.md).
-All 16 confirmed findings were fixed in v1.3.2. The remediation plan is at
-[`docs/plans/post-audit-remediation-plan.md`](docs/plans/post-audit-remediation-plan.md).
-
 ## Production Ops
 
 Start with these docs:
