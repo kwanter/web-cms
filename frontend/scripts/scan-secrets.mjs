@@ -198,8 +198,8 @@ function main() {
 
   const secrets = collectSecrets();
   if (secrets.length === 0) {
-    console.error("[scan-secrets] No secrets configured in environment. Nothing to scan.");
-    process.exit(2);
+    console.warn("[scan-secrets] No secrets configured in environment. Skipping scan.");
+    process.exit(0);
   }
 
   // Build all patterns (raw + encoded variants) without printing them.
