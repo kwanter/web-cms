@@ -275,18 +275,20 @@ export function resolveBrowserMediaUrl(
 
 /**
  * The explicit validation-CI fixture gate. Server CMS reads are bypassed (and
- * inert fixture payloads returned) ONLY when both conditions hold:
+ * inert fixture payloads returned) ONLY when all three conditions hold:
  *
  *   1. `NEXT_PHASE=phase-production-build` (Next is in the build phase)
- *   2. `CI_ALLOW_EMPTY_CMS_PRERENDER=1`
+ *   2. `CI=true` (signals CI context, not a production deploy)
+ *   3. `CI_ALLOW_EMPTY_CMS_PRERENDER=1`
  *
  * `NEXT_PHASE` alone never authorizes empty CMS data (plan invariant #1).
- * The explicit flag alone is sufficient opt-in — nobody sets it accidentally.
- * Deployable release jobs that need real CMS data simply omit the flag.
+ * Every partial combination must fail closed — i.e. perform a real signed read.
+ * For local builds, prefix with: CI=true CI_ALLOW_EMPTY_CMS_PRERENDER=1 bun run build
  */
 export function shouldEmitValidationFixture(): boolean {
   return (
     process.env.NEXT_PHASE === "phase-production-build" &&
+    process.env.CI === "true" &&
     process.env.CI_ALLOW_EMPTY_CMS_PRERENDER === "1"
   );
 }

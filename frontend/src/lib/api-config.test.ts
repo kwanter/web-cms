@@ -217,14 +217,16 @@ describe("resolveMediaUrl matrix", () => {
   });
 });
 
-describe("validation-CI fixture gate (two conditions)", () => {
+describe("validation-CI fixture gate (three conditions)", () => {
   const CONDITIONS: Array<[string, string]> = [
     ["NEXT_PHASE", "phase-production-build"],
+    ["CI", "true"],
     ["CI_ALLOW_EMPTY_CMS_PRERENDER", "1"],
   ];
 
-  it("emits fixtures when both conditions hold (CI=true not required)", () => {
+  it("emits fixtures only when all three conditions hold", () => {
     process.env.NEXT_PHASE = "phase-production-build";
+    process.env.CI = "true";
     process.env.CI_ALLOW_EMPTY_CMS_PRERENDER = "1";
     expect(shouldEmitValidationFixture()).toBe(true);
   });
@@ -237,10 +239,6 @@ describe("validation-CI fixture gate (two conditions)", () => {
       expect(shouldEmitValidationFixture()).toBe(false);
     });
   }
-
-  it("fails closed when none are set", () => {
-    expect(shouldEmitValidationFixture()).toBe(false);
-  });
 
   it("NEXT_PHASE alone never authorizes empty CMS data", () => {
     process.env.NEXT_PHASE = "phase-production-build";

@@ -38,19 +38,19 @@ and is **never** used for backend API discovery.
 | `NEXT_PUBLIC_BACKEND_API_BASE_URL` | Browser | Yes | Admin/auth/browser base, e.g. `https://api.example.com/api/v1` |
 | `FRONTEND_URL` | Server | No | Frontend origin (CORS, sessions, previews). Not API discovery. |
 | `SESSION_COOKIE` | Server | No | Laravel session-cookie name (default `web-cms-session`) |
-| `CI_ALLOW_EMPTY_CMS_PRERENDER` | CI | No | Set to `1` during `next build` to emit inert fixtures (no backend needed) |
+| `CI_ALLOW_EMPTY_CMS_PRERENDER` | CI | No | Set to `1` **only** in validation CI with `CI=true` during `next build` |
 
 ### Build modes
 
 | Mode | Empty flag | Result |
 |------|-----------|--------|
 | Local dev | unset | Reads the configured backend |
-| Validation CI | `1` + build phase | Inert fixtures; output is never deployable |
+| Validation CI | `1` + `CI=true` + build phase | Inert fixtures; output is never deployable |
 | Release build | unset | Signed reads against production API; build fails on auth/required-resource failure |
 | cPanel runtime | unset | ISR with runtime credential |
 
-Validation fixtures are emitted only when both conditions hold
-(`NEXT_PHASE=phase-production-build`, `CI_ALLOW_EMPTY_CMS_PRERENDER=1`).
+Validation fixtures are emitted only when all three conditions hold
+(`NEXT_PHASE=phase-production-build`, `CI=true`, `CI_ALLOW_EMPTY_CMS_PRERENDER=1`).
 `next build` without a reachable backend (and without the bypass) fails fast
 rather than shipping an empty page.
 
