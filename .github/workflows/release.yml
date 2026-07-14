@@ -282,6 +282,23 @@ jobs:
         working-directory: frontend
         run: bun install --frozen-lockfile
 
+      - name: Validate build credentials
+        shell: bash
+        run: |
+          missing=""
+          if [[ -z "${{ secrets.BACKEND_API_BUILD_SHARED_SECRET }}" ]]; then
+            missing="$missing BACKEND_API_BUILD_SHARED_SECRET"
+          fi
+          if [[ -z "${{ secrets.BACKEND_API_SHARED_SECRET }}" ]]; then
+            missing="$missing BACKEND_API_SHARED_SECRET"
+          fi
+          if [[ -n "$missing" ]]; then
+            echo "::error::Missing secrets in production-release environment:$missing"
+            echo "::error::Configure at https://github.com/kwanter/web-cms/settings/environments"
+            exit 1
+          fi
+          echo "All build credentials present"
+
       - name: Reset build ledger
         working-directory: frontend
         run: node scripts/build-ledger.mjs --reset
