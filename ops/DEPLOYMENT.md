@@ -150,6 +150,7 @@ Use same value in frontend `BACKEND_API_SHARED_SECRET`.
 ```bash
 cd /home/CPANEL_USER/web-cms/backend
 composer install --no-dev --prefer-dist --optimize-autoloader
+composer audit --no-interaction
 php artisan down
 php artisan migrate --force
 php artisan optimize:clear
@@ -222,6 +223,7 @@ NODE_ENV=production
 HOSTNAME=127.0.0.1
 PORT=3000
 FRONTEND_URL=https://test.pn-tanahgrogot.go.id
+NEXT_PUBLIC_BACKEND_API_BASE_URL=https://api.pn-tanahgrogot.go.id/api/v1
 BACKEND_API_BASE_URL=https://api.pn-tanahgrogot.go.id/api/v1/public
 BACKEND_API_SHARED_SECRET=SAME_64_CHAR_SECRET_AS_BACKEND
 SESSION_COOKIE=web-cms-session
@@ -277,7 +279,7 @@ manifest.json
 Production updater env:
 
 ```env
-APP_VERSION=1.2.3
+APP_VERSION=1.3.2
 UPDATER_ENABLED=true
 UPDATER_DRIVER=cpanel
 UPDATER_GITHUB_REPO=kwanter/web-cms

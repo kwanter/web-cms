@@ -57,6 +57,7 @@ openssl rand -hex 32
 | `MAIL_PASSWORD` | `change-me` | SMTP password. |
 | `MAIL_FROM_ADDRESS` | `no-reply@pn-tanahgrogot.go.id` | Sender address. |
 | `MAIL_FROM_NAME` | `PN Tanah Grogot CMS` | Sender name. |
+| `STATUS_PAGE_TOKEN` | 64 hex chars or blank | v1.3.2 status page auth. Sent via `X-Status-Token` header (v1.3.2 changed from URL query param). Leave blank to disable. |
 | `MYSQLDUMP_BINARY` | `/usr/bin/mysqldump` | Used by `php artisan database:backup`; cPanel path may differ. |
 | `BACKUP_RETENTION_DAYS` | `7` | Removes old backup artifacts automatically. |
 
@@ -80,7 +81,7 @@ The backend `SESSION_COOKIE` and the frontend Node `SESSION_COOKIE` must be the 
 
 | Variable | Example | Notes |
 | --- | --- | --- |
-| `APP_VERSION` | `1.2.3` | Current deployed version. |
+| `APP_VERSION` | `1.3.2` | Current deployed version. |
 | `UPDATER_ENABLED` | `true` | Enables admin updater. |
 | `UPDATER_DRIVER` | `cpanel` | cPanel file-copy updater. |
 | `UPDATER_GITHUB_REPO` | `kwanter/web-cms` | GitHub release source. |

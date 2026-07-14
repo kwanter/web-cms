@@ -729,6 +729,7 @@ NODE_ENV=production
 HOSTNAME=127.0.0.1
 PORT=3000
 FRONTEND_URL=https://test.pn-tanahgrogot.go.id
+NEXT_PUBLIC_BACKEND_API_BASE_URL=https://api.pn-tanahgrogot.go.id/api/v1
 BACKEND_API_BASE_URL=https://api.pn-tanahgrogot.go.id/api/v1/public
 BACKEND_API_SHARED_SECRET=SAME_64_HEX_VALUE_AS_BACKEND_API_SHARED_SECRET_FROM_ENV
 SESSION_COOKIE=web-cms-session
@@ -878,7 +879,7 @@ manifest.json
 Required backend `.env` for updater:
 
 ```env
-APP_VERSION=1.2.3
+APP_VERSION=1.3.2
 UPDATER_ENABLED=true
 UPDATER_DRIVER=cpanel
 UPDATER_GITHUB_REPO=kwanter/web-cms
