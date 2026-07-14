@@ -2,9 +2,9 @@
 
 namespace Tests\Concerns;
 
-use Illuminate\Support\Facades\Date;
 use App\Http\Middleware\ValidateApiSignature;
 use App\Support\ApiSignature\CanonicalQuery;
+use Illuminate\Support\Facades\Date;
 
 trait SignsApiRequests
 {

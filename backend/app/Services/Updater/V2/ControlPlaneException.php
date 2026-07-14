@@ -24,7 +24,7 @@ class ControlPlaneException extends UpdaterException
      * @param  ?array{update: SystemUpdate, action: string, reason: string, operator: User}  $invalidation
      */
     public function __construct(
-        string $message = "",
+        string $message = '',
         int $code = 0,
         ?\Throwable $previous = null,
         ?string $rateKey = null,
