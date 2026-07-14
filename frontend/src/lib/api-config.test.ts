@@ -217,16 +217,14 @@ describe("resolveMediaUrl matrix", () => {
   });
 });
 
-describe("validation-CI fixture gate (three conditions)", () => {
+describe("validation-CI fixture gate (two conditions)", () => {
   const CONDITIONS: Array<[string, string]> = [
     ["NEXT_PHASE", "phase-production-build"],
-    ["CI", "true"],
     ["CI_ALLOW_EMPTY_CMS_PRERENDER", "1"],
   ];
 
-  it("emits fixtures only when all three conditions hold", () => {
+  it("emits fixtures when both conditions hold (CI=true not required)", () => {
     process.env.NEXT_PHASE = "phase-production-build";
-    process.env.CI = "true";
     process.env.CI_ALLOW_EMPTY_CMS_PRERENDER = "1";
     expect(shouldEmitValidationFixture()).toBe(true);
   });
