@@ -284,12 +284,15 @@ jobs:
 
       - name: Validate build credentials
         shell: bash
+        env:
+          CHECK_BUILD_SECRET: ${{ secrets.BACKEND_API_BUILD_SHARED_SECRET }}
+          CHECK_API_SECRET: ${{ secrets.BACKEND_API_SHARED_SECRET }}
         run: |
           missing=""
-          if [[ -z "${{ secrets.BACKEND_API_BUILD_SHARED_SECRET }}" ]]; then
+          if [[ -z "${CHECK_BUILD_SECRET:-}" ]]; then
             missing="$missing BACKEND_API_BUILD_SHARED_SECRET"
           fi
-          if [[ -z "${{ secrets.BACKEND_API_SHARED_SECRET }}" ]]; then
+          if [[ -z "${CHECK_API_SECRET:-}" ]]; then
             missing="$missing BACKEND_API_SHARED_SECRET"
           fi
           if [[ -n "$missing" ]]; then
