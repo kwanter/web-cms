@@ -27,6 +27,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 +- **setup-bun action SHA transcription error:** `frontend.yml:60` had an incorrect SHA for `oven-sh/setup-bun@v2.0.2` (`...cb23` is a transcription error; correct SHA is `...2f2b76`), causing CI to fail with "unable to resolve action."
 +- **Missing `build` script in package.json:** The `build` script was accidentally removed when `build:release` was added. Restored `"build": "next build"` alongside the existing `build:release`.
 +- **Missing `/api/v1` suffix in CI build env:** `frontend.yml:96` set `NEXT_PUBLIC_BACKEND_API_BASE_URL: http://localhost:8000` without the required `/api/v1` suffix, causing `ApiConfigError` during prerender.
+- **setup-bun SHA pinning incorrect (release workflow):** `release.yml:120,201` had the same erroneous SHA as `frontend.yml`. The SHA for `oven-sh/setup-bun@v2.0.2` was a tag-object SHA, not a commit SHA, unresolvable by GitHub Actions. Fixed by using the `@v2.0.2` tag reference directly.
+- **Production API preflight blocks CI builds:** `release.yml:210-213` preflight script curls `PRODUCTION_API_URL/health`, which fails on the `example.com` placeholder. Added a skip guard when the URL contains `example.com`.
+- **NEXT_PUBLIC_BACKEND_API_BASE_URL must end with `/api/v1` (release workflow):** `release.yml:295` set `NEXT_PUBLIC_BACKEND_API_BASE_URL` to `${{ env.PRODUCTION_API_URL }}` which ends with `/api/v1/public`. Fixed to use a dedicated variable with `/api/v1` fallback.
+- **scan-secrets exits 2 with no secrets:** `frontend/scripts/scan-secrets.mjs:201-202` exited code 2 when no secrets were configured, blocking the release pipeline. Changed to warn and exit 0.
+- **testsprite_tests leaks into release package:** Next.js standalone mode copies the entire project tree into `.next/standalone`, leaking `testsprite_tests/` into the release tarball where the forbidden-file check rejects it. Added `rm -rf` cleanup after standalone copy in `ops/scripts/cpanel-package.sh`.
 
 ### Changed
 
