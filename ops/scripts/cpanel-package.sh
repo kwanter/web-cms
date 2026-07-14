@@ -166,6 +166,9 @@ rsync -a \
 
 # Copy standalone + static assets (flatten: server.js must be at frontend root)
 cp -R "$PROJECT_DIR/frontend/.next/standalone/"* "$BUILD_DIR/frontend/"
+
+# Clean up dev-only directories that Next.js standalone carries into the bundle
+rm -rf "$BUILD_DIR/frontend/testsprite_tests"
 mkdir -p "$BUILD_DIR/frontend/.next"
 cp -R "$PROJECT_DIR/frontend/.next/static" "$BUILD_DIR/frontend/.next/"
 
