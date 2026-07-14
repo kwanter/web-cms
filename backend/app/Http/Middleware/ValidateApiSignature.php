@@ -4,92 +4,169 @@ declare(strict_types=1);
 
 namespace App\Http\Middleware;
 
+use App\Support\ApiSignature\ApiCredentials;
+use App\Support\ApiSignature\CanonicalQuery;
+use App\Support\ApiSignature\MalformedQueryException;
 use Closure;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Date;
 use Symfony\Component\HttpFoundation\Response;
 
 class ValidateApiSignature
 {
     /**
-     * Maximum age of a request timestamp (in seconds).
-     * Protects against replay attacks.
+     * Legacy runtime absolute timestamp window (±300 seconds).
      */
-    private const MAX_AGE_SECONDS = 300;
+    private const RUNTIME_MAX_AGE_SECONDS = 300;
+
+    /**
+     * build-v1 accepts timestamps from 120 seconds in the past through
+     * 30 seconds in the future (application clock).
+     */
+    private const BUILD_PAST_SECONDS = 120;
+
+    private const BUILD_FUTURE_SECONDS = 30;
+
+    public const KEY_ID_BUILD_V1 = 'build-v1';
 
     /**
      * Handle an incoming request.
      */
     public function handle(Request $request, Closure $next): Response
     {
-        // Shared secret must be configured. Fail closed unless an explicit
-        // opt-in API_SIGNATURE_SKIP is set, so a publicly reachable
-        // non-production instance still gets request-integrity protection.
-        $sharedSecret = config('app.api_shared_secret');
+        $keyIdHeader = $request->header('X-API-Key-Id');
+        $keyId = is_string($keyIdHeader) ? trim($keyIdHeader) : '';
+
+        // Unknown non-empty key IDs never fall back to legacy verification.
+        if ($keyId !== '' && $keyId !== self::KEY_ID_BUILD_V1) {
+            return $this->unauthorized('Unknown API key id');
+        }
+
+        $isBuild = $keyId === self::KEY_ID_BUILD_V1;
+
+        // build-v1 is GET-only. Reject every non-GET before controller work,
+        // even if the signature would otherwise validate.
+        if ($isBuild && strtoupper($request->method()) !== 'GET') {
+            return response()->json([
+                'error' => 'Unauthorized',
+                'message' => 'build-v1 accepts GET only',
+            ], 401);
+        }
+
+        $runtimeSecret = config('app.api_shared_secret');
+        $buildSecret = config('app.api_build_shared_secret');
         $signatureSkip = (bool) config('app.api_signature_skip', false);
 
-        if (! is_string($sharedSecret) || strlen($sharedSecret) === 0) {
-            if ($signatureSkip) {
+        // Production always validates the complete credential pair before any
+        // signed request is authenticated: both secrets exact 64-hex and distinct.
+        // Never log the values.
+        if (app()->environment('production')) {
+            $pairErrors = ApiCredentials::validatePair($runtimeSecret, $buildSecret, true);
+            if ($pairErrors !== []) {
+                abort(500, 'API credentials are not valid for production.');
+            }
+        }
+
+        $sharedSecret = $isBuild ? $buildSecret : $runtimeSecret;
+
+        if (! is_string($sharedSecret) || $sharedSecret === '') {
+            if (! $isBuild && $signatureSkip) {
                 logger()->warning('ValidateApiSignature: API_SHARED_SECRET not set, skipping validation (API_SIGNATURE_SKIP=true).');
 
                 return $next($request);
             }
 
+            if ($isBuild) {
+                abort(500, 'API_BUILD_SHARED_SECRET is not configured.');
+            }
+
             abort(500, 'API_SHARED_SECRET is not configured. Set it, or set API_SIGNATURE_SKIP=true for local dev only.');
         }
 
-        // Extract required headers
+        // build-v1 always requires exact 64-hex, even outside production.
+        // Runtime short secrets remain allowed only for non-production fixtures.
+        if ($isBuild && ! ApiCredentials::isValidHexSecret($sharedSecret)) {
+            abort(500, 'API_BUILD_SHARED_SECRET is malformed.');
+        }
+
         $timestampHeader = $request->header('X-API-Timestamp');
         $signatureHeader = $request->header('X-API-Signature');
 
         if (empty($timestampHeader) || empty($signatureHeader)) {
-            return response()->json([
-                'error' => 'Unauthorized',
-                'message' => 'Missing required signature headers',
-            ], 401);
+            return $this->unauthorized('Missing required signature headers');
         }
 
-        // Validate timestamp format
-        if (! is_numeric($timestampHeader)) {
-            return response()->json([
-                'error' => 'Unauthorized',
-                'message' => 'Invalid timestamp format',
-            ], 401);
+        // Accept only integer Unix-second timestamps. Reject decimals, exponents,
+        // whitespace, and other numeric-like forms (is_numeric alone is too loose).
+        if (! is_string($timestampHeader) || preg_match('/^-?\d+$/', $timestampHeader) !== 1) {
+            return $this->unauthorized('Invalid timestamp format');
         }
 
         $timestamp = (int) $timestampHeader;
-        $now = time();
+        // Application clock — same source exposed as server_time_unix on health.
+        $now = Date::now()->getTimestamp();
 
-        // Check timestamp is within acceptable range
-        if (abs($now - $timestamp) > self::MAX_AGE_SECONDS) {
-            return response()->json([
-                'error' => 'Unauthorized',
-                'message' => 'Request timestamp expired',
-            ], 401);
+        if ($isBuild) {
+            if ($timestamp < ($now - self::BUILD_PAST_SECONDS) || $timestamp > ($now + self::BUILD_FUTURE_SECONDS)) {
+                return $this->unauthorized('Request timestamp expired');
+            }
+        } elseif (abs($now - $timestamp) > self::RUNTIME_MAX_AGE_SECONDS) {
+            return $this->unauthorized('Request timestamp expired');
         }
 
-        // Compute expected signature
         $method = strtoupper($request->method());
         $path = '/'.ltrim($request->path(), '/');
         $bodyContent = $request->getContent() ?: '';
         $bodyHash = hash('sha256', $bodyContent);
 
-        $stringToSign = implode('.', [
-            $timestamp,
-            $method,
-            $path,
-            $bodyHash,
-        ]);
+        if ($isBuild) {
+            try {
+                // Derive from the raw query string; the framework query bag may
+                // collapse duplicates and is not the integrity authority.
+                $rawQuery = $request->server->get('QUERY_STRING');
+                $canonicalQuery = CanonicalQuery::canonicalize(
+                    is_string($rawQuery) ? $rawQuery : '',
+                );
+            } catch (MalformedQueryException) {
+                return $this->unauthorized('Malformed query string');
+            }
+
+            $stringToSign = implode('.', [
+                (string) $timestamp,
+                self::KEY_ID_BUILD_V1,
+                $method,
+                $path,
+                $canonicalQuery,
+                $bodyHash,
+            ]);
+        } else {
+            // Legacy runtime: timestamp.METHOD.path.sha256(body) — no key id,
+            // no query. Replay within ±300s is accepted (existing risk profile).
+            $stringToSign = implode('.', [
+                (string) $timestamp,
+                $method,
+                $path,
+                $bodyHash,
+            ]);
+        }
 
         $expectedSignature = hash_hmac('sha256', $stringToSign, $sharedSecret);
 
-        // Timing-safe comparison to prevent timing attacks
-        if (! hash_equals($expectedSignature, $signatureHeader)) {
-            return response()->json([
-                'error' => 'Unauthorized',
-                'message' => 'Invalid signature',
-            ], 401);
+        if (! is_string($signatureHeader) || ! hash_equals($expectedSignature, $signatureHeader)) {
+            return $this->unauthorized('Invalid signature');
         }
 
+        // Replay within the accepted window is explicitly allowed for GET-only
+        // build-v1 and for the legacy runtime write risk profile. Future
+        // non-idempotent build-key capability requires nonce storage + protocol bump.
         return $next($request);
+    }
+
+    private function unauthorized(string $message): Response
+    {
+        return response()->json([
+            'error' => 'Unauthorized',
+            'message' => $message,
+        ], 401);
     }
 }

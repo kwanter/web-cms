@@ -1,68 +1,196 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import http from "node:http";
 
-import { ApiAuthError, getPost, getPosts } from "@/lib/cms-client";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
-// Regression coverage for cms-client silent error swallowing.
-// Background: bare `catch { return empty }` collapsed every backend
-// failure (401, 500, network) into an empty payload. Fix re-throws
-// ApiAuthError and hard server errors so error.tsx / maintenance
-// redirect can react. See laravel-review-anti-slop-bugs.md pattern #3.
+import {
+  getHomepage,
+  getNavigation,
+  getPost,
+  getPosts,
+} from "@/lib/cms-client";
+import { ApiAuthError } from "@/lib/cms-transport";
 
-const ORIGINAL_SECRET = process.env.BACKEND_API_SHARED_SECRET;
-const ORIGINAL_BASE_URL = process.env.BACKEND_API_BASE_URL;
+const SECRET = "test-secret";
 
-function mockFetch(status: number, body: unknown = {}) {
-  const response: Partial<Response> = {
-    ok: status >= 200 && status < 300,
-    status,
-    json: async () => body,
-    text: async () => (typeof body === "string" ? body : JSON.stringify(body)),
-  };
-  vi.stubGlobal("fetch", vi.fn(async () => response as Response));
+interface StubResponse {
+  status: number;
+  headers?: Record<string, string>;
+  body?: string;
 }
 
+interface Stub {
+  port: number;
+  close: () => Promise<void>;
+}
+
+const stubs: Stub[] = [];
+
+function startStub(handler: () => StubResponse): Promise<Stub> {
+  const server = http.createServer((_req, res) => {
+    const r = handler();
+    try {
+      res.writeHead(r.status, {
+        "content-type": "application/json",
+        ...(r.headers ?? {}),
+      });
+      res.end(r.body ?? "");
+    } catch {
+      // ignore
+    }
+  });
+  return new Promise<Stub>((resolve) => {
+    server.listen(0, "127.0.0.1", () => {
+      const port = (server.address() as { port: number }).port;
+      const stub: Stub = {
+        port,
+        close: () => new Promise<void>((r) => server.close(() => r())),
+      };
+      stubs.push(stub);
+      resolve(stub);
+    });
+  });
+}
+
+/** Reserve then release a port so connection attempts refuse deterministically. */
+async function closedPort(): Promise<number> {
+  const stub = await startStub(() => ({ status: 200, body: "{}" }));
+  const port = stub.port;
+  await stub.close();
+  stubs.pop();
+  return port;
+}
+
+const ENV_KEYS = [
+  "BACKEND_API_BASE_URL",
+  "BACKEND_API_SHARED_SECRET",
+  "NEXT_PHASE",
+  "CI",
+  "CI_ALLOW_EMPTY_CMS_PRERENDER",
+] as const;
+
+const ORIGINAL: Record<string, string | undefined> = {};
+
 beforeEach(() => {
-  process.env.BACKEND_API_SHARED_SECRET = "test-secret";
-  process.env.BACKEND_API_BASE_URL = "http://test.local/api/v1/public";
+  for (const k of ENV_KEYS) ORIGINAL[k] = process.env[k];
+  for (const k of ENV_KEYS) delete process.env[k];
+  process.env.BACKEND_API_SHARED_SECRET = SECRET;
 });
 
-afterEach(() => {
-  process.env.BACKEND_API_SHARED_SECRET = ORIGINAL_SECRET;
-  process.env.BACKEND_API_BASE_URL = ORIGINAL_BASE_URL;
-  vi.unstubAllGlobals();
-  vi.restoreAllMocks();
+afterEach(async () => {
+  for (const k of ENV_KEYS) {
+    if (ORIGINAL[k] === undefined) delete process.env[k];
+    else process.env[k] = ORIGINAL[k];
+  }
+  while (stubs.length) {
+    const s = stubs.pop()!;
+    await s.close();
+  }
 });
 
-describe("cms-client error propagation", () => {
-  it("rethrows ApiAuthError on 401 instead of returning empty", async () => {
-    mockFetch(401, { message: "unauthorized" });
+function pointAt(stub: Stub) {
+  process.env.BACKEND_API_BASE_URL = `http://127.0.0.1:${stub.port}/api/v1/public`;
+}
 
-    await expect(getPosts()).rejects.toBeInstanceOf(ApiAuthError);
+function setGate(on: boolean) {
+  if (on) {
+    process.env.NEXT_PHASE = "phase-production-build";
+    process.env.CI = "true";
+    process.env.CI_ALLOW_EMPTY_CMS_PRERENDER = "1";
+  }
+}
+
+describe("validation-CI fixture gate", () => {
+  it("returns inert payloads (no backend) when all three conditions hold", async () => {
+    setGate(true);
+    // No backend configured at all — fixture mode must NOT attempt a request.
+    expect(await getHomepage()).toBeNull();
+    expect(await getNavigation()).toEqual({ header: [], footer: [] });
+    expect(await getPosts()).toEqual({
+      data: [],
+      current_page: 1,
+      last_page: 1,
+      total: 0,
+    });
+    expect(await getPost("anything")).toBeNull();
   });
 
-  it("returns null on genuine 404 with allow404", async () => {
-    mockFetch(404, { message: "not found" });
+  it("fails closed (performs a real read) when only NEXT_PHASE + CI are set", async () => {
+    process.env.NEXT_PHASE = "phase-production-build";
+    process.env.CI = "true";
+    const port = await closedPort();
+    process.env.BACKEND_API_BASE_URL = `http://127.0.0.1:${port}/api/v1/public`;
+    // No fixture flag → real request attempted → connection refused.
+    await expect(getPosts()).rejects.toThrow();
+  });
 
+  it("fails closed when CI flag is set but NEXT_PHASE is not request-time", async () => {
+    process.env.CI = "true";
+    process.env.CI_ALLOW_EMPTY_CMS_PRERENDER = "1";
+    const port = await closedPort();
+    process.env.BACKEND_API_BASE_URL = `http://127.0.0.1:${port}/api/v1/public`;
+    await expect(getPosts()).rejects.toThrow();
+  });
+});
+
+describe("required-resource error propagation", () => {
+  it("getHomepage throws on a required-endpoint 404 (no allow404 fallback)", async () => {
+    const stub = await startStub(() => ({ status: 404, body: "{}" }));
+    pointAt(stub);
+    await expect(getHomepage()).rejects.toThrow(/Required CMS endpoint.*404/);
+  });
+
+  it("getNavigation propagates 5xx instead of returning empty menus", async () => {
+    const stub = await startStub(() => ({ status: 500, body: "{}" }));
+    pointAt(stub);
+    await expect(getNavigation()).rejects.toThrow(/500/);
+  });
+
+  it("getNavigation propagates 401 as ApiAuthError", async () => {
+    const stub = await startStub(() => ({ status: 401, body: "{}" }));
+    pointAt(stub);
+    await expect(getNavigation()).rejects.toBeInstanceOf(ApiAuthError);
+  });
+
+  it("getPost returns null on a user-resource 404 (notFound-compatible)", async () => {
+    const stub = await startStub(() => ({ status: 404, body: "{}" }));
+    pointAt(stub);
     await expect(getPost("missing-slug")).resolves.toBeNull();
   });
 
-  it("rethrows on 5xx instead of silently returning empty", async () => {
-    mockFetch(500, { message: "internal error" });
-
-    await expect(getPosts()).rejects.toThrow(/CMS request failed/);
+  it("getPost propagates 5xx", async () => {
+    const stub = await startStub(() => ({ status: 502, body: "{}" }));
+    pointAt(stub);
+    await expect(getPost("any")).rejects.toThrow(/502/);
   });
 
-  it("degrades to empty payload during static production build (NEXT_PHASE)", async () => {
-    // No live backend is reachable during `next build` prerender. The
-    // client must return an empty payload there so SSG completes, while
-    // keeping fail-closed behavior at request time (covered above).
-    process.env.NEXT_PHASE = "phase-production-build";
-    try {
-      const result = await getPosts();
-      // Paginated fetchers return an object with an empty data array.
-      expect(result.data).toEqual([]);
-    } finally {
-      delete process.env.NEXT_PHASE;
-    }
+  it("getPosts returns parsed data on a 200 with a populated payload", async () => {
+    const stub = await startStub(() => ({
+      status: 200,
+      body: JSON.stringify({
+        data: [{ id: 1 }],
+        current_page: 1,
+        last_page: 1,
+        total: 1,
+      }),
+    }));
+    pointAt(stub);
+    const posts = await getPosts();
+    expect(posts.data).toHaveLength(1);
+  });
+
+  it("getPosts renders an intentional empty state on 200 with empty data", async () => {
+    const stub = await startStub(() => ({
+      status: 200,
+      body: JSON.stringify({
+        data: [],
+        current_page: 1,
+        last_page: 1,
+        total: 0,
+      }),
+    }));
+    pointAt(stub);
+    const posts = await getPosts();
+    expect(posts.data).toEqual([]);
+    expect(posts.total).toBe(0);
   });
 });

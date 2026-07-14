@@ -2,6 +2,10 @@ import { ScheduleScreen } from "@/components/public-pages";
 import { getJadwalSidang } from "@/lib/cms-client";
 import { mapScheduleScreenData } from "@/lib/cms-mappers";
 
+/** Intentionally dynamic: query/signature-driven; no stale Full Route Cache reuse. */
+export const dynamic = "force-dynamic";
+
+
 export default async function SchedulePage({
   searchParams,
 }: {

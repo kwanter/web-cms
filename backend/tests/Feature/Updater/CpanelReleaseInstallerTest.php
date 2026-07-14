@@ -6,6 +6,7 @@ use App\Models\SystemUpdate;
 use App\Services\Updater\ReleaseInstaller;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\Http;
 use PharData;
 use Tests\TestCase;
 
@@ -40,8 +41,13 @@ class CpanelReleaseInstallerTest extends TestCase
         $tar->compress(\Phar::GZ);
         unset($tar);
 
+        Http::fake(['*' => Http::response('ok', 200)]);
+
         config([
             'updater.enabled' => true,
+            'updater.smoke_base_url' => 'http://smoke.test',
+            'updater.smoke_paths' => ['/ok'],
+            'updater.backup_command' => '',
             'updater.driver' => 'cpanel',
             'updater.backend_path' => $root.'/live/backend',
             'updater.frontend_path' => $root.'/live/frontend',

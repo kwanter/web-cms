@@ -22,6 +22,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { getBrowserApiBase } from "@/lib/api-config";
 import {
   AdminApiError,
   getSippScheduleStatus,
@@ -283,9 +284,7 @@ export default function SippSchedulesPage() {
           Object.entries(params).filter(([, v]) => v !== ""),
         ) as Record<string, string>,
       ).toString();
-      const baseUrl =
-        process.env.NEXT_PUBLIC_BACKEND_API_BASE_URL?.replace(/\/+$/, "") ??
-        "http://localhost:8000/api/v1";
+      const baseUrl = getBrowserApiBase();
       const res = await fetch(`${baseUrl}/admin/sipp-schedules?${query}`, {
         credentials: "include",
       });

@@ -50,6 +50,8 @@ class BackupManager
     /**
      * Map the env-provided command string to a whitelisted argv array.
      * Returns null when the command is empty or not whitelisted.
+     *
+     * @return array<int, string>|null
      */
     private function resolveAllowedCommand(string $rawCommand): ?array
     {

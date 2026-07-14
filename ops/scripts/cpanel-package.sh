@@ -191,6 +191,42 @@ if [ "$LAYOUT" = "public-html" ]; then
 fi
 
 # ── Manifest ─────────────────────────────────────────────────────
+BACKEND_INVENTORY="$BUILD_DIR/backend-inventory.json"
+php -r '
+$root = rtrim($argv[1], "/");
+$entries = [];
+$blocked = ["storage", ".updater-v2-identity.json"];
+foreach (scandir($root) ?: [] as $name) {
+    if ($name === "." || $name === ".." || in_array($name, $blocked, true)) {
+        continue;
+    }
+    $path = $root."/".$name;
+    if (is_link($path)) {
+        throw new RuntimeException("Backend package inventory may not contain symlinks: ".$path);
+    }
+    if ($name === "bootstrap" || $name === "public") {
+        $blockedChild = $name === "bootstrap" ? "cache" : "storage";
+        foreach (scandir($path) ?: [] as $child) {
+            if ($child === "." || $child === ".." || $child === $blockedChild) {
+                continue;
+            }
+            $childPath = $path."/".$child;
+            if (is_link($childPath)) {
+                throw new RuntimeException("Backend package inventory may not contain symlinks: ".$childPath);
+            }
+            $entries[] = $name."/".$child.(is_dir($childPath) ? "/" : "");
+        }
+        continue;
+    }
+    $entries[] = is_dir($path) ? $name."/" : $name;
+}
+sort($entries, SORT_STRING);
+file_put_contents($argv[2], json_encode($entries, JSON_THROW_ON_ERROR | JSON_PRETTY_PRINT));
+' "$BUILD_DIR/backend" "$BACKEND_INVENTORY"
+BACKEND_CHECKSUM="$(php "$SCRIPT_DIR/backend-inventory-digest.php" "$BUILD_DIR/backend" "$BACKEND_INVENTORY")"
+BACKEND_INVENTORY_JSON="$(php -r 'echo json_encode(json_decode(file_get_contents($argv[1]), true, flags: JSON_THROW_ON_ERROR), JSON_THROW_ON_ERROR);' "$BACKEND_INVENTORY")"
+BACKEND_COMMIT="$(git -C "$PROJECT_DIR" rev-parse HEAD)"
+
 cat > "$BUILD_DIR/manifest.json" <<EOF
 {
   "name": "web-cms",
@@ -201,6 +237,12 @@ cat > "$BUILD_DIR/manifest.json" <<EOF
   "min_node": "20",
   "requires_migration": true,
   "github_repo": "kwanter/web-cms",
+  "backend": {
+    "commit": "$BACKEND_COMMIT",
+    "checksum": "$BACKEND_CHECKSUM",
+    "source_version": "$VERSION",
+    "inventory": $BACKEND_INVENTORY_JSON
+  },
   "files": {
     "backend": "backend/",
     "frontend": "frontend/"

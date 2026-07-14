@@ -3,4 +3,10 @@ node_modules
 out
 coverage
 .DS_Store
+
+# Real environment files are operator-owned and never tracked. Catch-all `.env*`
+# so no real variant (.env, .env.local, .env.production, .env.development, etc.)
+# becomes trackable. Only the sanitized, secret-free examples are re-included.
 .env*
+!.env.example
+!.env.production.example

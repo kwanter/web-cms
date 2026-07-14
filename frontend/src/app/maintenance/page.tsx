@@ -4,8 +4,9 @@ import Image from "next/image";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useState } from "react";
 
-const BACKEND_BASE =
-  process.env.NEXT_PUBLIC_BACKEND_API_BASE_URL || "http://localhost:8000";
+import { getBrowserBackendOrigin } from "@/lib/api-config";
+
+const BACKEND_ORIGIN = getBrowserBackendOrigin();
 
 function MaintenanceContent() {
   const searchParams = useSearchParams();
@@ -90,7 +91,7 @@ function RetryButton() {
   async function handleRetry() {
     setLoading(true);
     try {
-      const response = await fetch(`${BACKEND_BASE}/api/v1/health`, {
+      const response = await fetch(`${BACKEND_ORIGIN}/api/v1/health`, {
         signal: AbortSignal.timeout(5_000),
       });
 

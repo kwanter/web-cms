@@ -17,6 +17,11 @@ concurrency:
   group: backend-${{ github.ref }}
   cancel-in-progress: true
 
+# ─────────────────────────────────────────────────────────────────────────────
+# T04: Validation CI only. No deployable artifacts, no production secrets.
+# All third-party actions pinned to full SHA.
+# ─────────────────────────────────────────────────────────────────────────────
+
 permissions:
   contents: read
 
@@ -47,10 +52,10 @@ jobs:
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
 
       - name: Setup PHP
-        uses: shivammathur/setup-php@v2
+        uses: shivammathur/setup-php@9e72090525849c5e82e596468b86eb55e9cc5401 # v2.32.0
         with:
           php-version: ${{ matrix.php-version }}
           extensions: pdo_sqlite, pdo_mysql, dom, gd, xml, zip, mbstring, intl, fileinfo
@@ -58,7 +63,7 @@ jobs:
           tools: composer:v2
 
       - name: Cache Composer dependencies
-        uses: actions/cache@v4
+        uses: actions/cache@5a3ec84eff668545956fd18022155c47e93e2684 # v4.2.3
         with:
           path: backend/vendor
           key: php-${{ matrix.php-version }}-composer-${{ hashFiles('backend/composer.lock') }}
@@ -96,5 +101,7 @@ jobs:
       - name: Summary
         if: always()
         run: |
-          echo "## Backend CI" >> "$GITHUB_STEP_SUMMARY"
+          echo "## Backend CI (Validation Only)" >> "$GITHUB_STEP_SUMMARY"
           echo "PHP ${{ matrix.php-version }}: composer audit, Pint, artisan caches, PHPUnit." >> "$GITHUB_STEP_SUMMARY"
+          echo "" >> "$GITHUB_STEP_SUMMARY"
+          echo "> ℹ️ No deployable artifact produced. Use the Release workflow for production builds." >> "$GITHUB_STEP_SUMMARY"

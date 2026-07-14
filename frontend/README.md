@@ -20,15 +20,39 @@ bun run dev
 
 The dev server runs at `http://localhost:3000`.
 
-By default the frontend calls the backend API at `http://localhost:8000/api/v1/public`.
-Override with `BACKEND_API_BASE_URL` or `FRONTEND_URL` in `.env.local`.
+The frontend uses two distinct backend API bases, each with a canonical suffix
+enforced at the resolver boundary:
+
+- `BACKEND_API_BASE_URL` — server-only signed CMS read base, suffix `/api/v1/public`
+- `NEXT_PUBLIC_BACKEND_API_BASE_URL` — browser/admin/auth base, suffix `/api/v1`
+
+`FRONTEND_URL` is the frontend origin only (identity, CORS, sessions, previews)
+and is **never** used for backend API discovery.
 
 ## Environment Variables
 
-| Variable | Required | Description |
-|----------|----------|-------------|
-| `BACKEND_API_BASE_URL` | No | Full URL to backend API (e.g. `https://api.example.com/api/v1/public`) |
-| `FRONTEND_URL` | No | Used to derive API base URL if `BACKEND_API_BASE_URL` is not set |
+| Variable | Scope | Required | Description |
+|----------|-------|----------|-------------|
+| `BACKEND_API_BASE_URL` | Server | Yes (prod) | Signed CMS read base, e.g. `https://api.example.com/api/v1/public` |
+| `BACKEND_API_SHARED_SECRET` | Server | Yes (prod) | Runtime HMAC credential; must match backend `API_SHARED_SECRET` |
+| `NEXT_PUBLIC_BACKEND_API_BASE_URL` | Browser | Yes | Admin/auth/browser base, e.g. `https://api.example.com/api/v1` |
+| `FRONTEND_URL` | Server | No | Frontend origin (CORS, sessions, previews). Not API discovery. |
+| `SESSION_COOKIE` | Server | No | Laravel session-cookie name (default `web-cms-session`) |
+| `CI_ALLOW_EMPTY_CMS_PRERENDER` | CI | No | Set to `1` **only** in validation CI with `CI=true` during `next build` |
+
+### Build modes
+
+| Mode | Empty flag | Result |
+|------|-----------|--------|
+| Local dev | unset | Reads the configured backend |
+| Validation CI | `1` + `CI=true` + build phase | Inert fixtures; output is never deployable |
+| Release build | unset | Signed reads against production API; build fails on auth/required-resource failure |
+| cPanel runtime | unset | ISR with runtime credential |
+
+Validation fixtures are emitted only when all three conditions hold
+(`NEXT_PHASE=phase-production-build`, `CI=true`, `CI_ALLOW_EMPTY_CMS_PRERENDER=1`).
+`next build` without a reachable backend (and without the bypass) fails fast
+rather than shipping an empty page.
 
 ## Scripts
 

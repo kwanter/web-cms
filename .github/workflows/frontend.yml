@@ -17,9 +17,21 @@ concurrency:
   group: frontend-${{ github.ref }}
   cancel-in-progress: true
 
+# ─────────────────────────────────────────────────────────────────────────────
+# T04: Validation CI cannot emit a deployable artifact.
+#
+# This workflow validates code quality only. It does NOT:
+#   - Upload standalone build artifacts
+#   - Use production API credentials
+#   - Produce anything publishable to cPanel
+#
+# The build step uses the explicit empty-CMS fixture gate
+# (CI_ALLOW_EMPTY_CMS_PRERENDER=1) so it validates Next.js compilation
+# without calling a live backend. This flag is NEVER set in release builds.
+# ─────────────────────────────────────────────────────────────────────────────
+
 permissions:
   contents: read
-  actions: write
 
 jobs:
   frontend:
@@ -37,20 +49,20 @@ jobs:
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
 
       - name: Setup Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: ${{ matrix.node-version }}
 
       - name: Setup Bun
-        uses: oven-sh/setup-bun@v2
+        uses: oven-sh/setup-bun@735343b667d3e6f658f44e0aa6b18a2c94e6cb23 # v2.0.2
         with:
           bun-version: latest
 
       - name: Cache Bun dependencies
-        uses: actions/cache@v4
+        uses: actions/cache@5a3ec84eff668545956fd18022155c47e93e2684 # v4.2.3
         with:
           path: |
             ~/.bun/install/cache
@@ -74,31 +86,26 @@ jobs:
       - name: Vitest
         run: bun run test
 
-      - name: Build Next.js
-        # The build prerenders public pages that call the public API.
-        # The CMS client (src/lib/cms-client.ts) is fail-closed: it throws
-        # if BACKEND_API_SHARED_SECRET is missing. Provide a non-secret
-        # placeholder for CI builds; it never reaches a real backend and is
-        # only used to satisfy the signature helper during static export.
+      - name: Build Next.js (validation only)
+        # Validation CI build uses the empty-CMS fixture gate. This is the
+        # ONLY context where CI_ALLOW_EMPTY_CMS_PRERENDER=1 is set.
+        # The build output is NOT uploaded — validation CI cannot produce
+        # a deployable artifact.
         env:
           BACKEND_API_SHARED_SECRET: ci-build-placeholder-not-a-real-secret
           NEXT_PUBLIC_BACKEND_API_BASE_URL: http://localhost:8000
+          CI_ALLOW_EMPTY_CMS_PRERENDER: '1'
         run: bun run build
 
-      - name: Upload standalone build
-        if: success()
-        uses: actions/upload-artifact@v4
-        with:
-          name: nextjs-standalone-node-${{ matrix.node-version }}
-          path: |
-            frontend/.next/standalone/
-            frontend/.next/static/
-            frontend/public/
-          retention-days: 3
-          if-no-files-found: error
+      # ── NO artifact upload ─────────────────────────────────────────────
+      # T04: Validation CI deliberately does NOT upload the build output.
+      # Only the release workflow (with production-release environment and
+      # build-v1 credentials) produces deployable artifacts.
 
       - name: Summary
         if: always()
         run: |
-          echo "## Frontend CI" >> "$GITHUB_STEP_SUMMARY"
-          echo "Node ${{ matrix.node-version }}: install, ESLint, TypeScript, Vitest, Next build." >> "$GITHUB_STEP_SUMMARY"
+          echo "## Frontend CI (Validation Only)" >> "$GITHUB_STEP_SUMMARY"
+          echo "Node ${{ matrix.node-version }}: install, ESLint, TypeScript, Vitest, Next build (fixture mode)." >> "$GITHUB_STEP_SUMMARY"
+          echo "" >> "$GITHUB_STEP_SUMMARY"
+          echo "> ℹ️ No deployable artifact produced. Use the Release workflow for production builds." >> "$GITHUB_STEP_SUMMARY"

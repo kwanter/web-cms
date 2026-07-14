@@ -17,6 +17,7 @@ import {
 } from "@/components/ui/select";
 import { Separator } from "@/components/ui/separator";
 import { Textarea } from "@/components/ui/textarea";
+import { getBrowserApiBase } from "@/lib/api-config";
 import {
   adminCreate,
   adminShow,
@@ -190,9 +191,7 @@ export default function GalleryEditor({ galleryId }: GalleryEditorProps) {
         formData.append("file", currentFile);
         if (isEditing) formData.append("_method", "PUT");
 
-        const baseUrl =
-          process.env.NEXT_PUBLIC_BACKEND_API_BASE_URL?.replace(/\/+$/, "") ??
-          "http://localhost:8000/api/v1";
+        const baseUrl = getBrowserApiBase();
         const url = `${baseUrl}/admin/gallery${isEditing ? `/${galleryId}` : ""}`;
 
         const response = await fetch(url, {

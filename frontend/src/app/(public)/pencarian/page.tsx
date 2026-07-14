@@ -2,6 +2,10 @@ import { SearchScreen } from "@/components/public-pages";
 import { searchPublicContent } from "@/lib/cms-client";
 import { mapSearchScreenData } from "@/lib/cms-mappers";
 
+/** Intentionally dynamic: query/signature-driven; no stale Full Route Cache reuse. */
+export const dynamic = "force-dynamic";
+
+
 export default async function SearchPage({
   searchParams,
 }: {

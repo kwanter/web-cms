@@ -1,4 +1,4 @@
-import { resolveCmsAssetUrl } from "@/lib/cms-client";
+import { resolveBrowserMediaUrl } from "@/lib/api-config";
 
 import type {
   ApiApplication,
@@ -212,7 +212,7 @@ function categoryLabel(category: string | null | undefined) {
 }
 
 function resolvePublicMedia(path: string | null | undefined, fallback: string) {
-  return resolveCmsAssetUrl(path) ?? fallback;
+  return resolveBrowserMediaUrl(path) ?? fallback;
 }
 
 function mapMenu(menu: ApiMenu): MenuItem {
@@ -379,7 +379,7 @@ function mapMaklumatCard(post: ApiPost): MaklumatCard {
   return {
     id: post.id,
     title: post.title,
-    image: resolveCmsAssetUrl(post.featured_image_path) ?? maklumatFallbackImage,
+    image: resolveBrowserMediaUrl(post.featured_image_path) ?? maklumatFallbackImage,
     href,
     description: post.excerpt ?? undefined,
     cta: "Baca maklumat",
@@ -748,7 +748,7 @@ export function mapPostDetailScreenData(
         if (item.media_type === "video_embed" && item.embed_url) {
           return { type: "video_embed" as const, embedUrl: item.embed_url, alt: item.title ?? item.caption ?? "Video" };
         }
-        const src = resolveCmsAssetUrl(item.file_path) ?? "";
+        const src = resolveBrowserMediaUrl(item.file_path) ?? "";
         if (!src) return null;
         if (item.media_type === "attachment" && item.mime_type === "application/pdf") {
           return { type: "pdf_viewer" as const, src, alt: item.title ?? item.caption ?? "Dokumen PDF", title: item.title ?? undefined };
@@ -762,7 +762,7 @@ export function mapPostDetailScreenData(
     relatedItems: related.map((item) => mapPostListItem(item, categoryRoute(item.type_category))),
     heroImage: (() => {
       const firstImage = media.find((m) => m.media_type === "image" && m.file_path);
-      return firstImage ? resolveCmsAssetUrl(firstImage.file_path) ?? null : null;
+      return firstImage ? resolveBrowserMediaUrl(firstImage.file_path) ?? null : null;
     })(),
   };
 }
@@ -1001,7 +1001,7 @@ export function mapMaklumatScreenData(settings: SiteSettingsView): MaklumatScree
     description: "Komitmen Pengadilan Negeri Tanah Grogot dalam memberikan layanan peradilan yang cepat, sederhana, transparan, akuntabel, dan mudah diakses masyarakat.",
     assets: documents.map((document) => {
       const rawValue = settings.maklumatAssets[document.key]?.trim() ?? "";
-      const resolved = rawValue ? resolveCmsAssetUrl(rawValue) : null;
+      const resolved = rawValue ? resolveBrowserMediaUrl(rawValue) : null;
 
       return {
         id: document.id,

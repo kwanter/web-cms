@@ -4,7 +4,7 @@ import DOMPurify from "dompurify";
 import { ChevronLeft, ChevronRight, ExternalLink } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 
-import { getRssFeed, type ApiRssFeedResponse } from "@/lib/cms-client";
+import { getRssFeed, type ApiRssFeedResponse } from "@/lib/cms-browser-client";
 
 const PER_PAGE = 10;
 

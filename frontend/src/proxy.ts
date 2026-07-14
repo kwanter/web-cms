@@ -1,6 +1,9 @@
 import { NextResponse } from "next/server";
 
+import { getBackendOrigin, isServerApiConfigured } from "@/lib/api-config";
+
 import type { NextRequest } from "next/server";
+
 
 const CMS_DASHBOARD_PATTERN = /^\/cms\/dashboard(?:\/|$)/;
 const CMS_LOGIN_PATH = "/cms/login";
@@ -40,27 +43,62 @@ async function checkMaintenance(): Promise<boolean> {
   const now = Date.now();
   if (now - healthCache.timestamp < CACHE_TTL_MS) return healthCache.isMaintenance;
 
-  const configuredUrl = process.env.BACKEND_API_BASE_URL;
-  if (!configuredUrl) return false;
+  // Nothing to probe when the backend base is not configured.
+  if (!isServerApiConfigured()) {
+    return false;
+  }
 
-  const healthUrl = `${configuredUrl.replace(/\/api\/v1\/public\/?$/, "")}/api/v1/health`;
+  const healthUrl = `${getBackendOrigin()}/api/v1/health`;
 
+  // Advisory maintenance authority. Rewrite ONLY on an authoritative payload:
+  // HTTP 503 (Laravel/application maintenance) or HTTP 200 with parseable JSON
+  // whose `maintenance === true`. Every other outcome — timeout, connection,
+  // TLS/DNS failure, invalid JSON, 401/404/429/unrelated 5xx, or
+  // `maintenance !== true` — fails OPEN so previously cached public content
+  // stays reachable. Uncertainty is never cached as maintenance.
   try {
     const response = await fetch(healthUrl, {
       signal: AbortSignal.timeout(5_000),
     });
+
     if (response.status === 503) {
       healthCache = { timestamp: now, isMaintenance: true };
       return true;
     }
-    const data: { maintenance?: boolean } = await response.json();
-    const isMaintenance = !response.ok || data.maintenance === true;
+
+    if (response.status !== 200) {
+      healthCache = { timestamp: now, isMaintenance: false };
+      return false;
+    }
+
+    let data: { maintenance?: boolean };
+    try {
+      data = await response.json();
+    } catch {
+      healthCache = { timestamp: now, isMaintenance: false };
+      return false;
+    }
+
+    const isMaintenance = data.maintenance === true;
     healthCache = { timestamp: now, isMaintenance };
     return isMaintenance;
   } catch {
-    healthCache = { timestamp: now, isMaintenance: true };
-    return true;
+    healthCache = { timestamp: now, isMaintenance: false };
+    return false;
   }
+}
+
+/** Private/no-store headers for authoritative maintenance rewrites. */
+function applyMaintenanceNoStore(response: NextResponse): NextResponse {
+  response.headers.set(
+    "Cache-Control",
+    "private, no-store, max-age=0, must-revalidate",
+  );
+  response.headers.set("CDN-Cache-Control", "no-store");
+  response.headers.set("Surrogate-Control", "no-store");
+  response.headers.set("Pragma", "no-cache");
+  response.headers.set("Expires", "0");
+  return response;
 }
 
 export async function proxy(request: NextRequest) {
@@ -68,7 +106,11 @@ export async function proxy(request: NextRequest) {
 
   if (!isExcludedPath(pathname)) {
     if (await checkMaintenance()) {
-      return NextResponse.rewrite(new URL(MAINTENANCE_PATH, request.url));
+      // Rewrite under the original URL and force private/no-store so HTML,
+      // RSC, prefetch, and HEAD variants never poison an outer shared cache.
+      return applyMaintenanceNoStore(
+        NextResponse.rewrite(new URL(MAINTENANCE_PATH, request.url)),
+      );
     }
   }
 

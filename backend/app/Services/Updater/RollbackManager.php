@@ -3,10 +3,17 @@
 namespace App\Services\Updater;
 
 use App\Models\SystemUpdate;
+use Illuminate\Contracts\Cache\LockTimeoutException;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\File;
 use Symfony\Component\Process\Process;
 
-class RollbackManager
+/**
+ * Final public rollback entry point. Always obtains the single configured
+ * shared legacy mutation lock; there is no process-local depth/reentrancy
+ * bypass and no separately configurable lock name that can diverge from v2.
+ */
+final class RollbackManager
 {
     /**
      * Statuses that may have left files on disk after a cPanel install copy,
@@ -26,16 +33,51 @@ class RollbackManager
 
     public function rollback(?string $version = null): void
     {
-        if (config('updater.driver') === 'cpanel') {
-            $this->rollbackForCpanel($version);
+        $this->withMutationLock(function () use ($version): void {
+            if (config('updater.driver') === 'cpanel') {
+                $this->rollbackForCpanel($version);
 
-            return;
-        }
+                return;
+            }
 
-        $this->rollbackForVps($version);
+            $this->rollbackForVps($version);
+        });
     }
 
-    protected function rollbackForVps(?string $version): void
+    /**
+     * Acquire the single shared legacy mutation lock. The name is the same one
+     * v2 and ReleaseInstaller honor; there is no process-local reentrancy and
+     * no depth bypass.
+     *
+     * @template T
+     *
+     * @param  callable(): T  $callback
+     * @return T
+     *
+     * @throws UpdaterException When the lock cannot be acquired.
+     */
+    private function withMutationLock(callable $callback): mixed
+    {
+        $name = (string) config('updater.mutation_lock', 'system-update');
+        $lease = (int) config('updater.mutation_lock_lease_seconds', 1800);
+        $lock = Cache::lock($name, $lease);
+
+        try {
+            if (! $lock->get()) {
+                throw new UpdaterException('Another update or rollback is already running.');
+            }
+        } catch (LockTimeoutException $e) {
+            throw new UpdaterException('Another update or rollback is already running.', 0, $e);
+        }
+
+        try {
+            return $callback();
+        } finally {
+            $lock->release();
+        }
+    }
+
+    private function rollbackForVps(?string $version): void
     {
         $target = $version ?: SystemUpdate::query()->where('status', 'completed')->latest('id')->skip(1)->value('version');
         if (! $target) {
@@ -59,18 +101,9 @@ class RollbackManager
      * Best-effort in-place restore for cPanel deployments. Unlike the VPS
      * symlink layout, cPanel has no atomic current/ pointer — rollback restores
      * the live backend/frontend directories from the pre-install backup
-     * captured by ReleaseInstaller::installForCpanel.
-     *
-     * Target resolution is row-based, not version-string-based: cPanel backups
-     * are tied to a specific SystemUpdate row through backup_path, including
-     * failed rows after files were already copied.
-     *
-     * Explicit-version behavior: the newest matching row with a usable backup
-     * is selected (stable when multiple rows share a version). Pass null to
-     * pick the newest usable backup row overall — covers rollback after a
-     * failed install.
+     * captured by ReleaseInstaller.
      */
-    protected function rollbackForCpanel(?string $version): void
+    private function rollbackForCpanel(?string $version): void
     {
         $target = $this->resolveCpanelTarget($version);
 
@@ -86,25 +119,13 @@ class RollbackManager
 
         $backupRoot = rtrim((string) $target->backup_path, '/');
 
-        // Restore backend first, then frontend. A partway failure leaves live
-        // directories in a mixed state and is reported as an UpdaterException
-        // identifying the app/path that failed. A rollback must not be treated
-        // as complete unless both restores finish.
         $this->restoreCpanelBackup("{$backupRoot}/backend", $backendPath, self::CPANEL_BACKEND_EXCLUSIONS, 'backend', $target);
         $this->restoreCpanelBackup("{$backupRoot}/frontend", $frontendPath, [], 'frontend', $target);
 
         $this->finalizeCpanelRollback($backendPath, $target);
     }
 
-    /**
-     * Best-effort cache/maintenance recovery after the cPanel restore, mirroring
-     * the tail of ReleaseInstaller::installForCpanel. The restore is the
-     * critical step; these calls recover from a possible `artisan down` left by
-     * a failed install and drop caches compiled against the rolled-back-from
-     * code. Both are non-fatal — a successful restore must not be reported as
-     * failed because a cache clear could not run.
-     */
-    protected function finalizeCpanelRollback(string $backendPath, SystemUpdate $target): void
+    private function finalizeCpanelRollback(string $backendPath, SystemUpdate $target): void
     {
         $artisan = "{$backendPath}/artisan";
         if (! file_exists($artisan)) {
@@ -116,14 +137,13 @@ class RollbackManager
     }
 
     /**
-     * Run one artisan command during cPanel rollback. Always non-fatal: logs
-     * the result on the SystemUpdate row and returns. A restore that succeeded
-     * must not flip to failed because a best-effort cache clear or `up` failed.
+     * @param  array<int, string>  $command
      */
-    protected function runCpanelArtisan(string $artisan, string $cwd, array $command, SystemUpdate $target): void
+    private function runCpanelArtisan(string $artisan, string $cwd, array $command, SystemUpdate $target): void
     {
         $cmd = array_merge(['php', $artisan], $command);
-        $process = (new Process($cmd, $cwd))->run();
+        $process = new Process($cmd, $cwd);
+        $process->run();
 
         $target->appendLog('cPanel rollback process: '.implode(' ', $cmd), [
             'out' => $process->getOutput(),
@@ -132,7 +152,7 @@ class RollbackManager
         ]);
     }
 
-    protected function resolveCpanelTarget(?string $version): SystemUpdate
+    private function resolveCpanelTarget(?string $version): SystemUpdate
     {
         $query = SystemUpdate::query()
             ->whereIn('status', self::CPANEL_ROLLBACK_STATUSES)
@@ -156,7 +176,7 @@ class RollbackManager
         );
     }
 
-    protected function cpanelBackupIsUsable(SystemUpdate $row): bool
+    private function cpanelBackupIsUsable(SystemUpdate $row): bool
     {
         $backupRoot = rtrim((string) $row->backup_path, '/');
 
@@ -168,12 +188,9 @@ class RollbackManager
     }
 
     /**
-     * Restore one live directory from its pre-install backup. Excluded relative
-     * paths (backend `.env`, `storage`, `public/storage`) are preserved in
-     * place rather than overwritten from the backup, matching the install-time
-     * exclusions in ReleaseInstaller::copyDirectoryForCpanel.
+     * @param  array<int, string>  $exclude
      */
-    protected function restoreCpanelBackup(string $backupDir, string $liveDir, array $exclude, string $app, SystemUpdate $target): void
+    private function restoreCpanelBackup(string $backupDir, string $liveDir, array $exclude, string $app, SystemUpdate $target): void
     {
         if (! is_dir($backupDir)) {
             $target->appendLog("cPanel rollback aborted: {$app} backup missing.", ['path' => $backupDir]);

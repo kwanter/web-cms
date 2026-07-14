@@ -6,6 +6,9 @@ use Illuminate\Support\Facades\Http;
 
 class GitHubReleaseClient
 {
+    /**
+     * @return array<string, mixed>
+     */
     public function latest(): array
     {
         $repo = config('updater.github_repo');
@@ -17,6 +20,9 @@ class GitHubReleaseClient
         return $this->normalizeRelease($response->json());
     }
 
+    /**
+     * @return array<string, string>
+     */
     public function authHeaders(): array
     {
         return $this->headers();
@@ -27,6 +33,9 @@ class GitHubReleaseClient
         return (bool) config('updater.github_token');
     }
 
+    /**
+     * @return array<string, string>
+     */
     protected function headers(): array
     {
         $headers = ['User-Agent' => 'web-cms-updater', 'Accept' => 'application/vnd.github+json'];
@@ -37,9 +46,15 @@ class GitHubReleaseClient
         return $headers;
     }
 
+    /**
+     * @param  array<string, mixed>  $release
+     * @return array<string, mixed>
+     */
     protected function normalizeRelease(array $release): array
     {
-        $assets = collect($release['assets'] ?? []);
+        /** @var array<int, array<string, mixed>> $assetsList */
+        $assetsList = is_array($release['assets'] ?? null) ? $release['assets'] : [];
+        $assets = collect($assetsList);
         $artifact = $assets->first(fn ($a) => str_ends_with((string) $a['name'], '.tar.gz'));
         $checksum = $assets->first(fn ($a) => str_ends_with((string) $a['name'], '.sha256'));
         $manifest = $assets->first(fn ($a) => $a['name'] === 'manifest.json');
@@ -61,6 +76,10 @@ class GitHubReleaseClient
         ];
     }
 
+    /**
+     * @param  array<string, mixed>  $asset
+     * @return array<string, mixed>
+     */
     protected function normalizeAsset(array $asset, bool $authenticated): array
     {
         return [

@@ -5,18 +5,32 @@ namespace App\Jobs;
 use App\Models\SystemUpdate;
 use App\Services\Updater\ArtifactDownloader;
 use App\Services\Updater\ArtifactVerifier;
-use App\Services\Updater\BackupManager;
 use App\Services\Updater\GitHubReleaseClient;
 use App\Services\Updater\ReleaseInstaller;
-use App\Services\Updater\SmokeTester;
+use App\Services\Updater\V2\LifecycleStatus;
+use App\Services\Updater\V2\PackageManifestValidator;
 use App\Services\Updater\VersionChecker;
 use Illuminate\Bus\Queueable;
+use Illuminate\Contracts\Cache\Lock;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
 use Illuminate\Support\Facades\Cache;
 
+/**
+ * Download/verify dispatch for system updates.
+ *
+ * Holds the distinct dispatch lock (system-update-dispatch). For protocol-2
+ * packages the dispatch lock is HELD THROUGH the facade's Phase-A claim (it is
+ * not a mutation-order lock). A duplicate job that finds a durable post-claim
+ * operation (status + operation ID) returns without rewriting; a status-only
+ * staging without an operation ID is treated as pre-claim and may resume.
+ *
+ * Legacy packages: the public ReleaseInstaller owns the shared mutation lock
+ * for its complete backup/install/smoke section — this job does NOT also hold
+ * it. Missing-row lookup and every post-acquisition action are inside cleanup.
+ */
 class RunSystemUpdate implements ShouldQueue
 {
     use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
@@ -26,21 +40,48 @@ class RunSystemUpdate implements ShouldQueue
         $this->onQueue((string) config('updater.queue', 'updates'));
     }
 
-    public function handle(GitHubReleaseClient $github, ArtifactDownloader $downloader, ArtifactVerifier $verifier, VersionChecker $versions, BackupManager $backup, ReleaseInstaller $installer, SmokeTester $smoke): void
-    {
-        $lock = Cache::lock('system-update', 1800);
+    public function handle(
+        GitHubReleaseClient $github,
+        ArtifactDownloader $downloader,
+        ArtifactVerifier $verifier,
+        VersionChecker $versions,
+        ReleaseInstaller $installer,
+        PackageManifestValidator $packages,
+    ): void {
+        $lock = Cache::lock(
+            (string) config('updater.v2.dispatch_lock', 'system-update-dispatch'),
+            (int) config('updater.v2.dispatch_lock_lease_seconds', 1800),
+        );
         if (! $lock->get()) {
-            throw new \RuntimeException('Another update is already running.');
+            throw new \RuntimeException('Another update download/dispatch is already running.');
         }
-        $update = SystemUpdate::findOrFail($this->updateId);
+
         try {
+            $update = SystemUpdate::find($this->updateId);
+            if ($update === null) {
+                throw new \RuntimeException("SystemUpdate row {$this->updateId} not found; nothing to dispatch.");
+            }
+
+            // Durable dispatch state: inspect BOTH status and operation ID. A
+            // status-only staging without an operation ID is pre-claim and may
+            // resume. A durable post-claim operation is never rewritten.
+            $manifest = is_array($update->getAttribute('manifest')) ? $update->getAttribute('manifest') : [];
+            $hasOperationId = is_string($manifest['operation_id'] ?? null) && $manifest['operation_id'] !== '';
+            if ($hasOperationId && in_array((string) $update->status, LifecycleStatus::postClaimResumable(), true)) {
+                $update->appendLog('Duplicate dispatch detected; durable operation left untouched.', [
+                    'status' => $update->status,
+                    'operation_id' => $manifest['operation_id'],
+                ]);
+
+                return;
+            }
+
             $release = $github->latest();
             $authHeaders = $github->authHeaders();
             $manifestUrl = $release['manifest']['url'] ?? null;
             $manifestHeaders = $release['manifest']
                 ? array_merge($authHeaders, $release['manifest']['accept'] ? ['Accept' => $release['manifest']['accept']] : [])
                 : $authHeaders;
-            // Strict manifest parse — invalid JSON must fail, not silently default.
             if ($manifestUrl) {
                 $raw = $downloader->downloadText($manifestUrl, $manifestHeaders);
                 $manifest = json_decode($raw, true, 512, JSON_THROW_ON_ERROR);
@@ -48,14 +89,14 @@ class RunSystemUpdate implements ShouldQueue
                 $manifest = ['version' => $release['version']];
             }
             $manifest['version'] ??= $release['version'];
-            // Enforce requested version: admin clicks "install 1.5.0" — they get
-            // 1.5.0, not whatever GitHub reports as latest. Empty/null request
-            // is allowed (uses latest from GitHub).
+
             $requested = ltrim((string) $update->version, 'v');
             $resolved = ltrim((string) $manifest['version'], 'v');
             if ($requested !== '' && $requested !== $resolved) {
                 throw new \RuntimeException("Requested version {$requested} but manifest reports {$resolved}. Refusing to install.");
             }
+
+            $packages->assertEligible($manifest);
             $versions->assertCompatible($manifest);
             $update->forceFill(['version' => $manifest['version'], 'release_url' => $release['release_url'], 'manifest' => $manifest, 'status' => 'downloading'])->save();
 
@@ -68,19 +109,53 @@ class RunSystemUpdate implements ShouldQueue
             $update->forceFill(['artifact_path' => $artifact, 'status' => 'verifying'])->save();
             $actual = $verifier->verifyChecksum($artifact, $checksum);
             $verifier->assertTarSafe($artifact);
-            $update->forceFill(['checksum' => $actual, 'status' => 'backing_up'])->save();
-            $backupPath = $backup->create($update);
-            $update->forceFill(['backup_path' => $backupPath, 'status' => 'installing'])->save();
+
+            // Combined protocol-2 packages never use legacy install/smoke/complete.
+            // Dispatch lock is HELD THROUGH the facade's Phase-A claim (it is not
+            // a mutation-order lock). Never persist staging_frontend without an
+            // operation ID — the facade claims first.
+            if ($packages->requiresTwoPhaseFrontend($manifest)) {
+                $update->forceFill(['checksum' => $actual])->save();
+                // Dispatch held; facade stage() acquires its own mutation locks.
+                $installer->install($update, $artifact);
+
+                return;
+            }
+
+            if (isset($manifest['package_kind']) || isset($manifest['requires_updater_protocol'])) {
+                throw new \RuntimeException('Package kind/protocol is not eligible for legacy in-place installation.');
+            }
+
+            // Legacy mutation: ReleaseInstaller owns the shared mutation lock for
+            // the complete backup/install/smoke/finalization section. Pass the
+            // already-verified artifact; the installer runs the full section
+            // under one lock. Release the dispatch lock first so the two never nest.
+            $update->forceFill(['checksum' => $actual])->save();
+            $this->quietRelease($lock);
             $installer->install($update, $artifact);
-            $update->forceFill(['status' => 'smoke_testing'])->save();
-            $smoke->run();
-            $update->forceFill(['status' => 'completed', 'finished_at' => now()])->save();
         } catch (\Throwable $e) {
-            $update->forceFill(['status' => 'failed', 'error' => $e->getMessage(), 'finished_at' => now()])->save();
-            $update->appendLog('Update failed.', ['error' => $e->getMessage()]);
+            $update = SystemUpdate::find($this->updateId);
+            if ($update !== null) {
+                // Post-claim protocol-2 work is resumable; never overwrite with terminal failed.
+                if (! in_array((string) $update->status, LifecycleStatus::postClaimResumable(), true)) {
+                    $update->forceFill(['status' => 'failed', 'error' => $e->getMessage(), 'finished_at' => now()])->save();
+                } else {
+                    $update->forceFill(['error' => $e->getMessage()])->save();
+                }
+                $update->appendLog('Update failed.', ['error' => $e->getMessage(), 'status' => $update->status]);
+            }
             throw $e;
         } finally {
+            $this->quietRelease($lock);
+        }
+    }
+
+    private function quietRelease(Lock $lock): void
+    {
+        try {
             $lock->release();
+        } catch (\Throwable) {
+            // already released
         }
     }
 }

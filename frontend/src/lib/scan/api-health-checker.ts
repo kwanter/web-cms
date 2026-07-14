@@ -1,3 +1,5 @@
+import { getBackendOrigin } from "@/lib/api-config";
+
 import {
   ApiEndpointConfig,
   ApiHealthCheckResult,
@@ -22,7 +24,11 @@ function formatBytes(bytes: number): string {
 }
 
 function resolveApiUrl(endpointPath: string, baseUrl?: string): string {
-  const base = baseUrl ?? process.env.BACKEND_API_BASE_URL ?? "http://localhost:8000";
+  // Endpoints are absolute paths like "/api/v1/public/navigation", so the
+  // base must be the backend ORIGIN — not BACKEND_API_BASE_URL (which already
+  // carries the "/api/v1/public" suffix and would double-prefix). Default to
+  // the canonical derived origin when no explicit base is provided.
+  const base = baseUrl ?? getBackendOrigin();
   const normalizedBase = base.endsWith("/") ? base.slice(0, -1) : base;
   const normalizedPath = endpointPath.startsWith("/") ? endpointPath : `/${endpointPath}`;
   return `${normalizedBase}${normalizedPath}`;

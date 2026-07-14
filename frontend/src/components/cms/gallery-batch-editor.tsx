@@ -10,6 +10,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { getBrowserApiBase } from "@/lib/api-config";
 import { getCsrfTokenFromCookie } from "@/lib/cms-admin-client";
 
 import type { AdminMediaFile } from "@/lib/cms-admin-types";
@@ -95,7 +96,7 @@ function GalleryBatchEditor() {
           const item = libraryFiles[i];
           const itemTitle = libraryFiles.length === 1 ? title.trim() : `${title.trim()} ${i + 1}`;
           const response = await fetch(
-            `${process.env.NEXT_PUBLIC_BACKEND_API_BASE_URL?.replace(/\/+$/, "") ?? "http://localhost:8000/api/v1"}/admin/gallery`,
+            `${getBrowserApiBase()}/admin/gallery`,
             {
               method: "POST",
               credentials: "include",
@@ -130,7 +131,7 @@ function GalleryBatchEditor() {
         formData.append("is_active", isActive ? "1" : "0");
 
         const response = await fetch(
-          `${process.env.NEXT_PUBLIC_BACKEND_API_BASE_URL?.replace(/\/+$/, "") ?? "http://localhost:8000/api/v1"}/admin/gallery/batch`,
+          `${getBrowserApiBase()}/admin/gallery/batch`,
           {
             method: "POST",
             credentials: "include",
