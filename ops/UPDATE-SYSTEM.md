@@ -64,7 +64,7 @@ Tag pushes create a published release for the updater.
 Backend `.env` example:
 
 ```env
-APP_VERSION=1.2.3
+APP_VERSION=1.3.2
 UPDATER_ENABLED=true
 UPDATER_DRIVER=cpanel
 UPDATER_GITHUB_REPO=kwanter/web-cms
