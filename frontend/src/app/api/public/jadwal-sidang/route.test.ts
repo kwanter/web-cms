@@ -56,6 +56,31 @@ describe("GET /api/public/jadwal-sidang", () => {
     expect(res.status).toBe(400);
   });
 
+  it("rejects fractional page", async () => {
+    const res = await GET(
+      request("http://localhost/api/public/jadwal-sidang?page=1.5"),
+    );
+    expect(res.status).toBe(400);
+    expect(getJadwalSidang).not.toHaveBeenCalled();
+  });
+
+  it("rejects fractional per_page", async () => {
+    const res = await GET(
+      request("http://localhost/api/public/jadwal-sidang?per_page=2.5"),
+    );
+    expect(res.status).toBe(400);
+    expect(getJadwalSidang).not.toHaveBeenCalled();
+  });
+
+  it("rejects keyword longer than 200 chars", async () => {
+    const long = "a".repeat(201);
+    const res = await GET(
+      request(`http://localhost/api/public/jadwal-sidang?keyword=${long}`),
+    );
+    expect(res.status).toBe(400);
+    expect(getJadwalSidang).not.toHaveBeenCalled();
+  });
+
   it("returns 502 when the signed client throws", async () => {
     getJadwalSidang.mockRejectedValueOnce(new Error("upstream"));
     const res = await GET(request("http://localhost/api/public/jadwal-sidang"));

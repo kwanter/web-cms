@@ -177,32 +177,40 @@ final class FrontendOperationService
         try {
             // Atomic claim: consume nonce + persist claim + transition to
             // activating_frontend — all in one transaction before FS work.
-            $claim = DB::transaction(function () use ($updateId, $phrase): array {
-                $update = $this->lockRow($updateId);
-                $this->assertNotRecovery($update);
+            $claim = null;
+            try {
+                $claim = DB::transaction(function () use ($updateId, $phrase): array {
+                    $update = $this->lockRow($updateId);
+                    $this->assertNotRecovery($update);
 
-                $result = $this->nonceAuthority()->validateAndConsume(
-                    $update,
-                    NonceAuthority::ACTION_ACTIVATE,
-                    $phrase,
-                );
+                    $result = $this->nonceAuthority()->validateAndConsume(
+                        $update,
+                        NonceAuthority::ACTION_ACTIVATE,
+                        $phrase,
+                    );
 
-                // Transition to activating_frontend atomically with the claim.
-                $update->forceFill([
-                    'status' => LifecycleStatus::ACTIVATING_FRONTEND,
-                ])->save();
+                    // Transition to activating_frontend atomically with the claim.
+                    $update->forceFill([
+                        'status' => LifecycleStatus::ACTIVATING_FRONTEND,
+                    ])->save();
 
-                // Append lifecycle-claimed audit evidence.
-                $update->appendLog('Cutover lifecycle claimed; activating frontend.', [
-                    'action' => NonceAuthority::ACTION_ACTIVATE,
-                    'operation_id' => $result['operation_id'],
-                    'attestation_id' => $result['attestation_id'],
-                    'generation' => $result['generation'],
-                    'phase' => 'activating_frontend',
-                ]);
+                    // Append lifecycle-claimed audit evidence.
+                    $update->appendLog('Cutover lifecycle claimed; activating frontend.', [
+                        'action' => NonceAuthority::ACTION_ACTIVATE,
+                        'operation_id' => $result['operation_id'],
+                        'attestation_id' => $result['attestation_id'],
+                        'generation' => $result['generation'],
+                        'phase' => 'activating_frontend',
+                    ]);
 
-                return $result;
-            });
+                    return $result;
+                });
+            } catch (ControlPlaneException $e) {
+                if ($e->rejectionContext() !== null) {
+                    $this->nonceAuthority()->applyRejection($e->rejectionContext());
+                }
+                throw $e;
+            }
 
             // Fault hook: crash here leaves a resumable activating_frontend row.
             FaultInjection::maybeThrow('after_claim_before_fs:activate');
@@ -244,31 +252,39 @@ final class FrontendOperationService
             // which previously bricked resume (performBackendWindow's
             // schemaState() throw fell through handleCombinedFailure's silent
             // return).
-            $claim = DB::transaction(function () use ($updateId, $phrase): array {
-                $update = $this->lockRow($updateId);
-                $this->assertNotRecovery($update);
-                $result = $this->nonceAuthority()->validateAndConsume(
-                    $update,
-                    NonceAuthority::ACTION_CUTOVER,
-                    $phrase,
-                );
+            $claim = null;
+            try {
+                $claim = DB::transaction(function () use ($updateId, $phrase): array {
+                    $update = $this->lockRow($updateId);
+                    $this->assertNotRecovery($update);
+                    $result = $this->nonceAuthority()->validateAndConsume(
+                        $update,
+                        NonceAuthority::ACTION_CUTOVER,
+                        $phrase,
+                    );
 
-                // Test-only pre-persist crash point. Because this hook is INSIDE
-                // the claim transaction, a fault rolls back nonce consumption
-                // and status together. Same-phrase retry remains valid.
-                FaultInjection::maybeThrow('after_claim_before_schema_state:cutover');
+                    // Test-only pre-persist crash point. Because this hook is INSIDE
+                    // the claim transaction, a fault rolls back nonce consumption
+                    // and status together. Same-phrase retry remains valid.
+                    FaultInjection::maybeThrow('after_claim_before_schema_state:cutover');
 
-                $manifest = $this->manifest($update);
-                $backend = is_array($manifest['backend'] ?? null) ? $manifest['backend'] : [];
-                $this->persistPreCutoverSchemaState(
-                    $update,
-                    SchemaLifecycle::fromConfig(),
-                    $backend,
-                );
-                $update->forceFill(['status' => LifecycleStatus::ACTIVATING_BACKEND])->save();
+                    $manifest = $this->manifest($update);
+                    $backend = is_array($manifest['backend'] ?? null) ? $manifest['backend'] : [];
+                    $this->persistPreCutoverSchemaState(
+                        $update,
+                        SchemaLifecycle::fromConfig(),
+                        $backend,
+                    );
+                    $update->forceFill(['status' => LifecycleStatus::ACTIVATING_BACKEND])->save();
 
-                return $result;
-            });
+                    return $result;
+                });
+            } catch (ControlPlaneException $e) {
+                if ($e->rejectionContext() !== null) {
+                    $this->nonceAuthority()->applyRejection($e->rejectionContext());
+                }
+                throw $e;
+            }
 
             // H1/L2: journal append runs OUTSIDE the row transaction. The DB
             // row is authoritative — persistSchemaState's out-of-tx journal
@@ -329,30 +345,38 @@ final class FrontendOperationService
         try {
             // Atomic claim: consume nonce + persist claim + transition to
             // rolling_back_frontend — all in one transaction before FS work.
-            $claim = DB::transaction(function () use ($updateId, $phrase): array {
-                $update = $this->lockRow($updateId);
-                $this->assertNotRecovery($update);
+            $claim = null;
+            try {
+                $claim = DB::transaction(function () use ($updateId, $phrase): array {
+                    $update = $this->lockRow($updateId);
+                    $this->assertNotRecovery($update);
 
-                $result = $this->nonceAuthority()->validateAndConsume(
-                    $update,
-                    NonceAuthority::ACTION_ROLLBACK,
-                    $phrase,
-                );
+                    $result = $this->nonceAuthority()->validateAndConsume(
+                        $update,
+                        NonceAuthority::ACTION_ROLLBACK,
+                        $phrase,
+                    );
 
-                $update->forceFill([
-                    'status' => LifecycleStatus::ROLLING_BACK_FRONTEND,
-                ])->save();
+                    $update->forceFill([
+                        'status' => LifecycleStatus::ROLLING_BACK_FRONTEND,
+                    ])->save();
 
-                $update->appendLog('Cutover lifecycle claimed; rolling back frontend.', [
-                    'action' => NonceAuthority::ACTION_ROLLBACK,
-                    'operation_id' => $result['operation_id'],
-                    'attestation_id' => $result['attestation_id'],
-                    'generation' => $result['generation'],
-                    'phase' => 'rolling_back_frontend',
-                ]);
+                    $update->appendLog('Cutover lifecycle claimed; rolling back frontend.', [
+                        'action' => NonceAuthority::ACTION_ROLLBACK,
+                        'operation_id' => $result['operation_id'],
+                        'attestation_id' => $result['attestation_id'],
+                        'generation' => $result['generation'],
+                        'phase' => 'rolling_back_frontend',
+                    ]);
 
-                return $result;
-            });
+                    return $result;
+                });
+            } catch (ControlPlaneException $e) {
+                if ($e->rejectionContext() !== null) {
+                    $this->nonceAuthority()->applyRejection($e->rejectionContext());
+                }
+                throw $e;
+            }
 
             // Fault hook: crash here leaves a resumable rolling_back_frontend row.
             FaultInjection::maybeThrow('after_claim_before_fs:rollback');

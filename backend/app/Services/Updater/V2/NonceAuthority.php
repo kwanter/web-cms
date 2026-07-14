@@ -174,21 +174,19 @@ final class NonceAuthority
 
         $challenge = $this->liveChallenge($update, $action);
         if ($challenge === null) {
-            $this->hitFailedSubmit($rateKey);
-            throw new ControlPlaneException('No live cutover challenge for this update/action; issue a new nonce.');
+            throw new ControlPlaneException('No live cutover challenge for this update/action; issue a new nonce.', 0, null, $rateKey);
         }
 
         // Validate exact operator.
         if ((int) ($challenge['operator_id'] ?? 0) !== (int) $operator->id) {
-            $this->hitFailedSubmit($rateKey);
-            throw new ControlPlaneException('Cutover challenge operator mismatch.');
+            throw new ControlPlaneException('Cutover challenge operator mismatch.', 0, null, $rateKey);
         }
 
         // Validate session HMAC (constant-time).
         if (! hash_equals((string) ($challenge['session_hmac'] ?? ''), $sessionHmac)) {
-            $this->hitFailedSubmit($rateKey);
-            $this->invalidateLive($update, $action, 'session_hmac_mismatch', $operator);
-            throw new ControlPlaneException('Cutover challenge session mismatch; reissue required.');
+            throw new ControlPlaneException('Cutover challenge session mismatch; reissue required.', 0, null, $rateKey, [
+                'update' => $update, 'action' => $action, 'reason' => 'session_hmac_mismatch', 'operator' => $operator,
+            ]);
         }
 
         // Validate expiry integrity: expires_at must equal issued_at + 300 exactly.
@@ -196,16 +194,16 @@ final class NonceAuthority
         $expiresAt = Carbon::parse((string) ($challenge['expires_at'] ?? ''));
         $expectedExpiry = $issuedAt->copy()->addSeconds(self::TTL_SECONDS);
         if (! $expiresAt->equalTo($expectedExpiry)) {
-            $this->hitFailedSubmit($rateKey);
-            $this->invalidateLive($update, $action, 'expiry_integrity_violation', $operator);
-            throw new ControlPlaneException('Cutover challenge expiry integrity violation (issued_at + 300s != expires_at); reissue required.');
+            throw new ControlPlaneException('Cutover challenge expiry integrity violation (issued_at + 300s != expires_at); reissue required.', 0, null, $rateKey, [
+                'update' => $update, 'action' => $action, 'reason' => 'expiry_integrity_violation', 'operator' => $operator,
+            ]);
         }
 
         // Validate not expired.
         if (now()->greaterThanOrEqualTo($expiresAt)) {
-            $this->hitFailedSubmit($rateKey);
-            $this->invalidateLive($update, $action, 'expired', $operator);
-            throw new ControlPlaneException('Cutover challenge expired; reissue required.');
+            throw new ControlPlaneException('Cutover challenge expired; reissue required.', 0, null, $rateKey, [
+                'update' => $update, 'action' => $action, 'reason' => 'expired', 'operator' => $operator,
+            ]);
         }
 
         // Validate exact nonempty bindings (every field must be present and equal).
@@ -216,15 +214,13 @@ final class NonceAuthority
 
         // Validate operation_id matches the existing T06 operation.
         if ($operationId === '' || ! hash_equals($operationId, (string) ($challenge['operation_id'] ?? ''))) {
-            $this->hitFailedSubmit($rateKey);
-            throw new ControlPlaneException('Cutover challenge operation_id mismatch.');
+            throw new ControlPlaneException('Cutover challenge operation_id mismatch.', 0, null, $rateKey);
         }
 
         // Parse and validate the phrase.
         $parsed = $this->parsePhrase($phrase, $action);
         if ($parsed === null) {
-            $this->hitFailedSubmit($rateKey);
-            throw new ControlPlaneException('Cutover confirmation phrase is malformed.');
+            throw new ControlPlaneException('Cutover confirmation phrase is malformed.', 0, null, $rateKey);
         }
 
         // Validate the human-readable phrase fields against their full bindings.
@@ -240,15 +236,13 @@ final class NonceAuthority
                 && hash_equals((string) ($parsed['backend_checksum_short'] ?? ''), $expectedChecksumShort);
         }
         if (! $phraseMatches) {
-            $this->hitFailedSubmit($rateKey);
-            throw new ControlPlaneException('Cutover confirmation version/build binding mismatch.');
+            throw new ControlPlaneException('Cutover confirmation version/build binding mismatch.', 0, null, $rateKey);
         }
 
         // Validate nonce digest (constant-time).
         $submittedDigest = hash('sha256', $parsed['nonce']);
         if (! hash_equals((string) $challenge['digest'], $submittedDigest)) {
-            $this->hitFailedSubmit($rateKey);
-            throw new ControlPlaneException('Cutover confirmation nonce mismatch.');
+            throw new ControlPlaneException('Cutover confirmation nonce mismatch.', 0, null, $rateKey);
         }
 
         // Atomic consume: mark consumed + record claim evidence.
@@ -292,6 +286,32 @@ final class NonceAuthority
             'action' => $action,
             'generation' => (int) $challenge['generation'],
         ];
+    }
+
+    /**
+     * Apply deferred rejection side-effects outside any open transaction.
+     *
+     * Called by FrontendOperationService after a ControlPlaneException rolls
+     * back the claim transaction, so rate-limit counters and challenge
+     * invalidation survive the rollback.
+     *
+     * @param  array{rate_key: string, invalidation: ?array{update: SystemUpdate, action: string, reason: string, operator: User}}  $context
+     */
+    public function applyRejection(array $context): void
+    {
+        $this->hitFailedSubmit($context['rate_key']);
+
+        $invalidation = $context['invalidation'];
+        if ($invalidation === null) {
+            return;
+        }
+
+        $this->invalidateLive(
+            $invalidation['update'],
+            $invalidation['action'],
+            $invalidation['reason'],
+            $invalidation['operator'],
+        );
     }
 
     /**
@@ -588,12 +608,10 @@ final class NonceAuthority
                 throw new ControlPlaneException("Cutover challenge issued binding {$field} is empty; refusing.");
             }
             if ($actual === '' || $actual === null) {
-                $this->hitFailedSubmit($rateKey);
-                throw new ControlPlaneException("Cutover challenge binding {$field} is now empty; refusing.");
+                throw new ControlPlaneException("Cutover challenge binding {$field} is now empty; refusing.", 0, null, $rateKey);
             }
             if (! hash_equals((string) $expected, (string) $actual)) {
-                $this->hitFailedSubmit($rateKey);
-                throw new ControlPlaneException("Cutover challenge binding {$field} mismatch.");
+                throw new ControlPlaneException("Cutover challenge binding {$field} mismatch.", 0, null, $rateKey);
             }
         }
     }

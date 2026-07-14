@@ -174,4 +174,62 @@ class ActivationFaultMatrixTest extends TestCase
         $this->assertTrue($journal->hasPhase($opId, JournalPhase::STAGE_MOVED_TO_LIVE));
         $this->assertTrue($journal->hasPhase($opId, JournalPhase::AWAITING_FRONTEND_START));
     }
+
+    public function test_verify_start_fault_before_final_row_completed(): void
+    {
+        $update = $this->makeUpdate();
+        $artifact = $this->buildArtifact(self::STAGE);
+        $this->makeOps()->stage($update->id, $artifact);
+        $update->refresh();
+        $update->forceFill(['status' => LifecycleStatus::AWAITING_FRONTEND_STOP])->save();
+
+        FaultInjection::reset();
+        $this->makeOps()->activate($update->id);
+        $update->refresh();
+        $this->assertSame(LifecycleStatus::AWAITING_FRONTEND_START, $update->status);
+
+        FaultInjection::reset();
+        FaultInjection::arm('before_final_row:'.LifecycleStatus::COMPLETED);
+
+        $threw = false;
+        try {
+            $this->makeOps()->verifyStart($update->id);
+        } catch (ControlPlaneException) {
+            $threw = true;
+        }
+        $this->assertTrue($threw, 'before_final_row:completed hook must surface as a thrown exception');
+
+        // performVerify runs inside DB::transaction; the status write rolls back.
+        $update->refresh();
+        $this->assertSame(LifecycleStatus::AWAITING_FRONTEND_START, $update->status);
+    }
+
+    public function test_verify_start_fault_after_final_row_completed(): void
+    {
+        $update = $this->makeUpdate();
+        $artifact = $this->buildArtifact(self::STAGE);
+        $this->makeOps()->stage($update->id, $artifact);
+        $update->refresh();
+        $update->forceFill(['status' => LifecycleStatus::AWAITING_FRONTEND_STOP])->save();
+
+        FaultInjection::reset();
+        $this->makeOps()->activate($update->id);
+        $update->refresh();
+        $this->assertSame(LifecycleStatus::AWAITING_FRONTEND_START, $update->status);
+
+        FaultInjection::reset();
+        FaultInjection::arm('after_final_row:'.LifecycleStatus::COMPLETED);
+
+        $threw = false;
+        try {
+            $this->makeOps()->verifyStart($update->id);
+        } catch (ControlPlaneException) {
+            $threw = true;
+        }
+        $this->assertTrue($threw, 'after_final_row:completed hook must surface as a thrown exception');
+
+        // performVerify runs inside DB::transaction; the status write rolls back.
+        $update->refresh();
+        $this->assertSame(LifecycleStatus::AWAITING_FRONTEND_START, $update->status);
+    }
 }

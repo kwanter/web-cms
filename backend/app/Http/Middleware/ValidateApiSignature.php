@@ -98,7 +98,7 @@ class ValidateApiSignature
 
         // Accept only integer Unix-second timestamps. Reject decimals, exponents,
         // whitespace, and other numeric-like forms (is_numeric alone is too loose).
-        if (! is_string($timestampHeader) || preg_match('/^-?\d+$/', $timestampHeader) !== 1) {
+        if (preg_match('/^-?\d+$/', $timestampHeader) !== 1) {
             return $this->unauthorized('Invalid timestamp format');
         }
 
@@ -152,7 +152,7 @@ class ValidateApiSignature
 
         $expectedSignature = hash_hmac('sha256', $stringToSign, $sharedSecret);
 
-        if (! is_string($signatureHeader) || ! hash_equals($expectedSignature, $signatureHeader)) {
+        if (! hash_equals($expectedSignature, $signatureHeader)) {
             return $this->unauthorized('Invalid signature');
         }
 

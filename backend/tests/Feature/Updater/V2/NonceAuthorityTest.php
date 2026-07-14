@@ -1514,6 +1514,44 @@ class NonceAuthorityTest extends TestCase
         $this->activateViaRoute($update->id, $phrase);
     }
 
+    public function test_session_mismatch_rejection_persists_after_transaction_rollback(): void
+    {
+        // SEC02 regression: invalidateLive writes inside the outer DB::transaction.
+        // Without the fix, the ControlPlaneException rollback undoes the save(),
+        // leaving the challenge state as 'live' despite the rejection.
+        // With the fix, applyRejection() re-applies invalidateLive after rollback.
+        $update = $this->stageAndAwait();
+        $this->actingAs($this->operator);
+
+        $this->issueNonceViaRoute($update->id, NonceAuthority::ACTION_ACTIVATE);
+
+        // Rotate the browser session to trigger session_hmac_mismatch rejection.
+        $this->rotateBrowserSession();
+        $this->loginAsBrowser($this->operator);
+
+        // The invalid phrase triggers the session check, which carries
+        // invalidation context through ControlPlaneException::rejectionContext().
+        try {
+            $this->activateViaRoute($update->id, 'invalid phrase');
+            $this->fail('Expected ControlPlaneException for session mismatch');
+        } catch (ControlPlaneException $e) {
+            $this->assertStringContainsString('session', $e->getMessage());
+        }
+
+        // Re-read the update from the database (not the in-memory model).
+        $update->refresh();
+        $manifest = (array) $update->getAttribute('manifest');
+        $challengeState = $manifest[NonceAuthority::MANIFEST_KEY]['activate']['state'] ?? null;
+
+        // Without SEC02 fix: 'live' (invalidateLive rolled back).
+        // With SEC02 fix: 'invalidated' (applyRejection persisted it post-rollback).
+        $this->assertSame(
+            'invalidated',
+            $challengeState,
+            'Challenge must be invalidated after session-mismatch rejection survived transaction rollback (SEC02)',
+        );
+    }
+
     public function test_expired_challenge_rejected(): void
     {
         $update = $this->stageAndAwait();
