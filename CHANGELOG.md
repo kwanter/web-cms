@@ -7,6 +7,54 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.3.2] - 2026-07-14
+
+### Fixed
+
++- **Bootstrap verifier crashes on every install (CI01):** `backend/bootstrap-runner/bootstrap-v1.php:222` called `hash('sha256_file', $path)` — `'sha256_file'` is not a valid PHP hash algorithm, causing ValueError on every install. Changed to `hash_file('sha256', $path)`.
++- **Bootstrap empty-checksum bypass (CI02):** `bootstrap-v1.php:225` allowed empty/absent checksums to skip verification entirely. Now rejects with `RuntimeException` before proceeding to mutation.
++- **Nonce throttle and challenge invalidation rolled back by outer DB transaction (SEC02):** `FrontendOperationService::activateWithNonce/cutoverWithNonce/rollbackWithNonce` wrapped `validateAndConsume()` in `DB::transaction()`. Rejection side-effects (`hitFailedSubmit()` counter increments, `invalidateLive()` manifest writes) on the default connection were silently undone by the outer rollback. Fixed by deferring rejection accounting to a post-rollback catch block via `ControlPlaneException::rejectionContext()` and `NonceAuthority::applyRejection()`.
++- **Test helper SignsApiRequests uses system `time()` while verifier uses `Date::now()` (SEC01):** `SignsApiRequests::signedGetJson/signedPostJson` generated timestamps with `time()`, but `ValidateApiSignature` gated timestamps with `Date::now()->getTimestamp()`. Test helpers now derive timestamps from the application clock, fixing frozen-clock tests (e.g. `IntegrationSyncTest` returning 401 instead of 200).
++- **PHPStan redundant `is_string` guards on header values (SEC03):** `ValidateApiSignature.php:101,155` had redundant `is_string()` calls after `empty()` already eliminated null at `:95`. Removed to clear `alreadyNarrowedType` errors.
++- **Bootstrap runner self-deletion suppresses failures (CI06):** `bootstrap-v1.php:321-341` used `@unlink()` and returned unconditional 200. Now checks unlink return values and returns HTTP 500 with error JSON on partial deletion failure.
++- **Release gate omits `composer audit` (CI08):** `.github/workflows/release.yml:83-95` ran Pint + PHPUnit but not `composer audit`. Added a `composer audit --no-interaction` step after PHPUnit.
++- **cPanel env template uses test subdomain for production (CI09):** `ops/cpanel.env.template` had `test.pn-tanahgrogot.go.id` in 4 locations where the production domain `pn-tanahgrogot.go.id` is documented in `ENVIRONMENT.md`.
++- **Frontend maintenance cache caches network errors as healthy (FE01):** `frontend/src/proxy.ts:85-88` cached network errors as `isMaintenance: false` for the full 30s TTL. Now returns `false` without caching, so the next request retries immediately.
++- **Frontend route handlers accept fractional page values (FE02):** `frontend/src/app/api/public/jadwal-sidang/route.ts:27,30` used `Number.isFinite()` which accepts `page=1.5`. Changed to `Number.isInteger()`. Added keyword length bound (200 chars).
++- **Frontend status page sends token in URL query param (FE03):** `frontend/src/app/(public)/status/page.tsx:64` sent `STATUS_PAGE_TOKEN` as a query parameter. Moved to `X-Status-Token` header (backend `StatusController` already accepts this header).
++- **Frontend budget observer unwired to signed transport (FE04):** `frontend/scripts/build-ledger.mjs:162` exports `createBudgetObserver()` but it was never passed to the CMS transport's `onAttempt` hook. Wired via `cms-transport.ts` `setDefaultAttemptObserver()` from `cms-client.ts` at module load when `BUILD_LEDGER_PATH` or `NEXT_PHASE=phase-production-build` is set.
++- **5 FaultInjection hooks lacked test arming (UP05):** Hooks at `BootstrapService.php:305,701` and `FrontendOperationService.php:358,2476,2485` were called in production code but never armed in any test. Added test entries in `BootstrapServiceStagingTest`, `ActivationFaultMatrixTest`, and `RollbackFaultMatrixTest`.
++- **setup-bun action SHA transcription error:** `frontend.yml:60` had an incorrect SHA for `oven-sh/setup-bun@v2.0.2` (`...cb23` is a transcription error; correct SHA is `...2f2b76`), causing CI to fail with "unable to resolve action."
++- **Missing `build` script in package.json:** The `build` script was accidentally removed when `build:release` was added. Restored `"build": "next build"` alongside the existing `build:release`.
++- **Missing `/api/v1` suffix in CI build env:** `frontend.yml:96` set `NEXT_PUBLIC_BACKEND_API_BASE_URL: http://localhost:8000` without the required `/api/v1` suffix, causing `ApiConfigError` during prerender.
+
+### Changed
+
++- **rsync includes `.env.example` in bootstrap staging (CI03):** `.github/workflows/build-bootstrap.yml:139-141` used invalid `rsync --exclude='!.env.example'` negation. Replaced with correct `rsync --include='.env.example'` before `--exclude='.env.*'`.
++- **build-bootstrap actions pinned to full SHAs (CI04):** `build-bootstrap.yml` used mutable `@v4`/`@v2` tags for actions/checkout, setup-php, upload-artifact. Pinned to full commit SHAs matching `release.yml`.
++- **build-bootstrap validates version provenance (CI05):** `build-bootstrap.yml:40-49` added a validation step that exits non-zero if `VERSION` doesn't match the `source_version` workflow dispatch input.
++- **`ControlPlaneException` extended with rejection context:** Added `$rateKey` and `$invalidation` parameters to the constructor and a `rejectionContext()` getter, enabling deferred rejection side-effects (SEC02 fix).
++- **`NonceAuthority` extended with `applyRejection()`:** New public method that applies `hitFailedSubmit()` and `invalidateLive()` outside any transaction boundary.
++- **Pint style fix:** `bootstrap-runner/bootstrap-v1.php` and 3 audit-fix files — style violations cleared to pass the Pint gate.
+
+### Added
+
++- **SEC02 regression test:** `NonceAuthorityTest::test_session_mismatch_rejection_persists_after_transaction_rollback` proves rejection accounting survives outer transaction rollback by verifying the challenge state is persisted as `invalidated` after the rollback.
++- **FE02 input validation tests:** 3 new tests in `route.test.ts` for fractional page, fractional per_page, and keyword too long.
+
+### Verified clean
+
++- ApiSignature unit suite: 7 tests, 35 assertions (PHP)
++- Frontend Vitest: 23 files, 191 tests
++- Frontend ESLint: 0 errors, 25 pre-existing warnings
++- Frontend TypeScript: `tsc --noEmit` clean
++- Frontend validation build: 61 static pages generated
++- Client-boundary guard: 88 files clean
++- Synthetic secret scan: both canaries absent from `.next` output
++- Backend CI Composer audit: PASS
++- Backend CI Pint: PASS (443 files, 0 issues)
++- Backend CI PHPUnit: PASS
+
 ## [1.3.1] - 2026-07-10
 
 ### Fixed
