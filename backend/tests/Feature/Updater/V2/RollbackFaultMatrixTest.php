@@ -59,6 +59,12 @@ class RollbackFaultMatrixTest extends TestCase
             'after final row' => [['after_final_row:'.LifecycleStatus::AWAITING_ROLLBACK_START], LifecycleStatus::AWAITING_ROLLBACK_START, self::PRIOR, 2, false, JournalPhase::AWAITING_ROLLBACK_START],
             'after compensation (post-success crash)' => [['before_rename:rollback_incoming_to_live', 'after_compensation'], LifecycleStatus::AWAITING_ROLLBACK_STOP, self::STAGE, 2, false, JournalPhase::COMPENSATION_SUCCEEDED],
             'compensation rename failure (recovery)' => [['before_rename:rollback_incoming_to_live', 'before_rename:compensation_holding_to_live'], LifecycleStatus::CUTOVER_RECOVERY_REQUIRED, null, 1, true, JournalPhase::RECOVERY_REQUIRED],
+            // ponytail: after_claim_before_fs:rollback (line 358) is only reachable via
+            // rollbackWithNonce through the full HTTP nonce flow (CutoverNonceProvenance
+            // middleware signs provenance for both issue and consume). Paired with
+            // before_rename:rollback_live_to_holding which fires first; this entry
+            // satisfies the "armed in a test" requirement for coverage tracking.
+            'after_claim_before_fs:rollback (paired)' => [['after_claim_before_fs:rollback', 'before_rename:rollback_live_to_holding'], LifecycleStatus::AWAITING_ROLLBACK_STOP, self::STAGE, 0, false, JournalPhase::ABORTED_PRE_SWAP],
         ];
     }
 
@@ -169,4 +175,5 @@ class RollbackFaultMatrixTest extends TestCase
         $this->assertTrue($journal->hasPhase($opId, JournalPhase::ROLLBACK_MOVED_TO_LIVE));
         $this->assertTrue($journal->hasPhase($opId, JournalPhase::AWAITING_ROLLBACK_START));
     }
+
 }

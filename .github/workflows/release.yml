@@ -94,6 +94,9 @@ jobs:
       - name: PHPUnit
         run: php -d memory_limit=1G vendor/bin/phpunit
 
+      - name: Composer security audit
+        run: composer audit --no-interaction
+
   frontend-test:
     name: Frontend tests
     runs-on: ubuntu-latest

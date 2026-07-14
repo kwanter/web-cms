@@ -3,7 +3,9 @@ import "server-only";
 import { cache } from "react";
 
 import { shouldEmitValidationFixture } from "@/lib/api-config";
-import { signedCmsRequestWithRetry } from "@/lib/cms-transport";
+import { setDefaultAttemptObserver, signedCmsRequestWithRetry } from "@/lib/cms-transport";
+
+import { createBudgetObserver } from "../../scripts/build-ledger.mjs";
 
 import type {
   ApiApplication,
@@ -20,6 +22,10 @@ import type {
   ApiRssFeedResponse,
   ApiSurvey,
 } from "@/lib/cms-types";
+
+if (process.env.BUILD_LEDGER_PATH || process.env.NEXT_PHASE === "phase-production-build") {
+  setDefaultAttemptObserver(createBudgetObserver());
+}
 
 // Re-export so existing imports (`@/lib/cms-client`) keep working. The layout
 // no longer catches ApiAuthError, but tests and other consumers reference it.

@@ -61,10 +61,10 @@ async function fetchStatus(): Promise<StatusResponse | null> {
   const token = process.env.STATUS_PAGE_TOKEN ?? "";
 
   try {
-    const res = await fetch(`${getBackendOrigin()}/api/v1/status?token=${token}`, {
+    const res = await fetch(`${getBackendOrigin()}/api/v1/status`, {
+      headers: token ? { "X-Status-Token": token } : {},
       next: { revalidate: 30 },
     });
-
     if (!res.ok) return null;
 
     return res.json();

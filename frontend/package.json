@@ -4,9 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
-    "build": "next build",
-    "build:release": "node scripts/build-ledger.mjs --reset && next build && node scripts/scan-secrets.mjs",
-    "start": "next start",
+    "build:release": "node scripts/build-ledger.mjs --reset && BUILD_LEDGER_PATH=.next/build-ledger.ndjson next build && node scripts/scan-secrets.mjs",
     "start:standalone": "node .next/standalone/server.js",
     "lint": "eslint .",
     "test": "vitest run",

@@ -24,10 +24,13 @@ export async function GET(request: Request) {
   if (date !== undefined && !/^\d{4}-\d{2}-\d{2}$/.test(date)) {
     return NextResponse.json({ error: "Invalid date" }, { status: 400 });
   }
-  if (page !== undefined && (!Number.isFinite(page) || page < 1)) {
+  if (keyword !== undefined && keyword.length > 200) {
+    return NextResponse.json({ error: "keyword too long" }, { status: 400 });
+  }
+  if (page !== undefined && (!Number.isInteger(page) || page < 1)) {
     return NextResponse.json({ error: "Invalid page" }, { status: 400 });
   }
-  if (per_page !== undefined && (!Number.isFinite(per_page) || per_page < 1 || per_page > 100)) {
+  if (per_page !== undefined && (!Number.isInteger(per_page) || per_page < 1 || per_page > 100)) {
     return NextResponse.json({ error: "Invalid per_page" }, { status: 400 });
   }
 

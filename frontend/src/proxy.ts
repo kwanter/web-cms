@@ -83,7 +83,8 @@ async function checkMaintenance(): Promise<boolean> {
     healthCache = { timestamp: now, isMaintenance };
     return isMaintenance;
   } catch {
-    healthCache = { timestamp: now, isMaintenance: false };
+    // Do NOT cache on network error — leave the stale cache (or no cache)
+    // so the next request retries immediately instead of seeing false for CACHE_TTL_MS.
     return false;
   }
 }

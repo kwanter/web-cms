@@ -797,6 +797,79 @@ class BootstrapServiceStagingTest extends TestCase
         $this->assertFalse($journal->hasPhase($operationId, JournalPhase::ROLLED_BACK));
     }
 
+    public function test_swap_crashes_after_backend_stage_to_live_rename(): void
+    {
+        $service = BootstrapService::fromConfig();
+        $operationId = 'swap-crash-after-stage-to-live';
+        $extracted = $this->extractedTree('swap-crash-stage-to-live');
+        $manifest = $this->combinedManifest();
+        $manifest['backend']['checksum'] = (new InventoryDigest)->compute(
+            $extracted,
+            $manifest['backend']['inventory'],
+        );
+        $stageDir = $service->stage(
+            $operationId,
+            $extracted,
+            $manifest,
+            BackendOperationPurpose::CombinedCutover,
+        );
+
+        FaultInjection::reset();
+        FaultInjection::arm('after_backend_stage_to_live_rename');
+
+        $threw = false;
+        try {
+            $service->swap($operationId, $stageDir, BackendOperationPurpose::CombinedCutover);
+        } catch (ControlPlaneException) {
+            $threw = true;
+        }
+        $this->assertTrue($threw, 'Injected crash after stage→live must surface.');
+
+        // Journal must not yet contain STAGE_MOVED_TO_LIVE or BACKEND_MOVED_TO_LIVE.
+        $journal = new Journal(new ControlRoot($this->controlRoot), new AtomicFile);
+        $this->assertFalse($journal->hasPhase($operationId, JournalPhase::STAGE_MOVED_TO_LIVE));
+        $this->assertFalse($journal->hasPhase($operationId, JournalPhase::BACKEND_MOVED_TO_LIVE));
+    }
+
+    public function test_rollback_crashes_after_second_rename_post_verify(): void
+    {
+        $service = BootstrapService::fromConfig();
+        $operationId = 'rollback-crash-after-post-verify';
+        $extracted = $this->extractedTree('rollback-crash-post-verify');
+        $manifest = $this->combinedManifest();
+        $manifest['backend']['checksum'] = (new InventoryDigest)->compute(
+            $extracted,
+            $manifest['backend']['inventory'],
+        );
+        $stageDir = $service->stage(
+            $operationId,
+            $extracted,
+            $manifest,
+            BackendOperationPurpose::CombinedCutover,
+        );
+        $swap = $service->swap($operationId, $stageDir, BackendOperationPurpose::CombinedCutover);
+        $expectedSnapshotIdentity = $this->identity($swap['snapshot']);
+
+        FaultInjection::reset();
+        FaultInjection::arm('after_rollback_second_rename_post_verify');
+
+        $threw = false;
+        try {
+            $service->rollback(
+                $operationId,
+                BackendOperationPurpose::CombinedCutover,
+                $expectedSnapshotIdentity,
+            );
+        } catch (ControlPlaneException) {
+            $threw = true;
+        }
+        $this->assertTrue($threw, 'Injected crash after rollback post-verify must surface.');
+
+        // Journal must not yet contain BACKEND_ROLLBACK_MOVED_TO_LIVE.
+        $journal = new Journal(new ControlRoot($this->controlRoot), new AtomicFile);
+        $this->assertFalse($journal->hasPhase($operationId, JournalPhase::BACKEND_ROLLBACK_MOVED_TO_LIVE));
+    }
+
     private function extractedTree(string $name): string
     {
         $path = $this->sandbox.'/'.$name;

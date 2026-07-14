@@ -2,6 +2,7 @@
 
 namespace Tests\Concerns;
 
+use Illuminate\Support\Facades\Date;
 use App\Http\Middleware\ValidateApiSignature;
 use App\Support\ApiSignature\CanonicalQuery;
 
@@ -9,7 +10,7 @@ trait SignsApiRequests
 {
     protected function signedGetJson(string $uri, array $headers = [])
     {
-        $timestamp = time();
+        $timestamp = Date::now()->getTimestamp();
         $method = 'GET';
         $path = '/'.ltrim(parse_url($uri, PHP_URL_PATH) ?: $uri, '/');
         $bodyHash = hash('sha256', '');
@@ -27,7 +28,7 @@ trait SignsApiRequests
 
     protected function signedPostJson(string $uri, array $data = [], array $headers = [])
     {
-        $timestamp = time();
+        $timestamp = Date::now()->getTimestamp();
         $method = 'POST';
         $path = '/'.ltrim(parse_url($uri, PHP_URL_PATH) ?: $uri, '/');
         $bodyContent = json_encode($data);

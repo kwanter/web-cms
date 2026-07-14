@@ -219,10 +219,14 @@ try {
         $manifest = json_decode((string) file_get_contents($manifestPath), true, 512, JSON_THROW_ON_ERROR);
         validate_manifest($manifest);
 
-        $checksum = hash('sha256_file', $extractedPath . '/../bootstrap.zip');
+        $checksum = hash_file('sha256', $extractedPath . '/../bootstrap.zip');
         $expectedChecksum = (string) ($_POST['checksum'] ?? '');
 
-        if ($expectedChecksum !== '' && ! hash_equals($expectedChecksum, $checksum)) {
+        if ($expectedChecksum === '') {
+            throw new \RuntimeException('Checksum required; refusing to proceed without verification.');
+        }
+
+        if (! hash_equals($expectedChecksum, $checksum)) {
             throw new \RuntimeException('Checksum mismatch; refusing to proceed.');
         }
 
@@ -319,13 +323,31 @@ try {
         ]);
 
         $tokenClaim->consume($operationId);
-        @unlink($markerPath);
 
-        // Self-delete: remove this runner + inbox payload
-        @unlink(__FILE__);
+        // Self-cleanup: collect deletion errors, return 500 if any fail
+        $deletionErrors = [];
+
+        if (is_file($markerPath) && ! @unlink($markerPath)) {
+            $deletionErrors[] = 'marker';
+        }
+
+        if (! @unlink(__FILE__)) {
+            $deletionErrors[] = 'runner';
+        }
+
         $inboxPayload = sys_get_temp_dir() . '/bootstrap-inbox-' . $operationId;
-        if (is_file($inboxPayload)) {
-            @unlink($inboxPayload);
+        if (is_file($inboxPayload) && ! @unlink($inboxPayload)) {
+            $deletionErrors[] = 'inbox';
+        }
+
+        if (! empty($deletionErrors)) {
+            http_response_code(500);
+            header('Content-Type: application/json');
+            echo json_encode([
+                'status' => 'partial_completion',
+                'deletion_errors' => $deletionErrors,
+            ], JSON_PRETTY_PRINT) . "\n";
+            exit;
         }
 
         http_response_code(200);

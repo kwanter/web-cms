@@ -39,6 +39,18 @@ import {
   MalformedQueryError,
 } from "@/lib/canonical-query";
 
+// Module-level default observer. Set once at import time when BUILD_LEDGER_PATH
+// env is present (build:release path). Falls back per-call if options.onAttempt absent.
+let defaultObserver: SignedAttemptObserver | null = null;
+
+export function setDefaultAttemptObserver(obs: SignedAttemptObserver | null): void {
+  defaultObserver = obs;
+}
+
+export function getDefaultAttemptObserver(): SignedAttemptObserver | null {
+  return defaultObserver;
+}
+
 /** Legacy runtime timestamp skew tolerated by the backend (±300s). */
 export const RUNTIME_TIMESTAMP_WINDOW_SECONDS = 300;
 /** build-v1 accepts timestamps from 120s past through 30s future. */
@@ -658,7 +670,8 @@ export async function signedCmsRequest<T>(
     status: SignedAttemptObservation["status"],
     extra?: Partial<SignedAttemptObservation>,
   ) => {
-    if (!options.onAttempt) return;
+    const activeObserver = options.onAttempt ?? defaultObserver;
+    if (!activeObserver) return;
     const observation: SignedAttemptObservation = {
       attempt,
       method,
@@ -672,7 +685,7 @@ export async function signedCmsRequest<T>(
       ...extra,
     };
     // Fail closed: observer errors propagate so budgets cannot be bypassed.
-    await options.onAttempt(observation);
+    await activeObserver(observation);
   };
 
   // Exactly-once observation: only validateResponse / network failures produce
