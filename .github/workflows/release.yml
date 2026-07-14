@@ -292,7 +292,7 @@ jobs:
         env:
           NEXT_PUBLIC_APP_VERSION: ${{ steps.version.outputs.version }}
           NEXT_PUBLIC_GIT_SHA: ${{ github.sha }}
-          NEXT_PUBLIC_BACKEND_API_BASE_URL: ${{ env.PRODUCTION_API_URL }}
+          NEXT_PUBLIC_BACKEND_API_BASE_URL: ${{ vars.NEXT_PUBLIC_BACKEND_API_BASE_URL || 'https://example.com/api/v1' }}
           # Secret credentials from protected environment (fall back to synthetic canaries for CI)
           BACKEND_API_SHARED_SECRET: ${{ secrets.BACKEND_API_SHARED_SECRET || 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa' }}
           BACKEND_API_BUILD_SHARED_SECRET: ${{ secrets.BACKEND_API_BUILD_SHARED_SECRET || 'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb' }}
