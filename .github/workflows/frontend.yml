@@ -93,7 +93,7 @@ jobs:
         # a deployable artifact.
         env:
           BACKEND_API_SHARED_SECRET: ci-build-placeholder-not-a-real-secret
-          NEXT_PUBLIC_BACKEND_API_BASE_URL: http://localhost:8000
+          NEXT_PUBLIC_BACKEND_API_BASE_URL: http://localhost:8000/api/v1
           CI_ALLOW_EMPTY_CMS_PRERENDER: '1'
         run: bun run build
 
