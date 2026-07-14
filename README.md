@@ -1,4 +1,7 @@
-# PN Tanah Grogot Web CMS
+# PN Tanah Grogot Web CMS — v1.3.2
+
+[![Backend CI](https://github.com/kwanter/web-cms/actions/workflows/backend.yml/badge.svg)](https://github.com/kwanter/web-cms/actions/workflows/backend.yml)
+[![Frontend CI](https://github.com/kwanter/web-cms/actions/workflows/frontend.yml/badge.svg)](https://github.com/kwanter/web-cms/actions/workflows/frontend.yml)
 
 This repository contains the production web stack for the PN Tanah Grogot CMS:
 
@@ -21,11 +24,18 @@ Catch `frontend/package.json` edits without a regenerated `frontend/bun.lock` be
 git config core.hooksPath .githooks
 ```
 
+## Audit
+
+The most recent codebase audit is at [`docs/audit-2026-07-14-post-update/REPORT.md`](docs/audit-2026-07-14-post-update/REPORT.md).
+All 16 confirmed findings were fixed in v1.3.2. The remediation plan is at
+[`docs/plans/post-audit-remediation-plan.md`](docs/plans/post-audit-remediation-plan.md).
+
 ## Production Ops
 
 Start with these docs:
 
-- [Deployment runbook](/Users/macbook/Documents/Developer/php/web-cms/ops/DEPLOYMENT.md)
-- [Environment matrix](/Users/macbook/Documents/Developer/php/web-cms/ops/ENVIRONMENT.md)
-- [Backup and restore](/Users/macbook/Documents/Developer/php/web-cms/ops/BACKUP-RESTORE.md)
-- [WordPress migration rehearsal](/Users/macbook/Documents/Developer/php/web-cms/ops/MIGRATION-REHEARSAL.md)
+- [Deployment runbook](ops/DEPLOYMENT.md)
+- [Environment matrix](ops/ENVIRONMENT.md)
+- [Backup and restore](ops/BACKUP-RESTORE.md)
+- [cPanel deployment](ops/CPANEL_DEPLOYMENT.md)
+- [WordPress migration rehearsal](ops/MIGRATION-REHEARSAL.md)
