@@ -175,5 +175,4 @@ class RollbackFaultMatrixTest extends TestCase
         $this->assertTrue($journal->hasPhase($opId, JournalPhase::ROLLBACK_MOVED_TO_LIVE));
         $this->assertTrue($journal->hasPhase($opId, JournalPhase::AWAITING_ROLLBACK_START));
     }
-
 }
