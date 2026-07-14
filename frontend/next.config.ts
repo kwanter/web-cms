@@ -4,7 +4,6 @@ import { getBrowserApiBase } from "./src/lib/api-config";
 
 import type { NextConfig } from "next";
 
-
 const IS_PRODUCTION = process.env.NODE_ENV === "production";
 
 /**

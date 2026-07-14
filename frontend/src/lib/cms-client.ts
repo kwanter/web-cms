@@ -7,6 +7,9 @@ import { setDefaultAttemptObserver, signedCmsRequestWithRetry } from "@/lib/cms-
 
 import { createBudgetObserver } from "../../scripts/build-ledger.mjs";
 
+if (process.env.BUILD_LEDGER_PATH || process.env.NEXT_PHASE === "phase-production-build") {
+  setDefaultAttemptObserver(createBudgetObserver());
+}
 import type {
   ApiApplication,
   ApiCaseStatistic,
@@ -23,11 +26,8 @@ import type {
   ApiSurvey,
 } from "@/lib/cms-types";
 
-if (process.env.BUILD_LEDGER_PATH || process.env.NEXT_PHASE === "phase-production-build") {
-  setDefaultAttemptObserver(createBudgetObserver());
-}
-
 // Re-export so existing imports (`@/lib/cms-client`) keep working. The layout
+
 // no longer catches ApiAuthError, but tests and other consumers reference it.
 export { ApiAuthError } from "@/lib/cms-transport";
 export type { ApiRssFeedResponse } from "@/lib/cms-types";
