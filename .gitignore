@@ -74,3 +74,8 @@ manifest.json
 frontend/package-lock.json
 # Stray 173MB binary committed by mistake; purged from history.
 ziVRvbfU
+# Large build artifacts that must never be committed (>100MB GitHub limit)
+frontend.zip
+backend.zip
+# Bulk download temp artifacts
+backend/storage/app/temp/
