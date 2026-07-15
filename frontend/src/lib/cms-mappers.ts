@@ -954,7 +954,7 @@ export function mapSurveyScreenData(
 export function mapContactScreenData(settings: SiteSettingsView): ContactScreenData {
   return {
     breadcrumb: "Beranda / Hubungi Kami",
-    title: "Alamat kantor, telepon, email, jam pelayanan",
+    title: "Hubungi Kami",
     description: "Informasi kontak kantor dan kanal sosial resmi.",
     details: [
       { label: "Alamat", value: settings.address },
