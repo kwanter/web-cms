@@ -96,7 +96,7 @@ class WpEditorContentPersistenceTest extends TestCase
 
         $this->assertSame('public', $mediaFile->disk);
         $this->assertStringStartsWith('posts/editor/', $mediaFile->path);
-        $this->assertSame("/storage/{$mediaFile->path}", $mediaFile->url);
+        $this->assertSame(Storage::disk($mediaFile->disk)->url($mediaFile->path), $mediaFile->url);
         $this->assertSame($mediaFile->url, $response->json('data.url'));
         Storage::disk('public')->assertExists($mediaFile->path);
         Storage::disk('local')->assertMissing($mediaFile->path);
