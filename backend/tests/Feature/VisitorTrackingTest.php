@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\VisitorEvent;
 use App\Models\VisitorStat;
+use App\Support\Visitors\VisitorStatsService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
 use Tests\Concerns\SignsApiRequests;
@@ -13,6 +14,12 @@ class VisitorTrackingTest extends TestCase
 {
     use RefreshDatabase;
     use SignsApiRequests;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        Cache::forget('visitor_stats:snapshot:'.today()->toDateString());
+    }
 
     public function test_same_visitor_across_different_paths_counts_once_after_rollup(): void
     {
@@ -56,7 +63,7 @@ class VisitorTrackingTest extends TestCase
         ]);
     }
 
-    public function test_tracking_clears_homepage_payload_cache(): void
+    public function test_tracking_preserves_homepage_payload_cache(): void
     {
         Cache::put('homepage:payload', ['visitor_stats' => ['total' => 0]], 300);
 
@@ -67,7 +74,53 @@ class VisitorTrackingTest extends TestCase
             'User-Agent' => 'Mozilla/5.0 Cache Test',
         ])->assertAccepted();
 
-        $this->assertFalse(Cache::has('homepage:payload'));
+        $this->assertTrue(Cache::has('homepage:payload'));
+        $this->assertSame(1, VisitorEvent::query()->count());
+    }
+
+    public function test_snapshot_reuses_cache_after_new_event(): void
+    {
+        VisitorEvent::query()->create([
+            'session_hash' => 'visitor-a',
+            'path' => '/',
+            'visited_at' => now(),
+        ]);
+
+        $service = app(VisitorStatsService::class);
+        $this->assertSame(1, $service->snapshot()['total']);
+
+        VisitorEvent::query()->create([
+            'session_hash' => 'visitor-b',
+            'path' => '/',
+            'visited_at' => now(),
+        ]);
+
+        // Before the fix: snapshot() returns 2 (cache miss hits new rows).
+        // After the fix: snapshot() returns 1 (cache hit ignores new rows for up to 5 min).
+        $this->assertSame(1, $service->snapshot()['total']);
+    }
+
+    public function test_rollup_refreshes_snapshot_cache_with_new_event(): void
+    {
+        VisitorEvent::query()->create([
+            'session_hash' => 'visitor-a',
+            'path' => '/',
+            'visited_at' => now(),
+        ]);
+
+        $service = app(VisitorStatsService::class);
+        $service->snapshot();
+
+        VisitorEvent::query()->create([
+            'session_hash' => 'visitor-b',
+            'path' => '/',
+            'visited_at' => now(),
+        ]);
+
+        // rollup() always computes fresh data and refreshes the snapshot cache
+        $this->assertSame(2, $service->rollup()['total']);
+        $this->assertSame(2, $service->snapshot()['total']);
+        $this->assertDatabaseHas('visitor_stats', ['type' => 'total', 'count' => 2]);
     }
 
     public function test_rollup_does_not_duplicate_total_rows_when_run_repeatedly(): void

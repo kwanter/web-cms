@@ -241,11 +241,16 @@ Laravel scheduler, cPanel -> Cron Jobs:
 * * * * * cd /home/CPANEL_USER/web-cms/backend && /usr/local/bin/php artisan schedule:run >> /home/CPANEL_USER/logs/web-cms-scheduler.log 2>&1
 ```
 
-If no persistent queue worker/Supervisor is available, use cron fallback:
+If no persistent queue worker/Supervisor is available, use cron fallback.
+The app dispatches to three queues (`default`, `updates`, `imports`), so all
+three must be listed or updater/import jobs sit in the `jobs` table forever:
 
 ```cron
-* * * * * cd /home/CPANEL_USER/web-cms/backend && /usr/local/bin/php artisan queue:work --stop-when-empty --tries=3 --timeout=90 >> /home/CPANEL_USER/logs/web-cms-queue.log 2>&1
+* * * * * cd /home/CPANEL_USER/web-cms/backend && /usr/local/bin/php artisan queue:work --queue=default,updates,imports --stop-when-empty --tries=3 --timeout=900 >> /home/CPANEL_USER/logs/web-cms-queue.log 2>&1
 ```
+
+Set `DB_QUEUE_RETRY_AFTER=1200` in `.env` — it must be strictly greater than
+`--timeout` to prevent premature re-release of a still-running job.
 
 Check PHP path on server:
 

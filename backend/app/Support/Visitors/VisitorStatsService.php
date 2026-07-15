@@ -17,25 +17,23 @@ class VisitorStatsService
     {
         $today ??= today();
 
-        return [
-            'total' => $this->uniqueCount(),
-            'today' => $this->uniqueCount($today->copy()->startOfDay(), $today->copy()->endOfDay()),
-            'week' => $this->uniqueCount($today->copy()->startOfWeek(), $today->copy()->endOfWeek()),
-            'month' => $this->uniqueCount($today->copy()->startOfMonth(), $today->copy()->endOfMonth()),
-            'year' => $this->uniqueCount($today->copy()->startOfYear(), $today->copy()->endOfYear()),
-        ];
+        return Cache::remember($this->snapshotCacheKey($today), 300, function () use ($today) {
+            return $this->computeSnapshot($today);
+        });
     }
 
     public function rollup(?Carbon $today = null): array
     {
         $today ??= today();
-        $snapshot = $this->snapshot($today);
+        $snapshot = $this->computeSnapshot($today);
 
         $this->upsertStat($today->copy()->startOfDay(), 'daily', $snapshot['today']);
         $this->upsertStat($today->copy()->startOfWeek()->startOfDay(), 'weekly', $snapshot['week']);
         $this->upsertStat($today->copy()->startOfMonth()->startOfDay(), 'monthly', $snapshot['month']);
         $this->upsertStat($today->copy()->startOfYear()->startOfDay(), 'yearly', $snapshot['year']);
         $this->upsertTotal($snapshot['total']);
+
+        Cache::put($this->snapshotCacheKey($today), $snapshot, 300);
 
         return $snapshot;
     }
@@ -134,11 +132,6 @@ class VisitorStatsService
         ]);
     }
 
-    public function clearHomepageCache(): void
-    {
-        Cache::forget('homepage:payload');
-    }
-
     /** Unique visitor count for an arbitrary date range. */
     public function uniqueCountForRange(Carbon $from, Carbon $to): int
     {
@@ -199,6 +192,23 @@ class VisitorStatsService
             ->get()
             ->map(fn ($row) => ['label' => $row->label, 'value' => (int) $row->value])
             ->all();
+    }
+
+    private function snapshotCacheKey(Carbon $today): string
+    {
+        return 'visitor_stats:snapshot:'.$today->toDateString();
+    }
+
+    /** @return array{total: int, today: int, week: int, month: int, year: int} */
+    private function computeSnapshot(Carbon $today): array
+    {
+        return [
+            'total' => $this->uniqueCount(),
+            'today' => $this->uniqueCount($today->copy()->startOfDay(), $today->copy()->endOfDay()),
+            'week' => $this->uniqueCount($today->copy()->startOfWeek(), $today->copy()->endOfWeek()),
+            'month' => $this->uniqueCount($today->copy()->startOfMonth(), $today->copy()->endOfMonth()),
+            'year' => $this->uniqueCount($today->copy()->startOfYear(), $today->copy()->endOfYear()),
+        ];
     }
 
     protected function uniqueCount(?Carbon $start = null, ?Carbon $end = null): int

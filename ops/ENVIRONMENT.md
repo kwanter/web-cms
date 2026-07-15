@@ -129,8 +129,6 @@ all three: `--queue=default,updates,imports`. If you prefer one program per
 queue (e.g. to scale `imports` independently), run three Supervisor programs
 each listening on a single queue — but every queue must be covered.
 
-The cPanel cron fallback (`queue:work --stop-when-empty` with no `--queue`
-flag) processes only the `default` queue. On cPanel, set
-`UPDATER_QUEUE=default` and dispatch imports to `default` as well, or run
-additional cron lines for `updates` and `imports`. The Supervisor template is
-the authoritative all-queues layout.
+The cPanel cron fallback now drains all three queues:
+`queue:work --queue=default,updates,imports`. Set `DB_QUEUE_RETRY_AFTER=1200`
+and `--timeout=900` so long updater jobs are not prematurely re-released.
