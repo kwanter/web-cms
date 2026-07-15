@@ -30,7 +30,6 @@ class VisitorController extends Controller
             'visited_at' => now(),
         ]);
 
-
         return response()->json(['status' => 'recorded'], 202);
     }
 }
