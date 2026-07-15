@@ -30,7 +30,6 @@ class VisitorController extends Controller
             'visited_at' => now(),
         ]);
 
-        $visitors->clearHomepageCache();
 
         return response()->json(['status' => 'recorded'], 202);
     }

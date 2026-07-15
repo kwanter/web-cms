@@ -366,11 +366,17 @@ Open cPanel -> `Cron Jobs` and add the Laravel scheduler:
 If the host shows a different PHP path in MultiPHP Manager or Cron examples,
 use that path instead of `/usr/local/bin/php`.
 
-If there is no persistent queue worker support, add the queue fallback:
+If there is no persistent queue worker support, add the queue fallback.
+The app dispatches to three queues (`default`, `updates`, `imports`), so all
+three must be listed or updater/import jobs sit in the `jobs` table forever:
 
 ```cron
-* * * * * cd /home/CPANEL_USER/web-cms/backend && /usr/local/bin/php artisan queue:work --stop-when-empty --tries=3 --timeout=90 >> /home/CPANEL_USER/logs/web-cms-queue.log 2>&1
+* * * * * cd /home/CPANEL_USER/web-cms/backend && /usr/local/bin/php artisan queue:work --queue=default,updates,imports --stop-when-empty --tries=3 --timeout=900 >> /home/CPANEL_USER/logs/web-cms-queue.log 2>&1
 ```
+
+`--timeout=900` accommodates long updater jobs (download + extract + migrate).
+Set `DB_QUEUE_RETRY_AFTER=1200` in `.env` — it must be strictly greater than
+`--timeout` to prevent premature re-release of a still-running job.
 
 ### 3.10 Verify in browser
 
@@ -847,20 +853,25 @@ integration_toggles  rss/youtube/sipp booleans
 
 Defaults are seeded in `backend/database/seeders/DatabaseSeeder.php`.
 
-Queue worker on shared cPanel is tricky.
+Queue worker on shared cPanel is tricky. The app dispatches to three queues
+(`default`, `updates`, `imports`); all three must be covered or updater/import
+jobs never get processed.
 
 Preferred if cPanel supports persistent processes / Supervisor: run:
 
 ```bash
 cd /home/CPANEL_USER/web-cms/backend
-php artisan queue:work --tries=3 --timeout=90
+php artisan queue:work --queue=default,updates,imports --tries=3 --timeout=900
 ```
 
 If no persistent worker support, use cron fallback every minute:
 
 ```cron
-* * * * * cd /home/CPANEL_USER/web-cms/backend && /usr/local/bin/php artisan queue:work --stop-when-empty --tries=3 --timeout=90 >> /home/CPANEL_USER/logs/web-cms-queue.log 2>&1
+* * * * * cd /home/CPANEL_USER/web-cms/backend && /usr/local/bin/php artisan queue:work --queue=default,updates,imports --stop-when-empty --tries=3 --timeout=900 >> /home/CPANEL_USER/logs/web-cms-queue.log 2>&1
 ```
+
+Set `DB_QUEUE_RETRY_AFTER=1200` in `.env` — it must be strictly greater than
+`--timeout` to prevent premature re-release of a still-running job.
 
 ---
 
