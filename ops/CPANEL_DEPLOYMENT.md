@@ -726,8 +726,7 @@ server.js
 
 ```env
 NODE_ENV=production
-HOSTNAME=127.0.0.1
-PORT=3000
+HOSTNAME=0.0.0.0
 FRONTEND_URL=https://test.pn-tanahgrogot.go.id
 NEXT_PUBLIC_BACKEND_API_BASE_URL=https://api.pn-tanahgrogot.go.id/api/v1
 BACKEND_API_BASE_URL=https://api.pn-tanahgrogot.go.id/api/v1/public
@@ -735,11 +734,12 @@ BACKEND_API_SHARED_SECRET=SAME_64_HEX_VALUE_AS_BACKEND_API_SHARED_SECRET_FROM_EN
 SESSION_COOKIE=web-cms-session
 ```
 
+*Note: Do not set `PORT` (Passenger assigns it dynamically). Do not set `HOSTNAME=127.0.0.1` (use `0.0.0.0` to avoid connection issues).*
+
 `BACKEND_API_SHARED_SECRET` must exactly match backend `.env` `API_SHARED_SECRET`.
 
 `SESSION_COOKIE` is server-only and must equal the backend `SESSION_COOKIE`. The proxy resolves it once at process startup, so after changing the value, restart the Node.js App from the cPanel UI so the cookie gate reloads it — no rebuild is needed for a value-only change.
 
-If cPanel assigns its own port, use the cPanel-provided `PORT` value. Do not hardcode `3000` if Setup Node.js App injects `PORT`.
 
 ---
 
