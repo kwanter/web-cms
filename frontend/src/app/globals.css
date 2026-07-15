@@ -141,6 +141,19 @@
 
 html {
   scroll-behavior: smooth;
+  scroll-padding-top: 96px;
+}
+
+/* ── WCAG 2.3.3: Kill all motion/transition when user prefers reduced motion ── */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }
 
 body {
@@ -3924,6 +3937,7 @@ body[data-contrast="yellow_black"] .ketua-page__profile-copy p:not(.ketua-page__
 .jadwal-widget__date-input:focus {
   outline: none;
   border-color: var(--brand-main, #8d1f16);
+  box-shadow: 0 0 0 3px rgba(141, 31, 22, 0.15);
 }
 
 .jadwal-widget__results {
@@ -5001,6 +5015,7 @@ body[data-contrast="yellow_black"] .ketua-page__profile-copy p:not(.ketua-page__
 
 .search-page-form__input:focus {
   border-color: var(--brand-main);
+  box-shadow: 0 0 0 3px rgba(141, 31, 22, 0.15);
 }
 
 .search-page-form__input::placeholder {
