@@ -9,6 +9,7 @@ use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Request;
 use Illuminate\Support\Env;
+use Illuminate\Support\Facades\Artisan;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -18,15 +19,32 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withSchedule(function (Schedule $schedule): void {
-        $schedule->command('visitors:rollup')->hourly();
-        $schedule->command('posts:publish-scheduled')->everyMinute();
-        $schedule->command('visitors:purge')->dailyAt('03:00');
-        $schedule->command('integrations:sync-rss')->hourly();
-        $schedule->command('integrations:sync-sipp')->everyThirtyMinutes()->withoutOverlapping(60);
-        $schedule->command('integrations:sync-youtube')->everySixHours();
-        $schedule->command('database:backup')->dailyAt('01:30');
-        $schedule->command('posts:cleanup-temp')->everyFiveMinutes();
-        $schedule->command('updater:auto-check')->everySixHours()->when(fn () => (bool) config('updater.enabled'));
+        // cPanel shared hosting disables proc_open, which Laravel's scheduler
+        // uses (Process::fromShellCommandline) to spawn command subprocesses.
+        // On such hosts, Schedule::call() runs Artisan::call() in-process —
+        // no subprocess needed. database:backup uses Process for mysqldump
+        // internally, so it is skipped when proc_open is unavailable.
+        $canExec = function_exists('proc_open');
+
+        $register = function (string $command) use ($schedule, $canExec) {
+            return $canExec
+                ? $schedule->command($command)
+                : $schedule->call(fn () => Artisan::call($command))->name($command);
+        };
+
+        $register('visitors:rollup')->hourly();
+        $register('posts:publish-scheduled')->everyMinute();
+        $register('visitors:purge')->dailyAt('03:00');
+        $register('integrations:sync-rss')->hourly();
+        $register('integrations:sync-sipp')->everyThirtyMinutes()->withoutOverlapping(60);
+        $register('integrations:sync-youtube')->everySixHours();
+
+        if ($canExec) {
+            $schedule->command('database:backup')->dailyAt('01:30');
+        }
+
+        $register('posts:cleanup-temp')->everyFiveMinutes();
+        $register('updater:auto-check')->everySixHours()->when(fn () => (bool) config('updater.enabled'));
     })
     ->withMiddleware(function (Middleware $middleware): void {
         // A1: Exempt /admin and /admin/* from PreventRequestsDuringMaintenance
