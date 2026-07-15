@@ -72,3 +72,5 @@ backend/web-cms
 # (.github/workflows/release.yml) and is not source.
 manifest.json
 frontend/package-lock.json
+# Stray 173MB binary committed by mistake; purged from history.
+ziVRvbfU
