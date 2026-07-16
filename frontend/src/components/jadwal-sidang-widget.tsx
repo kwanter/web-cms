@@ -58,7 +58,10 @@ export function JadwalSidangWidget() {
   const [loading, setLoading] = useState(true);
   const [dateFilter, setDateFilter] = useState(() => {
     const today = new Date();
-    return today.toISOString().split("T")[0];
+    const y = today.getFullYear();
+    const m = String(today.getMonth() + 1).padStart(2, "0");
+    const d = String(today.getDate()).padStart(2, "0");
+    return `${y}-${m}-${d}`;
   });
   const [currentPage, setCurrentPage] = useState(1);
   const [lastPage, setLastPage] = useState(1);

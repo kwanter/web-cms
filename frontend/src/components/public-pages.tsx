@@ -463,15 +463,13 @@ function UcapanWidget({ items }: { items: ListItem[] }) {
 
 function formatDateId(dateStr: string): string {
   if (!dateStr) return "—";
-  // API returns ISO timestamps like "2026-03-13T00:00:00.000000Z"
-  // Extract just the date part to avoid corruption
-  const datePart = dateStr.split("T")[0];
-  const d = new Date(datePart + "T00:00:00");
-  const dayName = d.toLocaleDateString("id-ID", { weekday: "short" });
+  const d = new Date(dateStr);
+  const dayName = d.toLocaleDateString("id-ID", { weekday: "short", timeZone: "Asia/Makassar" });
   const dateFormatted = d.toLocaleDateString("id-ID", {
     day: "numeric",
     month: "long",
     year: "numeric",
+    timeZone: "Asia/Makassar",
   });
   return `${dayName}, ${dateFormatted}`;
 }
