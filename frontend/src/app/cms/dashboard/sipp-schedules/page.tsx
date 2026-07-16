@@ -258,9 +258,10 @@ export default function SippSchedulesPage() {
   const [date, setDate] = useState("");
   const [search, setSearch] = useState("");
   const [syncDateOpen, setSyncDateOpen] = useState(false);
-  const [syncDate, setSyncDate] = useState(
-    new Date().toISOString().split("T")[0],
-  );
+  const [syncDate, setSyncDate] = useState(() => {
+    const t = new Date();
+    return `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, "0")}-${String(t.getDate()).padStart(2, "0")}`;
+  });
   const [lockMessage, setLockMessage] = useState<string | null>(null);
 
   const fetchStatus = useCallback(async () => {
