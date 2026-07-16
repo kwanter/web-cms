@@ -15,6 +15,7 @@ import {
 import {
   Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
 } from "@/components/ui/table";
+import { getBrowserApiBase } from "@/lib/api-config";
 
 import type { AdminAuditLog } from "@/lib/cms-admin-types";
 
@@ -51,7 +52,7 @@ export default function AuditLogsPage() {
       setLoading(true);
       setError(null);
 
-      const baseUrl = "http://localhost:8000/api/v1";
+      const baseUrl = getBrowserApiBase();
       const params = new URLSearchParams();
       if (search) params.set("search", search);
       if (actionFilter && actionFilter !== "all") params.set("action_type", actionFilter);
