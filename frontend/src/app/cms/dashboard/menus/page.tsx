@@ -293,6 +293,13 @@ export default function MenusPage() {
       return;
     }
 
+    // Normalize: prepend / if user omitted protocol or leading slash
+    const normalizedUrl = /^(https?:\/\/|\/)/.test(form.url.trim())
+      ? form.url.trim()
+      : `/${form.url.trim()}`;
+
+    const payload = { ...form, url: normalizedUrl };
+
     setSaving(true);
     setFormError(null);
     try {
@@ -300,10 +307,10 @@ export default function MenusPage() {
         await adminUpdate<AdminResourceResponse<AdminMenu>>(
           "admin/menus",
           editingMenu.id,
-          form,
+          payload,
         );
       } else {
-        await adminCreate<AdminResourceResponse<AdminMenu>>("admin/menus", form);
+        await adminCreate<AdminResourceResponse<AdminMenu>>("admin/menus", payload);
       }
       setDialogOpen(false);
       fetchMenus();

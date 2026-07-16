@@ -124,6 +124,58 @@ class MenuCrudTest extends TestCase
         ]);
     }
 
+    public function test_rejects_url_missing_required_prefix(): void
+    {
+        $this->actingAs($this->admin, 'sanctum');
+
+        $payload = [
+            'label' => 'Bad URL',
+            'menu_location' => 'header',
+            'url' => 'halaman-tanpa-leading-slash',
+        ];
+
+        $response = $this->postJson('/api/v1/admin/menus', $payload);
+
+        $response->assertStatus(422)
+            ->assertJsonValidationErrors(['url']);
+    }
+
+    public function test_accepts_relative_url_with_leading_slash(): void
+    {
+        $this->actingAs($this->admin, 'sanctum');
+
+        $payload = [
+            'label' => 'Relative',
+            'menu_location' => 'header',
+            'url' => '/halaman/tentang',
+        ];
+
+        $response = $this->postJson('/api/v1/admin/menus', $payload);
+
+        $response->assertCreated()
+            ->assertJsonFragment(['url' => '/halaman/tentang']);
+    }
+
+    public function test_accepts_url_update_with_relative_path(): void
+    {
+        $this->actingAs($this->admin, 'sanctum');
+
+        $menu = Menu::factory()->create([
+            'label' => 'Old',
+            'menu_location' => 'header',
+            'url' => '/old',
+            'link_type' => 'route',
+        ]);
+
+        $response = $this->putJson('/api/v1/admin/menus/'.$menu->id, [
+            'label' => 'New',
+            'url' => '/halaman/kontak',
+        ]);
+
+        $response->assertOk()
+            ->assertJsonFragment(['url' => '/halaman/kontak']);
+    }
+
     public function test_can_delete_menu_with_children(): void
     {
         $this->actingAs($this->admin, 'sanctum');
