@@ -27,6 +27,7 @@ import {
   adminUploadPostMedia,
   resolveAdminAssetUrl,
 } from "@/lib/cms-admin-client";
+import { decodeBasicHtmlEntities, stripHtml } from "@/lib/cms-mappers";
 import { sanitizeHtml } from "@/lib/sanitize-html";
 
 import type {
@@ -112,7 +113,7 @@ export default function PageEditor({ pageId }: PageEditorProps) {
         setForm({
           title: page.title,
           slug: page.slug,
-          excerpt: page.excerpt ?? "",
+          excerpt: decodeBasicHtmlEntities(stripHtml(page.excerpt)),
           content: page.content ?? "",
           status: page.status,
           published_at: page.published_at,
@@ -285,7 +286,7 @@ export default function PageEditor({ pageId }: PageEditorProps) {
 
       <div className="grid gap-6 grid-cols-1 lg:grid-cols-[1fr_300px]">
         {/* Main content */}
-        <Card>
+        <Card className="min-w-0 overflow-hidden">
           <CardContent className="space-y-4 pt-6">
             <div className="space-y-2">
               <Label htmlFor="title">Judul</Label>

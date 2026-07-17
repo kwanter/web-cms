@@ -33,6 +33,7 @@ import {
   resolveAdminAssetUrl,
   ValidationError,
 } from "@/lib/cms-admin-client";
+import { decodeBasicHtmlEntities, stripHtml } from "@/lib/cms-mappers";
 import { sanitizeHtml } from "@/lib/sanitize-html";
 
 import type {
@@ -164,7 +165,7 @@ export default function PostEditor({ postId }: PostEditorProps) {
         setForm({
           title: post.title,
           slug: post.slug,
-          excerpt: post.excerpt ?? "",
+          excerpt: decodeBasicHtmlEntities(stripHtml(post.excerpt)),
           content: resolveContentAssetUrls(post.content ?? ""),
           type_category: post.type_category ?? "berita",
           status: post.status,
@@ -445,7 +446,7 @@ export default function PostEditor({ postId }: PostEditorProps) {
 
       <div className="grid gap-6 grid-cols-1 lg:grid-cols-[1fr_300px]">
         {/* Main content */}
-        <Card>
+        <Card className="min-w-0 overflow-hidden">
           <CardContent className="space-y-4 pt-6">
             <div className="space-y-2">
               <Label htmlFor="title">Judul</Label>

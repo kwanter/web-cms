@@ -123,7 +123,7 @@ function getStringArraySetting(settings: Record<string, unknown> | undefined, ke
   return fallback;
 }
 
-function stripHtml(html: string | null | undefined) {
+export function stripHtml(html: string | null | undefined) {
   return (html ?? "")
     .replace(/<script\b[^<]*(?:(?!<\/script>)<[^<]*)*<\/script>/gi, " ")
     .replace(/<style\b[^<]*(?:(?!<\/style>)<[^<]*)*<\/style>/gi, " ")
@@ -132,7 +132,7 @@ function stripHtml(html: string | null | undefined) {
     .trim();
 }
 
-function decodeBasicHtmlEntities(text: string) {
+export function decodeBasicHtmlEntities(text: string) {
   return text
     .replace(/&nbsp;/gi, " ")
     .replace(/&amp;/gi, "&")

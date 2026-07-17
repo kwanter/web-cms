@@ -1,4 +1,5 @@
 import { adminCreate, adminPreview, adminShow, adminUpdate } from "@/lib/cms-admin-client";
+import { decodeBasicHtmlEntities, stripHtml } from "@/lib/cms-mappers";
 
 import type { WpContentType, WpEditorDocument, WpStatus } from "@/components/cms/wp-editor/wp-editor-types";
 import type { AdminPost, AdminPostFormData, AdminResourceResponse } from "@/lib/cms-admin-types";
@@ -38,7 +39,7 @@ export function mapAdminPostToWpDocument(type: WpContentType, post: AdminPost): 
     type,
     title: post.title ?? "",
     slug: post.slug ?? "",
-    excerpt: post.excerpt ?? "",
+    excerpt: decodeBasicHtmlEntities(stripHtml(post.excerpt)),
     contentHtml: post.content ?? "",
     status: normalizeStatus(post.status),
     publishedAt: post.published_at,
