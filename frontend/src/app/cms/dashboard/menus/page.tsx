@@ -5,6 +5,7 @@ import { SortableContext, sortableKeyboardCoordinates, verticalListSortingStrate
 import { CSS } from "@dnd-kit/utilities";
 import { GripVertical } from "lucide-react";
 import { useState, useEffect, useCallback } from "react";
+import { toast } from "sonner";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -232,7 +233,15 @@ export default function MenusPage() {
     }
     const oldIndex = siblings.findIndex((m) => m.id === Number(active.id));
     const newIndex = siblings.findIndex((m) => m.id === Number(over.id));
-    if (oldIndex === -1 || newIndex === -1) return;
+    if (oldIndex === -1 || newIndex === -1) {
+      console.warn("[menu reorder] aborted — over is not a sibling", {
+        activeId: active.id,
+        overId: over.id,
+        draggedParent: draggedMenu.parent_id,
+        siblings: siblings.map((s) => s.id),
+      });
+      return;
+    }
 
     // Build new order payload (re-indexed from 0)
     const newSiblings = [...siblings];
@@ -248,8 +257,9 @@ export default function MenusPage() {
     try {
       await adminReorder("admin/menus", newOrder);
       fetchMenus();
-    } catch {
-      // Error handled by admin client (401 redirect)
+    } catch (err) {
+      console.error("[menu reorder] API call failed", err);
+      toast.error("Gagal mengurutkan menu. Periksa konsol untuk detail.");
     }
   }, [menus, fetchMenus]);
 
