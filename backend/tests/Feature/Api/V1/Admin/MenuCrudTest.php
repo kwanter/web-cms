@@ -248,4 +248,60 @@ class MenuCrudTest extends TestCase
             'parent_id' => $menuA->id,
         ]);
     }
+
+    public function test_reorder_without_parent_id_preserves_parent(): void
+    {
+        $this->actingAs($this->admin, 'sanctum');
+
+        $parent = Menu::factory()->create([
+            'label' => 'Parent',
+            'menu_location' => 'header',
+            'sort_order' => 0,
+            'url' => '/parent',
+            'link_type' => 'route',
+            'parent_id' => null,
+        ]);
+
+        $childA = Menu::factory()->create([
+            'label' => 'Child A',
+            'menu_location' => 'header',
+            'sort_order' => 0,
+            'url' => '/child-a',
+            'link_type' => 'route',
+            'parent_id' => $parent->id,
+        ]);
+
+        $childB = Menu::factory()->create([
+            'label' => 'Child B',
+            'menu_location' => 'header',
+            'sort_order' => 1,
+            'url' => '/child-b',
+            'link_type' => 'route',
+            'parent_id' => $parent->id,
+        ]);
+
+        // Reorder children without sending parent_id — legacy caller pattern
+        $payload = [
+            'items' => [
+                ['id' => $childA->id, 'sort_order' => 1],
+                ['id' => $childB->id, 'sort_order' => 0],
+            ],
+        ];
+
+        $response = $this->putJson('/api/v1/admin/menus/reorder', $payload);
+
+        $response->assertOk();
+
+        $this->assertDatabaseHas('menus', [
+            'id' => $childA->id,
+            'sort_order' => 1,
+            'parent_id' => $parent->id,
+        ]);
+
+        $this->assertDatabaseHas('menus', [
+            'id' => $childB->id,
+            'sort_order' => 0,
+            'parent_id' => $parent->id,
+        ]);
+    }
 }
