@@ -299,8 +299,6 @@ jobs:
           BACKEND_API_BASE_URL: ${{ env.PRODUCTION_API_URL }}
           # Enforce build-v1 protocol
           BACKEND_API_KEY_ID: build-v1
-          # Allow empty CMS data during prerender when no backend is available
-          CI_ALLOW_EMPTY_CMS_PRERENDER: '1'
           # Budget enforcement
           BUILD_BUDGET_TOTAL: '200'
           BUILD_BUDGET_PER_MINUTE: '240'

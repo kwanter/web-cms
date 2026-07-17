@@ -59,7 +59,9 @@ rather than shipping an empty page.
 | Command | Description |
 |---------|-------------|
 | `bun run dev` | Start dev server (Turbopack) |
-| `bun run build` | Production build |
+| `bun run build:cpanel` | Deployable live-CMS build for cPanel |
+| `bun run build:validation` | Validation-only fixture build; never deploy |
+| `bun run build` | Production build (requires reachable CMS) |
 | `bun run start` | Start production server |
 | `bun run lint` | Run ESLint |
 | `bun run test` | Run Vitest (single run) |

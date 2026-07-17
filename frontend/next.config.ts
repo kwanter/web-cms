@@ -42,6 +42,11 @@ function contentSecurityPolicy(): string {
 
 const nextConfig: NextConfig = {
   output: "standalone",
+  experimental: {
+    // cPanel's backend handles runtime traffic but stalls under Next's default
+    // cross-worker prerender fan-out. Keep deploy builds within its capacity.
+    staticGenerationMaxConcurrency: 2,
+  },
   allowedDevOrigins: process.env.NEXT_ALLOWED_DEV_ORIGIN ? [process.env.NEXT_ALLOWED_DEV_ORIGIN] : [],
   async headers() {
     const securityHeaders = [

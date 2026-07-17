@@ -10,8 +10,12 @@ const ORIGINAL_BACKEND_API_BASE_URL = process.env.BACKEND_API_BASE_URL;
  * Build a NextRequest as the Next 16 middleware runtime would receive it.
  * Omitting `cookie` simulates a browser session with no session cookie set.
  */
-function buildRequest(pathname: string, cookie?: string): NextRequest {
-  const headers = new Headers();
+function buildRequest(
+  pathname: string,
+  cookie?: string,
+  requestHeaders?: HeadersInit,
+): NextRequest {
+  const headers = new Headers(requestHeaders);
   if (cookie) headers.set("cookie", cookie);
   return new NextRequest(new URL(pathname, BASE_URL), { headers });
 }
@@ -182,6 +186,53 @@ describe("proxy maintenance probe (fail open on uncertainty)", () => {
     expect(r2.headers.get("x-middleware-rewrite")).toBeNull();
   });
 });
+describe("proxy public cache headers", () => {
+  it.each(["/", "/berita", "/pencarian"])(
+    "sets proxy no-store headers on public document passthrough %s",
+    async (pathname) => {
+      const { proxy } = await import("@/proxy");
+
+      const response = await proxy(buildRequest(pathname));
+
+      expect(response.headers.get("cdn-cache-control")).toBe("no-store");
+      expect(response.headers.get("surrogate-control")).toBe("no-store");
+      expect(response.headers.get("x-litespeed-cache-control")).toBe("no-cache");
+      expect(response.headers.get("cache-control")).toBeNull();
+    },
+  );
+
+  it("sets proxy no-store headers on public RSC passthrough", async () => {
+    const { proxy } = await import("@/proxy");
+
+    const response = await proxy(
+      buildRequest("/berita?_rsc=flight", undefined, { RSC: "1" }),
+    );
+
+    expect(response.headers.get("cdn-cache-control")).toBe("no-store");
+    expect(response.headers.get("surrogate-control")).toBe("no-store");
+    expect(response.headers.get("x-litespeed-cache-control")).toBe("no-cache");
+    expect(response.headers.get("cache-control")).toBeNull();
+  });
+
+  it.each([
+    "/api/v1/health",
+    "/_next/static/chunk.js",
+    "/_next/image?url=%2Flogo.png",
+    "/cms",
+    "/maintenance",
+    "/assets/site.css",
+    "/favicon.ico",
+  ])("does not set proxy public cache headers on excluded path %s", async (pathname) => {
+    const { proxy } = await import("@/proxy");
+
+    const response = await proxy(buildRequest(pathname));
+
+    expect(response.headers.get("cdn-cache-control")).toBeNull();
+    expect(response.headers.get("surrogate-control")).toBeNull();
+    expect(response.headers.get("x-litespeed-cache-control")).toBeNull();
+    expect(response.headers.get("cache-control")).toBeNull();
+  });
+});
 
 describe("proxy maintenance no-store headers", () => {
   it("sets private/no-store on authoritative maintenance rewrite", async () => {
@@ -219,7 +270,12 @@ describe("proxy maintenance no-store headers", () => {
       const { proxy } = await import("@/proxy");
       const response = await proxy(buildRequest("/berita"));
       expect(response.headers.get("x-middleware-rewrite")).toBeNull();
-      expect(response.headers.get("cdn-cache-control")).toBeNull();
+      expect(response.headers.get("cache-control")).toBeNull();
+      expect(response.headers.get("pragma")).toBeNull();
+      expect(response.headers.get("expires")).toBeNull();
+      expect(response.headers.get("cdn-cache-control")).toBe("no-store");
+      expect(response.headers.get("surrogate-control")).toBe("no-store");
+      expect(response.headers.get("x-litespeed-cache-control")).toBe("no-cache");
     } finally {
       vi.unstubAllGlobals();
     }

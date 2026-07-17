@@ -39,6 +39,10 @@ function isExcludedPath(pathname: string): boolean {
   return false;
 }
 
+function isCmsPath(pathname: string): boolean {
+  return pathname === "/cms" || pathname.startsWith("/cms/");
+}
+
 async function checkMaintenance(): Promise<boolean> {
   const now = Date.now();
   if (now - healthCache.timestamp < CACHE_TTL_MS) return healthCache.isMaintenance;
@@ -102,6 +106,14 @@ function applyMaintenanceNoStore(response: NextResponse): NextResponse {
   return response;
 }
 
+/** Prevent outer shared caches from retaining public Next document/RSC responses. */
+function applyPublicProxyNoStore(response: NextResponse): NextResponse {
+  response.headers.set("CDN-Cache-Control", "no-store");
+  response.headers.set("Surrogate-Control", "no-store");
+  response.headers.set("X-LiteSpeed-Cache-Control", "no-cache");
+  return response;
+}
+
 export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
@@ -124,7 +136,10 @@ export async function proxy(request: NextRequest) {
     }
   }
 
-  return NextResponse.next();
+  const response = NextResponse.next();
+  return isExcludedPath(pathname) || isCmsPath(pathname)
+    ? response
+    : applyPublicProxyNoStore(response);
 }
 
 export const middleware = proxy;
