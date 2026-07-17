@@ -383,7 +383,7 @@ export async function adminCreateTempDraft(data: {
 
 export async function adminReorder(
   resource: string,
-  items: Array<{ id: number; sort_order: number }>,
+  items: Array<{ id: number; sort_order: number; parent_id?: number | null }>,
 ): Promise<{ message: string }> {
   return adminRequest<{ message: string }>(`${resource}/reorder`, {
     method: "PUT",

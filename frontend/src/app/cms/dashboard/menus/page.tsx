@@ -223,11 +223,13 @@ export default function MenusPage() {
     if (!draggedMenu) return;
 
     // Get siblings (same parent + location)
-    const siblings =
-      draggedMenu.parent_id === null
-        ? menus.filter((m) => m.menu_location === draggedMenu.menu_location)
-        : (menus.find((m) => m.id === draggedMenu.parent_id)?.children ?? []);
-
+    let siblings: AdminMenu[] = [];
+    if (draggedMenu.parent_id === null) {
+      siblings = menus.filter((m) => m.menu_location === draggedMenu.menu_location);
+    } else {
+      const parent = findMenu(menus, draggedMenu.parent_id);
+      siblings = parent ? parent.children : [];
+    }
     const oldIndex = siblings.findIndex((m) => m.id === Number(active.id));
     const newIndex = siblings.findIndex((m) => m.id === Number(over.id));
     if (oldIndex === -1 || newIndex === -1) return;
@@ -236,7 +238,11 @@ export default function MenusPage() {
     const newSiblings = [...siblings];
     const [removed] = newSiblings.splice(oldIndex, 1);
     newSiblings.splice(newIndex, 0, removed);
-    const newOrder = newSiblings.map((m, i) => ({ id: m.id, sort_order: i }));
+    const newOrder = newSiblings.map((m, i) => ({
+      id: m.id,
+      sort_order: i,
+      parent_id: m.parent_id,
+    }));
 
     // Persist: fetchMenus() on success — avoids stale-closure revert from async CSRF
     try {

@@ -140,12 +140,13 @@ class MenuController extends Controller
 
         DB::transaction(function () use ($validated) {
             foreach ($validated['items'] as $item) {
+                $attributes = ['sort_order' => $item['sort_order']];
+                if (array_key_exists('parent_id', $item)) {
+                    $attributes['parent_id'] = $item['parent_id'];
+                }
                 Menu::query()
                     ->where('id', $item['id'])
-                    ->update([
-                        'sort_order' => $item['sort_order'],
-                        'parent_id' => $item['parent_id'] ?? null,
-                    ]);
+                    ->update($attributes);
             }
         });
 
