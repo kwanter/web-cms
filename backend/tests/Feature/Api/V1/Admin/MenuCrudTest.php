@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Api\V1\Admin;
 
+use App\Http\Resources\Api\V1\Admin\MenuResource;
 use App\Models\Menu;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -303,5 +304,28 @@ class MenuCrudTest extends TestCase
             'sort_order' => 0,
             'parent_id' => $parent->id,
         ]);
+    }
+
+    public function test_menu_resource_serializes_ids_as_integers(): void
+    {
+        $menu = new Menu;
+        $menu->setRawAttributes([
+            'id' => 1,
+            'parent_id' => '1',
+            'linked_post_id' => '2',
+            'sort_order' => '5',
+            'label' => 'Test',
+            'url' => '/test',
+            'menu_location' => 'header',
+            'is_active' => true,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $resolved = (new MenuResource($menu))->resolve();
+
+        $this->assertIsInt($resolved['parent_id']);
+        $this->assertIsInt($resolved['linked_post_id']);
+        $this->assertIsInt($resolved['sort_order']);
     }
 }

@@ -1,6 +1,6 @@
 "use client";
 
-import { DndContext, closestCorners, KeyboardSensor, PointerSensor, useSensor, useSensors, DragEndEvent } from "@dnd-kit/core";
+import { DndContext, closestCenter, KeyboardSensor, PointerSensor, useSensor, useSensors, DragEndEvent } from "@dnd-kit/core";
 import { SortableContext, sortableKeyboardCoordinates, verticalListSortingStrategy, useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import { GripVertical } from "lucide-react";
@@ -16,6 +16,7 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Separator } from "@/components/ui/separator";
 import { adminList, adminCreate, adminUpdate, adminDelete, adminReorder } from "@/lib/cms-admin-client";
+import { normalizeMenuTree, findMenuInTree, getSiblings } from "@/lib/menu-reorder";
 
 import type { AdminMenu, AdminMenuFormData, AdminResourceResponse } from "@/lib/cms-admin-types";
 
@@ -180,12 +181,11 @@ export default function MenusPage() {
 
   // Location filter
   const [locationFilter, setLocationFilter] = useState<LocationFilter>("all");
-
   const fetchMenus = useCallback(async () => {
     setLoading(true);
     try {
       const res = await adminList<{ data: AdminMenu[] }>("admin/menus");
-      setMenus(res.data ?? []);
+      setMenus(normalizeMenuTree(res.data ?? []));
     } catch {
       // Error handled by admin client (401 redirect)
     } finally {
@@ -208,44 +208,23 @@ export default function MenusPage() {
   // Handle drag end
   const handleDragEnd = useCallback(async (event: DragEndEvent) => {
     const { active, over } = event;
-    console.log("[menu reorder] dragEnd fired", { activeId: active.id, overId: over?.id });
     if (!over) {
       console.warn("[menu reorder] aborted — over is null (no collision detected)");
       return;
     }
-    if (active.id === over.id) {
-      console.log("[menu reorder] skipped — dropped on self");
-      return;
-    }
+    if (active.id === over.id) return;
 
-    // Find the dragged menu in the tree
-    const findMenu = (items: AdminMenu[], id: number): AdminMenu | null => {
-      for (const item of items) {
-        if (item.id === id) return item;
-        const found = findMenu(item.children, id);
-        if (found) return found;
-      }
-      return null;
-    };
-
-    const draggedMenu = findMenu(menus, Number(active.id));
+    const draggedMenu = findMenuInTree(menus, Number(active.id));
     if (!draggedMenu) {
-      console.warn("[menu reorder] aborted — draggedMenu not found in tree", { activeId: active.id });
+      console.warn("[menu reorder] draggedMenu not found in tree", { activeId: active.id });
       return;
     }
 
-    // Get siblings (same parent + location)
-    let siblings: AdminMenu[] = [];
-    if (draggedMenu.parent_id === null) {
-      siblings = menus.filter((m) => m.menu_location === draggedMenu.menu_location);
-    } else {
-      const parent = findMenu(menus, draggedMenu.parent_id);
-      siblings = parent ? parent.children : [];
-    }
+    const siblings = getSiblings(menus, draggedMenu);
     const oldIndex = siblings.findIndex((m) => m.id === Number(active.id));
     const newIndex = siblings.findIndex((m) => m.id === Number(over.id));
     if (oldIndex === -1 || newIndex === -1) {
-      console.warn("[menu reorder] aborted — over is not a sibling", {
+      console.warn("[menu reorder] over is not a sibling", {
         activeId: active.id,
         overId: over.id,
         draggedParent: draggedMenu.parent_id,
@@ -254,7 +233,6 @@ export default function MenusPage() {
       return;
     }
 
-    // Build new order payload (re-indexed from 0)
     const newSiblings = [...siblings];
     const [removed] = newSiblings.splice(oldIndex, 1);
     newSiblings.splice(newIndex, 0, removed);
@@ -264,7 +242,6 @@ export default function MenusPage() {
       parent_id: m.parent_id,
     }));
 
-    // Persist: fetchMenus() on success — avoids stale-closure revert from async CSRF
     try {
       await adminReorder("admin/menus", newOrder);
       fetchMenus();
@@ -417,7 +394,7 @@ export default function MenusPage() {
             ) : (
               <DndContext
                 sensors={sensors}
-                collisionDetection={closestCorners}
+                collisionDetection={closestCenter}
                 onDragEnd={handleDragEnd}
               >
                 <SortableContext
