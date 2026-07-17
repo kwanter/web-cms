@@ -1,6 +1,6 @@
 "use client";
 
-import { DndContext, closestCenter, KeyboardSensor, PointerSensor, useSensor, useSensors, DragEndEvent } from "@dnd-kit/core";
+import { DndContext, closestCorners, KeyboardSensor, PointerSensor, useSensor, useSensors, DragEndEvent } from "@dnd-kit/core";
 import { SortableContext, sortableKeyboardCoordinates, verticalListSortingStrategy, useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import { GripVertical } from "lucide-react";
@@ -208,7 +208,15 @@ export default function MenusPage() {
   // Handle drag end
   const handleDragEnd = useCallback(async (event: DragEndEvent) => {
     const { active, over } = event;
-    if (!over || active.id === over.id) return;
+    console.log("[menu reorder] dragEnd fired", { activeId: active.id, overId: over?.id });
+    if (!over) {
+      console.warn("[menu reorder] aborted — over is null (no collision detected)");
+      return;
+    }
+    if (active.id === over.id) {
+      console.log("[menu reorder] skipped — dropped on self");
+      return;
+    }
 
     // Find the dragged menu in the tree
     const findMenu = (items: AdminMenu[], id: number): AdminMenu | null => {
@@ -221,7 +229,10 @@ export default function MenusPage() {
     };
 
     const draggedMenu = findMenu(menus, Number(active.id));
-    if (!draggedMenu) return;
+    if (!draggedMenu) {
+      console.warn("[menu reorder] aborted — draggedMenu not found in tree", { activeId: active.id });
+      return;
+    }
 
     // Get siblings (same parent + location)
     let siblings: AdminMenu[] = [];
@@ -406,7 +417,7 @@ export default function MenusPage() {
             ) : (
               <DndContext
                 sensors={sensors}
-                collisionDetection={closestCenter}
+                collisionDetection={closestCorners}
                 onDragEnd={handleDragEnd}
               >
                 <SortableContext
