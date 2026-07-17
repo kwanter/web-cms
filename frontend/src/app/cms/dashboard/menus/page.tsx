@@ -417,40 +417,8 @@ export default function MenusPage() {
             )}
           </CardContent>
         </Card>
-
-        {/* Quick add sidebar */}
+        {/* Sidebar */}
         <div className="space-y-4">
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-base">Tambah Menu Baru</CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <div className="space-y-2">
-                <Label htmlFor="quick-label">Label</Label>
-                <Input id="quick-label" placeholder="Nama menu" />
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="quick-url">URL</Label>
-                <Input id="quick-url" placeholder="/halaman" />
-              </div>
-              <div className="space-y-2">
-                <Label>Lokasi</Label>
-                <Select defaultValue="header">
-                  <SelectTrigger>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="header">Header</SelectItem>
-                    <SelectItem value="footer">Footer</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-              <Button className="w-full" onClick={() => openAddDialog()}>
-                Tambah Menu
-              </Button>
-            </CardContent>
-          </Card>
-
           <Card>
             <CardHeader>
               <CardTitle className="text-base">Statistik</CardTitle>
@@ -483,7 +451,11 @@ export default function MenusPage() {
         <DialogContent className="max-w-md">
           <DialogHeader>
             <DialogTitle>
-              {editingMenu ? "Edit Menu" : "Tambah Menu Baru"}
+              {editingMenu
+                ? "Edit Menu"
+                : form.menu_location === "footer"
+                  ? "Tambah Menu Footer"
+                  : "Tambah Menu Header"}
             </DialogTitle>
             <DialogDescription>
               {editingMenu
