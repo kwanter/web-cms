@@ -35,8 +35,8 @@ function contentSecurityPolicy(): string {
     "font-src 'self' https://fonts.gstatic.com",
     "img-src 'self' data: https:",
     `connect-src ${connectSrc.join(" ")}`,
+    "frame-src 'self' https://www.youtube.com https://www.youtube-nocookie.com",
     "frame-ancestors 'self'",
-    "permissions-policy geolocation=(), microphone=(), camera=()",
   ].join("; ") + ";";
 }
 
