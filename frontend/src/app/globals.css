@@ -4940,17 +4940,6 @@ body[data-contrast="yellow_black"] .ketua-page__profile-copy p:not(.ketua-page__
   max-width: var(--measure);
 }
 
-/* Drop cap on first paragraph */
-.article-body > p:first-of-type::first-letter {
-  float: left;
-  font-family: var(--font-display), serif;
-  font-size: 3.8em;
-  font-weight: 700;
-  line-height: 0.82;
-  margin: 0.05em 0.08em 0 0;
-  color: var(--brand-deep);
-}
-
 .article-body p {
   margin: 0;
   text-wrap: pretty;
@@ -7419,19 +7408,6 @@ body[data-contrast="yellow_black"] .maklumat-lightbox-header h2 {
 
 .animate-page-entrance {
   animation: pageEntrance 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards;
-}
-
-/* Elegant Editorial drop cap */
-.editorial-drop-cap::first-letter,
-.article-body p:first-of-type::first-letter {
-  font-family: var(--font-display), serif;
-  float: left;
-  font-size: 3.5rem;
-  line-height: 0.85;
-  font-weight: bold;
-  margin-right: 12px;
-  margin-top: 4px;
-  color: var(--brand-deep);
 }
 
 /* Stylized Signature Block */
