@@ -610,7 +610,7 @@ function KetuaGreetingCard({ data }: { data: HomeScreenData["ketuaGreeting"] }) 
         <div className="ketua-greeting-card__content">
           <span className="ketua-greeting-card__eyebrow">{data.subtitle}</span>
           <h2>{data.title}</h2>
-          <p className="editorial-drop-cap">{data.excerpt}</p>
+          <p>{data.excerpt}</p>
           <div className="ketua-greeting-card__footer" style={{ display: 'flex', flexDirection: 'column', gap: '16px', alignItems: 'stretch' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', flexWrap: 'wrap', gap: '16px' }}>
               <Link href={data.href} className="ketua-greeting-card__cta" style={{ margin: 0, paddingBottom: '6px' }}>
