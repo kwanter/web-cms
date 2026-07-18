@@ -731,7 +731,7 @@ export function mapPostDetailScreenData(
   return {
     breadcrumb: `Beranda / ${categoryLabel(post.type_category)} / Detail`,
     title: post.title,
-    description: mapPostMeta(post),
+    description: toPlainExcerpt(post.excerpt, post.content, 160),
     metaItems: [
       { label: "Tanggal", value: formatDate(post.published_at) },
       { label: "Penulis", value: post.author?.name ?? "Admin PN Tanah Grogot" },
@@ -778,7 +778,7 @@ export function mapStaticPageScreenData(
     variant: isKetuaPage ? "ketua" : "default",
     breadcrumb: isKetuaPage ? "Beranda / Pengantar Ketua" : "Beranda / Halaman",
     title: page.title,
-    description: page.excerpt ?? mapPostMeta(page),
+    description: toPlainExcerpt(page.excerpt, page.content, 160),
     metaItems: isKetuaPage
       ? [
           { label: "Diperbarui", value: formatDate(page.published_at) },
@@ -787,7 +787,6 @@ export function mapStaticPageScreenData(
       : [
           { label: "Tanggal", value: formatDate(page.published_at) },
           { label: "Penulis", value: page.author?.name ?? "Admin PN Tanah Grogot" },
-          { label: "Slug", value: page.slug },
         ],
     bodyHtml: page.content ?? "<p>Konten halaman belum tersedia.</p>",
   };

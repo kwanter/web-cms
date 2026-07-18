@@ -4,9 +4,10 @@ import {
   mapChromeViewModel,
   mapHomeScreenData,
   mapPostDetailScreenData,
+  mapStaticPageScreenData,
 } from "@/lib/cms-mappers";
 
-import type { ApiHomepageResponse, ApiNavigationResponse, ApiPostDetailResponse } from "@/lib/cms-types";
+import type { ApiHomepageResponse, ApiNavigationResponse, ApiPageDetailResponse, ApiPostDetailResponse } from "@/lib/cms-types";
 
 describe("cms mappers", () => {
   it("maps homepage and navigation data into chrome props", () => {
@@ -291,7 +292,34 @@ describe("cms mappers", () => {
 
     expect(detail.title).toBe("Pelayanan terpadu");
     expect(detail.metaItems[1]?.value).toBe("Tim Humas");
+    expect(detail.description).toBe("Ringkasan konten");
+    expect(detail.description).not.toContain("<");
     expect(detail.bodyHtml).toContain("Isi artikel");
     expect(detail.mediaItems[0]?.alt).toBe("Dokumentasi");
+  });
+  it("strips html from page intro and omits slug from meta", () => {
+    const payload: ApiPageDetailResponse = {
+      page: {
+        id: 2,
+        title: "Tugas dan Fungsi",
+        slug: "tugas-dan-fungsi",
+        excerpt: "<p>Tugas dan Fungsi Pengadilan</p>",
+        content: "<p>Isi halaman</p>",
+        post_type: "page",
+        type_category: null,
+        status: "published",
+        featured_image_path: null,
+        video_url: null,
+        published_at: "2026-07-17 00:00:00",
+        author: { name: "Admin PN Tanah Grogot" },
+        media: [],
+      },
+    };
+
+    const detail = mapStaticPageScreenData(payload);
+
+    expect(detail.description).toBe("Tugas dan Fungsi Pengadilan");
+    expect(detail.description).not.toContain("<");
+    expect(detail.metaItems.map((item) => item.label)).not.toContain("Slug");
   });
 });
