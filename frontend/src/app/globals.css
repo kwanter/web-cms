@@ -5040,6 +5040,9 @@ body[data-contrast="yellow_black"] .ketua-page__profile-copy p:not(.ketua-page__
   margin: 0;
 }
 
+.article-body ul { list-style-type: disc; }
+.article-body ol { list-style-type: decimal; }
+
 .article-body li { margin-bottom: 0.4em; }
 
 /* Horizontal rule */
