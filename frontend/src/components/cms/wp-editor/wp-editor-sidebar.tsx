@@ -18,7 +18,7 @@ export function WpEditorSidebar({ document, open, tab, selectedBlock, canvasRef,
   if (!open) return null;
 
   const content = (
-    <div className="flex h-full min-h-0 flex-col">
+    <div className="flex h-full min-h-0 w-full min-w-0 flex-col overflow-hidden">
       <div className="flex items-center justify-between border-b border-slate-100 px-4 py-3">
         <div className="flex min-w-0 items-center gap-3">
           <div className="shrink-0 rounded-lg bg-slate-100 p-1.5 text-slate-700"><Settings2 className="size-4" /></div>
