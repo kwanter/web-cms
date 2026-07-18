@@ -54,6 +54,12 @@ Validation fixtures are emitted only when all three conditions hold
 `next build` without a reachable backend (and without the bypass) fails fast
 rather than shipping an empty page.
 
+> Deployable builds (`build:cpanel`, `build:release`) run `next build --webpack`. Next 16's
+> default Turbopack standalone output externalizes the PostCSS config as a virtual module
+> that fails to resolve at runtime, making on-demand `[slug]` detail pages return 500. Webpack
+> inlines the CSS pipeline at build time and yields a working standalone tree. `build:validation`
+> (CI-only fixtures, never run as a server) keeps Turbopack for speed.
+
 ## Scripts
 
 | Command | Description |
