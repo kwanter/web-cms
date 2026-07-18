@@ -4915,7 +4915,6 @@ body[data-contrast="yellow_black"] .ketua-page__profile-copy p:not(.ketua-page__
 
 .meta-list dt {
   font-weight: 500;
-  text-transform: uppercase;
   letter-spacing: 0.04em;
   font-size: 0.78rem;
   color: var(--muted);
