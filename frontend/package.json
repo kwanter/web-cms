@@ -5,9 +5,9 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build",
-    "build:cpanel": "next build",
+    "build:cpanel": "next build --webpack",
     "build:validation": "CI=true CI_ALLOW_EMPTY_CMS_PRERENDER=1 next build",
-    "build:release": "node scripts/build-ledger.mjs --reset && BUILD_LEDGER_PATH=.next/build-ledger.ndjson next build && node scripts/scan-secrets.mjs",
+    "build:release": "node scripts/build-ledger.mjs --reset && BUILD_LEDGER_PATH=.next/build-ledger.ndjson next build --webpack && node scripts/scan-secrets.mjs",
     "start:standalone": "node .next/standalone/server.js",
     "lint": "eslint .",
     "test": "vitest run",
