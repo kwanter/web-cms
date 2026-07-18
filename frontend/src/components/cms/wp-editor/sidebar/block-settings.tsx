@@ -44,7 +44,7 @@ export function BlockSettings({ block, canvasRef, onReplaceImage, onOpenListView
   }
 
   return (
-    <div className="space-y-4 p-4 text-sm">
+    <div className="min-w-0 space-y-4 overflow-hidden p-4 text-sm">
       <BlockSummary block={block} />
 
       {(block.type === "paragraph" || block.type === "heading" || block.type === "tableCell" || block.type === "tableHeader") ? (

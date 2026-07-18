@@ -37,7 +37,7 @@ export function WpEditorSidebar({ document, open, tab, selectedBlock, canvasRef,
             <TabsTrigger className="min-w-0" value="block"><MousePointer2 className="mr-2 size-4 shrink-0" /><span className="truncate">Block</span></TabsTrigger>
           </TabsList>
         </div>
-        <div className="min-h-0 flex-1 overflow-y-auto">
+        <div className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto">
           <TabsContent value="document" className="m-0 p-3">
             <div className="overflow-hidden rounded-2xl border border-slate-100 bg-slate-50/50">
               <DocumentSettings document={document} onChange={onChange} onSlugChange={onSlugChange} />
