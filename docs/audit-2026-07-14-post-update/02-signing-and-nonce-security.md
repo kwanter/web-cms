@@ -89,6 +89,8 @@ The `canonical-query.json` fixture contains 14 canonicalization cases and 4 HMAC
 
 ### Verified clean — Health endpoint does not disclose credentials
 
+> **Historical snapshot / current contract:** This audit is pinned to target commit `de089743f69059aabebd31e9a928346dfd630c30`, where the health response field was `server_time_unix`. After the audit, the live contract changed to `server_time`, formatted as ISO 8601 in `Asia/Makassar` with the `+08:00` offset. The historical `server_time_unix` wording below is retained as evidence of the pinned target.
+
 - Scope: `HealthController.php:13-30`
 - Contract: The health endpoint exposes only `server_time_unix`, `app_version`, and `environment`; no HMAC secret, credential length, protocol window, or key identifier is visible.
 - Positive evidence: `ValidateApiSignatureBuildV1Test.php` (static anchor) confirms health exposes server time from application clock only.

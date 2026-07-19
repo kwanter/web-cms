@@ -11,9 +11,7 @@ class HealthController
 {
     public function __invoke(): JsonResponse
     {
-        // Application clock used for signature validation — release preflight
-        // compares this value (not a generic proxy Date header) with runner time.
-        $serverTimeUnix = Date::now()->getTimestamp();
+        $serverTime = Date::now()->setTimezone('Asia/Makassar')->toIso8601String();
 
         // Check if API shared secret is configured
         // If not, the site is in maintenance mode until properly configured
@@ -22,7 +20,7 @@ class HealthController
                 'status' => 'maintenance',
                 'maintenance' => true,
                 'message' => 'Site is not yet configured. Please set the API shared secret.',
-                'server_time_unix' => $serverTimeUnix,
+                'server_time' => $serverTime,
             ], 503);
         }
 
@@ -31,7 +29,7 @@ class HealthController
                 'status' => 'maintenance',
                 'maintenance' => true,
                 'message' => Setting::value('maintenance_message'),
-                'server_time_unix' => $serverTimeUnix,
+                'server_time' => $serverTime,
             ], 503);
         }
 
@@ -42,7 +40,7 @@ class HealthController
                 'status' => 'maintenance',
                 'maintenance' => true,
                 'message' => Setting::value('maintenance_message'),
-                'server_time_unix' => $serverTimeUnix,
+                'server_time' => $serverTime,
             ], 200);
         }
 
@@ -50,7 +48,7 @@ class HealthController
             'status' => 'ok',
             'maintenance' => false,
             'message' => null,
-            'server_time_unix' => $serverTimeUnix,
+            'server_time' => $serverTime,
         ]);
     }
 }
