@@ -11,6 +11,8 @@
 
 > Tag note: `refs/tags/v1.3.1` resolved to `4127bc80…` during setup, not the authoritative base commit. The audit remains pinned to the immutable plan pair throughout.
 
+> **Historical snapshot / current contract:** This audit is pinned to target commit `de089743f69059aabebd31e9a928346dfd630c30`, where the health response field was `server_time_unix`. After the audit, the live contract changed to `server_time`, formatted as ISO 8601 in `Asia/Makassar` with the `+08:00` offset. The historical `server_time_unix` wording in this report is retained as evidence of the pinned target.
+
 ## Executive status: NOT READY
 
 Two conditions in the readiness policy are met:

@@ -103,7 +103,7 @@ class ValidateApiSignature
         }
 
         $timestamp = (int) $timestampHeader;
-        // Application clock — same source exposed as server_time_unix on health.
+        // Application clock — same source exposed as ISO server_time on health.
         $now = Date::now()->getTimestamp();
 
         if ($isBuild) {

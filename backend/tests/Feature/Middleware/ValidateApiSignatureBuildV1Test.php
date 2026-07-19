@@ -188,13 +188,33 @@ class ValidateApiSignatureBuildV1Test extends TestCase
         $response->assertStatus(401);
     }
 
-    public function test_health_exposes_server_time_unix_from_application_clock(): void
+    public function test_health_exposes_server_time_from_application_clock(): void
     {
         Date::setTestNow(Date::createFromTimestamp(1_700_000_123));
         $response = $this->getJson('/api/v1/health');
         $response->assertOk();
-        $response->assertJsonPath('server_time_unix', 1_700_000_123);
+        $response->assertJsonPath('server_time', '2023-11-15T06:15:23+08:00');
+        $response->assertJsonMissingPath('server_time_unix');
         Date::setTestNow();
+    }
+
+    public function test_health_maintenance_response_exposes_iso_server_time(): void
+    {
+        $originalSecret = config('app.api_shared_secret');
+        Date::setTestNow(Date::createFromTimestamp(1_700_000_123));
+        config(['app.api_shared_secret' => null]);
+
+        try {
+            $response = $this->getJson('/api/v1/health');
+        } finally {
+            Date::setTestNow();
+            config(['app.api_shared_secret' => $originalSecret]);
+        }
+
+        $response->assertStatus(503);
+        $response->assertJsonPath('status', 'maintenance');
+        $response->assertJsonPath('server_time', '2023-11-15T06:15:23+08:00');
+        $response->assertJsonMissingPath('server_time_unix');
     }
 
     public function test_production_fails_closed_when_build_secret_missing_even_if_runtime_valid(): void
