@@ -284,7 +284,7 @@ manifest.json
 Production updater env:
 
 ```env
-APP_VERSION=1.3.2
+APP_VERSION=1.4.0
 UPDATER_ENABLED=true
 UPDATER_DRIVER=cpanel
 UPDATER_GITHUB_REPO=kwanter/web-cms

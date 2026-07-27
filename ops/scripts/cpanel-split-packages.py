@@ -1,0 +1,146 @@
+#!/usr/bin/env python3
+import os
+import shutil
+import subprocess
+import hashlib
+from pathlib import Path
+
+PROJECT_ROOT = Path(__file__).resolve().parents[2]
+BUILD_DIR = PROJECT_ROOT / ".cpanel-split-build"
+
+def compute_sha256(file_path):
+    h = hashlib.sha256()
+    with open(file_path, "rb") as f:
+        while chunk := f.read(8192):
+            h.update(chunk)
+    return h.hexdigest()
+
+def package_backend():
+    print("==> Packaging backend-only...")
+    backend_staging = BUILD_DIR / "backend"
+    if backend_staging.exists():
+        shutil.rmtree(backend_staging, ignore_errors=True)
+    backend_staging.mkdir(parents=True)
+    
+    # 1. Sync backend files
+    # We exclude the dev vendor folder and run production install in the staging area to avoid polluting dev environment.
+    exclude_list = [
+        ".env", ".env.production", ".env.local", ".env.backup", ".env.example",
+        ".git", ".gitignore", ".gitattributes", ".editorconfig",
+        "phpunit.xml", ".phpunit.cache", "phpstan*", "tests", "testsprite_tests",
+        "storage/logs", "storage/framework/cache/data", "storage/framework/testing",
+        "storage/framework/sessions", "storage/framework/views",
+        "bootstrap/cache", "storage/app/updates", "storage/app/backups",
+        "storage/app/testing", "storage/app/public", "storage/app/private",
+        "node_modules", "vendor", "check_schema.php", "vite.config.js",
+        "bun.lock", "web-cms", ".DS_Store", ".phpunit.result.cache",
+        "README.md", "package.json"
+    ]
+    
+    # Build rsync exclude flags
+    rsync_cmd = ["rsync", "-a"]
+    for item in exclude_list:
+        rsync_cmd.extend(["--exclude", item])
+    rsync_cmd.extend([str(PROJECT_ROOT / "backend") + "/", str(backend_staging) + "/"])
+    
+    subprocess.run(rsync_cmd, check=True)
+    
+    # 2. Recreate empty storage/bootstrap folders
+    (backend_staging / "storage/app/public").mkdir(parents=True, exist_ok=True)
+    (backend_staging / "storage/logs").mkdir(parents=True, exist_ok=True)
+    (backend_staging / "storage/framework/cache/data").mkdir(parents=True, exist_ok=True)
+    (backend_staging / "storage/framework/sessions").mkdir(parents=True, exist_ok=True)
+    (backend_staging / "storage/framework/views").mkdir(parents=True, exist_ok=True)
+    (backend_staging / "bootstrap/cache").mkdir(parents=True, exist_ok=True)
+    
+    # 3. Clean composer install inside backend_staging
+    print("==> Running production Composer install on staging backend...")
+    composer_cmd = [
+        "composer", "install",
+        "--no-dev",
+        "--prefer-dist",
+        "--optimize-autoloader",
+        "--no-scripts",
+        "--no-interaction",
+        "--no-plugins"
+    ]
+    subprocess.run(composer_cmd, cwd=backend_staging, check=True)
+    
+    # 4. Generate backend zip archive (at repo root, roots directly at archive root)
+    zip_path = PROJECT_ROOT / "web-cms-backend-cpanel.zip"
+    if zip_path.exists():
+        zip_path.unlink()
+        
+    print(f"==> Zipping backend to {zip_path.name}...")
+    # Zip all files directly inside backend_staging
+    subprocess.run(
+        ["zip", "-qr", str(zip_path), "."],
+        cwd=backend_staging,
+        check=True
+    )
+    
+    # Write sha256 sidecar
+    sha = compute_sha256(zip_path)
+    (PROJECT_ROOT / "web-cms-backend-cpanel.zip.sha256").write_text(sha + "\n")
+    print(f"==> Backend ZIP ready: {sha}")
+
+def package_frontend():
+    print("==> Packaging frontend-only...")
+    frontend_staging = BUILD_DIR / "frontend"
+    if frontend_staging.exists():
+        shutil.rmtree(frontend_staging, ignore_errors=True)
+    frontend_staging.mkdir(parents=True)
+    
+    standalone_path = PROJECT_ROOT / "frontend" / ".next" / "standalone"
+    if not standalone_path.exists():
+        raise RuntimeError("Next.js standalone build not found! Run npm run build:cpanel first.")
+        
+    # 1. Copy standalone server files
+    subprocess.run(["rsync", "-a", str(standalone_path) + "/", str(frontend_staging) + "/"], check=True)
+    
+    # 2. Copy static files into .next/static
+    static_dst = frontend_staging / ".next" / "static"
+    static_dst.mkdir(parents=True, exist_ok=True)
+    subprocess.run([
+        "rsync", "-a",
+        str(PROJECT_ROOT / "frontend" / ".next" / "static") + "/",
+        str(static_dst) + "/"
+    ], check=True)
+    
+    # 3. Copy public assets
+    public_dst = frontend_staging / "public"
+    public_dst.mkdir(parents=True, exist_ok=True)
+    subprocess.run([
+        "rsync", "-a",
+        str(PROJECT_ROOT / "frontend" / "public") + "/",
+        str(public_dst) + "/"
+    ], check=True)
+    
+    # 4. Generate frontend zip archive (at repo root, roots directly at archive root)
+    zip_path = PROJECT_ROOT / "web-cms-frontend-cpanel.zip"
+    if zip_path.exists():
+        zip_path.unlink()
+        
+    print(f"==> Zipping frontend to {zip_path.name}...")
+    subprocess.run(
+        ["zip", "-qr", str(zip_path), "."],
+        cwd=frontend_staging,
+        check=True
+    )
+    
+    # Write sha256 sidecar
+    sha = compute_sha256(zip_path)
+    (PROJECT_ROOT / "web-cms-frontend-cpanel.zip.sha256").write_text(sha + "\n")
+    print(f"==> Frontend ZIP ready: {sha}")
+
+def main():
+    BUILD_DIR.mkdir(parents=True, exist_ok=True)
+    try:
+        package_backend()
+        package_frontend()
+    finally:
+        shutil.rmtree(BUILD_DIR, ignore_errors=True)
+        print("==> Cleanup build staging directory.")
+
+if __name__ == "__main__":
+    main()

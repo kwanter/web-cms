@@ -1,4 +1,4 @@
-# PN Tanah Grogot Web CMS — v1.3.2
+# PN Tanah Grogot Web CMS — v1.4.0
 
 [![Backend CI](https://github.com/kwanter/web-cms/actions/workflows/backend.yml/badge.svg)](https://github.com/kwanter/web-cms/actions/workflows/backend.yml)
 [![Frontend CI](https://github.com/kwanter/web-cms/actions/workflows/frontend.yml/badge.svg)](https://github.com/kwanter/web-cms/actions/workflows/frontend.yml)

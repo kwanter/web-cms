@@ -3300,6 +3300,11 @@ body[data-contrast="yellow_black"] .ketua-page__profile-copy p:not(.ketua-page__
   gap: 16px;
 }
 
+.video-carousel {
+  max-width: 100%;
+  min-width: 0;
+}
+
 .tabbed-module__tabs,
 .carousel-actions,
 .spotlight-carousel__header,
@@ -3482,6 +3487,7 @@ body[data-contrast="yellow_black"] .ketua-page__profile-copy p:not(.ketua-page__
 }
 
 .video-carousel__player iframe {
+  max-width: 100%;
   width: 100%;
   min-height: 420px;
   border: 0;
@@ -3492,6 +3498,8 @@ body[data-contrast="yellow_black"] .ketua-page__profile-copy p:not(.ketua-page__
 }
 
 .video-carousel__rail {
+  min-width: 0;
+  max-width: 100%;
   display: flex;
   gap: 12px;
   overflow-x: auto;
