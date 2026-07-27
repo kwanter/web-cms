@@ -3,7 +3,7 @@ name: Release Package
 on:
   push:
     tags:
-      - 'v*.*.*'
+      - "v*.*.*"
   workflow_dispatch:
     inputs:
       version:
@@ -52,7 +52,7 @@ jobs:
       APP_ENV: testing
       APP_DEBUG: true
       DB_CONNECTION: sqlite
-      DB_DATABASE: ':memory:'
+      DB_DATABASE: ":memory:"
       CACHE_STORE: array
       SESSION_DRIVER: array
       QUEUE_CONNECTION: sync
@@ -67,7 +67,7 @@ jobs:
       - name: Setup PHP
         uses: shivammathur/setup-php@9e72090525849c5e82e596468b86eb55e9cc5401 # v2.32.0
         with:
-          php-version: '8.3'
+          php-version: "8.3"
           extensions: pdo_sqlite, pdo_mysql, dom, gd, xml, zip, mbstring, intl, fileinfo
           coverage: none
           tools: composer:v2
@@ -114,7 +114,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
-          node-version: '22'
+          node-version: "22"
 
       - name: Setup Bun
         uses: oven-sh/setup-bun@v2.0.2
@@ -187,7 +187,7 @@ jobs:
       - name: Setup PHP
         uses: shivammathur/setup-php@9e72090525849c5e82e596468b86eb55e9cc5401 # v2.32.0
         with:
-          php-version: '8.3'
+          php-version: "8.3"
           extensions: pdo_mysql, pdo_sqlite, mbstring, dom, gd, xml, zip, intl, fileinfo
           coverage: none
           tools: composer:v2
@@ -195,7 +195,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
-          node-version: '22'
+          node-version: "22"
 
       - name: Setup Bun
         uses: oven-sh/setup-bun@v2.0.2
@@ -208,8 +208,8 @@ jobs:
         shell: bash
         env:
           PREFLIGHT_URL: ${{ env.PRODUCTION_API_URL }}
-          PREFLIGHT_MAX_ATTEMPTS: '7'
-          PREFLIGHT_TIMEOUT_SECONDS: '10'
+          PREFLIGHT_MAX_ATTEMPTS: "7"
+          PREFLIGHT_TIMEOUT_SECONDS: "10"
         run: |
           set -euo pipefail
 
@@ -220,8 +220,11 @@ jobs:
             exit 0
           fi
 
-          # Health endpoint is at the API base with /health suffix
-          HEALTH_URL="${PREFLIGHT_URL%/}/health"
+          # Health endpoint lives at the API root (/api/v1/health), not under
+          # the /public route group. Strip a trailing /public segment first.
+          HEALTH_BASE="${PREFLIGHT_URL%/}"
+          HEALTH_BASE="${HEALTH_BASE%/public}"
+          HEALTH_URL="${HEALTH_BASE}/health"
           echo "Preflight: checking $HEALTH_URL"
 
           ATTEMPT=0
@@ -282,7 +285,6 @@ jobs:
         working-directory: frontend
         run: bun install --frozen-lockfile
 
-
       - name: Reset build ledger
         working-directory: frontend
         run: node scripts/build-ledger.mjs --reset
@@ -300,8 +302,8 @@ jobs:
           # Enforce build-v1 protocol
           BACKEND_API_KEY_ID: build-v1
           # Budget enforcement
-          BUILD_BUDGET_TOTAL: '200'
-          BUILD_BUDGET_PER_MINUTE: '240'
+          BUILD_BUDGET_TOTAL: "200"
+          BUILD_BUDGET_PER_MINUTE: "240"
         run: |
           set -euo pipefail
           rm -rf .next
