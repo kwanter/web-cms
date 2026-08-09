@@ -39,13 +39,14 @@ final class SafeOutboundUrl
         }
 
         // Resolve DNS up-front; reject any private/reserved address. A URL is
-        // only fetchable when every resolved address passes.
+        // only fetchable when every resolved address passes. Note: DNS failure
+        // yields false (not []) — treat both as "nothing resolved".
         $addresses = filter_var($host, FILTER_VALIDATE_IP) ? [$host] : gethostbynamel($host);
 
         // Integer/hex-encoded IPv4 forms (e.g. 2130706433, 0x7f000001) evade
         // FILTER_VALIDATE_IP and may not resolve via DNS; decode them so the
         // private/reserved range check still applies.
-        if ($addresses === []) {
+        if (! $addresses) {
             $decoded = match (true) {
                 ctype_digit($host), preg_match('/^0x[0-9a-f]+$/i', $host) => self::decodeNumericHost($host),
                 default => [],
