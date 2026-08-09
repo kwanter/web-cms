@@ -47,10 +47,12 @@ final class SafeOutboundUrl
         // FILTER_VALIDATE_IP and may not resolve via DNS; decode them so the
         // private/reserved range check still applies.
         if (! $addresses) {
-            $decoded = match (true) {
-                ctype_digit($host), preg_match('/^0x[0-9a-f]+$/i', $host) => self::decodeNumericHost($host),
-                default => [],
-            };
+            // NB: do not use match(true) here — preg_match() returns int(1),
+            // and match compares strictly (1 === true is false), silently
+            // selecting the default arm and skipping the decode.
+            $decoded = (ctype_digit($host) || preg_match('/^0x[0-9a-f]+$/i', $host) === 1)
+                ? self::decodeNumericHost($host)
+                : [];
             if ($decoded !== []) {
                 $addresses = $decoded;
             }
