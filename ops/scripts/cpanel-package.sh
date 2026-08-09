@@ -99,6 +99,7 @@ rsync -a \
   --exclude='tests/' \
   --exclude='testsprite_tests/' \
   --exclude='check_schema.php' \
+  --exclude='database/*.sqlite*' \
   --exclude='vite.config.js' \
   --exclude='bun.lock' \
   --exclude='web-cms' \
