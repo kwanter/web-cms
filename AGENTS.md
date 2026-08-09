@@ -112,8 +112,11 @@ php artisan serve
 
 # Run tests
 composer test              # Via composer script
-php artisan test          # Laravel's test runner
+php artisan test          # Laravel's test runner (memory + PUBLIC_DISK_ROOT overrides in phpunit.xml)
 phpunit                   # Direct PHPUnit
+
+# NOTE: dev/test runs must not use the production .env (see docs/audit-2026-08-09 AUD-01).
+# Use APP_ENV=local, DB_CONNECTION=sqlite, UPDATER_ENABLED=false, local FRONTEND_URL/SESSION_DOMAIN.
 
 # Linting & Analysis
 ./vendor/bin/pint          # Code style (Laravel Pint)
