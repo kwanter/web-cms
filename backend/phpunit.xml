@@ -18,6 +18,7 @@
         </include>
     </source>
     <php>
+        <ini name="memory_limit" value="1G"/>
         <env name="APP_KEY" value="base64:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="/>
         <env name="APP_ENV" value="testing"/>
         <env name="APP_MAINTENANCE_DRIVER" value="file"/>
@@ -34,5 +35,7 @@
         <env name="TELESCOPE_ENABLED" value="false"/>
         <env name="NIGHTWATCH_ENABLED" value="false"/>
         <env name="API_SHARED_SECRET" value="testapikey"/>
+        <env name="PUBLIC_DISK_ROOT" value="storage/framework/testing/public"/>
+        <env name="PUBLIC_DISK_URL" value="http://localhost:8000/storage"/>
     </php>
 </phpunit>
