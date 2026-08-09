@@ -27,6 +27,9 @@ export const metadata: Metadata = {
   title: "Pengadilan Negeri Tanah Grogot",
   description:
     "Prototype frontend converted from the Paper design for the web CMS public site and dashboard.",
+  icons: {
+    icon: "/assets/pn-tanah-grogot-logo.png",
+  },
 };
 
 export default function RootLayout({

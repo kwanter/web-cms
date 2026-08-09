@@ -21,7 +21,12 @@ function backendOrigin(): string | null {
 }
 
 function contentSecurityPolicy(): string {
-  const connectSrc = ["'self'", "http://localhost:8000", "http://127.0.0.1:8000"];
+  // Dev-only backend origins must never appear in a production CSP (AUD-07).
+  // connect-src only needs the browser-visible backend origin; server-only
+  // bases are never reached by the browser.
+  const connectSrc = IS_PRODUCTION
+    ? ["'self'"]
+    : ["'self'", "http://localhost:8000", "http://127.0.0.1:8000"];
   const backend = backendOrigin();
 
   if (backend && !connectSrc.includes(backend)) {
@@ -30,6 +35,9 @@ function contentSecurityPolicy(): string {
 
   return [
     "default-src 'self'",
+    // TODO(audit-2026-08-09): replace with nonce/hash policy for inline
+    // bootstrap scripts; requires ejecting Next.js inline scripts.
+    // Accepted-risk until then (requires a separate injection primitive).
     `script-src 'self' 'unsafe-inline'${IS_PRODUCTION ? "" : " 'unsafe-eval'"}`,
     "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
     "font-src 'self' https://fonts.gstatic.com",
