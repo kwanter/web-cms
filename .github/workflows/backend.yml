@@ -81,6 +81,11 @@ jobs:
       - name: Composer audit
         run: composer audit --no-interaction
 
+      - name: Gitleaks secret scan
+        uses: gitleaks/gitleaks-action@v2.3.7 # TODO: pin to full SHA when bumping
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
       - name: Pint style check
         # Pint config (pint.json) lives in backend/. Running from the repo
         # root makes Pint scan sibling dirs (ops/, cpanel-package/) that are

@@ -97,6 +97,11 @@ jobs:
       - name: Composer security audit
         run: composer audit --no-interaction
 
+      - name: Gitleaks secret scan
+        uses: gitleaks/gitleaks-action@v2.3.7 # TODO: pin to full SHA when bumping
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
   frontend-test:
     name: Frontend tests
     runs-on: ubuntu-latest
