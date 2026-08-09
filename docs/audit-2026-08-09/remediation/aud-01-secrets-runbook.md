@@ -8,7 +8,7 @@
 
 | Secret | Where to change | Verify after |
 |---|---|---|
-| `UPDATER_GITHUB_TOKEN` | GitHub → Settings → Developer settings → PATs: revoke `github_pat_11AK…` (kwanter/web-cms), create a new one scoped to the repo, store in cPanel env UI | Old PAT fails; new one works |
+| `UPDATER_GITHUB_TOKEN` | GitHub → Settings → Developer settings → PATs: revoke `github_pat_<redacted>` (kwanter/web-cms), create a new one scoped to the repo, store in cPanel env UI | Old PAT fails; new one works |
 | `API_SHARED_SECRET` | Backend `.env` **on the server** + regenerate via `php artisan tinker --execute="echo Illuminate\\Support\\Str::random(64);"` | Frontend `BACKEND_API_SHARED_SECRET` updated to match; public API signed reads still 200 |
 | `API_BUILD_SHARED_SECRET` | Same (must differ from `API_SHARED_SECRET`) | Build-time signed reads still 200 |
 | `HONCHO_API_KEY` | Honcho dashboard → regenerate key | Honcho integration still works |
