@@ -7,6 +7,7 @@ namespace App\Support\Integrations;
 use App\Models\CaseStatistic;
 use App\Models\IntegrationRun;
 use App\Models\SippSchedule;
+use App\Support\Net\SafeOutboundUrl;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
@@ -64,7 +65,18 @@ class SippSyncService
         ]);
 
         try {
-            $response = Http::timeout(20)->get($sourceUrl)->throw();
+            // SSRF guard: reject private/internal hosts and redirect targets.
+            SafeOutboundUrl::validate($sourceUrl);
+
+            $response = Http::timeout(20)
+                ->withOptions(['allow_redirects' => false])
+                ->get($sourceUrl);
+
+            if ($response->redirect()) {
+                throw new \RuntimeException("SIPP sync URL {$sourceUrl} returned a redirect; redirects are not allowed.");
+            }
+
+            $response->throw();
             $result = $this->parsePage($response->body(), $sourceUrl, $requestedDate);
 
             // Legacy single-date path: gate upserts on canReconcile (T1 confidence gate).
@@ -293,7 +305,18 @@ class SippSyncService
         $sourceUrl = rtrim($baseUrl, '/').'/search/1/'.$urlDate;
 
         try {
-            $response = Http::timeout(20)->get($sourceUrl)->throw();
+            // SSRF guard: reject private/internal hosts and redirect targets.
+            SafeOutboundUrl::validate($sourceUrl);
+
+            $response = Http::timeout(20)
+                ->withOptions(['allow_redirects' => false])
+                ->get($sourceUrl);
+
+            if ($response->redirect()) {
+                throw new \RuntimeException("SIPP sync URL {$sourceUrl} returned a redirect; redirects are not allowed.");
+            }
+
+            $response->throw();
         } catch (Throwable $exception) {
             return [
                 'success' => false,
@@ -862,10 +885,22 @@ class SippSyncService
         ]);
 
         try {
-            $response = Http::timeout(20)->asForm()->post($statsUrl, [
-                'bulan' => $month,
-                'tahun' => $year,
-            ])->throw();
+            // SSRF guard: reject private/internal hosts and redirect targets.
+            SafeOutboundUrl::validate($statsUrl);
+
+            $response = Http::timeout(20)
+                ->withOptions(['allow_redirects' => false])
+                ->asForm()
+                ->post($statsUrl, [
+                    'bulan' => $month,
+                    'tahun' => $year,
+                ]);
+
+            if ($response->redirect()) {
+                throw new \RuntimeException("SIPP stats URL {$statsUrl} returned a redirect; redirects are not allowed.");
+            }
+
+            $response->throw();
 
             $period = "{$year}-{$month}";
             $rows = $this->extractStatisticRows($response->body());

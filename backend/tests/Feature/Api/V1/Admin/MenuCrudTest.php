@@ -306,6 +306,34 @@ class MenuCrudTest extends TestCase
         ]);
     }
 
+    public function test_reorder_rejects_self_parenting(): void
+    {
+        $this->actingAs($this->admin, 'sanctum');
+
+        $menu = Menu::factory()->create([
+            'label' => 'Menu Self',
+            'menu_location' => 'header',
+            'sort_order' => 0,
+            'url' => '/self',
+            'link_type' => 'route',
+        ]);
+
+        $payload = [
+            'items' => [
+                ['id' => $menu->id, 'sort_order' => 0, 'parent_id' => $menu->id],
+            ],
+        ];
+
+        $this->putJson('/api/v1/admin/menus/reorder', $payload)
+            ->assertStatus(422)
+            ->assertJsonPath('message', 'Menu tidak boleh menjadi induk dari dirinya sendiri.');
+
+        $this->assertDatabaseHas('menus', [
+            'id' => $menu->id,
+            'parent_id' => null,
+        ]);
+    }
+
     public function test_menu_resource_serializes_ids_as_integers(): void
     {
         $menu = new Menu;
