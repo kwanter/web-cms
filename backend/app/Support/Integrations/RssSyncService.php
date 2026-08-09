@@ -4,6 +4,7 @@ namespace App\Support\Integrations;
 
 use App\Models\IntegrationRun;
 use App\Models\RssItem;
+use App\Support\Net\SafeOutboundUrl;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
@@ -26,10 +27,20 @@ class RssSyncService
             ]);
 
             try {
+                // SSRF guard: reject private/internal/reserved hosts and any
+                // redirect target before/while fetching (AUD-02, AUD-04).
+                SafeOutboundUrl::validate((string) $url);
+
                 $response = Http::timeout(20)
+                    ->withOptions(['allow_redirects' => false])
                     ->withHeaders(['Accept' => 'application/xml, text/xml;q=0.9, */*;q=0.8'])
-                    ->get($url)
-                    ->throw();
+                    ->get($url);
+
+                if ($response->redirect()) {
+                    throw new \RuntimeException("RSS source {$url} returned a redirect; redirects are not allowed.");
+                }
+
+                $response->throw();
                 $xml = simplexml_load_string($response->body(), options: LIBXML_NONET | LIBXML_NOCDATA);
 
                 if (! $xml) {

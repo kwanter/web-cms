@@ -138,6 +138,17 @@ class MenuController extends Controller
             'items.*.parent_id' => ['nullable', 'integer', 'exists:menus,id'],
         ]);
 
+        // Reject self-parenting: a menu cannot be its own parent, otherwise
+        // the node becomes unreachable from the root tree (AUD-06).
+        foreach ($validated['items'] as $item) {
+            if (($item['parent_id'] ?? null) === $item['id']) {
+                return response()->json([
+                    'message' => 'Menu tidak boleh menjadi induk dari dirinya sendiri.',
+                    'errors' => ['items.*.parent_id' => ['Menu tidak boleh menjadi induk dari dirinya sendiri.']],
+                ], 422);
+            }
+        }
+
         DB::transaction(function () use ($validated) {
             foreach ($validated['items'] as $item) {
                 $attributes = ['sort_order' => $item['sort_order']];

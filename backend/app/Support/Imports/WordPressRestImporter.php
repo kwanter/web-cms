@@ -1769,6 +1769,12 @@ class WordPressRestImporter
 
     protected function http(): PendingRequest
     {
-        return Http::timeout(60)->retry(2, 250)->acceptJson()->withUserAgent('PN-Tanah-Grogot-CMS-Importer/1.0');
+        // Redirects disabled: every fetch fails closed on 3xx so a hostile
+        // redirect target is never followed (AUD-04).
+        return Http::timeout(60)
+            ->retry(2, 250)
+            ->acceptJson()
+            ->withOptions(['allow_redirects' => false])
+            ->withUserAgent('PN-Tanah-Grogot-CMS-Importer/1.0');
     }
 }

@@ -6,10 +6,10 @@ use App\Http\Controllers\Controller;
 use App\Jobs\ImportWordPressMedia;
 use App\Models\ImportRun;
 use App\Support\Imports\WordPressRestImporter;
+use App\Support\Net\SafeOutboundUrl;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
-use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 class WordPressImportController extends Controller
@@ -200,24 +200,10 @@ class WordPressImportController extends Controller
 
     protected function validateImportBaseUrl(string $baseUrl): void
     {
-        $parts = parse_url($baseUrl);
-        $scheme = strtolower((string) ($parts['scheme'] ?? ''));
-        $host = strtolower((string) ($parts['host'] ?? ''));
-
-        if (! in_array($scheme, ['http', 'https'], true) || $host === '') {
-            throw ValidationException::withMessages(['base_url' => 'URL sumber WordPress tidak valid.']);
-        }
-
-        if ($host === 'localhost' || Str::endsWith($host, ['.localhost', '.local'])) {
-            throw ValidationException::withMessages(['base_url' => 'URL sumber WordPress tidak boleh mengarah ke host lokal/internal.']);
-        }
-
-        $addresses = filter_var($host, FILTER_VALIDATE_IP) ? [$host] : gethostbynamel($host);
-
-        foreach ($addresses ?: [] as $address) {
-            if (! filter_var($address, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE)) {
-                throw ValidationException::withMessages(['base_url' => 'URL sumber WordPress tidak boleh mengarah ke alamat privat/internal.']);
-            }
+        try {
+            SafeOutboundUrl::validate($baseUrl);
+        } catch (\InvalidArgumentException $exception) {
+            throw ValidationException::withMessages(['base_url' => $exception->getMessage()]);
         }
     }
 }
