@@ -7,6 +7,44 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.6.0] - 2026-08-10
+
+### Security
+
+- **Seeder credentials are now environment-driven (AUD-14):** `DatabaseSeeder` requires `ADMIN_INITIAL_PASSWORD` / `STAFF_INITIAL_PASSWORD` and aborts without them; the hardcoded default admin/staff passwords are gone; accounts are created only when absent.
+- **`role` is assignable again (AUD-25):** added to `User::$fillable` so `admin_it` accounts can actually be created; role round-trip covered by regression tests.
+- **Self- and last-admin protection (AUD-26):** an admin can no longer delete or deactivate their own account, change their own role, or remove the last active `admin_it` (hard-delete lockout).
+- **Audit trail no longer stores credential material (AUD-18):** `AuditLogger` redacts password/secret values; audit-log API and Filament view restricted to `admin_it`.
+- **Login hardening (AUD-38):** NIP format validated (`digits_between:8,20`) on login and user CRUD; strict IP-only login rate limit (10/min) added against NIP-rotation stuffing.
+- **Audit events for logout and failed logins (AUD-39).**
+- **Status token is header-only (AUD-40):** `X-Status-Token`; the query-string token is rejected.
+- **Gallery uploads are MIME-validated (AUD-15):** extension + magic-byte allowlist (images/video only; SVG/PHP/HTML excluded) — previously any file content could land on the web-served public disk.
+- **Media rename/replace enforce the owner-or-admin_it policy (AUD-19).**
+- **WordPress importer stores only verified images (AUD-17):** magic-byte sniffing (`finfo`) plus an executable-extension blocklist at storage; spoofed `Content-Type` headers are ignored.
+- **YouTube sync is SSRF-guarded (AUD-16):** host validation + redirect rejection, mirroring the RSS/SIPP guards.
+- **SSRF guard is AAAA/IPv6-aware and re-validates per URL (AUD-23):** all resolved addresses (v4+v6) are checked; importer media URLs are re-validated before every fetch.
+- **Scheduled-content leak closed (AUD-24):** public detail endpoints honor `published_at <= now()`.
+- **Public API hardening (AUD-41/43/44):** jadwal-sidang `per_page` clamped; visitor referer query strings stripped before storage; RSS cache keys hashed; `/api/visitors` bounded + per-IP rate-limited; preview pages never leak signed URLs via `Referer`.
+- **Updater archive hardening (AUD-20/21/56):** tar symlink/device members rejected before extraction; redirects re-validated against the host allowlist on every hop; asset names sanitized (no traversal); download size caps enforced.
+- **Updater backup is mandatory in production (AUD-30):** install refuses to run without `UPDATER_BACKUP_COMMAND`; rollback now reverts exactly the migrations the failed release applied.
+- **Bootstrap runner containment (AUD-28):** the extracted tree must live under a fixed uploads root and is re-verified against the checksum-verified ZIP before staging.
+- **Deployment-token replay closed (AUD-54):** a consumed/invalidated token can never authorize again.
+- **CI supply-chain hardening (AUD-31/45):** gitleaks + setup-bun pinned to full commit SHAs; `check:client-boundary` wired into CI.
+- **Ops hardening (AUD-32/33/34/35/49):** `MYSQL_PWD` (no argv password), backups `chmod 0600`, `key:generate` only when `APP_KEY` is missing, bootstrap token via header (no `db:seed` in the prod path), vhost `ServerTokens Prod` / `ServerSignature Off` / `-Indexes`.
+- **Frontend URL-field validation (AUD-36):** remote embed/link URLs are scheme- and host-validated (iframes restricted to YouTube/Vimeo); CMS responses are `private, no-store` (AUD-46); TipTap link protocols and iframe `src` validated (AUD-47).
+- **Dependency updates (AUD-22):** sanitize-html 2.17.6, dompurify 3.4.13 (direct), isomorphic-dompurify 3.22.0, sharp 0.35.3; stale `package-lock.json` removed (AUD-58).
+
+### Changed
+
+- **Updater follows allowlisted GitHub redirects (AUD-21):** release assets are fetched via manual per-hop host re-validation — self-update now actually succeeds in production (previously every download failed on GitHub's 302).
+
+### Verified clean
+
+- Backend: 820 tests, 3251 assertions (PHPUnit)
+- Frontend: 25 files, 220 tests (Vitest)
+- Pint PASS (456 files), `tsc --noEmit` clean
+
+
 ## [1.3.2] - 2026-07-14
 
 ### Fixed
