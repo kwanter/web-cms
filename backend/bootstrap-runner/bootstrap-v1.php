@@ -191,6 +191,41 @@ if (! hash_equals($expectedDigest, $submittedDigest)) {
 
 $tokenClaim->transition_seeded_to_claimed($operationId);
 
+/**
+ * AUD-28: bind the on-disk extracted tree to the checksum-verified ZIP.
+ * Every non-directory entry must exist on disk with an identical SHA-256.
+ * Best-effort when the zip extension is unavailable (containment + the
+ * detached checksum still apply).
+ */
+function verify_tree_against_zip(string $zipPath, string $treeRoot): void
+{
+    if (! class_exists('ZipArchive')) {
+        return;
+    }
+
+    $zip = new ZipArchive;
+
+    if ($zip->open($zipPath) !== true) {
+        throw new RuntimeException('Unable to open bootstrap.zip for tree verification.');
+    }
+
+    try {
+        for ($i = 0; $i < $zip->numFiles; $i++) {
+            $name = $zip->getNameIndex($i);
+            if ($name === false || str_ends_with($name, '/')) {
+                continue;
+            }
+            $expected = hash('sha256', (string) $zip->getFromIndex($i));
+            $diskPath = $treeRoot.'/'.$name;
+            if (! is_file($diskPath) || hash_file('sha256', $diskPath) !== $expected) {
+                throw new RuntimeException("Extracted tree does not match bootstrap.zip: {$name}");
+            }
+        }
+    } finally {
+        $zip->close();
+    }
+}
+
 // =============================================================================
 // LAYOUT + MODE-DEPENDENT SETUP
 // =============================================================================
@@ -207,12 +242,27 @@ try {
 
     // Preflight
     if ($mode === 'install') {
-        $extractedPath = (string) ($_POST['extracted_path'] ?? '');
-        if ($extractedPath === '' || ! is_dir($extractedPath)) {
-            throw new RuntimeException('extracted_path required and must be an existing directory for install mode.');
+        // AUD-28: the operator-provided tree and the verified ZIP must both
+        // live under one fixed uploads root — never an arbitrary server path.
+        $uploadsRoot = dirname(__DIR__).'/bootstrap-uploads';
+        $uploadsReal = realpath($uploadsRoot);
+        if ($uploadsReal === false || ! is_dir($uploadsReal)) {
+            throw new RuntimeException("bootstrap uploads root missing: {$uploadsRoot}");
         }
 
-        $manifestPath = $extractedPath.'/bootstrap-manifest.json';
+        $extractedPath = (string) ($_POST['extracted_path'] ?? '');
+        $extractedReal = realpath($extractedPath);
+        if ($extractedReal === false || ! is_dir($extractedReal)
+            || ! str_starts_with($extractedReal.DIRECTORY_SEPARATOR, rtrim($uploadsReal, '/').DIRECTORY_SEPARATOR)) {
+            throw new RuntimeException("extracted_path must be an existing directory inside {$uploadsRoot}.");
+        }
+
+        $zipPath = $uploadsReal.'/bootstrap.zip';
+        if (! is_file($zipPath)) {
+            throw new RuntimeException("bootstrap.zip not found in {$uploadsRoot}.");
+        }
+
+        $manifestPath = $extractedReal.'/bootstrap-manifest.json';
         if (! is_file($manifestPath)) {
             throw new RuntimeException("bootstrap-manifest.json not found in extracted tree: {$manifestPath}");
         }
@@ -220,7 +270,7 @@ try {
         $manifest = json_decode((string) file_get_contents($manifestPath), true, 512, JSON_THROW_ON_ERROR);
         validate_manifest($manifest);
 
-        $checksum = hash_file('sha256', $extractedPath.'/../bootstrap.zip');
+        $checksum = hash_file('sha256', $zipPath);
         $expectedChecksum = (string) ($_POST['checksum'] ?? '');
 
         if ($expectedChecksum === '') {
@@ -230,6 +280,10 @@ try {
         if (! hash_equals($expectedChecksum, $checksum)) {
             throw new RuntimeException('Checksum mismatch; refusing to proceed.');
         }
+
+        // AUD-28: re-verify every on-disk file against the verified ZIP so a
+        // tamper after the operator's unzip step cannot slip into staging.
+        verify_tree_against_zip($zipPath, $extractedReal);
 
         journal_append($controlRoot, $operationId, 'bootstrap_preflighted', [
             'package_commit' => $manifest['package_commit'] ?? '',

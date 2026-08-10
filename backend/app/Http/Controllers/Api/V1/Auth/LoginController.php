@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api\V1\Auth;
 
 use App\Http\Requests\Api\V1\Auth\LoginRequest;
+use App\Support\AuditLogger;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\ValidationException;
@@ -17,6 +18,8 @@ class LoginController
     public function __invoke(LoginRequest $request): JsonResponse
     {
         if (! Auth::guard('web')->attempt($request->validated())) {
+            AuditLogger::log('login_failed', 'auth');
+
             throw ValidationException::withMessages([
                 'nip' => ['NIP atau password tidak valid.'],
             ]);

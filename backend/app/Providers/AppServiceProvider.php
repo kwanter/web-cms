@@ -78,6 +78,13 @@ class AppServiceProvider extends ServiceProvider
             return Limit::perMinute(5)->by($request->input('nip', 'unknown').'|'.$request->ip());
         });
 
+        // AUD-38: hard IP cap on login attempts regardless of NIP, so a
+        // credential-stuffing list of public NIPs cannot rotate past the
+        // per-account limiter.
+        RateLimiter::for('login-ip', function (Request $request): Limit {
+            return Limit::perMinute(10)->by($request->ip());
+        });
+
         Gate::policy(MediaFile::class, MediaFilePolicy::class);
         Gate::policy(GalleryItem::class, GalleryItemPolicy::class);
         Gate::policy(Post::class, PostPolicy::class);

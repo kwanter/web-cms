@@ -3,6 +3,7 @@
 namespace App\Services\Updater;
 
 use App\Models\SystemUpdate;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
 use Symfony\Component\Process\Process;
 
@@ -29,6 +30,12 @@ class BackupManager
 
         if ($resolved === null) {
             if ($rawCommand === '') {
+                // AUD-30: in production a filesystem marker is never an
+                // acceptable backup — the DB must be dumpable for rollback.
+                if (app()->environment('production')) {
+                    throw new UpdaterException('UPDATER_BACKUP_COMMAND is required in production (no DB backup = no install).');
+                }
+
                 file_put_contents($path.'/README.txt', 'Configure UPDATER_BACKUP_COMMAND for DB backups in production.'.PHP_EOL);
                 $update->appendLog('No UPDATER_BACKUP_COMMAND set; created filesystem marker only.');
             } else {
@@ -42,6 +49,11 @@ class BackupManager
                 throw new UpdaterException('Backup command failed: '.$process->getErrorOutput());
             }
             $update->appendLog('Backup command completed.');
+
+            // AUD-30: record the pre-install migration batch so rollback can
+            // revert exactly the migrations the failed release applied.
+            $batch = (int) DB::table('migrations')->max('batch');
+            file_put_contents($path.'/preinstall_batch.txt', (string) $batch);
         }
 
         return $path;

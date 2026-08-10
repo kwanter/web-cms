@@ -7,6 +7,7 @@ use App\Models\ImportRun;
 use App\Models\MediaFile;
 use App\Models\Post;
 use App\Models\User;
+use App\Support\Net\SafeOutboundUrl;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Http;
@@ -1055,6 +1056,15 @@ class WordPressRestImporter
     protected function resolveMediaRef(string $attributeUrl, string $fetchUrl, ?string $canonicalUrl, ImportRun $run): array
     {
         try {
+            // AUD-23: re-validate the API-derived media URL before any probe or
+            // download; a hostile WP server cannot redirect the backend to an
+            // internal address via media source_url values.
+            $this->assertSafeMediaUrl($fetchUrl);
+        } catch (\InvalidArgumentException) {
+            return $this->baseRef($attributeUrl, $canonicalUrl, null, 'non_image_skipped');
+        }
+
+        try {
             // Step 1: reuse via canonical-keyed mapping.
             if ($canonicalUrl !== null) {
                 $canonicalRef = $this->tryReuseExistingMedia($attributeUrl, $fetchUrl, $canonicalUrl, $run);
@@ -1078,7 +1088,7 @@ class WordPressRestImporter
                 }
             }
 
-            // Step 3: GET + validate status + image MIME.
+            // Step 3: GET + validate status + image MIME (header AND magic bytes).
             $response = $this->http()->get($effectiveUrl);
             if ($response->failed()) {
                 return $this->baseRef(
@@ -1089,7 +1099,8 @@ class WordPressRestImporter
                 );
             }
 
-            $mime = $this->extractImageMime($response->header('Content-Type'));
+            $body = $response->body();
+            $mime = $this->extractImageMime($response->header('Content-Type'), $body);
             if ($mime === null) {
                 return $this->baseRef(
                     $attributeUrl,
@@ -1101,7 +1112,15 @@ class WordPressRestImporter
 
             // Step 4: persist to Storage, MediaFile, and canonical-keyed mapping.
             $storagePath = $this->targetPathForUrl($effectiveUrl);
-            $body = $response->body();
+
+            if (! $this->isSafeStoredExtension($storagePath)) {
+                return $this->baseRef(
+                    $attributeUrl,
+                    $canonicalUrl,
+                    null,
+                    'non_image_skipped'
+                );
+            }
 
             try {
                 if (! Storage::disk('public')->put($storagePath, $body)) {
@@ -1294,6 +1313,10 @@ class WordPressRestImporter
     protected function probeImage(string $url): bool
     {
         try {
+            // AUD-23: media URLs come from the remote API response; re-validate
+            // each one before fetching (base_url alone is not the trust anchor).
+            $this->assertSafeMediaUrl($url);
+
             $response = $this->http()->get($url);
             if ($response->failed()) {
                 return false;
@@ -1305,11 +1328,20 @@ class WordPressRestImporter
         }
     }
 
-    protected function extractImageMime(string $contentType): ?string
+    protected function extractImageMime(string $contentType, ?string $body = null): ?string
     {
-        $mime = strtolower(trim(Str::before($contentType, ';')));
+        $headerMime = strtolower(trim(Str::before($contentType, ';')));
 
-        return str_starts_with($mime, 'image/') ? $mime : null;
+        // AUD-17: never trust the remote Content-Type header alone — sniff the
+        // actual file content. Only true image/* magic bytes are accepted.
+        if ($body !== null) {
+            $sniffed = (new \finfo(FILEINFO_MIME_TYPE))->buffer($body);
+            if (! is_string($sniffed) || ! str_starts_with($sniffed, 'image/')) {
+                return null;
+            }
+        }
+
+        return str_starts_with($headerMime, 'image/') ? $headerMime : null;
     }
 
     /**
@@ -1478,6 +1510,9 @@ class WordPressRestImporter
         }
 
         try {
+            // AUD-23: re-validate the API-derived featured-media URL.
+            $this->assertSafeMediaUrl($url);
+
             $canonicalUrl = $this->canonicalizeUrl($url) ?? $url;
 
             $mapping = ImportMapping::query()
@@ -1598,6 +1633,22 @@ class WordPressRestImporter
         return 'imports/wordpress/undated/'.$this->safeFilename(basename($path) ?: sha1($url));
     }
 
+    /**
+     * AUD-23: re-validate any media URL that is not on the already-validated
+     * source host (CDNs, alternate origins). Same-host URLs inherit the
+     * import-start validation of base_url.
+     */
+    protected function assertSafeMediaUrl(string $url): void
+    {
+        $host = strtolower((string) parse_url($url, PHP_URL_HOST));
+
+        if ($host !== '' && $host === (string) $this->sourceHost) {
+            return;
+        }
+
+        SafeOutboundUrl::validate($url);
+    }
+
     protected function safeFilename(string $filename): string
     {
         $extension = pathinfo($filename, PATHINFO_EXTENSION);
@@ -1605,6 +1656,20 @@ class WordPressRestImporter
         $safe = Str::slug($name) ?: sha1($filename);
 
         return $extension ? "{$safe}.{$extension}" : $safe;
+    }
+
+    /**
+     * AUD-17: reject stored paths whose extension could execute or be
+     * interpreted as markup when served from the public disk.
+     */
+    protected function isSafeStoredExtension(string $storagePath): bool
+    {
+        $extension = strtolower(pathinfo($storagePath, PATHINFO_EXTENSION));
+
+        return ! in_array($extension, [
+            'php', 'phtml', 'php3', 'php4', 'php5', 'phar', 'pht',
+            'html', 'htm', 'xhtml', 'shtml', 'svg', 'svgz', 'js', 'jsp', 'asp', 'aspx', 'cgi', 'pl', 'sh',
+        ], true);
     }
 
     /** @return array<int, string> */

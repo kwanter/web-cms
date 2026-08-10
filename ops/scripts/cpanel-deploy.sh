@@ -38,8 +38,14 @@ echo "==> PHP: $PHP"
 echo ""
 
 # 1. App key ────────────────────────────────────────────────
-echo "[1/8] Generate app key..."
-$PHP "$BACKEND/artisan" key:generate --force
+# AUD-34: only generate when APP_KEY is missing — regenerating on every
+# deploy invalidates all sessions and encrypted payloads.
+if ! grep -qE '^APP_KEY=.+$' "$BACKEND/.env" 2>/dev/null; then
+    echo "[1/8] Generate app key (missing)..."
+    $PHP "$BACKEND/artisan" key:generate --force
+else
+    echo "[1/8] App key present; keeping existing key."
+fi
 
 # 2. Down ─────────────────────────────────────────────────
 echo "[2/8] Put app maintenance..."

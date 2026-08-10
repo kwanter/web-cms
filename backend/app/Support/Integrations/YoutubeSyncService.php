@@ -4,6 +4,7 @@ namespace App\Support\Integrations;
 
 use App\Models\IntegrationRun;
 use App\Models\YoutubeItem;
+use App\Support\Net\SafeOutboundUrl;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Http;
 use Throwable;
@@ -22,10 +23,19 @@ class YoutubeSyncService
         ]);
 
         try {
+            // AUD-16: SSRF guard + redirect rejection, mirroring RssSyncService.
+            SafeOutboundUrl::validate((string) $feedUrl);
+
             $response = Http::timeout(20)
+                ->withOptions(['allow_redirects' => false])
                 ->withHeaders(['Accept' => 'application/xml, text/xml;q=0.9, */*;q=0.8'])
-                ->get($feedUrl)
-                ->throw();
+                ->get($feedUrl);
+
+            if ($response->redirect()) {
+                throw new \RuntimeException("YouTube feed {$feedUrl} returned a redirect; redirects are not allowed.");
+            }
+
+            $response->throw();
             $xml = simplexml_load_string($response->body(), options: LIBXML_NONET | LIBXML_NOCDATA);
 
             if (! $xml) {

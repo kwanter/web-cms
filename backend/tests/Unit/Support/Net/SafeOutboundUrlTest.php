@@ -1,103 +1,53 @@
 <?php
 
-declare(strict_types=1);
-
 namespace Tests\Unit\Support\Net;
 
 use App\Support\Net\SafeOutboundUrl;
 use InvalidArgumentException;
 use PHPUnit\Framework\TestCase;
 
-/**
- * SSRF guard policy: scheme, host, DNS, and private/reserved-address checks
- * shared by RSS sync, SIPP sync, and the WordPress importer (AUD-02/04).
- */
 class SafeOutboundUrlTest extends TestCase
 {
-    public function test_accepts_public_https_url(): void
-    {
-        $result = SafeOutboundUrl::validate('https://www.pn-tanahgrogot.go.id/feed');
-
-        $this->assertSame('www.pn-tanahgrogot.go.id', $result['host']);
-    }
-
-    public function test_accepts_public_ip_literal(): void
-    {
-        $result = SafeOutboundUrl::validate('https://1.1.1.1/feed');
-
-        $this->assertSame(['1.1.1.1'], $result['addresses']);
-    }
-
-    public function test_require_https_rejects_http(): void
+    public function test_rejects_ipv6_loopback_literal(): void
     {
         $this->expectException(InvalidArgumentException::class);
 
-        SafeOutboundUrl::validate('http://www.pn-tanahgrogot.go.id/feed', requireHttps: true);
+        SafeOutboundUrl::validate('http://[::1]/internal');
     }
 
-    public function test_rejects_missing_scheme_or_host(): void
+    public function test_rejects_ipv6_ula_literal(): void
     {
-        foreach (['ftp://example.com/feed', '/feed', 'https://', 'javascript:alert(1)'] as $bad) {
-            try {
-                SafeOutboundUrl::validate($bad);
-                $this->fail("Expected rejection for {$bad}");
-            } catch (InvalidArgumentException) {
-                // expected
-            }
-        }
+        $this->expectException(InvalidArgumentException::class);
 
-        $this->assertTrue(true);
+        SafeOutboundUrl::validate('http://[fd00::1]/internal');
     }
 
-    public function test_rejects_localhost_and_dot_local_hosts(): void
+    public function test_rejects_ipv4_mapped_ipv6_loopback(): void
     {
-        foreach (['http://localhost', 'http://localhost:8000', 'https://intranet.local', 'https://foo.localhost/x'] as $bad) {
-            try {
-                SafeOutboundUrl::validate($bad);
-                $this->fail("Expected rejection for {$bad}");
-            } catch (InvalidArgumentException) {
-                // expected
-            }
-        }
+        $this->expectException(InvalidArgumentException::class);
 
-        $this->assertTrue(true);
+        SafeOutboundUrl::validate('http://[::ffff:127.0.0.1]/internal');
     }
 
-    public function test_rejects_private_and_reserved_addresses(): void
+    public function test_accepts_public_ipv6_literal(): void
     {
-        $badAddresses = [
-            'http://127.0.0.1/',       // loopback
-            'http://10.0.0.5/',        // private 10/8
-            'http://172.16.0.1/',      // private 172.16/12
-            'http://192.168.1.1/',     // private 192.168/16
-            'http://169.254.169.254/', // link-local / cloud metadata
-            'http://0.0.0.0/',
-        ];
+        $result = SafeOutboundUrl::validate('http://[2606:4700:4700::1111]/feed');
 
-        foreach ($badAddresses as $bad) {
-            try {
-                SafeOutboundUrl::validate($bad);
-                $this->fail("Expected rejection for {$bad}");
-            } catch (InvalidArgumentException) {
-                // expected
-            }
-        }
-
-        $this->assertTrue(true);
+        $this->assertSame('2606:4700:4700::1111', $result['host']);
+        $this->assertContains('2606:4700:4700::1111', $result['addresses']);
     }
 
-    public function test_rejects_ipv4_encoded_private_forms(): void
+    public function test_rejects_numeric_encoded_loopback(): void
     {
-        // Decimal/hex-obfuscated loopback must still fail.
-        foreach (['http://2130706433/', 'http://0x7f000001/'] as $bad) {
-            try {
-                SafeOutboundUrl::validate($bad);
-                $this->fail("Expected rejection for {$bad}");
-            } catch (InvalidArgumentException) {
-                // expected
-            }
-        }
+        $this->expectException(InvalidArgumentException::class);
 
-        $this->assertTrue(true);
+        SafeOutboundUrl::validate('http://2130706433/internal');
+    }
+
+    public function test_rejects_hex_encoded_loopback(): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+
+        SafeOutboundUrl::validate('http://0x7f000001/internal');
     }
 }

@@ -99,6 +99,13 @@ const nextConfig: NextConfig = {
         source: "/:path*",
         headers: securityHeaders,
       },
+      {
+        // AUD-44: preview pages carry signed capability URLs; never leak them
+        // to external sites via Referer. Declared last so this wins for
+        // /preview/* over the catch-all rule above.
+        source: "/preview/:path*",
+        headers: [{ key: "Referrer-Policy", value: "no-referrer" }],
+      },
     ];
   },
   images: {

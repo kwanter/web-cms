@@ -12,7 +12,7 @@ class LoginRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'nip' => ['required', 'string'],
+            'nip' => ['required', 'digits_between:8,20'],
             'password' => ['required', 'string', 'min:8'],
         ];
     }

@@ -137,9 +137,23 @@ export async function proxy(request: NextRequest) {
   }
 
   const response = NextResponse.next();
-  return isExcludedPath(pathname) || isCmsPath(pathname)
-    ? response
-    : applyPublicProxyNoStore(response);
+
+  if (isExcludedPath(pathname)) {
+    return response;
+  }
+
+  if (isCmsPath(pathname)) {
+    // AUD-46: the dashboard shell must never be cached by a shared/CDN layer;
+    // it is session-scoped even though the HTML itself carries no PII.
+    response.headers.set(
+      "Cache-Control",
+      "private, no-store, max-age=0, must-revalidate",
+    );
+
+    return response;
+  }
+
+  return applyPublicProxyNoStore(response);
 }
 
 export const middleware = proxy;

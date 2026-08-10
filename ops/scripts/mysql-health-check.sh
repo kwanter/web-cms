@@ -42,6 +42,8 @@ DB_HOST="${DB_HOST:-localhost}"
 DB_PORT="${DB_PORT:-3306}"
 DB_USER="${DB_USERNAME:-}"
 DB_PASS="${DB_PASSWORD:-}"
+# AUD-32: password travels via MYSQL_PWD, never argv (ps-visible).
+export MYSQL_PWD="${DB_PASS:-}"
 DB_NAME="${DB_DATABASE:-}"
 OUTPUT_FILE=""
 QUIET=false
@@ -158,7 +160,6 @@ mysql_exec() {
         "-h${DB_HOST}"
         "-P${DB_PORT}"
         "-u${DB_USER}"
-        "-p${DB_PASS}"
         "--skip-column-names"
         "--silent"
         "--execute=${sql}"
@@ -179,7 +180,6 @@ mysql_exec_json() {
         "-h${DB_HOST}"
         "-P${DB_PORT}"
         "-u${DB_USER}"
-        "-p${DB_PASS}"
         "--skip-column-names"
         "--silent"
         "--execute=${sql}"
@@ -201,7 +201,7 @@ test_connection() {
     fi
     
     # Test basic connectivity
-    if timeout "${timeout}" bash -c "echo 'SELECT 1' | mysql -h${DB_HOST} -P${DB_PORT} -u${DB_USER} -p${DB_PASS} --silent --skip-column-names" &>/dev/null; then
+    if MYSQL_PWD="${DB_PASS:-}" timeout "${timeout}" bash -c "echo 'SELECT 1' | mysql -h${DB_HOST} -P${DB_PORT} -u${DB_USER} --silent --skip-column-names" &>/dev/null; then
         add_result "pass" "connection" "Successfully connected to MySQL server at ${DB_HOST}:${DB_PORT}"
         return 0
     else

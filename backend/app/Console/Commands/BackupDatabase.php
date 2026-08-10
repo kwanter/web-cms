@@ -51,6 +51,7 @@ class BackupDatabase extends Command
 
         $target = $backupDirectory."/database-{$timestamp}.sqlite";
         File::copy($sourceDatabase, $target);
+        @chmod($target, 0600); // AUD-33: backups hold prod data — private by default
 
         return $target;
     }
@@ -84,6 +85,8 @@ class BackupDatabase extends Command
         $process = new Process($command, null, $env);
         $process->setTimeout(120);
         $process->run();
+
+        @chmod($target, 0600); // AUD-33: backups hold prod data — private by default
 
         if (! $process->isSuccessful()) {
             throw new \RuntimeException('MySQL backup failed: '.$process->getErrorOutput());

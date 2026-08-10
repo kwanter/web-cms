@@ -1,5 +1,40 @@
 import { resolveBrowserMediaUrl } from "@/lib/api-config";
 
+/**
+ * AUD-36: remote data feeds (YouTube sync, gallery, settings) can carry
+ * attacker-influenced URLs. React does not block `javascript:` in href and
+ * iframes are not covered by CSP navigation rules, so validate every
+ * remote-derived URL before it reaches a component.
+ *
+ * - Non-http(s) schemes (javascript:, data:, vbscript:) are dropped.
+ * - `embed` mode additionally restricts the host to known media providers.
+ */
+const EMBED_HOSTS = new Set([
+  "www.youtube.com",
+  "youtube.com",
+  "youtube-nocookie.com",
+  "www.youtube-nocookie.com",
+  "player.vimeo.com",
+]);
+
+function safeRemoteUrl(
+  value: string | null | undefined,
+  { embed = false }: { embed?: boolean } = {},
+): string | null {
+  if (!value) return null;
+
+  try {
+    const url = new URL(value, "https://aud.invalid");
+    if (url.origin === "https://aud.invalid") return null; // relative URL
+    if (url.protocol !== "https:" && url.protocol !== "http:") return null;
+    if (embed && !EMBED_HOSTS.has(url.hostname.toLowerCase())) return null;
+
+    return url.toString();
+  } catch {
+    return null;
+  }
+}
+
 import type {
   ApiApplication,
   ApiCaseStatistic,
@@ -647,8 +682,10 @@ export function mapHomeScreenData(
     youtubeItems: (homepage?.integrations?.youtube_items ?? []).map((item, index): VideoCard => ({
       title: item.title,
       image: resolvePublicMedia(item.thumbnail_url, galleryFallbackImages[index % galleryFallbackImages.length]),
-      href: item.watch_url,
-      embedUrl: item.embed_url,
+      // AUD-36: never fall back to the raw value — a dropped URL becomes an
+      // inert href / empty iframe instead of a javascript: sink.
+      href: safeRemoteUrl(item.watch_url) ?? "",
+      embedUrl: safeRemoteUrl(item.embed_url, { embed: true }) ?? "about:blank",
       description: item.summary ?? undefined,
       meta: formatDate(item.published_at),
     })),
@@ -860,8 +897,8 @@ export function mapGalleryScreenData(items: ApiGalleryItem[]): GalleryScreenData
         galleryFallbackImages[index % galleryFallbackImages.length],
       ),
       mediaType: (item.media_type as GalleryItemCard["mediaType"]) ?? "image",
-      embedUrl: item.embed_url,
-      href: item.embed_url ?? undefined,
+      embedUrl: safeRemoteUrl(item.embed_url, { embed: true }) ?? undefined,
+      href: safeRemoteUrl(item.embed_url) ?? undefined,
     })),
   };
 }

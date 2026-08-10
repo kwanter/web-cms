@@ -26,7 +26,9 @@ class VisitorController extends Controller
             'path' => $data['path'],
             'ip_address' => $visitors->ipPseudonym($request),
             'user_agent' => $visitors->minimizedUserAgent($request),
-            'referer' => $data['referer'] ?? null,
+            // AUD-43: referer may carry PII in the query string (e.g. search
+            // terms) — strip it and cap length before persisting.
+            'referer' => isset($data['referer']) ? substr(strtok($data['referer'], '?') ?: $data['referer'], 0, 255) : null,
             'visited_at' => now(),
         ]);
 

@@ -98,7 +98,7 @@ jobs:
         run: composer audit --no-interaction
 
       - name: Gitleaks secret scan
-        uses: gitleaks/gitleaks-action@v2.3.7 # TODO: pin to full SHA when bumping
+        uses: gitleaks/gitleaks-action@83373cf2f8c4db6e24b41c1a9b086bb9619e9cd3 # v2.3.7
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
@@ -122,7 +122,7 @@ jobs:
           node-version: "22"
 
       - name: Setup Bun
-        uses: oven-sh/setup-bun@v2.0.2
+        uses: oven-sh/setup-bun@735343b667d3e6f658f44d0eca948eb6282f2b76 # v2.0.2
         with:
           bun-version: latest
 
@@ -205,7 +205,7 @@ jobs:
           node-version: "22"
 
       - name: Setup Bun
-        uses: oven-sh/setup-bun@v2.0.2
+        uses: oven-sh/setup-bun@735343b667d3e6f658f44d0eca948eb6282f2b76 # v2.0.2
         with:
           bun-version: latest
 
@@ -319,6 +319,10 @@ jobs:
       - name: Check build budget status
         working-directory: frontend
         run: node scripts/build-ledger.mjs --status
+
+      - name: Client boundary check (no secrets in browser bundle)
+        working-directory: frontend
+        run: bun run check:client-boundary
 
       # ── Secret scan: build output ─────────────────────────────────────
       - name: Scan build output for leaked secrets

@@ -233,6 +233,9 @@ export function RichTextEditor({
       Placeholder.configure({ placeholder }),
       Link.configure({
         openOnClick: false,
+        // AUD-47: restrict link schemes — javascript:/data: hrefs are author
+        // self-XSS and are stripped at render anyway.
+        protocols: ["http", "https", "mailto", "tel"],
         HTMLAttributes: {
           class: "text-primary underline cursor-pointer",
         },

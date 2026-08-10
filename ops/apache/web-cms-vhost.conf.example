@@ -10,6 +10,10 @@
     ServerName example.com
     ServerAlias www.example.com
 
+    # AUD-49: hide server version/signature
+    ServerTokens Prod
+    ServerSignature Off
+
     SSLEngine on
     SSLCertificateFile /etc/letsencrypt/live/example.com/fullchain.pem
     SSLCertificateKeyFile /etc/letsencrypt/live/example.com/privkey.pem
@@ -19,7 +23,7 @@
 
     <Directory /var/www/web-cms/backend/current/public>
         AllowOverride All
-        Options FollowSymLinks
+        Options FollowSymLinks -Indexes
         Require all granted
     </Directory>
 

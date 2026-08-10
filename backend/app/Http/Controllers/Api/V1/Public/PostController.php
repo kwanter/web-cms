@@ -27,7 +27,12 @@ class PostController extends Controller
 
     public function show(Post $post): JsonResponse
     {
-        abort_unless($post->post_type === 'post' && $post->status === 'published', 404);
+        abort_unless(
+            $post->post_type === 'post'
+            && $post->status === 'published'
+            && ($post->published_at === null || $post->published_at <= now()),
+            404
+        );
 
         return response()->json([
             'post' => $post->load('media', 'author'),

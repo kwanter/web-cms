@@ -5,6 +5,7 @@ namespace App\Services\Updater;
 use App\Models\SystemUpdate;
 use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
 use Symfony\Component\Process\Process;
 
@@ -95,6 +96,16 @@ final class RollbackManager
         if ($service !== '') {
             (new Process(['systemctl', 'restart', $service]))->mustRun();
         }
+
+        // AUD-30: if the failed release migrated the DB, revert those batches.
+        $row = SystemUpdate::query()
+            ->where('version', $target)
+            ->whereNotNull('backup_path')
+            ->latest('id')
+            ->first();
+        if ($row !== null) {
+            $this->rollbackDatabaseIfNeeded("{$base}/backend/current", $row);
+        }
     }
 
     /**
@@ -134,6 +145,52 @@ final class RollbackManager
 
         $this->runCpanelArtisan($artisan, $backendPath, ['optimize:clear'], $target);
         $this->runCpanelArtisan($artisan, $backendPath, ['up'], $target);
+
+        // AUD-30: revert migrations the failed release applied (pre-install
+        // batch was captured at backup time).
+        $this->rollbackDatabaseIfNeeded($backendPath, $target);
+    }
+
+    /**
+     * AUD-30: when the install captured a pre-install migration batch, roll the
+     * database back by exactly the batches that were added since. Files are
+     * restored before this runs, so old code + old schema stay consistent.
+     */
+    private function rollbackDatabaseIfNeeded(string $backendPath, SystemUpdate $target): void
+    {
+        $batchFile = rtrim((string) $target->backup_path, '/').'/preinstall_batch.txt';
+
+        if (! is_file($batchFile)) {
+            return;
+        }
+
+        $captured = (int) trim((string) file_get_contents($batchFile));
+
+        try {
+            $current = (int) DB::table('migrations')->max('batch');
+        } catch (\Throwable) {
+            return;
+        }
+
+        $steps = $current - $captured;
+        if ($steps <= 0) {
+            return;
+        }
+
+        $artisan = "{$backendPath}/artisan";
+        if (! file_exists($artisan)) {
+            return;
+        }
+
+        $cmd = ['php', $artisan, 'migrate:rollback', "--step={$steps}", '--force'];
+        $process = new Process($cmd, $backendPath);
+        $process->run();
+
+        $target->appendLog('DB rollback: '.implode(' ', $cmd), [
+            'out' => $process->getOutput(),
+            'err' => $process->getErrorOutput(),
+            'code' => $process->getExitCode(),
+        ]);
     }
 
     /**

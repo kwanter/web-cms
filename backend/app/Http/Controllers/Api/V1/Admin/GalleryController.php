@@ -56,7 +56,15 @@ class GalleryController extends Controller
             'is_featured' => ['nullable', 'boolean'],
             'published_at' => ['nullable', 'date'],
             'sort_order' => ['nullable', 'integer', 'min:0'],
-            'file' => ['required_without:embed_url', 'nullable', 'file', 'max:51200'],
+            'file' => [
+                'required_without:embed_url',
+                'nullable',
+                'file',
+                // AUD-15: extension + magic-byte allowlist; SVG/HTML/PHP excluded
+                'mimes:jpg,jpeg,png,gif,webp,mp4,webm',
+                'mimetypes:image/jpeg,image/png,image/gif,image/webp,video/mp4,video/webm',
+                'max:51200',
+            ],
         ]);
 
         $galleryItem = DB::transaction(function () use ($validated, $request) {
@@ -117,7 +125,14 @@ class GalleryController extends Controller
             'is_featured' => ['nullable', 'boolean'],
             'published_at' => ['nullable', 'date'],
             'sort_order' => ['nullable', 'integer', 'min:0'],
-            'file' => ['nullable', 'file', 'max:51200'],
+            'file' => [
+                'nullable',
+                'file',
+                // AUD-15: extension + magic-byte allowlist; SVG/HTML/PHP excluded
+                'mimes:jpg,jpeg,png,gif,webp,mp4,webm',
+                'mimetypes:image/jpeg,image/png,image/gif,image/webp,video/mp4,video/webm',
+                'max:51200',
+            ],
         ]);
 
         $data = [];

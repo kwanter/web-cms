@@ -485,6 +485,9 @@ class MediaFileController extends Controller
 
     public function rename(RenameMediaFileRequest $request, MediaFile $mediaFile): JsonResponse
     {
+        // AUD-19: owner-or-admin_it policy, matching update/trash/bulk paths.
+        Gate::authorize('update', $mediaFile);
+
         $extension = pathinfo($mediaFile->original_name, PATHINFO_EXTENSION);
         $newFilename = $request->input('filename');
 
@@ -502,6 +505,9 @@ class MediaFileController extends Controller
 
     public function replace(ReplaceMediaFileRequest $request, MediaFile $mediaFile): JsonResponse
     {
+        // AUD-19: owner-or-admin_it policy; replace destroys the original file.
+        Gate::authorize('update', $mediaFile);
+
         $file = $request->file('file');
         $keepMetadata = $request->boolean('keep_metadata', true);
 

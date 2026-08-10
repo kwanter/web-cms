@@ -8,6 +8,35 @@ import React from 'react';
  * The iframe is wrapped in a div with data-pdf-embed attribute for consistency.
  */
 
+// AUD-47: an iframe src must be https and either same-origin (backend
+// /storage PDFs) or a known embed provider — javascript:/data:/external
+// hosts are refused in the editor view.
+const ALLOWED_EMBED_HOSTS = new Set([
+  'www.youtube.com',
+  'youtube.com',
+  'youtube-nocookie.com',
+  'www.youtube-nocookie.com',
+  'player.vimeo.com',
+  'docs.google.com',
+  'drive.google.com',
+  'www.google.com',
+]);
+
+function isSafeEmbedSrc(src: unknown): boolean {
+  if (typeof src !== 'string' || src === '') return false;
+
+  try {
+    const url = new URL(src);
+    if (url.protocol !== 'https:') return false;
+
+    const host = url.hostname.toLowerCase();
+
+    return host === window.location.hostname || ALLOWED_EMBED_HOSTS.has(host);
+  } catch {
+    return false;
+  }
+}
+
 const IframeComponent = ({ node }: NodeViewProps) => {
   // Parse style string to object, or use default
   const parseStyle = (styleStr: string | null) => {
@@ -52,13 +81,19 @@ const IframeComponent = ({ node }: NodeViewProps) => {
         >
           📄 PDF Viewer
         </div>
-        <iframe
-          src={node.attrs.src}
-          width={node.attrs.width || '100%'}
-          height={node.attrs.height || '600'}
-          style={iframeStyle}
-          title={node.attrs.title || 'PDF viewer'}
-        />
+        {isSafeEmbedSrc(node.attrs.src) ? (
+          <iframe
+            src={node.attrs.src as string}
+            width={node.attrs.width || '100%'}
+            height={node.attrs.height || '600'}
+            style={iframeStyle}
+            title={node.attrs.title || 'PDF viewer'}
+          />
+        ) : (
+          <div style={{ padding: '0.5rem', color: '#b91c1c', fontSize: '0.75rem' }}>
+            Sumber embed tidak diizinkan (AUD-47).
+          </div>
+        )}
       </div>
     </NodeViewWrapper>
   );
