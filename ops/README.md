@@ -10,7 +10,7 @@ This directory contains the production cutover assets for the single-VPS Apache 
 
 Primary runbooks:
 
-- [Environment matrix](/Users/macbook/Documents/Developer/php/web-cms/ops/ENVIRONMENT.md)
-- [Deployment runbook](/Users/macbook/Documents/Developer/php/web-cms/ops/DEPLOYMENT.md)
-- [Backup and restore](/Users/macbook/Documents/Developer/php/web-cms/ops/BACKUP-RESTORE.md)
-- [WordPress migration rehearsal](/Users/macbook/Documents/Developer/php/web-cms/ops/MIGRATION-REHEARSAL.md)
+- [Environment matrix](<repo-root>/ops/ENVIRONMENT.md)
+- [Deployment runbook](<repo-root>/ops/DEPLOYMENT.md)
+- [Backup and restore](<repo-root>/ops/BACKUP-RESTORE.md)
+- [WordPress migration rehearsal](<repo-root>/ops/MIGRATION-REHEARSAL.md)

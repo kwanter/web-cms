@@ -112,9 +112,10 @@ Route::prefix('v1/admin')->middleware(['web', 'auth:sanctum', 'admin.role', 'thr
         Route::get('/runs/{importRun}', [WordPressImportController::class, 'show']);
     });
 
-    // Audit Logs — read-only
-    Route::get('audit-logs', [AuditLogController::class, 'index']);
-    Route::get('audit-logs/{audit_log}', [AuditLogController::class, 'show']);
+    // Audit Logs — read-only, admin_it only (AUD-18: trail may contain
+    // sensitive user/settings context not appropriate for staff_humas)
+    Route::get('audit-logs', [AuditLogController::class, 'index'])->middleware('admin.role:admin_it');
+    Route::get('audit-logs/{audit_log}', [AuditLogController::class, 'show'])->middleware('admin.role:admin_it');
 
     // Settings — admin_it only
     Route::get('settings', [SettingController::class, 'index'])->middleware('admin.role:admin_it');

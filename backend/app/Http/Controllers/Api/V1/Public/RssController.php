@@ -16,7 +16,9 @@ class RssController extends Controller
         $perPage = min(50, max(1, (int) $request->query('per_page', 10)));
         $source = $request->query('source');
 
-        $cacheKey = "rss:public:{$source}:page{$page}:per{$perPage}";
+        // AUD-43: source is user input — hash it so the cache key stays bounded.
+        $sourceKey = $source ? substr(hash('sha256', $source), 0, 16) : 'all';
+        $cacheKey = "rss:public:{$sourceKey}:page{$page}:per{$perPage}";
 
         $result = Cache::remember($cacheKey, 300, function () use ($page, $perPage, $source) {
             $query = RssItem::query()->public();

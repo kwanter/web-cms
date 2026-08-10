@@ -12,13 +12,13 @@
  *   /home/CPANEL_USER/web-cms/backend/public/migrate.php
  *
  * Step 3 (browser, ONE TIME):
- *   https://api.pn-tanahgrogot.go.id/migrate.php?token=YOUR_TOKEN_HERE
+ *   https://api.pn-tanahgrogot.go.id/migrate.php (header X-Bootstrap-Token: YOUR_TOKEN_HERE)
  *
  * Step 4 (after success): DELETE this file via File Manager.
  *   The file also self-deletes on success and refuses to run twice.
  *
  * Security:
- *   - Bearer-style token in query string, constant-time compared.
+ *   - Token via X-Bootstrap-Token header, constant-time compared (AUD-35).
  *   - Refuses to run with the default/placeholder token.
  *   - One-shot guard via a marker file in the backend storage dir.
  *   - Sets Cache-Control: no-store so an admin panel never caches it.
@@ -51,7 +51,9 @@ if ($expectedToken === '' || $expectedToken === 'CHANGE_ME_SET_RANDOM_TOKEN_BEFO
     exit;
 }
 
-$token = $_GET['token'] ?? '';
+// AUD-35: token arrives via header, never the query string (query tokens
+// land in access logs + Referer).
+$token = $_SERVER['HTTP_X_BOOTSTRAP_TOKEN'] ?? '';
 
 if (! is_string($token) || ! hash_equals($expectedToken, $token)) {
     http_response_code(403);
@@ -81,7 +83,8 @@ $commands = [
     ['key:generate', '--force'],
     ['down'],
     ['migrate', '--force'],
-    ['db:seed', '--force'],
+    // AUD-35: no db:seed in the bootstrap path — seeding ships known
+    // credentials (see DatabaseSeeder). Create accounts manually instead.
     ['config:cache'],
     ['route:cache'],
     ['view:cache'],
@@ -141,8 +144,13 @@ if ($failed) {
 @mkdir(dirname($lockFile), 0775, true);
 @file_put_contents($lockFile, gmdate('c'));
 
-// Best-effort self-delete. If it fails, delete via File Manager.
-@unlink($self);
+// AUD-35: hard-fail if the self-delete fails — a lingering runner with an
+// embedded token is a credential exposure, not a convenience problem.
+if (! @unlink($self)) {
+    http_response_code(500);
+    echo "FAILED. Bootstrap finished but self-delete failed; remove {$self} manually.\n";
+    exit;
+}
 
 echo "SUCCESS. Bootstrap finished.\n";
 echo "If this file is still present, DELETE it now: {$self}\n";

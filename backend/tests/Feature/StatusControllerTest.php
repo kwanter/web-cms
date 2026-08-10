@@ -53,7 +53,8 @@ class StatusControllerTest extends TestCase
             'group' => 'status', 'value' => 'test-token', 'is_public' => true,
         ]);
 
-        $response = $this->getJson('/api/v1/status?token=test-token');
+        $response = $this->withHeader('X-Status-Token', 'test-token')
+            ->getJson('/api/v1/status');
 
         $response->assertOk()
             ->assertJsonStructure([

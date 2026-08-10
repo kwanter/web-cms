@@ -10,7 +10,12 @@ class PageController extends Controller
 {
     public function __invoke(Post $post): JsonResponse
     {
-        abort_unless($post->post_type === 'page' && $post->status === 'published', 404);
+        abort_unless(
+            $post->post_type === 'page'
+            && $post->status === 'published'
+            && ($post->published_at === null || $post->published_at <= now()),
+            404
+        );
 
         return response()->json([
             'page' => $post->load('media', 'author'),

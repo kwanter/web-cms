@@ -218,7 +218,6 @@ describe("proxy public cache headers", () => {
     "/api/v1/health",
     "/_next/static/chunk.js",
     "/_next/image?url=%2Flogo.png",
-    "/cms",
     "/maintenance",
     "/assets/site.css",
     "/favicon.ico",
@@ -232,6 +231,23 @@ describe("proxy public cache headers", () => {
     expect(response.headers.get("x-litespeed-cache-control")).toBeNull();
     expect(response.headers.get("cache-control")).toBeNull();
   });
+
+  // /cms/dashboard without a session cookie 307s to login before headers
+  // are applied, so it is not part of this table.
+  it.each(["/cms", "/cms/login"])(
+    "sets private no-store on CMS path %s (AUD-46)",
+    async (pathname) => {
+      const { proxy } = await import("@/proxy");
+
+      const response = await proxy(buildRequest(pathname));
+
+      expect(response.headers.get("cache-control")).toBe(
+        "private, no-store, max-age=0, must-revalidate",
+      );
+      // Public-proxy no-store headers are NOT applied to CMS responses.
+      expect(response.headers.get("cdn-cache-control")).toBeNull();
+    },
+  );
 });
 
 describe("proxy maintenance no-store headers", () => {

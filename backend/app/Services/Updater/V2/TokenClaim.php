@@ -81,6 +81,13 @@ final class TokenClaim
             return ClaimOutcome::NotSeeded;
         }
 
+        // AUD-54: only a seeded token may be claimed. A consumed/invalidated
+        // record (with a deleted claim marker) must never authorize again.
+        $currentState = TokenState::tryFrom((string) ($record['state'] ?? ''));
+        if ($currentState !== TokenState::Seeded) {
+            return ClaimOutcome::AlreadyClaimed;
+        }
+
         $markerPath = $this->markerPath($operationId);
 
         // Exclusive-create guard: exactly one claimant across concurrent POSTs.

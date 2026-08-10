@@ -28,21 +28,33 @@ class DatabaseSeeder extends Seeder
      */
     public function run(): void
     {
-        $admin = User::query()->updateOrCreate(
+        // AUD-14: initial credentials come from the environment, never hardcoded.
+        // The seeder refuses to run without them (fail-closed), and accounts
+        // are created only when absent (no credential re-assertion).
+        $adminPassword = env('ADMIN_INITIAL_PASSWORD');
+        $staffPassword = env('STAFF_INITIAL_PASSWORD');
+
+        if ($adminPassword === null || $staffPassword === null) {
+            throw new \RuntimeException('Seeder requires ADMIN_INITIAL_PASSWORD and STAFF_INITIAL_PASSWORD (set them in .env / phpunit.xml).');
+        }
+
+        $admin = User::query()->firstOrCreate(
             ['nip' => '199309172020121010'],
             [
                 'name' => 'Admin IT',
                 'role' => 'admin_it',
-                'password' => 'Fendy@123',
+                'password' => $adminPassword,
+                'is_active' => true,
             ]
         );
 
-        $staff = User::query()->updateOrCreate(
+        $staff = User::query()->firstOrCreate(
             ['nip' => '199002152015021001'],
             [
                 'name' => 'Staff Humas',
                 'role' => 'staff_humas',
-                'password' => 'password',
+                'password' => $staffPassword,
+                'is_active' => true,
             ]
         );
 

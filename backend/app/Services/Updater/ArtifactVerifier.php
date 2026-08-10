@@ -31,5 +31,31 @@ class ArtifactVerifier
                 throw new UpdaterException("Unsafe archive path: {$name}");
             }
         }
+
+        // AUD-20 (UPD-C1): reject non-regular members via the tar type flag
+        // (first char of the permission column in `tar -tvf`). GNU tar
+        // resolves later members through an already-extracted symlink, so a
+        // link/char/block/fifo member lets the archive write outside the
+        // staging root even when every name is lexically safe.
+        $this->assertNoUnsafeMemberTypes($path);
+    }
+
+    private function assertNoUnsafeMemberTypes(string $path): void
+    {
+        if (! function_exists('exec')) {
+            return;
+        }
+
+        $listing = [];
+        exec('tar -tvf '.escapeshellarg($path).' 2>&1', $listing, $code);
+        if ($code !== 0) {
+            throw new UpdaterException('Unable to list tar members for safety check.');
+        }
+
+        foreach ($listing as $line) {
+            if (preg_match('/^([bclpsD])/', $line, $m)) {
+                throw new UpdaterException("Unsafe archive member type '{$m[1]}': {$line}");
+            }
+        }
     }
 }

@@ -26,6 +26,12 @@ final class SafeOutboundUrl
         $scheme = strtolower((string) ($parts['scheme'] ?? ''));
         $host = strtolower((string) ($parts['host'] ?? ''));
 
+        // parse_url returns IPv6 hosts with brackets ('[::1]'); unbracket so
+        // the IP-range checks and literal detection see the raw address.
+        if (str_starts_with($host, '[') && str_ends_with($host, ']')) {
+            $host = substr($host, 1, -1);
+        }
+
         $allowed = $requireHttps ? ['https'] : ['http', 'https'];
 
         if (! in_array($scheme, $allowed, true) || $host === '') {
@@ -38,10 +44,22 @@ final class SafeOutboundUrl
             throw new InvalidArgumentException('URL tidak boleh mengarah ke host lokal/internal.');
         }
 
-        // Resolve DNS up-front; reject any private/reserved address. A URL is
-        // only fetchable when every resolved address passes. Note: DNS failure
-        // yields false (not []) — treat both as "nothing resolved".
-        $addresses = filter_var($host, FILTER_VALIDATE_IP) ? [$host] : gethostbynamel($host);
+        // Resolve DNS up-front; reject any private/reserved address (v4 AND
+        // v6). A URL is only fetchable when every resolved address passes.
+        // AUD-23: gethostbynamel() is IPv4-only and would let a hostname with
+        // an internal AAAA record pass validation — use dns_get_record instead.
+        if (filter_var($host, FILTER_VALIDATE_IP)) {
+            $addresses = [$host];
+        } else {
+            $addresses = [];
+            $records = @dns_get_record($host, DNS_A | DNS_AAAA);
+            foreach (is_array($records) ? $records : [] as $record) {
+                $address = $record['ip'] ?? $record['ipv6'] ?? null;
+                if (is_string($address)) {
+                    $addresses[] = $address;
+                }
+            }
+        }
 
         // Integer/hex-encoded IPv4 forms (e.g. 2130706433, 0x7f000001) evade
         // FILTER_VALIDATE_IP and may not resolve via DNS; decode them so the

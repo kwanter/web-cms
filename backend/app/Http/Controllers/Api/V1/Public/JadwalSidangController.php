@@ -29,6 +29,6 @@ class JadwalSidangController extends Controller
                 });
             });
 
-        return response()->json($query->paginate($request->integer('per_page', 12)));
+        return response()->json($query->paginate(min(50, max(1, $request->integer('per_page', 12)))));
     }
 }

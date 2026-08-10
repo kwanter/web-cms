@@ -225,8 +225,8 @@ describe("cms mappers", () => {
         youtube_items: [
           {
             title: "Video Layanan",
-            watch_url: "https://youtube.test/watch?v=1",
-            embed_url: "https://youtube.test/embed/1",
+            watch_url: "https://www.youtube.com/watch?v=1",
+            embed_url: "https://www.youtube.com/embed/1",
             thumbnail_url: null,
             summary: "Video resmi",
             published_at: "2026-03-13 00:00:00",

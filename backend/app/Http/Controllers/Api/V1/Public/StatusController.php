@@ -27,9 +27,10 @@ class StatusController
             ], 503);
         }
 
-        // Token-based auth. Token can come via ?token= or X-Status-Token header.
+        // Token-based auth (AUD-40): header-only so the token never leaks via
+        // access logs, history, or Referer. Query-string token is rejected.
         $expected = (string) Setting::value('status_page_token', '');
-        $provided = (string) $request->query('token', $request->header('X-Status-Token', ''));
+        $provided = (string) $request->header('X-Status-Token', '');
 
         if ($expected === '' || ! hash_equals($expected, $provided)) {
             return response()->json([
