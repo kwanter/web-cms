@@ -131,4 +131,28 @@ class LoginTest extends TestCase
 
         $response->assertStatus(429); // Too Many Requests
     }
+
+    public function test_login_ip_rate_limiting_blocks_credential_stuffing(): void
+    {
+        // AUD-38: a credential-stuffing list of public NIPs rotates past the
+        // per-NIP `throttle:login` (5/min per nip|ip) — each NIP gets its own
+        // bucket. The per-IP `throttle:login-ip` (10/min per ip) must cap the
+        // total regardless of which NIP is tried.
+        for ($i = 0; $i < 10; $i++) {
+            $nip = str_pad((string) (980000000000000000 + $i), 18, '0', STR_PAD_LEFT);
+
+            $this->postJson('/api/v1/auth/login', [
+                'nip' => $nip,
+                'password' => 'wrong-password',
+            ]);
+        }
+
+        // 11th request from the same IP with yet another unique NIP → 429.
+        $response = $this->postJson('/api/v1/auth/login', [
+            'nip' => '990000000000000099',
+            'password' => 'wrong-password',
+        ]);
+
+        $response->assertStatus(429);
+    }
 }

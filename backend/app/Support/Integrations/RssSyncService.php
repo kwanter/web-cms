@@ -27,12 +27,10 @@ class RssSyncService
             ]);
 
             try {
-                // SSRF guard: reject private/internal/reserved hosts and any
-                // redirect target before/while fetching (AUD-02, AUD-04).
-                SafeOutboundUrl::validate((string) $url);
-
+                // SSRF guard: reject private/internal/reserved hosts and pin
+                // DNS to prevent rebinding between validate and fetch.
                 $response = Http::timeout(20)
-                    ->withOptions(['allow_redirects' => false])
+                    ->withOptions(SafeOutboundUrl::fetchOptions((string) $url))
                     ->withHeaders(['Accept' => 'application/xml, text/xml;q=0.9, */*;q=0.8'])
                     ->get($url);
 

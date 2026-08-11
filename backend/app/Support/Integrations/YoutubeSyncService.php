@@ -23,11 +23,9 @@ class YoutubeSyncService
         ]);
 
         try {
-            // AUD-16: SSRF guard + redirect rejection, mirroring RssSyncService.
-            SafeOutboundUrl::validate((string) $feedUrl);
-
+            // AUD-16: SSRF guard + DNS pin + redirect rejection.
             $response = Http::timeout(20)
-                ->withOptions(['allow_redirects' => false])
+                ->withOptions(SafeOutboundUrl::fetchOptions((string) $feedUrl))
                 ->withHeaders(['Accept' => 'application/xml, text/xml;q=0.9, */*;q=0.8'])
                 ->get($feedUrl);
 

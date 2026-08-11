@@ -65,11 +65,9 @@ class SippSyncService
         ]);
 
         try {
-            // SSRF guard: reject private/internal hosts and redirect targets.
-            SafeOutboundUrl::validate($sourceUrl);
-
+            // SSRF guard: DNS pin + reject private/internal hosts and redirects.
             $response = Http::timeout(20)
-                ->withOptions(['allow_redirects' => false])
+                ->withOptions(SafeOutboundUrl::fetchOptions($sourceUrl))
                 ->get($sourceUrl);
 
             if ($response->redirect()) {
@@ -305,11 +303,9 @@ class SippSyncService
         $sourceUrl = rtrim($baseUrl, '/').'/search/1/'.$urlDate;
 
         try {
-            // SSRF guard: reject private/internal hosts and redirect targets.
-            SafeOutboundUrl::validate($sourceUrl);
-
+            // SSRF guard: DNS pin + reject private/internal hosts and redirects.
             $response = Http::timeout(20)
-                ->withOptions(['allow_redirects' => false])
+                ->withOptions(SafeOutboundUrl::fetchOptions($sourceUrl))
                 ->get($sourceUrl);
 
             if ($response->redirect()) {
@@ -885,11 +881,9 @@ class SippSyncService
         ]);
 
         try {
-            // SSRF guard: reject private/internal hosts and redirect targets.
-            SafeOutboundUrl::validate($statsUrl);
-
+            // SSRF guard: DNS pin + reject private/internal hosts and redirects.
             $response = Http::timeout(20)
-                ->withOptions(['allow_redirects' => false])
+                ->withOptions(SafeOutboundUrl::fetchOptions($statsUrl))
                 ->asForm()
                 ->post($statsUrl, [
                     'bulan' => $month,

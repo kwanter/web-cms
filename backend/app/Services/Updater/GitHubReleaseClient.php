@@ -57,6 +57,7 @@ class GitHubReleaseClient
         $assets = collect($assetsList);
         $artifact = $assets->first(fn ($a) => str_ends_with((string) $a['name'], '.tar.gz'));
         $checksum = $assets->first(fn ($a) => str_ends_with((string) $a['name'], '.sha256'));
+        $signature = $assets->first(fn ($a) => str_ends_with((string) $a['name'], '.sig'));
         $manifest = $assets->first(fn ($a) => $a['name'] === 'manifest.json');
         if (! $artifact || ! $checksum) {
             throw new UpdaterException('Release missing .tar.gz or .sha256 asset.');
@@ -72,6 +73,7 @@ class GitHubReleaseClient
             'body' => trim((string) ($release['body'] ?? '')) ?: null,
             'artifact' => $this->normalizeAsset($artifact, $authenticated),
             'checksum' => $this->normalizeAsset($checksum, $authenticated),
+            'signature' => $signature ? $this->normalizeAsset($signature, $authenticated) : null,
             'manifest' => $manifest ? $this->normalizeAsset($manifest, $authenticated) : null,
         ];
     }

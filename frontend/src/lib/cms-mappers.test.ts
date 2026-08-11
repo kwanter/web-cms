@@ -142,8 +142,11 @@ describe("cms mappers", () => {
             featured_image_path: null,
             video_url: null,
             published_at: "2026-03-13 00:00:00",
+            author_id: 1,
             author: { name: "Humas" },
             media: [],
+            updated_at: "2026-03-13 00:00:00",
+            deleted_at: null,
           },
         ],
       },
@@ -273,6 +276,7 @@ describe("cms mappers", () => {
         featured_image_path: null,
         video_url: null,
         published_at: "2026-03-12 00:00:00",
+        author_id: 1,
         author: { name: "Tim Humas" },
         media: [
           {
@@ -284,6 +288,8 @@ describe("cms mappers", () => {
             mime_type: "image/jpeg",
           },
         ],
+        updated_at: "2026-03-12 00:00:00",
+        deleted_at: null,
       },
       related: [],
     };
@@ -311,8 +317,11 @@ describe("cms mappers", () => {
         featured_image_path: null,
         video_url: null,
         published_at: "2026-07-17 00:00:00",
+        author_id: 2,
         author: { name: "Admin PN Tanah Grogot" },
         media: [],
+        updated_at: "2026-07-17 00:00:00",
+        deleted_at: null,
       },
     };
 

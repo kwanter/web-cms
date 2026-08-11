@@ -50,4 +50,36 @@ class SafeOutboundUrlTest extends TestCase
 
         SafeOutboundUrl::validate('http://0x7f000001/internal');
     }
+
+    public function test_fetch_options_returns_resolve_pin_for_public_literal_ip(): void
+    {
+        // AUD-39: fetchOptions must pin DNS via CURLOPT_RESOLVE so cURL
+        // cannot re-resolve to a different (private) address between
+        // validation and fetch. Using a literal public IP guarantees the
+        // test is deterministic regardless of DNS availability.
+        $opts = SafeOutboundUrl::fetchOptions('https://1.1.1.1/feed');
+
+        $this->assertFalse($opts['allow_redirects']);
+        $this->assertArrayHasKey('curl', $opts);
+
+        $resolve = $opts['curl'][CURLOPT_RESOLVE] ?? null;
+        $this->assertNotNull($resolve);
+        $this->assertNotEmpty($resolve);
+        $this->assertContains('1.1.1.1:443:1.1.1.1', $resolve);
+    }
+
+    public function test_fetch_options_uses_http_port_for_http_url(): void
+    {
+        $opts = SafeOutboundUrl::fetchOptions('http://1.1.1.1/feed');
+
+        $resolve = $opts['curl'][CURLOPT_RESOLVE];
+        $this->assertContains('1.1.1.1:80:1.1.1.1', $resolve);
+    }
+
+    public function test_fetch_options_rejects_private_host(): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+
+        SafeOutboundUrl::fetchOptions('http://127.0.0.1/internal');
+    }
 }
