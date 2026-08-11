@@ -55,6 +55,58 @@ final class OperationPersistence
         return $this->recovery->isRequired($operationId);
     }
 
+    /**
+     * @param  array<string, mixed>  $manifest
+     * @return array<string, mixed>
+     */
+    public function requireIdentity(array $manifest, string $key, SystemUpdate $update, string $operationId): array
+    {
+        $identity = $manifest[$key] ?? null;
+        if (! is_array($identity) || $identity === []) {
+            $this->enterRecoveryForMissingIdentity($update, $operationId, $key);
+            throw new ControlPlaneException("{$key} is mandatory; entered recovery.");
+        }
+        IdentityAssertions::assertFullIdentityRecord($identity, $key);
+
+        return $identity;
+    }
+
+    public function enterRecoveryForMissingIdentity(SystemUpdate $update, string $operationId, string $key): void
+    {
+        $this->markRecoveryRow($update, $operationId, 'missing_identity', $key.' is mandatory at this lifecycle point');
+    }
+
+    /**
+     * Deterministic finalization: row status + AWAITING journal together so
+     * final-row faults cannot leave row/journal asymmetric.
+     *
+     * @param  array<string, mixed>|null  $manifest
+     */
+    public function finalizeAwaitingStart(
+        SystemUpdate $update,
+        string $operationId,
+        string $status,
+        string $phase,
+        ?array $manifest,
+        string $buildId,
+    ): void {
+        FaultInjection::maybeThrow('before_final_row:'.$status);
+        $fill = ['status' => $status];
+        if ($manifest !== null) {
+            $fill['manifest'] = $manifest;
+        }
+        $update->forceFill($fill)->save();
+        FaultInjection::maybeThrow('after_final_row:'.$status);
+
+        if (! $this->journal->hasPhase($operationId, $phase)) {
+            $this->journal->append($operationId, $phase, ['build_id' => $buildId]);
+        }
+        $update->appendLog('Frontend operation advanced to '.$status.'.', [
+            'operation_id' => $operationId,
+            'build_id' => $buildId,
+        ]);
+    }
+
     public function lockRow(int $updateId): SystemUpdate
     {
         $row = SystemUpdate::query()->whereKey($updateId)->lockForUpdate()->first();

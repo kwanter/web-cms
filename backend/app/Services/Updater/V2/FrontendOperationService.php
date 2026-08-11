@@ -5,9 +5,11 @@ declare(strict_types=1);
 namespace App\Services\Updater\V2;
 
 use App\Models\SystemUpdate;
-use App\Services\Updater\V2\Phases\IdentityAssertions;
+use App\Services\Updater\V2\Phases\ActivatePhase;
 use App\Services\Updater\V2\Phases\OperationPersistence;
+use App\Services\Updater\V2\Phases\ReconcilePhase;
 use App\Services\Updater\V2\Phases\RenameBoundary;
+use App\Services\Updater\V2\Phases\RollbackPhase;
 use App\Services\Updater\V2\Phases\StagePhase;
 use App\Services\Updater\V2\Phases\VerifyPhase;
 use Illuminate\Contracts\Cache\Lock;
@@ -63,6 +65,15 @@ final class FrontendOperationService
             fn () => $this->markFirstRenameSucceeded(),
             fn (PostRenameAction $action) => $this->assertMayPerformPostRename($action),
         );
+        $this->reconcilePhase = new ReconcilePhase(
+            $this->layout,
+            $this->journal,
+            $this->identities,
+            $this->validator,
+            $this->recovery,
+            $this->persistence,
+            $this->renameBoundary,
+        );
         $this->stagePhase = new StagePhase(
             $this->controlRoot,
             $this->layout,
@@ -71,7 +82,7 @@ final class FrontendOperationService
             $this->validator,
             $this->persistence,
             $this->recovery,
-            fn (string $operationId, string $liveBuild): array => $this->resolvePriorLiveIdentity($operationId, $liveBuild),
+            fn (string $operationId, string $liveBuild): array => $this->reconcilePhase->resolvePriorLiveIdentity($operationId, $liveBuild),
             fn (string $from, string $to, string $label): bool => $this->renameBoundary->atomicRename($from, $to, $label),
         );
         $this->verifyPhase = new VerifyPhase(
@@ -79,6 +90,46 @@ final class FrontendOperationService
             $this->journal,
             $this->persistence,
             $this->verifier,
+        );
+        $this->activatePhase = new ActivatePhase(
+            $this->controlRoot,
+            $this->layout,
+            $this->journal,
+            $this->identities,
+            $this->validator,
+            $this->liveness,
+            $this->persistence,
+            $this->stagePhase,
+            $this->renameBoundary,
+            fn (SystemUpdate $update, bool $requireFrontendStage = true) => $this->reconcilePhase->assertCombinedResumeIdentities($update, $requireFrontendStage),
+            fn (int $updateId): array => $this->reconcilePhase->reconcileInsideTransaction($updateId),
+            function (int $updateId): void {
+                $this->reconcilePhase->converge($updateId);
+            },
+            function (): void {
+                $this->startMutationWindow();
+            },
+            function (): void {
+                $this->assertMayMutate();
+            },
+        );
+        $this->rollbackPhase = new RollbackPhase(
+            $this->controlRoot,
+            $this->layout,
+            $this->journal,
+            $this->identities,
+            $this->validator,
+            $this->paths,
+            $this->persistence,
+            $this->stagePhase,
+            $this->renameBoundary,
+            function (): void {
+                $this->startMutationWindow();
+            },
+            function (): void {
+                $this->assertMayMutate();
+            },
+            fn (int $updateId): array => $this->reconcilePhase->reconcileInsideTransaction($updateId),
         );
     }
 
@@ -106,6 +157,12 @@ final class FrontendOperationService
     private readonly VerifyPhase $verifyPhase;
 
     private readonly RenameBoundary $renameBoundary;
+
+    private readonly ActivatePhase $activatePhase;
+
+    private readonly RollbackPhase $rollbackPhase;
+
+    private readonly ReconcilePhase $reconcilePhase;
 
     public static function fromConfig(): self
     {
@@ -157,7 +214,7 @@ final class FrontendOperationService
             $claim = $this->stagePhase->claimStage($updateId, $artifactPath);
 
             if ($claim['mode'] === 'reconcile') {
-                $this->reconcileInsideTransaction($updateId);
+                $this->reconcilePhase->reconcileInsideTransaction($updateId);
                 $update = $this->persistence->loadRow($updateId);
                 $manifest = $this->manifest($update);
 
@@ -175,7 +232,7 @@ final class FrontendOperationService
                     return $this->stagePhase->stageFiles($updateId, $artifactPath);
                 });
             } catch (\Throwable $e) {
-                $this->convergeWhileLocksHeld($updateId);
+                $this->reconcilePhase->converge($updateId);
 
                 throw $e;
             }
@@ -261,9 +318,9 @@ final class FrontendOperationService
             FaultInjection::maybeThrow('after_claim_before_fs:activate');
 
             try {
-                DB::transaction(fn () => $this->performActivation($updateId));
+                DB::transaction(fn () => $this->activatePhase->performActivation($updateId));
             } catch (\Throwable $e) {
-                $this->convergeWhileLocksHeld($updateId);
+                $this->reconcilePhase->converge($updateId);
 
                 throw $e;
             }
@@ -427,9 +484,9 @@ final class FrontendOperationService
             FaultInjection::maybeThrow('after_claim_before_fs:rollback');
 
             try {
-                DB::transaction(fn () => $this->performRollback($updateId));
+                DB::transaction(fn () => $this->rollbackPhase->performRollback($updateId));
             } catch (\Throwable $e) {
-                $this->convergeWhileLocksHeld($updateId);
+                $this->reconcilePhase->converge($updateId);
 
                 throw $e;
             }
@@ -484,9 +541,9 @@ final class FrontendOperationService
             }
 
             try {
-                DB::transaction(fn () => $this->performActivation($updateId));
+                DB::transaction(fn () => $this->activatePhase->performActivation($updateId));
             } catch (\Throwable $e) {
-                $this->convergeWhileLocksHeld($updateId);
+                $this->reconcilePhase->converge($updateId);
 
                 throw $e;
             }
@@ -512,9 +569,9 @@ final class FrontendOperationService
             }
 
             try {
-                DB::transaction(fn () => $this->performRollback($updateId));
+                DB::transaction(fn () => $this->rollbackPhase->performRollback($updateId));
             } catch (\Throwable $e) {
-                $this->convergeWhileLocksHeld($updateId);
+                $this->reconcilePhase->converge($updateId);
 
                 throw $e;
             }
@@ -582,14 +639,14 @@ final class FrontendOperationService
             } else {
                 try {
                     if ($result['action'] === NonceAuthority::ACTION_ROLLBACK) {
-                        DB::transaction(fn () => $this->performRollback($updateId));
+                        DB::transaction(fn () => $this->rollbackPhase->performRollback($updateId));
                     } else {
-                        DB::transaction(fn () => $this->performActivation($updateId));
+                        DB::transaction(fn () => $this->activatePhase->performActivation($updateId));
                     }
                 } catch (\Throwable $e) {
                     // FS work failed — converge to a resumable/recovery state, but
                     // this does NOT clear the claim. Re-throw so the operator sees it.
-                    $this->convergeWhileLocksHeld($updateId);
+                    $this->reconcilePhase->converge($updateId);
 
                     throw $e;
                 }
@@ -618,7 +675,7 @@ final class FrontendOperationService
         $this->acquireMutationLocks();
 
         try {
-            return $this->reconcileInsideTransaction($updateId);
+            return $this->reconcilePhase->reconcileInsideTransaction($updateId);
         } finally {
             $this->releaseMutationLocks();
         }
@@ -777,12 +834,12 @@ final class FrontendOperationService
             $status = (string) $update->status;
 
             if ($status === LifecycleStatus::AWAITING_FRONTEND_START) {
-                $this->reconcileRow($update);
+                $this->reconcilePhase->reconcileRow($update);
 
                 return false;
             }
             if ($status !== LifecycleStatus::AWAITING_FRONTEND_STOP) {
-                $this->reconcileRow($update);
+                $this->reconcilePhase->reconcileRow($update);
 
                 return false;
             }
@@ -799,12 +856,12 @@ final class FrontendOperationService
             $status = (string) $update->status;
 
             if ($status === LifecycleStatus::AWAITING_ROLLBACK_START) {
-                $this->reconcileRow($update);
+                $this->reconcilePhase->reconcileRow($update);
 
                 return false;
             }
             if ($status !== LifecycleStatus::AWAITING_ROLLBACK_STOP) {
-                $this->reconcileRow($update);
+                $this->reconcilePhase->reconcileRow($update);
 
                 return false;
             }
@@ -824,14 +881,14 @@ final class FrontendOperationService
 
         try {
             match ($entryStatus) {
-                LifecycleStatus::ACTIVATING_BACKEND => $this->performBackendWindow($updateId, $schema),
+                LifecycleStatus::ACTIVATING_BACKEND => $this->activatePhase->backendWindow($updateId, $schema),
                 LifecycleStatus::AWAITING_FRONTEND_STOP,
-                LifecycleStatus::ACTIVATING_FRONTEND => $this->performFrontendSwapWindow($updateId, $schema),
+                LifecycleStatus::ACTIVATING_FRONTEND => $this->activatePhase->frontendSwapWindow($updateId, $schema),
                 LifecycleStatus::AWAITING_NODE_RESTART,
                 LifecycleStatus::AWAITING_FRONTEND_START,
                 LifecycleStatus::SMOKE_TESTING => $this->verifyPhase->verifyFrontendWindow($updateId, $schema, false),
                 LifecycleStatus::AWAITING_ROLLBACK_STOP,
-                LifecycleStatus::ROLLING_BACK_FRONTEND => $this->performCombinedRollbackWindow($updateId, $schema),
+                LifecycleStatus::ROLLING_BACK_FRONTEND => $this->rollbackPhase->combinedRollbackWindow($updateId, $schema),
                 LifecycleStatus::AWAITING_ROLLBACK_START,
                 LifecycleStatus::ROLLBACK_SMOKE_TESTING => $this->verifyPhase->verifyFrontendWindow($updateId, $schema, true),
                 default => throw new ControlPlaneException(
@@ -843,1586 +900,10 @@ final class FrontendOperationService
 
             throw $failure;
         } catch (\Throwable $failure) {
-            $this->handleCombinedFailure($updateId, $schema, $entryStatus, $failure);
+            $this->rollbackPhase->handleFailure($updateId, $schema, $entryStatus, $failure);
 
             throw $failure;
         }
-    }
-
-    private function performBackendWindow(int $updateId, SchemaLifecycle $schema): void
-    {
-        $update = $this->persistence->loadRow($updateId);
-        $operationId = $this->operationId($update);
-        $state = $this->schemaState($update);
-
-        $schema->enterMaintenance($operationId, $state->targetBatch);
-        if (! $this->journal->hasPhase($operationId, JournalPhase::MAINTENANCE_ENTERED)) {
-            $this->journal->append($operationId, JournalPhase::MAINTENANCE_ENTERED, ['window' => 'backend']);
-        }
-
-        // F7: Validate both frontend and backend staged identities before any
-        // backend rename. Previously only backend_stage_identity was checked
-        // here; the frontend stage identity was not revalidated until after
-        // backend swap/migrate/probe.
-        $this->assertCombinedResumeIdentities($update);
-
-        $this->performBackendCutover($updateId, $schema, $state);
-
-        // Backend probes run only after Laravel is up, while Node still serves the
-        // old frontend. This is the approved brief up-gap.
-        if (! $this->journal->hasPhase($operationId, JournalPhase::BACKEND_PROBED)) {
-            $schema->leaveMaintenance($operationId, $state->targetBatch);
-            // F6: Test-only fault injection at the post-up probe call site.
-            // Production BackendProbe bypass restrictions are NOT weakened;
-            // this hook only throws when armed in the testing environment.
-            FaultInjection::maybeThrow('before_backend_probe');
-            $probeResults = (new BackendProbe)->probe();
-            $this->journal->append($operationId, JournalPhase::BACKEND_PROBED, $probeResults);
-            $this->persistence->persistBackendProbeResults($updateId, $probeResults);
-        }
-
-        $update = $this->persistence->loadRow($updateId);
-        $this->persistence->writeCombinedReceipt($update, $this->schemaState($update));
-
-        // Start the second maintenance window while Node is still up, then release
-        // locks and wait for the operator to stop Node.
-        $schema->enterMaintenance($operationId, $state->targetBatch);
-        DB::transaction(function () use ($updateId): void {
-            $update = $this->persistence->lockRow($updateId);
-            $update->forceFill(['status' => LifecycleStatus::AWAITING_FRONTEND_STOP])->save();
-            $this->journal->append(
-                $this->operationId($update),
-                JournalPhase::AWAITING_FRONTEND_STOP,
-                ['reason' => 'backend_window_complete'],
-            );
-        });
-    }
-
-    private function performBackendCutover(
-        int $updateId,
-        SchemaLifecycle $schema,
-        SchemaMigrationState $state,
-    ): void {
-        $update = $this->persistence->loadRow($updateId);
-        $operationId = $this->operationId($update);
-        $manifest = $this->manifest($update);
-        $backend = is_array($manifest['backend'] ?? null) ? $manifest['backend'] : [];
-        $backendStage = (string) ($manifest['backend_stage_dir'] ?? '');
-        $backendIdentity = $manifest['backend_stage_identity'] ?? null;
-        if ($backendStage === '' || ! is_array($backendIdentity)) {
-            throw new ControlPlaneException('Combined backend stage identity is missing; refusing cutover.');
-        }
-
-        // validateResume deliberately does not re-check member bindings. Always
-        // evaluate the exact staged record on every pre-rename resume, regardless
-        // of whether backend_prior_identity was already persisted.
-        $backendMoved = $this->journal->hasPhase($operationId, JournalPhase::BACKEND_MOVED_TO_LIVE);
-        $backendStageMatches = $this->identities->matchesRecord($backendStage, $backendIdentity);
-        if (! $backendMoved && is_dir($backendStage) && ! $backendStageMatches) {
-            throw new ControlPlaneException('Combined backend stage identity drifted before cutover.');
-        }
-
-        $backendPriorIdentity = $manifest['backend_prior_identity'] ?? null;
-        if (! is_array($backendPriorIdentity)) {
-            $snapshotDir = dirname($this->layout->backendPath()).'/'.BackendOperationPurpose::CombinedCutover->snapshotPrefix().$operationId;
-            if (is_dir($snapshotDir)) {
-                // Once the first rename may have occurred, the snapshot cannot
-                // authenticate itself. An independently persisted prior identity
-                // is mandatory; missing evidence requires operator recovery.
-                $this->persistence->markRecoveryRow(
-                    $update,
-                    $operationId,
-                    'backend_prior_identity_missing_after_rename',
-                    'Backend prior identity is missing after snapshot creation.',
-                    ['snapshot' => $snapshotDir],
-                );
-
-                throw new ControlPlaneException('Backend prior identity is missing after the rename boundary; recovery required.');
-            }
-            if (! is_dir($backendStage)
-                || ! $this->identities->matchesRecord($backendStage, $backendIdentity)) {
-                throw new ControlPlaneException('Combined backend stage identity drifted before prior-live capture.');
-            }
-            $backendPriorIdentity = $this->identities->captureOrCreate(
-                $this->layout->backendPath(),
-                DirectoryRole::Live,
-                $operationId,
-                (string) config('updater.current_version', '0.0.0'),
-                ['prior_live_for' => $operationId],
-            );
-            $manifest['backend_prior_identity'] = $backendPriorIdentity;
-            $update->forceFill(['manifest' => $manifest])->save();
-        }
-
-        $observed = $schema->reconcileAppliedState($state);
-        if ($observed->hasAppliedMigrations()) {
-            $state = $observed;
-            $this->persistence->persistSchemaState($updateId, $state, JournalPhase::BACKEND_MIGRATED);
-            if ($state->appliedMigrations !== $state->declaredMigrations) {
-                throw new ControlPlaneException('Observed partial migration batch requires whole-operation rollback.');
-            }
-        }
-
-        if (! $this->journal->hasPhase($operationId, JournalPhase::BACKEND_MOVED_TO_LIVE)) {
-            $stageExists = is_dir($backendStage);
-
-            if (! $stageExists) {
-                $liveMatchesStage = $this->identities->matchesRecord($this->layout->backendPath(), $backendIdentity);
-                if (! $liveMatchesStage) {
-                    throw new ControlPlaneException('Combined backend stage identity drifted before rename.');
-                }
-                // A/F4 + Fixup 07#1: Crash after the second rename but before
-                // the durable BACKEND_MOVED_TO_LIVE phase. Stage-missing +
-                // live=new is not enough: require snapshot=old by exact
-                // recorded identity before routing through
-                // reconcileCombinedSwap's strict shape. When the manifest
-                // snapshot field is missing (legacy row, mid-cutover crash
-                // before first persistence) derive it from the snapshot dir
-                // itself and persist before calling reconcileCombinedSwap so
-                // the snapshot identity parameter is never null.
-                $snapshotDir = dirname($this->layout->backendPath()).'/'.BackendOperationPurpose::CombinedCutover->snapshotPrefix().$operationId;
-                $snapshotIdentity = $manifest['backend_snapshot_identity'] ?? null;
-                if (is_array($snapshotIdentity) && ! IdentityAssertions::sameIdentity($backendPriorIdentity, $snapshotIdentity)) {
-                    $this->persistence->markRecoveryRow(
-                        $update,
-                        $operationId,
-                        'backend_snapshot_identity_mismatch',
-                        'Backend snapshot identity differs from prior-live identity during stage-missing resume.',
-                        ['snapshot' => $snapshotDir],
-                    );
-
-                    throw new ControlPlaneException('Backend snapshot identity drifted on stage-missing resume.');
-                }
-
-                if (! is_dir($snapshotDir)
-                    || ! $this->identities->matchesRecord($snapshotDir, $backendPriorIdentity)) {
-                    $this->persistence->markRecoveryRow(
-                        $update,
-                        $operationId,
-                        'backend_snapshot_missing_or_tampered',
-                        'Backend snapshot is missing or tampered during stage-missing resume.',
-                        ['snapshot' => $snapshotDir],
-                    );
-
-                    throw new ControlPlaneException('Backend snapshot is missing or tampered on stage-missing resume.');
-                }
-
-                if (! is_array($snapshotIdentity)) {
-                    $snapshotIdentity = $this->identities->identify($snapshotDir);
-                    if (! is_array($snapshotIdentity)
-                        || ! IdentityAssertions::sameIdentity($backendPriorIdentity, $snapshotIdentity)) {
-                        $this->persistence->markRecoveryRow(
-                            $update,
-                            $operationId,
-                            'backend_snapshot_identity_derive_failed',
-                            'Derived snapshot identity does not equal recorded prior-live identity.',
-                            ['snapshot' => $snapshotDir],
-                        );
-
-                        throw new ControlPlaneException('Backend snapshot identity could not be derived to equal prior-live identity.');
-                    }
-                    $manifest['backend_snapshot_identity'] = $snapshotIdentity;
-                    $manifest['backend_snapshot_dir'] = $snapshotDir;
-                    $update->forceFill(['manifest' => $manifest])->save();
-                }
-
-                BootstrapService::fromConfig()->reconcileCombinedSwap(
-                    $operationId,
-                    $backendStage,
-                    $backendIdentity,
-                    $snapshotIdentity,
-                );
-                $update = $this->persistence->loadRow($updateId);
-                $manifest = $this->manifest($update);
-                $manifest['backend_snapshot_dir'] = $snapshotDir;
-                if (! is_array($manifest['backend_snapshot_identity'] ?? null)) {
-                    $manifest['backend_snapshot_identity'] = $snapshotIdentity;
-                }
-                if (! is_array($manifest['backend_activated_identity'] ?? null)) {
-                    $manifest['backend_activated_identity'] = $this->identities->identify($this->layout->backendPath());
-                }
-                $update->forceFill(['manifest' => $manifest])->save();
-            } else {
-                if (! $this->identities->matchesRecord($backendStage, $backendIdentity)) {
-                    throw new ControlPlaneException('Combined backend stage identity drifted before rename.');
-                }
-                $this->startMutationWindow();
-                $this->assertMayMutate();
-                $bootstrap = BootstrapService::fromConfig();
-                $snapshotDir = dirname($this->layout->backendPath()).'/'.BackendOperationPurpose::CombinedCutover->snapshotPrefix().$operationId;
-                $snapshotIdentity = $manifest['backend_snapshot_identity'] ?? null;
-                if (is_dir($snapshotDir) && ! is_array($snapshotIdentity)) {
-                    if (! $this->identities->matchesRecord($snapshotDir, $backendPriorIdentity)) {
-                        $this->persistence->markRecoveryRow(
-                            $update,
-                            $operationId,
-                            'backend_snapshot_identity_mismatch',
-                            'Backend snapshot identity does not exact-match recorded prior live identity.',
-                            ['snapshot' => $snapshotDir],
-                        );
-
-                        throw new ControlPlaneException('Backend snapshot identity does not match recorded prior live identity.');
-                    }
-                    $snapshotIdentity = $this->identities->identify($snapshotDir);
-                    if (! is_array($snapshotIdentity)) {
-                        throw new ControlPlaneException('Backend snapshot identity is missing after exact verification.');
-                    }
-                    $manifest['backend_snapshot_identity'] = $snapshotIdentity;
-                    $manifest['backend_snapshot_dir'] = $snapshotDir;
-                    $update->forceFill(['manifest' => $manifest])->save();
-                }
-                $swap = is_array($snapshotIdentity)
-                    ? $bootstrap->reconcileCombinedSwap(
-                        $operationId,
-                        $backendStage,
-                        $backendIdentity,
-                        $snapshotIdentity,
-                    )
-                    : $bootstrap->swap(
-                        $operationId,
-                        $backendStage,
-                        BackendOperationPurpose::CombinedCutover,
-                    );
-                $update = $this->persistence->loadRow($updateId);
-                $manifest = $this->manifest($update);
-                $manifest['backend_snapshot_dir'] = $swap['snapshot'];
-                $manifest['backend_snapshot_identity'] = $this->identities->identify($swap['snapshot']);
-                $manifest['backend_activated_identity'] = $this->identities->identify($swap['live']);
-                $update->forceFill(['manifest' => $manifest])->save();
-            }
-        } else {
-            $this->assertLiveBackendIdentity($update, $backendIdentity, $backendPriorIdentity);
-        }
-
-        $bootstrap = BootstrapService::fromConfig();
-        if (! $this->journal->hasPhase($operationId, JournalPhase::BACKEND_POST_SWAP_VALIDATED)) {
-            $manifest = $this->manifest($this->persistence->loadRow($updateId));
-            $bootstrap->postSwapValidation($operationId, $manifest);
-        }
-        if (! $this->journal->hasPhase($operationId, JournalPhase::BACKEND_CACHES_REGENERATED)) {
-            $bootstrap->regenerateCaches($operationId);
-        }
-        if (! $this->journal->hasPhase($operationId, JournalPhase::BACKEND_MIGRATED)) {
-            if ($state->migrates) {
-                $state = $schema->migrate($operationId, $state, leaveMaintenance: false);
-            }
-            $this->persistence->persistSchemaState($updateId, $state, JournalPhase::BACKEND_MIGRATED);
-        }
-    }
-
-    /**
-     * @param  array<string, mixed>  $backendIdentity
-     * @param  array<string, mixed>  $backendPriorIdentity
-     */
-    private function assertLiveBackendIdentity(
-        SystemUpdate $update,
-        array $backendIdentity,
-        array $backendPriorIdentity,
-    ): void {
-        $operationId = $this->operationId($update);
-        $manifest = $this->manifest($update);
-        $activatedIdentity = $manifest['backend_activated_identity'] ?? null;
-        if (! is_array($activatedIdentity)) {
-            $activatedIdentity = $this->identities->identify($this->layout->backendPath());
-            if (! is_array($activatedIdentity)
-                || ! IdentityAssertions::sameIdentity($backendIdentity, $activatedIdentity)) {
-                throw new ControlPlaneException('Live backend identity is missing or drifted on resume.');
-            }
-            $snapshotDir = dirname($this->layout->backendPath()).'/'.BackendOperationPurpose::CombinedCutover->snapshotPrefix().$operationId;
-            $snapshotIdentity = $this->identities->identify($snapshotDir);
-            if (! is_array($snapshotIdentity)
-                || ! IdentityAssertions::sameIdentity($backendPriorIdentity, $snapshotIdentity)) {
-                throw new ControlPlaneException('Backend snapshot identity is missing or drifted on resume.');
-            }
-            $manifest['backend_activated_identity'] = $activatedIdentity;
-            $manifest['backend_snapshot_dir'] = $snapshotDir;
-            $manifest['backend_snapshot_identity'] = $snapshotIdentity;
-            $update->forceFill(['manifest' => $manifest])->save();
-        } elseif (! $this->identities->matchesRecord($this->layout->backendPath(), $activatedIdentity)) {
-            throw new ControlPlaneException('Live backend identity is missing or drifted on resume.');
-        }
-    }
-
-    private function performFrontendSwapWindow(int $updateId, SchemaLifecycle $schema): void
-    {
-        $update = $this->persistence->loadRow($updateId);
-        $operationId = $this->operationId($update);
-        $state = $this->schemaState($update);
-
-        // The up-gap crash may have left Laravel up. Re-enter maintenance on every
-        // resume before validating identities or renaming either frontend tree.
-        $schema->enterMaintenance($operationId, $state->targetBatch);
-        // Fixup 07#4: At the frontend window, a missing frontend stage can be a
-        // valid second-rename crash state. Keep exact identity validation when
-        // the stage exists, but let journal+filesystem reconciliation classify
-        // the missing-stage topology instead of rejecting it preemptively.
-        $this->assertCombinedResumeIdentities($update, requireFrontendStage: false);
-
-        $frontendStage = (string) ($this->manifest($update)['stage_dir'] ?? '');
-        if ($frontendStage === '' || ! is_dir($frontendStage)) {
-            $reconciled = $this->reconcileInsideTransaction($updateId);
-            if ($reconciled['status'] === LifecycleStatus::AWAITING_NODE_RESTART) {
-                return;
-            }
-            if ($reconciled['status'] === LifecycleStatus::CUTOVER_RECOVERY_REQUIRED) {
-                throw new ControlPlaneException('Frontend second-rename crash topology could not be reconciled; recovery required.');
-            }
-        }
-
-        try {
-            DB::transaction(function () use ($updateId): void {
-                $update = $this->persistence->lockRow($updateId);
-                $update->forceFill(['status' => LifecycleStatus::ACTIVATING_FRONTEND])->save();
-                $this->performActivation(
-                    $updateId,
-                    LifecycleStatus::AWAITING_NODE_RESTART,
-                    JournalPhase::AWAITING_NODE_RESTART,
-                );
-            });
-        } catch (\Throwable $failure) {
-            $this->convergeWhileLocksHeld($updateId);
-            throw $failure;
-        }
-    }
-
-    private function performCombinedRollbackWindow(int $updateId, SchemaLifecycle $schema): void
-    {
-        $update = $this->persistence->loadRow($updateId);
-        $operationId = $this->operationId($update);
-        $state = $this->schemaState($update);
-        $schema->enterMaintenance($operationId, $state->targetBatch);
-        $this->rollbackCombined($updateId, $schema, true);
-    }
-
-    private function rollbackCombined(
-        int $updateId,
-        SchemaLifecycle $schema,
-        bool $nodeStopped,
-    ): void {
-        $update = $this->persistence->loadRow($updateId);
-        $operationId = $this->operationId($update);
-        $state = $this->schemaState($update);
-        $schema->rollbackExact($operationId, $state);
-        if ($state->migrates && ! $this->journal->hasPhase($operationId, JournalPhase::MIGRATION_ROLLED_BACK)) {
-            $this->journal->append($operationId, JournalPhase::MIGRATION_ROLLED_BACK, ['batch' => $state->targetBatch]);
-        }
-
-        // Snapshot restore follows schema rollback while the new migration files
-        // are still live. SchemaRecoveryRequired prevents reaching this point.
-        $bootstrap = BootstrapService::fromConfig();
-        $backendMovedToLive = $this->journal->hasPhase($operationId, JournalPhase::BACKEND_MOVED_TO_LIVE);
-        if (! $backendMovedToLive) {
-            // F4: BACKEND_MOVED_TO_LIVE may be missing if the crash happened
-            // after the second rename but before the journal append. Check if
-            // the live backend matches the activated/stage identity.
-            $rollbackManifest = $this->manifest($update);
-            $activatedIdentity = $rollbackManifest['backend_activated_identity'] ?? null;
-            $stageIdentity = $rollbackManifest['backend_stage_identity'] ?? null;
-            if (is_array($activatedIdentity) && $this->identities->matchesRecord($this->layout->backendPath(), $activatedIdentity)) {
-                $backendMovedToLive = true;
-            } elseif (is_array($stageIdentity) && $this->identities->matchesRecord($this->layout->backendPath(), $stageIdentity)) {
-                $backendMovedToLive = true;
-            }
-        }
-        if ($backendMovedToLive
-            && ! $this->journal->hasPhase($operationId, JournalPhase::BACKEND_ROLLBACK_MOVED_TO_LIVE)) {
-            // F6: Prove maintenance was re-entered before any backend rollback
-            // rename. No-op outside testing; armed in the post-up probe-failure
-            // orchestration test.
-            FaultInjection::observe(
-                'combined_backend_rollback_down_present',
-                fn () => is_file($this->layout->backendPath().'/storage/framework/down'),
-            );
-            // C/NEW: pass the exact pre-cutover identity so BootstrapService
-            // validates the snapshot tree before the first rollback rename, and
-            // converges a crashed second-rename window (B/F5).
-            $rollbackUpdate = $this->persistence->loadRow($updateId);
-            $rollbackManifest = $this->manifest($rollbackUpdate);
-            $priorIdentity = $rollbackManifest['backend_prior_identity'] ?? null;
-            $snapshotIdentity = $rollbackManifest['backend_snapshot_identity'] ?? null;
-            if (! is_array($priorIdentity)) {
-                $this->persistence->markRecoveryRow(
-                    $rollbackUpdate,
-                    $operationId,
-                    'backend_prior_identity_missing',
-                    'Exact pre-cutover backend identity is missing before rollback.',
-                );
-
-                throw new ControlPlaneException('Backend prior identity is required before rollback.');
-            }
-            if (is_array($snapshotIdentity) && ! IdentityAssertions::sameIdentity($priorIdentity, $snapshotIdentity)) {
-                $this->persistence->markRecoveryRow(
-                    $rollbackUpdate,
-                    $operationId,
-                    'backend_snapshot_identity_binding_mismatch',
-                    'Persisted backend snapshot identity differs from prior-live identity.',
-                );
-
-                throw new ControlPlaneException('Backend snapshot identity differs from the recorded prior identity.');
-            }
-            $bootstrap->rollback(
-                $operationId,
-                BackendOperationPurpose::CombinedCutover,
-                $priorIdentity,
-            );
-        }
-
-        // Frontend restore is journal-driven, never manifest-field-driven. The
-        // DB transaction that performed the rename may have rolled back.
-        if ($this->journal->hasPhase($operationId, JournalPhase::STAGE_MOVED_TO_LIVE)) {
-            if (! $nodeStopped) {
-                DB::transaction(function () use ($updateId): void {
-                    $update = $this->persistence->lockRow($updateId);
-                    $update->forceFill(['status' => LifecycleStatus::AWAITING_ROLLBACK_STOP])->save();
-                });
-
-                return;
-            }
-
-            $this->reconcileInsideTransaction($updateId);
-            $update = $this->persistence->loadRow($updateId);
-            if ((string) $update->status !== LifecycleStatus::AWAITING_ROLLBACK_START) {
-                DB::transaction(function () use ($updateId): void {
-                    $update = $this->persistence->lockRow($updateId);
-                    $manifest = $this->manifest($update);
-                    $manifest['rollback_dir'] = $this->frontendRollbackDir($this->operationId($update));
-                    $update->forceFill([
-                        'status' => LifecycleStatus::ROLLING_BACK_FRONTEND,
-                        'manifest' => $manifest,
-                    ])->save();
-                    $this->performRollback($updateId);
-                });
-            }
-        }
-
-        $bootstrap->regenerateCaches($operationId);
-        if ($nodeStopped) {
-            DB::transaction(function () use ($updateId): void {
-                $update = $this->persistence->lockRow($updateId);
-                $update->forceFill(['status' => LifecycleStatus::AWAITING_ROLLBACK_START])->save();
-            });
-
-            return;
-        }
-
-        $schema->leaveMaintenance($operationId, $state->targetBatch);
-        DB::transaction(function () use ($updateId): void {
-            $update = $this->persistence->lockRow($updateId);
-            $update->forceFill([
-                'status' => LifecycleStatus::FAILED,
-                'finished_at' => now(),
-            ])->save();
-        });
-    }
-
-    private function handleCombinedFailure(
-        int $updateId,
-        SchemaLifecycle $schema,
-        string $entryStatus,
-        \Throwable $failure,
-    ): void {
-        $currentUpdate = $this->persistence->loadRow($updateId);
-        $currentStatus = (string) $currentUpdate->status;
-        $currentManifest = $this->manifest($currentUpdate);
-        if (is_array($currentManifest['verification'] ?? null)
-            && in_array($entryStatus, [
-                LifecycleStatus::AWAITING_NODE_RESTART,
-                LifecycleStatus::AWAITING_FRONTEND_START,
-                LifecycleStatus::SMOKE_TESTING,
-                LifecycleStatus::AWAITING_ROLLBACK_START,
-                LifecycleStatus::ROLLBACK_SMOKE_TESTING,
-            ], true)) {
-            // Verification already passed. The failure occurred during/after
-            // maintenance exit, so same-op resume must finish the exit+terminal
-            // commit rather than rolling back verified code.
-            return;
-        }
-
-        if ($currentStatus === LifecycleStatus::CUTOVER_RECOVERY_REQUIRED) {
-            // Durable recovery was already entered. Never rename the frontend.
-            return;
-        }
-
-        if ($currentStatus === LifecycleStatus::AWAITING_ROLLBACK_STOP
-            && ! in_array($entryStatus, [
-                LifecycleStatus::AWAITING_ROLLBACK_STOP,
-                LifecycleStatus::ROLLING_BACK_FRONTEND,
-            ], true)) {
-            // Node is serving after a verify failure. Never rename the frontend
-            // until operator stop. This return does NOT apply when the entry
-            // status indicates a rollback attempt was already in progress —
-            // a failed rollback must escalate to recovery (finding 5).
-            return;
-        }
-
-        if ($currentStatus === LifecycleStatus::AWAITING_ROLLBACK_STOP
-            && in_array($entryStatus, [
-                LifecycleStatus::AWAITING_ROLLBACK_STOP,
-                LifecycleStatus::ROLLING_BACK_FRONTEND,
-            ], true)) {
-            // F5: A rollback attempt failed. Do not strand the row in
-            // AWAITING_ROLLBACK_STOP — escalate to recovery.
-            DB::transaction(function () use ($updateId, $failure): void {
-                $update = $this->persistence->lockRow($updateId);
-                $this->persistence->markRecoveryRow(
-                    $update,
-                    $this->operationId($update),
-                    'combined_rollback_failed',
-                    $failure->getMessage(),
-                );
-            });
-
-            return;
-        }
-
-        if (in_array($entryStatus, [
-            LifecycleStatus::AWAITING_FRONTEND_STOP,
-            LifecycleStatus::ACTIVATING_FRONTEND,
-        ], true) && $currentStatus === LifecycleStatus::AWAITING_NODE_RESTART) {
-            // The frontend rename converged, but this mutation window has crossed
-            // its first-rename boundary and cannot start an inverse swap. Require a
-            // fresh same-claim operator Node-stop resume for whole-operation rollback.
-            DB::transaction(function () use ($updateId, $failure): void {
-                $update = $this->persistence->lockRow($updateId);
-                $update->forceFill([
-                    'status' => LifecycleStatus::AWAITING_ROLLBACK_STOP,
-                    'error' => $failure->getMessage(),
-                ])->save();
-                $this->journal->append(
-                    $this->operationId($update),
-                    JournalPhase::AWAITING_ROLLBACK_STOP,
-                    ['reason' => 'frontend_swap_failed_after_convergence'],
-                );
-            });
-
-            return;
-        }
-
-        if (in_array($entryStatus, [
-            LifecycleStatus::AWAITING_NODE_RESTART,
-            LifecycleStatus::AWAITING_FRONTEND_START,
-            LifecycleStatus::SMOKE_TESTING,
-        ], true)) {
-            // E: Any verify-window failure must re-enter maintenance before
-            // persisting the operator-gated rollback wait. This covers generic
-            // failures outside verifyCombinedFrontend's direct catch as well.
-            $verifyOperationId = $this->operationId($this->persistence->loadRow($updateId));
-            $verifyState = $this->schemaState($this->persistence->loadRow($updateId));
-            $schema->enterMaintenance($verifyOperationId, $verifyState->targetBatch);
-
-            $verifyOperationId = $this->persistence->persistRollbackWaitRow($updateId, $failure->getMessage());
-            $this->persistence->appendRollbackWaitPhase($verifyOperationId, 'generic_verify_window_failed');
-
-            return;
-        }
-
-        $schemaState = $this->manifest($this->persistence->loadRow($updateId))['schema_migration_state'] ?? null;
-        if (! is_array($schemaState)) {
-            // H1 defense-in-depth: cutoverWithNonce persists schema_migration_state
-            // atomically with the claim, so reaching here without it means the
-            // row is in an unrecoverable mid-cutover state (pre-H1 brick, a
-            // future bug, or a manually corrupted manifest). Mark
-            // CUTOVER_RECOVERY_REQUIRED rather than silently returning and
-            // stranding the row with no operator path forward.
-            DB::transaction(function () use ($updateId, $failure): void {
-                $update = $this->persistence->lockRow($updateId);
-                $operationId = $this->operationIdLoose($update) ?? 'unknown-'.$updateId;
-                $this->persistence->markRecoveryRow(
-                    $update,
-                    $operationId,
-                    'combined_schema_state_missing',
-                    'Durable schema migration state is missing on combined-resume entry status: '.$failure->getMessage(),
-                );
-            });
-
-            return;
-        }
-
-        $nodeStopped = in_array($entryStatus, [
-            LifecycleStatus::AWAITING_FRONTEND_STOP,
-            LifecycleStatus::AWAITING_ROLLBACK_STOP,
-        ], true);
-
-        // F6: Re-enter maintenance before rollbackCombined on any post-up
-        // failure. The up-gap (and B1's live-during-verify window) may have
-        // left Laravel up; backend restore must never run while the public
-        // site is live.
-        $rollbackOperationId = $this->operationId($this->persistence->loadRow($updateId));
-        $rollbackState = $this->schemaState($this->persistence->loadRow($updateId));
-        $schema->enterMaintenance($rollbackOperationId, $rollbackState->targetBatch);
-
-        try {
-            $this->rollbackCombined($updateId, $schema, $nodeStopped);
-        } catch (SchemaRecoveryRequired $recoveryFailure) {
-            $this->persistence->persistSchemaRecovery($updateId, $recoveryFailure);
-            throw $recoveryFailure;
-        } catch (ControlPlaneException $rollbackFailure) {
-            DB::transaction(function () use ($updateId, $rollbackFailure): void {
-                $update = $this->persistence->lockRow($updateId);
-                $this->persistence->markRecoveryRow(
-                    $update,
-                    $this->operationId($update),
-                    'combined_rollback_failed',
-                    $rollbackFailure->getMessage(),
-                );
-            });
-            throw $rollbackFailure;
-        } catch (\Throwable $rollbackFailure) {
-            // M2: Any other throwable (e.g., QueryException from lockForUpdate
-            // if the DB connection drops mid-rollback, or a rethrown exception
-            // from a nested DB::transaction inside rollbackCombined) must NOT
-            // escape without a durable recovery marker. The combined path
-            // does not wrap rollbackCombined in convergeWhileLocksHeld, so
-            // without this arm the row can be left mid-mutation with no
-            // CUTOVER_RECOVERY_REQUIRED transition and no external marker.
-            DB::transaction(function () use ($updateId, $rollbackFailure): void {
-                $update = $this->persistence->lockRow($updateId);
-                $operationId = $this->operationIdLoose($update) ?? 'unknown-'.$updateId;
-                $this->persistence->markRecoveryRow(
-                    $update,
-                    $operationId,
-                    'combined_rollback_failed',
-                    $rollbackFailure->getMessage(),
-                );
-            });
-            // The preceding ControlPlaneException catch makes this arm
-            // exclusively non-ControlPlane. Preserve the original throwable
-            // exactly after durable recovery marking, as required by M2.
-            throw $rollbackFailure;
-        }
-    }
-
-    private function assertCombinedResumeIdentities(SystemUpdate $update, bool $requireFrontendStage = true): void
-    {
-        $manifest = $this->manifest($update);
-        $operationId = $this->operationId($update);
-
-        // D/F7: Before the backend swap has completed, BOTH staged member trees
-        // are mandatory. A missing stage is not evidence that it was activated;
-        // only the durable BACKEND_MOVED_TO_LIVE phase permits the backend stage
-        // to be absent. Fail closed and persist recovery before any rename.
-        $backendMoved = $this->journal->hasPhase($operationId, JournalPhase::BACKEND_MOVED_TO_LIVE);
-        $backendStage = $manifest['backend_stage_dir'] ?? null;
-        $backendStageIdentity = $manifest['backend_stage_identity'] ?? null;
-        $snapshotDir = dirname($this->layout->backendPath()).'/'.BackendOperationPurpose::CombinedCutover->snapshotPrefix().$operationId;
-        // Fixup 07#2: topology alone is not provenance. The unjournaled-swap
-        // exception is granted only when the journal proves the first rename
-        // (live→snapshot) AND the second-rename intent (stage→live) actually
-        // occurred. Otherwise the topology can be fabricated without a real
-        // crash and the missing-backend exception must NOT promote.
-        $swapProvenance = $this->journal->hasPhase($operationId, 'backend_live_moved_to_snapshot')
-            && $this->journal->hasPhase($operationId, 'before_backend_stage_to_live');
-        $isUnjournaledBackendSwap = ! $backendMoved
-            && $swapProvenance
-            && is_string($backendStage)
-            && ! is_dir($backendStage)
-            && is_array($backendStageIdentity)
-            && is_dir($snapshotDir)
-            && $this->identities->matchesRecord($this->layout->backendPath(), $backendStageIdentity);
-
-        foreach ([
-            ['member' => 'backend', 'path' => $backendStage, 'identity' => $backendStageIdentity, 'required' => ! $backendMoved && ! $isUnjournaledBackendSwap],
-            ['member' => 'frontend', 'path' => $manifest['stage_dir'] ?? null, 'identity' => $manifest['stage_identity'] ?? null, 'required' => $requireFrontendStage],
-        ] as $binding) {
-            $path = $binding['path'];
-            $identity = $binding['identity'];
-            if (! is_string($path) || $path === '' || ! is_array($identity)) {
-                $this->persistence->markRecoveryRow(
-                    $update,
-                    $operationId,
-                    'combined_member_stage_binding_missing',
-                    (string) $binding['member'].' stage binding is missing on combined resume',
-                );
-
-                throw new ControlPlaneException('Combined '.(string) $binding['member'].' stage binding is missing on resume.');
-            }
-
-            if ($binding['required'] && ! is_dir($path)) {
-                $this->persistence->markRecoveryRow(
-                    $update,
-                    $operationId,
-                    'combined_member_stage_missing',
-                    (string) $binding['member'].' stage is missing on combined resume',
-                    ['stage' => $path],
-                );
-
-                throw new ControlPlaneException('Combined '.(string) $binding['member'].' stage is missing on resume.');
-            }
-
-            if (is_dir($path) && ! $this->identities->matchesRecord($path, $identity)) {
-                $this->persistence->markRecoveryRow(
-                    $update,
-                    $operationId,
-                    'combined_member_stage_identity_drift',
-                    (string) $binding['member'].' stage identity drifted on combined resume',
-                    ['stage' => $path],
-                );
-
-                throw new ControlPlaneException('Staged member identity drifted on combined resume.');
-            }
-        }
-
-        $backendLive = $manifest['backend_activated_identity'] ?? null;
-        if (is_array($backendLive)
-            && ! $this->identities->matchesRecord($this->layout->backendPath(), $backendLive)) {
-            throw new ControlPlaneException('Live backend identity drifted on combined resume.');
-        }
-    }
-
-    private function schemaState(SystemUpdate $update): SchemaMigrationState
-    {
-        $state = $this->manifest($update)['schema_migration_state'] ?? null;
-        if (! is_array($state)) {
-            throw new ControlPlaneException('Durable schema migration state is missing.');
-        }
-
-        return SchemaMigrationState::fromArray($state);
-    }
-
-    private function performActivation(
-        int $updateId,
-        string $awaitingStatus = LifecycleStatus::AWAITING_FRONTEND_START,
-        string $awaitingPhase = JournalPhase::AWAITING_FRONTEND_START,
-    ): void {
-        $update = $this->persistence->lockRow($updateId);
-        $this->assertV2Enabled();
-        $operationId = $this->operationId($update);
-        // Continue from either awaiting_frontend_stop (direct/test path) or
-        // activating_frontend (nonce-claimed path, where the claim transaction
-        // already transitioned the status atomically).
-        $this->assertStatus($update, [
-            LifecycleStatus::AWAITING_FRONTEND_STOP,
-            LifecycleStatus::ACTIVATING_FRONTEND,
-        ]);
-        $manifest = $this->manifest($update);
-        $this->stagePhase->assertExactTuple($operationId, $manifest, (string) ($manifest['artifact_path'] ?? ''), requireClaimedJournal: true);
-
-        $stageDir = (string) ($manifest['stage_dir'] ?? '');
-        $stagedBuildId = (string) ($manifest['staged_build_id'] ?? '');
-        $live = $this->layout->frontendPath();
-        $rollbackDir = $this->frontendRollbackDir($operationId);
-        $expectedLiveBuild = (string) ($manifest['live_build_id_at_stage'] ?? '');
-        if ($stageDir === '' || ! is_dir($stageDir)) {
-            throw new ControlPlaneException('Staged frontend tree is missing; cannot activate.');
-        }
-        if ($expectedLiveBuild === '') {
-            throw new ControlPlaneException('Activation requires a recorded live_build_id_at_stage.');
-        }
-
-        $this->startMutationWindow();
-        $this->assertMayMutate();
-
-        $currentLiveBuild = $this->validator->readBuildId($live);
-        if (! hash_equals($expectedLiveBuild, $currentLiveBuild)) {
-            $this->journal->append($operationId, JournalPhase::ABORTED_PRE_SWAP, ['reason' => 'live_build_mismatch', 'expected' => $expectedLiveBuild, 'actual' => $currentLiveBuild]);
-            throw new ControlPlaneException("Live BUILD_ID changed since staging (expected {$expectedLiveBuild}, found {$currentLiveBuild}); refusing activation.");
-        }
-
-        $priorLive = $this->requireIdentity($manifest, 'prior_live_identity', $update, $operationId);
-        $this->assertLiveIdentityValid($live, $priorLive, $expectedLiveBuild);
-
-        $probe = $this->liveness->probe($expectedLiveBuild);
-        if ($probe['veto']) {
-            $this->journal->append($operationId, JournalPhase::ABORTED_PRE_SWAP, ['reason' => 'positive_liveness_veto']);
-            throw new ControlPlaneException('Direct-origin probe still serves the expected live build; refusing activation without Node stop.');
-        }
-        if ($probe['reachable'] && $probe['build_id'] === null) {
-            $this->journal->append($operationId, JournalPhase::ABORTED_PRE_SWAP, ['reason' => 'reachable_null_build']);
-            throw new ControlPlaneException('Direct-origin probe is reachable without a parseable build ID; refusing activation.');
-        }
-        if ($probe['reachable'] && $probe['build_id'] !== null && ! hash_equals($expectedLiveBuild, (string) $probe['build_id'])) {
-            $this->journal->append($operationId, JournalPhase::ABORTED_PRE_SWAP, ['reason' => 'ambiguous_reachable_build']);
-            throw new ControlPlaneException('Direct-origin probe is reachable with an unexpected build ID; refusing activation.');
-        }
-
-        $validated = $this->validator->validate($stageDir, $live);
-        if ($stagedBuildId === '' || ! hash_equals($stagedBuildId, $validated['build_id'])) {
-            throw new ControlPlaneException('Staged build ID missing or changed since staging; refusing activation.');
-        }
-
-        $this->identities->assertRole($stageDir, DirectoryRole::Stage);
-        $this->identities->assertOperation($stageDir, $operationId);
-        $this->identities->assertBuild($stageDir, $validated['build_id']);
-        $this->identities->assertIntact($stageDir);
-
-        // Mandatory exact stage_identity — missing enters recovery.
-        $stageIdentity = $this->requireIdentity($manifest, 'stage_identity', $update, $operationId);
-        if (! $this->identities->matchesRecord($stageDir, $stageIdentity)) {
-            throw new ControlPlaneException('Stage tree does not match recorded stage_identity; refusing activation.');
-        }
-
-        $update->forceFill(['status' => LifecycleStatus::ACTIVATING_FRONTEND])->save();
-        if (! $this->journal->hasPhase($operationId, JournalPhase::ACTIVATING_FRONTEND)) {
-            $this->journal->append($operationId, JournalPhase::ACTIVATING_FRONTEND, ['build_id' => $validated['build_id']]);
-        }
-
-        $this->renameBoundary->pairedRename(
-            $update,
-            $operationId,
-            $live,
-            $rollbackDir,
-            $stageDir,
-            $validated['build_id'],
-            activation: true,
-            incomingIdentity: $this->requireIdentity($manifest, 'stage_identity', $update, $operationId),
-            holdingIdentity: $this->requireIdentity($manifest, 'prior_live_identity', $update, $operationId),
-        );
-
-        $manifest = $this->manifest($update);
-        $manifest['rollback_dir'] = $rollbackDir;
-        $manifest['activated_build_id'] = $validated['build_id'];
-        $manifest['activated_identity'] = $this->identities->identify($live);
-        $this->finalizeAwaitingStart(
-            $update,
-            $operationId,
-            $awaitingStatus,
-            $awaitingPhase,
-            $manifest,
-            $validated['build_id'],
-        );
-    }
-
-    private function performRollback(int $updateId): void
-    {
-        $update = $this->persistence->lockRow($updateId);
-        $this->assertV2Enabled();
-        $operationId = $this->operationId($update);
-        // Continue from either awaiting_rollback_stop (direct/test path) or
-        // rolling_back_frontend (nonce-claimed path).
-        $this->assertStatus($update, [
-            LifecycleStatus::AWAITING_ROLLBACK_STOP,
-            LifecycleStatus::ROLLING_BACK_FRONTEND,
-        ]);
-        $manifest = $this->manifest($update);
-        $this->stagePhase->assertExactTuple($operationId, $manifest, (string) ($manifest['artifact_path'] ?? ''), requireClaimedJournal: true);
-
-        $live = $this->layout->frontendPath();
-        $rollbackDir = (string) ($manifest['rollback_dir'] ?? $this->frontendRollbackDir($operationId));
-        $quarantineDir = $this->layout->quarantineRootFor($operationId).'/frontend';
-        $expectedLiveBuild = (string) ($manifest['activated_build_id'] ?? '');
-        $expectedRollbackBuild = (string) ($manifest['live_build_id_at_stage'] ?? '');
-        $priorLive = $manifest['prior_live_identity'] ?? null;
-        $activatedIdentity = $manifest['activated_identity'] ?? null;
-
-        if (! is_dir($rollbackDir)) {
-            throw new ControlPlaneException('Rollback frontend tree is missing; cannot roll back.');
-        }
-        if ($expectedLiveBuild === '' || $expectedRollbackBuild === '') {
-            throw new ControlPlaneException('Rollback requires activated_build_id and live_build_id_at_stage bindings.');
-        }
-        if (is_dir($quarantineDir)) {
-            throw new ControlPlaneException('Quarantine path already contains a tree; refusing rollback mutation.');
-        }
-
-        $this->startMutationWindow();
-        $this->assertMayMutate();
-
-        $currentLiveBuild = $this->validator->readBuildId($live);
-        if (! hash_equals($expectedLiveBuild, $currentLiveBuild)) {
-            $this->journal->append($operationId, JournalPhase::ABORTED_PRE_SWAP, ['reason' => 'rollback_live_build_mismatch']);
-            throw new ControlPlaneException("Live BUILD_ID for rollback is {$currentLiveBuild}; expected activated {$expectedLiveBuild}.");
-        }
-
-        // Live must carry the exact activated identity — mandatory, no skip.
-        if (! is_array($activatedIdentity)) {
-            $this->enterRecoveryForMissingIdentity($update, $operationId, 'activated_identity');
-            throw new ControlPlaneException('activated_identity is mandatory for rollback; entered recovery.');
-        }
-        if (! $this->identities->matchesRecord($live, $activatedIdentity)) {
-            $this->journal->append($operationId, JournalPhase::ABORTED_PRE_SWAP, ['reason' => 'activated_identity_mismatch']);
-            throw new ControlPlaneException('Live tree identity does not match the recorded activated identity; refusing rollback.');
-        }
-
-        $rollbackBuild = $this->validator->readBuildId($rollbackDir);
-        if (! hash_equals($expectedRollbackBuild, $rollbackBuild)) {
-            throw new ControlPlaneException("Rollback tree BUILD_ID is {$rollbackBuild}; expected prior live {$expectedRollbackBuild}.");
-        }
-
-        // Rollback tree must be the exact prior live identity — mandatory.
-        if (! is_array($priorLive)) {
-            $this->enterRecoveryForMissingIdentity($update, $operationId, 'prior_live_identity');
-            throw new ControlPlaneException('prior_live_identity is mandatory for rollback; entered recovery.');
-        }
-        if (! $this->identities->matchesRecord($rollbackDir, $priorLive)) {
-            $this->journal->append($operationId, JournalPhase::ABORTED_PRE_SWAP, ['reason' => 'rollback_prior_identity_mismatch']);
-            throw new ControlPlaneException('Rollback tree identity does not match the recorded prior-live identity; refusing rollback.');
-        }
-
-        $this->paths->assertSameFilesystem($live, $rollbackDir, 'live frontend', 'rollback frontend');
-        $this->validator->assertNodeOwnership(rtrim($live, '/').'/'.ltrim((string) config('updater.v2.frontend_route_cache_path', '.next/server/app'), '/'));
-
-        $update->forceFill(['status' => LifecycleStatus::ROLLING_BACK_FRONTEND])->save();
-        if (! $this->journal->hasPhase($operationId, JournalPhase::ROLLING_BACK_FRONTEND)) {
-            $this->journal->append($operationId, JournalPhase::ROLLING_BACK_FRONTEND, ['build_id' => $rollbackBuild]);
-        }
-
-        $this->renameBoundary->pairedRename(
-            $update,
-            $operationId,
-            $live,
-            $quarantineDir,
-            $rollbackDir,
-            $rollbackBuild,
-            activation: false,
-            incomingIdentity: $this->requireIdentity($manifest, 'prior_live_identity', $update, $operationId),
-            holdingIdentity: $this->requireIdentity($manifest, 'activated_identity', $update, $operationId),
-        );
-
-        $this->finalizeAwaitingStart($update, $operationId, LifecycleStatus::AWAITING_ROLLBACK_START, JournalPhase::AWAITING_ROLLBACK_START, null, $rollbackBuild);
-    }
-
-    // --------------------------------------------------------- paired rename
-
-    // ---------------------------------------------------------- convergence
-
-    /**
-     * Converge after a Phase B exception WHILE THE SAME MUTATION LOCKS REMAIN
-     * HELD. Never swallows failure: either persists the authoritative row+journal
-     * state or raises an explicit convergence failure after writing a durable
-     * recovery marker. Never silently continues to lock release.
-     */
-    private function convergeWhileLocksHeld(int $updateId): void
-    {
-        try {
-            FaultInjection::maybeThrow('before_reconcile_convergence');
-            DB::transaction(fn () => $this->reconcileRow($this->persistence->lockRow($updateId)));
-        } catch (\Throwable $e) {
-            // Durable marker FIRST while locks remain held.
-            $update = $this->persistence->loadRow($updateId);
-            $op = $this->operationIdLoose($update) ?? 'unknown-'.$updateId;
-            $markerWritten = false;
-
-            try {
-                $this->recovery->markRequired($op, [
-                    'reason' => 'convergence_failed',
-                    'detail' => $e->getMessage(),
-                    'update_id' => $updateId,
-                ]);
-                $markerWritten = true;
-            } catch (\Throwable) {
-                // Marker write failed — fall through to DB channel as sole survivor.
-            }
-
-            // Authoritative row/journal — the DB fallback channel. Must not be
-            // skipped even when the marker succeeded; must not be silently
-            // discarded when the marker failed.
-            try {
-                FaultInjection::maybeThrow('before_recovery_row_write');
-                DB::transaction(function () use ($updateId, $e, $op): void {
-                    $row = $this->persistence->lockRow($updateId);
-                    $row->forceFill([
-                        'status' => LifecycleStatus::CUTOVER_RECOVERY_REQUIRED,
-                        'error' => 'convergence_failed: '.$e->getMessage(),
-                    ])->save();
-                    $this->journal->append($op, JournalPhase::RECOVERY_REQUIRED, [
-                        'reason' => 'convergence_failed',
-                        'detail' => $e->getMessage(),
-                    ]);
-                });
-            } catch (\Throwable $rowError) {
-                // Row write also failed. If marker was written, at least one
-                // durable channel survives. If neither survived, propagate with
-                // both errors so the caller knows.
-                if (! $markerWritten) {
-                    throw new ControlPlaneException(
-                        'Convergence failed: neither durable marker nor DB row could be persisted. Marker: '
-                        .$rowError->getMessage().'; Original: '.$e->getMessage(),
-                        0,
-                        $e,
-                    );
-                }
-                // Marker survived — propagate the row failure alongside the original.
-                throw new ControlPlaneException(
-                    'Convergence failed: durable marker written but DB row failed: '.$rowError->getMessage(),
-                    0,
-                    $e,
-                );
-            }
-
-            throw new ControlPlaneException(
-                'Convergence failed while mutation locks held: '.$e->getMessage(),
-                0,
-                $e,
-            );
-        }
-    }
-
-    /**
-     * @return array{operation_id: string, status: string, action: string}
-     */
-    private function reconcileInsideTransaction(int $updateId): array
-    {
-        return DB::transaction(fn () => $this->reconcileRow($this->persistence->lockRow($updateId)));
-    }
-
-    /**
-     * @return array{operation_id: string, status: string, action: string}
-     */
-    private function reconcileRow(SystemUpdate $update): array
-    {
-        $operationId = $this->operationIdLoose($update);
-
-        if ($operationId !== null && $this->recovery->isRequired($operationId)) {
-            if ((string) $update->status !== LifecycleStatus::CUTOVER_RECOVERY_REQUIRED) {
-                $update->forceFill(['status' => LifecycleStatus::CUTOVER_RECOVERY_REQUIRED])->save();
-            }
-
-            return ['operation_id' => $operationId, 'status' => LifecycleStatus::CUTOVER_RECOVERY_REQUIRED, 'action' => 'recovery_required'];
-        }
-
-        if ($operationId === null) {
-            return ['operation_id' => '', 'status' => (string) $update->status, 'action' => 'no_operation'];
-        }
-
-        $manifest = $this->manifest($update);
-        $live = $this->layout->frontendPath();
-        $priorLive = $manifest['prior_live_identity'] ?? null;
-        $expectedLiveBuild = (string) ($manifest['live_build_id_at_stage'] ?? '');
-        $stagedBuild = (string) ($manifest['staged_build_id'] ?? '');
-        $activatedBuild = (string) ($manifest['activated_build_id'] ?? $stagedBuild);
-        $stageDir = (string) ($manifest['stage_dir'] ?? $this->frontendStageDir($operationId));
-        $rollbackDir = (string) ($manifest['rollback_dir'] ?? $this->frontendRollbackDir($operationId));
-        $activatedIdentity = $manifest['activated_identity'] ?? null;
-        if ($this->journal->hasPhase($operationId, JournalPhase::BEFORE_LIVE_TO_ROLLBACK)
-            && ! $this->journal->hasPhase($operationId, JournalPhase::LIVE_MOVED_TO_ROLLBACK)
-            && ! $this->journal->hasPhase($operationId, JournalPhase::STAGE_MOVED_TO_LIVE)) {
-            return $this->reconcileBeforeFirstRename($update, $operationId, $live, $stageDir, $rollbackDir, $priorLive, $expectedLiveBuild, $stagedBuild, true, null);
-        }
-
-        if ($this->journal->hasPhase($operationId, JournalPhase::BEFORE_LIVE_TO_SNAPSHOT)
-            && ! $this->journal->hasPhase($operationId, JournalPhase::LIVE_MOVED_TO_SNAPSHOT)
-            && ! $this->journal->hasPhase($operationId, JournalPhase::ROLLBACK_MOVED_TO_LIVE)) {
-            $quarantine = $this->layout->quarantineRootFor($operationId).'/frontend';
-
-            return $this->reconcileBeforeFirstRename($update, $operationId, $live, $rollbackDir, $quarantine, $activatedIdentity, $activatedBuild, $expectedLiveBuild, false, $priorLive);
-        }
-
-        if ($this->journal->hasPhase($operationId, JournalPhase::LIVE_MOVED_TO_ROLLBACK)
-            && ! $this->journal->hasPhase($operationId, JournalPhase::STAGE_MOVED_TO_LIVE)
-            && ! $this->journal->hasPhase($operationId, JournalPhase::COMPENSATION_SUCCEEDED)) {
-            return $this->reconcileHalfSwap($update, $operationId, $live, $stageDir, $rollbackDir, true, $priorLive, $expectedLiveBuild, $stagedBuild, null);
-        }
-
-        if ($this->journal->hasPhase($operationId, JournalPhase::LIVE_MOVED_TO_SNAPSHOT)
-            && ! $this->journal->hasPhase($operationId, JournalPhase::ROLLBACK_MOVED_TO_LIVE)
-            && ! $this->journal->hasPhase($operationId, JournalPhase::COMPENSATION_SUCCEEDED)) {
-            return $this->reconcileHalfSwap($update, $operationId, $live, $rollbackDir, $this->layout->quarantineRootFor($operationId).'/frontend', false, $activatedIdentity, $activatedBuild, $expectedLiveBuild, $priorLive);
-        }
-
-        if ($this->journal->hasPhase($operationId, JournalPhase::COMPENSATION_SUCCEEDED)
-            && ! $this->journal->hasPhase($operationId, JournalPhase::STAGE_MOVED_TO_LIVE)
-            && ! $this->journal->hasPhase($operationId, JournalPhase::ROLLBACK_MOVED_TO_LIVE)) {
-            $isRollbackComp = $this->journal->hasPhase($operationId, JournalPhase::BEFORE_LIVE_TO_SNAPSHOT)
-                || $this->journal->hasPhase($operationId, JournalPhase::LIVE_MOVED_TO_SNAPSHOT);
-            $awaiting = $isRollbackComp
-                ? LifecycleStatus::AWAITING_ROLLBACK_STOP
-                : LifecycleStatus::AWAITING_FRONTEND_STOP;
-            $phase = $isRollbackComp
-                ? JournalPhase::AWAITING_ROLLBACK_STOP
-                : JournalPhase::AWAITING_FRONTEND_STOP;
-            // Validate restored live identity before advancing.
-            $expectedRestored = $isRollbackComp ? $activatedIdentity : $priorLive;
-            if (is_array($expectedRestored) && ! $this->identities->matchesRecord($live, $expectedRestored)) {
-                $this->persistence->markRecoveryRow($update, $operationId, 'compensated_live_identity_mismatch', 'restored live identity does not match recorded identity');
-
-                return ['operation_id' => $operationId, 'status' => LifecycleStatus::CUTOVER_RECOVERY_REQUIRED, 'action' => 'recovery_required'];
-            }
-            $update->forceFill(['status' => $awaiting, 'error' => 'compensated_after_failed_second_rename'])->save();
-            if (! $this->journal->hasPhase($operationId, $phase)) {
-                $this->journal->append($operationId, $phase, ['reason' => 'compensated']);
-            }
-
-            return ['operation_id' => $operationId, 'status' => $awaiting, 'action' => 'compensated'];
-        }
-
-        if ($this->journal->hasPhase($operationId, JournalPhase::STAGE_MOVED_TO_LIVE)
-            && ! $this->journal->hasPhase($operationId, JournalPhase::COMPLETED)
-            && ! $this->journal->hasPhase($operationId, JournalPhase::BEFORE_LIVE_TO_SNAPSHOT)
-            && ! $this->journal->hasPhase($operationId, JournalPhase::LIVE_MOVED_TO_SNAPSHOT)
-            && ! $this->journal->hasPhase($operationId, JournalPhase::AWAITING_ROLLBACK_STOP)
-            && ! in_array((string) $update->status, [LifecycleStatus::AWAITING_FRONTEND_START, LifecycleStatus::SMOKE_TESTING, LifecycleStatus::AWAITING_ROLLBACK_STOP, LifecycleStatus::COMPLETED], true)) {
-            if (! $this->liveMatchesActivated($live, $manifest, $operationId)) {
-                $this->persistence->markRecoveryRow($update, $operationId, 'post_activation_identity_mismatch', 'live does not match activated identity');
-
-                return ['operation_id' => $operationId, 'status' => LifecycleStatus::CUTOVER_RECOVERY_REQUIRED, 'action' => 'recovery_required'];
-            }
-            // The filesystem/journal may be ahead of a rolled-back DB transaction.
-            // Reconstruct the deterministic bindings required by whole-operation
-            // rollback before advancing the durable operator state.
-            $manifest['rollback_dir'] = $rollbackDir;
-            $manifest['activated_build_id'] = $stagedBuild;
-            $manifest['activated_identity'] = $this->identities->identify($live);
-
-            // Symmetric finalization: row + AWAITING journal together. Combined
-            // cutover must still wait for the operator to start Node.
-            $awaitingStatus = $this->isCombinedCutoverManifest($manifest)
-                ? LifecycleStatus::AWAITING_NODE_RESTART
-                : LifecycleStatus::AWAITING_FRONTEND_START;
-            $awaitingPhase = $this->isCombinedCutoverManifest($manifest)
-                ? JournalPhase::AWAITING_NODE_RESTART
-                : JournalPhase::AWAITING_FRONTEND_START;
-            $this->finalizeAwaitingStart(
-                $update,
-                $operationId,
-                $awaitingStatus,
-                $awaitingPhase,
-                $manifest,
-                (string) $manifest['activated_build_id'],
-            );
-
-            return ['operation_id' => $operationId, 'status' => $awaitingStatus, 'action' => 'advanced_after_frontend_swap'];
-        }
-
-        if ($this->journal->hasPhase($operationId, JournalPhase::ROLLBACK_MOVED_TO_LIVE)
-            && ! $this->journal->hasPhase($operationId, JournalPhase::ROLLED_BACK)
-            && ! in_array((string) $update->status, [LifecycleStatus::AWAITING_ROLLBACK_START, LifecycleStatus::ROLLBACK_SMOKE_TESTING, LifecycleStatus::ROLLED_BACK], true)) {
-            if (! $this->identities->matchesRecord($live, $priorLive)) {
-                $this->persistence->markRecoveryRow($update, $operationId, 'post_rollback_identity_mismatch', 'live does not match prior-live identity');
-
-                return ['operation_id' => $operationId, 'status' => LifecycleStatus::CUTOVER_RECOVERY_REQUIRED, 'action' => 'recovery_required'];
-            }
-            $this->finalizeAwaitingStart($update, $operationId, LifecycleStatus::AWAITING_ROLLBACK_START, JournalPhase::AWAITING_ROLLBACK_START, null, $expectedLiveBuild);
-
-            return ['operation_id' => $operationId, 'status' => LifecycleStatus::AWAITING_ROLLBACK_START, 'action' => 'advanced_to_awaiting_rollback_start'];
-        }
-
-        if ($this->journal->hasPhase($operationId, JournalPhase::AWAITING_FRONTEND_STOP)
-            && ! $this->journal->hasPhase($operationId, JournalPhase::LIVE_MOVED_TO_ROLLBACK)) {
-            if ((string) $update->status !== LifecycleStatus::AWAITING_FRONTEND_STOP) {
-                $update->forceFill(['status' => LifecycleStatus::AWAITING_FRONTEND_STOP])->save();
-            }
-
-            return ['operation_id' => $operationId, 'status' => LifecycleStatus::AWAITING_FRONTEND_STOP, 'action' => 'awaiting_frontend_stop'];
-        }
-
-        if ($this->journal->hasPhase($operationId, LifecycleStatus::AWAITING_CUTOVER_NONCE)
-            && ! $this->journal->hasPhase($operationId, JournalPhase::BACKEND_MOVED_TO_LIVE)
-            && in_array((string) $update->status, [
-                LifecycleStatus::CLAIM_PENDING_IDENTITY,
-                LifecycleStatus::CLAIMED,
-                LifecycleStatus::STAGING_BACKEND,
-                LifecycleStatus::STAGING_FRONTEND,
-                LifecycleStatus::AWAITING_CUTOVER_NONCE,
-            ], true)) {
-            if ((string) $update->status !== LifecycleStatus::AWAITING_CUTOVER_NONCE) {
-                $update->forceFill(['status' => LifecycleStatus::AWAITING_CUTOVER_NONCE])->save();
-            }
-
-            return ['operation_id' => $operationId, 'status' => LifecycleStatus::AWAITING_CUTOVER_NONCE, 'action' => 'awaiting_cutover_nonce'];
-        }
-
-        if (in_array((string) $update->status, [LifecycleStatus::CLAIM_PENDING_IDENTITY, LifecycleStatus::CLAIMED, LifecycleStatus::STAGING_BACKEND, LifecycleStatus::STAGING_FRONTEND], true)) {
-            return ['operation_id' => $operationId, 'status' => (string) $update->status, 'action' => 'resumable_claim'];
-        }
-
-        return ['operation_id' => $operationId, 'status' => (string) $update->status, 'action' => 'noop'];
-    }
-
-    /**
-     * @param  array<string, mixed>|null  $liveIdentity
-     * @param  array<string, mixed>|null  $finishedIdentity
-     * @return array{operation_id: string, status: string, action: string}
-     */
-    private function reconcileBeforeFirstRename(
-        SystemUpdate $update,
-        string $operationId,
-        string $live,
-        string $incomingDir,
-        string $holdingDir,
-        ?array $liveIdentity,
-        string $expectedOldBuild,
-        string $expectedIncomingBuild,
-        bool $activation,
-        ?array $finishedIdentity,
-    ): array {
-        $liveExists = is_dir($live);
-        $holdingExists = is_dir($holdingDir);
-
-        if ($liveExists && ! $holdingExists) {
-            if ($this->treeIsExactIdentity($live, $liveIdentity, $expectedOldBuild)) {
-                $this->journal->append($operationId, JournalPhase::ABORTED_PRE_SWAP, ['reason' => 'reconcile_pre_first_rename']);
-                $awaiting = $activation ? LifecycleStatus::AWAITING_FRONTEND_STOP : LifecycleStatus::AWAITING_ROLLBACK_STOP;
-                $update->forceFill(['status' => $awaiting])->save();
-
-                return ['operation_id' => $operationId, 'status' => $awaiting, 'action' => 'aborted_pre_swap'];
-            }
-            $this->persistence->markRecoveryRow($update, $operationId, 'ambiguous_pre_first_rename', 'live present but identity mismatch');
-
-            return ['operation_id' => $operationId, 'status' => LifecycleStatus::CUTOVER_RECOVERY_REQUIRED, 'action' => 'recovery_required'];
-        }
-
-        if (! $liveExists && $holdingExists && $this->treeIsExactIdentity($holdingDir, $liveIdentity, $expectedOldBuild)) {
-            $this->journal->append($operationId, $activation ? JournalPhase::LIVE_MOVED_TO_ROLLBACK : JournalPhase::LIVE_MOVED_TO_SNAPSHOT, ['reconciled' => true, 'holding' => $holdingDir]);
-
-            return $this->reconcileHalfSwap($update, $operationId, $live, $incomingDir, $holdingDir, $activation, $liveIdentity, $expectedOldBuild, $expectedIncomingBuild, $finishedIdentity);
-        }
-
-        $this->persistence->markRecoveryRow($update, $operationId, 'ambiguous_pre_first_rename', 'cannot classify BEFORE_* window');
-
-        return ['operation_id' => $operationId, 'status' => LifecycleStatus::CUTOVER_RECOVERY_REQUIRED, 'action' => 'recovery_required'];
-    }
-
-    /**
-     * @param  array<string, mixed>|null  $holdingIdentity
-     * @param  array<string, mixed>|null  $finishedIdentity
-     * @return array{operation_id: string, status: string, action: string}
-     */
-    private function reconcileHalfSwap(
-        SystemUpdate $update,
-        string $operationId,
-        string $live,
-        string $incomingDir,
-        string $holdingDir,
-        bool $activation,
-        ?array $holdingIdentity,
-        string $expectedHoldingBuild,
-        string $expectedIncomingBuild,
-        ?array $finishedIdentity,
-    ): array {
-        $incomingExists = is_dir($incomingDir);
-        $holdingExists = is_dir($holdingDir);
-        $liveExists = is_dir($live);
-
-        if (! $liveExists && $incomingExists && $holdingExists) {
-            try {
-                // Exact stage_identity (activation) / prior_live_identity (rollback) at incoming.
-                $manifestNow = $this->manifest($update);
-                $incomingIdentity = $activation
-                    ? ($manifestNow['stage_identity'] ?? null)
-                    : ($manifestNow['prior_live_identity'] ?? null);
-                if (is_array($incomingIdentity)) {
-                    if (! $this->identities->matchesRecord($incomingDir, $incomingIdentity)) {
-                        throw new ControlPlaneException('incoming identity mismatch during finish');
-                    }
-                } elseif ($expectedIncomingBuild !== '') {
-                    $this->identities->assertBuild($incomingDir, $expectedIncomingBuild);
-                    $this->identities->assertIntact($incomingDir);
-                }
-                if ($expectedHoldingBuild !== '' && ! $this->treeIsExactIdentity($holdingDir, $holdingIdentity, $expectedHoldingBuild)) {
-                    throw new ControlPlaneException('holding identity mismatch during finish');
-                }
-
-                if (! $this->renameBoundary->atomicRename($incomingDir, $live, 'reconcile_finish_second')) {
-                    throw new ControlPlaneException('Reconcile finish rename failed.');
-                }
-
-                // Exact post-rename live identity.
-                if (is_array($incomingIdentity) && ! $this->identities->matchesRecord($live, $incomingIdentity)) {
-                    throw new ControlPlaneException('post-rename live identity mismatch after finish');
-                }
-
-                $this->journal->append($operationId, $activation ? JournalPhase::STAGE_MOVED_TO_LIVE : JournalPhase::ROLLBACK_MOVED_TO_LIVE, ['build_id' => $expectedIncomingBuild, 'reconciled' => true]);
-
-                $manifest = $this->manifest($update);
-                if ($activation) {
-                    $manifest['rollback_dir'] = $holdingDir;
-                    $manifest['activated_build_id'] = $expectedIncomingBuild;
-                    $manifest['activated_identity'] = $this->identities->identify($live);
-                } else {
-                    $manifest['activated_identity'] = null;
-                }
-                $isCombined = $activation && $this->isCombinedCutoverManifest($manifest);
-                $status = $activation
-                    ? ($isCombined ? LifecycleStatus::AWAITING_NODE_RESTART : LifecycleStatus::AWAITING_FRONTEND_START)
-                    : LifecycleStatus::AWAITING_ROLLBACK_START;
-                $phase = $activation
-                    ? ($isCombined ? JournalPhase::AWAITING_NODE_RESTART : JournalPhase::AWAITING_FRONTEND_START)
-                    : JournalPhase::AWAITING_ROLLBACK_START;
-                $this->finalizeAwaitingStart($update, $operationId, $status, $phase, $manifest, $expectedIncomingBuild);
-
-                return ['operation_id' => $operationId, 'status' => $status, 'action' => 'finished_second_rename'];
-            } catch (\Throwable $e) {
-                return $this->reconcileCompensate($update, $operationId, $live, $holdingDir, $activation, $e, $holdingIdentity);
-            }
-        }
-
-        if ($liveExists && ! $incomingExists) {
-            $manifest = $this->manifest($update);
-            $secondRenameIntent = $activation
-                ? JournalPhase::BEFORE_STAGE_TO_LIVE
-                : JournalPhase::BEFORE_ROLLBACK_TO_LIVE;
-            $expectedLiveIdentity = $activation
-                ? ($manifest['stage_identity'] ?? null)
-                : ($manifest['prior_live_identity'] ?? null);
-            $hasExactHolding = $holdingExists
-                && IdentityAssertions::isFullIdentityRecord($holdingIdentity)
-                && $this->identities->matchesRecord($holdingDir, $holdingIdentity);
-            $hasExactLive = IdentityAssertions::isFullIdentityRecord($expectedLiveIdentity)
-                && $this->identities->matchesRecord($live, $expectedLiveIdentity);
-
-            if ($this->journal->hasPhase($operationId, $secondRenameIntent)
-                && $hasExactHolding
-                && $hasExactLive) {
-                if ($activation) {
-                    $manifest['rollback_dir'] = $holdingDir;
-                    $manifest['activated_build_id'] = $expectedIncomingBuild;
-                    $manifest['activated_identity'] = $this->identities->identify($live);
-                    if (! $this->journal->hasPhase($operationId, JournalPhase::STAGE_MOVED_TO_LIVE)) {
-                        $this->journal->append($operationId, JournalPhase::STAGE_MOVED_TO_LIVE, [
-                            'build_id' => $expectedIncomingBuild,
-                            'reconciled' => true,
-                        ]);
-                    }
-                } elseif (! $this->journal->hasPhase($operationId, JournalPhase::ROLLBACK_MOVED_TO_LIVE)) {
-                    $this->journal->append($operationId, JournalPhase::ROLLBACK_MOVED_TO_LIVE, [
-                        'build_id' => $expectedIncomingBuild,
-                        'reconciled' => true,
-                    ]);
-                }
-                $isCombined = $activation && $this->isCombinedCutoverManifest($manifest);
-                $status = $activation
-                    ? ($isCombined ? LifecycleStatus::AWAITING_NODE_RESTART : LifecycleStatus::AWAITING_FRONTEND_START)
-                    : LifecycleStatus::AWAITING_ROLLBACK_START;
-                $phase = $activation
-                    ? ($isCombined ? JournalPhase::AWAITING_NODE_RESTART : JournalPhase::AWAITING_FRONTEND_START)
-                    : JournalPhase::AWAITING_ROLLBACK_START;
-                $this->finalizeAwaitingStart($update, $operationId, $status, $phase, $manifest, $expectedIncomingBuild);
-
-                return ['operation_id' => $operationId, 'status' => $status, 'action' => 'already_finished'];
-            }
-            $this->persistence->markRecoveryRow($update, $operationId, 'already_finished_identity_mismatch', 'live identity mismatch');
-
-            return ['operation_id' => $operationId, 'status' => LifecycleStatus::CUTOVER_RECOVERY_REQUIRED, 'action' => 'recovery_required'];
-        }
-
-        if (! $liveExists && $holdingExists && ! $incomingExists) {
-            return $this->reconcileCompensate($update, $operationId, $live, $holdingDir, $activation, new ControlPlaneException('incoming missing during half-swap reconcile'), $holdingIdentity);
-        }
-
-        $this->persistence->markRecoveryRow($update, $operationId, 'ambiguous_half_swap', 'cannot determine finish vs compensate');
-
-        return ['operation_id' => $operationId, 'status' => LifecycleStatus::CUTOVER_RECOVERY_REQUIRED, 'action' => 'recovery_required'];
-    }
-
-    /**
-     * @param  array<string, mixed>|null  $holdingIdentity
-     * @return array{operation_id: string, status: string, action: string}
-     */
-    private function reconcileCompensate(
-        SystemUpdate $update,
-        string $operationId,
-        string $live,
-        string $holdingDir,
-        bool $activation,
-        \Throwable $cause,
-        ?array $holdingIdentity = null,
-    ): array {
-        try {
-            if (is_dir($live)) {
-                throw new ControlPlaneException('Live exists during compensate reconcile.');
-            }
-            if (is_array($holdingIdentity) && ! $this->identities->matchesRecord($holdingDir, $holdingIdentity)) {
-                throw new ControlPlaneException('Holding tree identity does not match recorded identity before reconcile compensation.');
-            }
-            if (! $this->renameBoundary->atomicRename($holdingDir, $live, 'reconcile_compensate')) {
-                throw new ControlPlaneException('Compensation rename failed during reconcile.');
-            }
-            if (is_array($holdingIdentity) && ! $this->identities->matchesRecord($live, $holdingIdentity)) {
-                throw new ControlPlaneException('Restored live identity does not match recorded holding identity after reconcile compensation.');
-            }
-
-            $this->journal->append($operationId, JournalPhase::COMPENSATION_STARTED, ['error' => $cause->getMessage(), 'reconciled' => true]);
-            $this->journal->append($operationId, JournalPhase::COMPENSATION_SUCCEEDED, ['reconciled' => true]);
-            $awaiting = $activation ? LifecycleStatus::AWAITING_FRONTEND_STOP : LifecycleStatus::AWAITING_ROLLBACK_STOP;
-            $phase = $activation ? JournalPhase::AWAITING_FRONTEND_STOP : JournalPhase::AWAITING_ROLLBACK_STOP;
-            $update->forceFill(['status' => $awaiting, 'error' => 'compensated: '.$cause->getMessage()])->save();
-            if (! $this->journal->hasPhase($operationId, $phase)) {
-                $this->journal->append($operationId, $phase, ['reason' => 'compensated']);
-            }
-
-            return ['operation_id' => $operationId, 'status' => $awaiting, 'action' => 'compensated'];
-        } catch (\Throwable $e) {
-            $this->persistence->markRecoveryRow($update, $operationId, 'compensation_failed', $e->getMessage());
-
-            return ['operation_id' => $operationId, 'status' => LifecycleStatus::CUTOVER_RECOVERY_REQUIRED, 'action' => 'recovery_required'];
-        }
-    }
-
-    // ----------------------------------------------------------- identities
-
-    /**
-     * Resolve the prior-live identity for a new operation. If the live tree has
-     * a prior-release marker, capture it exactly. If absent, create + fsync a
-     * fresh Live marker. A Stage marker at live is accepted only when a completed
-     * deployment receipt proves it; Snapshot/Quarantine/unproven Stage fail.
-     *
-     * @return array<string, mixed>
-     */
-    private function resolvePriorLiveIdentity(string $operationId, string $liveBuild): array
-    {
-        $live = $this->layout->frontendPath();
-        $existing = $this->identities->identify($live);
-
-        if ($existing === null) {
-            return $this->identities->captureOrCreate($live, DirectoryRole::Live, $operationId, $liveBuild, [
-                'prior_live_for' => $operationId,
-            ]);
-        }
-
-        $role = (string) ($existing['role'] ?? '');
-
-        if ($role === DirectoryRole::Live->value) {
-            return $existing;
-        }
-
-        if ($role === DirectoryRole::Stage->value) {
-            // Accept a prior Stage marker at live ONLY with a completed deployment receipt.
-            $receipt = $this->findDeploymentReceipt($existing);
-            if ($receipt === null) {
-                throw new ControlPlaneException('Prior Stage marker at live has no completed deployment receipt; refusing stage.');
-            }
-
-            return $existing;
-        }
-
-        throw new ControlPlaneException("Prior live tree carries a {$role} marker; refusing stage over unexpected role.");
-    }
-
-    /**
-     * @param  array<string, mixed>  $identity
-     */
-    private function findDeploymentReceipt(array $identity): ?SystemUpdate
-    {
-        $digest = (string) ($identity['digest'] ?? '');
-        $build = (string) ($identity['build_id'] ?? '');
-        $op = (string) ($identity['operation_id'] ?? '');
-        $path = (string) ($identity['path'] ?? '');
-        if ($digest === '' || $build === '') {
-            return null;
-        }
-
-        // Only COMPLETED is a deployment receipt.
-        return SystemUpdate::query()
-            ->where('status', LifecycleStatus::COMPLETED)
-            ->latest('id')
-            ->get()
-            ->first(function (SystemUpdate $row) use ($digest, $build, $op, $path, $identity): bool {
-                $manifest = is_array($row->getAttribute('manifest')) ? $row->getAttribute('manifest') : [];
-                $activated = $manifest['activated_identity'] ?? null;
-                if (! is_array($activated)) {
-                    return false;
-                }
-                if (! hash_equals($digest, (string) ($activated['digest'] ?? ''))) {
-                    return false;
-                }
-                if (! hash_equals($build, (string) ($activated['build_id'] ?? ''))) {
-                    return false;
-                }
-                if ($op !== '' && ! hash_equals($op, (string) ($activated['operation_id'] ?? ''))) {
-                    return false;
-                }
-                if ($path !== '' && isset($activated['path']) && ! hash_equals($path, (string) $activated['path'])) {
-                    return false;
-                }
-                // Full identity record role semantics.
-                if (isset($identity['role']) && isset($activated['role'])
-                    && ! hash_equals((string) $identity['role'], (string) $activated['role'])) {
-                    return false;
-                }
-
-                return true;
-            });
-    }
-
-    /**
-     * Validate the live identity before activation. Live marker must be intact;
-     * build must match disk. Live/prior-Stage-with-receipt valid; Snapshot/
-     * Quarantine/unproven Stage rejected.
-     *
-     * @param  array<string, mixed>|null  $priorLive
-     */
-    private function assertLiveIdentityValid(string $live, ?array $priorLive, string $expectedBuild): void
-    {
-        $actual = $this->validator->readBuildId($live);
-        if ($expectedBuild !== '' && ! hash_equals($expectedBuild, $actual)) {
-            throw new ControlPlaneException("Live BUILD_ID is {$actual}; expected {$expectedBuild}.");
-        }
-
-        if ($priorLive === null || $priorLive === []) {
-            return;
-        }
-
-        if (! $this->treeIsExactIdentity($live, $priorLive, $expectedBuild)) {
-            throw new ControlPlaneException('Live tree identity does not match the recorded prior-live identity.');
-        }
-    }
-
-    /**
-     * @param  array<string, mixed>|null  $identity
-     */
-    private function treeIsExactIdentity(string $treeDir, ?array $identity, string $expectedBuild): bool
-    {
-        if ($identity === null || $identity === []) {
-            return false;
-        }
-
-        return $this->identities->matchesRecord($treeDir, $identity)
-            && ($expectedBuild === '' || $this->buildMatches($treeDir, $expectedBuild));
-    }
-
-    /**
-     * Activation live identity: prefer the recorded activated identity; fall
-     * back to the stage marker (op=current, build=staged) carried onto live.
-     *
-     * @param  array<string, mixed>  $manifest
-     */
-    private function liveMatchesActivated(string $live, array $manifest, string $operationId): bool
-    {
-        $activated = $manifest['activated_identity'] ?? null;
-        if ($activated !== null && $this->identities->matchesRecord($live, $activated)) {
-            return true;
-        }
-
-        $staged = (string) ($manifest['staged_build_id'] ?? '');
-        if ($staged === '') {
-            return false;
-        }
-
-        try {
-            $id = $this->identities->identify($live);
-            if ($id === null) {
-                return false;
-            }
-            $this->identities->assertIntact($live);
-
-            return hash_equals($operationId, (string) ($id['operation_id'] ?? ''))
-                && hash_equals($staged, (string) ($id['build_id'] ?? ''));
-        } catch (\Throwable) {
-            return false;
-        }
-    }
-
-    // -------------------------------------------------------------- tuple
-
-    /**
-     * Deterministic finalization: row status + AWAITING journal together so
-     * final-row faults cannot leave row/journal asymmetric.
-     *
-     * @param  array<string, mixed>|null  $manifest
-     */
-    private function finalizeAwaitingStart(
-        SystemUpdate $update,
-        string $operationId,
-        string $status,
-        string $phase,
-        ?array $manifest,
-        string $buildId,
-    ): void {
-        FaultInjection::maybeThrow('before_final_row:'.$status);
-        $fill = ['status' => $status];
-        if ($manifest !== null) {
-            $fill['manifest'] = $manifest;
-        }
-        $update->forceFill($fill)->save();
-        FaultInjection::maybeThrow('after_final_row:'.$status);
-
-        if (! $this->journal->hasPhase($operationId, $phase)) {
-            $this->journal->append($operationId, $phase, ['build_id' => $buildId]);
-        }
-        $update->appendLog('Frontend operation advanced to '.$status.'.', [
-            'operation_id' => $operationId,
-            'build_id' => $buildId,
-        ]);
     }
 
     // ----------------------------------------------------------- helpers
@@ -2447,18 +928,6 @@ final class FrontendOperationService
         }
     }
 
-    /**
-     * @param  string|array<int, string>  $expected
-     */
-    private function assertStatus(SystemUpdate $update, string|array $expected): void
-    {
-        $expectedList = is_array($expected) ? $expected : [$expected];
-        if (! in_array((string) $update->status, $expectedList, true)) {
-            $list = implode(' or ', $expectedList);
-            throw new ControlPlaneException("Update status is {$update->status}; expected {$list}.");
-        }
-    }
-
     private function assertV2Enabled(): void
     {
         if (! (bool) config('updater.v2_enabled', false)) {
@@ -2467,15 +936,6 @@ final class FrontendOperationService
         if (! $this->controlRoot->isConfigured()) {
             throw new ControlPlaneException('UPDATER_CONTROL_ROOT is not configured.');
         }
-    }
-
-    /** @param array<string, mixed> $manifest */
-    private function isCombinedCutoverManifest(array $manifest): bool
-    {
-        $claim = is_array($manifest['nonce_claim'] ?? null) ? $manifest['nonce_claim'] : [];
-
-        return ($manifest['package_kind'] ?? null) === 'combined'
-            && ($claim['action'] ?? null) === NonceAuthority::ACTION_CUTOVER;
     }
 
     private function operationId(SystemUpdate $update): string
@@ -2511,45 +971,5 @@ final class FrontendOperationService
         }
 
         return $out;
-    }
-
-    private function frontendStageDir(string $operationId): string
-    {
-        return $this->layout->stageRootFor($operationId).'/frontend';
-    }
-
-    private function frontendRollbackDir(string $operationId): string
-    {
-        return $this->layout->snapshotRootFor($operationId).'/frontend';
-    }
-
-    private function buildMatches(string $treeDir, string $expected): bool
-    {
-        try {
-            return hash_equals($expected, $this->validator->readBuildId($treeDir));
-        } catch (\Throwable) {
-            return false;
-        }
-    }
-
-    /**
-     * @param  array<string, mixed>  $manifest
-     * @return array<string, mixed>
-     */
-    private function requireIdentity(array $manifest, string $key, SystemUpdate $update, string $operationId): array
-    {
-        $identity = $manifest[$key] ?? null;
-        if (! is_array($identity) || $identity === []) {
-            $this->enterRecoveryForMissingIdentity($update, $operationId, $key);
-            throw new ControlPlaneException("{$key} is mandatory; entered recovery.");
-        }
-        IdentityAssertions::assertFullIdentityRecord($identity, $key);
-
-        return $identity;
-    }
-
-    private function enterRecoveryForMissingIdentity(SystemUpdate $update, string $operationId, string $key): void
-    {
-        $this->persistence->markRecoveryRow($update, $operationId, 'missing_identity', $key.' is mandatory at this lifecycle point');
     }
 }

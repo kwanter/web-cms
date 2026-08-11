@@ -13,6 +13,32 @@ use InvalidArgumentException;
 final class SafeOutboundUrl
 {
     /**
+     * Validate a URL and return HTTP client options with the resolved DNS
+     * pinned via CURLOPT_RESOLVE, closing the DNS-rebinding TOCTOU window
+     * between validation and fetch (AUD-39).
+     *
+     * @return array{allow_redirects: false, curl?: array<int, list<string>>}
+     *
+     * @throws InvalidArgumentException when the URL must not be fetched
+     */
+    public static function fetchOptions(string $url): array
+    {
+        $result = self::validate($url);
+
+        $scheme = strtolower((string) parse_url($url, PHP_URL_SCHEME));
+        $port = $scheme === 'https' ? 443 : 80;
+
+        $resolve = [];
+        foreach ($result['addresses'] as $ip) {
+            $resolve[] = "{$result['host']}:{$port}:{$ip}";
+        }
+
+        return $resolve !== []
+            ? ['allow_redirects' => false, 'curl' => [CURLOPT_RESOLVE => $resolve]]
+            : ['allow_redirects' => false];
+    }
+
+    /**
      * Validate a URL before an outbound HTTP request.
      *
      * @return array{host: string, addresses: list<string>} lowercased host and

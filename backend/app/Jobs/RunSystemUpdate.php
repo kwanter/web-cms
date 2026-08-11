@@ -108,6 +108,20 @@ class RunSystemUpdate implements ShouldQueue
 
             $update->forceFill(['artifact_path' => $artifact, 'status' => 'verifying'])->save();
             $actual = $verifier->verifyChecksum($artifact, $checksum);
+
+            // AUD-40: when release signing is configured, download and verify
+            // the Ed25519 signature on the SHA-256 hash. Fail closed if the
+            // .sig asset is missing when verification is enabled.
+            if (config('updater.release_signing_public_key') !== null && config('updater.release_signing_public_key') !== '') {
+                $sigAsset = $release['signature'] ?? null;
+                if ($sigAsset === null) {
+                    throw new \RuntimeException('Release signature verification is enabled but no .sig asset found in the release.');
+                }
+                $sigHeaders = array_merge($authHeaders, $sigAsset['accept'] ? ['Accept' => $sigAsset['accept']] : []);
+                $signature = $downloader->downloadText($sigAsset['url'], $sigHeaders);
+                $verifier->verifySignature($actual, $signature);
+            }
+
             $verifier->assertTarSafe($artifact);
 
             // Combined protocol-2 packages never use legacy install/smoke/complete.

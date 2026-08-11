@@ -27,23 +27,46 @@ permissions:
 
 jobs:
   backend:
-    name: PHP ${{ matrix.php-version }}
+    name: PHP ${{ matrix.php-version }} / ${{ matrix.db }}
     runs-on: ubuntu-latest
 
     strategy:
       fail-fast: false
       matrix:
         php-version: ['8.3']
+        db: ['sqlite', 'mysql']
 
     defaults:
       run:
         working-directory: backend
 
+    # MySQL service runs for both matrix entries (GitHub Actions services
+    # cannot be conditional per-matrix). The SQLite job simply ignores it.
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: root
+          MYSQL_DATABASE: cms_test
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd "mysqladmin ping -uroot -proot --silent"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 10
+
     env:
       APP_ENV: testing
       APP_DEBUG: true
-      DB_CONNECTION: sqlite
-      DB_DATABASE: ':memory:'
+      # PHPUnit <env> without force=true does not override CI env vars, so
+      # these take precedence over phpunit.xml's DB_* defaults.
+      DB_CONNECTION: ${{ matrix.db == 'mysql' && 'mysql' || 'sqlite' }}
+      DB_DATABASE: ${{ matrix.db == 'mysql' && 'cms_test' || ':memory:' }}
+      DB_HOST: 127.0.0.1
+      DB_PORT: 3306
+      DB_USERNAME: root
+      DB_PASSWORD: root
       CACHE_STORE: array
       SESSION_DRIVER: array
       QUEUE_CONNECTION: sync
@@ -109,6 +132,6 @@ jobs:
         if: always()
         run: |
           echo "## Backend CI (Validation Only)" >> "$GITHUB_STEP_SUMMARY"
-          echo "PHP ${{ matrix.php-version }}: composer audit, Pint, artisan caches, PHPUnit." >> "$GITHUB_STEP_SUMMARY"
+          echo "PHP ${{ matrix.php-version }} / ${{ matrix.db }}: composer audit, Pint, artisan caches, PHPUnit." >> "$GITHUB_STEP_SUMMARY"
           echo "" >> "$GITHUB_STEP_SUMMARY"
           echo "> ℹ️ No deployable artifact produced. Use the Release workflow for production builds." >> "$GITHUB_STEP_SUMMARY"

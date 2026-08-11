@@ -217,9 +217,13 @@ export type AdminPost = {
   type_category: string | null;
   status: "draft" | "published" | "scheduled";
   featured_image_path: string | null;
+  featured_image_disk: string | null;
   video_url: string | null;
-  published_at: string | null;
   sync_to_gallery: boolean;
+  is_featured: boolean;
+  seo_title: string | null;
+  seo_description: string | null;
+  published_at: string | null;
   author_id?: number;
   author: { id: number; name: string } | null;
   media?: Array<{
@@ -233,6 +237,7 @@ export type AdminPost = {
   }>;
   created_at?: string;
   updated_at?: string;
+  deleted_at: string | null;
 };
 
 export type AdminPostMedia = {

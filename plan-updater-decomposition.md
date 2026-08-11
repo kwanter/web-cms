@@ -1,6 +1,6 @@
 # Updater Subsystem Decomposition Plan
 
-**Status:** IN EXECUTION — steps 1-6 landed (all updater tests green, 413 passed). Steps 7-10 pending.
+**Status:** ✅ COMPLETE — steps 1-10 landed (full backend suite green, 835 passed, 1 skipped). Decomposition finished; coordinator 975 LOC, all phase collaborators under 850 LOC.
 **Scope:** Read-only analysis + decomposition design for `backend/app/Services/Updater/` (V1 + V2).
 **Author mode:** Planner. Handoff to `code` mode after approval.
 
@@ -12,7 +12,11 @@
 - **Step 4**: `Phases/StagePhase` (804 LOC) extracted — full claim/stage orchestration. Coordinator opens the mutation window before delegating `stageFiles`. Two coordinator-owned capabilities injected as closures: `resolvePriorLiveIdentity` (Reconcile territory) and `atomicRename` (RenameBoundary territory). `requireIdentity`/`assertNotRecovery`/`hasOperation`/`manifest`/`operationId`/`frontendStageDir` kept in coordinator (used by Activate/Rollback/RenameBoundary paths) and duplicated in StagePhase where needed. `phaseACheckActivate`/`phaseACheckRollback` stay in coordinator (depend on `reconcileRow`).
 - **Step 5**: `Phases/VerifyPhase` (375 LOC) extracted — `verifyFrontendWindow`, `verifyCombined`, `performVerify`, `flushPendingFailure` + the `pendingVerifyFailure` buffer (phase-scoped failure channel, documented — the plan's statelessness applies to locks, not this transient buffer). `writeCombinedReceipt` moved into `OperationPersistence` (ctor gained ControlRoot + PathValidator). `finalizeAwaitingStart` deferred — used by Activate/Rollback/Reconcile paths that stay in the coordinator.
 - **Step 6**: `Phases/RenameBoundary` (232 LOC) extracted — `pairedRename` + `compensate` + `atomicRename` (public; shared with StagePhase via the same closure pattern). Window gates (`assertMayMutate`/`markFirstRenameSucceeded`/`assertMayPerformPostRename`) injected as closures. `buildMatches` duplicated (coordinator's `treeIsExactIdentity` still needs it). Fault-matrix + concurrency tests green.
-- **Coordinator LOC**: 4,043 → 2,555 after step 6.
+- **Step 7**: `Phases/ActivatePhase` (614 LOC) extracted — backend/frontend swap windows + `performActivation`. Shared helpers `requireIdentity`/`enterRecoveryForMissingIdentity`/`finalizeAwaitingStart` moved to `OperationPersistence`. Window gates injected as closures. Arrow-fn-to-`void` parse error fixed (block closures).
+- **Step 8**: `Phases/RollbackPhase` (531 LOC) extracted — `combinedRollbackWindow`/`handleFailure`/`resumeClaimedRollback` + frontend-window rollback orchestration. Fix: Pint dropped the `IdentityAssertions` import (looked unused after step 4) — re-added for the Reconcile path.
+- **Step 9**: `Phases/ReconcilePhase` (775 LOC) extracted — the converge brain (`converge`/`reconcileInsideTransaction`/`reconcileRow` + all sub-states), fully self-contained (no closures needed). Session interrupted mid-wiring; resumed: added missing `$reconcilePhase` property + ctor wiring + `use` import, rewired 4 `reconcileRow` call sites, removed 17 dead coordinator methods, purged orphaned docblocks, dropped coordinator `schemaState` (ActivatePhase/RollbackPhase/VerifyPhase carry their own) and the dead `assertLiveIdentityValid` copy (ActivatePhase has the live one).
+- **Step 10**: `FrontendOperationServiceLocGuardTest` added — coordinator must stay under 1,100 LOC (current: 975). Final verification: full backend suite 835 passed, PHPStan 2 errors (both pre-existing: ArtifactDownloader.php:113, AuditLogger.php:44), all 25 `FaultInjection` hook names identical to `bf157a4`, Pint clean.
+- **Coordinator LOC**: 4,043 → 975 (−3,068).
 
 ---
 

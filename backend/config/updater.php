@@ -17,6 +17,28 @@ return [
     'queue' => env('UPDATER_QUEUE', 'updates'),
     'download_timeout' => (int) env('UPDATER_DOWNLOAD_TIMEOUT', 300),
     'process_timeout' => (int) env('UPDATER_PROCESS_TIMEOUT', 600),
+
+    /*
+    |--------------------------------------------------------------------------
+    | Release authenticity (Ed25519 signature verification)
+    |--------------------------------------------------------------------------
+    |
+    | The updater downloads tar.gz artifacts from GitHub releases. SHA-256
+    | verifies integrity (bytes match), but not authenticity (bytes are yours).
+    | This Ed25519 public key verifies that the artifact was signed with the
+    | matching private key held in GitHub Actions secrets.
+    |
+    | Empty = not configured (backward-compat: signature check skipped).
+    | When set, signature verification is MANDATORY — fail closed on mismatch.
+    |
+    | Generate a keypair:
+    |   php -r '
+    |     $kp = sodium_crypto_sign_keypair();
+    |     echo "UPDATER_SIGNING_PRIVATE_KEY=" . base64_encode(sodium_crypto_sign_secretkey($kp)) . "\n";
+    |     echo "UPDATER_RELEASE_SIGNING_PUBLIC_KEY=" . base64_encode(sodium_crypto_sign_publickey($kp)) . "\n";
+    |   '
+    */
+    'release_signing_public_key' => env('UPDATER_RELEASE_SIGNING_PUBLIC_KEY', ''),
     'current_version' => env('APP_VERSION', file_exists(base_path('../VERSION')) ? trim((string) file_get_contents(base_path('../VERSION'))) : '0.0.0'),
     'smoke_base_url' => env('UPDATER_SMOKE_BASE_URL', env('APP_URL')),
     'smoke_paths' => array_filter(explode(',', env('UPDATER_SMOKE_PATHS', '/api/v1/health,/admin/login'))),

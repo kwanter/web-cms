@@ -346,9 +346,12 @@ export type ApiPost = {
   featured_image_path: string | null;
   video_url: string | null;
   published_at: string | null;
+  author_id: number;
   author?: ApiAuthor | null;
   media?: ApiPostMedia[];
   created_at?: string | null;
+  updated_at: string;
+  deleted_at: string | null;
 };
 
 export type ApiApplication = {

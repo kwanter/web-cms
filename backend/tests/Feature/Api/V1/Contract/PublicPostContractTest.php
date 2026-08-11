@@ -1,0 +1,168 @@
+<?php
+
+namespace Tests\Feature\Api\V1\Contract;
+
+use App\Models\Post;
+use App\Models\PostMedia;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Testing\TestResponse;
+use Tests\TestCase;
+
+/**
+ * Pins the public Post wire shape (raw Eloquent serialization — the public
+ * controllers return response()->json($model), no API resource).
+ *
+ * Frontend mirror: frontend/src/lib/cms-types.ts (ApiPost / ApiPostMedia).
+ * If this test fails, the API contract changed — update BOTH sides.
+ */
+class PublicPostContractTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private User $author;
+
+    private Post $post;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $this->author = User::factory()->create(['name' => 'Penulis Berita']);
+        $this->post = Post::factory()->create([
+            'post_type' => 'post',
+            'status' => 'published',
+            'published_at' => now()->subDay(),
+            'author_id' => $this->author->id,
+            'type_category' => 'berita',
+            'sync_to_gallery' => false,
+            'is_featured' => false,
+        ]);
+        PostMedia::create([
+            'post_id' => $this->post->id,
+            'media_type' => 'image',
+            'file_path' => 'posts/hero.jpg',
+            'original_name' => 'hero.jpg',
+            'title' => 'Hero',
+            'disk' => 'public',
+            'mime_type' => 'image/jpeg',
+            'size' => 1024,
+            'sync_to_gallery' => false,
+            'sort_order' => 0,
+        ]);
+    }
+
+    public function test_internal_columns_do_not_leak_into_public_wire(): void
+    {
+        $response = $this->signedGetJson('/api/v1/public/posts/'.$this->post->slug);
+
+        $response->assertOk();
+        $post = $response->json('post');
+
+        foreach ([
+            'categories_json',
+            'tags_json',
+            'media_items',
+            'is_temporary',
+            'temp_expires_at',
+            'seo_title',
+            'seo_description',
+            'featured_image_disk',
+            'sync_to_gallery',
+            'is_featured',
+        ] as $field) {
+            $this->assertArrayNotHasKey($field, $post, "public Post leaked internal field: {$field}");
+        }
+    }
+
+    public function test_public_post_show_wire_shape(): void
+    {
+        $response = $this->signedGetJson('/api/v1/public/posts/'.$this->post->slug);
+
+        $response->assertOk();
+        $post = $response->json('post');
+
+        $this->assertSame(
+            [
+                'author', 'author_id', 'content', 'created_at', 'deleted_at', 'excerpt',
+                'featured_image_path', 'id', 'media', 'post_type', 'published_at',
+                'slug', 'status', 'title', 'type_category', 'updated_at', 'video_url',
+            ],
+            $this->sortedKeys($post),
+        );
+
+        // author: raw User serialization (password/remember_token hidden).
+        $this->assertSame(
+            ['created_at', 'id', 'is_active', 'last_login_at', 'name', 'nip', 'role', 'updated_at'],
+            $this->sortedKeys($post['author']),
+        );
+
+        // media: raw PostMedia serialization.
+        $this->assertCount(1, $post['media']);
+        $this->assertSame(
+            [
+                'alt_text', 'caption', 'created_at', 'disk', 'embed_url', 'file_path', 'id',
+                'is_active', 'media_type', 'metadata', 'mime_type', 'original_name', 'post_id',
+                'size', 'sort_order', 'sync_to_gallery', 'title', 'updated_at',
+            ],
+            $this->sortedKeys($post['media'][0]),
+        );
+
+        // value types consumed by the frontend.
+        $this->assertIsInt($post['id']);
+        $this->assertIsString($post['title']);
+        $this->assertSame('berita', $post['type_category']);
+        $this->assertIsString($post['published_at']);
+        $this->assertNull($post['deleted_at']);
+        $this->assertIsArray($response->json('related'));
+    }
+
+    public function test_public_post_index_wire_shape(): void
+    {
+        $response = $this->signedGetJson('/api/v1/public/posts');
+
+        $response->assertOk();
+        $envelope = $response->json();
+
+        $this->assertSame(
+            [
+                'author', 'author_id', 'content', 'created_at', 'deleted_at', 'excerpt',
+                'featured_image_path', 'id', 'media', 'post_type', 'published_at',
+                'slug', 'status', 'title', 'type_category', 'updated_at', 'video_url',
+            ],
+            $this->sortedKeys($envelope['data'][0]),
+        );
+        $this->assertIsInt($envelope['current_page']);
+        $this->assertIsInt($envelope['per_page']);
+        $this->assertIsInt($envelope['total']);
+        $this->assertSame(1, $envelope['from']);
+    }
+
+    /**
+     * Runtime (legacy) signature: timestamp.GET./path.sha256(empty body),
+     * HMAC-SHA256 with the configured shared secret. Path must include the
+     * leading slash — ValidateApiSignature signs '/'.ltrim($request->path(), '/').
+     */
+    private function signedGetJson(string $uri): TestResponse
+    {
+        $secret = (string) config('app.api_shared_secret');
+        $timestamp = (string) time();
+        $path = '/'.ltrim((string) parse_url($uri, PHP_URL_PATH), '/');
+        $stringToSign = implode('.', [$timestamp, 'GET', $path, hash('sha256', '')]);
+        $signature = hash_hmac('sha256', $stringToSign, $secret);
+
+        return $this->withHeaders([
+            'X-API-Timestamp' => $timestamp,
+            'X-API-Signature' => $signature,
+        ])->get($uri);
+    }
+
+    /** @return list<string> */
+    private function sortedKeys(array $payload): array
+    {
+        $keys = array_keys($payload);
+        sort($keys);
+
+        return $keys;
+    }
+}

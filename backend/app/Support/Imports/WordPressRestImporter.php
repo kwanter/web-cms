@@ -1059,7 +1059,7 @@ class WordPressRestImporter
             // AUD-23: re-validate the API-derived media URL before any probe or
             // download; a hostile WP server cannot redirect the backend to an
             // internal address via media source_url values.
-            $this->assertSafeMediaUrl($fetchUrl);
+            $ssrfOptions = $this->assertSafeMediaUrl($fetchUrl);
         } catch (\InvalidArgumentException) {
             return $this->baseRef($attributeUrl, $canonicalUrl, null, 'non_image_skipped');
         }
@@ -1089,7 +1089,7 @@ class WordPressRestImporter
             }
 
             // Step 3: GET + validate status + image MIME (header AND magic bytes).
-            $response = $this->http()->get($effectiveUrl);
+            $response = $this->http()->withOptions($ssrfOptions)->get($effectiveUrl);
             if ($response->failed()) {
                 return $this->baseRef(
                     $attributeUrl,
@@ -1315,9 +1315,9 @@ class WordPressRestImporter
         try {
             // AUD-23: media URLs come from the remote API response; re-validate
             // each one before fetching (base_url alone is not the trust anchor).
-            $this->assertSafeMediaUrl($url);
+            $ssrfOptions = $this->assertSafeMediaUrl($url);
 
-            $response = $this->http()->get($url);
+            $response = $this->http()->withOptions($ssrfOptions)->get($url);
             if ($response->failed()) {
                 return false;
             }
@@ -1511,7 +1511,7 @@ class WordPressRestImporter
 
         try {
             // AUD-23: re-validate the API-derived featured-media URL.
-            $this->assertSafeMediaUrl($url);
+            $ssrfOptions = $this->assertSafeMediaUrl($url);
 
             $canonicalUrl = $this->canonicalizeUrl($url) ?? $url;
 
@@ -1537,7 +1537,7 @@ class WordPressRestImporter
                 }
             }
 
-            $response = $this->http()->get($canonicalUrl);
+            $response = $this->http()->withOptions($ssrfOptions)->get($canonicalUrl);
             if ($response->failed()) {
                 return null;
             }
@@ -1636,17 +1636,20 @@ class WordPressRestImporter
     /**
      * AUD-23: re-validate any media URL that is not on the already-validated
      * source host (CDNs, alternate origins). Same-host URLs inherit the
-     * import-start validation of base_url.
+     * import-start validation of base_url. Returns SSRF-safe fetch options
+     * with DNS pinned to prevent rebinding (AUD-39).
+     *
+     * @return array<string, mixed>
      */
-    protected function assertSafeMediaUrl(string $url): void
+    protected function assertSafeMediaUrl(string $url): array
     {
         $host = strtolower((string) parse_url($url, PHP_URL_HOST));
 
         if ($host !== '' && $host === (string) $this->sourceHost) {
-            return;
+            return ['allow_redirects' => false];
         }
 
-        SafeOutboundUrl::validate($url);
+        return SafeOutboundUrl::fetchOptions($url);
     }
 
     protected function safeFilename(string $filename): string
