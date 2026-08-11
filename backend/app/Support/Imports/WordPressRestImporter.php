@@ -1646,7 +1646,16 @@ class WordPressRestImporter
         $host = strtolower((string) parse_url($url, PHP_URL_HOST));
 
         if ($host !== '' && $host === (string) $this->sourceHost) {
-            return ['allow_redirects' => false];
+            // Same-host media may redirect (typical http->https canonical).
+            // Follow redirects but re-validate every hop so a hostile
+            // redirect cannot land on an internal/private address.
+            return [
+                'allow_redirects' => [
+                    'on_redirect' => static function ($request, $response, $uri): void {
+                        SafeOutboundUrl::validate((string) $uri);
+                    },
+                ],
+            ];
         }
 
         return SafeOutboundUrl::fetchOptions($url);

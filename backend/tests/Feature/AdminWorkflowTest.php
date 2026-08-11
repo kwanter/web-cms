@@ -33,7 +33,7 @@ class AdminWorkflowTest extends TestCase
                 'sidebar_notes' => 'Gunakan kanal WhatsApp untuk informasi cepat.',
                 'footer_map_embed' => '<iframe></iframe>',
                 'accessibility_defaults' => ['contrast' => 'high'],
-                'rss_sources' => ['Mahkamah Agung' => 'https://example.test/feed.xml'],
+                'rss_sources' => ['Mahkamah Agung' => 'https://1.1.1.1/feed.xml'],
             ])
             ->call('save');
 
@@ -65,7 +65,7 @@ class AdminWorkflowTest extends TestCase
             ->fillForm([
                 'name' => 'Inovasi Pelayanan',
                 'slug' => 'inovasi-pelayanan',
-                'url_link' => 'https://example.test/inovasi',
+                'url_link' => 'https://1.1.1.1/inovasi',
                 'category' => 'inovasi_internal',
                 'location' => 'sidebar',
                 'sort_order' => 1,

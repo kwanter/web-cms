@@ -27,7 +27,7 @@ class WordPressImportTest extends TestCase
                   <title>Featured Image</title>
                   <wp:post_id>10</wp:post_id>
                   <wp:post_type>attachment</wp:post_type>
-                  <wp:attachment_url>https://example.test/uploads/featured.jpg</wp:attachment_url>
+                  <wp:attachment_url>https://1.1.1.1/uploads/featured.jpg</wp:attachment_url>
                 </item>
                 <item>
                   <title>Berita WordPress</title>

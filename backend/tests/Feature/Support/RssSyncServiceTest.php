@@ -43,26 +43,26 @@ class RssSyncServiceTest extends TestCase
     public function test_does_not_follow_redirects(): void
     {
         Http::fake([
-            'https://feeds.example.com/feed' => Http::response('', 302, ['Location' => 'http://10.0.0.1/internal']),
+            'https://1.1.1.1/feed' => Http::response('', 302, ['Location' => 'http://10.0.0.1/internal']),
         ]);
 
         $this->expectException(RuntimeException::class);
         $this->expectExceptionMessage('redirects are not allowed');
 
-        (new RssSyncService)->sync(['feed' => 'https://feeds.example.com/feed']);
+        (new RssSyncService)->sync(['feed' => 'https://1.1.1.1/feed']);
     }
 
     public function test_syncs_valid_public_feed(): void
     {
         Http::fake([
-            'https://feeds.example.com/feed' => Http::response(
-                '<?xml version="1.0"?><rss version="2.0"><channel><item><guid>g1</guid><title>T1</title><link>https://feeds.example.com/a</link></item></channel></rss>',
+            'https://1.1.1.1/feed' => Http::response(
+                '<?xml version="1.0"?><rss version="2.0"><channel><item><guid>g1</guid><title>T1</title><link>https://1.1.1.1/a</link></item></channel></rss>',
                 200,
                 ['Content-Type' => 'application/xml']
             ),
         ]);
 
-        $count = (new RssSyncService)->sync(['feed' => 'https://feeds.example.com/feed']);
+        $count = (new RssSyncService)->sync(['feed' => 'https://1.1.1.1/feed']);
 
         $this->assertSame(1, $count);
         $this->assertDatabaseHas('rss_items', ['guid' => 'g1', 'title' => 'T1']);
@@ -71,6 +71,6 @@ class RssSyncServiceTest extends TestCase
             'status' => 'success',
         ]);
 
-        Http::assertSent(fn (Request $request) => $request->url() === 'https://feeds.example.com/feed');
+        Http::assertSent(fn (Request $request) => $request->url() === 'https://1.1.1.1/feed');
     }
 }

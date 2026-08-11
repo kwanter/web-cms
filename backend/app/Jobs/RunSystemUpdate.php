@@ -115,7 +115,11 @@ class RunSystemUpdate implements ShouldQueue
             if (config('updater.release_signing_public_key') !== null && config('updater.release_signing_public_key') !== '') {
                 $sigAsset = $release['signature'] ?? null;
                 if ($sigAsset === null) {
-                    throw new \RuntimeException('Release signature verification is enabled but no .sig asset found in the release.');
+                    throw new \RuntimeException(
+                        'Release signature verification is enabled (UPDATER_RELEASE_SIGNING_PUBLIC_KEY set) but the release has no .sig asset. '
+                        .'Ensure UPDATER_SIGNING_PRIVATE_KEY is configured in the release workflow so releases are signed; '
+                        .'otherwise remove the public key to keep updates unsigned.'
+                    );
                 }
                 $sigHeaders = array_merge($authHeaders, $sigAsset['accept'] ? ['Accept' => $sigAsset['accept']] : []);
                 $signature = $downloader->downloadText($sigAsset['url'], $sigHeaders);

@@ -18,7 +18,7 @@ class SippRollingSyncTest extends TestCase
 {
     use RefreshDatabase;
 
-    private const SIPP_BASE = 'https://example.test/list_jadwal_sidang';
+    private const SIPP_BASE = 'https://1.1.1.1/list_jadwal_sidang';
 
     protected function setUp(): void
     {
@@ -59,7 +59,7 @@ class SippRollingSyncTest extends TestCase
         $uniqueUrls = array_values(array_unique($requested));
         $this->assertCount(15, $uniqueUrls);
         foreach ($uniqueUrls as $url) {
-            $this->assertStringStartsWith('https://example.test/list_jadwal_sidang/search/1/', $url);
+            $this->assertStringStartsWith('https://1.1.1.1/list_jadwal_sidang/search/1/', $url);
         }
     }
 
@@ -70,13 +70,13 @@ class SippRollingSyncTest extends TestCase
             'external_id' => sha1('pre-existing|'.$today),
             'hearing_date' => $today,
             'case_number' => '999/Pdt.G/2026/PN.Tgt',
-            'source_url' => 'https://example.test/seeded',
+            'source_url' => 'https://1.1.1.1/seeded',
             'is_active' => true,
         ]);
 
         Http::fake([
             $this->searchUrl($today) => Http::response('', 500),
-            'example.test/*' => Http::response($this->recognizedEmptyHtmlForDate($today)),
+            '1.1.1.1/*' => Http::response($this->recognizedEmptyHtmlForDate($today)),
         ]);
 
         $summary = app(SippSyncService::class)->syncRollingWindow();
@@ -98,7 +98,7 @@ class SippRollingSyncTest extends TestCase
             'external_id' => sha1('seeded|'.$today),
             'hearing_date' => $today,
             'case_number' => '777/Pdt.G/2026/PN.Tgt',
-            'source_url' => 'https://example.test/seeded',
+            'source_url' => 'https://1.1.1.1/seeded',
             'is_active' => true,
         ]);
 
@@ -123,7 +123,7 @@ class SippRollingSyncTest extends TestCase
             'external_id' => sha1("today-stale|{$today}"),
             'hearing_date' => $today,
             'case_number' => '111/Pdt.G/2026/PN.Tgt',
-            'source_url' => 'https://example.test/seeded',
+            'source_url' => 'https://1.1.1.1/seeded',
             'is_active' => true,
         ]);
 
@@ -131,7 +131,7 @@ class SippRollingSyncTest extends TestCase
         // and they do not touch today's row.
         Http::fake([
             $this->searchUrl($today) => Http::response($this->recognizedEmptyHtmlForDate($today)),
-            'example.test/*' => Http::response($this->recognizedEmptyHtmlForDate($today)),
+            '1.1.1.1/*' => Http::response($this->recognizedEmptyHtmlForDate($today)),
         ]);
 
         $summary = app(SippSyncService::class)->syncRollingWindow();
@@ -153,20 +153,20 @@ class SippRollingSyncTest extends TestCase
             'external_id' => sha1("today-stale|{$today}"),
             'hearing_date' => $today,
             'case_number' => '111/Pdt.G/2026/PN.Tgt',
-            'source_url' => 'https://example.test/seeded',
+            'source_url' => 'https://1.1.1.1/seeded',
             'is_active' => true,
         ]);
         SippSchedule::query()->create([
             'external_id' => sha1("tomorrow-row|{$tomorrow}"),
             'hearing_date' => $tomorrow,
             'case_number' => '222/Pdt.G/2026/PN.Tgt',
-            'source_url' => 'https://example.test/seeded',
+            'source_url' => 'https://1.1.1.1/seeded',
             'is_active' => true,
         ]);
 
         Http::fake([
             $this->searchUrl($today) => Http::response('', 500),
-            'example.test/*' => Http::response($this->recognizedEmptyHtmlForDate($today)),
+            '1.1.1.1/*' => Http::response($this->recognizedEmptyHtmlForDate($today)),
         ]);
 
         $summary = app(SippSyncService::class)->syncRollingWindow();
@@ -216,7 +216,7 @@ class SippRollingSyncTest extends TestCase
                 'external_id' => sha1("inside|{$today}"),
                 'hearing_date' => $today,
                 'case_number' => '1/Pdt.G/2026/PN.Tgt',
-                'source_url' => 'https://example.test/seeded',
+                'source_url' => 'https://1.1.1.1/seeded',
                 'is_active' => true,
                 'created_at' => now(),
                 'updated_at' => now(),
@@ -225,7 +225,7 @@ class SippRollingSyncTest extends TestCase
                 'external_id' => sha1("outside|{$far}"),
                 'hearing_date' => $far,
                 'case_number' => '2/Pdt.G/2026/PN.Tgt',
-                'source_url' => 'https://example.test/seeded',
+                'source_url' => 'https://1.1.1.1/seeded',
                 'is_active' => true,
                 'created_at' => now(),
                 'updated_at' => now(),
@@ -234,7 +234,7 @@ class SippRollingSyncTest extends TestCase
                 'external_id' => sha1('past|yesterday'),
                 'hearing_date' => now()->subDay()->format('Y-m-d'),
                 'case_number' => '3/Pdt.G/2026/PN.Tgt',
-                'source_url' => 'https://example.test/seeded',
+                'source_url' => 'https://1.1.1.1/seeded',
                 'is_active' => true,
                 'created_at' => now(),
                 'updated_at' => now(),
@@ -414,14 +414,14 @@ class SippRollingSyncTest extends TestCase
             'hearing_date' => $today,
             'case_number' => $caseNumber,
             'agenda' => 'Mediasi',
-            'source_url' => 'https://example.test/seeded',
+            'source_url' => 'https://1.1.1.1/seeded',
             'is_active' => false,
             'deactivated_at' => now()->subHour(),
         ]);
 
         Http::fake([
             $this->searchUrl($today) => Http::response($this->recognizedWithRowsHtmlForDate($today)),
-            'example.test/*' => Http::response($this->recognizedEmptyHtmlForDate($today)),
+            '1.1.1.1/*' => Http::response($this->recognizedEmptyHtmlForDate($today)),
         ]);
 
         app(SippSyncService::class)->syncRollingWindow();

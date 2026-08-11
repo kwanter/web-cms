@@ -76,6 +76,44 @@ class SafeOutboundUrlTest extends TestCase
         $this->assertContains('1.1.1.1:80:1.1.1.1', $resolve);
     }
 
+    public function test_fetch_options_pins_explicit_https_port(): void
+    {
+        // AUD-39: an explicit URL port must be the pinned port — pinning the
+        // scheme default would never match the real connect (host:8443), so
+        // curl would re-resolve DNS at connect time.
+        $opts = SafeOutboundUrl::fetchOptions('https://1.1.1.1:8443/feed');
+
+        $resolve = $opts['curl'][CURLOPT_RESOLVE];
+        $this->assertContains('1.1.1.1:8443:1.1.1.1', $resolve);
+        $this->assertNotContains('1.1.1.1:443:1.1.1.1', $resolve);
+    }
+
+    public function test_fetch_options_pins_explicit_http_port(): void
+    {
+        $opts = SafeOutboundUrl::fetchOptions('http://1.1.1.1:8080/feed');
+
+        $resolve = $opts['curl'][CURLOPT_RESOLVE];
+        $this->assertContains('1.1.1.1:8080:1.1.1.1', $resolve);
+    }
+
+    public function test_validate_fails_closed_when_dns_yields_no_addresses(): void
+    {
+        // AUD-39: a hostname that resolves to nothing must be rejected, not
+        // passed through unpinned — an empty address list means no
+        // private-range check ran and no CURLOPT_RESOLVE pin will be emitted.
+        // RFC 2606 reserves .invalid: resolution is guaranteed to fail.
+        $this->expectException(InvalidArgumentException::class);
+
+        SafeOutboundUrl::validate('http://no-such-host.invalid/feed');
+    }
+
+    public function test_fetch_options_fails_closed_when_dns_yields_no_addresses(): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+
+        SafeOutboundUrl::fetchOptions('http://no-such-host.invalid/feed');
+    }
+
     public function test_fetch_options_rejects_private_host(): void
     {
         $this->expectException(InvalidArgumentException::class);
