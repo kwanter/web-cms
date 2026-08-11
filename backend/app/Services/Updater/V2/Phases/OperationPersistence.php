@@ -5,10 +5,14 @@ declare(strict_types=1);
 namespace App\Services\Updater\V2\Phases;
 
 use App\Models\SystemUpdate;
+use App\Services\Updater\V2\AtomicFile;
 use App\Services\Updater\V2\ControlPlaneException;
+use App\Services\Updater\V2\ControlRoot;
+use App\Services\Updater\V2\FaultInjection;
 use App\Services\Updater\V2\Journal;
 use App\Services\Updater\V2\JournalPhase;
 use App\Services\Updater\V2\LifecycleStatus;
+use App\Services\Updater\V2\PathValidator;
 use App\Services\Updater\V2\RecoveryMarker;
 use App\Services\Updater\V2\SchemaLifecycle;
 use App\Services\Updater\V2\SchemaMigrationState;
@@ -32,6 +36,8 @@ final class OperationPersistence
     public function __construct(
         private readonly Journal $journal,
         private readonly RecoveryMarker $recovery,
+        private readonly ControlRoot $controlRoot,
+        private readonly PathValidator $paths,
     ) {}
 
     public function loadRow(int $updateId): SystemUpdate
@@ -42,6 +48,11 @@ final class OperationPersistence
         }
 
         return $row;
+    }
+
+    public function isRecoveryMarkerSet(string $operationId): bool
+    {
+        return $this->recovery->isRequired($operationId);
     }
 
     public function lockRow(int $updateId): SystemUpdate
@@ -209,6 +220,58 @@ final class OperationPersistence
                 ])->save();
             });
         }
+    }
+
+    public function writeCombinedReceipt(SystemUpdate $update, SchemaMigrationState $state): void
+    {
+        $manifest = $this->manifest($update);
+        $operationId = $this->operationId($update);
+        $frontend = is_array($manifest['frontend'] ?? null) ? $manifest['frontend'] : [];
+        $backend = is_array($manifest['backend'] ?? null) ? $manifest['backend'] : [];
+        $backendProbe = is_array($manifest['backend_probe_results'] ?? null)
+            ? $manifest['backend_probe_results']
+            : $this->journalPayload($operationId, JournalPhase::BACKEND_PROBED);
+        $frontendVerification = is_array($manifest['verification'] ?? null)
+            ? $manifest['verification']
+            : null;
+        // M1 test hook: one-shot fault that lets tests prove the pre-terminal
+        // receipt write is best-effort without breaking the post-terminal
+        // refresh. No-op in production.
+        FaultInjection::maybeThrow('before_write_combined_receipt');
+        $receipt = [
+            'type' => 'provisional_combined_receipt',
+            'operation_id' => $operationId,
+            'frontend_commit' => $frontend['commit'] ?? null,
+            'frontend_build_id' => $frontend['build_id'] ?? null,
+            'frontend_identity_digest' => $manifest['stage_identity']['digest'] ?? null,
+            'backend_commit' => $backend['commit'] ?? null,
+            'backend_checksum' => $backend['checksum'] ?? null,
+            'backend_version' => $backend['source_version'] ?? null,
+            'backend_identity_digest' => $manifest['backend_activated_identity']['digest'] ?? null,
+            'backend_snapshot_identity' => $manifest['backend_snapshot_identity'] ?? null,
+            'frontend_snapshot_identity' => $manifest['prior_live_identity'] ?? null,
+            'pre_cutover_migration_batch' => $state->preCutoverBatch,
+            'applied_migration_inventory' => $state->appliedMigrations,
+            'rollback_safe' => $backend['rollback_safe'] ?? false,
+            'down_test_status' => $backend['down_test_status'] ?? 'author_attested',
+            'journal_phases' => $this->journal->reconcile($operationId)['phases'] ?? [],
+            'probe_results' => [
+                'backend' => $backendProbe,
+                'frontend' => $frontendVerification,
+            ],
+            'provisional' => true,
+            'authenticated_by' => null,
+        ];
+        $receiptPath = $this->paths->joinContained(
+            $this->controlRoot->configured(),
+            'combined receipt',
+            'recovery',
+            $operationId.'-combined-receipt.json',
+        );
+        (new AtomicFile)->writeJson($receiptPath, $receipt, 0600);
+        $manifest['provisional_receipt'] = $receipt;
+        $manifest['provisional_receipt_path'] = $receiptPath;
+        $update->forceFill(['manifest' => $manifest])->save();
     }
 
     /**
