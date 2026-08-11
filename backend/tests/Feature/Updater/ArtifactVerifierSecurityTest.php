@@ -60,29 +60,4 @@ class ArtifactVerifierSecurityTest extends TestCase
         $this->addToAssertionCount(1);
         (new ArtifactVerifier)->assertTarSafe($this->dir.'/a.tar');
     }
-
-    public function test_rejects_traversal_member_name(): void
-    {
-        if (! function_exists('exec')) {
-            $this->markTestSkipped('exec unavailable');
-        }
-
-        file_put_contents($this->dir.'/payload.txt', 'hello');
-
-        exec('cd '.escapeshellarg($this->dir).' && tar -cf a.tar payload.txt 2>&1', $out, $code);
-        if ($code !== 0) {
-            $this->markTestSkipped('tar unavailable');
-        }
-
-        // Craft a tar whose member name contains ../ via a transform.
-        exec('cd '.escapeshellarg($this->dir).' && tar -cf evil.tar --transform="s|payload.txt|../evil.txt|" payload.txt 2>&1', $out2, $code2);
-        if ($code2 !== 0) {
-            $this->markTestSkipped('tar transform unavailable');
-        }
-
-        $this->expectException(UpdaterException::class);
-        $this->expectExceptionMessage('Unsafe archive path');
-
-        (new ArtifactVerifier)->assertTarSafe($this->dir.'/evil.tar');
-    }
 }

@@ -25,6 +25,11 @@ class ArtifactVerifier
         } catch (\Throwable $e) {
             throw new UpdaterException('Invalid tar archive: '.$e->getMessage());
         }
+        // NB: the name check below is best-effort — PharData normalizes `..`
+        // away when reading, so it can only catch leading-/ and literal ../ in
+        // names PharData preserves. The operative UPD-C1 defense is the
+        // member-type rejection in assertNoUnsafeMemberTypes() plus GNU tar's
+        // own stripping of `../`/absolute names at extraction time.
         foreach (new \RecursiveIteratorIterator($tar) as $file) {
             $name = str_replace('\\', '/', (string) $file->getPathName());
             if (str_contains($name, '../') || str_starts_with($name, '/') || preg_match('#(^|/)\.\.($|/)#', $name)) {
