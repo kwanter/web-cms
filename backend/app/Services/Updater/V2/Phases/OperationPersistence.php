@@ -1,0 +1,235 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Services\Updater\V2\Phases;
+
+use App\Models\SystemUpdate;
+use App\Services\Updater\V2\ControlPlaneException;
+use App\Services\Updater\V2\Journal;
+use App\Services\Updater\V2\JournalPhase;
+use App\Services\Updater\V2\LifecycleStatus;
+use App\Services\Updater\V2\RecoveryMarker;
+use App\Services\Updater\V2\SchemaLifecycle;
+use App\Services\Updater\V2\SchemaMigrationState;
+use App\Services\Updater\V2\SchemaRecoveryRequired;
+use Illuminate\Support\Facades\DB;
+
+/**
+ * DB + journal persistence for updater-v2 operations.
+ *
+ * Stateless: no locks, no mutation-window state, no live-tree mutation. The
+ * coordinator invokes these from inside the held-lock window; row locking
+ * happens per transaction via lockRow().
+ *
+ * Journal-ordering contract (do not change): persistSchemaState() appends the
+ * journal phase AFTER the row transaction commits. THE ROW IS AUTHORITATIVE —
+ * readers must cross-check manifest['schema_migration_state'], never gate on
+ * hasPhase() alone.
+ */
+final class OperationPersistence
+{
+    public function __construct(
+        private readonly Journal $journal,
+        private readonly RecoveryMarker $recovery,
+    ) {}
+
+    public function loadRow(int $updateId): SystemUpdate
+    {
+        $row = SystemUpdate::query()->find($updateId);
+        if ($row === null) {
+            throw new ControlPlaneException("SystemUpdate row {$updateId} not found.");
+        }
+
+        return $row;
+    }
+
+    public function lockRow(int $updateId): SystemUpdate
+    {
+        $row = SystemUpdate::query()->whereKey($updateId)->lockForUpdate()->first();
+        if ($row === null) {
+            throw new ControlPlaneException("SystemUpdate row {$updateId} not found.");
+        }
+
+        return $row;
+    }
+
+    /**
+     * @param  array<string, mixed>  $context
+     */
+    public function markRecoveryRow(SystemUpdate $update, string $operationId, string $reason, string $detail, array $context = []): void
+    {
+        $this->journal->append($operationId, JournalPhase::RECOVERY_REQUIRED, ['reason' => $reason, 'detail' => $detail, 'context' => $context]);
+
+        // External marker — best effort; failure must not prevent DB row persistence.
+        try {
+            $this->recovery->markRequired($operationId, array_merge(['reason' => $reason, 'detail' => $detail], $context));
+        } catch (\Throwable) {
+            // Marker write failed; the DB row below is the surviving durable channel.
+        }
+
+        $update->forceFill([
+            'status' => LifecycleStatus::CUTOVER_RECOVERY_REQUIRED,
+            'error' => $reason.': '.$detail,
+        ])->save();
+    }
+
+    /** @return array<string, mixed>|null */
+    public function journalPayload(string $operationId, string $phase): ?array
+    {
+        $payload = null;
+        foreach ($this->journal->entries($operationId) as $entry) {
+            if (($entry['phase'] ?? null) === $phase && is_array($entry['payload'] ?? null)) {
+                $payload = $entry['payload'];
+            }
+        }
+
+        return $payload;
+    }
+
+    /** @param array{legacy_read: bool, build_v1_read: bool, skipped: bool} $results */
+    public function persistBackendProbeResults(int $updateId, array $results): void
+    {
+        DB::transaction(function () use ($updateId, $results): void {
+            $update = $this->lockRow($updateId);
+            $manifest = $this->manifest($update);
+            $manifest['backend_probe_results'] = $results;
+            $update->forceFill(['manifest' => $manifest])->save();
+        });
+    }
+
+    public function persistSchemaState(int $updateId, SchemaMigrationState $state, string $phase): void
+    {
+        DB::transaction(function () use ($updateId, $state): void {
+            $update = $this->lockRow($updateId);
+            $manifest = $this->manifest($update);
+            $manifest['schema_migration_state'] = $state->toArray();
+            $update->forceFill(['manifest' => $manifest])->save();
+        });
+        // L2: The journal append runs OUTSIDE the row transaction. A crash
+        // between the row commit and this append leaves schema_migration_state
+        // in the row but no matching phase in the journal. THE ROW IS
+        // AUTHORITATIVE — persistPreCutoverSchemaState and schemaState() both
+        // read manifest['schema_migration_state'] first and short-circuit on
+        // its presence. Future code MUST NOT gate on hasPhase() alone; always
+        // cross-check the manifest. The inverse (journal appended, row write
+        // rolled back) is impossible here because the append runs after commit.
+        $operationId = $this->operationId($this->loadRow($updateId));
+        if (! $this->journal->hasPhase($operationId, $phase)) {
+            $this->journal->append($operationId, $phase, $state->toArray());
+        }
+    }
+
+    /** @param array<string, mixed> $backend */
+    public function persistPreCutoverSchemaState(
+        SystemUpdate $update,
+        SchemaLifecycle $schema,
+        array $backend,
+    ): SchemaMigrationState {
+        $manifest = $this->manifest($update);
+        $persisted = $manifest['schema_migration_state'] ?? null;
+        if (is_array($persisted)) {
+            return SchemaMigrationState::fromArray($persisted);
+        }
+
+        $state = $schema->recordPreCutoverBatch(
+            ($backend['migrates'] ?? false) === true,
+            is_array($backend['migration_inventory'] ?? null) ? $backend['migration_inventory'] : [],
+        );
+        $manifest['schema_migration_state'] = $state->toArray();
+        $update->forceFill(['manifest' => $manifest])->save();
+
+        return $state;
+    }
+
+    public function persistSchemaRecovery(int $updateId, SchemaRecoveryRequired $failure): void
+    {
+        DB::transaction(function () use ($updateId, $failure): void {
+            $update = $this->lockRow($updateId);
+            $this->markRecoveryRow(
+                $update,
+                $failure->operationId,
+                $failure->reason,
+                'Schema recovery requires operator intervention.',
+                ['target_batch' => $failure->targetBatch],
+            );
+        });
+    }
+
+    public function persistRollbackWaitRow(int $updateId, string $error): string
+    {
+        return DB::transaction(function () use ($updateId, $error): string {
+            $update = $this->lockRow($updateId);
+            $update->forceFill([
+                'status' => LifecycleStatus::AWAITING_ROLLBACK_STOP,
+                'error' => $error,
+            ])->save();
+
+            return $this->operationId($update);
+        });
+    }
+
+    /** @param array<string, mixed> $payload */
+    public function appendRollbackWaitPhase(string $operationId, string $reason, array $payload = []): void
+    {
+        if (! $this->journal->hasPhase($operationId, JournalPhase::AWAITING_ROLLBACK_STOP)) {
+            $this->journal->append(
+                $operationId,
+                JournalPhase::AWAITING_ROLLBACK_STOP,
+                array_merge(['reason' => $reason], $payload),
+            );
+        }
+    }
+
+    public function reconcileRollbackWaitEvidence(int $updateId): void
+    {
+        $update = $this->loadRow($updateId);
+        $operationId = $this->operationId($update);
+        $hasPhase = $this->journal->hasPhase($operationId, JournalPhase::AWAITING_ROLLBACK_STOP);
+        $isRollbackWait = (string) $update->status === LifecycleStatus::AWAITING_ROLLBACK_STOP;
+
+        if ($isRollbackWait && ! $hasPhase) {
+            $this->journal->append($operationId, JournalPhase::AWAITING_ROLLBACK_STOP, [
+                'reason' => 'repaired_from_authoritative_row',
+            ]);
+
+            return;
+        }
+
+        if ($hasPhase && in_array((string) $update->status, [
+            LifecycleStatus::AWAITING_NODE_RESTART,
+            LifecycleStatus::AWAITING_FRONTEND_START,
+            LifecycleStatus::SMOKE_TESTING,
+        ], true)) {
+            DB::transaction(function () use ($updateId): void {
+                $row = $this->lockRow($updateId);
+                $row->forceFill([
+                    'status' => LifecycleStatus::AWAITING_ROLLBACK_STOP,
+                    'error' => 'rollback_wait_reconciled_from_journal',
+                ])->save();
+            });
+        }
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function manifest(SystemUpdate $update): array
+    {
+        $raw = $update->getAttribute('manifest');
+        if (! is_array($raw)) {
+            return [];
+        }
+        $out = [];
+        foreach ($raw as $key => $value) {
+            $out[(string) $key] = $value;
+        }
+
+        return $out;
+    }
+
+    private function operationId(SystemUpdate $update): string
+    {
+        return (string) ($this->manifest($update)['operation_id'] ?? '');
+    }
+}

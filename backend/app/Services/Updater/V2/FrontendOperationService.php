@@ -5,13 +5,14 @@ declare(strict_types=1);
 namespace App\Services\Updater\V2;
 
 use App\Models\SystemUpdate;
+use App\Services\Updater\V2\Phases\IdentityAssertions;
+use App\Services\Updater\V2\Phases\OperationPersistence;
+use App\Services\Updater\V2\Phases\StagePhase;
 use Illuminate\Contracts\Cache\Lock;
 use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Str;
-use Symfony\Component\Process\Process;
 
 /**
  * The single final public mutation facade for updater-v2 two-phase frontend
@@ -47,7 +48,21 @@ final class FrontendOperationService
         private readonly LivenessProbe $liveness = new LivenessProbe,
         private readonly StartVerifier $verifier = new StartVerifier,
         private readonly PathValidator $paths = new PathValidator,
-    ) {}
+        ?OperationPersistence $persistence = null,
+    ) {
+        $this->persistence = $persistence ?? new OperationPersistence($this->journal, $this->recovery);
+        $this->stagePhase = new StagePhase(
+            $this->controlRoot,
+            $this->layout,
+            $this->journal,
+            $this->identities,
+            $this->validator,
+            $this->persistence,
+            $this->recovery,
+            fn (string $operationId, string $liveBuild): array => $this->resolvePriorLiveIdentity($operationId, $liveBuild),
+            fn (string $from, string $to, string $label): bool => $this->atomicRename($from, $to, $label),
+        );
+    }
 
     // --- Mutation-window state (replaces deleted Authority class) ---
     private ?ExternalFlock $heldFlock = null;
@@ -65,6 +80,10 @@ final class FrontendOperationService
     private int $leaseSeconds = 120;
 
     private int $deadlineSeconds = 45;
+
+    private readonly OperationPersistence $persistence;
+
+    private readonly StagePhase $stagePhase;
 
     public static function fromConfig(): self
     {
@@ -98,7 +117,7 @@ final class FrontendOperationService
     {
         // Direct facade entry must independently enforce v2 + package eligibility.
         $this->assertV2Enabled();
-        $preflight = $this->loadRow($updateId);
+        $preflight = $this->persistence->loadRow($updateId);
         $preManifest = $this->manifest($preflight);
         (new PackageManifestValidator)->assertEligible($preManifest);
         if (! (new PackageManifestValidator)->requiresTwoPhaseFrontend($preManifest)) {
@@ -111,13 +130,13 @@ final class FrontendOperationService
 
         try {
             // Always complete any missing CLAIMED journal before Phase B.
-            $this->completeClaimIfNeeded($updateId, $artifactPath);
+            $this->stagePhase->completeClaimIfNeeded($updateId, $artifactPath);
 
-            $claim = $this->phaseAClaimStage($updateId, $artifactPath);
+            $claim = $this->stagePhase->claimStage($updateId, $artifactPath);
 
             if ($claim['mode'] === 'reconcile') {
                 $this->reconcileInsideTransaction($updateId);
-                $update = $this->loadRow($updateId);
+                $update = $this->persistence->loadRow($updateId);
                 $manifest = $this->manifest($update);
 
                 return [
@@ -128,7 +147,11 @@ final class FrontendOperationService
             }
 
             try {
-                return DB::transaction(fn () => $this->phaseBStage($updateId, $artifactPath));
+                return DB::transaction(function () use ($updateId, $artifactPath): array {
+                    $this->startMutationWindow();
+
+                    return $this->stagePhase->stageFiles($updateId, $artifactPath);
+                });
             } catch (\Throwable $e) {
                 $this->convergeWhileLocksHeld($updateId);
 
@@ -180,7 +203,7 @@ final class FrontendOperationService
             $claim = null;
             try {
                 $claim = DB::transaction(function () use ($updateId, $phrase): array {
-                    $update = $this->lockRow($updateId);
+                    $update = $this->persistence->lockRow($updateId);
                     $this->assertNotRecovery($update);
 
                     $result = $this->nonceAuthority()->validateAndConsume(
@@ -223,7 +246,7 @@ final class FrontendOperationService
                 throw $e;
             }
 
-            $update = $this->loadRow($updateId);
+            $update = $this->persistence->loadRow($updateId);
 
             return [
                 'operation_id' => $claim['operation_id'],
@@ -255,7 +278,7 @@ final class FrontendOperationService
             $claim = null;
             try {
                 $claim = DB::transaction(function () use ($updateId, $phrase): array {
-                    $update = $this->lockRow($updateId);
+                    $update = $this->persistence->lockRow($updateId);
                     $this->assertNotRecovery($update);
                     $result = $this->nonceAuthority()->validateAndConsume(
                         $update,
@@ -270,7 +293,7 @@ final class FrontendOperationService
 
                     $manifest = $this->manifest($update);
                     $backend = is_array($manifest['backend'] ?? null) ? $manifest['backend'] : [];
-                    $this->persistPreCutoverSchemaState(
+                    $this->persistence->persistPreCutoverSchemaState(
                         $update,
                         SchemaLifecycle::fromConfig(),
                         $backend,
@@ -290,7 +313,7 @@ final class FrontendOperationService
             // row is authoritative — persistSchemaState's out-of-tx journal
             // append is the same pattern; resume reads schema_migration_state
             // from the manifest, never from the journal phase alone.
-            $update = $this->loadRow($updateId);
+            $update = $this->persistence->loadRow($updateId);
             $operationId = $this->operationId($update);
             $stateArray = $this->manifest($update)['schema_migration_state'] ?? null;
             if (is_array($stateArray)
@@ -306,7 +329,7 @@ final class FrontendOperationService
             return [
                 'operation_id' => $claim['operation_id'],
                 'action' => NonceAuthority::ACTION_CUTOVER,
-                'status' => (string) $this->loadRow($updateId)->status,
+                'status' => (string) $this->persistence->loadRow($updateId)->status,
             ];
         } finally {
             $this->releaseMutationLocks();
@@ -348,7 +371,7 @@ final class FrontendOperationService
             $claim = null;
             try {
                 $claim = DB::transaction(function () use ($updateId, $phrase): array {
-                    $update = $this->lockRow($updateId);
+                    $update = $this->persistence->lockRow($updateId);
                     $this->assertNotRecovery($update);
 
                     $result = $this->nonceAuthority()->validateAndConsume(
@@ -389,7 +412,7 @@ final class FrontendOperationService
                 throw $e;
             }
 
-            $update = $this->loadRow($updateId);
+            $update = $this->persistence->loadRow($updateId);
 
             return [
                 'operation_id' => $claim['operation_id'],
@@ -413,7 +436,7 @@ final class FrontendOperationService
 
         try {
             return DB::transaction(function () use ($updateId, $action): array {
-                $update = $this->lockRow($updateId);
+                $update = $this->persistence->lockRow($updateId);
 
                 return $this->nonceAuthority()->issue($update, $action);
             });
@@ -428,7 +451,7 @@ final class FrontendOperationService
 
         try {
             if (! $this->phaseACheckActivate($updateId)) {
-                $update = $this->loadRow($updateId);
+                $update = $this->persistence->loadRow($updateId);
                 if ((string) $update->status === LifecycleStatus::AWAITING_FRONTEND_START) {
                     return;
                 }
@@ -456,7 +479,7 @@ final class FrontendOperationService
 
         try {
             if (! $this->phaseACheckRollback($updateId)) {
-                $update = $this->loadRow($updateId);
+                $update = $this->persistence->loadRow($updateId);
                 if ((string) $update->status === LifecycleStatus::AWAITING_ROLLBACK_START) {
                     return;
                 }
@@ -517,7 +540,7 @@ final class FrontendOperationService
         try {
             // Validate the phrase against the consumed claim (atomic).
             $result = DB::transaction(function () use ($updateId, $phrase): array {
-                $update = $this->lockRow($updateId);
+                $update = $this->persistence->lockRow($updateId);
                 $this->assertNotRecovery($update);
 
                 return $this->nonceAuthority()->validateResume($update, $phrase);
@@ -527,7 +550,7 @@ final class FrontendOperationService
             // path. The DB row is authoritative; journal-ahead pre-wait residue
             // fails closed to rollback instead of re-entering verification.
             if ($result['action'] === NonceAuthority::ACTION_CUTOVER) {
-                $this->reconcileRollbackWaitEvidence($updateId);
+                $this->persistence->reconcileRollbackWaitEvidence($updateId);
             }
 
             // Continue the claimed action. Combined resume re-enters maintenance
@@ -550,7 +573,7 @@ final class FrontendOperationService
                 }
             }
 
-            $update = $this->loadRow($updateId);
+            $update = $this->persistence->loadRow($updateId);
 
             return [
                 'operation_id' => $result['operation_id'],
@@ -668,14 +691,6 @@ final class FrontendOperationService
         }
     }
 
-    private function markFirstRenameSucceeded(): void
-    {
-        if ($this->heldFlock === null || ! $this->heldFlock->owned()) {
-            throw new ControlPlaneException('Cannot mark first rename succeeded without the external flock.');
-        }
-        $this->firstRenameSucceeded = true;
-    }
-
     private function assertMayPerformPostRename(PostRenameAction $action): void
     {
         if (! $this->firstRenameSucceeded) {
@@ -684,6 +699,14 @@ final class FrontendOperationService
         if ($this->heldFlock === null || ! $this->heldFlock->owned()) {
             throw new ControlPlaneException('Lost external flock during post-rename action '.$action->value.'; recovery required.');
         }
+    }
+
+    private function markFirstRenameSucceeded(): void
+    {
+        if ($this->heldFlock === null || ! $this->heldFlock->owned()) {
+            throw new ControlPlaneException('Cannot mark first rename succeeded without the external flock.');
+        }
+        $this->firstRenameSucceeded = true;
     }
 
     private function acquireCacheLock(string $name, int $lease, string $label): Lock
@@ -724,262 +747,10 @@ final class FrontendOperationService
 
     // ------------------------------------------------------------- Phase A
 
-    /**
-     * @return array{mode: string, operation_id: string}
-     */
-    private function phaseAClaimStage(int $updateId, string $artifactPath): array
-    {
-        // Step 1: durable pending claim (row, with op id + exact tuple) BEFORE
-        // any identity marker or external journal write.
-        $pending = DB::transaction(function () use ($updateId, $artifactPath): array {
-            $update = $this->lockRow($updateId);
-            $this->assertNotRecovery($update);
-            $status = (string) $update->status;
-
-            if ($this->hasOperation($update) && in_array($status, [
-                LifecycleStatus::AWAITING_FRONTEND_STOP,
-                LifecycleStatus::AWAITING_CUTOVER_NONCE,
-            ], true)) {
-                // Fully staged: revalidate exact pending/claimed tuple then reconcile.
-                $this->assertExactTuple($this->operationId($update), $this->manifest($update), $artifactPath);
-
-                return ['mode' => 'reconcile', 'operation_id' => $this->operationId($update), 'tuple' => null];
-            }
-
-            if ($this->hasOperation($update) && in_array($status, [
-                LifecycleStatus::CLAIM_PENDING_IDENTITY,
-                LifecycleStatus::CLAIMED,
-                LifecycleStatus::STAGING_BACKEND,
-                LifecycleStatus::STAGING_FRONTEND,
-            ], true)) {
-                // Resume: revalidate the exact tuple BEFORE Phase B. Missing CLAIMED
-                // journal is completed by completeClaimIfNeeded before this path.
-                $this->assertExactTuple($this->operationId($update), $this->manifest($update), $artifactPath);
-
-                return ['mode' => 'resume', 'operation_id' => $this->operationId($update), 'tuple' => null];
-            }
-
-            if ($this->hasOperation($update)
-                && ! in_array($status, array_merge(
-                    [LifecycleStatus::CLAIM_PENDING_IDENTITY, LifecycleStatus::CLAIMED, LifecycleStatus::STAGING_FRONTEND, LifecycleStatus::QUEUED],
-                    ['verifying', 'downloading', 'backing_up', 'installing'],
-                ), true)) {
-                return ['mode' => 'reconcile', 'operation_id' => $this->operationId($update), 'tuple' => null];
-            }
-
-            if (in_array($status, LifecycleStatus::terminal(), true)) {
-                throw new ControlPlaneException("Cannot stage update in terminal status {$status}.");
-            }
-
-            $this->controlRoot->ensure();
-            $this->controlRoot->resolve($this->layout);
-            $this->layout->validate();
-
-            $checksum = (string) ($update->checksum ?? '');
-            if ($checksum === '') {
-                throw new ControlPlaneException('Cannot claim stage operation without a verified artifact checksum.');
-            }
-
-            $operationId = $this->hasOperation($update) ? $this->operationId($update) : (string) Str::uuid();
-            $tuple = $this->computeTuple($update, $artifactPath, $checksum, $operationId);
-
-            // Pending claim: operation id + exact tuple committed before any
-            // external write. Status reflects "claim started, identity pending".
-            $manifest = $this->manifest($update);
-            // Immutable pending snapshot — never regenerated from mutated current values.
-            $pendingSnapshot = [
-                'operation_id' => $operationId,
-                'artifact_path' => $artifactPath,
-                'artifact_checksum' => $checksum,
-                'package_kind' => $tuple['package_kind'],
-                'requires_updater_protocol' => $tuple['requires_updater_protocol'],
-                'version' => $tuple['version'],
-                'live_path' => $tuple['live_path'],
-                'live_build_id' => $tuple['live_build_id'],
-            ];
-            $pendingSnapshot['tuple_digest'] = $this->canonicalPendingDigest($pendingSnapshot);
-            $pendingSnapshot['manifest_digest'] = $this->canonicalManifestDigest(
-                $pendingSnapshot['package_kind'],
-                $pendingSnapshot['requires_updater_protocol'],
-                $pendingSnapshot['version'],
-            );
-
-            $manifest['operation_id'] = $operationId;
-            $manifest['artifact_path'] = $artifactPath;
-            $manifest['artifact_checksum'] = $checksum;
-            $manifest['manifest_digest'] = $pendingSnapshot['manifest_digest'];
-            $manifest['tuple_digest'] = $pendingSnapshot['tuple_digest'];
-            $manifest['live_build_id_at_stage'] = $tuple['live_build_id'];
-            $manifest['live_path'] = $tuple['live_path'];
-            $manifest['package_kind'] = $tuple['package_kind'];
-            $manifest['requires_updater_protocol'] = $tuple['requires_updater_protocol'];
-            $manifest['version'] = $tuple['version'];
-            $manifest['pending_snapshot'] = $pendingSnapshot;
-            $manifest['expected_bindings'] = [
-                'artifact_path' => $artifactPath,
-                'artifact_checksum' => $checksum,
-                'live_build_id' => $tuple['live_build_id'],
-            ];
-            $manifest['phase'] = LifecycleStatus::CLAIM_PENDING_IDENTITY;
-            $update->forceFill([
-                'status' => LifecycleStatus::CLAIM_PENDING_IDENTITY,
-                'manifest' => $manifest,
-                'artifact_path' => $artifactPath,
-                'checksum' => $checksum,
-            ])->save();
-
-            return ['mode' => 'stage', 'operation_id' => $operationId, 'tuple' => $tuple];
-        });
-
-        if ($pending['mode'] === 'reconcile' || $pending['mode'] === 'resume') {
-            if ($pending['mode'] === 'reconcile') {
-                $this->completeClaimIfNeeded($updateId, $artifactPath);
-            }
-
-            return ['mode' => $pending['mode'] === 'resume' ? 'stage' : 'reconcile', 'operation_id' => $pending['operation_id']];
-        }
-
-        // Step 2: under the same mutation authority, capture/create + fsync the
-        // prior-live identity marker.
-        $operationId = $pending['operation_id'];
-        $tuple = $pending['tuple'];
-        $priorLive = $this->resolvePriorLiveIdentity($operationId, $tuple['live_build_id']);
-
-        // Step 3: commit the complete exact CLAIMED tuple (with prior identity).
-        // Step 4: append the external CLAIMED journal — only AFTER the row claim.
-        $this->completeClaim($updateId, $artifactPath, $tuple, $priorLive);
-
-        return ['mode' => 'stage', 'operation_id' => $operationId];
-    }
-
-    /**
-     * Resume a pending/claimed operation from immutable snapshots only.
-     * Never regenerates the pending/claimed snapshot from mutated current values.
-     * Missing CLAIMED journal is repaired from the immutable claimed snapshot only.
-     */
-    private function completeClaimIfNeeded(int $updateId, string $artifactPath): void
-    {
-        $update = $this->loadRow($updateId);
-        if (! $this->hasOperation($update)) {
-            return;
-        }
-
-        $status = (string) $update->status;
-        if (! in_array($status, [
-            LifecycleStatus::CLAIM_PENDING_IDENTITY,
-            LifecycleStatus::CLAIMED,
-            LifecycleStatus::STAGING_BACKEND,
-            LifecycleStatus::STAGING_FRONTEND,
-            LifecycleStatus::AWAITING_FRONTEND_STOP,
-            LifecycleStatus::AWAITING_CUTOVER_NONCE,
-        ], true)) {
-            return;
-        }
-
-        $operationId = $this->operationId($update);
-        $manifest = $this->manifest($update);
-
-        // Compare caller/current row against the immutable pending snapshot.
-        $this->assertMatchesPendingSnapshot($manifest, $artifactPath, $update);
-
-        if ($this->journal->hasPhase($operationId, JournalPhase::CLAIMED)) {
-            $this->assertExactTuple($operationId, $manifest, $artifactPath, requireClaimedJournal: true);
-
-            return;
-        }
-
-        // Missing CLAIMED journal: repair only from immutable claimed snapshot if present,
-        // else complete claim from pending snapshot + already-captured prior identity.
-        $claimedSnap = is_array($manifest['claimed_snapshot'] ?? null) ? $manifest['claimed_snapshot'] : null;
-        if ($claimedSnap !== null) {
-            $this->assertMatchesClaimedSnapshot($manifest, $artifactPath, $update);
-            $this->journal->append($operationId, JournalPhase::CLAIMED, $claimedSnap);
-
-            return;
-        }
-
-        $pending = is_array($manifest['pending_snapshot'] ?? null) ? $manifest['pending_snapshot'] : null;
-        if ($pending === null) {
-            throw new ControlPlaneException('Missing immutable pending_snapshot; cannot resume claim.');
-        }
-        $priorLive = is_array($manifest['prior_live_identity'] ?? null) ? $manifest['prior_live_identity'] : null;
-        if ($priorLive === null) {
-            // Capture prior identity now using pending live build — still under same locks.
-            $priorLive = $this->resolvePriorLiveIdentity($operationId, (string) $pending['live_build_id']);
-        }
-        $this->completeClaim($updateId, (string) $pending['artifact_path'], $pending, $priorLive);
-    }
-
-    /**
-     * Persist the exact claimed snapshot including the full prior identity record
-     * and recompute its canonical digest. CLAIMED journal gets the same snapshot.
-     *
-     * @param  array<string, mixed>  $tuple  Immutable pending fields
-     * @param  array<string, mixed>  $priorLive  Full prior identity record
-     */
-    private function completeClaim(int $updateId, string $artifactPath, array $tuple, array $priorLive): void
-    {
-        $this->assertFullIdentityRecord($priorLive, 'prior_live_identity');
-        $operationId = (string) ($tuple['operation_id'] ?? '');
-        if ($operationId === '') {
-            throw new ControlPlaneException('Cannot complete claim without an operation id.');
-        }
-        if ((string) ($tuple['artifact_path'] ?? '') === '' || ! hash_equals((string) $tuple['artifact_path'], $artifactPath)) {
-            throw new ControlPlaneException('Claim artifact path mismatch against pending snapshot.');
-        }
-
-        $claimed = [
-            'operation_id' => $operationId,
-            'artifact_path' => (string) $tuple['artifact_path'],
-            'artifact_checksum' => (string) $tuple['artifact_checksum'],
-            'package_kind' => $tuple['package_kind'],
-            'requires_updater_protocol' => $tuple['requires_updater_protocol'],
-            'version' => $tuple['version'],
-            'live_path' => (string) ($tuple['live_path'] ?? $this->layout->frontendPath()),
-            'live_build_id' => (string) $tuple['live_build_id'],
-            'prior_live_identity' => $priorLive,
-        ];
-        $claimed['tuple_digest'] = $this->canonicalClaimedDigest($claimed);
-        $claimed['manifest_digest'] = $this->canonicalManifestDigest(
-            $claimed['package_kind'],
-            $claimed['requires_updater_protocol'],
-            $claimed['version'],
-        );
-
-        DB::transaction(function () use ($updateId, $artifactPath, $claimed, $priorLive): void {
-            $update = $this->lockRow($updateId);
-            $manifest = $this->manifest($update);
-            $manifest['operation_id'] = $claimed['operation_id'];
-            $manifest['artifact_path'] = $claimed['artifact_path'];
-            $manifest['artifact_checksum'] = $claimed['artifact_checksum'];
-            $manifest['manifest_digest'] = $claimed['manifest_digest'];
-            $manifest['tuple_digest'] = $claimed['tuple_digest'];
-            $manifest['live_build_id_at_stage'] = $claimed['live_build_id'];
-            $manifest['live_path'] = $claimed['live_path'];
-            $manifest['prior_live_identity'] = $priorLive;
-            $manifest['package_kind'] = $claimed['package_kind'];
-            $manifest['requires_updater_protocol'] = $claimed['requires_updater_protocol'];
-            $manifest['version'] = $claimed['version'];
-            $manifest['claimed_snapshot'] = $claimed;
-            $manifest['phase'] = LifecycleStatus::CLAIMED;
-            // Keep pending_snapshot immutable for audit/resume comparison.
-            $update->forceFill([
-                'status' => LifecycleStatus::CLAIMED,
-                'manifest' => $manifest,
-                'artifact_path' => $artifactPath,
-                'checksum' => $claimed['artifact_checksum'],
-            ])->save();
-        });
-
-        if (! $this->journal->hasPhase($claimed['operation_id'], JournalPhase::CLAIMED)) {
-            $this->journal->append($claimed['operation_id'], JournalPhase::CLAIMED, $claimed);
-        }
-    }
-
     private function phaseACheckActivate(int $updateId): bool
     {
         return DB::transaction(function () use ($updateId): bool {
-            $update = $this->lockRow($updateId);
+            $update = $this->persistence->lockRow($updateId);
             $this->assertNotRecovery($update);
             $status = (string) $update->status;
 
@@ -1001,7 +772,7 @@ final class FrontendOperationService
     private function phaseACheckRollback(int $updateId): bool
     {
         return DB::transaction(function () use ($updateId): bool {
-            $update = $this->lockRow($updateId);
+            $update = $this->persistence->lockRow($updateId);
             $this->assertNotRecovery($update);
             $status = (string) $update->status;
 
@@ -1022,103 +793,9 @@ final class FrontendOperationService
 
     // ------------------------------------------------------------- Phase B
 
-    /**
-     * @return array{operation_id: string, stage_dir: string, build_id: string}
-     */
-    private function phaseBStage(int $updateId, string $artifactPath): array
-    {
-        $update = $this->lockRow($updateId);
-        $status = (string) $update->status;
-        if (! in_array($status, [
-            LifecycleStatus::CLAIMED,
-            LifecycleStatus::STAGING_BACKEND,
-            LifecycleStatus::STAGING_FRONTEND,
-        ], true)) {
-            throw new ControlPlaneException("Cannot stage filesystem from status {$status}.");
-        }
-
-        $manifest = $this->manifest($update);
-        $operationId = (string) $manifest['operation_id'];
-        // Exact claimed tuple + artifact path; missing CLAIMED never disables this.
-        $this->assertExactTuple($operationId, $manifest, $artifactPath, requireClaimedJournal: true);
-
-        $this->startMutationWindow();
-        $live = $this->layout->frontendPath();
-        $stageDir = $this->frontendStageDir($operationId);
-        $liveBuild = $this->validator->readBuildId($live);
-
-        // Reuse runs the FULL stage validator again; any drift forces rebuild.
-        if ($this->canReuseValidatedStage($operationId, $stageDir, $manifest, $liveBuild)) {
-            $buildId = (string) $manifest['staged_build_id'];
-            $stageIdentity = $manifest['stage_identity'] ?? null;
-            if (! is_array($stageIdentity) || ! $this->identities->matchesRecord($stageDir, $stageIdentity)) {
-                // Missing or drifted identity — fall through to rebuild.
-            } else {
-                if ((string) $update->status !== LifecycleStatus::AWAITING_CUTOVER_NONCE) {
-                    $update->forceFill(['status' => LifecycleStatus::AWAITING_CUTOVER_NONCE])->save();
-                }
-
-                return ['operation_id' => $operationId, 'stage_dir' => $stageDir, 'build_id' => $buildId];
-            }
-        }
-
-        if (is_dir($stageDir)) {
-            $this->journal->append($operationId, JournalPhase::PREFLIGHTED, ['reason' => 'rebuild_incomplete_stage', 'stage' => $stageDir]);
-            $this->deleteTree($stageDir);
-        }
-
-        $this->journal->append($operationId, JournalPhase::PREFLIGHTED, [
-            'update_id' => $update->id,
-            'version' => $update->version,
-            'live' => $live,
-            'stage' => $stageDir,
-            'live_build_id' => $liveBuild,
-        ]);
-
-        $update->forceFill(['status' => LifecycleStatus::STAGING_BACKEND])->save();
-        $backendStageDir = $this->stageCombinedBackend($operationId, $artifactPath, $manifest, $update);
-
-        $update->forceFill(['status' => LifecycleStatus::STAGING_FRONTEND])->save();
-        $this->extractFrontend($artifactPath, $stageDir, $update);
-
-        $validated = $this->validator->validate($stageDir, $live);
-        $buildId = $validated['build_id'];
-
-        $this->identities->record($stageDir, DirectoryRole::Stage, $operationId, $buildId, [
-            'update_id' => $update->id,
-            'version' => $update->version,
-        ]);
-
-        $this->journal->append($operationId, JournalPhase::STAGE_VALIDATED, [
-            'build_id' => $buildId,
-            'stage' => $stageDir,
-            'required_files' => $validated['required_files'],
-        ]);
-        $this->journal->append($operationId, JournalPhase::AWAITING_FRONTEND_STOP, ['build_id' => $buildId]);
-        $this->journal->append($operationId, LifecycleStatus::AWAITING_CUTOVER_NONCE, ['build_id' => $buildId]);
-
-        $manifest = $this->manifest($update);
-        $manifest['stage_dir'] = $stageDir;
-        $manifest['staged_build_id'] = $buildId;
-        $manifest['stage_identity'] = $this->identities->identify($stageDir);
-        $manifest['backend_stage_dir'] = $backendStageDir;
-        $manifest['backend_stage_identity'] = $this->identities->identify($backendStageDir);
-        $manifest['frontend_restart_required'] = true;
-        $manifest['driver'] = 'cpanel-v2';
-        $manifest['phase'] = 'stage_validated';
-        $update->forceFill(['status' => LifecycleStatus::AWAITING_CUTOVER_NONCE, 'manifest' => $manifest])->save();
-        $update->appendLog('Combined package staged; awaiting cutover nonce.', [
-            'operation_id' => $operationId,
-            'stage_dir' => $stageDir,
-            'build_id' => $buildId,
-        ]);
-
-        return ['operation_id' => $operationId, 'stage_dir' => $stageDir, 'build_id' => $buildId];
-    }
-
     private function runCombinedCutover(int $updateId): void
     {
-        $update = $this->loadRow($updateId);
+        $update = $this->persistence->loadRow($updateId);
         $operationId = $this->operationId($update);
         $entryStatus = (string) $update->status;
         $schema = SchemaLifecycle::fromConfig();
@@ -1140,7 +817,7 @@ final class FrontendOperationService
                 ),
             };
         } catch (SchemaRecoveryRequired $failure) {
-            $this->persistSchemaRecovery($updateId, $failure);
+            $this->persistence->persistSchemaRecovery($updateId, $failure);
 
             throw $failure;
         } catch (\Throwable $failure) {
@@ -1152,7 +829,7 @@ final class FrontendOperationService
 
     private function performBackendWindow(int $updateId, SchemaLifecycle $schema): void
     {
-        $update = $this->loadRow($updateId);
+        $update = $this->persistence->loadRow($updateId);
         $operationId = $this->operationId($update);
         $state = $this->schemaState($update);
 
@@ -1179,17 +856,17 @@ final class FrontendOperationService
             FaultInjection::maybeThrow('before_backend_probe');
             $probeResults = (new BackendProbe)->probe();
             $this->journal->append($operationId, JournalPhase::BACKEND_PROBED, $probeResults);
-            $this->persistBackendProbeResults($updateId, $probeResults);
+            $this->persistence->persistBackendProbeResults($updateId, $probeResults);
         }
 
-        $update = $this->loadRow($updateId);
+        $update = $this->persistence->loadRow($updateId);
         $this->writeCombinedReceipt($update, $this->schemaState($update));
 
         // Start the second maintenance window while Node is still up, then release
         // locks and wait for the operator to stop Node.
         $schema->enterMaintenance($operationId, $state->targetBatch);
         DB::transaction(function () use ($updateId): void {
-            $update = $this->lockRow($updateId);
+            $update = $this->persistence->lockRow($updateId);
             $update->forceFill(['status' => LifecycleStatus::AWAITING_FRONTEND_STOP])->save();
             $this->journal->append(
                 $this->operationId($update),
@@ -1204,7 +881,7 @@ final class FrontendOperationService
         SchemaLifecycle $schema,
         SchemaMigrationState $state,
     ): void {
-        $update = $this->loadRow($updateId);
+        $update = $this->persistence->loadRow($updateId);
         $operationId = $this->operationId($update);
         $manifest = $this->manifest($update);
         $backend = is_array($manifest['backend'] ?? null) ? $manifest['backend'] : [];
@@ -1230,7 +907,7 @@ final class FrontendOperationService
                 // Once the first rename may have occurred, the snapshot cannot
                 // authenticate itself. An independently persisted prior identity
                 // is mandatory; missing evidence requires operator recovery.
-                $this->markRecoveryRow(
+                $this->persistence->markRecoveryRow(
                     $update,
                     $operationId,
                     'backend_prior_identity_missing_after_rename',
@@ -1258,7 +935,7 @@ final class FrontendOperationService
         $observed = $schema->reconcileAppliedState($state);
         if ($observed->hasAppliedMigrations()) {
             $state = $observed;
-            $this->persistSchemaState($updateId, $state, JournalPhase::BACKEND_MIGRATED);
+            $this->persistence->persistSchemaState($updateId, $state, JournalPhase::BACKEND_MIGRATED);
             if ($state->appliedMigrations !== $state->declaredMigrations) {
                 throw new ControlPlaneException('Observed partial migration batch requires whole-operation rollback.');
             }
@@ -1283,8 +960,8 @@ final class FrontendOperationService
                 // the snapshot identity parameter is never null.
                 $snapshotDir = dirname($this->layout->backendPath()).'/'.BackendOperationPurpose::CombinedCutover->snapshotPrefix().$operationId;
                 $snapshotIdentity = $manifest['backend_snapshot_identity'] ?? null;
-                if (is_array($snapshotIdentity) && ! $this->sameIdentity($backendPriorIdentity, $snapshotIdentity)) {
-                    $this->markRecoveryRow(
+                if (is_array($snapshotIdentity) && ! IdentityAssertions::sameIdentity($backendPriorIdentity, $snapshotIdentity)) {
+                    $this->persistence->markRecoveryRow(
                         $update,
                         $operationId,
                         'backend_snapshot_identity_mismatch',
@@ -1297,7 +974,7 @@ final class FrontendOperationService
 
                 if (! is_dir($snapshotDir)
                     || ! $this->identities->matchesRecord($snapshotDir, $backendPriorIdentity)) {
-                    $this->markRecoveryRow(
+                    $this->persistence->markRecoveryRow(
                         $update,
                         $operationId,
                         'backend_snapshot_missing_or_tampered',
@@ -1311,8 +988,8 @@ final class FrontendOperationService
                 if (! is_array($snapshotIdentity)) {
                     $snapshotIdentity = $this->identities->identify($snapshotDir);
                     if (! is_array($snapshotIdentity)
-                        || ! $this->sameIdentity($backendPriorIdentity, $snapshotIdentity)) {
-                        $this->markRecoveryRow(
+                        || ! IdentityAssertions::sameIdentity($backendPriorIdentity, $snapshotIdentity)) {
+                        $this->persistence->markRecoveryRow(
                             $update,
                             $operationId,
                             'backend_snapshot_identity_derive_failed',
@@ -1333,7 +1010,7 @@ final class FrontendOperationService
                     $backendIdentity,
                     $snapshotIdentity,
                 );
-                $update = $this->loadRow($updateId);
+                $update = $this->persistence->loadRow($updateId);
                 $manifest = $this->manifest($update);
                 $manifest['backend_snapshot_dir'] = $snapshotDir;
                 if (! is_array($manifest['backend_snapshot_identity'] ?? null)) {
@@ -1354,7 +1031,7 @@ final class FrontendOperationService
                 $snapshotIdentity = $manifest['backend_snapshot_identity'] ?? null;
                 if (is_dir($snapshotDir) && ! is_array($snapshotIdentity)) {
                     if (! $this->identities->matchesRecord($snapshotDir, $backendPriorIdentity)) {
-                        $this->markRecoveryRow(
+                        $this->persistence->markRecoveryRow(
                             $update,
                             $operationId,
                             'backend_snapshot_identity_mismatch',
@@ -1384,7 +1061,7 @@ final class FrontendOperationService
                         $backendStage,
                         BackendOperationPurpose::CombinedCutover,
                     );
-                $update = $this->loadRow($updateId);
+                $update = $this->persistence->loadRow($updateId);
                 $manifest = $this->manifest($update);
                 $manifest['backend_snapshot_dir'] = $swap['snapshot'];
                 $manifest['backend_snapshot_identity'] = $this->identities->identify($swap['snapshot']);
@@ -1397,7 +1074,7 @@ final class FrontendOperationService
 
         $bootstrap = BootstrapService::fromConfig();
         if (! $this->journal->hasPhase($operationId, JournalPhase::BACKEND_POST_SWAP_VALIDATED)) {
-            $manifest = $this->manifest($this->loadRow($updateId));
+            $manifest = $this->manifest($this->persistence->loadRow($updateId));
             $bootstrap->postSwapValidation($operationId, $manifest);
         }
         if (! $this->journal->hasPhase($operationId, JournalPhase::BACKEND_CACHES_REGENERATED)) {
@@ -1407,7 +1084,7 @@ final class FrontendOperationService
             if ($state->migrates) {
                 $state = $schema->migrate($operationId, $state, leaveMaintenance: false);
             }
-            $this->persistSchemaState($updateId, $state, JournalPhase::BACKEND_MIGRATED);
+            $this->persistence->persistSchemaState($updateId, $state, JournalPhase::BACKEND_MIGRATED);
         }
     }
 
@@ -1426,13 +1103,13 @@ final class FrontendOperationService
         if (! is_array($activatedIdentity)) {
             $activatedIdentity = $this->identities->identify($this->layout->backendPath());
             if (! is_array($activatedIdentity)
-                || ! $this->sameIdentity($backendIdentity, $activatedIdentity)) {
+                || ! IdentityAssertions::sameIdentity($backendIdentity, $activatedIdentity)) {
                 throw new ControlPlaneException('Live backend identity is missing or drifted on resume.');
             }
             $snapshotDir = dirname($this->layout->backendPath()).'/'.BackendOperationPurpose::CombinedCutover->snapshotPrefix().$operationId;
             $snapshotIdentity = $this->identities->identify($snapshotDir);
             if (! is_array($snapshotIdentity)
-                || ! $this->sameIdentity($backendPriorIdentity, $snapshotIdentity)) {
+                || ! IdentityAssertions::sameIdentity($backendPriorIdentity, $snapshotIdentity)) {
                 throw new ControlPlaneException('Backend snapshot identity is missing or drifted on resume.');
             }
             $manifest['backend_activated_identity'] = $activatedIdentity;
@@ -1446,7 +1123,7 @@ final class FrontendOperationService
 
     private function performFrontendSwapWindow(int $updateId, SchemaLifecycle $schema): void
     {
-        $update = $this->loadRow($updateId);
+        $update = $this->persistence->loadRow($updateId);
         $operationId = $this->operationId($update);
         $state = $this->schemaState($update);
 
@@ -1472,7 +1149,7 @@ final class FrontendOperationService
 
         try {
             DB::transaction(function () use ($updateId): void {
-                $update = $this->lockRow($updateId);
+                $update = $this->persistence->lockRow($updateId);
                 $update->forceFill(['status' => LifecycleStatus::ACTIVATING_FRONTEND])->save();
                 $this->performActivation(
                     $updateId,
@@ -1486,67 +1163,12 @@ final class FrontendOperationService
         }
     }
 
-    private function reconcileRollbackWaitEvidence(int $updateId): void
-    {
-        $update = $this->loadRow($updateId);
-        $operationId = $this->operationId($update);
-        $hasPhase = $this->journal->hasPhase($operationId, JournalPhase::AWAITING_ROLLBACK_STOP);
-        $isRollbackWait = (string) $update->status === LifecycleStatus::AWAITING_ROLLBACK_STOP;
-
-        if ($isRollbackWait && ! $hasPhase) {
-            $this->journal->append($operationId, JournalPhase::AWAITING_ROLLBACK_STOP, [
-                'reason' => 'repaired_from_authoritative_row',
-            ]);
-
-            return;
-        }
-
-        if ($hasPhase && in_array((string) $update->status, [
-            LifecycleStatus::AWAITING_NODE_RESTART,
-            LifecycleStatus::AWAITING_FRONTEND_START,
-            LifecycleStatus::SMOKE_TESTING,
-        ], true)) {
-            DB::transaction(function () use ($updateId): void {
-                $row = $this->lockRow($updateId);
-                $row->forceFill([
-                    'status' => LifecycleStatus::AWAITING_ROLLBACK_STOP,
-                    'error' => 'rollback_wait_reconciled_from_journal',
-                ])->save();
-            });
-        }
-    }
-
-    private function persistRollbackWaitRow(int $updateId, string $error): string
-    {
-        return DB::transaction(function () use ($updateId, $error): string {
-            $update = $this->lockRow($updateId);
-            $update->forceFill([
-                'status' => LifecycleStatus::AWAITING_ROLLBACK_STOP,
-                'error' => $error,
-            ])->save();
-
-            return $this->operationId($update);
-        });
-    }
-
-    /** @param array<string, mixed> $payload */
-    private function appendRollbackWaitPhase(string $operationId, string $reason, array $payload = []): void
-    {
-        if (! $this->journal->hasPhase($operationId, JournalPhase::AWAITING_ROLLBACK_STOP)) {
-            $this->journal->append(
-                $operationId,
-                JournalPhase::AWAITING_ROLLBACK_STOP,
-                array_merge(['reason' => $reason], $payload),
-            );
-        }
-    }
-
     private function performFrontendVerifyWindow(
         int $updateId,
         SchemaLifecycle $schema,
         bool $isRollback,
     ): void {
-        $update = $this->loadRow($updateId);
+        $update = $this->persistence->loadRow($updateId);
         $operationId = $this->operationId($update);
         $state = $this->schemaState($update);
 
@@ -1560,7 +1182,7 @@ final class FrontendOperationService
 
         if (! $isRollback && (string) $update->status === LifecycleStatus::AWAITING_NODE_RESTART) {
             DB::transaction(function () use ($updateId): void {
-                $update = $this->lockRow($updateId);
+                $update = $this->persistence->lockRow($updateId);
                 $this->assertStatus($update, LifecycleStatus::AWAITING_NODE_RESTART);
                 $update->forceFill(['status' => LifecycleStatus::AWAITING_FRONTEND_START])->save();
                 if (! $this->journal->hasPhase($this->operationId($update), JournalPhase::AWAITING_FRONTEND_START)) {
@@ -1573,7 +1195,7 @@ final class FrontendOperationService
             });
         }
 
-        $update = $this->loadRow($updateId);
+        $update = $this->persistence->loadRow($updateId);
         $manifest = $this->manifest($update);
         try {
             $result = is_array($manifest['verification'] ?? null)
@@ -1586,8 +1208,8 @@ final class FrontendOperationService
             $schema->enterMaintenance($operationId, $state->targetBatch);
             if ($isRollback) {
                 DB::transaction(function () use ($updateId, $failure): void {
-                    $failureUpdate = $this->lockRow($updateId);
-                    $this->markRecoveryRow(
+                    $failureUpdate = $this->persistence->lockRow($updateId);
+                    $this->persistence->markRecoveryRow(
                         $failureUpdate,
                         $this->operationId($failureUpdate),
                         'combined_rollback_verify_failed',
@@ -1595,8 +1217,8 @@ final class FrontendOperationService
                     );
                 });
             } else {
-                $failureOperationId = $this->persistRollbackWaitRow($updateId, $failure->getMessage());
-                $this->appendRollbackWaitPhase($failureOperationId, 'combined_frontend_verify_failed');
+                $failureOperationId = $this->persistence->persistRollbackWaitRow($updateId, $failure->getMessage());
+                $this->persistence->appendRollbackWaitPhase($failureOperationId, 'combined_frontend_verify_failed');
                 FaultInjection::maybeThrow('after_verify_failure_wait_persisted');
             }
 
@@ -1604,7 +1226,7 @@ final class FrontendOperationService
         }
         if (! is_array($manifest['verification'] ?? null)) {
             DB::transaction(function () use ($updateId, $result): void {
-                $update = $this->lockRow($updateId);
+                $update = $this->persistence->lockRow($updateId);
                 $manifest = $this->manifest($update);
                 $manifest['verification'] = $result;
                 $update->forceFill(['manifest' => $manifest])->save();
@@ -1620,9 +1242,9 @@ final class FrontendOperationService
         // reconstruction and always proceed; the post-commit refresh below
         // gets a second chance, and the journal remains authoritative.
         try {
-            $this->writeCombinedReceipt($this->loadRow($updateId), $state);
+            $this->writeCombinedReceipt($this->persistence->loadRow($updateId), $state);
         } catch (\Throwable $receiptFailure) {
-            $receiptUpdate = $this->loadRow($updateId);
+            $receiptUpdate = $this->persistence->loadRow($updateId);
             $receiptOperationId = $this->operationIdLoose($receiptUpdate) ?? 'unknown-'.$updateId;
             try {
                 $this->journal->append($receiptOperationId, 'receipt_write_failed', [
@@ -1639,7 +1261,7 @@ final class FrontendOperationService
         FaultInjection::maybeThrow('after_combined_maintenance_exit');
 
         DB::transaction(function () use ($updateId, $isRollback, $result): void {
-            $update = $this->lockRow($updateId);
+            $update = $this->persistence->lockRow($updateId);
             $manifest = $this->manifest($update);
             $terminal = $isRollback ? LifecycleStatus::ROLLED_BACK : LifecycleStatus::COMPLETED;
             $phase = $isRollback ? JournalPhase::ROLLED_BACK : JournalPhase::COMPLETED;
@@ -1667,7 +1289,7 @@ final class FrontendOperationService
         // external journal still has the terminal phase; T09 reconstruction
         // cross-checks it, and handleCombinedFailure's verification-passed
         // branch returns silently so the throw does not strand the row.
-        $this->writeCombinedReceipt($this->loadRow($updateId), $state);
+        $this->writeCombinedReceipt($this->persistence->loadRow($updateId), $state);
     }
 
     /**
@@ -1676,7 +1298,7 @@ final class FrontendOperationService
     private function verifyCombinedFrontend(int $updateId, bool $isRollback): array
     {
         DB::transaction(function () use ($updateId, $isRollback): void {
-            $update = $this->lockRow($updateId);
+            $update = $this->persistence->lockRow($updateId);
             $expected = $isRollback
                 ? LifecycleStatus::AWAITING_ROLLBACK_START
                 : LifecycleStatus::AWAITING_FRONTEND_START;
@@ -1693,7 +1315,7 @@ final class FrontendOperationService
             );
         });
 
-        $update = $this->loadRow($updateId);
+        $update = $this->persistence->loadRow($updateId);
         $manifest = $this->manifest($update);
         $expectedBuild = $isRollback
             ? (string) ($manifest['live_build_id_at_stage'] ?? '')
@@ -1724,7 +1346,7 @@ final class FrontendOperationService
 
     private function performCombinedRollbackWindow(int $updateId, SchemaLifecycle $schema): void
     {
-        $update = $this->loadRow($updateId);
+        $update = $this->persistence->loadRow($updateId);
         $operationId = $this->operationId($update);
         $state = $this->schemaState($update);
         $schema->enterMaintenance($operationId, $state->targetBatch);
@@ -1736,7 +1358,7 @@ final class FrontendOperationService
         SchemaLifecycle $schema,
         bool $nodeStopped,
     ): void {
-        $update = $this->loadRow($updateId);
+        $update = $this->persistence->loadRow($updateId);
         $operationId = $this->operationId($update);
         $state = $this->schemaState($update);
         $schema->rollbackExact($operationId, $state);
@@ -1773,12 +1395,12 @@ final class FrontendOperationService
             // C/NEW: pass the exact pre-cutover identity so BootstrapService
             // validates the snapshot tree before the first rollback rename, and
             // converges a crashed second-rename window (B/F5).
-            $rollbackUpdate = $this->loadRow($updateId);
+            $rollbackUpdate = $this->persistence->loadRow($updateId);
             $rollbackManifest = $this->manifest($rollbackUpdate);
             $priorIdentity = $rollbackManifest['backend_prior_identity'] ?? null;
             $snapshotIdentity = $rollbackManifest['backend_snapshot_identity'] ?? null;
             if (! is_array($priorIdentity)) {
-                $this->markRecoveryRow(
+                $this->persistence->markRecoveryRow(
                     $rollbackUpdate,
                     $operationId,
                     'backend_prior_identity_missing',
@@ -1787,8 +1409,8 @@ final class FrontendOperationService
 
                 throw new ControlPlaneException('Backend prior identity is required before rollback.');
             }
-            if (is_array($snapshotIdentity) && ! $this->sameIdentity($priorIdentity, $snapshotIdentity)) {
-                $this->markRecoveryRow(
+            if (is_array($snapshotIdentity) && ! IdentityAssertions::sameIdentity($priorIdentity, $snapshotIdentity)) {
+                $this->persistence->markRecoveryRow(
                     $rollbackUpdate,
                     $operationId,
                     'backend_snapshot_identity_binding_mismatch',
@@ -1809,7 +1431,7 @@ final class FrontendOperationService
         if ($this->journal->hasPhase($operationId, JournalPhase::STAGE_MOVED_TO_LIVE)) {
             if (! $nodeStopped) {
                 DB::transaction(function () use ($updateId): void {
-                    $update = $this->lockRow($updateId);
+                    $update = $this->persistence->lockRow($updateId);
                     $update->forceFill(['status' => LifecycleStatus::AWAITING_ROLLBACK_STOP])->save();
                 });
 
@@ -1817,10 +1439,10 @@ final class FrontendOperationService
             }
 
             $this->reconcileInsideTransaction($updateId);
-            $update = $this->loadRow($updateId);
+            $update = $this->persistence->loadRow($updateId);
             if ((string) $update->status !== LifecycleStatus::AWAITING_ROLLBACK_START) {
                 DB::transaction(function () use ($updateId): void {
-                    $update = $this->lockRow($updateId);
+                    $update = $this->persistence->lockRow($updateId);
                     $manifest = $this->manifest($update);
                     $manifest['rollback_dir'] = $this->frontendRollbackDir($this->operationId($update));
                     $update->forceFill([
@@ -1835,7 +1457,7 @@ final class FrontendOperationService
         $bootstrap->regenerateCaches($operationId);
         if ($nodeStopped) {
             DB::transaction(function () use ($updateId): void {
-                $update = $this->lockRow($updateId);
+                $update = $this->persistence->lockRow($updateId);
                 $update->forceFill(['status' => LifecycleStatus::AWAITING_ROLLBACK_START])->save();
             });
 
@@ -1844,7 +1466,7 @@ final class FrontendOperationService
 
         $schema->leaveMaintenance($operationId, $state->targetBatch);
         DB::transaction(function () use ($updateId): void {
-            $update = $this->lockRow($updateId);
+            $update = $this->persistence->lockRow($updateId);
             $update->forceFill([
                 'status' => LifecycleStatus::FAILED,
                 'finished_at' => now(),
@@ -1858,7 +1480,7 @@ final class FrontendOperationService
         string $entryStatus,
         \Throwable $failure,
     ): void {
-        $currentUpdate = $this->loadRow($updateId);
+        $currentUpdate = $this->persistence->loadRow($updateId);
         $currentStatus = (string) $currentUpdate->status;
         $currentManifest = $this->manifest($currentUpdate);
         if (is_array($currentManifest['verification'] ?? null)
@@ -1900,8 +1522,8 @@ final class FrontendOperationService
             // F5: A rollback attempt failed. Do not strand the row in
             // AWAITING_ROLLBACK_STOP — escalate to recovery.
             DB::transaction(function () use ($updateId, $failure): void {
-                $update = $this->lockRow($updateId);
-                $this->markRecoveryRow(
+                $update = $this->persistence->lockRow($updateId);
+                $this->persistence->markRecoveryRow(
                     $update,
                     $this->operationId($update),
                     'combined_rollback_failed',
@@ -1920,7 +1542,7 @@ final class FrontendOperationService
             // its first-rename boundary and cannot start an inverse swap. Require a
             // fresh same-claim operator Node-stop resume for whole-operation rollback.
             DB::transaction(function () use ($updateId, $failure): void {
-                $update = $this->lockRow($updateId);
+                $update = $this->persistence->lockRow($updateId);
                 $update->forceFill([
                     'status' => LifecycleStatus::AWAITING_ROLLBACK_STOP,
                     'error' => $failure->getMessage(),
@@ -1943,17 +1565,17 @@ final class FrontendOperationService
             // E: Any verify-window failure must re-enter maintenance before
             // persisting the operator-gated rollback wait. This covers generic
             // failures outside verifyCombinedFrontend's direct catch as well.
-            $verifyOperationId = $this->operationId($this->loadRow($updateId));
-            $verifyState = $this->schemaState($this->loadRow($updateId));
+            $verifyOperationId = $this->operationId($this->persistence->loadRow($updateId));
+            $verifyState = $this->schemaState($this->persistence->loadRow($updateId));
             $schema->enterMaintenance($verifyOperationId, $verifyState->targetBatch);
 
-            $verifyOperationId = $this->persistRollbackWaitRow($updateId, $failure->getMessage());
-            $this->appendRollbackWaitPhase($verifyOperationId, 'generic_verify_window_failed');
+            $verifyOperationId = $this->persistence->persistRollbackWaitRow($updateId, $failure->getMessage());
+            $this->persistence->appendRollbackWaitPhase($verifyOperationId, 'generic_verify_window_failed');
 
             return;
         }
 
-        $schemaState = $this->manifest($this->loadRow($updateId))['schema_migration_state'] ?? null;
+        $schemaState = $this->manifest($this->persistence->loadRow($updateId))['schema_migration_state'] ?? null;
         if (! is_array($schemaState)) {
             // H1 defense-in-depth: cutoverWithNonce persists schema_migration_state
             // atomically with the claim, so reaching here without it means the
@@ -1962,9 +1584,9 @@ final class FrontendOperationService
             // CUTOVER_RECOVERY_REQUIRED rather than silently returning and
             // stranding the row with no operator path forward.
             DB::transaction(function () use ($updateId, $failure): void {
-                $update = $this->lockRow($updateId);
+                $update = $this->persistence->lockRow($updateId);
                 $operationId = $this->operationIdLoose($update) ?? 'unknown-'.$updateId;
-                $this->markRecoveryRow(
+                $this->persistence->markRecoveryRow(
                     $update,
                     $operationId,
                     'combined_schema_state_missing',
@@ -1984,19 +1606,19 @@ final class FrontendOperationService
         // failure. The up-gap (and B1's live-during-verify window) may have
         // left Laravel up; backend restore must never run while the public
         // site is live.
-        $rollbackOperationId = $this->operationId($this->loadRow($updateId));
-        $rollbackState = $this->schemaState($this->loadRow($updateId));
+        $rollbackOperationId = $this->operationId($this->persistence->loadRow($updateId));
+        $rollbackState = $this->schemaState($this->persistence->loadRow($updateId));
         $schema->enterMaintenance($rollbackOperationId, $rollbackState->targetBatch);
 
         try {
             $this->rollbackCombined($updateId, $schema, $nodeStopped);
         } catch (SchemaRecoveryRequired $recoveryFailure) {
-            $this->persistSchemaRecovery($updateId, $recoveryFailure);
+            $this->persistence->persistSchemaRecovery($updateId, $recoveryFailure);
             throw $recoveryFailure;
         } catch (ControlPlaneException $rollbackFailure) {
             DB::transaction(function () use ($updateId, $rollbackFailure): void {
-                $update = $this->lockRow($updateId);
-                $this->markRecoveryRow(
+                $update = $this->persistence->lockRow($updateId);
+                $this->persistence->markRecoveryRow(
                     $update,
                     $this->operationId($update),
                     'combined_rollback_failed',
@@ -2013,9 +1635,9 @@ final class FrontendOperationService
             // without this arm the row can be left mid-mutation with no
             // CUTOVER_RECOVERY_REQUIRED transition and no external marker.
             DB::transaction(function () use ($updateId, $rollbackFailure): void {
-                $update = $this->lockRow($updateId);
+                $update = $this->persistence->lockRow($updateId);
                 $operationId = $this->operationIdLoose($update) ?? 'unknown-'.$updateId;
-                $this->markRecoveryRow(
+                $this->persistence->markRecoveryRow(
                     $update,
                     $operationId,
                     'combined_rollback_failed',
@@ -2027,20 +1649,6 @@ final class FrontendOperationService
             // exactly after durable recovery marking, as required by M2.
             throw $rollbackFailure;
         }
-    }
-
-    private function persistSchemaRecovery(int $updateId, SchemaRecoveryRequired $failure): void
-    {
-        DB::transaction(function () use ($updateId, $failure): void {
-            $update = $this->lockRow($updateId);
-            $this->markRecoveryRow(
-                $update,
-                $failure->operationId,
-                $failure->reason,
-                'Schema recovery requires operator intervention.',
-                ['target_batch' => $failure->targetBatch],
-            );
-        });
     }
 
     private function assertCombinedResumeIdentities(SystemUpdate $update, bool $requireFrontendStage = true): void
@@ -2078,7 +1686,7 @@ final class FrontendOperationService
             $path = $binding['path'];
             $identity = $binding['identity'];
             if (! is_string($path) || $path === '' || ! is_array($identity)) {
-                $this->markRecoveryRow(
+                $this->persistence->markRecoveryRow(
                     $update,
                     $operationId,
                     'combined_member_stage_binding_missing',
@@ -2089,7 +1697,7 @@ final class FrontendOperationService
             }
 
             if ($binding['required'] && ! is_dir($path)) {
-                $this->markRecoveryRow(
+                $this->persistence->markRecoveryRow(
                     $update,
                     $operationId,
                     'combined_member_stage_missing',
@@ -2101,7 +1709,7 @@ final class FrontendOperationService
             }
 
             if (is_dir($path) && ! $this->identities->matchesRecord($path, $identity)) {
-                $this->markRecoveryRow(
+                $this->persistence->markRecoveryRow(
                     $update,
                     $operationId,
                     'combined_member_stage_identity_drift',
@@ -2118,65 +1726,6 @@ final class FrontendOperationService
             && ! $this->identities->matchesRecord($this->layout->backendPath(), $backendLive)) {
             throw new ControlPlaneException('Live backend identity drifted on combined resume.');
         }
-    }
-
-    /** @param array<string, mixed> $backend */
-    private function persistPreCutoverSchemaState(
-        SystemUpdate $update,
-        SchemaLifecycle $schema,
-        array $backend,
-    ): SchemaMigrationState {
-        $manifest = $this->manifest($update);
-        $persisted = $manifest['schema_migration_state'] ?? null;
-        if (is_array($persisted)) {
-            return SchemaMigrationState::fromArray($persisted);
-        }
-
-        $state = $schema->recordPreCutoverBatch(
-            ($backend['migrates'] ?? false) === true,
-            is_array($backend['migration_inventory'] ?? null) ? $backend['migration_inventory'] : [],
-        );
-        $manifest['schema_migration_state'] = $state->toArray();
-        $update->forceFill(['manifest' => $manifest])->save();
-
-        return $state;
-    }
-
-    private function persistSchemaState(int $updateId, SchemaMigrationState $state, string $phase): void
-    {
-        DB::transaction(function () use ($updateId, $state): void {
-            $update = $this->lockRow($updateId);
-            $manifest = $this->manifest($update);
-            $manifest['schema_migration_state'] = $state->toArray();
-            $update->forceFill(['manifest' => $manifest])->save();
-        });
-        // L2: The journal append runs OUTSIDE the row transaction. A crash
-        // between the row commit and this append leaves schema_migration_state
-        // in the row but no matching phase in the journal. THE ROW IS
-        // AUTHORITATIVE — persistPreCutoverSchemaState and schemaState() both
-        // read manifest['schema_migration_state'] first and short-circuit on
-        // its presence. Future code MUST NOT gate on hasPhase() alone; always
-        // cross-check the manifest. The inverse (journal appended, row write
-        // rolled back) is impossible here because the append runs after commit.
-        $operationId = $this->operationId($this->loadRow($updateId));
-        if (! $this->journal->hasPhase($operationId, $phase)) {
-            $this->journal->append($operationId, $phase, $state->toArray());
-        }
-    }
-
-    /**
-     * @param  array<string, mixed>  $expected
-     * @param  array<string, mixed>  $actual
-     */
-    private function sameIdentity(array $expected, array $actual): bool
-    {
-        foreach (['role', 'operation_id', 'build_id', 'digest'] as $field) {
-            if (! hash_equals((string) ($expected[$field] ?? ''), (string) ($actual[$field] ?? ''))) {
-                return false;
-            }
-        }
-
-        return true;
     }
 
     private function schemaState(SystemUpdate $update): SchemaMigrationState
@@ -2197,7 +1746,7 @@ final class FrontendOperationService
         $backend = is_array($manifest['backend'] ?? null) ? $manifest['backend'] : [];
         $backendProbe = is_array($manifest['backend_probe_results'] ?? null)
             ? $manifest['backend_probe_results']
-            : $this->journalPayload($operationId, JournalPhase::BACKEND_PROBED);
+            : $this->persistence->journalPayload($operationId, JournalPhase::BACKEND_PROBED);
         $frontendVerification = is_array($manifest['verification'] ?? null)
             ? $manifest['verification']
             : null;
@@ -2241,36 +1790,12 @@ final class FrontendOperationService
         $update->forceFill(['manifest' => $manifest])->save();
     }
 
-    /** @param array{legacy_read: bool, build_v1_read: bool, skipped: bool} $results */
-    private function persistBackendProbeResults(int $updateId, array $results): void
-    {
-        DB::transaction(function () use ($updateId, $results): void {
-            $update = $this->lockRow($updateId);
-            $manifest = $this->manifest($update);
-            $manifest['backend_probe_results'] = $results;
-            $update->forceFill(['manifest' => $manifest])->save();
-        });
-    }
-
-    /** @return array<string, mixed>|null */
-    private function journalPayload(string $operationId, string $phase): ?array
-    {
-        $payload = null;
-        foreach ($this->journal->entries($operationId) as $entry) {
-            if (($entry['phase'] ?? null) === $phase && is_array($entry['payload'] ?? null)) {
-                $payload = $entry['payload'];
-            }
-        }
-
-        return $payload;
-    }
-
     private function performActivation(
         int $updateId,
         string $awaitingStatus = LifecycleStatus::AWAITING_FRONTEND_START,
         string $awaitingPhase = JournalPhase::AWAITING_FRONTEND_START,
     ): void {
-        $update = $this->lockRow($updateId);
+        $update = $this->persistence->lockRow($updateId);
         $this->assertV2Enabled();
         $operationId = $this->operationId($update);
         // Continue from either awaiting_frontend_stop (direct/test path) or
@@ -2281,7 +1806,7 @@ final class FrontendOperationService
             LifecycleStatus::ACTIVATING_FRONTEND,
         ]);
         $manifest = $this->manifest($update);
-        $this->assertExactTuple($operationId, $manifest, (string) ($manifest['artifact_path'] ?? ''), requireClaimedJournal: true);
+        $this->stagePhase->assertExactTuple($operationId, $manifest, (string) ($manifest['artifact_path'] ?? ''), requireClaimedJournal: true);
 
         $stageDir = (string) ($manifest['stage_dir'] ?? '');
         $stagedBuildId = (string) ($manifest['staged_build_id'] ?? '');
@@ -2370,7 +1895,7 @@ final class FrontendOperationService
 
     private function performRollback(int $updateId): void
     {
-        $update = $this->lockRow($updateId);
+        $update = $this->persistence->lockRow($updateId);
         $this->assertV2Enabled();
         $operationId = $this->operationId($update);
         // Continue from either awaiting_rollback_stop (direct/test path) or
@@ -2380,7 +1905,7 @@ final class FrontendOperationService
             LifecycleStatus::ROLLING_BACK_FRONTEND,
         ]);
         $manifest = $this->manifest($update);
-        $this->assertExactTuple($operationId, $manifest, (string) ($manifest['artifact_path'] ?? ''), requireClaimedJournal: true);
+        $this->stagePhase->assertExactTuple($operationId, $manifest, (string) ($manifest['artifact_path'] ?? ''), requireClaimedJournal: true);
 
         $live = $this->layout->frontendPath();
         $rollbackDir = (string) ($manifest['rollback_dir'] ?? $this->frontendRollbackDir($operationId));
@@ -2462,7 +1987,7 @@ final class FrontendOperationService
      */
     private function performVerify(int $updateId): array
     {
-        $update = $this->lockRow($updateId);
+        $update = $this->persistence->lockRow($updateId);
         $this->assertNotRecovery($update);
         $status = (string) $update->status;
         if (! in_array($status, [LifecycleStatus::AWAITING_FRONTEND_START, LifecycleStatus::AWAITING_ROLLBACK_START], true)) {
@@ -2526,10 +2051,10 @@ final class FrontendOperationService
         $this->pendingVerifyFailure = null;
 
         DB::transaction(function () use ($updateId, $pending): void {
-            $update = $this->lockRow($updateId);
+            $update = $this->persistence->lockRow($updateId);
             $operationId = $pending['operation_id'];
             if ($pending['is_rollback']) {
-                $this->markRecoveryRow($update, $operationId, 'rollback_verify_failed', $pending['message']);
+                $this->persistence->markRecoveryRow($update, $operationId, 'rollback_verify_failed', $pending['message']);
 
                 return;
             }
@@ -2537,7 +2062,7 @@ final class FrontendOperationService
         });
 
         if (! $pending['is_rollback']) {
-            $this->appendRollbackWaitPhase(
+            $this->persistence->appendRollbackWaitPhase(
                 $pending['operation_id'],
                 'activation_verify_failed',
                 ['error' => $pending['message']],
@@ -2688,7 +2213,7 @@ final class FrontendOperationService
                 $this->journal->append($operationId, $phase, ['reason' => 'compensated']);
             }
         } catch (\Throwable $compensationError) {
-            $this->markRecoveryRow($update, $operationId, 'compensation_failed', $compensationError->getMessage(), ['cause' => $cause->getMessage(), 'live' => $live, 'holding' => $holdingDir]);
+            $this->persistence->markRecoveryRow($update, $operationId, 'compensation_failed', $compensationError->getMessage(), ['cause' => $cause->getMessage(), 'live' => $live, 'holding' => $holdingDir]);
 
             return;
         }
@@ -2710,10 +2235,10 @@ final class FrontendOperationService
     {
         try {
             FaultInjection::maybeThrow('before_reconcile_convergence');
-            DB::transaction(fn () => $this->reconcileRow($this->lockRow($updateId)));
+            DB::transaction(fn () => $this->reconcileRow($this->persistence->lockRow($updateId)));
         } catch (\Throwable $e) {
             // Durable marker FIRST while locks remain held.
-            $update = $this->loadRow($updateId);
+            $update = $this->persistence->loadRow($updateId);
             $op = $this->operationIdLoose($update) ?? 'unknown-'.$updateId;
             $markerWritten = false;
 
@@ -2734,7 +2259,7 @@ final class FrontendOperationService
             try {
                 FaultInjection::maybeThrow('before_recovery_row_write');
                 DB::transaction(function () use ($updateId, $e, $op): void {
-                    $row = $this->lockRow($updateId);
+                    $row = $this->persistence->lockRow($updateId);
                     $row->forceFill([
                         'status' => LifecycleStatus::CUTOVER_RECOVERY_REQUIRED,
                         'error' => 'convergence_failed: '.$e->getMessage(),
@@ -2777,7 +2302,7 @@ final class FrontendOperationService
      */
     private function reconcileInsideTransaction(int $updateId): array
     {
-        return DB::transaction(fn () => $this->reconcileRow($this->lockRow($updateId)));
+        return DB::transaction(fn () => $this->reconcileRow($this->persistence->lockRow($updateId)));
     }
 
     /**
@@ -2848,7 +2373,7 @@ final class FrontendOperationService
             // Validate restored live identity before advancing.
             $expectedRestored = $isRollbackComp ? $activatedIdentity : $priorLive;
             if (is_array($expectedRestored) && ! $this->identities->matchesRecord($live, $expectedRestored)) {
-                $this->markRecoveryRow($update, $operationId, 'compensated_live_identity_mismatch', 'restored live identity does not match recorded identity');
+                $this->persistence->markRecoveryRow($update, $operationId, 'compensated_live_identity_mismatch', 'restored live identity does not match recorded identity');
 
                 return ['operation_id' => $operationId, 'status' => LifecycleStatus::CUTOVER_RECOVERY_REQUIRED, 'action' => 'recovery_required'];
             }
@@ -2867,7 +2392,7 @@ final class FrontendOperationService
             && ! $this->journal->hasPhase($operationId, JournalPhase::AWAITING_ROLLBACK_STOP)
             && ! in_array((string) $update->status, [LifecycleStatus::AWAITING_FRONTEND_START, LifecycleStatus::SMOKE_TESTING, LifecycleStatus::AWAITING_ROLLBACK_STOP, LifecycleStatus::COMPLETED], true)) {
             if (! $this->liveMatchesActivated($live, $manifest, $operationId)) {
-                $this->markRecoveryRow($update, $operationId, 'post_activation_identity_mismatch', 'live does not match activated identity');
+                $this->persistence->markRecoveryRow($update, $operationId, 'post_activation_identity_mismatch', 'live does not match activated identity');
 
                 return ['operation_id' => $operationId, 'status' => LifecycleStatus::CUTOVER_RECOVERY_REQUIRED, 'action' => 'recovery_required'];
             }
@@ -2902,7 +2427,7 @@ final class FrontendOperationService
             && ! $this->journal->hasPhase($operationId, JournalPhase::ROLLED_BACK)
             && ! in_array((string) $update->status, [LifecycleStatus::AWAITING_ROLLBACK_START, LifecycleStatus::ROLLBACK_SMOKE_TESTING, LifecycleStatus::ROLLED_BACK], true)) {
             if (! $this->identities->matchesRecord($live, $priorLive)) {
-                $this->markRecoveryRow($update, $operationId, 'post_rollback_identity_mismatch', 'live does not match prior-live identity');
+                $this->persistence->markRecoveryRow($update, $operationId, 'post_rollback_identity_mismatch', 'live does not match prior-live identity');
 
                 return ['operation_id' => $operationId, 'status' => LifecycleStatus::CUTOVER_RECOVERY_REQUIRED, 'action' => 'recovery_required'];
             }
@@ -2971,7 +2496,7 @@ final class FrontendOperationService
 
                 return ['operation_id' => $operationId, 'status' => $awaiting, 'action' => 'aborted_pre_swap'];
             }
-            $this->markRecoveryRow($update, $operationId, 'ambiguous_pre_first_rename', 'live present but identity mismatch');
+            $this->persistence->markRecoveryRow($update, $operationId, 'ambiguous_pre_first_rename', 'live present but identity mismatch');
 
             return ['operation_id' => $operationId, 'status' => LifecycleStatus::CUTOVER_RECOVERY_REQUIRED, 'action' => 'recovery_required'];
         }
@@ -2982,7 +2507,7 @@ final class FrontendOperationService
             return $this->reconcileHalfSwap($update, $operationId, $live, $incomingDir, $holdingDir, $activation, $liveIdentity, $expectedOldBuild, $expectedIncomingBuild, $finishedIdentity);
         }
 
-        $this->markRecoveryRow($update, $operationId, 'ambiguous_pre_first_rename', 'cannot classify BEFORE_* window');
+        $this->persistence->markRecoveryRow($update, $operationId, 'ambiguous_pre_first_rename', 'cannot classify BEFORE_* window');
 
         return ['operation_id' => $operationId, 'status' => LifecycleStatus::CUTOVER_RECOVERY_REQUIRED, 'action' => 'recovery_required'];
     }
@@ -3070,9 +2595,9 @@ final class FrontendOperationService
                 ? ($manifest['stage_identity'] ?? null)
                 : ($manifest['prior_live_identity'] ?? null);
             $hasExactHolding = $holdingExists
-                && $this->isFullIdentityRecord($holdingIdentity)
+                && IdentityAssertions::isFullIdentityRecord($holdingIdentity)
                 && $this->identities->matchesRecord($holdingDir, $holdingIdentity);
-            $hasExactLive = $this->isFullIdentityRecord($expectedLiveIdentity)
+            $hasExactLive = IdentityAssertions::isFullIdentityRecord($expectedLiveIdentity)
                 && $this->identities->matchesRecord($live, $expectedLiveIdentity);
 
             if ($this->journal->hasPhase($operationId, $secondRenameIntent)
@@ -3105,7 +2630,7 @@ final class FrontendOperationService
 
                 return ['operation_id' => $operationId, 'status' => $status, 'action' => 'already_finished'];
             }
-            $this->markRecoveryRow($update, $operationId, 'already_finished_identity_mismatch', 'live identity mismatch');
+            $this->persistence->markRecoveryRow($update, $operationId, 'already_finished_identity_mismatch', 'live identity mismatch');
 
             return ['operation_id' => $operationId, 'status' => LifecycleStatus::CUTOVER_RECOVERY_REQUIRED, 'action' => 'recovery_required'];
         }
@@ -3114,7 +2639,7 @@ final class FrontendOperationService
             return $this->reconcileCompensate($update, $operationId, $live, $holdingDir, $activation, new ControlPlaneException('incoming missing during half-swap reconcile'), $holdingIdentity);
         }
 
-        $this->markRecoveryRow($update, $operationId, 'ambiguous_half_swap', 'cannot determine finish vs compensate');
+        $this->persistence->markRecoveryRow($update, $operationId, 'ambiguous_half_swap', 'cannot determine finish vs compensate');
 
         return ['operation_id' => $operationId, 'status' => LifecycleStatus::CUTOVER_RECOVERY_REQUIRED, 'action' => 'recovery_required'];
     }
@@ -3157,7 +2682,7 @@ final class FrontendOperationService
 
             return ['operation_id' => $operationId, 'status' => $awaiting, 'action' => 'compensated'];
         } catch (\Throwable $e) {
-            $this->markRecoveryRow($update, $operationId, 'compensation_failed', $e->getMessage());
+            $this->persistence->markRecoveryRow($update, $operationId, 'compensation_failed', $e->getMessage());
 
             return ['operation_id' => $operationId, 'status' => LifecycleStatus::CUTOVER_RECOVERY_REQUIRED, 'action' => 'recovery_required'];
         }
@@ -3320,146 +2845,6 @@ final class FrontendOperationService
     // -------------------------------------------------------------- tuple
 
     /**
-     * @return array<string, mixed>
-     */
-    private function computeTuple(SystemUpdate $update, string $artifactPath, string $checksum, string $operationId): array
-    {
-        $existing = $this->manifest($update);
-        $kind = $existing['package_kind'] ?? null;
-        $protocol = $existing['requires_updater_protocol'] ?? null;
-        $version = $existing['version'] ?? $update->version;
-        $manifestDigest = hash('sha256', json_encode([
-            'package_kind' => $kind,
-            'requires_updater_protocol' => $protocol,
-            'version' => $version,
-        ], JSON_THROW_ON_ERROR));
-        $live = $this->layout->frontendPath();
-        $liveBuild = $this->validator->readBuildId($live);
-
-        return [
-            'operation_id' => $operationId,
-            'artifact_path' => $artifactPath,
-            'artifact_checksum' => $checksum,
-            'package_kind' => $kind,
-            'requires_updater_protocol' => $protocol,
-            'version' => $version,
-            'manifest_digest' => $manifestDigest,
-            'live_path' => $live,
-            'live_build_id' => $liveBuild,
-        ];
-    }
-
-    /**
-     * Revalidate the exact pending/claimed tuple. Recomputes the canonical
-     * manifest digest from current fields; does not trust a stored digest alone.
-     * When requireClaimedJournal is true, a missing CLAIMED entry fails closed
-     * (never silently disables validation).
-     *
-     * @param  array<string, mixed>  $manifest
-     */
-    private function assertExactTuple(string $operationId, array $manifest, string $callerArtifactPath, bool $requireClaimedJournal = false): void
-    {
-        // Prefer immutable snapshots — never trust only loose mutated fields.
-        $claimedSnap = $manifest['claimed_snapshot'] ?? null;
-        $pendingSnap = $manifest['pending_snapshot'] ?? null;
-        if (is_array($claimedSnap)) {
-            $this->assertClaimedSnapshotFields($manifest, $callerArtifactPath);
-        } elseif (is_array($pendingSnap) && ! $requireClaimedJournal) {
-            $this->assertPendingSnapshotFields($manifest, $callerArtifactPath);
-        }
-
-        $checksum = (string) ($manifest['artifact_checksum'] ?? '');
-        $path = (string) ($manifest['artifact_path'] ?? '');
-        $kind = $manifest['package_kind'] ?? null;
-        $protocol = $manifest['requires_updater_protocol'] ?? null;
-        $version = $manifest['version'] ?? null;
-        $liveBuild = (string) ($manifest['live_build_id_at_stage'] ?? '');
-        $livePath = (string) ($manifest['live_path'] ?? $this->layout->frontendPath());
-
-        if ($checksum === '') {
-            throw new ControlPlaneException('Claimed tuple has empty artifact checksum; refusing.');
-        }
-        if ($path === '') {
-            throw new ControlPlaneException('Claimed tuple has empty artifact path; refusing.');
-        }
-        if ($callerArtifactPath !== '' && ! hash_equals($path, $callerArtifactPath)) {
-            throw new ControlPlaneException('Artifact path does not match the claimed tuple; refusing.');
-        }
-        if ($kind === null || $kind === '') {
-            throw new ControlPlaneException('Claimed tuple missing package_kind; refusing.');
-        }
-        if ($protocol === null || $protocol === '') {
-            throw new ControlPlaneException('Claimed tuple missing requires_updater_protocol; refusing.');
-        }
-        if ($version === null || $version === '') {
-            throw new ControlPlaneException('Claimed tuple missing version; refusing.');
-        }
-        if ($liveBuild === '') {
-            throw new ControlPlaneException('Claimed tuple missing live_build_id_at_stage; refusing.');
-        }
-
-        // Recompute canonical digest from current fields — do not trust stored alone.
-        $recomputed = hash('sha256', json_encode([
-            'package_kind' => $kind,
-            'requires_updater_protocol' => $protocol,
-            'version' => $version,
-        ], JSON_THROW_ON_ERROR));
-        $stored = (string) ($manifest['manifest_digest'] ?? '');
-        if ($stored === '' || ! hash_equals($recomputed, $stored)) {
-            throw new ControlPlaneException('Manifest digest mismatch against recomputed canonical fields; refusing.');
-        }
-
-        $claimed = null;
-        foreach ($this->journal->entries($operationId) as $entry) {
-            if (($entry['phase'] ?? '') === JournalPhase::CLAIMED) {
-                $claimed = is_array($entry['payload'] ?? null) ? $entry['payload'] : [];
-                break;
-            }
-        }
-
-        if ($claimed === null) {
-            if ($requireClaimedJournal) {
-                throw new ControlPlaneException('CLAIMED journal entry is missing; cannot disable validation. Complete claim first.');
-            }
-
-            return;
-        }
-
-        $checks = [
-            'artifact_checksum' => $checksum,
-            'artifact_path' => $path,
-            'live_build_id' => $liveBuild,
-            'manifest_digest' => $recomputed,
-            'package_kind' => (string) $kind,
-            'requires_updater_protocol' => is_scalar($protocol) ? (string) $protocol : '',
-            'version' => (string) $version,
-            'live_path' => $livePath,
-            'operation_id' => $operationId,
-        ];
-
-        foreach ($checks as $field => $actual) {
-            $expected = (string) ($claimed[$field] ?? '');
-            if ($expected === '') {
-                // CLAIMED journal must carry every exact field.
-                throw new ControlPlaneException("CLAIMED journal missing field {$field}; refusing.");
-            }
-            if ($actual === '' || ! hash_equals($expected, $actual)) {
-                throw new ControlPlaneException("Tuple field {$field} changed since CLAIMED; refusing.");
-            }
-        }
-
-        // Exact prior-live identity is part of the CLAIMED tuple when present.
-        if (isset($claimed['prior_live_identity']) && is_array($claimed['prior_live_identity'])) {
-            $rowPrior = $manifest['prior_live_identity'] ?? null;
-            if (! is_array($rowPrior)
-                || ! hash_equals((string) ($claimed['prior_live_identity']['digest'] ?? ''), (string) ($rowPrior['digest'] ?? ''))
-                || ! hash_equals((string) ($claimed['prior_live_identity']['build_id'] ?? ''), (string) ($rowPrior['build_id'] ?? ''))) {
-                throw new ControlPlaneException('Prior-live identity digest/build changed since CLAIMED; refusing.');
-            }
-        }
-    }
-
-    /**
      * Deterministic finalization: row status + AWAITING journal together so
      * final-row faults cannot leave row/journal asymmetric.
      *
@@ -3509,52 +2894,12 @@ final class FrontendOperationService
     // ----------------------------------------------------------- helpers
 
     /**
-     * @param  array<string, mixed>  $context
-     */
-    private function markRecoveryRow(SystemUpdate $update, string $operationId, string $reason, string $detail, array $context = []): void
-    {
-        $this->journal->append($operationId, JournalPhase::RECOVERY_REQUIRED, ['reason' => $reason, 'detail' => $detail, 'context' => $context]);
-
-        // External marker — best effort; failure must not prevent DB row persistence.
-        try {
-            $this->recovery->markRequired($operationId, array_merge(['reason' => $reason, 'detail' => $detail], $context));
-        } catch (\Throwable) {
-            // Marker write failed; the DB row below is the surviving durable channel.
-        }
-
-        $update->forceFill([
-            'status' => LifecycleStatus::CUTOVER_RECOVERY_REQUIRED,
-            'error' => $reason.': '.$detail,
-        ])->save();
-    }
-
-    private function loadRow(int $updateId): SystemUpdate
-    {
-        $row = SystemUpdate::query()->find($updateId);
-        if ($row === null) {
-            throw new ControlPlaneException("SystemUpdate row {$updateId} not found.");
-        }
-
-        return $row;
-    }
-
-    /**
      * Build a NonceAuthority with the configured layout injected (used to
      * derive rollback/quarantine path bindings).
      */
     private function nonceAuthority(): NonceAuthority
     {
         return (new NonceAuthority)->withLayout($this->layout);
-    }
-
-    private function lockRow(int $updateId): SystemUpdate
-    {
-        $row = SystemUpdate::query()->whereKey($updateId)->lockForUpdate()->first();
-        if ($row === null) {
-            throw new ControlPlaneException("SystemUpdate row {$updateId} not found.");
-        }
-
-        return $row;
     }
 
     private function assertNotRecovery(SystemUpdate $update): void
@@ -3588,11 +2933,6 @@ final class FrontendOperationService
         if (! $this->controlRoot->isConfigured()) {
             throw new ControlPlaneException('UPDATER_CONTROL_ROOT is not configured.');
         }
-    }
-
-    private function hasOperation(SystemUpdate $update): bool
-    {
-        return $this->operationIdLoose($update) !== null;
     }
 
     /** @param array<string, mixed> $manifest */
@@ -3660,166 +3000,6 @@ final class FrontendOperationService
 
     /**
      * @param  array<string, mixed>  $manifest
-     */
-    private function canReuseValidatedStage(string $operationId, string $stageDir, array $manifest, string $liveBuild): bool
-    {
-        if (! is_dir($stageDir)) {
-            return false;
-        }
-        if (! $this->journal->hasPhase($operationId, JournalPhase::STAGE_VALIDATED)) {
-            return false;
-        }
-        $expectedBuild = (string) ($manifest['staged_build_id'] ?? '');
-        $expectedLive = (string) ($manifest['live_build_id_at_stage'] ?? '');
-        $expectedStage = (string) ($manifest['stage_dir'] ?? '');
-        if ($expectedBuild === '' || $expectedLive === '') {
-            return false;
-        }
-        if ($expectedStage !== '' && ! hash_equals($expectedStage, $stageDir)) {
-            return false;
-        }
-        if (! hash_equals($expectedLive, $liveBuild)) {
-            return false;
-        }
-
-        try {
-            // Full revalidation: role/op/build/intact + complete validator pass.
-            $this->validator->validate($stageDir, $this->layout->frontendPath());
-            $this->identities->assertRole($stageDir, DirectoryRole::Stage);
-            $this->identities->assertOperation($stageDir, $operationId);
-            $this->identities->assertBuild($stageDir, $expectedBuild);
-            $this->identities->assertIntact($stageDir);
-
-            return hash_equals($expectedBuild, $this->validator->readBuildId($stageDir));
-        } catch (\Throwable) {
-            return false;
-        }
-    }
-
-    /** @param array<string, mixed> $manifest */
-    private function stageCombinedBackend(
-        string $operationId,
-        string $artifactPath,
-        array $manifest,
-        SystemUpdate $update,
-    ): string {
-        $parent = dirname($this->layout->backendPath());
-        $stageDir = $parent.'/'.BackendOperationPurpose::CombinedCutover->stagePrefix().$operationId;
-        if (is_dir($stageDir)) {
-            $backend = is_array($manifest['backend'] ?? null) ? $manifest['backend'] : [];
-            $identity = $this->identities->identify($stageDir);
-            $inventory = is_array($backend['inventory'] ?? null) ? $backend['inventory'] : [];
-            $actualChecksum = (new InventoryDigest)->compute($stageDir, $inventory);
-            if (is_array($identity)
-                && $this->identities->matchesRecord($stageDir, $identity)
-                && hash_equals($operationId, (string) ($identity['operation_id'] ?? ''))
-                && hash_equals((string) ($backend['commit'] ?? ''), (string) ($identity['build_id'] ?? ''))
-                && hash_equals((string) ($backend['checksum'] ?? ''), $actualChecksum)) {
-                return $stageDir;
-            }
-
-            throw new ControlPlaneException('Existing backend stage does not match the claimed operation identity/checksum.');
-        }
-
-        $extractRoot = $parent.'/backend-cutover-extract-'.bin2hex(random_bytes(4));
-        if (! @mkdir($extractRoot, 0700, true) && ! is_dir($extractRoot)) {
-            throw new ControlPlaneException('Unable to create backend extraction root.');
-        }
-
-        try {
-            $process = new Process(
-                ['tar', '-xzf', $artifactPath, '-C', $extractRoot, 'backend'],
-                null,
-                null,
-                null,
-                (int) config('updater.process_timeout', 600),
-            );
-            $process->run();
-            $update->appendLog('backend stage extract', ['code' => $process->getExitCode()]);
-            if (! $process->isSuccessful() || ! is_dir($extractRoot.'/backend')) {
-                throw new ControlPlaneException('Failed to extract backend member from combined artifact.');
-            }
-
-            return BootstrapService::fromConfig()->stage(
-                $operationId,
-                $extractRoot.'/backend',
-                $manifest,
-                BackendOperationPurpose::CombinedCutover,
-            );
-        } finally {
-            if (is_dir($extractRoot)) {
-                $this->deleteTree($extractRoot);
-            }
-        }
-    }
-
-    private function extractFrontend(string $artifactPath, string $stageDir, SystemUpdate $update): void
-    {
-        $parent = dirname($stageDir);
-        if (! is_dir($parent) && ! @mkdir($parent, 0755, true) && ! is_dir($parent)) {
-            throw new ControlPlaneException('Unable to create stage parent: '.$parent);
-        }
-
-        $extractRoot = $parent.'/extract-'.bin2hex(random_bytes(4));
-        if (! @mkdir($extractRoot, 0755, true) && ! is_dir($extractRoot)) {
-            throw new ControlPlaneException('Unable to create extract root: '.$extractRoot);
-        }
-
-        try {
-            $cmd = ['tar', '-xzf', $artifactPath, '-C', $extractRoot, 'frontend'];
-            $process = new Process($cmd, null, null, null, (int) config('updater.process_timeout', 600));
-            $process->run();
-            $update->appendLog('stage extract: '.implode(' ', $cmd), ['out' => $process->getOutput(), 'err' => $process->getErrorOutput(), 'code' => $process->getExitCode()]);
-
-            if (! $process->isSuccessful()) {
-                $process = new Process(['tar', '-xzf', $artifactPath, '-C', $extractRoot], null, null, null, (int) config('updater.process_timeout', 600));
-                $process->run();
-                if (! $process->isSuccessful()) {
-                    throw new ControlPlaneException('Failed to extract frontend from artifact.');
-                }
-            }
-
-            $source = $extractRoot.'/frontend';
-            if (! is_dir($source)) {
-                if (is_file($extractRoot.'/package.json') || is_file($extractRoot.'/server.js')) {
-                    $source = $extractRoot;
-                } else {
-                    throw new ControlPlaneException('Artifact does not contain a frontend/ tree.');
-                }
-            }
-
-            if (! $this->atomicRename($source, $stageDir, 'stage_extract_to_stage')) {
-                throw new ControlPlaneException('Unable to move extracted frontend into stage dir.');
-            }
-        } finally {
-            if (is_dir($extractRoot)) {
-                $this->deleteTree($extractRoot);
-            }
-        }
-    }
-
-    private function deleteTree(string $dir): void
-    {
-        if (! is_dir($dir)) {
-            return;
-        }
-        $iterator = new \RecursiveIteratorIterator(
-            new \RecursiveDirectoryIterator($dir, \FilesystemIterator::SKIP_DOTS),
-            \RecursiveIteratorIterator::CHILD_FIRST,
-        );
-        foreach ($iterator as $file) {
-            $path = $file->getPathname();
-            if ($file->isDir() && ! is_link($path)) {
-                @rmdir($path);
-            } else {
-                @unlink($path);
-            }
-        }
-        @rmdir($dir);
-    }
-
-    /**
-     * @param  array<string, mixed>  $manifest
      * @return array<string, mixed>
      */
     private function requireIdentity(array $manifest, string $key, SystemUpdate $update, string $operationId): array
@@ -3829,215 +3009,13 @@ final class FrontendOperationService
             $this->enterRecoveryForMissingIdentity($update, $operationId, $key);
             throw new ControlPlaneException("{$key} is mandatory; entered recovery.");
         }
-        $this->assertFullIdentityRecord($identity, $key);
+        IdentityAssertions::assertFullIdentityRecord($identity, $key);
 
         return $identity;
     }
 
-    private function isFullIdentityRecord(mixed $identity): bool
-    {
-        if (! is_array($identity)) {
-            return false;
-        }
-
-        foreach (['role', 'operation_id', 'build_id', 'digest', 'path'] as $field) {
-            if (! is_string($identity[$field] ?? null) || $identity[$field] === '') {
-                return false;
-            }
-        }
-
-        return true;
-    }
-
-    /**
-     * @param  array<string, mixed>  $identity
-     */
-    private function assertFullIdentityRecord(array $identity, string $label): void
-    {
-        foreach (['role', 'operation_id', 'build_id', 'digest', 'path'] as $field) {
-            $value = $identity[$field] ?? '';
-            if (! is_string($value) && ! is_int($value)) {
-                throw new ControlPlaneException("{$label} missing required field {$field}.");
-            }
-            if ((string) $value === '') {
-                throw new ControlPlaneException("{$label} missing required field {$field}.");
-            }
-        }
-    }
-
     private function enterRecoveryForMissingIdentity(SystemUpdate $update, string $operationId, string $key): void
     {
-        $this->markRecoveryRow($update, $operationId, 'missing_identity', $key.' is mandatory at this lifecycle point');
-    }
-
-    /**
-     * @param  array<string, mixed>  $manifest
-     */
-    private function assertMatchesPendingSnapshot(array $manifest, string $callerArtifactPath, SystemUpdate $update): void
-    {
-        $pending = $manifest['pending_snapshot'] ?? null;
-        if (! is_array($pending)) {
-            throw new ControlPlaneException('Immutable pending_snapshot is missing; refusing resume.');
-        }
-        $checksum = (string) ($update->checksum ?? '');
-        $path = (string) ($update->artifact_path ?? '');
-        if ($checksum === '' || ! hash_equals((string) $pending['artifact_checksum'], $checksum)) {
-            throw new ControlPlaneException('Row checksum does not match immutable pending_snapshot.');
-        }
-        if ($path === '' || ! hash_equals((string) $pending['artifact_path'], $path)) {
-            throw new ControlPlaneException('Row artifact_path does not match immutable pending_snapshot.');
-        }
-        if ($callerArtifactPath !== '' && ! hash_equals((string) $pending['artifact_path'], $callerArtifactPath)) {
-            throw new ControlPlaneException('Caller artifact path does not match immutable pending_snapshot.');
-        }
-        foreach (['package_kind', 'requires_updater_protocol', 'version', 'live_path', 'live_build_id', 'operation_id'] as $field) {
-            $expected = $pending[$field] ?? null;
-            $actual = match ($field) {
-                'live_build_id' => $manifest['live_build_id_at_stage'] ?? null,
-                default => $manifest[$field] ?? null,
-            };
-            if ($expected === null || $expected === '') {
-                throw new ControlPlaneException("pending_snapshot missing {$field}.");
-            }
-            if ((string) $actual !== (string) $expected && ! (is_scalar($actual) && is_scalar($expected) && hash_equals((string) $expected, (string) $actual))) {
-                throw new ControlPlaneException("Manifest field {$field} does not match immutable pending_snapshot.");
-            }
-        }
-        $recomputed = $this->canonicalPendingDigest($pending);
-        if (! hash_equals((string) ($pending['tuple_digest'] ?? ''), $recomputed)) {
-            throw new ControlPlaneException('pending_snapshot tuple_digest mismatch against recomputed canonical digest.');
-        }
-    }
-
-    /**
-     * @param  array<string, mixed>  $manifest
-     */
-    private function assertMatchesClaimedSnapshot(array $manifest, string $callerArtifactPath, SystemUpdate $update): void
-    {
-        $claimed = $manifest['claimed_snapshot'] ?? null;
-        if (! is_array($claimed)) {
-            throw new ControlPlaneException('Immutable claimed_snapshot is missing; refusing.');
-        }
-        $this->assertFullIdentityRecord($claimed['prior_live_identity'] ?? [], 'claimed_snapshot.prior_live_identity');
-        if ($callerArtifactPath !== '' && ! hash_equals((string) $claimed['artifact_path'], $callerArtifactPath)) {
-            throw new ControlPlaneException('Caller artifact path does not match claimed_snapshot.');
-        }
-        $checksum = (string) ($update->checksum ?? '');
-        if ($checksum === '' || ! hash_equals((string) $claimed['artifact_checksum'], $checksum)) {
-            throw new ControlPlaneException('Row checksum does not match claimed_snapshot.');
-        }
-        $recomputed = $this->canonicalClaimedDigest($claimed);
-        if (! hash_equals((string) ($claimed['tuple_digest'] ?? ''), $recomputed)) {
-            throw new ControlPlaneException('claimed_snapshot tuple_digest mismatch against recomputed canonical digest.');
-        }
-    }
-
-    /**
-     * @param  array<string, mixed>  $pending
-     */
-    private function canonicalPendingDigest(array $pending): string
-    {
-        return hash('sha256', json_encode([
-            'operation_id' => (string) ($pending['operation_id'] ?? ''),
-            'artifact_path' => (string) ($pending['artifact_path'] ?? ''),
-            'artifact_checksum' => (string) ($pending['artifact_checksum'] ?? ''),
-            'package_kind' => $pending['package_kind'] ?? null,
-            'requires_updater_protocol' => $pending['requires_updater_protocol'] ?? null,
-            'version' => $pending['version'] ?? null,
-            'live_path' => (string) ($pending['live_path'] ?? ''),
-            'live_build_id' => (string) ($pending['live_build_id'] ?? ''),
-        ], JSON_THROW_ON_ERROR));
-    }
-
-    /**
-     * @param  array<string, mixed>  $claimed
-     */
-    private function canonicalClaimedDigest(array $claimed): string
-    {
-        $prior = is_array($claimed['prior_live_identity'] ?? null) ? $claimed['prior_live_identity'] : [];
-
-        return hash('sha256', json_encode([
-            'operation_id' => (string) ($claimed['operation_id'] ?? ''),
-            'artifact_path' => (string) ($claimed['artifact_path'] ?? ''),
-            'artifact_checksum' => (string) ($claimed['artifact_checksum'] ?? ''),
-            'package_kind' => $claimed['package_kind'] ?? null,
-            'requires_updater_protocol' => $claimed['requires_updater_protocol'] ?? null,
-            'version' => $claimed['version'] ?? null,
-            'live_path' => (string) ($claimed['live_path'] ?? ''),
-            'live_build_id' => (string) ($claimed['live_build_id'] ?? ''),
-            'prior_live_identity' => [
-                'role' => (string) ($prior['role'] ?? ''),
-                'operation_id' => (string) ($prior['operation_id'] ?? ''),
-                'build_id' => (string) ($prior['build_id'] ?? ''),
-                'digest' => (string) ($prior['digest'] ?? ''),
-                'path' => (string) ($prior['path'] ?? ''),
-            ],
-        ], JSON_THROW_ON_ERROR));
-    }
-
-    private function canonicalManifestDigest(mixed $kind, mixed $protocol, mixed $version): string
-    {
-        return hash('sha256', json_encode([
-            'package_kind' => $kind,
-            'requires_updater_protocol' => $protocol,
-            'version' => $version,
-        ], JSON_THROW_ON_ERROR));
-    }
-
-    /**
-     * @param  array<string, mixed>  $manifest
-     */
-    private function assertClaimedSnapshotFields(array $manifest, string $callerArtifactPath): void
-    {
-        $claimed = $manifest['claimed_snapshot'] ?? null;
-        if (! is_array($claimed)) {
-            throw new ControlPlaneException('Immutable claimed_snapshot is missing; refusing.');
-        }
-        $this->assertFullIdentityRecord($claimed['prior_live_identity'] ?? [], 'claimed_snapshot.prior_live_identity');
-        if ($callerArtifactPath !== '' && ! hash_equals((string) $claimed['artifact_path'], $callerArtifactPath)) {
-            throw new ControlPlaneException('Caller artifact path does not match claimed_snapshot.');
-        }
-        foreach (['artifact_path', 'artifact_checksum', 'package_kind', 'requires_updater_protocol', 'version', 'live_path', 'live_build_id', 'operation_id'] as $field) {
-            $cval = $claimed[$field] ?? '';
-            if ((is_string($cval) || is_int($cval)) === false || (string) $cval === '') {
-                throw new ControlPlaneException("claimed_snapshot missing {$field}.");
-            }
-            $manifestField = match ($field) {
-                'live_build_id' => 'live_build_id_at_stage',
-                default => $field,
-            };
-            $actual = $manifest[$manifestField] ?? null;
-            if ($actual !== null && $actual !== '' && ! hash_equals((string) $claimed[$field], (string) $actual)) {
-                throw new ControlPlaneException("Manifest {$manifestField} does not match claimed_snapshot.");
-            }
-        }
-        $recomputed = $this->canonicalClaimedDigest($claimed);
-        if (! hash_equals((string) ($claimed['tuple_digest'] ?? ''), $recomputed)) {
-            throw new ControlPlaneException('claimed_snapshot tuple_digest mismatch against recomputed canonical digest.');
-        }
-    }
-
-    /**
-     * @param  array<string, mixed>  $manifest
-     */
-    private function assertPendingSnapshotFields(array $manifest, string $callerArtifactPath): void
-    {
-        $pending = $manifest['pending_snapshot'] ?? null;
-        if (! is_array($pending)) {
-            throw new ControlPlaneException('Immutable pending_snapshot is missing; refusing.');
-        }
-        if ($callerArtifactPath !== '' && ! hash_equals((string) $pending['artifact_path'], $callerArtifactPath)) {
-            throw new ControlPlaneException('Caller artifact path does not match pending_snapshot.');
-        }
-        foreach (['artifact_path', 'artifact_checksum', 'package_kind', 'requires_updater_protocol', 'version', 'live_path', 'live_build_id', 'operation_id'] as $field) {
-            $pval = $pending[$field] ?? '';
-            if ((is_string($pval) || is_int($pval)) === false || (string) $pval === '') {
-                throw new ControlPlaneException("pending_snapshot missing {$field}.");
-            }
-        }
-        $recomputed = $this->canonicalPendingDigest($pending);
-        if (! hash_equals((string) ($pending['tuple_digest'] ?? ''), $recomputed)) {
-            throw new ControlPlaneException('pending_snapshot tuple_digest mismatch against recomputed canonical digest.');
-        }
+        $this->persistence->markRecoveryRow($update, $operationId, 'missing_identity', $key.' is mandatory at this lifecycle point');
     }
 }
