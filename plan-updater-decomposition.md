@@ -1,17 +1,18 @@
 # Updater Subsystem Decomposition Plan
 
-**Status:** IN EXECUTION — steps 1-4 landed (all updater tests green, 413 passed). Steps 5-10 pending.
+**Status:** IN EXECUTION — steps 1-6 landed (all updater tests green, 413 passed). Steps 7-10 pending.
 **Scope:** Read-only analysis + decomposition design for `backend/app/Services/Updater/` (V1 + V2).
 **Author mode:** Planner. Handoff to `code` mode after approval.
 
 ## Execution log (deviations from plan, all verified by full Updater suite after each step)
 
-- **Step 1**: `MutationWindow` DTO + `PhasesLockIsolationTest` landed. `HoldsMutationWindow` interface **dropped** — `VisibilityBoundaryTest` asserts the exact public method list of `FrontendOperationService` (the docblock invariant's enforcer). An interface would force public mutation primitives, violating the invariant it protects. Replaced by closures bound to private methods (`markFirstRenameSucceeded` etc.) wired at step 6. PHPStan `disallowedClasses` cannot be path-scoped without a new extension → replaced by the scan test (runs in CI).
+- **Step 1**: `MutationWindow` DTO + `PhasesLockIsolationTest` landed. `HoldsMutationWindow` interface **dropped** — `VisibilityBoundaryTest` asserts the exact public method list of `FrontendOperationService` (the docblock invariant's enforcer). An interface would force public mutation primitives, violating the invariant it protects. Replaced by closures bound to private methods. PHPStan `disallowedClasses` cannot be path-scoped without a new extension → replaced by the scan test (runs in CI).
 - **Step 2**: `Phases/IdentityAssertions` (8 pure statics, 185 LOC) extracted. Also deduped two inline manifest-digest computations onto `canonicalManifestDigest`.
 - **Step 3**: `Phases/OperationPersistence` (11 DB/journal methods, 235 LOC) extracted; injected via optional 10th constructor arg (backward compatible). Journal-ordering contract (row authoritative) preserved verbatim.
-- **Step 4**: `Phases/StagePhase` (804 LOC) extracted — full claim/stage orchestration (`claimStage`, `completeClaimIfNeeded`, `completeClaim`, `stageFiles`, `assertExactTuple`, tuple/stage leaves). Coordinator opens the mutation window before delegating `stageFiles`. Two coordinator-owned capabilities injected as closures: `resolvePriorLiveIdentity` (Reconcile territory) and `atomicRename` (RenameBoundary territory). `requireIdentity`/`enterRecoveryForMissingIdentity`/`assertNotRecovery`/`hasOperation`/`manifest`/`operationId`/`frontendStageDir` kept in coordinator (used by Activate/Rollback/RenameBoundary paths) and duplicated in StagePhase where needed. `phaseACheckActivate`/`phaseACheckRollback` stay in coordinator (depend on `reconcileRow`).
-- **Step 4 note**: StagePhase is 804 LOC, above the plan's 500 ceiling. The remaining `tuple`/`stage-leaf` methods may split into a shared `TupleGuard` during steps 5-10; final LOC gate checked at step 10.
-- **Coordinator LOC**: 4,043 → 3,026 after step 4.
+- **Step 4**: `Phases/StagePhase` (804 LOC) extracted — full claim/stage orchestration. Coordinator opens the mutation window before delegating `stageFiles`. Two coordinator-owned capabilities injected as closures: `resolvePriorLiveIdentity` (Reconcile territory) and `atomicRename` (RenameBoundary territory). `requireIdentity`/`assertNotRecovery`/`hasOperation`/`manifest`/`operationId`/`frontendStageDir` kept in coordinator (used by Activate/Rollback/RenameBoundary paths) and duplicated in StagePhase where needed. `phaseACheckActivate`/`phaseACheckRollback` stay in coordinator (depend on `reconcileRow`).
+- **Step 5**: `Phases/VerifyPhase` (375 LOC) extracted — `verifyFrontendWindow`, `verifyCombined`, `performVerify`, `flushPendingFailure` + the `pendingVerifyFailure` buffer (phase-scoped failure channel, documented — the plan's statelessness applies to locks, not this transient buffer). `writeCombinedReceipt` moved into `OperationPersistence` (ctor gained ControlRoot + PathValidator). `finalizeAwaitingStart` deferred — used by Activate/Rollback/Reconcile paths that stay in the coordinator.
+- **Step 6**: `Phases/RenameBoundary` (232 LOC) extracted — `pairedRename` + `compensate` + `atomicRename` (public; shared with StagePhase via the same closure pattern). Window gates (`assertMayMutate`/`markFirstRenameSucceeded`/`assertMayPerformPostRename`) injected as closures. `buildMatches` duplicated (coordinator's `treeIsExactIdentity` still needs it). Fault-matrix + concurrency tests green.
+- **Coordinator LOC**: 4,043 → 2,555 after step 6.
 
 ---
 
