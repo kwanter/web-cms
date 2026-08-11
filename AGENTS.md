@@ -1,561 +1,155 @@
-# Repository Guidelines
+# AGENTS.md
 
-## Repository Overview
+Headless CMS for **PN Tanah Grogot** (Indonesian district court). Two apps in one repo: `backend/` (Laravel 12) and `frontend/` (Next.js 16). Deployed to cPanel shared hosting via the in-repo Updater subsystem and tar release artifacts.
 
-This is a **headless CMS** built for Pengadilan Negeri Tanah Grogot (District Court of Tanah Grogot). The system provides public-facing content delivery and a comprehensive admin interface for content management.
+## Stack (versions verified from manifests)
 
-### Stack Summary
-- **Backend**: Laravel 12 with Filament admin panel
-- **Frontend**: Next.js 16 with React 19 and shadcn/ui
-- **Database**: MySQL (production) / SQLite (local testing)
-- **Authentication**: Laravel Sanctum (API tokens)
-- **Styling**: Tailwind CSS
-- **Rich Text**: TipTap editor
+- **Backend**: PHP **8.3+**, Laravel **12.60+**, Filament **v4**, Sanctum **v4**, Livewire 3, PHPUnit **11**, Laravel Pint, Larastan 3. `mews/purifier` for HTML sanitization.
+- **Frontend**: Next.js **16**, React **19**, TypeScript 5, Tailwind **v4**, shadcn/ui 4, TipTap 3, Vitest 3, Bun 1.3+. No Vite — Next.js only.
+- **DB**: SQLite (local + tests) / MySQL 8 (prod).
+- **Auth**: Sanctum bearer tokens for admin SPA; **HMAC-signed** server-to-server reads on public API.
 
----
+## Commands that save 30 minutes if you know them
 
-## Architecture & Data Flow
-
-### High-Level Architecture
-
-```
-┌─────────────────────────────────────────────────────────────────┐
-│                         Frontend (Next.js)                       │
-│  ┌─────────────────┐    ┌─────────────────┐    ┌─────────────┐  │
-│  │   Public Site   │    │   CMS Dashboard │    │ Admin Panel │  │
-│  │   (berita,      │    │   (content      │    │  (Filament) │  │
-│  │    galeri)      │    │    management)  │    │             │  │
-│  └────────┬────────┘    └────────┬────────┘    └──────┬──────┘  │
-│           │                      │                     │         │
-│           └──────────────────────┼─────────────────────┘         │
-│                                  │                                │
-│                          API Communication                        │
-│                    (REST /api/v1/* endpoints)                   │
-└──────────────────────────────────┬───────────────────────────────┘
-                                   │
-┌──────────────────────────────────┴───────────────────────────────┐
-│                        Backend (Laravel 12)                      │
-│  ┌─────────────────┐    ┌─────────────────┐    ┌─────────────┐  │
-│  │  API Controllers│    │  Filament       │    │  Models &   │  │
-│  │  (Public/Admin) │    │  Resources      │    │  Services   │  │
-│  └─────────────────┘    └─────────────────┘    └─────────────┘  │
-│  ┌─────────────────┐    ┌─────────────────┐    ┌─────────────┐  │
-│  │  Sanctum Auth   │    │  Eloquent ORM   │    │  MySQL DB   │  │
-│  └─────────────────┘    └─────────────────┘    └─────────────┘  │
-└─────────────────────────────────────────────────────────────────┘
-```
-
-### API Structure
-
-- **Public API**: `/api/v1/public/*` — Unauthenticated endpoints for public content
-- **Admin API**: `/api/v1/admin/*` — Sanctum-protected endpoints for CMS operations
-- **Auth API**: `/api/v1/auth/*` — Authentication endpoints (login, logout, token management)
-
----
-
-## Key Directories
-
-### Backend Structure
-
-| Directory | Purpose |
-|-----------|---------|
-| `backend/app/Http/Controllers/Api/V1/` | API v1 controllers (Public, Admin, Auth namespaces) |
-| `backend/app/Filament/Resources/` | Filament admin panel resources |
-| `backend/app/Models/` | Eloquent models (Post, User, MediaFile, GalleryItem, etc.) |
-| `backend/app/Services/` | Business logic layer for media, scanning, integrations |
-| `backend/app/Support/` | Admin helpers, audit logging, homepage payload |
-| `backend/database/migrations/` | Database schema migrations |
-| `backend/database/factories/` | Model factories for testing |
-| `backend/routes/api.php` | API route definitions |
-
-### Frontend Structure
-
-| Directory | Purpose |
-|-----------|---------|
-| `frontend/src/app/(public)/` | Public-facing Next.js routes |
-| `frontend/src/app/cms/` | CMS dashboard routes |
-| `frontend/src/components/` | React components (public chrome, CMS editors, UI) |
-| `frontend/src/lib/` | CMS client, mappers, utilities |
-| `frontend/src/contexts/` | React contexts (AuthContext) |
-| `frontend/src/types/` | TypeScript interfaces mirroring Laravel models |
-
-### Operational Structure
-
-| Directory | Purpose |
-|-----------|---------|
-| `ops/scripts/` | Production operation scripts (DB health, secrets, config) |
-| `ops/DEPLOYMENT.md` | Deployment runbook |
-| `.github/workflows/` | CI/CD pipelines |
-
----
-
-## Development Commands
-
-### Backend Commands
+### Backend (`cd backend`)
 
 ```bash
-# Navigate to backend
-cd backend
-
-# Install dependencies
-composer install
-
-# Setup environment
-cp .env.example .env
-php artisan key:generate
-
-# Run migrations
-php artisan migrate
-
-# Start development server
-php artisan serve
-
-# Run tests
-composer test              # Via composer script
-php artisan test          # Laravel's test runner (memory + PUBLIC_DISK_ROOT overrides in phpunit.xml)
-phpunit                   # Direct PHPUnit
-
-# NOTE: dev/test runs must not use the production .env (see docs/audit-2026-08-09 AUD-01).
-# Use APP_ENV=local, DB_CONNECTION=sqlite, UPDATER_ENABLED=false, local FRONTEND_URL/SESSION_DOMAIN.
-
-# Linting & Analysis
-./vendor/bin/pint          # Code style (Laravel Pint)
-./vendor/bin/phpstan analyse
-
-# Database operations
-php artisan db:seed       # Seed database
-php artisan db:wipe       # Drop all tables
-php artisan migrate:fresh # Fresh migration
-
-# Clear caches
-php artisan cache:clear
-php artisan config:clear
-php artisan route:clear
+composer setup                          # full first-time bootstrap (install, key, migrate, bun, build)
+composer dev                            # 4 procs via concurrently: php -S :8000, queue:listen, pail logs, vite
+                                        #   → app at :8000, admin at :8000/admin, frontend at :3000
+composer test                           # runs ops/scripts/preflight.sh THEN php artisan test
+php artisan test --testsuite=Unit       # Unit only
+php artisan test --filter=PostTest      # one test class
+./vendor/bin/pint                       # style fixer
+./vendor/bin/phpstan analyse            # static analysis
 ```
 
-### Frontend Commands
+`composer dev` is the one-stop local dev command. Do not start `php artisan serve` separately — it conflicts with the script's `php -S localhost:8000 server.php`.
+
+### Frontend (`cd frontend`)
 
 ```bash
-# Navigate to frontend
-cd frontend
-
-# Install dependencies
 bun install
-
-# Start development server
-bun run dev
-
-# Build for production
-bun run build
-
-# Start production server
-bun run start
-
-# Linting
+bun run dev                             # next dev on :3000
+bun run build                           # default build
+bun run build:cpanel                    # webpack mode for cPanel target
+bun run build:validation                # CI=1 + CI_ALLOW_EMPTY_CMS_PRERENDER=1 (no live backend)
+bun run build:release                   # build-ledger reset + webpack build + secret scan
+bun run test                            # vitest run (no watch by default)
+bun run typecheck                       # tsc --noEmit
 bun run lint
-bun run lint:fix
-
-# Testing
-bun run test              # Run tests
-bun run test:watch        # Watch mode
-bun run test:coverage     # With coverage
-
-# Type checking
-bun run typecheck
+bun run check:client-boundary           # verify 'use client' directives are correct
+bun run check:isr-manifest              # verify ISR revalidation config
+bun run scan:secrets                    # scan for leaked secrets in build output
+bun run budget:status                   # inspect build size ledger
 ```
 
-### Full Stack Development
+### Repo-root pre-commit hook (opt-in)
 
 ```bash
-# Terminal 1: Backend
-cd backend && php artisan serve
-
-# Terminal 2: Frontend
-cd frontend && bun run dev
-
-# Access points:
-# - Frontend: http://localhost:3000
-# - Backend API: http://localhost:8000/api
-# - Filament Admin: http://localhost:8000/admin
+git config core.hooksPath .githooks     # catches package.json edits without bun.lock regen
 ```
 
----
-
-## Code Conventions & Patterns
-
-### PHP/Laravel Conventions
-
-#### Naming
-- **Models**: Singular, PascalCase (`User`, `MediaFile`, `GalleryItem`)
-- **Controllers**: Plural, PascalCase (`PostsController`, `AuthController`)
-- **Tables**: Plural, snake_case (`users`, `media_files`, `gallery_items`)
-- **Methods**: camelCase (`getActivePosts`, `syncGallery`)
-- **Constants**: SCREAMING_SNAKE_CASE
-
-#### File Organization
-```php
-// Controllers follow this structure
-namespace App\Http\Controllers\Api\V1;
-
-class PostsController extends Controller
-{
-    public function index() {}   // GET /posts
-    public function store() {}  // POST /posts
-    public function show() {}    // GET /posts/{id}
-    public function update() {}  // PUT /posts/{id}
-    public function destroy() {}  // DELETE /posts/{id}
-}
-```
-
-#### Service Layer Pattern
-```php
-// Use Services for business logic
-namespace App\Services;
-
-class MediaService
-{
-    public function upload(UploadedFile $file, array $metadata): MediaFile
-    {
-        // Business logic here
-    }
-}
-```
-
-#### API Response Format
-```php
-// Use the Support/ApiResponse helpers
-return response()->json([
-    'data' => $resource,
-    'message' => 'Operation successful',
-]);
-```
-
-### TypeScript/Next.js Conventions
-
-#### Naming
-- **Components**: PascalCase (`PostCard`, `GalleryGrid`)
-- **Hooks**: camelCase with `use` prefix (`useAuth`, `usePosts`)
-- **Types/Interfaces**: PascalCase (`Post`, `User`, `MediaFile`)
-- **Files**: kebab-case (`post-card.tsx`, `auth-context.tsx`)
-
-#### Component Structure
-```typescript
-// Components follow this pattern
-import { cn } from '@/lib/utils'
-
-interface Props {
-  className?: string
-  title: string
-}
-
-export function ComponentName({ className, title }: Props) {
-  return (
-    <div className={cn('base-classes', className)}>
-      {title}
-    </div>
-  )
-}
-```
-
-#### API Client Pattern
-```typescript
-// Use the CMS client library
-import { cmsClient } from '@/lib/cms-client'
-
-// Fetching data
-const posts = await cmsClient.posts.list({ category: 'news' })
-
-// Mutations
-await cmsClient.posts.create({ title: 'New Post', content: '...' })
-```
-
----
-
-## Key Files & Entry Points
-
-### Backend Entry Points
-
-| File | Purpose |
-|------|---------|
-| `backend/artisan` | Laravel CLI entry point |
-| `backend/bootstrap/app.php` | Application bootstrap |
-| `backend/routes/api.php` | API route definitions |
-| `backend/routes/web.php` | Web routes (admin panel) |
-| `backend/app/Providers/AppServiceProvider.php` | Service registration |
+CI enforces `bun install --frozen-lockfile`; the hook mirrors that locally.
 
-### Frontend Entry Points
+## Architecture — the non-obvious parts
 
-| File | Purpose |
-|------|---------|
-| `frontend/src/app/layout.tsx` | Root layout |
-| `frontend/src/app/page.tsx` | Homepage |
-| `frontend/src/lib/cms-client.ts` | API client initialization |
-| `frontend/src/lib/cms-types.ts` | Shared TypeScript types |
+### Three frontend API clients (not one)
 
-### Configuration Files
+`frontend/src/lib/`:
+- `cms-client.ts` — **server-side**, signed reads against `/api/v1/public/*` using `BACKEND_API_SHARED_SECRET`.
+- `cms-browser-client.ts` — browser-side public reads (no secret).
+- `cms-admin-client.ts` — admin SPA, Sanctum bearer token, against `/api/v1/admin/*`. All calls funnel through `adminRequest()`.
 
-| File | Purpose |
-|------|---------|
-| `backend/.env.example` | Backend environment template |
-| `backend/phpunit.xml` | PHPUnit configuration |
-| `frontend/vite.config.ts` | Vite build configuration |
-| `frontend/vitest.config.ts` | Vitest testing configuration |
-| `frontend/tsconfig.json` | TypeScript configuration |
-| `frontend/components.json` | shadcn/ui configuration |
+Do not bypass these to fetch directly — they encode the auth + transport + error contract.
 
----
+### Two different backend base URLs with different suffixes
 
-## Runtime & Tooling Preferences
+- `NEXT_PUBLIC_BACKEND_API_BASE_URL` — browser-visible. Suffix **`/api/v1`** (admin/auth paths).
+- `BACKEND_API_BASE_URL` — server-only. Suffix **`/api/v1/public`**.
 
-### Required Tools
+Swapping these or unifying them breaks the signed-read path. Build-time vs runtime: `NEXT_PUBLIC_*` is baked at build, the server var is read at Node startup.
 
-| Tool | Version | Purpose |
-|------|---------|---------|
-| **PHP** | 8.2+ | Laravel backend |
-| **Composer** | 2.x | PHP dependency management |
-| **Node.js** | 20.x+ | Frontend build |
-| **Bun** | 1.3+ | Frontend dependencies/scripts |
-| **MySQL** | 8.x | Production database |
-| **SQLite** | 3.x | Local testing database |
+### Public API is signed, not anonymous
 
-### Package Managers
+`/api/v1/public/*` runs through the `api.signature` middleware — Next.js server signs requests with `API_SHARED_SECRET` (matches `BACKEND_API_SHARED_SECRET` on frontend). Public endpoints are still publicly accessible via the Filament-managed cache layer, but server-to-server reads must sign or the backend rejects them. Local dev can skip when backend allows it; prod requires a real value.
 
-- **Backend**: Composer (PHP dependencies)
-- **Frontend**: Bun (Node dependencies/scripts)
+### Admin roles (middleware tiers)
 
-### Database Configuration
+`admin.role:admin_it` — full IT admin (destructive ops: delete, sync, deploy, RSS sync).
+`admin.role:admin_staff` — content staff (edit, upload, manage own resources).
+Routes without either are open to any authenticated admin. Check `routes/api.php` for per-route tier before changing authorization.
 
-- **Development**: SQLite (configured in `phpunit.xml`)
-- **Production**: MySQL 8.x
-- **Connection settings**: See `backend/.env.example`
+### Updater subsystem (large, mostly self-contained)
 
----
+`backend/app/Services/Updater/V2/` — self-deployment cutover system (~14k LOC across V1 + V2). Swaps the CMS's own backend + frontend trees from signed GitHub releases via Filament `CutoverControl` page + `/admin/cutover/*` routes.
 
-## Testing & QA
+- **Gated by `UPDATER_ENABLED` env var.** Set `false` in dev/test (see `phpunit.xml`).
+- V1 still coexists with V2 via `Updater/LegacyInterop.php`.
+- Trust surface includes filesystem rename/symlink, `exec()` for tar verification, GitHub fetch, Symfony `Process`. Don't edit casually.
+- Full ops doc: `ops/UPDATE-SYSTEM.md`.
 
-### Backend Testing
+### WordPress importer (fossilized migration, still wired)
 
-**Framework**: PHPUnit with Laravel's testing infrastructure
+`backend/app/Support/Imports/WordPressRestImporter.php` (1,845 lines) + admin REST routes at `/api/v1/admin/wordpress-import/*` + CLI commands under `wordpress:*`. Touches `Post`, `MediaFile`, `User` directly. Rehearsal runbook: `ops/MIGRATION-REHEARSAL.md`.
 
-```bash
-# Run all tests
-cd backend && php artisan test
+### Post taxonomy is JSON columns, not relational
 
-# Run specific test suite
-php artisan test --testsuite=Unit
-php artisan test --testsuite=Feature
+`Post` stores categories and tags as `categories_json` / `tags_json` array columns — there are **no `Category` or `Tag` Eloquent models**, despite what older docs may claim. Don't add `BelongsToMany` relations to `Post` without first migrating the JSON into proper tables.
 
-# Run specific test
-php artisan test --filter=PostTest
+## Testing — must-know quirks
 
-# With coverage
-./vendor/bin/pest --coverage
-```
+- `phpunit.xml` forces **SQLite in-memory** + array caches + `APP_ENV=testing` + `BCRYPT_ROUNDS=4`. Dev `.env` is **not** used by tests.
+- Test secrets injected by `phpunit.xml`: `API_SHARED_SECRET=testapikey`, `ADMIN_INITIAL_PASSWORD`, `STAFF_INITIAL_PASSWORD`. Don't override.
+- `PUBLIC_DISK_ROOT=storage/framework/testing/public` — test file uploads land here, not in `public/storage`.
+- `composer test` runs `preflight.sh` first, which **deletes `bootstrap/cache/*.php`** to prevent a stale local config leaking into the SQLite test run.
+- **Never use `php artisan optimize:clear`** when DB may be down — it calls `cache:clear` which hits the DB store and fails. Use the four specific clears: `config:clear`, `route:clear`, `view:clear`, `event:clear`. (See `ops/scripts/preflight.sh`.)
+- Frontend tests co-located as `*.test.ts(x)`. Setup in `vitest.config.ts` + `vitest.setup.tsx`.
+- CI never sets `CI_ALLOW_EMPTY_CMS_PRERENDER=1` in release builds — that gate is **validation-CI only**. Release builds must reach a live backend or fail closed.
 
-**Test Structure**:
-- `tests/Unit/` — Individual component tests
-- `tests/Feature/` — Integration/API tests
+## Conventions that differ from defaults
 
-**Test Database**: SQLite in-memory (configured in `phpunit.xml`)
+- **Backend HTTP entry in dev**: `php -S localhost:8000 server.php` (via `composer dev`), not `php artisan serve`. Both work but `composer dev` orchestrates the rest.
+- **Session encryption is ON** (`SESSION_ENCRYPT=true`).
+- **Filesystem disk default `public`** — uploaded files land in `storage/app/public/`, served via the `storage:` link.
+- **Signed preview URLs**: `/api/v1/public/previews/{posts,pages}/*` use Laravel `signed` middleware for time-limited draft access.
+- **Frontend uses `server-only` package** to enforce server/client boundary at build time — never import server-only modules from a `'use client'` file.
+- **Implementation plans live at repo root as `plan-*.md`**, not in a `plan/` directory. Examples: `plan-audit-2026-08-09.md`, `plan-remediation-2026-08-09.md`.
+- **Dated audits under `docs/audit-YYYY-MM-DD/`** — `docs/INDEX.md` lists them. Read the most recent before major changes.
+- **Filament `filament:upgrade` runs after every `composer dump-autoload`** (post-autoload-dump hook). Expected, not an error.
 
-### Frontend Testing
+## Where things live (load-bearing paths only)
 
-**Framework**: Vitest with React Testing Library
+| Path | What |
+|------|------|
+| `backend/routes/api.php` | All API routes; role middleware declared per-route |
+| `backend/app/Services/Updater/` | Updater V1 + V2 (deployment subsystem) |
+| `backend/app/Support/Imports/WordPressRestImporter.php` | WordPress migration importer |
+| `backend/app/Support/AdminAccess.php` | Role-check helper used across controllers |
+| `backend/app/Filament/Resources/` | Admin UI resources (Filament v4) |
+| `frontend/src/lib/cms-{client,browser-client,admin-client}.ts` | The three API clients |
+| `frontend/src/lib/cms-types.ts` + `cms-admin-types.ts` | Hand-maintained TS mirror of Laravel models (drift risk — see audit) |
+| `frontend/next.config.ts` | Build/runtime config including `backendOrigin()` |
+| `ops/scripts/cpanel-{preflight,package,deploy,split-packages}.sh` | cPanel release pipeline |
+| `ops/{DEPLOYMENT,ENVIRONMENT,BACKUP-RESTORE,CPANEL_DEPLOYMENT,UPDATE-SYSTEM,MIGRATION-REHEARSAL}.md` | Ops runbooks |
+| `VERSION` | Single-source version string; release workflow validates against it |
+| `.github/workflows/{backend,frontend,build-bootstrap,release}.yml` | CI + release pipelines |
 
-```bash
-# Run all tests
-cd frontend && bun run test
+## Gotchas
 
-# Watch mode
-bun run test:watch
+- **Two secret types, must differ**: `BACKEND_API_SHARED_SECRET` (runtime, server-to-server reads) and `BACKEND_API_BUILD_SHARED_SECRET` (release builds only, **exactly 64 hex chars**). Select via `BACKEND_API_KEY_ID` (`runtime` | `build-v1`). Wrong combo = signed-read failures in prod.
+- **`composer test` deletes `bootstrap/cache/`** before running — don't run it while a dev server is mid-request.
+- **Graphify knowledge graphs are present** at `graphify-out/`, `graphify-out-backend/`, `graphify-out-frontend/`. Use `/graphify query "..."` before deep code exploration; rebuild with `/graphify <path> --update` after edits.
+- **Release artifacts at repo root** (`web-cms-v*.tar.gz`, `.zip`, `.sha256`) are output of the release workflow, not source. Don't edit or commit them manually.
+- **Multiple tool-specific config dirs are tool-managed** — don't edit by hand: `.claude/`, `.kilocode/`, `.cursorrules`, `.windsurfrules`, `.opencode.json`, `.codex/`, `.serena/`, `.agent/`, `.agents/`, `.planning/`, `.insforge/`. Read CLAUDE.md or `.cursorrules` only if you're using that specific tool.
 
-# With coverage
-bun run test:coverage
-```
+## Other instruction files (read if relevant)
 
-**Test Structure**:
-- Tests co-located with components (`*.test.ts` / `*.test.tsx`)
-- Test utilities in `frontend/src/test-utils/`
-- Mock configurations in `frontend/vitest.setup.tsx`
-
-### CI/CD Testing
-
-See `.github/workflows/ci.yml` for automated testing:
-- Backend tests run with PHPUnit
-- Frontend tests run with Vitest
-- Additional linting (Pint, ESLint) and security audits (PHPStan)
-
----
-
-## Database Models
-
-### Core Entities
-
-| Model | Description |
-|-------|-------------|
-| `User` | System users with roles |
-| `Post` | News/articles content |
-| `Category` | Content categorization |
-| `Tag` | Content tagging |
-| `MediaFile` | Uploaded media files |
-| `GalleryItem` | Gallery images |
-| `Application` | Court applications |
-| `Survey` | Survey responses |
-| `CaseStatistic` | Case statistics |
-| `Menu` | Navigation menus |
-| `Setting` | Site settings |
-
-### Relationships
-
-```php
-// Post relationships
-$post->category()     // BelongsTo
-$post->tags()         // BelongsToMany
-$post->mediaFiles()   // HasMany
-
-// User relationships  
-$user->posts()        // HasMany
-$user->mediaFiles()   // HasMany
-```
-
----
-
-## Authentication & Authorization
-
-### API Authentication (Sanctum)
-
-```typescript
-// Client side - include token in requests
-const response = await fetch('/api/v1/admin/posts', {
-  headers: {
-    'Authorization': `Bearer ${token}`,
-    'Accept': 'application/json',
-  }
-})
-```
-
-### Admin Access
-
-- All `/api/v1/admin/*` routes require Sanctum authentication
-- Filament admin panel at `/admin`
-- Use `App\Support\AdminAccess` helper for role checking
-
-### Public Access
-
-- `/api/v1/public/*` endpoints are publicly accessible
-- No authentication required
-- Rate limiting applies
-
----
-
-## Environment Configuration
-
-### Backend (.env)
-
-```env
-APP_NAME="PN Tanah Grogot CMS"
-APP_ENV=local
-APP_KEY=
-APP_DEBUG=true
-APP_URL=http://localhost
-
-DB_CONNECTION=mysql
-DB_HOST=127.0.0.1
-DB_PORT=3306
-DB_DATABASE=web_cms
-DB_USERNAME=root
-DB_PASSWORD=
-
-CACHE_DRIVER=file
-QUEUE_CONNECTION=sync
-SESSION_DRIVER=file
-```
-
-### Frontend (.env.local)
-
-```env
-NEXT_PUBLIC_API_URL=http://localhost:8000/api
-NEXT_PUBLIC_APP_URL=http://localhost:3000
-```
-
----
-
-## Common Development Tasks
-
-### Creating a New Model
-
-```bash
-# Generate model and migration
-php artisan make:model Article -m
-
-# Generate with controller, factory, seeder
-php artisan make:model Article -mcrf
-```
-
-### Creating a New API Endpoint
-
-1. Add route in `routes/api.php`
-2. Create controller in `app/Http/Controllers/Api/V1/`
-3. Return JSON response
-4. Add tests in `tests/Feature/Api/V1/`
-
-### Adding a CMS Component (shadcn/ui)
-
-```bash
-cd frontend
-bunx shadcn@latest add button card
-```
-
-### Creating a Migration
-
-```bash
-php artisan make:migration create_articles_table
-php artisan migrate
-```
-
----
-
-## Troubleshooting
-
-### Common Issues
-
-**Backend won't start**:
-```bash
-php artisan key:generate
-php artisan cache:clear
-composer dump-autoload
-```
-
-**Frontend build fails**:
-```bash
-rm -rf node_modules
-rm bun.lock
-bun install
-```
-
-**Database issues**:
-```bash
-php artisan migrate:fresh --seed
-```
-
-**Tests failing**:
-```bash
-# Clear caches
-php artisan config:clear
-php artisan cache:clear
-
-# Check .env.testing exists
-```
-
----
-
-## Additional Resources
-
-- [Backend README](backend/README.md) — Backend-specific development guide
-- [Frontend README](frontend/README.md) — Frontend-specific development guide
-- [Deployment Guide](ops/DEPLOYMENT.md) — Production deployment runbook
-- [CLAUDE.md](CLAUDE.md) — Project-specific Claude Code guide (MCP workflows)
-- [CONTRIBUTING.md](CONTRIBUTING.md) — Contribution guidelines
+- `CLAUDE.md` — MCP-first workflow guide for Claude Code users (`code-review-graph`, `mem0`, `context7`).
+- `.claude/COMMON_MISTAKES.md` — known foot-guns (referenced from `CLAUDE.md`).
+- `DESIGN.md` — visual system contract (colors, typography, spacing, components).
+- `ops/README.md` — ops index.
+- `prd.md` — historical product requirements (background only).
 
 <!-- INSFORGE:START -->
 ## InsForge backend
