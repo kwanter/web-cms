@@ -163,7 +163,7 @@ class SippSyncServiceParsePageTest extends TestCase
     public function test_empty_html_body_is_unrecognized(): void
     {
         $service = new SippSyncService;
-        $result = $service->parsePage('', 'https://example.test', '2026-07-07');
+        $result = $service->parsePage('', 'https://1.1.1.1', '2026-07-07');
 
         $this->assertSame(SippScheduleParseResult::OUTCOME_UNRECOGNIZED, $result->outcome);
         $this->assertFalse($result->canReconcile);
@@ -272,11 +272,11 @@ class SippSyncServiceParsePageTest extends TestCase
     public function test_outcome_predicates_are_consistent_with_outcome_string(): void
     {
         $service = new SippSyncService;
-        $withRows = $service->parsePage($this->recognizedWithRowsHtml, 'https://example.test', '2026-07-07');
-        $empty = $service->parsePage($this->recognizedEmptyHtml, 'https://example.test', '2026-11-07');
+        $withRows = $service->parsePage($this->recognizedWithRowsHtml, 'https://1.1.1.1', '2026-07-07');
+        $empty = $service->parsePage($this->recognizedEmptyHtml, 'https://1.1.1.1', '2026-11-07');
         $mutated = $service->parsePage(
             str_replace('tablePerkaraAll', 'otherTable', $this->recognizedWithRowsHtml),
-            'https://example.test',
+            'https://1.1.1.1',
             '2026-07-07',
         );
 

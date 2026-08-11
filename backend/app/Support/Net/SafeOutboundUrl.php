@@ -17,7 +17,7 @@ final class SafeOutboundUrl
      * pinned via CURLOPT_RESOLVE, closing the DNS-rebinding TOCTOU window
      * between validation and fetch (AUD-39).
      *
-     * @return array{allow_redirects: false, curl?: array<int, list<string>>}
+     * @return array{allow_redirects: false, curl: array<int, list<string>>}
      *
      * @throws InvalidArgumentException when the URL must not be fetched
      */
@@ -26,23 +26,24 @@ final class SafeOutboundUrl
         $result = self::validate($url);
 
         $scheme = strtolower((string) parse_url($url, PHP_URL_SCHEME));
-        $port = $scheme === 'https' ? 443 : 80;
+        // Pin the exact connect target: an explicit URL port, else the scheme
+        // default. Pinning scheme-default 443 for https://host:8443 would emit
+        // a host:443 entry curl never uses, leaving the real connect unpinned.
+        $port = parse_url($url, PHP_URL_PORT) ?? ($scheme === 'https' ? 443 : 80);
 
         $resolve = [];
         foreach ($result['addresses'] as $ip) {
             $resolve[] = "{$result['host']}:{$port}:{$ip}";
         }
 
-        return $resolve !== []
-            ? ['allow_redirects' => false, 'curl' => [CURLOPT_RESOLVE => $resolve]]
-            : ['allow_redirects' => false];
+        return ['allow_redirects' => false, 'curl' => [CURLOPT_RESOLVE => $resolve]];
     }
 
     /**
      * Validate a URL before an outbound HTTP request.
      *
      * @return array{host: string, addresses: list<string>} lowercased host and
-     *                                                      its resolved addresses (empty when DNS yields nothing)
+     *                                                      its resolved addresses (never empty — unresolvable hosts are rejected)
      *
      * @throws InvalidArgumentException when the URL must not be fetched
      */
@@ -108,7 +109,15 @@ final class SafeOutboundUrl
             }
         }
 
-        return ['host' => $host, 'addresses' => $addresses ?: []];
+        // Fail closed when the hostname resolves to nothing at validation
+        // time: an empty address list means no private-range check ran AND no
+        // CURLOPT_RESOLVE pin will be emitted, so the fetch would resolve
+        // fresh DNS at connect time (DNS-rebinding window stays open).
+        if ($addresses === []) {
+            throw new InvalidArgumentException('URL tidak valid: hostname tidak dapat di-resolve.');
+        }
+
+        return ['host' => $host, 'addresses' => $addresses];
     }
 
     /**

@@ -18,7 +18,7 @@ class IntegrationRunLatestForScopeTest extends TestCase
 
         $older = IntegrationRun::query()->create([
             'integration_name' => 'sipp',
-            'source' => 'https://example.test/sipp',
+            'source' => 'https://1.1.1.1/sipp',
             'status' => 'success',
             'started_at' => $sharedTimestamp,
             'finished_at' => $sharedTimestamp,
@@ -26,7 +26,7 @@ class IntegrationRunLatestForScopeTest extends TestCase
 
         $newer = IntegrationRun::query()->create([
             'integration_name' => 'sipp',
-            'source' => 'https://example.test/sipp',
+            'source' => 'https://1.1.1.1/sipp',
             'status' => 'failed',
             'started_at' => $sharedTimestamp,
             'finished_at' => $sharedTimestamp,

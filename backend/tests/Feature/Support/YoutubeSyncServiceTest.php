@@ -39,26 +39,26 @@ class YoutubeSyncServiceTest extends TestCase
     public function test_does_not_follow_redirects(): void
     {
         Http::fake([
-            'https://feeds.example.com/feed' => Http::response('', 302, ['Location' => 'http://10.0.0.1/internal']),
+            'https://1.1.1.1/feed' => Http::response('', 302, ['Location' => 'http://10.0.0.1/internal']),
         ]);
 
         $this->expectException(RuntimeException::class);
         $this->expectExceptionMessage('redirects are not allowed');
 
-        (new YoutubeSyncService)->sync('https://feeds.example.com/feed');
+        (new YoutubeSyncService)->sync('https://1.1.1.1/feed');
     }
 
     public function test_syncs_valid_public_feed(): void
     {
         Http::fake([
-            'https://www.youtube.com/feeds/videos.xml?channel_id=UC123' => Http::response(
-                '<?xml version="1.0"?><feed xmlns="http://www.w3.org/2005/Atom" xmlns:media="http://search.yahoo.com/mrss/" xmlns:yt="http://www.youtube.com/xml/schemas/2015"><entry><yt:videoId>abc123</yt:videoId><title>Video</title></entry></feed>',
+            'https://1.1.1.1/feeds/videos.xml?channel_id=UC123' => Http::response(
+                '<?xml version="1.0"?><feed xmlns="http://www.w3.org/2005/Atom" xmlns:media="http://search.yahoo.com/mrss/" xmlns:yt="http://1.1.1.1/xml/schemas/2015"><entry><yt:videoId>abc123</yt:videoId><title>Video</title></entry></feed>',
                 200,
                 ['Content-Type' => 'application/xml']
             ),
         ]);
 
-        $count = (new YoutubeSyncService)->sync('https://www.youtube.com/feeds/videos.xml?channel_id=UC123');
+        $count = (new YoutubeSyncService)->sync('https://1.1.1.1/feeds/videos.xml?channel_id=UC123');
 
         $this->assertSame(1, $count);
         $this->assertDatabaseHas('youtube_items', ['video_id' => 'abc123']);
@@ -67,6 +67,6 @@ class YoutubeSyncServiceTest extends TestCase
             'status' => 'success',
         ]);
 
-        Http::assertSent(fn (Request $request) => $request->url() === 'https://www.youtube.com/feeds/videos.xml?channel_id=UC123');
+        Http::assertSent(fn (Request $request) => $request->url() === 'https://1.1.1.1/feeds/videos.xml?channel_id=UC123');
     }
 }

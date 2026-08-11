@@ -21,10 +21,10 @@ class IntegrationSyncTest extends TestCase
     {
         Http::fake([
             'https://rss.pt-yogyakarta.go.id/?maripengumuman' => Http::response(<<<'XML'
-                <rss><channel><item><guid>ma-001</guid><title>Agenda MA</title><link>https://example.test/ma</link><description>Ringkasan MA</description><pubDate>Fri, 13 Mar 2026 10:00:00 +0800</pubDate></item></channel></rss>
+                <rss><channel><item><guid>ma-001</guid><title>Agenda MA</title><link>https://1.1.1.1/ma</link><description>Ringkasan MA</description><pubDate>Fri, 13 Mar 2026 10:00:00 +0800</pubDate></item></channel></rss>
             XML),
             'https://rss.pt-yogyakarta.go.id/?badilumpengumuman' => Http::response(<<<'XML'
-                <rss><channel><item><guid>bd-001</guid><title>Agenda Badilum</title><link>https://example.test/badilum</link><description>Ringkasan Badilum</description><pubDate>Fri, 13 Mar 2026 09:00:00 +0800</pubDate></item></channel></rss>
+                <rss><channel><item><guid>bd-001</guid><title>Agenda Badilum</title><link>https://1.1.1.1/badilum</link><description>Ringkasan Badilum</description><pubDate>Fri, 13 Mar 2026 09:00:00 +0800</pubDate></item></channel></rss>
             XML),
         ]);
 
@@ -44,12 +44,12 @@ class IntegrationSyncTest extends TestCase
         Setting::query()->create([
             'group' => 'integrations',
             'key' => 'youtube_feed_url',
-            'value' => 'https://example.test/youtube-feed',
+            'value' => 'https://1.1.1.1/youtube-feed',
             'is_public' => true,
         ]);
 
         Http::fake([
-            'https://example.test/youtube-feed' => Http::response(<<<'XML'
+            'https://1.1.1.1/youtube-feed' => Http::response(<<<'XML'
                 <feed xmlns:yt="http://www.youtube.com/xml/schemas/2015" xmlns:media="http://search.yahoo.com/mrss/">
                   <title>PN Tanah Grogot</title>
                   <entry>
@@ -85,7 +85,7 @@ class IntegrationSyncTest extends TestCase
         // Freeze time so the date-match invariant in parsePage() passes.
         $this->travelTo(Carbon::create(2026, 7, 7));
         $today = now(config('app.timezone'))->format('Y-m-d');
-        $settingUrl = 'https://example.test/sipp-base/list_jadwal_sidang';
+        $settingUrl = 'https://1.1.1.1/sipp-base/list_jadwal_sidang';
         $todayUrl = "{$settingUrl}/search/1/".implode('/', array_reverse(explode('-', $today)));
         $recognizedWithRows = file_get_contents(base_path('tests/Fixtures/Sipp/recognized-with-rows.html'));
         $recognizedEmpty = file_get_contents(base_path('tests/Fixtures/Sipp/recognized-empty.html'));
@@ -99,7 +99,7 @@ class IntegrationSyncTest extends TestCase
 
         Http::fake([
             $todayUrl => Http::response($recognizedWithRows),
-            'example.test/sipp-base/*' => Http::response($recognizedEmpty),
+            '1.1.1.1/sipp-base/*' => Http::response($recognizedEmpty),
         ]);
 
         $this->artisan('integrations:sync-sipp')

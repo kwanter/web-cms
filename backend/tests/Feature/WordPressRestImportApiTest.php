@@ -51,7 +51,7 @@ class WordPressRestImportApiTest extends TestCase
         $user = User::factory()->admin()->create();
         $latest = ImportRun::create([
             'source_type' => 'wordpress-rest',
-            'source_path' => 'https://example.com',
+            'source_path' => 'https://1.1.1.1',
             'status' => 'success',
             'imported_count' => 5,
             'skipped_count' => 0,
@@ -61,7 +61,7 @@ class WordPressRestImportApiTest extends TestCase
         ]);
         ImportRun::create([
             'source_type' => 'wordpress-rest',
-            'source_path' => 'https://example.com',
+            'source_path' => 'https://1.1.1.1',
             'status' => 'success',
             'imported_count' => 2,
             'skipped_count' => 0,
@@ -119,21 +119,21 @@ class WordPressRestImportApiTest extends TestCase
         $user = User::factory()->admin()->create();
 
         Http::fake([
-            'example.com/wp-json/wp/v2/categories*' => Http::response([
+            '1.1.1.1/wp-json/wp/v2/categories*' => Http::response([
                 ['id' => 1, 'slug' => 'berita', 'name' => 'Berita', 'count' => 10],
             ], 200, ['X-WP-Total' => '1']),
-            'example.com/wp-json/wp/v2/tags*' => Http::response([], 200, ['X-WP-Total' => '0']),
-            'example.com/wp-json/wp/v2/pages*' => Http::response([], 200, ['X-WP-Total' => '0']),
-            'example.com/wp-json/wp/v2/posts*' => Http::response([
+            '1.1.1.1/wp-json/wp/v2/tags*' => Http::response([], 200, ['X-WP-Total' => '0']),
+            '1.1.1.1/wp-json/wp/v2/pages*' => Http::response([], 200, ['X-WP-Total' => '0']),
+            '1.1.1.1/wp-json/wp/v2/posts*' => Http::response([
                 ['id' => 1, 'slug' => 'hello', 'title' => ['rendered' => 'Hello'], 'content' => ['rendered' => ''], 'excerpt' => ['rendered' => '']],
             ], 200, ['X-WP-Total' => '42', 'X-WP-TotalPages' => '5']),
-            'example.com/wp-json/wp/v2/media*' => Http::response([], 200, ['X-WP-Total' => '100']),
+            '1.1.1.1/wp-json/wp/v2/media*' => Http::response([], 200, ['X-WP-Total' => '100']),
         ]);
 
         $this->actingAs($user)
-            ->postJson('/api/v1/admin/wordpress-import/analyze', ['base_url' => 'https://example.com'])
+            ->postJson('/api/v1/admin/wordpress-import/analyze', ['base_url' => 'https://1.1.1.1'])
             ->assertOk()
-            ->assertJsonPath('base_url', 'https://example.com')
+            ->assertJsonPath('base_url', 'https://1.1.1.1')
             ->assertJsonPath('posts_count', 42)
             ->assertJsonPath('media_count', 100)
             ->assertJsonStructure(['categories', 'sample_posts', 'warnings']);
@@ -169,7 +169,7 @@ class WordPressRestImportApiTest extends TestCase
 
         $this->actingAs($user)
             ->postJson('/api/v1/admin/wordpress-import/dry-run', [
-                'base_url' => 'https://old.test',
+                'base_url' => 'https://1.1.1.1',
                 'limit' => 1,
             ])
             ->assertOk()
@@ -188,7 +188,7 @@ class WordPressRestImportApiTest extends TestCase
 
         $this->actingAs($user)
             ->postJson('/api/v1/admin/wordpress-import/import', [
-                'base_url' => 'https://example.com',
+                'base_url' => 'https://1.1.1.1',
             ])
             ->assertUnprocessable()
             ->assertJsonValidationErrors(['limit']);
@@ -200,7 +200,7 @@ class WordPressRestImportApiTest extends TestCase
 
         $this->actingAs($user)
             ->postJson('/api/v1/admin/wordpress-import/import', [
-                'base_url' => 'https://example.com',
+                'base_url' => 'https://1.1.1.1',
                 'limit' => 21,
                 'no_media' => true,
             ])
@@ -214,7 +214,7 @@ class WordPressRestImportApiTest extends TestCase
 
         $this->actingAs($user)
             ->postJson('/api/v1/admin/wordpress-import/import', [
-                'base_url' => 'https://example.com',
+                'base_url' => 'https://1.1.1.1',
                 'limit' => 1,
                 'no_media' => false,
             ])
@@ -235,7 +235,7 @@ class WordPressRestImportApiTest extends TestCase
 
         $this->actingAs($user)
             ->postJson('/api/v1/admin/wordpress-import/import', [
-                'base_url' => 'https://old.test',
+                'base_url' => 'https://1.1.1.1',
                 'limit' => 20,
                 'no_media' => true,
             ])
@@ -249,7 +249,7 @@ class WordPressRestImportApiTest extends TestCase
         $user = User::factory()->admin()->create();
         $run = ImportRun::create([
             'source_type' => 'wordpress-rest',
-            'source_path' => 'https://example.com',
+            'source_path' => 'https://1.1.1.1',
             'status' => 'success',
             'imported_count' => 3,
             'skipped_count' => 0,
@@ -271,7 +271,7 @@ class WordPressRestImportApiTest extends TestCase
         $user = User::factory()->admin()->create();
         $run = ImportRun::create([
             'source_type' => 'rss',
-            'source_path' => 'https://example.com/feed',
+            'source_path' => 'https://1.1.1.1/feed',
             'status' => 'success',
             'imported_count' => 0,
             'skipped_count' => 0,
@@ -295,7 +295,7 @@ class WordPressRestImportApiTest extends TestCase
 
         $this->actingAs($user)
             ->postJson('/api/v1/admin/wordpress-import/import-media', [
-                'base_url' => 'https://example.com',
+                'base_url' => 'https://1.1.1.1',
             ])
             ->assertAccepted()
             ->assertJsonPath('queue', 'imports')
@@ -304,7 +304,7 @@ class WordPressRestImportApiTest extends TestCase
             ->assertJsonPath('with_pages', false);
 
         Bus::assertDispatched(ImportWordPressMedia::class, function (ImportWordPressMedia $job): bool {
-            return $job->baseUrl === 'https://example.com'
+            return $job->baseUrl === 'https://1.1.1.1'
                 && $job->page === 1
                 && $job->limit === null
                 && $job->force === false
@@ -321,7 +321,7 @@ class WordPressRestImportApiTest extends TestCase
 
         $this->actingAs($user)
             ->postJson('/api/v1/admin/wordpress-import/import-media', [
-                'base_url' => 'https://example.com',
+                'base_url' => 'https://1.1.1.1',
                 'page' => 3,
                 'limit' => 25,
                 'force' => true,
@@ -335,7 +335,7 @@ class WordPressRestImportApiTest extends TestCase
             ->assertJsonPath('with_pages', false);
 
         Bus::assertDispatched(ImportWordPressMedia::class, function (ImportWordPressMedia $job): bool {
-            return $job->baseUrl === 'https://example.com'
+            return $job->baseUrl === 'https://1.1.1.1'
                 && $job->page === 3
                 && $job->limit === 25
                 && $job->force === true
@@ -350,7 +350,7 @@ class WordPressRestImportApiTest extends TestCase
 
         $this->actingAs($user)
             ->postJson('/api/v1/admin/wordpress-import/import-media', [
-                'base_url' => 'https://example.com',
+                'base_url' => 'https://1.1.1.1',
                 'only_type' => 'attachment',
             ])
             ->assertUnprocessable()
@@ -363,7 +363,7 @@ class WordPressRestImportApiTest extends TestCase
 
         $this->actingAs($user)
             ->postJson('/api/v1/admin/wordpress-import/import-media', [
-                'base_url' => 'https://example.com',
+                'base_url' => 'https://1.1.1.1',
                 'only_type' => 'page',
             ])
             ->assertUnprocessable()
@@ -376,7 +376,7 @@ class WordPressRestImportApiTest extends TestCase
 
         $this->actingAs($user)
             ->postJson('/api/v1/admin/wordpress-import/import-media', [
-                'base_url' => 'https://example.com',
+                'base_url' => 'https://1.1.1.1',
                 'with_pages' => true,
             ])
             ->assertUnprocessable()
@@ -389,7 +389,7 @@ class WordPressRestImportApiTest extends TestCase
 
         $this->actingAs($user)
             ->postJson('/api/v1/admin/wordpress-import/import-media', [
-                'base_url' => 'https://example.com',
+                'base_url' => 'https://1.1.1.1',
                 'page' => 0,
             ])
             ->assertUnprocessable()
@@ -413,7 +413,7 @@ class WordPressRestImportApiTest extends TestCase
 
         $this->actingAs($user)
             ->postJson('/api/v1/admin/wordpress-import/import-media', [
-                'base_url' => 'https://example.com',
+                'base_url' => 'https://1.1.1.1',
             ])
             ->assertForbidden();
     }

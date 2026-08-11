@@ -96,7 +96,7 @@ class PublicApiTest extends TestCase
         Menu::query()->create([
             'parent_id' => $parent->id,
             'label' => 'Portal Eksternal',
-            'url' => 'https://example.test',
+            'url' => 'https://1.1.1.1',
             'target' => '_blank',
             'menu_location' => 'header',
             'link_type' => 'external',

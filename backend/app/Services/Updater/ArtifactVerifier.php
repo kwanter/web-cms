@@ -135,32 +135,69 @@ class ArtifactVerifier
         }
 
         try {
-            while (! feof($fh)) {
-                $header = fread($fh, 512);
-                if ($header === '' || $header === false) {
+            // Sequential chunked scan: read 64KB windows and walk 512-byte
+            // header blocks in memory, consuming member data by length. Never
+            // fseek per member — each seek flushes the stdio buffer, turning
+            // a node_modules-heavy release tarball into ~50k syscalls.
+            $buffer = '';
+            $headerPending = true;
+            $skipBytes = 0;
+
+            while (true) {
+                // Drain the buffered window before asking the stream for more,
+                // so a small archive that fits one chunk is fully scanned even
+                // though the stream hits EOF on the next fread.
+                if ($headerPending && strlen($buffer) >= 512) {
+                    $header = substr($buffer, 0, 512);
+                    $buffer = substr($buffer, 512);
+
+                    if (trim($header, "\0") === '') {
+                        return; // end-of-archive marker
+                    }
+
+                    $typeFlag = $header[156];
+                    // Safe types: regular file ('0', "\0"), directory ('5'),
+                    // PAX extended headers ('x' local, 'g' global — metadata only).
+                    if (! in_array($typeFlag, ['0', "\0", '5', 'x', 'g'], true)) {
+                        $name = rtrim(substr($header, 0, 100), "\0");
+                        throw new UpdaterException(
+                            "Unsafe archive member type '{$typeFlag}' (0x".bin2hex($typeFlag)."): {$name}"
+                        );
+                    }
+
+                    // Size is octal at offset 124, 12 bytes; data is padded to
+                    // a 512-byte boundary.
+                    $sizeField = trim(substr($header, 124, 12), "\0 ");
+                    $size = octdec($sizeField ?: '0');
+                    $skipBytes = $size + ((512 - ($size % 512)) % 512);
+                    $headerPending = $skipBytes === 0; // zero-length member: next block is already a header
+
+                    continue;
+                }
+
+                if (! $headerPending && $skipBytes > 0 && $buffer !== '') {
+                    $take = min($skipBytes, strlen($buffer));
+                    $buffer = substr($buffer, $take);
+                    $skipBytes -= $take;
+                    if ($skipBytes === 0) {
+                        $headerPending = true;
+                    }
+
+                    continue;
+                }
+
+                if (! $headerPending && $skipBytes === 0) {
+                    $headerPending = true;
+
+                    continue;
+                }
+
+                // Blocked on data: refill from the stream.
+                $chunk = fread($fh, 65536);
+                if ($chunk === false || $chunk === '') {
                     break;
                 }
-                if (strlen($header) < 512 || trim($header, "\0") === '') {
-                    break; // end-of-archive marker
-                }
-
-                $typeFlag = $header[156];
-                // Safe types: regular file ('0', "\0"), directory ('5'),
-                // PAX extended headers ('x' local, 'g' global — metadata only).
-                if (! in_array($typeFlag, ['0', "\0", '5', 'x', 'g'], true)) {
-                    $name = rtrim(substr($header, 0, 100), "\0");
-                    throw new UpdaterException(
-                        "Unsafe archive member type '{$typeFlag}' (0x".bin2hex($typeFlag)."): {$name}"
-                    );
-                }
-
-                // Skip data blocks: size is octal at offset 124, 12 bytes.
-                $sizeField = trim(substr($header, 124, 12), "\0 ");
-                $size = octdec($sizeField ?: '0');
-                if ($size > 0) {
-                    $padding = (512 - ($size % 512)) % 512;
-                    fseek($fh, (int) ($size + $padding), SEEK_CUR);
-                }
+                $buffer .= $chunk;
             }
         } finally {
             fclose($fh);

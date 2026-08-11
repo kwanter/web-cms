@@ -29,7 +29,7 @@ class SippScheduleSyncEndpointTest extends TestCase
 {
     use RefreshDatabase;
 
-    private const SIPP_BASE = 'https://example.test/list_jadwal_sidang';
+    private const SIPP_BASE = 'https://1.1.1.1/list_jadwal_sidang';
 
     protected function setUp(): void
     {
