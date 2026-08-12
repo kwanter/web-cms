@@ -18,6 +18,7 @@ use App\Services\Updater\V2\JournalPhase;
 use App\Services\Updater\V2\LayoutMap;
 use App\Services\Updater\V2\LifecycleStatus;
 use App\Services\Updater\V2\RecoveryMarker;
+use App\Services\Updater\V2\Support\TreeOps;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Symfony\Component\Process\Process;
@@ -57,6 +58,15 @@ final class StagePhase
     ) {
         $this->resolvePriorLiveIdentity = $resolvePriorLiveIdentity;
         $this->atomicRename = $atomicRename;
+    }
+
+    // ponytail: late-bind stateless utility to avoid widening the
+    // coordinator's constructor call sites. Add DI when TreeOps gains state.
+    private ?TreeOps $treeOpsMemo = null;
+
+    private function treeOps(): TreeOps
+    {
+        return $this->treeOpsMemo ??= new TreeOps;
     }
 
     /**
@@ -352,7 +362,7 @@ final class StagePhase
 
         if (is_dir($stageDir)) {
             $this->journal->append($operationId, JournalPhase::PREFLIGHTED, ['reason' => 'rebuild_incomplete_stage', 'stage' => $stageDir]);
-            $this->deleteTree($stageDir);
+            $this->treeOps()->deleteTree($stageDir);
         }
 
         $this->journal->append($operationId, JournalPhase::PREFLIGHTED, [
@@ -682,7 +692,7 @@ final class StagePhase
             );
         } finally {
             if (is_dir($extractRoot)) {
-                $this->deleteTree($extractRoot);
+                $this->treeOps()->deleteTree($extractRoot);
             }
         }
     }
@@ -727,29 +737,9 @@ final class StagePhase
             }
         } finally {
             if (is_dir($extractRoot)) {
-                $this->deleteTree($extractRoot);
+                $this->treeOps()->deleteTree($extractRoot);
             }
         }
-    }
-
-    private function deleteTree(string $dir): void
-    {
-        if (! is_dir($dir)) {
-            return;
-        }
-        $iterator = new \RecursiveIteratorIterator(
-            new \RecursiveDirectoryIterator($dir, \FilesystemIterator::SKIP_DOTS),
-            \RecursiveIteratorIterator::CHILD_FIRST,
-        );
-        foreach ($iterator as $file) {
-            $path = $file->getPathname();
-            if ($file->isDir() && ! is_link($path)) {
-                @rmdir($path);
-            } else {
-                @unlink($path);
-            }
-        }
-        @rmdir($dir);
     }
 
     private function hasOperation(SystemUpdate $update): bool

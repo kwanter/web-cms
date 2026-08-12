@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Services\Updater\V2;
 
 use App\Models\SystemUpdate;
+use App\Services\Updater\V2\Support\TreeOps;
 use Symfony\Component\Process\Process;
 
 /**
@@ -56,6 +57,15 @@ final class BootstrapService
             new BootstrapManifest,
             $paths,
         );
+    }
+
+    // ponytail: stateless utility, no deps; lazy-instantiated rather than
+    // widening the constructor signature. Add DI when TreeOps gains state.
+    private ?TreeOps $treeOpsMemo = null;
+
+    private function treeOps(): TreeOps
+    {
+        return $this->treeOpsMemo ??= new TreeOps;
     }
 
     /**
@@ -894,7 +904,7 @@ final class BootstrapService
         $storageTarget = $target.'/storage';
 
         if (is_dir($storageSource)) {
-            $this->recursiveCopy($storageSource, $storageTarget);
+            $this->treeOps()->recursiveCopy($storageSource, $storageTarget);
         }
 
         // Layout-aware media: for split-domain, copy public/storage symlink or directory
@@ -909,7 +919,7 @@ final class BootstrapService
                     @symlink($linkTarget, $mediaTarget);
                 }
             } elseif (is_dir($mediaSource)) {
-                $this->recursiveCopy($mediaSource, $mediaTarget);
+                $this->treeOps()->recursiveCopy($mediaSource, $mediaTarget);
             }
         }
     }
@@ -928,23 +938,13 @@ final class BootstrapService
         $storageSource = $source.'/storage';
 
         if (is_dir($storageSource)) {
-            $this->recursiveCopy($storageSource, $backupDir.'/storage');
+            $this->treeOps()->recursiveCopy($storageSource, $backupDir.'/storage');
         }
     }
 
     private function clearBootstrapCache(string $treeDir): void
     {
-        $cacheDir = $treeDir.'/bootstrap/cache';
-
-        if (! is_dir($cacheDir)) {
-            return;
-        }
-
-        $files = glob($cacheDir.'/*.php') ?: [];
-
-        foreach ($files as $file) {
-            @unlink($file);
-        }
+        $this->treeOps()->clearBootstrapCache($treeDir);
     }
 
     private function assertNoActiveUpdates(): void
@@ -979,7 +979,7 @@ final class BootstrapService
         }
 
         // Estimate needed: 2x the current backend size as minimum headroom.
-        $needed = $this->directorySize($path) * 2;
+        $needed = $this->treeOps()->directorySize($path) * 2;
 
         if ($free < $needed) {
             $freeMb = round($free / 1024 / 1024, 1);
@@ -988,57 +988,6 @@ final class BootstrapService
             throw new ControlPlaneException(
                 "Insufficient disk space for bootstrap: {$freeMb}MB free, need at least {$neededMb}MB.",
             );
-        }
-    }
-
-    private function directorySize(string $path): int
-    {
-        $size = 0;
-        $iterator = new \RecursiveIteratorIterator(
-            new \RecursiveDirectoryIterator($path, \FilesystemIterator::SKIP_DOTS),
-        );
-
-        foreach ($iterator as $file) {
-            if ($file->isFile()) {
-                $size += $file->getSize();
-            }
-        }
-
-        return $size;
-    }
-
-    private function recursiveCopy(string $source, string $target): void
-    {
-        if (! is_dir($source)) {
-            return;
-        }
-
-        if (! is_dir($target)) {
-            @mkdir($target, 0755, true);
-        }
-
-        $iterator = new \RecursiveIteratorIterator(
-            new \RecursiveDirectoryIterator($source, \FilesystemIterator::SKIP_DOTS),
-            \RecursiveIteratorIterator::SELF_FIRST,
-        );
-
-        foreach ($iterator as $item) {
-            $relative = substr($item->getPathname(), strlen($source) + 1);
-            $destPath = $target.'/'.$relative;
-
-            if ($item->isDir()) {
-                if (! is_dir($destPath)) {
-                    @mkdir($destPath, 0755, true);
-                }
-            } elseif ($item->isFile()) {
-                $destDir = dirname($destPath);
-
-                if (! is_dir($destDir)) {
-                    @mkdir($destDir, 0755, true);
-                }
-
-                @copy($item->getPathname(), $destPath);
-            }
         }
     }
 
