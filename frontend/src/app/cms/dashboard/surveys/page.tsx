@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState, useEffect, useCallback } from "react";
+import { useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -27,13 +27,12 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { useAdminResource } from "@/hooks/use-admin-resource";
 import { adminList, adminDelete } from "@/lib/cms-admin-client";
 
 import type { AdminSurvey, AdminPaginatedResponse } from "@/lib/cms-admin-types";
 
 export default function SurveysPage() {
-  const [items, setItems] = useState<AdminSurvey[]>([]);
-  const [loading, setLoading] = useState(true);
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
   const [total, setTotal] = useState(0);
@@ -41,9 +40,8 @@ export default function SurveysPage() {
   const [deleteTarget, setDeleteTarget] = useState<AdminSurvey | null>(null);
   const [deleting, setDeleting] = useState(false);
 
-  const fetchItems = useCallback(async () => {
-    setLoading(true);
-    try {
+  const { data: itemData, loading, refresh } = useAdminResource<AdminSurvey[]>(
+    async () => {
       const params: Record<string, string | number | undefined> = { page };
       if (search) params.search = search;
 
@@ -51,21 +49,15 @@ export default function SurveysPage() {
         "admin/surveys",
         params,
       );
-      setItems(Array.isArray(res.data) ? res.data : []);
       if (res.meta) {
         setTotalPages(res.meta.last_page);
         setTotal(res.meta.total);
       }
-    } catch {
-      // Error handled by admin client (401 redirect)
-    } finally {
-      setLoading(false);
-    }
-  }, [page, search]);
-
-  useEffect(() => {
-    fetchItems();
-  }, [fetchItems]);
+      return Array.isArray(res.data) ? res.data : [];
+    },
+    [page, search],
+  );
+  const items = itemData ?? [];
 
   const handleDelete = async () => {
     if (!deleteTarget) return;
@@ -73,7 +65,7 @@ export default function SurveysPage() {
     try {
       await adminDelete("admin/surveys", deleteTarget.id);
       setDeleteTarget(null);
-      fetchItems();
+      refresh();
     } catch {
       // Error handled by admin client
     } finally {

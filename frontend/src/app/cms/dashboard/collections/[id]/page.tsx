@@ -33,6 +33,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import { useAdminResource } from "@/hooks/use-admin-resource";
 import {
   getCollection,
   getCollectionMedia,
@@ -54,34 +55,38 @@ export default function CollectionDetailPage() {
   const router = useRouter();
   const collectionId = Number(params.id);
 
-  const [collection, setCollection] = useState<AdminCollection | null>(null);
-  const [mediaResult, setMediaResult] =
+  const [mediaResultState, setMediaResultState] =
     useState<AdminPaginatedResponse<AdminMediaFile> | null>(null);
-  const [loading, setLoading] = useState(true);
   const [showDelete, setShowDelete] = useState(false);
   const [showAddMedia, setShowAddMedia] = useState(false);
   const [currentPage, setCurrentPage] = useState(1);
+
+  const { data, loading } = useAdminResource<{
+    collection: AdminCollection;
+    media: AdminPaginatedResponse<AdminMediaFile>;
+  }>(
+    async () => {
+      const [col, media] = await Promise.all([getCollection(collectionId), getCollectionMedia(collectionId)]);
+      return { collection: col, media };
+    },
+    [collectionId],
+  );
+  const collection = data?.collection ?? null;
+
+  // Pagination/removal mutate a local copy; fall back to the initial page from the hook.
+  const mediaResult = mediaResultState ?? data?.media ?? null;
 
   const fetchMedia = useCallback(
     (page: number) => {
       getCollectionMedia(collectionId, { page, per_page: 24 }).then(
         (result) => {
-          setMediaResult(result);
+          setMediaResultState(result);
           setCurrentPage(page);
         }
       );
     },
     [collectionId]
   );
-
-  useEffect(() => {
-    Promise.all([getCollection(collectionId), getCollectionMedia(collectionId)])
-      .then(([col, media]) => {
-        setCollection(col);
-        setMediaResult(media);
-      })
-      .finally(() => setLoading(false));
-  }, [collectionId]);
 
   const handleDelete = async () => {
     await deleteCollection(collectionId);

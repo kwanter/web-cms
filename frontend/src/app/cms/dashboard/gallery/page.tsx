@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useState, useEffect, useCallback } from "react";
+import { useState } from "react";
 import { toast } from "sonner";
 
 import { Badge } from "@/components/ui/badge";
@@ -16,6 +16,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { useAdminResource } from "@/hooks/use-admin-resource";
 import { useAuth } from "@/hooks/use-auth";
 import { adminList, softDeleteGalleryItem, forceDeleteGalleryItem, resolveAdminAssetUrl } from "@/lib/cms-admin-client";
 
@@ -31,8 +32,6 @@ const MEDIA_TYPE_LABELS: Record<MediaType, string> = {
 
 export default function GalleryPage() {
   const { hasRole } = useAuth();
-  const [items, setItems] = useState<AdminGalleryItem[]>([]);
-  const [loading, setLoading] = useState(true);
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
   const [total, setTotal] = useState(0);
@@ -40,9 +39,8 @@ export default function GalleryPage() {
   const [deleteTarget, setDeleteTarget] = useState<AdminGalleryItem | null>(null);
   const [deleting, setDeleting] = useState(false);
 
-  const fetchItems = useCallback(async () => {
-    setLoading(true);
-    try {
+  const { data: itemData, loading, refresh } = useAdminResource<AdminGalleryItem[]>(
+    async () => {
       const params: Record<string, string | number | undefined> = { page };
       if (statusFilter !== null) params.is_active = statusFilter ? 1 : 0;
 
@@ -50,21 +48,15 @@ export default function GalleryPage() {
         "admin/gallery",
         params,
       );
-      setItems(Array.isArray(res.data) ? res.data : []);
       if (res.meta) {
         setTotalPages(res.meta.last_page);
         setTotal(res.meta.total);
       }
-    } catch {
-      // Error handled by admin client (401 redirect)
-    } finally {
-      setLoading(false);
-    }
-  }, [page, statusFilter]);
-
-  useEffect(() => {
-    fetchItems();
-  }, [fetchItems]);
+      return Array.isArray(res.data) ? res.data : [];
+    },
+    [page, statusFilter],
+  );
+  const items = itemData ?? [];
 
   const handleDelete = async () => {
     if (!deleteTarget) return;
@@ -73,7 +65,7 @@ export default function GalleryPage() {
       await softDeleteGalleryItem(deleteTarget.id);
       toast.success("Item dipindahkan ke Sampah");
       setDeleteTarget(null);
-      fetchItems();
+      refresh();
     } catch {
       // Error handled by admin client
     } finally {
@@ -88,7 +80,7 @@ export default function GalleryPage() {
       await forceDeleteGalleryItem(deleteTarget.id);
       toast.success("Item dihapus permanen");
       setDeleteTarget(null);
-      fetchItems();
+      refresh();
     } catch {
       // Error handled by admin client
     } finally {

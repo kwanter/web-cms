@@ -1,26 +1,23 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
+import { useState } from "react";
 
 import { TrashGrid } from "@/components/cms/trash-grid";
 import { Skeleton } from "@/components/ui/skeleton";
+import { useAdminResource } from "@/hooks/use-admin-resource";
 import {
   getTrashedMediaFiles,
   getTrashedGalleryItems,
-  getMediaFileStats,
 } from "@/lib/cms-admin-client";
 
 import type { TrashItemSource } from "@/components/cms/trash-card";
 
 
 export default function TrashPage() {
-  const [items, setItems] = useState<TrashItemSource[]>([]);
-  const [loading, setLoading] = useState(true);
   const [refetchKey, setRefetchKey] = useState(0);
 
-  const fetchData = useCallback(async () => {
-    setLoading(true);
-    try {
+  const { data: itemData, loading } = useAdminResource<TrashItemSource[]>(
+    async () => {
       const [mediaTrash, galleryTrash] = await Promise.all([
         getTrashedMediaFiles({ page: 1, per_page: 48 }),
         getTrashedGalleryItems({ page: 1 }).catch(() => ({ data: [] })),
@@ -35,17 +32,11 @@ export default function TrashPage() {
         return bTime - aTime;
       });
 
-      setItems(combined);
-    } catch {
-      // handled by empty state
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    fetchData();
-  }, [fetchData, refetchKey]);
+      return combined;
+    },
+    [refetchKey],
+  );
+  const items = itemData ?? [];
 
   const handleRefresh = () => setRefetchKey((k) => k + 1);
 

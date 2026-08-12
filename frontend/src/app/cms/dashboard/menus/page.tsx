@@ -4,7 +4,7 @@ import { DndContext, closestCenter, KeyboardSensor, PointerSensor, useSensor, us
 import { SortableContext, sortableKeyboardCoordinates, verticalListSortingStrategy, useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import { GripVertical } from "lucide-react";
-import { useState, useEffect, useCallback } from "react";
+import { useState, useCallback } from "react";
 import { toast } from "sonner";
 
 import { Badge } from "@/components/ui/badge";
@@ -15,8 +15,10 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Separator } from "@/components/ui/separator";
+import { useAdminResource } from "@/hooks/use-admin-resource";
 import { adminList, adminCreate, adminUpdate, adminDelete, adminReorder } from "@/lib/cms-admin-client";
 import { normalizeMenuTree, findMenuInTree, getSiblings } from "@/lib/menu-reorder";
+import { cn } from "@/lib/utils";
 
 import type { AdminMenu, AdminMenuFormData, AdminResourceResponse } from "@/lib/cms-admin-types";
 
@@ -159,15 +161,7 @@ function SortableMenuItem({ menu, depth, onEdit, onDelete }: SortableMenuItemPro
   );
 }
 
-// Utility for cn
-function cn(...classes: (string | boolean | undefined | null)[]): string {
-  return classes.filter(Boolean).join(" ");
-}
-
 export default function MenusPage() {
-  const [menus, setMenus] = useState<AdminMenu[]>([]);
-  const [loading, setLoading] = useState(true);
-
   // Form dialog state
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editingMenu, setEditingMenu] = useState<AdminMenu | null>(null);
@@ -181,17 +175,14 @@ export default function MenusPage() {
 
   // Location filter
   const [locationFilter, setLocationFilter] = useState<LocationFilter>("all");
-  const fetchMenus = useCallback(async () => {
-    setLoading(true);
-    try {
-      const res = await adminList<{ data: AdminMenu[] }>("admin/menus");
-      setMenus(normalizeMenuTree(res.data ?? []));
-    } catch {
-      // Error handled by admin client (401 redirect)
-    } finally {
-      setLoading(false);
-    }
-  }, []);
+  const { data: menuData, loading, refresh } = useAdminResource<AdminMenu[]>(
+    async () =>
+      normalizeMenuTree(
+        (await adminList<{ data: AdminMenu[] }>("admin/menus")).data ?? [],
+      ),
+    [],
+  );
+  const menus = menuData ?? [];
 
   // DnD sensors
   const sensors = useSensors(
@@ -244,16 +235,12 @@ export default function MenusPage() {
 
     try {
       await adminReorder("admin/menus", newOrder);
-      fetchMenus();
+      refresh();
     } catch (err) {
       console.error("[menu reorder] API call failed", err);
       toast.error("Gagal mengurutkan menu. Periksa konsol untuk detail.");
     }
-  }, [menus, fetchMenus]);
-
-  useEffect(() => {
-    fetchMenus();
-  }, [fetchMenus]);
+  }, [menus, refresh]);
 
   // Filter menus by location
   const filteredMenus =
@@ -317,7 +304,7 @@ export default function MenusPage() {
         await adminCreate<AdminResourceResponse<AdminMenu>>("admin/menus", payload);
       }
       setDialogOpen(false);
-      fetchMenus();
+      refresh();
     } catch (err) {
       setFormError(err instanceof Error ? err.message : "Gagal menyimpan");
     } finally {
@@ -331,7 +318,7 @@ export default function MenusPage() {
     try {
       await adminDelete("admin/menus", deleteTarget.id);
       setDeleteTarget(null);
-      fetchMenus();
+      refresh();
     } catch {
       // Error handled by admin client
     } finally {

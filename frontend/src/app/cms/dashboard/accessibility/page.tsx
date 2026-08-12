@@ -1,11 +1,12 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { useAdminResource } from "@/hooks/use-admin-resource";
 import { adminRequest, adminUpdateSettings } from "@/lib/cms-admin-client";
 
 const KEYS = [
@@ -36,25 +37,23 @@ function parseBool(value: string | undefined) {
 
 export default function AccessibilitySettingsPage() {
   const [values, setValues] = useState<Record<string, string>>(defaults);
-  const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
 
-  const fetchSettings = useCallback(async () => {
-    setLoading(true);
-    try {
-      const raw = await adminRequest<Record<string, Array<{ key: string; value: string }>>>("admin/settings");
-      const next = { ...defaults };
-      Object.values(raw).flat().forEach((setting) => {
-        if (KEYS.includes(setting.key)) next[setting.key] = setting.value;
-      });
-      setValues(next);
-    } finally {
-      setLoading(false);
-    }
-  }, []);
+  const { data: raw, loading } = useAdminResource<Record<string, Array<{ key: string; value: string }>>>(
+    () => adminRequest<Record<string, Array<{ key: string; value: string }>>>("admin/settings"),
+    [],
+  );
 
-  useEffect(() => { fetchSettings(); }, [fetchSettings]);
+  // Sync loaded settings into the editable form state.
+  useEffect(() => {
+    if (!raw) return;
+    const next = { ...defaults };
+    Object.values(raw).flat().forEach((setting) => {
+      if (KEYS.includes(setting.key)) next[setting.key] = setting.value;
+    });
+    setValues(next);
+  }, [raw]);
 
   const setValue = (key: string, value: string) => setValues((prev) => ({ ...prev, [key]: value }));
   const setBool = (key: string, value: boolean) => setValue(key, String(value));

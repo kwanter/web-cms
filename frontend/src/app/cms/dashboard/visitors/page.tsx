@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 
+import { useAdminResource } from "@/hooks/use-admin-resource";
 import {
   getVisitorBreakdown,
   getVisitorOverview,
@@ -18,8 +19,10 @@ const MONTH_NAMES = [
 const MONTH_PREFIX = ["01","02","03","04","05","06","07","08","09","10","11","12"];
 
 export default function VisitorAnalyticsPage() {
-  const [overview, setOverview] = useState<VisitorOverview | null>(null);
-  const [overviewLoading, setOverviewLoading] = useState(true);
+  const { data: overview, loading: overviewLoading, error: overviewError } = useAdminResource<VisitorOverview>(
+    () => getVisitorOverview(),
+    [],
+  );
 
   const [breakdown, setBreakdown] = useState<VisitorBreakdownRow[]>([]);
   const [breakdownLoading, setBreakdownLoading] = useState(true);
@@ -35,13 +38,6 @@ export default function VisitorAnalyticsPage() {
   const [rangeFrom, setRangeFrom] = useState("");
   const [rangeTo, setRangeTo] = useState("");
   const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    getVisitorOverview()
-      .then(setOverview)
-      .catch((err) => setError(err.message))
-      .finally(() => setOverviewLoading(false));
-  }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -68,6 +64,8 @@ export default function VisitorAnalyticsPage() {
   const yearOptions: number[] = [];
   for (let y = today.getFullYear(); y >= 2020; y--) yearOptions.push(y);
 
+  const displayError = overviewError ?? error;
+
   return (
     <div className="space-y-6">
       <div>
@@ -75,9 +73,9 @@ export default function VisitorAnalyticsPage() {
         <p className="text-sm text-muted-foreground">Ringkasan dan analisis pengunjung situs</p>
       </div>
 
-      {error && (
+      {displayError && (
         <div className="rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-700">
-          {error}
+          {displayError}
         </div>
       )}
 

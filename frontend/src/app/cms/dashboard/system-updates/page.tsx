@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 import {
   OperationHero,
@@ -15,6 +15,7 @@ import {
 import { UpdateHistoryTable } from "@/components/cms/system-updates/update-history-table";
 import { UpdateProgressPanel } from "@/components/cms/system-updates/update-progress-panel";
 import { isUpdateActive, UpdateStatusCard } from "@/components/cms/system-updates/update-status-card";
+import { useAdminResource } from "@/hooks/use-admin-resource";
 import {
   checkSystemUpdate,
   installSystemUpdate,
@@ -33,51 +34,42 @@ function updateTone(status: string | undefined): "green" | "amber" | "red" | "bl
 }
 
 export default function SystemUpdatesPage() {
-  const [index, setIndex] = useState<SystemUpdateIndexResponse | null>(null);
-  const [check, setCheck] = useState<SystemUpdateCheckResponse | null>(null);
-  const [loading, setLoading] = useState(true);
   const [action, setAction] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [reconnecting, setReconnecting] = useState(false);
+  const [actionError, setActionError] = useState<string | null>(null);
+  const [check, setCheck] = useState<SystemUpdateCheckResponse | null>(null);
+
+  const { data: index, loading, error: fetchError, refresh } = useAdminResource<SystemUpdateIndexResponse>(
+    () => listSystemUpdates(),
+    [],
+  );
 
   const latestUpdate = useMemo<SystemUpdate | null>(() => index?.data?.[0] ?? null, [index]);
   const active = isUpdateActive(latestUpdate);
 
-  const refresh = useCallback(async () => {
-    try {
-      const data = await listSystemUpdates();
-      setIndex(data);
-      setReconnecting(false);
-    } catch (err) {
-      if (active) setReconnecting(true);
-      else setError(err instanceof Error ? err.message : "Gagal memuat update.");
-    } finally {
-      setLoading(false);
-    }
-  }, [active]);
-
-  useEffect(() => { void refresh(); }, [refresh]);
+  // Reconnect banner while a run is in-flight and polling fails; otherwise surface the fetch error.
+  const error = (!active ? fetchError : null) ?? actionError;
+  const reconnecting = active && !!fetchError;
 
   useEffect(() => {
     if (!active) return;
-    const id = window.setInterval(() => { void refresh(); }, 3000);
+    const id = window.setInterval(() => { refresh(); }, 3000);
     return () => window.clearInterval(id);
   }, [active, refresh]);
 
-  async function runAction(name: string, fn: () => Promise<unknown>) {
+  async function runAction(name: string, fn: () => void | Promise<unknown>) {
     setAction(name);
-    setError(null);
+    setActionError(null);
     try {
       await fn();
       await refresh();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Aksi gagal.");
+      setActionError(err instanceof Error ? err.message : "Aksi gagal.");
     } finally {
       setAction(null);
     }
   }
 
-  if (loading) return <div className="cms-page operation-page"><p>Memuat update...</p></div>;
+  if (loading && !index) return <div className="cms-page operation-page"><p>Memuat update...</p></div>;
 
   return (
     <div className="cms-page operation-page system-updates-page">

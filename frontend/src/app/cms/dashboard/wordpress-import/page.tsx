@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 
 import {
   OperationHero,
@@ -11,6 +11,7 @@ import {
   OperationStatusPill,
   OperationStep,
 } from "@/components/cms/operation-console";
+import { useAdminResource } from "@/hooks/use-admin-resource";
 import {
   analyzeWordPressImport,
   dispatchWordPressMediaImport,
@@ -228,44 +229,39 @@ function AnalyzePanel({ analysis }: { analysis: WordPressAnalyzeResponse | null 
 }
 
 export default function WordPressImportPage() {
-  const [status, setStatus] = useState<WordPressImportStatusResponse | null>(null);
-  const [analysis, setAnalysis] = useState<WordPressAnalyzeResponse | null>(null);
   const [baseUrl, setBaseUrl] = useState("https://www.pn-tanahgrogot.go.id");
+  const [analysis, setAnalysis] = useState<WordPressAnalyzeResponse | null>(null);
   const [limit, setLimit] = useState(10);
   const [mediaPage, setMediaPage] = useState(1);
   const [mediaLimit, setMediaLimit] = useState(25);
   const [noMedia, setNoMedia] = useState(true);
   const [force, setForce] = useState(false);
-  const [loading, setLoading] = useState(true);
   const [action, setAction] = useState<ActionName | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
+
+  const { data: status, loading, error, refresh } = useAdminResource<WordPressImportStatusResponse>(
+    async () => {
+      const data = await getWordPressImportStatus();
+      setBaseUrl((current) => current || data.default_base_url);
+      return data;
+    },
+    [],
+  );
 
   const latest = useMemo(() => status?.latest ?? null, [status]);
   const canImport = limit >= 1 && limit <= 20 && noMedia;
   const canDispatchMedia = mediaPage >= 1 && mediaLimit >= 1 && mediaLimit <= 500;
 
-  const refresh = useCallback(async () => {
-    const data = await getWordPressImportStatus();
-    setStatus(data);
-    setBaseUrl((current) => current || data.default_base_url);
-  }, []);
-
-  useEffect(() => {
-    refresh()
-      .catch((err) => setError(err instanceof Error ? err.message : "Gagal memuat status import."))
-      .finally(() => setLoading(false));
-  }, [refresh]);
-
-  async function runAction(name: ActionName, fn: () => Promise<void>) {
+  async function runAction(name: ActionName, fn: () => void | Promise<void>) {
     setAction(name);
-    setError(null);
+    setActionError(null);
     setMessage(null);
     try {
       await fn();
       await refresh();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Aksi gagal. Cek koneksi/API lalu ulangi." );
+      setActionError(err instanceof Error ? err.message : "Aksi gagal. Cek koneksi/API lalu ulangi." );
     } finally {
       setAction(null);
     }
@@ -281,7 +277,9 @@ export default function WordPressImportPage() {
     with_pages: false as const,
   };
 
-  if (loading) return <div className="cms-page operation-page"><p>Memuat importer...</p></div>;
+  const errorMessage = error ?? actionError;
+
+  if (loading && !status) return <div className="cms-page operation-page"><p>Memuat importer...</p></div>;
 
   return (
     <div className="cms-page operation-page wordpress-import-page">
@@ -323,7 +321,7 @@ export default function WordPressImportPage() {
         <OperationRiskCard title="Resume per page" description="Gunakan Page dan Limit media untuk melanjutkan batch tanpa mengulang semua post." tone="blue" />
       </div>
 
-      {error ? <div className="cms-alert cms-alert--danger">{error}</div> : null}
+      {errorMessage ? <div className="cms-alert cms-alert--danger">{errorMessage}</div> : null}
       {message ? <div className="cms-alert cms-alert--info">{message}</div> : null}
       {!canImport ? <div className="cms-alert cms-alert--warning">Import batch aktif hanya jika limit 1–20 dan Tanpa media dicentang.</div> : null}
       {!canDispatchMedia ? <div className="cms-alert cms-alert--warning">Import media queue membutuhkan Page minimal 1 dan Limit 1–500.</div> : null}
