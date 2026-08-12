@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api\V1\Public;
 
 use App\Http\Controllers\Controller;
+use App\Http\Resources\Api\V1\Public\PublicPostResource;
 use App\Models\Post;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -22,6 +23,9 @@ class PostController extends Controller
             ->latest('published_at')
             ->paginate(9);
 
+        // Keep paginator top-level keys (current_page, per_page, ...) — wire-shape stable.
+        $posts->through(fn (Post $post) => PublicPostResource::make($post));
+
         return response()->json($posts);
     }
 
@@ -35,15 +39,17 @@ class PostController extends Controller
         );
 
         return response()->json([
-            'post' => $post->load('media', 'author'),
-            'related' => Post::query()
-                ->published()
-                ->where('id', '!=', $post->id)
-                ->where('type_category', $post->type_category)
-                ->with('media')
-                ->latest('published_at')
-                ->limit(3)
-                ->get(),
+            'post' => PublicPostResource::make($post->load('media', 'author'))->resolve(),
+            'related' => PublicPostResource::collection(
+                Post::query()
+                    ->published()
+                    ->where('id', '!=', $post->id)
+                    ->where('type_category', $post->type_category)
+                    ->with('media')
+                    ->latest('published_at')
+                    ->limit(3)
+                    ->get()
+            )->resolve(),
         ]);
     }
 }

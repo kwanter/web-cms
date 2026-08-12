@@ -49,30 +49,6 @@ class Post extends Model
         'media_items',
     ];
 
-    /**
-     * Internal/administrative columns excluded from raw-model JSON
-     * serialization. The public API returns Post via response()->json()
-     * (no API resource), so without this the wire leaks taxonomy JSON,
-     * SEO fields and admin flags. The admin API is unaffected:
-     * PostResource selects its own explicit keys.
-     *
-     * Contract pinned by tests/Feature/Api/V1/Contract/PublicPostContractTest.php
-     *
-     * @var list<string>
-     */
-    protected $hidden = [
-        'categories_json',
-        'tags_json',
-        'media_items',
-        'is_temporary',
-        'temp_expires_at',
-        'seo_title',
-        'seo_description',
-        'featured_image_disk',
-        'sync_to_gallery',
-        'is_featured',
-    ];
-
     protected function casts(): array
     {
         return [
