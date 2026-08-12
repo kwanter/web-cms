@@ -1,0 +1,73 @@
+"use client";
+
+import { LinkList, ScreenIntro } from "@/components/public/shared";
+import { sanitizeHtml } from "@/lib/sanitize-html";
+
+import type { ContactScreenData } from "@/lib/cms-types";
+
+export function ContactScreen({ data }: { data: ContactScreenData }) {
+  return (
+    <div className="page-stack">
+      <ScreenIntro
+        breadcrumb={data.breadcrumb}
+        title={data.title}
+        description={data.description}
+      />
+
+      <section className="contact-hero shell-inner">
+        <h2>Informasi Kantor</h2>
+        <dl className="contact-details">
+          {data.details.map((d) => (
+            <div key={d.label}>
+              <dt>{d.label}</dt>
+              <dd>{d.value}</dd>
+            </div>
+          ))}
+        </dl>
+      </section>
+
+      <section className="contact-map shell-inner">
+        {data.mapEmbed ? (
+          <div
+            className="contact-map__embed"
+            dangerouslySetInnerHTML={{ __html: sanitizeHtml(data.mapEmbed) }}
+          />
+        ) : (
+          <div className="contact-map__placeholder">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
+              <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z" />
+              <circle cx="12" cy="10" r="3" />
+            </svg>
+            <p>Peta lokasi kantor akan tampil di sini.</p>
+          </div>
+        )}
+      </section>
+
+      {data.socialItems.length > 0 && (
+        <section className="contact-social shell-inner">
+          <h2>Media Sosial</h2>
+          <div className="contact-social__row">
+            {data.socialItems.map((s) => (
+              <a
+                key={s.title}
+                href={s.href}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="contact-social__pill"
+              >
+                {s.title}
+              </a>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {data.aphLinks.length > 0 && (
+        <section className="shell-inner contact-related-links">
+          <h2 className="contact-section-title">Link APH &amp; Instansi Terkait</h2>
+          <LinkList items={data.aphLinks} />
+        </section>
+      )}
+    </div>
+  );
+}
