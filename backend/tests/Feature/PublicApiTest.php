@@ -135,6 +135,29 @@ class PublicApiTest extends TestCase
         $this->assertFalse(collect($response)->contains(fn (array $item): bool => $item['slug'] === 'hidden-draft'));
     }
 
+    public function test_post_listing_category_filter_excludes_drafts_with_relational_category(): void
+    {
+        $draft = Post::query()->create([
+            'title' => 'Relational Draft',
+            'slug' => 'relational-draft',
+            'post_type' => 'post',
+            'type_category' => 'pengumuman',
+            'status' => 'draft',
+            'published_at' => now()->addDays(3),
+        ]);
+        // Attach a relational category named "berita" — must NOT leak via orWhereHas
+        $draft->syncTaxonomy(['berita'], []);
+
+        $response = $this->signedGetJson('/api/v1/public/posts?category=berita')
+            ->assertOk()
+            ->json('data');
+
+        $this->assertFalse(
+            collect($response)->contains(fn (array $item): bool => $item['slug'] === 'relational-draft'),
+            'Draft post leaked into public listing via relational category filter',
+        );
+    }
+
     public function test_search_returns_mixed_content_types(): void
     {
         $this->signedGetJson('/api/v1/public/search?q=PTSP')

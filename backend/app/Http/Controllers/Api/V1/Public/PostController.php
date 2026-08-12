@@ -26,8 +26,9 @@ class PostController extends Controller
                 ->where('post_type', 'post')
                 ->when(
                     $request->string('category')->isNotEmpty(),
-                    fn ($query) => $query->where('type_category', $request->string('category')->value())
-                        ->orWhereHas('categories', fn ($q) => $q->where('name', $request->string('category')->value()))
+                    fn ($query) => $query->where(fn ($q) => $q
+                        ->where('type_category', $request->string('category')->value())
+                        ->orWhereHas('categories', fn ($c) => $c->where('name', $request->string('category')->value())))
                 )
                 ->with(['media', 'author'])
                 ->latest('published_at')

@@ -371,6 +371,38 @@ class MenuCrudTest extends TestCase
         $this->assertDatabaseHas('menus', ['id' => $menuB->id, 'parent_id' => null]);
     }
 
+    public function test_update_rejects_cycle_via_parent_id(): void
+    {
+        $this->actingAs($this->admin, 'sanctum');
+
+        $parent = Menu::factory()->create([
+            'label' => 'Parent',
+            'menu_location' => 'header',
+            'sort_order' => 0,
+            'url' => '/parent',
+            'link_type' => 'route',
+            'parent_id' => null,
+        ]);
+
+        $child = Menu::factory()->create([
+            'label' => 'Child',
+            'menu_location' => 'header',
+            'sort_order' => 0,
+            'url' => '/child',
+            'link_type' => 'route',
+            'parent_id' => $parent->id,
+        ]);
+
+        // Setting parent's parent_id to child creates a cycle
+        $this->putJson("/api/v1/admin/menus/{$parent->id}", [
+            'parent_id' => $child->id,
+        ])
+            ->assertStatus(422)
+            ->assertJsonPath('message', 'Deteksi siklus pada menu — parent_id membentuk lingkaran.');
+
+        $this->assertDatabaseHas('menus', ['id' => $parent->id, 'parent_id' => null]);
+    }
+
     public function test_menu_resource_serializes_ids_as_integers(): void
     {
         $menu = new Menu;

@@ -3,6 +3,7 @@
 namespace App\Http\Requests\Api\V1\Admin;
 
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class StorePostRequest extends FormRequest
 {
@@ -22,7 +23,7 @@ class StorePostRequest extends FormRequest
             'excerpt' => ['nullable', 'string'],
             'content' => ['nullable', 'string'],
             'post_type' => ['sometimes', 'string', 'in:post,page'],
-            'type_category' => ['nullable', 'string', 'max:100'],
+            'type_category' => ['nullable', 'string', 'max:100', Rule::in(['berita', 'pengumuman', 'artikel', 'kegiatan', 'relaas', 'lelang', 'maklumat', 'liputan', 'prestasi', 'ucapan'])],
             'status' => ['required', 'string', 'in:draft,published,scheduled'],
             'author_id' => ['nullable', 'integer', 'exists:users,id'],
             'featured_image_path' => ['nullable', 'string', 'max:500'],
