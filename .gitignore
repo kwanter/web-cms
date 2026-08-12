@@ -79,3 +79,13 @@ frontend.zip
 backend.zip
 # Bulk download temp artifacts
 backend/storage/app/temp/
+
+# Graphify knowledge graph output (tool-generated, rebuilt on demand)
+graphify-out/
+graphify-out-backend/
+graphify-out-frontend/
+backend/graphify-out/
+frontend/graphify-out/
+
+# Local SQLite database (rebuilt by migrations/tests)
+backend/database/database.sqlite

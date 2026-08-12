@@ -2,14 +2,18 @@
 
 namespace Tests\Feature;
 
+use App\Filament\Pages\CutoverControl;
 use App\Filament\Pages\SiteSettings;
-use App\Filament\Resources\Posts\PostResource;
-use App\Filament\Resources\Users\UserResource;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Auth;
 use Tests\TestCase;
 
+/**
+ * Filament is reduced to system-ops pages (SiteSettings, CutoverControl);
+ * content CRUD moved to the Next.js dashboard. These tests pin the remaining
+ * role gates on the Filament surface.
+ */
 class AdminAccessTest extends TestCase
 {
     use RefreshDatabase;
@@ -28,7 +32,7 @@ class AdminAccessTest extends TestCase
         ]));
     }
 
-    public function test_staff_humas_cannot_access_users_or_settings_but_can_access_posts(): void
+    public function test_staff_humas_cannot_access_system_ops_pages(): void
     {
         $staff = User::factory()->create([
             'role' => 'staff_humas',
@@ -37,19 +41,15 @@ class AdminAccessTest extends TestCase
         ]);
 
         $this->actingAs($staff)
-            ->get(PostResource::getUrl(panel: 'admin'))
-            ->assertOk();
-
-        $this->actingAs($staff)
-            ->get(UserResource::getUrl(panel: 'admin'))
+            ->get(SiteSettings::getUrl(panel: 'admin'))
             ->assertForbidden();
 
         $this->actingAs($staff)
-            ->get(SiteSettings::getUrl(panel: 'admin'))
+            ->get(CutoverControl::getUrl(panel: 'admin'))
             ->assertForbidden();
     }
 
-    public function test_admin_it_can_access_users_and_settings(): void
+    public function test_admin_it_can_access_system_ops_pages(): void
     {
         $admin = User::factory()->create([
             'role' => 'admin_it',
@@ -58,11 +58,11 @@ class AdminAccessTest extends TestCase
         ]);
 
         $this->actingAs($admin)
-            ->get(UserResource::getUrl(panel: 'admin'))
+            ->get(SiteSettings::getUrl(panel: 'admin'))
             ->assertOk();
 
         $this->actingAs($admin)
-            ->get(SiteSettings::getUrl(panel: 'admin'))
+            ->get(CutoverControl::getUrl(panel: 'admin'))
             ->assertOk();
     }
 }
