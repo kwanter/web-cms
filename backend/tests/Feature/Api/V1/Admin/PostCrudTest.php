@@ -206,6 +206,26 @@ class PostCrudTest extends TestCase
         $this->assertEquals('A post', $response->json('data.0.title'));
     }
 
+    public function test_post_type_cannot_be_switched_via_update(): void
+    {
+        $this->actingAs($this->admin, 'sanctum');
+
+        $post = Post::factory()->create([
+            'post_type' => 'post',
+            'title' => 'Original',
+        ]);
+
+        $this->putJson('/api/v1/admin/posts/'.$post->id, [
+            'title' => 'Updated',
+            'post_type' => 'page',
+        ])->assertOk();
+
+        $this->assertDatabaseHas('posts', [
+            'id' => $post->id,
+            'post_type' => 'post',
+        ]);
+    }
+
     public function test_unauthenticated_returns_401(): void
     {
         $response = $this->getJson('/api/v1/admin/posts');

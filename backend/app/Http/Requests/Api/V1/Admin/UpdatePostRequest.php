@@ -24,7 +24,6 @@ class UpdatePostRequest extends FormRequest
             'slug' => ['sometimes', 'string', 'max:255', "unique:posts,slug,{$postId}"],
             'excerpt' => ['sometimes', 'nullable', 'string'],
             'content' => ['sometimes', 'nullable', 'string'],
-            'post_type' => ['sometimes', 'string', 'in:post,page'],
             'type_category' => ['sometimes', 'nullable', 'string', 'max:100'],
             'status' => ['sometimes', 'string', 'in:draft,published,scheduled'],
             'author_id' => ['sometimes', 'integer', 'exists:users,id'],
