@@ -10,8 +10,10 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { getBrowserApiBase } from "@/lib/api-config";
-import { getCsrfTokenFromCookie } from "@/lib/cms-admin-client";
+import {
+  adminFormRequest,
+  adminRequest,
+} from "@/lib/cms-admin-client";
 
 import type { AdminMediaFile } from "@/lib/cms-admin-types";
 
@@ -91,62 +93,31 @@ function GalleryBatchEditor() {
     try {
       // Handle library files via individual POST with media_file_id
       if (libraryFiles.length > 0) {
-        const csrfToken = getCsrfTokenFromCookie() ?? "";
         for (let i = 0; i < libraryFiles.length; i++) {
           const item = libraryFiles[i];
           const itemTitle = libraryFiles.length === 1 ? title.trim() : `${title.trim()} ${i + 1}`;
-          const response = await fetch(
-            `${getBrowserApiBase()}/admin/gallery`,
-            {
-              method: "POST",
-              credentials: "include",
-              headers: {
-                Accept: "application/json",
-                "X-XSRF-TOKEN": csrfToken,
-                "Content-Type": "application/json",
-              },
-              body: JSON.stringify({
-                title: itemTitle,
-                description: description.trim() || undefined,
-                media_type: item.file.type.startsWith("video/") ? "video_upload" : "image",
-                media_file_id: item.mediaFileId,
-                is_active: isActive ? 1 : 0,
-              }),
-            }
-          );
-          if (!response.ok) {
-            const body = await response.json().catch(() => ({}));
-            throw new Error(`Gagal menyimpan "${itemTitle}": ${body.message ?? response.status}`);
-          }
+          await adminRequest(`admin/gallery`, {
+            method: "POST",
+            body: {
+              title: itemTitle,
+              description: description.trim() || undefined,
+              media_type: item.file.type.startsWith("video/") ? "video_upload" : "image",
+              media_file_id: item.mediaFileId,
+              is_active: isActive ? 1 : 0,
+            },
+          });
         }
       }
 
       // Handle upload files via batch endpoint
       if (uploadFiles.length > 0) {
-        const csrfToken = getCsrfTokenFromCookie() ?? "";
         const formData = new FormData();
         uploadFiles.forEach(({ file }) => formData.append("files[]", file));
         formData.append("title", title.trim());
         if (description.trim()) formData.append("description", description.trim());
         formData.append("is_active", isActive ? "1" : "0");
 
-        const response = await fetch(
-          `${getBrowserApiBase()}/admin/gallery/batch`,
-          {
-            method: "POST",
-            credentials: "include",
-            headers: {
-              Accept: "application/json",
-              "X-XSRF-TOKEN": csrfToken,
-            },
-            body: formData,
-          }
-        );
-
-        if (!response.ok) {
-          const body = await response.json().catch(() => ({}));
-          throw new Error(body.message ?? `Gagal mengunggah (${response.status})`);
-        }
+        await adminFormRequest("admin/gallery/batch", { method: "POST", formData });
       }
 
       router.push("/cms/dashboard/gallery");

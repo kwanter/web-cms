@@ -19,10 +19,10 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { getBrowserApiBase } from "@/lib/api-config";
 import {
   adminCreate,
   adminCreateTempDraft,
+  adminFormRequest,
   adminPreview,
   adminRequest,
   adminShow,
@@ -255,25 +255,12 @@ export default function PostEditor({ postId }: PostEditorProps) {
         formData.append("collection_id", selectedCollectionId.toString());
       }
 
-      const response = await fetch(
-        `${getBrowserApiBase()}/admin/posts/${postId}/media/batch`,
-        {
-          method: "POST",
-          credentials: "include",
-          headers: {
-            Accept: "application/json",
-            "X-XSRF-TOKEN": (await import("@/lib/cms-admin-client")).getCsrfTokenFromCookie() ?? "",
-          },
-          body: formData,
-        },
+      // Route through the shared multipart funnel: auto-CSRF refresh, consistent
+      // error taxonomy (ValidationError/AdminApiError) instead of raw fetch.
+      const result = await adminFormRequest<{ data: AdminPostMedia[] }>(
+        `admin/posts/${postId}/media/batch`,
+        { method: "POST", formData },
       );
-
-      if (!response.ok) {
-        const body = await response.json().catch(() => ({}));
-        throw new Error(body.message ?? `Upload failed (${response.status})`);
-      }
-
-      const result: { data: AdminPostMedia[] } = await response.json();
       setMedia((prev) => [...prev, ...result.data.flat()]);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Gagal mengunggah media");

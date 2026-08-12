@@ -17,14 +17,12 @@ import {
 } from "@/components/ui/select";
 import { Separator } from "@/components/ui/separator";
 import { Textarea } from "@/components/ui/textarea";
-import { getBrowserApiBase } from "@/lib/api-config";
 import {
   adminCreate,
+  adminFormRequest,
   adminShow,
   adminUpdate,
   resolveAdminAssetUrl,
-  ensureCsrfToken,
-  getCsrfTokenFromCookie,
   ValidationError,
 } from "@/lib/cms-admin-client";
 
@@ -175,11 +173,8 @@ export default function GalleryEditor({ galleryId }: GalleryEditorProps) {
 
     try {
       if (currentFile && (form.media_type === "image" || form.media_type === "video_upload")) {
-        // File upload: must use FormData + custom fetch so Content-Type is
-        // multipart/form-data with the correct boundary (JSON body can't encode Files)
-        await ensureCsrfToken();
-        const csrfToken = getCsrfTokenFromCookie();
-
+        // File upload: FormData via the shared adminFormRequest funnel — CSRF
+        // refresh, _method spoofing for PUT, and error taxonomy handled centrally.
         const formData = new FormData();
         formData.append("title", form.title);
         formData.append("media_type", form.media_type);
@@ -189,31 +184,11 @@ export default function GalleryEditor({ galleryId }: GalleryEditorProps) {
         formData.append("is_active", form.is_active ? "1" : "0");
         formData.append("sort_order", String(form.sort_order ?? 0));
         formData.append("file", currentFile);
-        if (isEditing) formData.append("_method", "PUT");
 
-        const baseUrl = getBrowserApiBase();
-        const url = `${baseUrl}/admin/gallery${isEditing ? `/${galleryId}` : ""}`;
-
-        const response = await fetch(url, {
-          method: "POST",
-          credentials: "include",
-          headers: {
-            Accept: "application/json",
-            ...(csrfToken ? { "X-XSRF-TOKEN": csrfToken } : {}),
-          },
-          body: formData,
-        });
-
-        if (!response.ok) {
-          const body = await response.json().catch(() => null);
-          console.error("[Gallery save] HTTP", response.status, body);
-          if (response.status === 422 && body?.errors) {
-            const details = Object.values(body.errors as Record<string, string[]>).flat().join(", ");
-            throw new Error(details);
-          }
-          const msg = body?.message ?? `Gagal menyimpan (HTTP ${response.status})`;
-          throw new Error(msg);
-        }
+        await adminFormRequest(
+          `admin/gallery${isEditing ? `/${galleryId}` : ""}`,
+          { method: isEditing ? "PUT" : "POST", formData },
+        );
       } else if (existingMediaFileId && (form.media_type === "image" || form.media_type === "video_upload")) {
         // Library file — JSON payload with media_file_id
         const payload = { ...form, media_file_id: existingMediaFileId };
