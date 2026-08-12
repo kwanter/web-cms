@@ -149,6 +149,36 @@ class MenuController extends Controller
             }
         }
 
+        // Reject cycles: build the post-update parent map and verify no menu
+        // can reach itself by following parent pointers.
+        $parentMap = [];
+        $batchIds = [];
+        foreach ($validated['items'] as $item) {
+            $id = $item['id'];
+            $batchIds[$id] = true;
+            $parentMap[$id] = $item['parent_id']
+                ?? Menu::query()->where('id', $id)->value('parent_id');
+        }
+        // For menus not in the batch, seed from current DB state.
+        Menu::query()->whereNotIn('id', array_keys($batchIds))->each(function (Menu $m) use (&$parentMap) {
+            $parentMap[$m->id] = $m->parent_id;
+        });
+
+        foreach (array_keys($parentMap) as $startId) {
+            $visited = [];
+            $current = $startId;
+            while ($current !== null) {
+                if (isset($visited[$current])) {
+                    return response()->json([
+                        'message' => 'Deteksi siklus pada menu — parent_id membentuk lingkaran.',
+                        'errors' => ['items.*.parent_id' => ['Parent menu membentuk siklus.']],
+                    ], 422);
+                }
+                $visited[$current] = true;
+                $current = $parentMap[$current] ?? null;
+            }
+        }
+
         DB::transaction(function () use ($validated) {
             foreach ($validated['items'] as $item) {
                 $attributes = ['sort_order' => $item['sort_order']];
@@ -166,13 +196,19 @@ class MenuController extends Controller
 
     /**
      * @param  Collection<int, Menu>  $allMenus
+     * @param  array<int, bool>  $visited
      */
-    private function buildTreeNode(Menu $menu, Collection $allMenus): Menu
+    private function buildTreeNode(Menu $menu, Collection $allMenus, array $visited = []): Menu
     {
+        if (isset($visited[$menu->id])) {
+            return $menu;
+        }
+        $visited[$menu->id] = true;
+
         $children = $allMenus->where('parent_id', $menu->id)->sortBy('sort_order')->values();
 
         foreach ($children as $child) {
-            $this->buildTreeNode($child, $allMenus);
+            $this->buildTreeNode($child, $allMenus, $visited);
         }
 
         $menu->setRelation('children', $children);
@@ -180,10 +216,16 @@ class MenuController extends Controller
         return $menu;
     }
 
-    private function deleteMenuRecursive(Menu $menu): void
+    /** @param  array<int, bool>  $visited */
+    private function deleteMenuRecursive(Menu $menu, array $visited = []): void
     {
+        if (isset($visited[$menu->id])) {
+            return;
+        }
+        $visited[$menu->id] = true;
+
         foreach ($menu->children as $child) {
-            $this->deleteMenuRecursive($child);
+            $this->deleteMenuRecursive($child, $visited);
         }
 
         $menu->delete();

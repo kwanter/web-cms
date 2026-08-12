@@ -163,6 +163,8 @@ class GalleryController extends Controller
             return response()->json(null, Response::HTTP_NO_CONTENT);
         }
 
+        Gate::authorize('trash', $gallery_item);
+
         $gallery_item->moveToTrash();
 
         return response()->json([

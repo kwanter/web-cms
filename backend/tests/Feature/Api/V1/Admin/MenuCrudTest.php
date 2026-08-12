@@ -334,6 +334,43 @@ class MenuCrudTest extends TestCase
         ]);
     }
 
+    public function test_reorder_rejects_two_node_cycle(): void
+    {
+        $this->actingAs($this->admin, 'sanctum');
+
+        $menuA = Menu::factory()->create([
+            'label' => 'Menu A',
+            'menu_location' => 'header',
+            'sort_order' => 0,
+            'url' => '/a',
+            'link_type' => 'route',
+        ]);
+
+        $menuB = Menu::factory()->create([
+            'label' => 'Menu B',
+            'menu_location' => 'header',
+            'sort_order' => 1,
+            'url' => '/b',
+            'link_type' => 'route',
+        ]);
+
+        // A→B, B→A in the same batch — a cycle that's not self-parenting
+        $payload = [
+            'items' => [
+                ['id' => $menuA->id, 'sort_order' => 0, 'parent_id' => $menuB->id],
+                ['id' => $menuB->id, 'sort_order' => 1, 'parent_id' => $menuA->id],
+            ],
+        ];
+
+        $this->putJson('/api/v1/admin/menus/reorder', $payload)
+            ->assertStatus(422)
+            ->assertJsonPath('message', 'Deteksi siklus pada menu — parent_id membentuk lingkaran.');
+
+        // Neither menu's parent should have changed
+        $this->assertDatabaseHas('menus', ['id' => $menuA->id, 'parent_id' => null]);
+        $this->assertDatabaseHas('menus', ['id' => $menuB->id, 'parent_id' => null]);
+    }
+
     public function test_menu_resource_serializes_ids_as_integers(): void
     {
         $menu = new Menu;
