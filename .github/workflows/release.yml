@@ -161,7 +161,7 @@ jobs:
 
     env:
       RAW_VERSION: ${{ inputs.version || github.ref_name }}
-      PRODUCTION_API_URL: ${{ vars.PRODUCTION_API_URL || 'https://example.com/api/v1/public' }}
+      PRODUCTION_API_URL: ${{ vars.PRODUCTION_API_URL }}
       # build-v1 credential protocol for signed prerender fetches
       BACKEND_API_KEY_ID: build-v1
 
@@ -220,11 +220,9 @@ jobs:
         run: |
           set -euo pipefail
 
-          # Skip preflight when PRODUCTION_API_URL is the fallback placeholder
-          if [[ "${PREFLIGHT_URL}" == *example.com* ]]; then
-            echo "Preflight: skipping — PRODUCTION_API_URL is placeholder (${PREFLIGHT_URL})"
-            echo "preflight=skipped" >> "$GITHUB_OUTPUT"
-            exit 0
+          if [ -z "$PREFLIGHT_URL" ]; then
+            echo "::error::PRODUCTION_API_URL is not set. Configure it as a repository variable."
+            exit 1
           fi
 
           # Health endpoint lives at the API root (/api/v1/health), not under
@@ -301,10 +299,10 @@ jobs:
         env:
           NEXT_PUBLIC_APP_VERSION: ${{ steps.version.outputs.version }}
           NEXT_PUBLIC_GIT_SHA: ${{ github.sha }}
-          NEXT_PUBLIC_BACKEND_API_BASE_URL: ${{ vars.NEXT_PUBLIC_BACKEND_API_BASE_URL || 'https://example.com/api/v1' }}
-          # Secret credentials from protected environment (fall back to synthetic canaries for CI)
-          BACKEND_API_SHARED_SECRET: ${{ secrets.BACKEND_API_SHARED_SECRET || 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa' }}
-          BACKEND_API_BUILD_SHARED_SECRET: ${{ secrets.BACKEND_API_BUILD_SHARED_SECRET || 'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb' }}
+          NEXT_PUBLIC_BACKEND_API_BASE_URL: ${{ vars.NEXT_PUBLIC_BACKEND_API_BASE_URL }}
+          # Secret credentials from protected environment
+          BACKEND_API_SHARED_SECRET: ${{ secrets.BACKEND_API_SHARED_SECRET }}
+          BACKEND_API_BUILD_SHARED_SECRET: ${{ secrets.BACKEND_API_BUILD_SHARED_SECRET }}
           BACKEND_API_BASE_URL: ${{ env.PRODUCTION_API_URL }}
           # Enforce build-v1 protocol
           BACKEND_API_KEY_ID: build-v1
@@ -328,8 +326,8 @@ jobs:
       - name: Scan build output for leaked secrets
         working-directory: frontend
         env:
-          BACKEND_API_SHARED_SECRET: ${{ secrets.BACKEND_API_SHARED_SECRET || 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa' }}
-          BACKEND_API_BUILD_SHARED_SECRET: ${{ secrets.BACKEND_API_BUILD_SHARED_SECRET || 'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb' }}
+          BACKEND_API_SHARED_SECRET: ${{ secrets.BACKEND_API_SHARED_SECRET }}
+          BACKEND_API_BUILD_SHARED_SECRET: ${{ secrets.BACKEND_API_BUILD_SHARED_SECRET }}
         run: node scripts/scan-secrets.mjs
 
       # ── Package ────────────────────────────────────────────────────────
@@ -378,8 +376,8 @@ jobs:
       - name: Scan package for leaked secrets
         working-directory: frontend
         env:
-          BACKEND_API_SHARED_SECRET: ${{ secrets.BACKEND_API_SHARED_SECRET || 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa' }}
-          BACKEND_API_BUILD_SHARED_SECRET: ${{ secrets.BACKEND_API_BUILD_SHARED_SECRET || 'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb' }}
+          BACKEND_API_SHARED_SECRET: ${{ secrets.BACKEND_API_SHARED_SECRET }}
+          BACKEND_API_BUILD_SHARED_SECRET: ${{ secrets.BACKEND_API_BUILD_SHARED_SECRET }}
         run: |
           VERSION="${{ steps.version.outputs.version }}"
           node scripts/scan-secrets.mjs --package "../web-cms-$VERSION.tar.gz"
@@ -407,8 +405,8 @@ jobs:
           SHA256="${{ steps.digest.outputs.sha256 }}"
 
           if [ -z "$SIGNING_KEY" ]; then
-            echo "Signing: UPDATER_SIGNING_PRIVATE_KEY not set — skipping signature."
-            exit 0
+            echo "::error::UPDATER_SIGNING_PRIVATE_KEY is not set. Artifacts must be signed."
+            exit 1
           fi
 
           SIGNATURE=$(php -r '

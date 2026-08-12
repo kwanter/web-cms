@@ -198,8 +198,9 @@ function main() {
 
   const secrets = collectSecrets();
   if (secrets.length === 0) {
-    console.warn("[scan-secrets] No secrets configured in environment. Skipping scan.");
-    process.exit(0);
+    console.error("[scan-secrets] No real secrets configured in environment. Cannot verify build output is leak-free.");
+    console.error("[scan-secrets] Set BACKEND_API_SHARED_SECRET and BACKEND_API_BUILD_SHARED_SECRET before building.");
+    process.exit(1);
   }
 
   // Build all patterns (raw + encoded variants) without printing them.

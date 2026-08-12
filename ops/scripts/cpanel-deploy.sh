@@ -50,6 +50,8 @@ fi
 # 2. Down ─────────────────────────────────────────────────
 echo "[2/8] Put app maintenance..."
 $PHP "$BACKEND/artisan" down
+# Ensure the app comes back online if any subsequent step fails.
+trap '$PHP "$BACKEND/artisan" up' EXIT
 
 # 3. Migrate ────────────────────────────────────────────────
 echo "[3/8] Run migrations..."
@@ -90,6 +92,7 @@ echo "[8/8] Storage (PUBLIC_DISK_ROOT — no symlink needed)"
 # 9. Bring app online ────────────────────────────────────
 echo "[9] Bring app online..."
 $PHP "$BACKEND/artisan" up
+trap - EXIT  # disarm — app is already up
 
 # 10. Write deploy marker ────────────────────────────────
 echo "[10] Writing deploy marker..."
