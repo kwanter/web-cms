@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api\V1\Public;
 
+use App\Http\Controllers\Concerns\CachesPublicResponses;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\Api\V1\Public\PublicPostResource;
 use App\Models\Post;
@@ -10,21 +11,31 @@ use Illuminate\Http\Request;
 
 class PostController extends Controller
 {
+    use CachesPublicResponses;
+
     public function index(Request $request): JsonResponse
     {
-        $posts = Post::query()
-            ->published()
-            ->where('post_type', 'post')
-            ->when(
-                $request->string('category')->isNotEmpty(),
-                fn ($query) => $query->where('type_category', $request->string('category')->value())
-            )
-            ->with(['media', 'author'])
-            ->latest('published_at')
-            ->paginate(9);
+        $params = [
+            'page' => $request->integer('page', 1),
+            'category' => $request->string('category')->value(),
+        ];
 
-        // Keep paginator top-level keys (current_page, per_page, ...) — wire-shape stable.
-        $posts->through(fn (Post $post) => PublicPostResource::make($post));
+        $posts = $this->cachePublicly('posts:index', function () use ($request) {
+            $paginator = Post::query()
+                ->published()
+                ->where('post_type', 'post')
+                ->when(
+                    $request->string('category')->isNotEmpty(),
+                    fn ($query) => $query->where('type_category', $request->string('category')->value())
+                )
+                ->with(['media', 'author'])
+                ->latest('published_at')
+                ->paginate(9);
+
+            $paginator->through(fn (Post $post) => PublicPostResource::make($post));
+
+            return $paginator->toArray();
+        }, $params);
 
         return response()->json($posts);
     }
@@ -38,18 +49,22 @@ class PostController extends Controller
             404
         );
 
-        return response()->json([
-            'post' => PublicPostResource::make($post->load('media', 'author'))->resolve(),
-            'related' => PublicPostResource::collection(
-                Post::query()
-                    ->published()
-                    ->where('id', '!=', $post->id)
-                    ->where('type_category', $post->type_category)
-                    ->with('media')
-                    ->latest('published_at')
-                    ->limit(3)
-                    ->get()
-            )->resolve(),
-        ]);
+        $data = $this->cachePublicly('posts:show:'.$post->slug, function () use ($post) {
+            return [
+                'post' => PublicPostResource::make($post->load('media', 'author'))->resolve(),
+                'related' => PublicPostResource::collection(
+                    Post::query()
+                        ->published()
+                        ->where('id', '!=', $post->id)
+                        ->where('type_category', $post->type_category)
+                        ->with('media')
+                        ->latest('published_at')
+                        ->limit(3)
+                        ->get()
+                )->resolve(),
+            ];
+        });
+
+        return response()->json($data);
     }
 }
