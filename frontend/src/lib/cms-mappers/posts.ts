@@ -1,0 +1,109 @@
+import { resolveBrowserMediaUrl } from "@/lib/api-config";
+
+import {
+  categoryLabel,
+  categoryRoute,
+  formatDate,
+  mapPostListItem,
+  toPlainExcerpt,
+} from "./shared";
+
+import type {
+  ApiPost,
+  ApiPostDetailResponse,
+  ListingScreenData,
+  MediaGalleryItem,
+  PostDetailScreenData,
+} from "@/lib/cms-types";
+
+export function mapListingScreenData(
+  posts: ApiPost[],
+  config: {
+    breadcrumb: string;
+    title: string;
+    description?: string;
+    prefix?: string;
+    featuredLabel?: string;
+  },
+): ListingScreenData {
+  const items = posts.map((post) => mapPostListItem(post, config.prefix));
+  const [featured, ...rest] = items;
+
+  return {
+    breadcrumb: config.breadcrumb,
+    title: config.title,
+    description: config.description,
+    featured: featured
+      ? {
+          ...featured,
+          badge: config.featuredLabel,
+        }
+      : undefined,
+    items: rest.length > 0 ? rest : items,
+  };
+}
+
+/**
+ * Maps post detail API response to the Post Detail screen view model.
+ *
+ * @param payload - Post detail API response containing post and related content
+ * @returns Post detail screen data with article content and related posts
+ */
+export function mapPostDetailScreenData(
+  payload: ApiPostDetailResponse | null,
+): PostDetailScreenData {
+  if (!payload) {
+    return {
+      breadcrumb: "Beranda / Berita / Detail",
+      title: "Postingan tidak ditemukan",
+      description: "",
+      metaItems: [],
+      bodyHtml: "<p>Postingan tidak ditemukan atau telah dihapus.</p>",
+      heroImage: null,
+      mediaItems: [],
+      relatedItems: [],
+    };
+  }
+
+  const { post, related } = payload;
+
+  const media = post.media ?? [];
+
+  return {
+    breadcrumb: `Beranda / ${categoryLabel(post.type_category)} / Detail`,
+    title: post.title,
+    description: toPlainExcerpt(post.excerpt, post.content, 160),
+    metaItems: [
+      { label: "Tanggal", value: formatDate(post.published_at) },
+      { label: "Penulis", value: post.author?.name ?? "Admin PN Tanah Grogot" },
+      { label: "Kategori", value: categoryLabel(post.type_category) },
+    ],
+    bodyHtml: post.content ?? "<p>Konten belum tersedia.</p>",
+    mediaItems: media
+      .filter((item) => {
+        const hasValidContent = item.file_path !== null || item.embed_url !== null;
+        const isGalleryType = ['image', 'video_upload', 'youtube_embed'].includes(item.media_type);
+        return hasValidContent && isGalleryType;
+      })
+      .map((item) => {
+        if (item.media_type === "video_embed" && item.embed_url) {
+          return { type: "video_embed" as const, embedUrl: item.embed_url, alt: item.title ?? item.caption ?? "Video" };
+        }
+        const src = resolveBrowserMediaUrl(item.file_path) ?? "";
+        if (!src) return null;
+        if (item.media_type === "attachment" && item.mime_type === "application/pdf") {
+          return { type: "pdf_viewer" as const, src, alt: item.title ?? item.caption ?? "Dokumen PDF", title: item.title ?? undefined };
+        }
+        if (item.media_type === "video_upload") {
+          return { type: "video_upload" as const, src, alt: item.title ?? item.caption ?? "Video" };
+        }
+        return { type: "image" as const, src, alt: item.title ?? item.caption ?? "Gambar" };
+      })
+      .filter((item): item is MediaGalleryItem => item !== null),
+    relatedItems: related.map((item) => mapPostListItem(item, categoryRoute(item.type_category))),
+    heroImage: (() => {
+      const firstImage = media.find((m) => m.media_type === "image" && m.file_path);
+      return firstImage ? resolveBrowserMediaUrl(firstImage.file_path) ?? null : null;
+    })(),
+  };
+}

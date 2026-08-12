@@ -47,9 +47,18 @@ describe("server/browser transport boundary", () => {
   });
 
   it("cms-mappers does not import cms-client", () => {
-    const text = readFileSync(path.join(ROOT, "src/lib/cms-mappers.ts"), "utf8");
-    expect(text).not.toMatch(/from\s+["']@\/lib\/cms-client["']/);
-    expect(text).toMatch(/resolveBrowserMediaUrl/);
+    // cms-mappers is now a barrel re-exporting from src/lib/cms-mappers/.
+    // Scan the barrel plus every file in the directory tree so the browser
+    // boundary guarantee covers the split modules, not just the top-level file.
+    const mapperFiles = [
+      path.join(ROOT, "src/lib/cms-mappers.ts"),
+      ...listFiles(path.join(ROOT, "src/lib/cms-mappers")),
+    ];
+    const combined = mapperFiles
+      .map((file) => readFileSync(file, "utf8"))
+      .join("\n");
+    expect(combined).not.toMatch(/from\s+["']@\/lib\/cms-client["']/);
+    expect(combined).toMatch(/resolveBrowserMediaUrl/);
   });
 
   it("cms-client and cms-transport declare server-only", () => {
