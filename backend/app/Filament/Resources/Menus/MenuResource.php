@@ -8,13 +8,13 @@ use App\Filament\Resources\Menus\Pages\ListMenus;
 use App\Filament\Resources\Menus\Schemas\MenuForm;
 use App\Filament\Resources\Menus\Tables\MenusTable;
 use App\Models\Menu;
-use App\Support\AdminAccess;
 use BackedEnum;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\Gate;
 
 class MenuResource extends Resource
 {
@@ -50,26 +50,26 @@ class MenuResource extends Resource
 
     public static function canViewAny(): bool
     {
-        return AdminAccess::canManageSystem();
+        return Gate::allows('viewAny', Menu::class);
     }
 
     public static function canCreate(): bool
     {
-        return AdminAccess::canManageSystem();
+        return Gate::allows('create', Menu::class);
     }
 
     public static function canEdit(Model $record): bool
     {
-        return AdminAccess::canManageSystem();
+        return Gate::allows('update', $record);
     }
 
     public static function canDelete(Model $record): bool
     {
-        return AdminAccess::canManageSystem();
+        return Gate::allows('delete', $record);
     }
 
     public static function canDeleteAny(): bool
     {
-        return AdminAccess::canManageSystem();
+        return Gate::allows('deleteAny', Menu::class);
     }
 }

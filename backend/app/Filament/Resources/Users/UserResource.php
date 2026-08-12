@@ -8,13 +8,13 @@ use App\Filament\Resources\Users\Pages\ListUsers;
 use App\Filament\Resources\Users\Schemas\UserForm;
 use App\Filament\Resources\Users\Tables\UsersTable;
 use App\Models\User;
-use App\Support\AdminAccess;
 use BackedEnum;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\Gate;
 
 class UserResource extends Resource
 {
@@ -50,26 +50,26 @@ class UserResource extends Resource
 
     public static function canViewAny(): bool
     {
-        return AdminAccess::canManageSystem();
+        return Gate::allows('viewAny', User::class);
     }
 
     public static function canCreate(): bool
     {
-        return AdminAccess::canManageSystem();
+        return Gate::allows('create', User::class);
     }
 
     public static function canEdit(Model $record): bool
     {
-        return AdminAccess::canManageSystem();
+        return Gate::allows('update', $record);
     }
 
     public static function canDelete(Model $record): bool
     {
-        return AdminAccess::canManageSystem();
+        return Gate::allows('delete', $record);
     }
 
     public static function canDeleteAny(): bool
     {
-        return AdminAccess::canManageSystem();
+        return Gate::allows('deleteAny', User::class);
     }
 }

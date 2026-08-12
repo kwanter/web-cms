@@ -8,13 +8,13 @@ use App\Filament\Resources\CaseStatistics\Pages\ListCaseStatistics;
 use App\Filament\Resources\CaseStatistics\Schemas\CaseStatisticForm;
 use App\Filament\Resources\CaseStatistics\Tables\CaseStatisticsTable;
 use App\Models\CaseStatistic;
-use App\Support\AdminAccess;
 use BackedEnum;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\Gate;
 
 class CaseStatisticResource extends Resource
 {
@@ -50,26 +50,26 @@ class CaseStatisticResource extends Resource
 
     public static function canViewAny(): bool
     {
-        return AdminAccess::canManageContent();
+        return Gate::allows('viewAny', CaseStatistic::class);
     }
 
     public static function canCreate(): bool
     {
-        return AdminAccess::canManageContent();
+        return Gate::allows('create', CaseStatistic::class);
     }
 
     public static function canEdit(Model $record): bool
     {
-        return AdminAccess::canManageContent();
+        return Gate::allows('update', $record);
     }
 
     public static function canDelete(Model $record): bool
     {
-        return AdminAccess::canManageContent();
+        return Gate::allows('delete', $record);
     }
 
     public static function canDeleteAny(): bool
     {
-        return AdminAccess::canManageContent();
+        return Gate::allows('deleteAny', CaseStatistic::class);
     }
 }

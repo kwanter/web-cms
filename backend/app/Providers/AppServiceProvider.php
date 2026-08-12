@@ -4,6 +4,7 @@ namespace App\Providers;
 
 use App\Models\Application;
 use App\Models\CaseStatistic;
+use App\Models\Collection;
 use App\Models\GalleryItem;
 use App\Models\MediaFile;
 use App\Models\Menu;
@@ -13,9 +14,15 @@ use App\Models\Survey;
 use App\Models\User;
 use App\Observers\AuditObserver;
 use App\Observers\PostObserver;
+use App\Policies\ApplicationPolicy;
+use App\Policies\CaseStatisticPolicy;
+use App\Policies\CollectionPolicy;
 use App\Policies\GalleryItemPolicy;
 use App\Policies\MediaFilePolicy;
+use App\Policies\MenuPolicy;
 use App\Policies\PostPolicy;
+use App\Policies\SurveyPolicy;
+use App\Policies\UserPolicy;
 use App\Support\AuditLogger;
 use Illuminate\Auth\Events\Login;
 use Illuminate\Cache\RateLimiting\Limit;
@@ -88,6 +95,12 @@ class AppServiceProvider extends ServiceProvider
         Gate::policy(MediaFile::class, MediaFilePolicy::class);
         Gate::policy(GalleryItem::class, GalleryItemPolicy::class);
         Gate::policy(Post::class, PostPolicy::class);
+        Gate::policy(Menu::class, MenuPolicy::class);
+        Gate::policy(User::class, UserPolicy::class);
+        Gate::policy(Application::class, ApplicationPolicy::class);
+        Gate::policy(Survey::class, SurveyPolicy::class);
+        Gate::policy(CaseStatistic::class, CaseStatisticPolicy::class);
+        Gate::policy(Collection::class, CollectionPolicy::class);
 
     }
 }
