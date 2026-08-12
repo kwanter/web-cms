@@ -12,6 +12,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\Rule;
 use Symfony\Component\HttpFoundation\Response;
 
 class ApplicationController extends Controller
@@ -46,7 +47,14 @@ class ApplicationController extends Controller
             'description' => ['nullable', 'string'],
             'url_link' => ['required', 'string', 'url', 'max:2048'],
             'icon' => ['nullable', 'image', 'max:5120'],
-            'banner' => ['nullable', 'image', 'max:10240'],
+            // Sidebar and internal-innovation entries require a banner asset so
+            // the homepage slider has a dedicated visual (ported from the retired
+            // Filament Applications resource form).
+            'banner' => [
+                'image',
+                'max:10240',
+                Rule::requiredIf(fn () => $request->input('location') === 'sidebar' || $request->input('category') === 'inovasi_internal'),
+            ],
             'category' => ['nullable', 'string', 'in:mahkamah_agung,pn,layanan,inovasi_internal'],
             'location' => ['nullable', 'string', 'in:homepage,sidebar'],
             'sort_order' => ['nullable', 'integer', 'min:0'],

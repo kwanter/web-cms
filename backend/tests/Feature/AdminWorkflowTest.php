@@ -3,7 +3,6 @@
 namespace Tests\Feature;
 
 use App\Filament\Pages\SiteSettings;
-use App\Filament\Resources\Applications\Pages\CreateApplication;
 use App\Models\Setting;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -54,15 +53,16 @@ class AdminWorkflowTest extends TestCase
 
     public function test_sidebar_innovation_requires_banner_asset(): void
     {
-        $staff = User::factory()->create([
-            'role' => 'staff_humas',
+        // Applications API is admin_it-only; use admin for the banner rule check.
+        $admin = User::factory()->create([
+            'role' => 'admin_it',
             'password' => 'password',
         ]);
 
-        $this->actingAs($staff);
-
-        Livewire::test(CreateApplication::class)
-            ->fillForm([
+        // Business rule ported from the retired Filament Applications form:
+        // sidebar / inovasi_internal entries require a banner asset.
+        $this->actingAs($admin, 'sanctum')
+            ->postJson('/api/v1/admin/applications', [
                 'name' => 'Inovasi Pelayanan',
                 'slug' => 'inovasi-pelayanan',
                 'url_link' => 'https://1.1.1.1/inovasi',
@@ -72,9 +72,19 @@ class AdminWorkflowTest extends TestCase
                 'is_active' => true,
                 'description' => 'Layanan internal dengan banner wajib.',
             ])
-            ->call('create')
-            ->assertHasFormErrors([
-                'banner_path' => 'required',
-            ]);
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['banner']);
+
+        // Homepage/layanan entries do not require a banner.
+        $this->actingAs($admin, 'sanctum')
+            ->postJson('/api/v1/admin/applications', [
+                'name' => 'Layanan Umum',
+                'slug' => 'layanan-umum',
+                'url_link' => 'https://1.1.1.1/layanan',
+                'category' => 'layanan',
+                'location' => 'homepage',
+                'is_active' => true,
+            ])
+            ->assertCreated();
     }
 }
