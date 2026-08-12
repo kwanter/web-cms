@@ -352,6 +352,25 @@ class PublicWireShapeSnapshotTest extends TestCase
         ]);
     }
 
+    public function test_chrome_shape(): void
+    {
+        $response = $this->signedGetJson('/api/v1/public/chrome');
+        $response->assertOk();
+
+        $response->assertJsonStructure([
+            'settings' => [],
+            'navigation' => [
+                'header' => [
+                    '*' => ['label', 'url', 'target', 'children'],
+                ],
+                'footer' => [
+                    '*' => ['label', 'url', 'target', 'children'],
+                ],
+            ],
+            'visitor_stats' => ['total', 'today', 'week', 'month', 'year'],
+        ]);
+    }
+
     public function test_navigation_shape(): void
     {
         $response = $this->signedGetJson('/api/v1/public/navigation');
