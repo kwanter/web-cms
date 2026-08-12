@@ -36,6 +36,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $register('visitors:rollup')->hourly();
         $register('posts:publish-scheduled')->everyMinute();
         $register('visitors:purge')->dailyAt('03:00');
+        $register('media:purge-expired-trash')->dailyAt('02:00');
         $register('integrations:sync-rss')->hourly()->withoutOverlapping(60);
         $register('integrations:sync-sipp')->everyThirtyMinutes()->withoutOverlapping(60);
         $register('integrations:sync-youtube')->everySixHours()->withoutOverlapping(60);
