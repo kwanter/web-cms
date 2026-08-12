@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers\Api\V1\Admin;
 
+use App\Http\Controllers\Concerns\BuildsPaginationEnvelope;
+use App\Http\Controllers\Concerns\NormalizesPublicationData;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Api\V1\Admin\StorePostRequest;
 use App\Http\Requests\Api\V1\Admin\UpdatePostRequest;
@@ -9,7 +11,7 @@ use App\Http\Resources\Api\V1\Admin\PostMediaResource;
 use App\Http\Resources\Api\V1\Admin\PostResource;
 use App\Models\Post;
 use App\Models\PostMedia;
-use App\Services\PostMediaCleanupService;
+use App\Services\PostMediaService;
 use App\Support\LikePattern;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -19,6 +21,13 @@ use Symfony\Component\HttpFoundation\Response;
 
 class PageController extends Controller
 {
+    use BuildsPaginationEnvelope;
+    use NormalizesPublicationData;
+
+    public function __construct(
+        protected PostMediaService $mediaService,
+    ) {}
+
     public function index(Request $request): JsonResponse
     {
         $pages = Post::query()
@@ -42,22 +51,7 @@ class PageController extends Controller
 
         return response()->json([
             'data' => PostResource::collection($pages->items()),
-            'links' => [
-                'first' => $pages->url(1),
-                'last' => $pages->url($pages->lastPage()),
-                'prev' => $pages->previousPageUrl(),
-                'next' => $pages->nextPageUrl(),
-            ],
-            'meta' => [
-                'current_page' => $pages->currentPage(),
-                'from' => $pages->firstItem(),
-                'last_page' => $pages->lastPage(),
-                'links' => $pages->linkCollection()->toArray(),
-                'path' => $pages->path(),
-                'per_page' => $pages->perPage(),
-                'to' => $pages->lastItem(),
-                'total' => $pages->total(),
-            ],
+            ...$this->buildPaginationEnvelope($pages),
         ]);
     }
 
@@ -102,14 +96,7 @@ class PageController extends Controller
         // PostMedia and clean up orphans. Use wasChanged() (not isDirty()):
         // isDirty() is always false after update() because Eloquent clears
         // dirty state during the write. See laravel-review-anti-slop-bugs.md.
-        if ($page->wasChanged('content') && $oldContent !== null) {
-            $cleanup = app(PostMediaCleanupService::class);
-            $filePaths = $cleanup->extractFilePathsFromContent((string) $page->content);
-            $orphans = $cleanup->findOrphansByFilePaths($page, $filePaths);
-            foreach ($orphans as $media) {
-                $cleanup->deleteMediaAndFile($media);
-            }
-        }
+        $this->mediaService->cleanupOrphanedContentMedia($page, $oldContent);
 
         return response()->json(
             PostResource::make($page->load('author'))
@@ -133,24 +120,13 @@ class PageController extends Controller
         /** @var UploadedFile $file */
         $file = $request->file('file');
 
-        $disk = config('filesystems.default', 'public');
-        $directory = 'posts/'.$page->id.'/attachments';
-        $path = $file->store($directory, $disk);
-
-        $mimeType = $file->getMimeType() ?: 'application/octet-stream';
-        $maxSortOrder = $page->media()->max('sort_order') ?? 0;
-
-        $media = PostMedia::query()->create([
-            'post_id' => $page->id,
-            'media_type' => 'attachment',
-            'title' => $request->input('title') ?: $file->getClientOriginalName(),
-            'original_name' => $file->getClientOriginalName(),
-            'file_path' => $path,
-            'disk' => $disk,
-            'mime_type' => $mimeType,
-            'size' => $file->getSize(),
-            'sort_order' => $maxSortOrder + 1,
-        ]);
+        $media = $this->mediaService->storeMedia(
+            $page,
+            $file,
+            'posts/'.$page->id.'/attachments',
+            'attachment',
+            ['title' => $request->input('title')],
+        );
 
         return response()->json([
             'data' => new PostMediaResource($media),
@@ -194,24 +170,5 @@ class PageController extends Controller
         return response()->json([
             'preview_url' => $previewUrl,
         ]);
-    }
-
-    /**
-     * @param  array<string, mixed>  $validated
-     * @return array<string, mixed>
-     */
-    private function normalizePublicationData(array $validated, ?Post $existing = null): array
-    {
-        if (($validated['status'] ?? null) === 'published') {
-            $validated['published_at'] = $validated['published_at']
-                ?? $existing?->published_at
-                ?? now();
-        }
-
-        if (($validated['status'] ?? null) === 'draft') {
-            $validated['published_at'] = null;
-        }
-
-        return $validated;
     }
 }

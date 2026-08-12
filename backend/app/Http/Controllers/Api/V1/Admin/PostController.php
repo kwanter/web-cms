@@ -3,6 +3,8 @@
 namespace App\Http\Controllers\Api\V1\Admin;
 
 use App\Actions\SyncPostGalleryAction;
+use App\Http\Controllers\Concerns\BuildsPaginationEnvelope;
+use App\Http\Controllers\Concerns\NormalizesPublicationData;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Api\V1\Admin\StorePostRequest;
 use App\Http\Requests\Api\V1\Admin\UpdatePostRequest;
@@ -10,7 +12,7 @@ use App\Http\Resources\Api\V1\Admin\PostMediaResource;
 use App\Http\Resources\Api\V1\Admin\PostResource;
 use App\Models\Post;
 use App\Models\PostMedia;
-use App\Services\PostMediaCleanupService;
+use App\Services\PostMediaService;
 use App\Support\LikePattern;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -18,11 +20,17 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\URL;
-use Illuminate\Support\Str;
 use Symfony\Component\HttpFoundation\Response;
 
 class PostController extends Controller
 {
+    use BuildsPaginationEnvelope;
+    use NormalizesPublicationData;
+
+    public function __construct(
+        protected PostMediaService $mediaService,
+    ) {}
+
     public function index(Request $request): JsonResponse
     {
         $posts = Post::query()
@@ -50,22 +58,7 @@ class PostController extends Controller
 
         return response()->json([
             'data' => PostResource::collection($posts->items()),
-            'links' => [
-                'first' => $posts->url(1),
-                'last' => $posts->url($posts->lastPage()),
-                'prev' => $posts->previousPageUrl(),
-                'next' => $posts->nextPageUrl(),
-            ],
-            'meta' => [
-                'current_page' => $posts->currentPage(),
-                'from' => $posts->firstItem(),
-                'last_page' => $posts->lastPage(),
-                'links' => $posts->linkCollection()->toArray(),
-                'path' => $posts->path(),
-                'per_page' => $posts->perPage(),
-                'to' => $posts->lastItem(),
-                'total' => $posts->total(),
-            ],
+            ...$this->buildPaginationEnvelope($posts),
         ]);
     }
 
@@ -105,14 +98,7 @@ class PostController extends Controller
         // PostMedia and clean up orphans. Use wasChanged() (not isDirty()):
         // isDirty() is always false after update() because Eloquent clears
         // dirty state during the write. See laravel-review-anti-slop-bugs.md.
-        if ($post->wasChanged('content') && $oldContent !== null) {
-            $cleanup = app(PostMediaCleanupService::class);
-            $filePaths = $cleanup->extractFilePathsFromContent((string) $post->content);
-            $orphans = $cleanup->findOrphansByFilePaths($post, $filePaths);
-            foreach ($orphans as $media) {
-                $cleanup->deleteMediaAndFile($media);
-            }
-        }
+        $this->mediaService->cleanupOrphanedContentMedia($post, $oldContent);
 
         return response()->json(
             PostResource::make($post->load('author'))
@@ -158,25 +144,6 @@ class PostController extends Controller
         ]);
     }
 
-    /**
-     * @param  array<string, mixed>  $validated
-     * @return array<string, mixed>
-     */
-    private function normalizePublicationData(array $validated, ?Post $existing = null): array
-    {
-        if (($validated['status'] ?? null) === 'published') {
-            $validated['published_at'] = $validated['published_at']
-                ?? $existing?->published_at
-                ?? now();
-        }
-
-        if (($validated['status'] ?? null) === 'draft') {
-            $validated['published_at'] = null;
-        }
-
-        return $validated;
-    }
-
     public function uploadMedia(Request $request, Post $post): JsonResponse
     {
         abort_unless($post->post_type === 'post', Response::HTTP_NOT_FOUND);
@@ -197,29 +164,20 @@ class PostController extends Controller
 
         /** @var UploadedFile $file */
         $file = $request->file('file');
-
-        $disk = config('filesystems.default', 'public');
-        $directory = 'posts/'.$post->id.'/media';
-        $path = $file->store($directory, $disk);
-
         $mimeType = $file->getMimeType() ?: 'application/octet-stream';
-        $mediaType = Str::startsWith($mimeType, 'video/') ? 'video' : 'image';
+        $mediaType = str_starts_with($mimeType, 'video/') ? 'video' : 'image';
 
-        $maxSortOrder = $post->media()->max('sort_order') ?? 0;
-
-        $media = PostMedia::query()->create([
-            'post_id' => $post->id,
-            'media_type' => $mediaType,
-            'title' => $request->input('title') ?: $file->getClientOriginalName(),
-            'original_name' => $file->getClientOriginalName(),
-            'file_path' => $path,
-            'disk' => $disk,
-            'caption' => $request->input('caption'),
-            'alt_text' => $request->input('alt_text'),
-            'mime_type' => $mimeType,
-            'size' => $file->getSize(),
-            'sort_order' => $maxSortOrder + 1,
-        ]);
+        $media = $this->mediaService->storeMedia(
+            $post,
+            $file,
+            'posts/'.$post->id.'/media',
+            $mediaType,
+            [
+                'title' => $request->input('title'),
+                'caption' => $request->input('caption'),
+                'alt_text' => $request->input('alt_text'),
+            ],
+        );
 
         return response()->json([
             'data' => new PostMediaResource($media),
@@ -257,24 +215,13 @@ class PostController extends Controller
         /** @var UploadedFile $file */
         $file = $request->file('file');
 
-        $disk = config('filesystems.default', 'public');
-        $directory = 'posts/'.$post->id.'/attachments';
-        $path = $file->store($directory, $disk);
-
-        $mimeType = $file->getMimeType() ?: 'application/octet-stream';
-        $maxSortOrder = $post->media()->max('sort_order') ?? 0;
-
-        $media = PostMedia::query()->create([
-            'post_id' => $post->id,
-            'media_type' => 'attachment',
-            'title' => $request->input('title') ?: $file->getClientOriginalName(),
-            'original_name' => $file->getClientOriginalName(),
-            'file_path' => $path,
-            'disk' => $disk,
-            'mime_type' => $mimeType,
-            'size' => $file->getSize(),
-            'sort_order' => $maxSortOrder + 1,
-        ]);
+        $media = $this->mediaService->storeMedia(
+            $post,
+            $file,
+            'posts/'.$post->id.'/attachments',
+            'attachment',
+            ['title' => $request->input('title')],
+        );
 
         return response()->json([
             'data' => new PostMediaResource($media),
@@ -324,38 +271,25 @@ class PostController extends Controller
             'alt_text' => ['nullable', 'string', 'max:500'],
         ]);
 
-        $disk = config('filesystems.default', 'public');
-        $directory = 'posts/'.$post->id.'/media';
-        $maxSortOrder = $post->media()->max('sort_order') ?? 0;
-
-        $mediaItems = [];
-        foreach ($request->file('files') as $index => $file) {
-            /** @var UploadedFile $file */
-            $mimeType = $file->getMimeType() ?: 'application/octet-stream';
-            $mediaType = Str::startsWith($mimeType, 'video/') ? 'video' : 'image';
-            $path = $file->store($directory, $disk);
-
-            $media = PostMedia::query()->create([
-                'post_id' => $post->id,
-                'media_type' => $mediaType,
-                'title' => $request->input("files.{$index}.title")
-                    ?: $request->input('title')
-                    ?: $file->getClientOriginalName(),
-                'original_name' => $file->getClientOriginalName(),
-                'file_path' => $path,
-                'disk' => $disk,
-                'caption' => $request->input('caption'),
-                'alt_text' => $request->input('alt_text'),
-                'mime_type' => $mimeType,
-                'size' => $file->getSize(),
-                'sort_order' => $maxSortOrder + $index + 1,
-            ]);
-
-            $mediaItems[] = new PostMediaResource($media);
+        $titles = [];
+        foreach (array_keys($request->file('files') ?? []) as $index) {
+            $titles[$index] = $request->input("files.{$index}.title");
         }
 
+        $mediaItems = $this->mediaService->storeMediaBatch(
+            $post,
+            $request->file('files') ?? [],
+            'posts/'.$post->id.'/media',
+            [
+                'title' => $request->input('title'),
+                'titles' => $titles,
+                'caption' => $request->input('caption'),
+                'alt_text' => $request->input('alt_text'),
+            ],
+        );
+
         return response()->json([
-            'data' => $mediaItems,
+            'data' => array_map(fn (PostMedia $media) => new PostMediaResource($media), $mediaItems),
         ], Response::HTTP_CREATED);
     }
 
