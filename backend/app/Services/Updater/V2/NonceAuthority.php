@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace App\Services\Updater\V2;
 
-use App\Http\Middleware\CutoverNonceProvenance;
 use App\Models\SystemUpdate;
 use App\Models\User;
+use App\Support\Updater\NonceProvenance;
 use Illuminate\Contracts\Cache\Repository;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
@@ -499,11 +499,12 @@ final class NonceAuthority
      * Derive the authenticated operator and session ID from the current
      * Filament HTTP request. Fails closed if not in a real Filament request.
      *
-     * Route provenance is validated via the CutoverNonceProvenance middleware's
-     * signed HMAC marker. The middleware runs AFTER VerifyCsrfToken and creates
-     * an unforgeable signature that proves: CSRF passed, request arrived through
-     * a dedicated cutover route, and the exact action matches. A caller-set
-     * attribute or test helper cannot forge this signature.
+     * Route provenance is validated via the NonceProvenance support class
+     * (the cutover middleware's signed HMAC marker). The middleware runs AFTER
+     * VerifyCsrfToken and creates an unforgeable signature that proves: CSRF
+     * passed, request arrived through a dedicated cutover route, and the exact
+     * action matches. A caller-set attribute or test helper cannot forge this
+     * signature.
      *
      * The session ID used for nonce HMAC binding is the one captured and signed
      * by the provenance middleware at request entry — this is the session that
@@ -523,10 +524,11 @@ final class NonceAuthority
 
         $request = request();
 
-        // Validate the signed provenance marker created by CutoverNonceProvenance
-        // middleware. Returns the validated action AND the authenticated session ID
-        // that was signed at middleware time. This throws if missing/forged/mismatched.
-        $provenance = CutoverNonceProvenance::validateProvenance($request, $expectedAction);
+        // Validate the signed provenance marker created by the cutover
+        // middleware (see NonceProvenance). Returns the validated action AND
+        // the authenticated session ID that was signed at middleware time.
+        // This throws if missing/forged/mismatched.
+        $provenance = NonceProvenance::validateProvenance($request, $expectedAction);
 
         if ($request->getMethod() !== 'POST') {
             throw new ControlPlaneException('Nonce authority requires a POST request through Filament.');
