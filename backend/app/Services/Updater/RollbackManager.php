@@ -34,6 +34,14 @@ final class RollbackManager
 
     public function rollback(?string $version = null): void
     {
+        // Legacy (V1) retirement gate — mirrors ReleaseInstaller. V2 rollbacks
+        // run through RollbackPhase, not this class.
+        if (config('updater.v2_enabled') || ! config('updater.legacy_enabled', true)) {
+            throw new UpdaterException(
+                'Legacy in-place rollback is retired. Use the v2 cutover rollback, or set UPDATER_LEGACY_ENABLED=true to re-enable the legacy path.',
+            );
+        }
+
         $this->withMutationLock(function () use ($version): void {
             if (config('updater.driver') === 'cpanel') {
                 $this->rollbackForCpanel($version);
