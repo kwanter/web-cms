@@ -118,4 +118,17 @@ class GalleryCrudTest extends TestCase
         $response->assertNoContent();
         $this->assertDatabaseMissing('gallery_items', ['id' => $item->id]);
     }
+
+    public function test_staff_cannot_soft_delete_gallery_item(): void
+    {
+        $staff = User::factory()->create(['role' => 'staff_humas']);
+
+        $item = GalleryItem::create(['title' => 'Staff Target', 'media_type' => 'image', 'is_active' => true]);
+
+        $this->actingAs($staff, 'sanctum')
+            ->deleteJson("/api/v1/admin/gallery/{$item->id}")
+            ->assertStatus(403);
+
+        $this->assertDatabaseHas('gallery_items', ['id' => $item->id, 'deleted_at' => null]);
+    }
 }

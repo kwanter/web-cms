@@ -50,6 +50,14 @@ class GalleryItemPolicy
     }
 
     /**
+     * Determine whether the user can move a gallery item to trash (soft-delete).
+     */
+    public function trash(User $user, GalleryItem $galleryItem): bool
+    {
+        return $user->role === 'admin_it';
+    }
+
+    /**
      * Determine whether the user can force-delete (permanently delete) a gallery item.
      */
     public function forceDelete(User $user, GalleryItem $galleryItem): bool
