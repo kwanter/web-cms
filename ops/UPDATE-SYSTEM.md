@@ -1,5 +1,20 @@
 # Web CMS cPanel Update System
 
+## Ownership Decision (2026-08-12, D1)
+
+**Updater V2 (`backend/app/Services/Updater/V2/`, ~11.8k LOC) is committed,
+owned infrastructure.** V1 (legacy in-place install/rollback) is **retired** —
+gated behind `UPDATER_LEGACY_ENABLED=false`/`UPDATER_V2_ENABLED=true` and
+fails closed (see `ReleaseInstaller` / `RollbackManager` gates).
+
+Maintenance rules:
+- **No new parallel deployment paths.** Protocol-2 combined packages only.
+- **No V1 re-enablement** without a written decision reversing D1.
+- Any V2 change must keep the `FrontendOperationService` +
+  `ReconcilePhase` + `NonceAuthority` test triads green (they exist).
+- Do not grow V2 casually; the crash-recovery/journal machinery exists for
+  cPanel rename windows, not for new features.
+
 ## Overview
 
 The updater is designed for cPanel hosting. It installs GitHub Release packages from the admin dashboard without SSH/manual file replacement.
@@ -87,6 +102,13 @@ For private repos, set `UPDATER_GITHUB_TOKEN` to a read-only GitHub token.
 Preferred: cPanel Node.js App supports Next.js standalone.
 
 The package ships `frontend/server.js` from `.next/standalone`.
+
+> **Upgrade note (A4):** `frontend/server.js` is a hand-rolled standalone
+> bootstrap — it inlines the serialized `nextConfig` as a JSON literal and
+> calls `next/dist/server/lib/start-server` directly. The call signature is
+> version-locked to Next.js internals. On every Next.js **major** upgrade,
+> verify `server.js` still matches the current `start-server` signature
+> (build + smoke test the standalone artifact before release).
 
 If cPanel does not provide a CLI restart command, leave:
 
