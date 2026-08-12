@@ -51,21 +51,6 @@ export async function adminPreview(
   return adminRequest<{ preview_url: string }>(`${resource}/${id}/preview`);
 }
 
-export async function adminCreateTempDraft(data: {
-  title?: string;
-  body?: string;
-  category?: string;
-}): Promise<{ data: { id: number } }> {
-  return adminRequest<{ data: { id: number } }>("admin/posts/temp-draft", {
-    method: "POST",
-    body: {
-      title: data.title || "Tanpa Judul",
-      body: data.body || "",
-      category: data.category || "news",
-    },
-  });
-}
-
 export async function adminReorder(
   resource: string,
   items: Array<{ id: number; sort_order: number; parent_id?: number | null }>,
