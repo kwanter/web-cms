@@ -72,20 +72,7 @@ class GalleryController extends Controller
 
             if ($request->hasFile('file') && ($validated['media_type'] ?? '') !== 'youtube_embed') {
                 /** @var UploadedFile $file */
-                $file = $request->file('file');
-                $disk = config('filesystems.default', 'local');
-                $directory = 'media/'.Str::random(8).'/'.date('Y/m');
-                $path = $file->store($directory, $disk);
-
-                $mediaFile = MediaFile::create([
-                    'filename' => basename($path),
-                    'original_name' => $file->getClientOriginalName(),
-                    'mime_type' => $file->getMimeType(),
-                    'size' => $file->getSize(),
-                    'disk' => $disk,
-                    'path' => $path,
-                    'uploaded_by' => $request->user()->id,
-                ]);
+                $mediaFile = $this->storeMediaFile($request, $request->file('file'));
             }
 
             return GalleryItem::query()->create([
@@ -150,26 +137,10 @@ class GalleryController extends Controller
             ];
 
             if ($request->hasFile('file')) {
-                if ($gallery_item->mediaFile) {
-                    Storage::disk($gallery_item->mediaFile->disk)->delete($gallery_item->mediaFile->path);
-                    $gallery_item->mediaFile->forceDelete();
-                }
+                $this->deleteMediaFile($gallery_item->mediaFile);
 
                 /** @var UploadedFile $file */
-                $file = $request->file('file');
-                $disk = config('filesystems.default', 'local');
-                $directory = 'media/'.Str::random(8).'/'.date('Y/m');
-                $path = $file->store($directory, $disk);
-
-                $mediaFile = MediaFile::create([
-                    'filename' => basename($path),
-                    'original_name' => $file->getClientOriginalName(),
-                    'mime_type' => $file->getMimeType(),
-                    'size' => $file->getSize(),
-                    'disk' => $disk,
-                    'path' => $path,
-                    'uploaded_by' => $request->user()->id,
-                ]);
+                $mediaFile = $this->storeMediaFile($request, $request->file('file'));
 
                 $data['media_file_id'] = $mediaFile->id;
             }
@@ -188,10 +159,7 @@ class GalleryController extends Controller
         if ($request->boolean('force')) {
             Gate::authorize('delete', $gallery_item);
 
-            if ($gallery_item->mediaFile) {
-                Storage::disk($gallery_item->mediaFile->disk)->delete($gallery_item->mediaFile->path);
-                $gallery_item->mediaFile->forceDelete();
-            }
+            $this->deleteMediaFile($gallery_item->mediaFile);
             $gallery_item->forceDelete();
 
             return response()->json(null, Response::HTTP_NO_CONTENT);
@@ -243,10 +211,7 @@ class GalleryController extends Controller
         $trashed = GalleryItem::onlyTrashed()->get();
 
         foreach ($trashed as $item) {
-            if ($item->mediaFile) {
-                Storage::disk($item->mediaFile->disk)->delete($item->mediaFile->path);
-                $item->mediaFile->forceDelete();
-            }
+            $this->deleteMediaFile($item->mediaFile);
         }
 
         $count = GalleryItem::onlyTrashed()->forceDelete();
@@ -271,22 +236,8 @@ class GalleryController extends Controller
         DB::transaction(function () use ($validated, $request, &$items): void {
             foreach ($validated['files'] as $index => $file) {
                 /** @var UploadedFile $file */
-                $mimeType = $file->getMimeType() ?: 'application/octet-stream';
-                $mediaType = str_starts_with($mimeType, 'video/') ? 'video_upload' : 'image';
-
-                $disk = config('filesystems.default', 'local');
-                $directory = 'media/'.Str::random(8).'/'.date('Y/m');
-                $path = $file->store($directory, $disk);
-
-                $mediaFile = MediaFile::create([
-                    'filename' => basename($path),
-                    'original_name' => $file->getClientOriginalName(),
-                    'mime_type' => $mimeType,
-                    'size' => $file->getSize(),
-                    'disk' => $disk,
-                    'path' => $path,
-                    'uploaded_by' => $request->user()->id,
-                ]);
+                $mediaFile = $this->storeMediaFile($request, $file);
+                $mediaType = str_starts_with($mediaFile->mime_type, 'video/') ? 'video_upload' : 'image';
 
                 $item = GalleryItem::query()->create([
                     'title' => ($validated['title'] ?? 'Gallery Item').($index > 0 ? ' ('.($index + 1).')' : ''),
@@ -305,5 +256,40 @@ class GalleryController extends Controller
         return response()->json([
             'data' => GalleryItemResource::collection(collect($items)),
         ], Response::HTTP_CREATED);
+    }
+
+    /**
+     * Store an uploaded file as a MediaFile record on the default 'local'
+     * disk under a randomized dated directory.
+     */
+    private function storeMediaFile(Request $request, UploadedFile $file): MediaFile
+    {
+        $disk = config('filesystems.default', 'local');
+        $directory = 'media/'.Str::random(8).'/'.date('Y/m');
+        $path = $file->store($directory, $disk);
+
+        return MediaFile::create([
+            'filename' => basename($path),
+            'original_name' => $file->getClientOriginalName(),
+            'mime_type' => $file->getMimeType() ?: 'application/octet-stream',
+            'size' => $file->getSize(),
+            'disk' => $disk,
+            'path' => $path,
+            'uploaded_by' => $request->user()->id,
+        ]);
+    }
+
+    /**
+     * Delete a MediaFile's physical file and force-delete its DB record.
+     * No-op when the item has no media file.
+     */
+    private function deleteMediaFile(?MediaFile $mediaFile): void
+    {
+        if ($mediaFile === null) {
+            return;
+        }
+
+        Storage::disk($mediaFile->disk)->delete($mediaFile->path);
+        $mediaFile->forceDelete();
     }
 }
