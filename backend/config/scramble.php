@@ -49,7 +49,11 @@ return [
     ],
 
     'ui' => [
-        'title' => null,
+        // Pin the title — Scramble falls back to config('app.name') (APP_NAME),
+        // which varies by env and made the committed OpenAPI spec drift in CI
+        // (CI copies .env.example → APP_NAME=Laravel). The spec must be
+        // regeneratable byte-identically from any environment.
+        'title' => 'Web-CMS',
     ],
 
     'renderer' => 'elements',
@@ -97,7 +101,11 @@ return [
      * ],
      * ```
      */
-    'servers' => null,
+    'servers' => [
+        // Pin the production API URL — default (null) derives from APP_URL,
+        // which varies by env and made the committed spec drift in CI.
+        '' => 'https://api.pn-tanahgrogot.go.id/api/v1',
+    ],
 
     /**
      * Determines how Scramble stores the descriptions of enum cases.
