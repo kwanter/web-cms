@@ -10,7 +10,6 @@ use App\Services\Updater\V2\ControlPlaneException;
 use App\Services\Updater\V2\DirectoryIdentity;
 use App\Services\Updater\V2\DirectoryRole;
 use App\Services\Updater\V2\FaultInjection;
-use App\Services\Updater\V2\FrontendStageValidator;
 use App\Services\Updater\V2\Journal;
 use App\Services\Updater\V2\JournalPhase;
 use App\Services\Updater\V2\LayoutMap;
@@ -37,10 +36,10 @@ final class ReconcilePhase
         private readonly LayoutMap $layout,
         private readonly Journal $journal,
         private readonly DirectoryIdentity $identities,
-        private readonly FrontendStageValidator $validator,
         private readonly RecoveryMarker $recovery,
         private readonly OperationPersistence $persistence,
         private readonly RenameBoundary $renameBoundary,
+        private readonly OperationContext $context,
     ) {}
 
     /**
@@ -57,7 +56,7 @@ final class ReconcilePhase
         } catch (\Throwable $e) {
             // Durable marker FIRST while locks remain held.
             $update = $this->persistence->loadRow($updateId);
-            $op = $this->operationIdLoose($update) ?? 'unknown-'.$updateId;
+            $op = $this->context->operationIdLoose($update) ?? 'unknown-'.$updateId;
             $markerWritten = false;
 
             try {
@@ -128,7 +127,7 @@ final class ReconcilePhase
      */
     public function reconcileRow(SystemUpdate $update): array
     {
-        $operationId = $this->operationIdLoose($update);
+        $operationId = $this->context->operationIdLoose($update);
 
         if ($operationId !== null && $this->recovery->isRequired($operationId)) {
             if ((string) $update->status !== LifecycleStatus::CUTOVER_RECOVERY_REQUIRED) {
@@ -142,14 +141,14 @@ final class ReconcilePhase
             return ['operation_id' => '', 'status' => (string) $update->status, 'action' => 'no_operation'];
         }
 
-        $manifest = $this->manifest($update);
+        $manifest = $this->context->manifest($update);
         $live = $this->layout->frontendPath();
         $priorLive = $manifest['prior_live_identity'] ?? null;
         $expectedLiveBuild = (string) ($manifest['live_build_id_at_stage'] ?? '');
         $stagedBuild = (string) ($manifest['staged_build_id'] ?? '');
         $activatedBuild = (string) ($manifest['activated_build_id'] ?? $stagedBuild);
-        $stageDir = (string) ($manifest['stage_dir'] ?? $this->frontendStageDir($operationId));
-        $rollbackDir = (string) ($manifest['rollback_dir'] ?? $this->frontendRollbackDir($operationId));
+        $stageDir = (string) ($manifest['stage_dir'] ?? $this->context->frontendStageDir($operationId));
+        $rollbackDir = (string) ($manifest['rollback_dir'] ?? $this->context->frontendRollbackDir($operationId));
         $activatedIdentity = $manifest['activated_identity'] ?? null;
         if ($this->journal->hasPhase($operationId, JournalPhase::BEFORE_LIVE_TO_ROLLBACK)
             && ! $this->journal->hasPhase($operationId, JournalPhase::LIVE_MOVED_TO_ROLLBACK)
@@ -354,7 +353,7 @@ final class ReconcilePhase
         if (! $liveExists && $incomingExists && $holdingExists) {
             try {
                 // Exact stage_identity (activation) / prior_live_identity (rollback) at incoming.
-                $manifestNow = $this->manifest($update);
+                $manifestNow = $this->context->manifest($update);
                 $incomingIdentity = $activation
                     ? ($manifestNow['stage_identity'] ?? null)
                     : ($manifestNow['prior_live_identity'] ?? null);
@@ -381,7 +380,7 @@ final class ReconcilePhase
 
                 $this->journal->append($operationId, $activation ? JournalPhase::STAGE_MOVED_TO_LIVE : JournalPhase::ROLLBACK_MOVED_TO_LIVE, ['build_id' => $expectedIncomingBuild, 'reconciled' => true]);
 
-                $manifest = $this->manifest($update);
+                $manifest = $this->context->manifest($update);
                 if ($activation) {
                     $manifest['rollback_dir'] = $holdingDir;
                     $manifest['activated_build_id'] = $expectedIncomingBuild;
@@ -405,7 +404,7 @@ final class ReconcilePhase
         }
 
         if ($liveExists && ! $incomingExists) {
-            $manifest = $this->manifest($update);
+            $manifest = $this->context->manifest($update);
             $secondRenameIntent = $activation
                 ? JournalPhase::BEFORE_STAGE_TO_LIVE
                 : JournalPhase::BEFORE_ROLLBACK_TO_LIVE;
@@ -592,8 +591,8 @@ final class ReconcilePhase
 
     public function assertCombinedResumeIdentities(SystemUpdate $update, bool $requireFrontendStage = true): void
     {
-        $manifest = $this->manifest($update);
-        $operationId = $this->operationId($update);
+        $manifest = $this->context->manifest($update);
+        $operationId = $this->context->operationId($update);
 
         // D/F7: Before the backend swap has completed, BOTH staged member trees
         // are mandatory. A missing stage is not evidence that it was activated;
@@ -675,7 +674,7 @@ final class ReconcilePhase
         }
 
         return $this->identities->matchesRecord($treeDir, $identity)
-            && ($expectedBuild === '' || $this->buildMatches($treeDir, $expectedBuild));
+            && ($expectedBuild === '' || $this->context->buildMatches($treeDir, $expectedBuild));
     }
 
     /**
@@ -717,59 +716,5 @@ final class ReconcilePhase
 
         return ($manifest['package_kind'] ?? null) === 'combined'
             && ($claim['action'] ?? null) === NonceAuthority::ACTION_CUTOVER;
-    }
-
-    private function buildMatches(string $treeDir, string $expected): bool
-    {
-        try {
-            return hash_equals($expected, $this->validator->readBuildId($treeDir));
-        } catch (\Throwable) {
-            return false;
-        }
-    }
-
-    private function operationIdLoose(SystemUpdate $update): ?string
-    {
-        $manifest = $this->manifest($update);
-        $id = $manifest['operation_id'] ?? null;
-
-        return is_string($id) && $id !== '' ? $id : null;
-    }
-
-    private function operationId(SystemUpdate $update): string
-    {
-        $id = $this->operationIdLoose($update);
-        if ($id === null) {
-            throw new ControlPlaneException('Update has no operation_id.');
-        }
-
-        return $id;
-    }
-
-    /**
-     * @return array<string, mixed>
-     */
-    private function manifest(SystemUpdate $update): array
-    {
-        $raw = $update->getAttribute('manifest');
-        if (! is_array($raw)) {
-            return [];
-        }
-        $out = [];
-        foreach ($raw as $key => $value) {
-            $out[(string) $key] = $value;
-        }
-
-        return $out;
-    }
-
-    private function frontendStageDir(string $operationId): string
-    {
-        return $this->layout->stageRootFor($operationId).'/frontend';
-    }
-
-    private function frontendRollbackDir(string $operationId): string
-    {
-        return $this->layout->snapshotRootFor($operationId).'/frontend';
     }
 }

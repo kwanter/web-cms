@@ -12,7 +12,6 @@ use App\Services\Updater\V2\JournalPhase;
 use App\Services\Updater\V2\LayoutMap;
 use App\Services\Updater\V2\LifecycleStatus;
 use App\Services\Updater\V2\SchemaLifecycle;
-use App\Services\Updater\V2\SchemaMigrationState;
 use App\Services\Updater\V2\StartVerifier;
 use Illuminate\Support\Facades\DB;
 
@@ -35,6 +34,7 @@ final class VerifyPhase
         private readonly Journal $journal,
         private readonly OperationPersistence $persistence,
         private readonly StartVerifier $verifier,
+        private readonly ManifestReader $reader = new ManifestReader,
     ) {}
 
     public function resetPendingFailure(): void
@@ -55,8 +55,8 @@ final class VerifyPhase
         }
 
         $isRollback = $status === LifecycleStatus::AWAITING_ROLLBACK_START;
-        $operationId = $this->operationId($update);
-        $manifest = $this->manifest($update);
+        $operationId = $this->reader->operationId($update);
+        $manifest = $this->reader->manifest($update);
         $expectedBuild = $isRollback
             ? (string) ($manifest['live_build_id_at_stage'] ?? '')
             : (string) ($manifest['activated_build_id'] ?? $manifest['staged_build_id'] ?? '');
@@ -130,8 +130,8 @@ final class VerifyPhase
     public function verifyFrontendWindow(int $updateId, SchemaLifecycle $schema, bool $isRollback): void
     {
         $update = $this->persistence->loadRow($updateId);
-        $operationId = $this->operationId($update);
-        $state = $this->schemaState($update);
+        $operationId = $this->reader->operationId($update);
+        $state = $this->reader->schemaState($update);
 
         // B1: artisan up precedes StartVerifier. The site is live during
         // verification. On verify failure, maintenance is re-entered before
@@ -144,11 +144,11 @@ final class VerifyPhase
         if (! $isRollback && (string) $update->status === LifecycleStatus::AWAITING_NODE_RESTART) {
             DB::transaction(function () use ($updateId): void {
                 $update = $this->persistence->lockRow($updateId);
-                $this->assertStatus($update, LifecycleStatus::AWAITING_NODE_RESTART);
+                $this->reader->assertStatus($update, LifecycleStatus::AWAITING_NODE_RESTART);
                 $update->forceFill(['status' => LifecycleStatus::AWAITING_FRONTEND_START])->save();
-                if (! $this->journal->hasPhase($this->operationId($update), JournalPhase::AWAITING_FRONTEND_START)) {
+                if (! $this->journal->hasPhase($this->reader->operationId($update), JournalPhase::AWAITING_FRONTEND_START)) {
                     $this->journal->append(
-                        $this->operationId($update),
+                        $this->reader->operationId($update),
                         JournalPhase::AWAITING_FRONTEND_START,
                         ['reason' => 'node_started'],
                     );
@@ -157,7 +157,7 @@ final class VerifyPhase
         }
 
         $update = $this->persistence->loadRow($updateId);
-        $manifest = $this->manifest($update);
+        $manifest = $this->reader->manifest($update);
         try {
             $result = is_array($manifest['verification'] ?? null)
                 ? $manifest['verification']
@@ -172,7 +172,7 @@ final class VerifyPhase
                     $failureUpdate = $this->persistence->lockRow($updateId);
                     $this->persistence->markRecoveryRow(
                         $failureUpdate,
-                        $this->operationId($failureUpdate),
+                        $this->reader->operationId($failureUpdate),
                         'combined_rollback_verify_failed',
                         $failure->getMessage(),
                     );
@@ -188,7 +188,7 @@ final class VerifyPhase
         if (! is_array($manifest['verification'] ?? null)) {
             DB::transaction(function () use ($updateId, $result): void {
                 $update = $this->persistence->lockRow($updateId);
-                $manifest = $this->manifest($update);
+                $manifest = $this->reader->manifest($update);
                 $manifest['verification'] = $result;
                 $update->forceFill(['manifest' => $manifest])->save();
             });
@@ -206,7 +206,7 @@ final class VerifyPhase
             $this->persistence->writeCombinedReceipt($this->persistence->loadRow($updateId), $state);
         } catch (\Throwable $receiptFailure) {
             $receiptUpdate = $this->persistence->loadRow($updateId);
-            $receiptOperationId = $this->operationIdLoose($receiptUpdate) ?? 'unknown-'.$updateId;
+            $receiptOperationId = $this->reader->operationIdLoose($receiptUpdate) ?? 'unknown-'.$updateId;
             try {
                 $this->journal->append($receiptOperationId, 'receipt_write_failed', [
                     'stage' => 'pre_terminal',
@@ -223,7 +223,7 @@ final class VerifyPhase
 
         DB::transaction(function () use ($updateId, $isRollback, $result): void {
             $update = $this->persistence->lockRow($updateId);
-            $manifest = $this->manifest($update);
+            $manifest = $this->reader->manifest($update);
             $terminal = $isRollback ? LifecycleStatus::ROLLED_BACK : LifecycleStatus::COMPLETED;
             $phase = $isRollback ? JournalPhase::ROLLED_BACK : JournalPhase::COMPLETED;
             $update->forceFill([
@@ -232,8 +232,8 @@ final class VerifyPhase
                 'error' => $isRollback ? 'combined_cutover_rolled_back' : null,
                 'manifest' => $manifest,
             ])->save();
-            if (! $this->journal->hasPhase($this->operationId($update), $phase)) {
-                $this->journal->append($this->operationId($update), $phase, $result);
+            if (! $this->journal->hasPhase($this->reader->operationId($update), $phase)) {
+                $this->journal->append($this->reader->operationId($update), $phase, $result);
             }
         });
 
@@ -263,21 +263,21 @@ final class VerifyPhase
             $expected = $isRollback
                 ? LifecycleStatus::AWAITING_ROLLBACK_START
                 : LifecycleStatus::AWAITING_FRONTEND_START;
-            $this->assertStatus($update, $expected);
+            $this->reader->assertStatus($update, $expected);
             $update->forceFill([
                 'status' => $isRollback
                     ? LifecycleStatus::ROLLBACK_SMOKE_TESTING
                     : LifecycleStatus::SMOKE_TESTING,
             ])->save();
             $this->journal->append(
-                $this->operationId($update),
+                $this->reader->operationId($update),
                 $isRollback ? JournalPhase::ROLLBACK_SMOKE_TESTING : JournalPhase::SMOKE_TESTING,
                 [],
             );
         });
 
         $update = $this->persistence->loadRow($updateId);
-        $manifest = $this->manifest($update);
+        $manifest = $this->reader->manifest($update);
         $expectedBuild = $isRollback
             ? (string) ($manifest['live_build_id_at_stage'] ?? '')
             : (string) ($manifest['activated_build_id'] ?? $manifest['staged_build_id'] ?? '');
@@ -305,71 +305,14 @@ final class VerifyPhase
         }
     }
 
-    private function schemaState(SystemUpdate $update): SchemaMigrationState
-    {
-        $state = $this->manifest($update)['schema_migration_state'] ?? null;
-        if (! is_array($state)) {
-            throw new ControlPlaneException('Durable schema migration state is missing.');
-        }
-
-        return SchemaMigrationState::fromArray($state);
-    }
-
     private function assertNotRecovery(SystemUpdate $update): void
     {
         if ((string) $update->status === LifecycleStatus::CUTOVER_RECOVERY_REQUIRED) {
             throw new ControlPlaneException('Update is in cutover_recovery_required; ordinary retry is refused.');
         }
-        $op = $this->operationIdLoose($update);
+        $op = $this->reader->operationIdLoose($update);
         if ($op !== null && $this->persistence->isRecoveryMarkerSet($op)) {
             throw new ControlPlaneException('External recovery marker is set; ordinary retry is refused.');
         }
-    }
-
-    /**
-     * @param  string|array<int, string>  $expected
-     */
-    private function assertStatus(SystemUpdate $update, string|array $expected): void
-    {
-        $expectedList = is_array($expected) ? $expected : [$expected];
-        if (! in_array((string) $update->status, $expectedList, true)) {
-            $list = implode(' or ', $expectedList);
-            throw new ControlPlaneException("Update status is {$update->status}; expected {$list}.");
-        }
-    }
-
-    private function operationIdLoose(SystemUpdate $update): ?string
-    {
-        $manifest = $this->manifest($update);
-        $id = $manifest['operation_id'] ?? null;
-
-        return is_string($id) && $id !== '' ? $id : null;
-    }
-
-    private function operationId(SystemUpdate $update): string
-    {
-        $id = $this->operationIdLoose($update);
-        if ($id === null) {
-            throw new ControlPlaneException('Update has no operation_id.');
-        }
-
-        return $id;
-    }
-
-    /**
-     * @return array<string, mixed>
-     */
-    private function manifest(SystemUpdate $update): array
-    {
-        $raw = $update->getAttribute('manifest');
-        if (! is_array($raw)) {
-            return [];
-        }
-        $out = [];
-        foreach ($raw as $key => $value) {
-            $out[(string) $key] = $value;
-        }
-
-        return $out;
     }
 }
