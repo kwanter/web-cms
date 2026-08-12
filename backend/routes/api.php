@@ -18,6 +18,7 @@ use App\Http\Controllers\Api\V1\Auth\LogoutController;
 use App\Http\Controllers\Api\V1\Auth\MeController;
 use App\Http\Controllers\Api\V1\Public\ApplicationController;
 use App\Http\Controllers\Api\V1\Public\CaseStatisticController;
+use App\Http\Controllers\Api\V1\Public\ChromeController;
 use App\Http\Controllers\Api\V1\Public\GalleryController;
 use App\Http\Controllers\Api\V1\Public\HealthController;
 use App\Http\Controllers\Api\V1\Public\HomepageController;
@@ -173,10 +174,11 @@ Route::prefix('v1/admin')->middleware(['web', 'auth:sanctum', 'admin.role', 'thr
 Route::get('v1/health', HealthController::class);
 
 // Status page (token-auth, cached, opt-in via Filament)
-Route::get('v1/status', StatusController::class)->name('api.v1.status');
+Route::get('v1/status', StatusController::class)->name('api.v1.status')->middleware('throttle:30,1');
 Route::prefix('v1/public')->middleware(['throttle:public-read', 'cache.headers', 'api.signature'])->group(function (): void {
     Route::get('/navigation', NavigationController::class);
     Route::get('/homepage', HomepageController::class);
+    Route::get('/chrome', ChromeController::class);
     Route::get('/posts', [PostController::class, 'index']);
     Route::get('/posts/{post:slug}', [PostController::class, 'show']);
     Route::get('/pages/{post:slug}', PageController::class);

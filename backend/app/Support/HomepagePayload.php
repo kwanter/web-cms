@@ -146,7 +146,7 @@ class HomepagePayload
     }
 
     /** @return array{total: int, today: int, week: int, month: int, year: int} */
-    protected static function storedVisitorStats(): array
+    public static function storedVisitorStats(): array
     {
         return [
             'total' => VisitorStat::query()->where('type', 'total')->value('count') ?? 0,

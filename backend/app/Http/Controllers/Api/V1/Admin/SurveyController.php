@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\V1\Admin;
 
+use App\Http\Controllers\Concerns\BuildsPaginationEnvelope;
 use App\Http\Controllers\Controller;
 use App\Models\Survey;
 use App\Support\LikePattern;
@@ -13,6 +14,8 @@ use Illuminate\Http\Response;
 
 class SurveyController extends Controller
 {
+    use BuildsPaginationEnvelope;
+
     public function index(Request $request): JsonResponse
     {
         $query = Survey::query()->orderByDesc('period');
@@ -35,12 +38,7 @@ class SurveyController extends Controller
 
         return response()->json([
             'data' => $paginated->items(),
-            'meta' => [
-                'current_page' => $paginated->currentPage(),
-                'last_page' => $paginated->lastPage(),
-                'per_page' => $paginated->perPage(),
-                'total' => $paginated->total(),
-            ],
+            ...$this->buildPaginationEnvelope($paginated),
         ]);
     }
 
