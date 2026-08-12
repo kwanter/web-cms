@@ -200,6 +200,10 @@ class WordPressPostImporter
             'featured_image_disk' => 'public',
         ])->save();
 
+        // Mirror JSON taxonomy into relational tables (C1); JSON stays until
+        // the drop migration.
+        $post->syncTaxonomy($categoryLabels, $tagLabels);
+
         if ($mediaResult !== null) {
             $post->media_items = $this->collectMediaItemsFromRefs(array_values(array_filter([
                 ...$mediaResult['refs'],
@@ -308,6 +312,9 @@ class WordPressPostImporter
                 'featured_image_disk' => 'public',
             ]
         );
+
+        // Pages carry no taxonomy; sync([]) clears any stale relational rows.
+        $post->syncTaxonomy([], []);
 
         ImportMapping::query()->updateOrCreate(
             [

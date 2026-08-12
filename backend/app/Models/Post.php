@@ -6,8 +6,10 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Str;
 
 class Post extends Model
 {
@@ -71,6 +73,63 @@ class Post extends Model
     public function media(): HasMany
     {
         return $this->hasMany(PostMedia::class)->orderBy('sort_order');
+    }
+
+    public function categories(): BelongsToMany
+    {
+        return $this->belongsToMany(Category::class, 'post_category');
+    }
+
+    public function tags(): BelongsToMany
+    {
+        return $this->belongsToMany(Tag::class, 'post_tag');
+    }
+
+    /**
+     * Replace the post's relational taxonomy from display-name labels,
+     * first-or-creating rows by name (slugified, collision-safe). The legacy
+     * JSON columns remain the wire shape until the follow-up drop migration.
+     *
+     * @param  list<string>  $categoryNames
+     * @param  list<string>  $tagNames
+     */
+    public function syncTaxonomy(array $categoryNames, array $tagNames): void
+    {
+        $this->categories()->sync($this->resolveTaxonomy(Category::class, $categoryNames));
+        $this->tags()->sync($this->resolveTaxonomy(Tag::class, $tagNames));
+    }
+
+    /** @param  list<string>  $names */
+    private function resolveTaxonomy(string $model, array $names): array
+    {
+        $ids = [];
+
+        foreach ($names as $name) {
+            $name = trim((string) $name);
+            if ($name === '') {
+                continue;
+            }
+
+            $ids[] = $model::query()->firstOrCreate(
+                ['name' => $name],
+                ['slug' => $this->uniqueTaxonomySlug($model, $name)],
+            )->id;
+        }
+
+        return $ids;
+    }
+
+    private function uniqueTaxonomySlug(string $model, string $name): string
+    {
+        $base = Str::slug($name) ?: 'item';
+        $slug = $base;
+        $i = 2;
+
+        while ($model::query()->where('slug', $slug)->exists()) {
+            $slug = $base.'-'.$i++;
+        }
+
+        return $slug;
     }
 
     public function galleryItems(): HasMany
