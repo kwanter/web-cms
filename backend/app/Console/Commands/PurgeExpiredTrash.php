@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands;
 
+use App\Models\GalleryItem;
 use App\Models\MediaFile;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Storage;
@@ -34,6 +35,19 @@ class PurgeExpiredTrash extends Command
         }
 
         $this->info("Purged {$count} expired trashed file(s).");
+
+        // Also purge expired gallery items
+        $expiredGallery = GalleryItem::onlyTrashed()
+            ->where('trash_expires_at', '<', now())
+            ->get();
+
+        foreach ($expiredGallery as $item) {
+            $item->forceDelete();
+        }
+
+        if ($expiredGallery->isNotEmpty()) {
+            $this->info('Purged '.$expiredGallery->count().' expired trashed gallery item(s).');
+        }
 
         return self::SUCCESS;
     }
