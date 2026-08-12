@@ -30,6 +30,22 @@ export function PostSettings({ document, onChange }: { document: WpEditorDocumen
           <Label>Video URL</Label>
           <Input value={document.videoUrl ?? ""} onChange={(event) => onChange({ videoUrl: event.target.value || null })} />
         </div>
+        <div className="space-y-2">
+          <Label>Kategori tambahan</Label>
+          <Input
+            value={document.categories.join(", ")}
+            onChange={(event) => onChange({ categories: event.target.value.split(",").map((s) => s.trim()).filter(Boolean) })}
+            placeholder="Pisahkan dengan koma"
+          />
+        </div>
+        <div className="space-y-2">
+          <Label>Tag</Label>
+          <Input
+            value={document.tags.join(", ")}
+            onChange={(event) => onChange({ tags: event.target.value.split(",").map((s) => s.trim()).filter(Boolean) })}
+            placeholder="Pisahkan dengan koma"
+          />
+        </div>
       </section>
       <FeaturedImagePanel value={document.featuredImagePath} onChange={(featuredImagePath) => onChange({ featuredImagePath })} />
     </>

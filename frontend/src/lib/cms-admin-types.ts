@@ -235,6 +235,8 @@ export type AdminPost = {
     media_type: string;
     sync_to_gallery: boolean;
   }>;
+  categories?: string[];
+  tags?: string[];
   created_at?: string;
   updated_at?: string;
   deleted_at: string | null;
@@ -251,6 +253,8 @@ export type AdminPostFormData = {
   video_url?: string | null;
   sync_to_gallery?: boolean;
   published_at?: string | null;
+  categories?: string[];
+  tags?: string[];
 };
 
 // ── Admin Gallery Item ─────────────────────────────────────

@@ -82,9 +82,9 @@ class PublicPostContractTest extends TestCase
 
         $this->assertSame(
             [
-                'author', 'author_id', 'content', 'created_at', 'deleted_at', 'excerpt',
+                'author', 'author_id', 'categories', 'content', 'created_at', 'deleted_at', 'excerpt',
                 'featured_image_path', 'id', 'media', 'post_type', 'published_at',
-                'slug', 'status', 'title', 'type_category', 'updated_at', 'video_url',
+                'slug', 'status', 'tags', 'title', 'type_category', 'updated_at', 'video_url',
             ],
             $this->sortedKeys($post),
         );

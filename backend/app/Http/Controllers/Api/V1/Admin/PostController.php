@@ -45,7 +45,7 @@ class PostController extends Controller
                 $request->filled('author_id'),
                 fn ($query) => $query->where('author_id', $request->integer('author_id'))
             )
-            ->with('author')
+            ->with(['author', 'categories', 'tags'])
             ->latest('published_at')
             ->latest('created_at')
             ->paginate(15);
@@ -66,8 +66,12 @@ class PostController extends Controller
 
         $post = Post::query()->create($validated);
 
+        if (array_key_exists('categories', $validated) || array_key_exists('tags', $validated)) {
+            $post->syncTaxonomy($validated['categories'] ?? [], $validated['tags'] ?? []);
+        }
+
         return response()->json(
-            PostResource::make($post->load('author')),
+            PostResource::make($post->load(['author', 'categories', 'tags'])),
             Response::HTTP_CREATED
         );
     }
@@ -76,7 +80,7 @@ class PostController extends Controller
     {
         abort_unless($post->post_type === 'post', Response::HTTP_NOT_FOUND);
 
-        return PostResource::make($post->load(['author', 'media']));
+        return PostResource::make($post->load(['author', 'media', 'categories', 'tags']));
     }
 
     public function update(UpdatePostRequest $request, Post $post): JsonResponse
@@ -86,7 +90,8 @@ class PostController extends Controller
         $this->authorize('update', $post);
 
         $oldContent = $post->content;
-        $post->update($this->normalizePublicationData($request->validated(), $post));
+        $validated = $request->validated();
+        $post->update($this->normalizePublicationData($validated, $post));
 
         // If content changed during this update, diff it against tracked
         // PostMedia and clean up orphans. Use wasChanged() (not isDirty()):
@@ -94,8 +99,12 @@ class PostController extends Controller
         // dirty state during the write. See laravel-review-anti-slop-bugs.md.
         $this->mediaCleanup->cleanupOrphanedContentMedia($post, $oldContent);
 
+        if (array_key_exists('categories', $validated) || array_key_exists('tags', $validated)) {
+            $post->syncTaxonomy($validated['categories'] ?? [], $validated['tags'] ?? []);
+        }
+
         return response()->json(
-            PostResource::make($post->load('author'))
+            PostResource::make($post->load(['author', 'categories', 'tags']))
         );
     }
 

@@ -18,6 +18,8 @@ export function createEmptyWpDocument(type: WpContentType): WpEditorDocument {
     status: "draft",
     publishedAt: null,
     typeCategory: type === "post" ? "berita" : "",
+    categories: [],
+    tags: [],
     featuredImagePath: null,
     videoUrl: null,
   };
@@ -44,6 +46,8 @@ export function mapAdminPostToWpDocument(type: WpContentType, post: AdminPost): 
     status: normalizeStatus(post.status),
     publishedAt: post.published_at,
     typeCategory: post.type_category ?? (type === "post" ? "berita" : ""),
+    categories: post.categories ?? [],
+    tags: post.tags ?? [],
     featuredImagePath: post.featured_image_path,
     videoUrl: post.video_url,
   };
@@ -56,6 +60,8 @@ export function mapWpDocumentToPayload(doc: WpEditorDocument): AdminPostFormData
     excerpt: doc.excerpt.trim() || undefined,
     content: doc.contentHtml,
     type_category: doc.type === "post" ? doc.typeCategory || "berita" : undefined,
+    categories: doc.type === "post" ? doc.categories : undefined,
+    tags: doc.type === "post" ? doc.tags : undefined,
     status: doc.status,
     featured_image_path: doc.type === "post" ? doc.featuredImagePath : undefined,
     video_url: doc.type === "post" ? doc.videoUrl || undefined : undefined,

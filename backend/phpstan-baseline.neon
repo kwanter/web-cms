@@ -949,134 +949,20 @@ parameters:
 			path: app/Http/Resources/Api/V1/Admin/PostMediaResource.php
 
 		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\Api\\V1\\Admin\\PostResource\:\:\$author\.$#'
-			identifier: property.notFound
-			count: 2
-			path: app/Http/Resources/Api/V1/Admin/PostResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\Api\\V1\\Admin\\PostResource\:\:\$author_id\.$#'
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$id\.$#'
 			identifier: property.notFound
 			count: 1
 			path: app/Http/Resources/Api/V1/Admin/PostResource.php
 
 		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\Api\\V1\\Admin\\PostResource\:\:\$content\.$#'
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$name\.$#'
 			identifier: property.notFound
 			count: 1
 			path: app/Http/Resources/Api/V1/Admin/PostResource.php
 
 		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\Api\\V1\\Admin\\PostResource\:\:\$created_at\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/Api/V1/Admin/PostResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\Api\\V1\\Admin\\PostResource\:\:\$deleted_at\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/Api/V1/Admin/PostResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\Api\\V1\\Admin\\PostResource\:\:\$excerpt\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/Api/V1/Admin/PostResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\Api\\V1\\Admin\\PostResource\:\:\$featured_image_disk\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/Api/V1/Admin/PostResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\Api\\V1\\Admin\\PostResource\:\:\$featured_image_path\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/Api/V1/Admin/PostResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\Api\\V1\\Admin\\PostResource\:\:\$id\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/Api/V1/Admin/PostResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\Api\\V1\\Admin\\PostResource\:\:\$is_featured\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/Api/V1/Admin/PostResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\Api\\V1\\Admin\\PostResource\:\:\$media\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/Api/V1/Admin/PostResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\Api\\V1\\Admin\\PostResource\:\:\$post_type\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/Api/V1/Admin/PostResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\Api\\V1\\Admin\\PostResource\:\:\$published_at\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/Api/V1/Admin/PostResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\Api\\V1\\Admin\\PostResource\:\:\$seo_description\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/Api/V1/Admin/PostResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\Api\\V1\\Admin\\PostResource\:\:\$seo_title\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/Api/V1/Admin/PostResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\Api\\V1\\Admin\\PostResource\:\:\$slug\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/Api/V1/Admin/PostResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\Api\\V1\\Admin\\PostResource\:\:\$status\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/Api/V1/Admin/PostResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\Api\\V1\\Admin\\PostResource\:\:\$sync_to_gallery\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/Api/V1/Admin/PostResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\Api\\V1\\Admin\\PostResource\:\:\$title\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/Api/V1/Admin/PostResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\Api\\V1\\Admin\\PostResource\:\:\$type_category\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/Api/V1/Admin/PostResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\Api\\V1\\Admin\\PostResource\:\:\$updated_at\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/Api/V1/Admin/PostResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\Api\\V1\\Admin\\PostResource\:\:\$video_url\.$#'
-			identifier: property.notFound
+			message: '#^Cannot call method toIso8601String\(\) on string\.$#'
+			identifier: method.nonObject
 			count: 1
 			path: app/Http/Resources/Api/V1/Admin/PostResource.php
 

@@ -2,9 +2,13 @@
 
 namespace App\Http\Resources\Api\V1\Admin;
 
+use App\Models\Post;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
+/**
+ * @mixin Post
+ */
 class PostResource extends JsonResource
 {
     /**
@@ -41,6 +45,8 @@ class PostResource extends JsonResource
                 'media',
                 fn () => PostMediaResource::collection($this->media)->resolve(),
             ),
+            'categories' => $this->whenLoaded('categories', fn () => $this->categories->pluck('name')),
+            'tags' => $this->whenLoaded('tags', fn () => $this->tags->pluck('name')),
         ];
     }
 }

@@ -35,6 +35,10 @@ class UpdatePostRequest extends FormRequest
             'seo_title' => ['sometimes', 'nullable', 'string', 'max:255'],
             'seo_description' => ['sometimes', 'nullable', 'string', 'max:500'],
             'published_at' => ['sometimes', 'nullable', 'date'],
+            'categories' => ['sometimes', 'nullable', 'array'],
+            'categories.*' => ['string', 'max:100'],
+            'tags' => ['sometimes', 'nullable', 'array'],
+            'tags.*' => ['string', 'max:100'],
         ];
     }
 

@@ -40,6 +40,8 @@ class PublicPostResource extends JsonResource
             'deleted_at' => $this->deleted_at,
             'author' => PublicUserResource::make($this->whenLoaded('author')),
             'media' => PublicPostMediaResource::collection($this->whenLoaded('media')),
+            'categories' => $this->whenLoaded('categories', fn () => $this->categories->pluck('name')),
+            'tags' => $this->whenLoaded('tags', fn () => $this->tags->pluck('name')),
         ];
     }
 }

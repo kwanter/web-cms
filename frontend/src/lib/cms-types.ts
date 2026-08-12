@@ -349,6 +349,8 @@ export type ApiPost = {
   author_id: number;
   author?: ApiAuthor | null;
   media?: ApiPostMedia[];
+  categories?: string[];
+  tags?: string[];
   created_at?: string | null;
   updated_at: string;
   deleted_at: string | null;
