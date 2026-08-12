@@ -2,23 +2,17 @@
 
 namespace App\Http\Controllers\Api\V1\Admin;
 
-use App\Actions\SyncPostGalleryAction;
 use App\Http\Controllers\Concerns\BuildsPaginationEnvelope;
 use App\Http\Controllers\Concerns\NormalizesPublicationData;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Api\V1\Admin\StorePostRequest;
 use App\Http\Requests\Api\V1\Admin\UpdatePostRequest;
-use App\Http\Resources\Api\V1\Admin\PostMediaResource;
 use App\Http\Resources\Api\V1\Admin\PostResource;
 use App\Models\Post;
-use App\Models\PostMedia;
-use App\Services\PostMediaService;
+use App\Services\PostMediaCleanupService;
 use App\Support\LikePattern;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Http\UploadedFile;
-use Illuminate\Support\Facades\Cache;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\URL;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -28,7 +22,7 @@ class PostController extends Controller
     use NormalizesPublicationData;
 
     public function __construct(
-        protected PostMediaService $mediaService,
+        protected PostMediaCleanupService $mediaCleanup,
     ) {}
 
     public function index(Request $request): JsonResponse
@@ -98,7 +92,7 @@ class PostController extends Controller
         // PostMedia and clean up orphans. Use wasChanged() (not isDirty()):
         // isDirty() is always false after update() because Eloquent clears
         // dirty state during the write. See laravel-review-anti-slop-bugs.md.
-        $this->mediaService->cleanupOrphanedContentMedia($post, $oldContent);
+        $this->mediaCleanup->cleanupOrphanedContentMedia($post, $oldContent);
 
         return response()->json(
             PostResource::make($post->load('author'))
@@ -142,182 +136,5 @@ class PostController extends Controller
         return response()->json([
             'preview_url' => $previewUrl,
         ]);
-    }
-
-    public function uploadMedia(Request $request, Post $post): JsonResponse
-    {
-        abort_unless($post->post_type === 'post', Response::HTTP_NOT_FOUND);
-
-        $request->validate([
-            'file' => [
-                'required',
-                'file',
-                'mimes:jpg,jpeg,png,gif,webp,mp4,webm,mov',
-                // Cross-check real MIME from content; SVG intentionally excluded.
-                'mimetypes:image/jpeg,image/png,image/gif,image/webp,video/mp4,video/webm,video/quicktime',
-                'max:51200',
-            ],
-            'title' => ['nullable', 'string', 'max:255'],
-            'caption' => ['nullable', 'string', 'max:1000'],
-            'alt_text' => ['nullable', 'string', 'max:500'],
-        ]);
-
-        /** @var UploadedFile $file */
-        $file = $request->file('file');
-        $mimeType = $file->getMimeType() ?: 'application/octet-stream';
-        $mediaType = str_starts_with($mimeType, 'video/') ? 'video' : 'image';
-
-        $media = $this->mediaService->storeMedia(
-            $post,
-            $file,
-            'posts/'.$post->id.'/media',
-            $mediaType,
-            [
-                'title' => $request->input('title'),
-                'caption' => $request->input('caption'),
-                'alt_text' => $request->input('alt_text'),
-            ],
-        );
-
-        return response()->json([
-            'data' => new PostMediaResource($media),
-        ], Response::HTTP_CREATED);
-    }
-
-    public function deleteMedia(Post $post, PostMedia $media): JsonResponse
-    {
-        abort_unless($post->post_type === 'post', Response::HTTP_NOT_FOUND);
-        abort_unless($media->post_id === $post->id, Response::HTTP_NOT_FOUND);
-
-        // Delete physical file before removing DB record — same pattern as GalleryController
-        if ($media->file_path && $media->disk) {
-            Storage::disk($media->disk)->delete($media->file_path);
-        }
-        $media->delete();
-
-        return response()->json(null, Response::HTTP_NO_CONTENT);
-    }
-
-    /**
-     * Upload a file as an inline attachment embedded in the rich text editor.
-     * Stores the file and creates a PostMedia record so the backend can track
-     * it for future cleanup when the file is removed from the content.
-     */
-    public function uploadInlineAttachment(Request $request, Post $post): JsonResponse
-    {
-        abort_unless($post->post_type === 'post', Response::HTTP_NOT_FOUND);
-
-        $request->validate([
-            'file' => ['required', 'file', 'mimes:pdf,doc,docx,xls,xlsx,ppt,pptx,zip,txt,csv,jpg,jpeg,png,gif,webp,mp3,mp4,webm', 'max:51200'],
-            'title' => ['nullable', 'string', 'max:255'],
-        ]);
-
-        /** @var UploadedFile $file */
-        $file = $request->file('file');
-
-        $media = $this->mediaService->storeMedia(
-            $post,
-            $file,
-            'posts/'.$post->id.'/attachments',
-            'attachment',
-            ['title' => $request->input('title')],
-        );
-
-        return response()->json([
-            'data' => new PostMediaResource($media),
-        ], Response::HTTP_CREATED);
-    }
-
-    public function updateMedia(Request $request, Post $post, PostMedia $media): JsonResponse
-    {
-        abort_unless($post->post_type === 'post', Response::HTTP_NOT_FOUND);
-        abort_unless($media->post_id === $post->id, Response::HTTP_NOT_FOUND);
-
-        $data = $request->validate([
-            'sync_to_gallery' => ['boolean'],
-            'title' => ['nullable', 'string', 'max:255'],
-            'caption' => ['nullable', 'string', 'max:1000'],
-        ]);
-
-        // Auto-name with post title + timestamp when toggling sync ON
-        $togglingOn = ($data['sync_to_gallery'] ?? null) === true
-            && $media->sync_to_gallery !== true;
-        if ($togglingOn && ! array_key_exists('title', $data)) {
-            $data['title'] = $post->title.' - '.now()->format('d M Y H:i');
-        }
-
-        $media->update($data);
-
-        // Re-sync gallery since per-media sync flag changed
-        if (array_key_exists('sync_to_gallery', $data)) {
-            Cache::forget('homepage:payload');
-            app(SyncPostGalleryAction::class)->execute($post->fresh());
-        }
-
-        return response()->json([
-            'data' => new PostMediaResource($media->fresh()),
-        ]);
-    }
-
-    public function uploadMediaBatch(Request $request, Post $post): JsonResponse
-    {
-        abort_unless($post->post_type === 'post', Response::HTTP_NOT_FOUND);
-
-        $request->validate([
-            'files' => ['required', 'array', 'max:20'],
-            'files.*' => ['required', 'file', 'mimes:jpg,jpeg,png,gif,webp,mp4,webm,mov', 'max:51200'],
-            'title' => ['nullable', 'string', 'max:255'],
-            'caption' => ['nullable', 'string', 'max:1000'],
-            'alt_text' => ['nullable', 'string', 'max:500'],
-        ]);
-
-        $titles = [];
-        foreach (array_keys($request->file('files') ?? []) as $index) {
-            $titles[$index] = $request->input("files.{$index}.title");
-        }
-
-        $mediaItems = $this->mediaService->storeMediaBatch(
-            $post,
-            $request->file('files') ?? [],
-            'posts/'.$post->id.'/media',
-            [
-                'title' => $request->input('title'),
-                'titles' => $titles,
-                'caption' => $request->input('caption'),
-                'alt_text' => $request->input('alt_text'),
-            ],
-        );
-
-        return response()->json([
-            'data' => array_map(fn (PostMedia $media) => new PostMediaResource($media), $mediaItems),
-        ], Response::HTTP_CREATED);
-    }
-
-    /**
-     * Create a temporary draft for preview purposes.
-     * Temporary drafts auto-expire after 30 minutes and are cleaned up automatically.
-     */
-    public function createTempDraft(Request $request): JsonResponse
-    {
-        $validated = $request->validate([
-            'title' => ['nullable', 'string', 'max:255'],
-            'body' => ['nullable', 'string'],
-            'category' => ['nullable', 'in:news,information,announcement'],
-        ]);
-
-        $tempDraft = Post::query()->create([
-            'title' => $validated['title'] ?? 'Tanpa Judul',
-            'content' => $validated['body'] ?? '',
-            'type_category' => $validated['category'] ?? 'news',
-            'post_type' => 'post',
-            'status' => 'draft',
-            'is_temporary' => true,
-            'temp_expires_at' => now()->addMinutes(30),
-            'author_id' => $request->user()->id,
-        ]);
-
-        return response()->json([
-            'data' => new PostResource($tempDraft),
-        ], Response::HTTP_CREATED);
     }
 }
