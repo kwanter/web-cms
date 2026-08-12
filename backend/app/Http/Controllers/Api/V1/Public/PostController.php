@@ -27,6 +27,7 @@ class PostController extends Controller
                 ->when(
                     $request->string('category')->isNotEmpty(),
                     fn ($query) => $query->where('type_category', $request->string('category')->value())
+                        ->orWhereHas('categories', fn ($q) => $q->where('name', $request->string('category')->value()))
                 )
                 ->with(['media', 'author'])
                 ->latest('published_at')
@@ -51,7 +52,7 @@ class PostController extends Controller
 
         $data = $this->cachePublicly('posts:show:'.$post->slug, function () use ($post) {
             return [
-                'post' => PublicPostResource::make($post->load('media', 'author'))->resolve(),
+                'post' => PublicPostResource::make($post->load(['media', 'author', 'categories', 'tags']))->resolve(),
                 'related' => PublicPostResource::collection(
                     Post::query()
                         ->published()

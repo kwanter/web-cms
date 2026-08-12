@@ -12,6 +12,8 @@ export type WpEditorDocument = {
   status: WpStatus;
   publishedAt: string | null;
   typeCategory: string;
+  categories: string[];
+  tags: string[];
   featuredImagePath: string | null;
   videoUrl: string | null;
 };

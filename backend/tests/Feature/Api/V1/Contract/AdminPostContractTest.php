@@ -66,10 +66,10 @@ class AdminPostContractTest extends TestCase
 
         $this->assertSame(
             [
-                'author', 'author_id', 'content', 'created_at', 'deleted_at', 'excerpt',
+                'author', 'author_id', 'categories', 'content', 'created_at', 'deleted_at', 'excerpt',
                 'featured_image_disk', 'featured_image_path', 'id', 'is_featured',
                 'post_type', 'published_at', 'seo_description', 'seo_title', 'slug',
-                'status', 'sync_to_gallery', 'title', 'type_category', 'updated_at',
+                'status', 'sync_to_gallery', 'tags', 'title', 'type_category', 'updated_at',
                 'video_url',
             ],
             $this->sortedKeys($item),
@@ -103,6 +103,34 @@ class AdminPostContractTest extends TestCase
             ],
             $this->sortedKeys($item['media'][0]),
         );
+    }
+
+    public function test_admin_can_store_and_update_post_taxonomy(): void
+    {
+        // Store with categories + tags
+        $response = $this->actingAs($this->admin, 'sanctum')->postJson('/api/v1/admin/posts', [
+            'title' => 'Taxonomy Post',
+            'slug' => 'taxonomy-post',
+            'status' => 'draft',
+            'categories' => ['Berita', 'Kegiatan'],
+            'tags' => ['Sidang', 'Putusan'],
+        ]);
+
+        $response->assertCreated();
+        $post = Post::query()->where('slug', 'taxonomy-post')->firstOrFail();
+        $this->assertSame(['Berita', 'Kegiatan'], $post->categories()->pluck('name')->all());
+        $this->assertSame(['Sidang', 'Putusan'], $post->tags()->pluck('name')->all());
+
+        // Update — replace categories, clear tags
+        $this->actingAs($this->admin, 'sanctum')
+            ->putJson("/api/v1/admin/posts/{$post->id}", [
+                'categories' => ['Pengumuman'],
+                'tags' => [],
+            ])
+            ->assertOk();
+
+        $this->assertSame(['Pengumuman'], $post->fresh()->categories()->pluck('name')->all());
+        $this->assertSame([], $post->fresh()->tags()->pluck('name')->all());
     }
 
     /** @return list<string> */
