@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api\V1\Public;
 
 use App\Http\Controllers\Controller;
+use App\Http\Resources\Api\V1\Public\PublicSippScheduleResource;
 use App\Models\SippSchedule;
 use App\Support\LikePattern;
 use Illuminate\Http\JsonResponse;
@@ -29,6 +30,9 @@ class JadwalSidangController extends Controller
                 });
             });
 
-        return response()->json($query->paginate(min(50, max(1, $request->integer('per_page', 12)))));
+        $schedules = $query->paginate(min(50, max(1, $request->integer('per_page', 12))));
+        $schedules->through(fn (SippSchedule $s) => PublicSippScheduleResource::make($s));
+
+        return response()->json($schedules);
     }
 }
