@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Services\Scan;
 
+use App\Support\Scan\EnvFileParser;
+use App\Support\Scan\FindingsLedger;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
 use Throwable;
@@ -47,16 +49,20 @@ final class ConfigurationValidator
         'MAIL_ENCRYPTION',
     ];
 
-    private array $findings = [];
+    private FindingsLedger $ledger;
 
     public function __construct(?string $basePath = null)
     {
         $this->basePath = $basePath ?? base_path();
+        $this->ledger = new FindingsLedger([
+            'critical' => 'critical',
+            'warning' => 'warning',
+        ], 'valid');
     }
 
     public function validate(): array
     {
-        $this->findings = [];
+        $this->ledger->reset();
 
         $this->validateEnvironmentConfiguration();
         $this->validateRequiredEnvVars();
@@ -67,14 +73,16 @@ final class ConfigurationValidator
         $this->validateSessionConfiguration();
         $this->validateLoggingConfiguration();
 
+        $counts = $this->ledger->countBySeverity();
+
         return [
-            'status' => $this->determineStatus(),
+            'status' => $this->ledger->determineStatus(),
             'environment' => app()->environment(),
-            'findings_count' => count($this->findings),
-            'critical_count' => $this->countBySeverity('critical'),
-            'warning_count' => $this->countBySeverity('warning'),
-            'info_count' => $this->countBySeverity('info'),
-            'findings' => $this->findings,
+            'findings_count' => count($this->ledger->findings()),
+            'critical_count' => $counts['critical'] ?? 0,
+            'warning_count' => $counts['warning'] ?? 0,
+            'info_count' => $counts['info'] ?? 0,
+            'findings' => $this->ledger->findings(),
             'validated_at' => now()->toIso8601String(),
         ];
     }
@@ -84,16 +92,16 @@ final class ConfigurationValidator
         $envFile = $this->basePath.'/.env';
 
         if (! File::exists($envFile)) {
-            $this->addFinding('critical', 'environment', '.env file does not exist', 'Copy .env.example to .env and configure values');
+            $this->ledger->addFinding('critical', 'environment', '.env file does not exist', ['recommendation' => 'Copy .env.example to .env and configure values']);
 
             return ['status' => 'missing'];
         }
 
         $envContent = File::get($envFile);
-        $envVars = $this->parseEnvContent($envContent);
+        $envVars = EnvFileParser::parse($envContent);
 
         if (empty($envVars)) {
-            $this->addFinding('critical', 'environment', '.env file is empty', 'Configure required environment variables');
+            $this->ledger->addFinding('critical', 'environment', '.env file is empty', ['recommendation' => 'Configure required environment variables']);
 
             return ['status' => 'empty'];
         }
@@ -117,7 +125,7 @@ final class ConfigurationValidator
 
             if ($value === null || $value === '') {
                 $missing[] = $var;
-                $this->addFinding('critical', 'required_env', "Required environment variable `{$var}` is not set", "Set `{$var}` in your .env file");
+                $this->ledger->addFinding('critical', 'required_env', "Required environment variable `{$var}` is not set", ['recommendation' => "Set `{$var}` in your .env file"]);
             } else {
                 $present[] = $var;
             }
@@ -127,7 +135,7 @@ final class ConfigurationValidator
             $value = env($var);
 
             if ($value === null || $value === '') {
-                $this->addFinding('info', 'recommended_env', "Recommended environment variable `{$var}` is not set", "Consider setting `{$var}` for better configuration");
+                $this->ledger->addFinding('info', 'recommended_env', "Recommended environment variable `{$var}` is not set", ['recommendation' => "Consider setting `{$var}` for better configuration"]);
             }
         }
 
@@ -148,7 +156,7 @@ final class ConfigurationValidator
         $this->validateEncryptionSettings();
 
         return [
-            'status' => $this->countBySeverity('critical') === 0 ? 'secure' : 'insecure',
+            'status' => ($this->ledger->countBySeverity()['critical'] ?? 0) === 0 ? 'secure' : 'insecure',
         ];
     }
 
@@ -173,7 +181,7 @@ final class ConfigurationValidator
             $result['status'] = 'failed';
             $result['error'] = $e->getMessage();
 
-            $this->addFinding('critical', 'database', "Database connection failed: {$e->getMessage()}", 'Check database credentials and ensure the database server is running');
+            $this->ledger->addFinding('critical', 'database', "Database connection failed: {$e->getMessage()}", ['recommendation' => 'Check database credentials and ensure the database server is running']);
         }
 
         return $result;
@@ -190,11 +198,11 @@ final class ConfigurationValidator
         ];
 
         if ($driver === 'array') {
-            $this->addFinding('warning', 'cache', 'Cache driver is set to "array" which does not persist data', 'Use redis, memcached, or database for production');
+            $this->ledger->addFinding('warning', 'cache', 'Cache driver is set to "array" which does not persist data', ['recommendation' => 'Use redis, memcached, or database for production']);
         }
 
         if ($driver === 'file') {
-            $this->addFinding('info', 'cache', 'Cache driver is set to "file"', 'Consider using redis or memcached for better performance in production');
+            $this->ledger->addFinding('info', 'cache', 'Cache driver is set to "file"', ['recommendation' => 'Consider using redis or memcached for better performance in production']);
         }
 
         if ($driver === 'redis') {
@@ -216,7 +224,7 @@ final class ConfigurationValidator
         ];
 
         if ($driver === 'sync') {
-            $this->addFinding('warning', 'queue', 'Queue driver is set to "sync" which processes jobs synchronously', 'Use redis, database, or sqs for production');
+            $this->ledger->addFinding('warning', 'queue', 'Queue driver is set to "sync" which processes jobs synchronously', ['recommendation' => 'Use redis, database, or sqs for production']);
         }
 
         return $result;
@@ -238,16 +246,16 @@ final class ConfigurationValidator
         ];
 
         if ($driver === 'file') {
-            $this->addFinding('info', 'session', 'Session driver is set to "file"', 'Consider using redis or database for production');
+            $this->ledger->addFinding('info', 'session', 'Session driver is set to "file"', ['recommendation' => 'Consider using redis or database for production']);
         }
 
         if (app()->environment('production')) {
             if (! $secure) {
-                $this->addFinding('warning', 'session', 'Session cookies are not set to secure in production', 'Set SESSION_SECURE_COOKIE=true');
+                $this->ledger->addFinding('warning', 'session', 'Session cookies are not set to secure in production', ['recommendation' => 'Set SESSION_SECURE_COOKIE=true']);
             }
 
             if ($sameSite === null || $sameSite === 'none') {
-                $this->addFinding('warning', 'session', 'Session same-site setting may be insecure', 'Set SESSION_SAME_SITE=lax or strict');
+                $this->ledger->addFinding('warning', 'session', 'Session same-site setting may be insecure', ['recommendation' => 'Set SESSION_SAME_SITE=lax or strict']);
             }
         }
 
@@ -271,7 +279,7 @@ final class ConfigurationValidator
         }
 
         if (app()->environment('production') && $channel === 'single') {
-            $this->addFinding('info', 'logging', 'Using single log file in production', 'Consider using daily rotation or external logging service');
+            $this->ledger->addFinding('info', 'logging', 'Using single log file in production', ['recommendation' => 'Consider using daily rotation or external logging service']);
         }
 
         return $result;
@@ -282,18 +290,18 @@ final class ConfigurationValidator
         $key = config('app.key');
 
         if (empty($key)) {
-            $this->addFinding('critical', 'app_key', 'Application key is not set', 'Run php artisan key:generate');
+            $this->ledger->addFinding('critical', 'app_key', 'Application key is not set', ['recommendation' => 'Run php artisan key:generate']);
 
             return;
         }
 
         if (! str_starts_with($key, 'base64:')) {
-            $this->addFinding('warning', 'app_key', 'Application key format may be invalid', 'Key should start with "base64:"');
+            $this->ledger->addFinding('warning', 'app_key', 'Application key format may be invalid', ['recommendation' => 'Key should start with "base64:"']);
         }
 
         $keyLength = strlen(str_replace('base64:', '', $key));
         if ($keyLength < 32) {
-            $this->addFinding('warning', 'app_key', 'Application key appears to be too short', 'Regenerate with php artisan key:generate');
+            $this->ledger->addFinding('warning', 'app_key', 'Application key appears to be too short', ['recommendation' => 'Regenerate with php artisan key:generate']);
         }
     }
 
@@ -303,11 +311,11 @@ final class ConfigurationValidator
         $env = app()->environment();
 
         if ($env === 'production' && $debug === true) {
-            $this->addFinding('critical', 'debug_mode', 'Debug mode is enabled in production environment', 'Set APP_DEBUG=false in production');
+            $this->ledger->addFinding('critical', 'debug_mode', 'Debug mode is enabled in production environment', ['recommendation' => 'Set APP_DEBUG=false in production']);
         }
 
         if ($debug === true) {
-            $this->addFinding('info', 'debug_mode', 'Debug mode is enabled', 'Ensure APP_DEBUG=false in production');
+            $this->ledger->addFinding('info', 'debug_mode', 'Debug mode is enabled', ['recommendation' => 'Ensure APP_DEBUG=false in production']);
         }
     }
 
@@ -316,13 +324,13 @@ final class ConfigurationValidator
         $url = config('app.url');
 
         if (empty($url)) {
-            $this->addFinding('critical', 'app_url', 'Application URL is not set', 'Set APP_URL in .env file');
+            $this->ledger->addFinding('critical', 'app_url', 'Application URL is not set', ['recommendation' => 'Set APP_URL in .env file']);
 
             return;
         }
 
         if (! filter_var($url, FILTER_VALIDATE_URL)) {
-            $this->addFinding('warning', 'app_url', 'Application URL is not a valid URL', 'Set a valid URL for APP_URL');
+            $this->ledger->addFinding('warning', 'app_url', 'Application URL is not a valid URL', ['recommendation' => 'Set a valid URL for APP_URL']);
 
             return;
         }
@@ -331,11 +339,11 @@ final class ConfigurationValidator
             $parsed = parse_url($url);
 
             if (($parsed['scheme'] ?? '') !== 'https') {
-                $this->addFinding('warning', 'app_url', 'Application URL is not using HTTPS in production', 'Use HTTPS for production URLs');
+                $this->ledger->addFinding('warning', 'app_url', 'Application URL is not using HTTPS in production', ['recommendation' => 'Use HTTPS for production URLs']);
             }
 
             if (str_contains($url, 'localhost') || str_contains($url, '127.0.0.1')) {
-                $this->addFinding('warning', 'app_url', 'Application URL contains localhost in production', 'Set the actual production URL');
+                $this->ledger->addFinding('warning', 'app_url', 'Application URL contains localhost in production', ['recommendation' => 'Set the actual production URL']);
             }
         }
     }
@@ -347,12 +355,12 @@ final class ConfigurationValidator
         $supportsCredentials = config('cors.supports_credentials', false);
 
         if (in_array('*', $allowedOrigins) && $supportsCredentials) {
-            $this->addFinding('warning', 'cors', 'CORS allows all origins with credentials enabled', 'This is a security risk. Specify allowed origins explicitly');
+            $this->ledger->addFinding('warning', 'cors', 'CORS allows all origins with credentials enabled', ['recommendation' => 'This is a security risk. Specify allowed origins explicitly']);
         }
 
         if (app()->environment('production')) {
             if (in_array('*', $allowedOrigins)) {
-                $this->addFinding('info', 'cors', 'CORS allows all origins in production', 'Consider specifying allowed origins explicitly');
+                $this->ledger->addFinding('info', 'cors', 'CORS allows all origins in production', ['recommendation' => 'Consider specifying allowed origins explicitly']);
             }
         }
     }
@@ -362,7 +370,7 @@ final class ConfigurationValidator
         $proxies = config('trustedproxy.proxies');
 
         if ($proxies === '*' || $proxies === '**') {
-            $this->addFinding('info', 'trusted_proxies', 'All proxies are trusted', 'Consider specifying trusted proxy IPs explicitly');
+            $this->ledger->addFinding('info', 'trusted_proxies', 'All proxies are trusted', ['recommendation' => 'Consider specifying trusted proxy IPs explicitly']);
         }
     }
 
@@ -371,7 +379,7 @@ final class ConfigurationValidator
         $cipher = config('app.cipher');
 
         if ($cipher !== 'AES-256-CBC') {
-            $this->addFinding('info', 'encryption', "Encryption cipher is set to {$cipher}", 'AES-256-CBC is recommended for Laravel');
+            $this->ledger->addFinding('info', 'encryption', "Encryption cipher is set to {$cipher}", ['recommendation' => 'AES-256-CBC is recommended for Laravel']);
         }
     }
 
@@ -380,11 +388,11 @@ final class ConfigurationValidator
         $config = config("database.connections.{$connection}");
 
         if (empty($config['username']) && $config['driver'] !== 'sqlite') {
-            $this->addFinding('warning', 'database', 'Database username is empty', 'Set DB_USERNAME in .env');
+            $this->ledger->addFinding('warning', 'database', 'Database username is empty', ['recommendation' => 'Set DB_USERNAME in .env']);
         }
 
         if (empty($config['password']) && $config['driver'] !== 'sqlite') {
-            $this->addFinding('info', 'database', 'Database password is empty', 'Consider setting a password for database access');
+            $this->ledger->addFinding('info', 'database', 'Database password is empty', ['recommendation' => 'Consider setting a password for database access']);
         }
     }
 
@@ -394,7 +402,7 @@ final class ConfigurationValidator
         $collation = config("database.connections.{$connection}.collation");
 
         if ($charset && ! in_array($charset, ['utf8mb4', 'utf8'])) {
-            $this->addFinding('info', 'database', "Database charset is {$charset}", 'utf8mb4 is recommended for full Unicode support');
+            $this->ledger->addFinding('info', 'database', "Database charset is {$charset}", ['recommendation' => 'utf8mb4 is recommended for full Unicode support']);
         }
     }
 
@@ -404,34 +412,12 @@ final class ConfigurationValidator
         $password = config('database.redis.default.password');
 
         if (empty($host)) {
-            $this->addFinding('warning', 'redis', "Redis host is not configured for {$context}", 'Set REDIS_HOST in .env');
+            $this->ledger->addFinding('warning', 'redis', "Redis host is not configured for {$context}", ['recommendation' => 'Set REDIS_HOST in .env']);
         }
 
         if (empty($password) && app()->environment('production')) {
-            $this->addFinding('info', 'redis', 'Redis password is not set in production', 'Consider setting REDIS_PASSWORD');
+            $this->ledger->addFinding('info', 'redis', 'Redis password is not set in production', ['recommendation' => 'Consider setting REDIS_PASSWORD']);
         }
-    }
-
-    private function parseEnvContent(string $content): array
-    {
-        $vars = [];
-        $lines = explode("\n", $content);
-
-        foreach ($lines as $line) {
-            $line = trim($line);
-
-            if (empty($line) || str_starts_with($line, '#')) {
-                continue;
-            }
-
-            $parts = explode('=', $line, 2);
-
-            if (count($parts) === 2) {
-                $vars[trim($parts[0])] = trim($parts[1]);
-            }
-        }
-
-        return $vars;
     }
 
     private function validateEnvSyntax(string $content): void
@@ -447,11 +433,11 @@ final class ConfigurationValidator
             }
 
             if (! str_contains($line, '=') && ! empty(trim($line))) {
-                $this->addFinding('warning', 'env_syntax', "Invalid syntax at line {$lineNumber}: missing equals sign", 'Each line should be in KEY=VALUE format');
+                $this->ledger->addFinding('warning', 'env_syntax', "Invalid syntax at line {$lineNumber}: missing equals sign", ['recommendation' => 'Each line should be in KEY=VALUE format']);
             }
 
             if (preg_match('/^["\']/', trim($line))) {
-                $this->addFinding('warning', 'env_syntax', "Invalid syntax at line {$lineNumber}: line starts with quote", 'Variable names cannot start with quotes');
+                $this->ledger->addFinding('warning', 'env_syntax', "Invalid syntax at line {$lineNumber}: line starts with quote", ['recommendation' => 'Variable names cannot start with quotes']);
             }
         }
     }
@@ -474,39 +460,10 @@ final class ConfigurationValidator
             $varName = trim($parts[0]);
 
             if (isset($vars[$varName])) {
-                $this->addFinding('warning', 'env_duplicate', "Duplicate variable `{$varName}` found at line {$lineNumber}", 'Remove duplicate variable definition');
+                $this->ledger->addFinding('warning', 'env_duplicate', "Duplicate variable `{$varName}` found at line {$lineNumber}", ['recommendation' => 'Remove duplicate variable definition']);
             } else {
                 $vars[$varName] = $lineNumber;
             }
         }
-    }
-
-    private function addFinding(string $severity, string $category, string $message, string $recommendation): void
-    {
-        $this->findings[] = [
-            'severity' => $severity,
-            'category' => $category,
-            'message' => $message,
-            'recommendation' => $recommendation,
-            'timestamp' => now()->toIso8601String(),
-        ];
-    }
-
-    private function countBySeverity(string $severity): int
-    {
-        return count(array_filter($this->findings, fn ($f) => $f['severity'] === $severity));
-    }
-
-    private function determineStatus(): string
-    {
-        if ($this->countBySeverity('critical') > 0) {
-            return 'critical';
-        }
-
-        if ($this->countBySeverity('warning') > 0) {
-            return 'warning';
-        }
-
-        return 'valid';
     }
 }

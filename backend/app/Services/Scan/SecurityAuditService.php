@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Services\Scan;
 
+use App\Support\Scan\EnvFileParser;
+use App\Support\Scan\FindingsLedger;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Str;
@@ -23,8 +25,16 @@ use SplFileInfo;
  */
 final class SecurityAuditService
 {
-    /** @var array<string, array<string, mixed>> Accumulated security findings */
-    private array $findings = [];
+    private FindingsLedger $ledger;
+
+    public function __construct()
+    {
+        $this->ledger = new FindingsLedger([
+            'critical' => 'critical',
+            'high' => 'at_risk',
+            'medium' => 'warning',
+        ], 'secure', true);
+    }
 
     /**
      * Pattern definitions for detecting hardcoded secrets.
@@ -104,7 +114,7 @@ final class SecurityAuditService
      */
     public function audit(?string $basePath = null): array
     {
-        $this->findings = [];
+        $this->ledger->reset();
         $basePath = $basePath ?? base_path();
 
         $this->scanForHardcodedSecrets($basePath);
@@ -113,14 +123,16 @@ final class SecurityAuditService
         $this->auditInputValidation($basePath);
         $this->detectSqlInjectionVectors($basePath);
 
+        $counts = $this->ledger->countBySeverity();
+
         return [
-            'status' => $this->determineOverallStatus(),
-            'findings_count' => count($this->findings),
-            'critical_count' => $this->countBySeverity('critical'),
-            'high_count' => $this->countBySeverity('high'),
-            'medium_count' => $this->countBySeverity('medium'),
-            'low_count' => $this->countBySeverity('low'),
-            'findings' => $this->findings,
+            'status' => $this->ledger->determineStatus(),
+            'findings_count' => count($this->ledger->findings()),
+            'critical_count' => $counts['critical'] ?? 0,
+            'high_count' => $counts['high'] ?? 0,
+            'medium_count' => $counts['medium'] ?? 0,
+            'low_count' => $counts['low'] ?? 0,
+            'findings' => $this->ledger->findings(),
             'timestamp' => now()->toIso8601String(),
         ];
     }
@@ -139,7 +151,7 @@ final class SecurityAuditService
             $this->scanFileForSecrets($file, $basePath);
         }
 
-        return array_values(array_filter($this->findings, fn ($f) => $f['category'] === 'hardcoded_secret'));
+        return array_values(array_filter($this->ledger->findings(), fn ($f) => $f['category'] === 'hardcoded_secret'));
     }
 
     /**
@@ -157,15 +169,12 @@ final class SecurityAuditService
         $envFile = $basePath.'/.env';
 
         if (File::exists($envExample)) {
-            $requiredVars = $this->parseEnvFile($envExample);
-            $currentVars = File::exists($envFile) ? $this->parseEnvFile($envFile) : [];
+            $requiredVars = EnvFileParser::parse(File::get($envExample));
+            $currentVars = File::exists($envFile) ? EnvFileParser::parse(File::get($envFile)) : [];
 
             foreach ($requiredVars as $var => $exampleValue) {
                 if (! isset($currentVars[$var])) {
-                    $this->addFinding([
-                        'category' => 'environment',
-                        'severity' => 'high',
-                        'message' => "Required environment variable `{$var}` is not set",
+                    $this->ledger->addFinding('high', 'environment', "Required environment variable `{$var}` is not set", [
                         'file' => '.env',
                         'recommendation' => "Add `{$var}` to your .env file",
                     ]);
@@ -175,7 +184,7 @@ final class SecurityAuditService
 
         $this->checkSensitiveEnvDefaults($basePath);
 
-        return array_values(array_filter($this->findings, fn ($f) => $f['category'] === 'environment'));
+        return array_values(array_filter($this->ledger->findings(), fn ($f) => $f['category'] === 'environment'));
     }
 
     /**
@@ -198,7 +207,7 @@ final class SecurityAuditService
             $this->analyzeRouteMiddleware($routeFile, $basePath);
         }
 
-        return array_values(array_filter($this->findings, fn ($f) => $f['category'] === 'middleware'));
+        return array_values(array_filter($this->ledger->findings(), fn ($f) => $f['category'] === 'middleware'));
     }
 
     /**
@@ -223,7 +232,7 @@ final class SecurityAuditService
             $this->analyzeControllerValidation($controller, $basePath);
         }
 
-        return array_values(array_filter($this->findings, fn ($f) => $f['category'] === 'input_validation'));
+        return array_values(array_filter($this->ledger->findings(), fn ($f) => $f['category'] === 'input_validation'));
     }
 
     /**
@@ -240,7 +249,7 @@ final class SecurityAuditService
             $this->scanFileForSqlInjection($file, $basePath);
         }
 
-        return array_values(array_filter($this->findings, fn ($f) => $f['category'] === 'sql_injection'));
+        return array_values(array_filter($this->ledger->findings(), fn ($f) => $f['category'] === 'sql_injection'));
     }
 
     /**
@@ -308,11 +317,8 @@ final class SecurityAuditService
                 foreach ($matches[0] as $match) {
                     $lineNumber = $this->getLineNumber($content, $match[1]);
 
-                    $this->addFinding([
-                        'category' => 'hardcoded_secret',
-                        'severity' => $this->getSecretSeverity($type),
+                    $this->ledger->addFinding($this->getSecretSeverity($type), 'hardcoded_secret', "Potential hardcoded secret detected: {$type}", [
                         'type' => $type,
-                        'message' => "Potential hardcoded secret detected: {$type}",
                         'file' => $relativePath,
                         'line' => $lineNumber,
                         'recommendation' => 'Move this secret to environment variables',
@@ -338,11 +344,8 @@ final class SecurityAuditService
                 foreach ($matches[0] as $match) {
                     $lineNumber = $this->getLineNumber($content, $match[1]);
 
-                    $this->addFinding([
-                        'category' => 'sql_injection',
-                        'severity' => 'critical',
+                    $this->ledger->addFinding('critical', 'sql_injection', "Potential SQL injection vector: {$type}", [
                         'type' => $type,
-                        'message' => "Potential SQL injection vector: {$type}",
                         'file' => $relativePath,
                         'line' => $lineNumber,
                         'recommendation' => 'Use parameterized queries or Eloquent instead of raw SQL with user input',
@@ -371,10 +374,7 @@ final class SecurityAuditService
                 if (! Str::contains($routeDefinition, 'middleware(')) {
                     $lineNumber = $this->getLineNumber($content, $offset);
 
-                    $this->addFinding([
-                        'category' => 'middleware',
-                        'severity' => 'medium',
-                        'message' => 'Route without explicit middleware',
+                    $this->ledger->addFinding('medium', 'middleware', 'Route without explicit middleware', [
                         'file' => $relativePath,
                         'line' => $lineNumber,
                         'recommendation' => 'Consider adding appropriate middleware (auth, throttle, etc.)',
@@ -417,10 +417,7 @@ final class SecurityAuditService
                     Str::contains($methodBody, 'validator(');
 
                 if (! $hasFormRequest && ! $hasValidationInMethod) {
-                    $this->addFinding([
-                        'category' => 'input_validation',
-                        'severity' => 'high',
-                        'message' => "Controller method `{$methodName}` lacks input validation",
+                    $this->ledger->addFinding('high', 'input_validation', "Controller method `{$methodName}` lacks input validation", [
                         'file' => $relativePath,
                         'line' => $lineNumber,
                         'recommendation' => 'Add Form Request validation or use $request->validate()',
@@ -446,53 +443,18 @@ final class SecurityAuditService
         $content = File::get($envFile);
 
         if (preg_match('/APP_DEBUG=true/i', $content)) {
-            $this->addFinding([
-                'category' => 'environment',
-                'severity' => 'high',
-                'message' => 'Debug mode is enabled in production environment',
+            $this->ledger->addFinding('high', 'environment', 'Debug mode is enabled in production environment', [
                 'file' => '.env',
                 'recommendation' => 'Set APP_DEBUG=false in production',
             ]);
         }
 
         if (! preg_match('/APP_KEY=base64:/m', $content)) {
-            $this->addFinding([
-                'category' => 'environment',
-                'severity' => 'critical',
-                'message' => 'Application key is not properly set',
+            $this->ledger->addFinding('critical', 'environment', 'Application key is not properly set', [
                 'file' => '.env',
                 'recommendation' => 'Run php artisan key:generate',
             ]);
         }
-    }
-
-    /**
-     * Parse an environment file into key-value pairs.
-     *
-     * @param  string  $filePath  Path to .env or .env.example file
-     * @return array<string, string> Environment variables
-     */
-    private function parseEnvFile(string $filePath): array
-    {
-        $vars = [];
-        $content = File::get($filePath);
-        $lines = explode("\n", $content);
-
-        foreach ($lines as $line) {
-            $line = trim($line);
-
-            if (empty($line) || Str::startsWith($line, '#')) {
-                continue;
-            }
-
-            $parts = explode('=', $line, 2);
-
-            if (count($parts) === 2) {
-                $vars[trim($parts[0])] = trim($parts[1]);
-            }
-        }
-
-        return $vars;
     }
 
     /**
@@ -548,51 +510,5 @@ final class SecurityAuditService
             'generic_api_key', 'slack_webhook', 'mailgun_key', 'sendgrid_key' => 'medium',
             default => 'low',
         };
-    }
-
-    /**
-     * Add a finding to the findings collection.
-     *
-     * @param  array<string, mixed>  $finding  Finding details
-     */
-    private function addFinding(array $finding): void
-    {
-        $this->findings[] = array_merge($finding, [
-            'id' => uniqid('finding_', true),
-            'timestamp' => now()->toIso8601String(),
-        ]);
-    }
-
-    /**
-     * Count findings by severity level.
-     *
-     * @param  string  $severity  Severity level to count
-     * @return int Number of findings
-     */
-    private function countBySeverity(string $severity): int
-    {
-        return count(array_filter($this->findings, fn ($f) => ($f['severity'] ?? '') === $severity));
-    }
-
-    /**
-     * Determine overall audit status based on findings.
-     *
-     * @return string Status: critical, at_risk, warning, or secure
-     */
-    private function determineOverallStatus(): string
-    {
-        if ($this->countBySeverity('critical') > 0) {
-            return 'critical';
-        }
-
-        if ($this->countBySeverity('high') > 0) {
-            return 'at_risk';
-        }
-
-        if ($this->countBySeverity('medium') > 0) {
-            return 'warning';
-        }
-
-        return 'secure';
     }
 }
