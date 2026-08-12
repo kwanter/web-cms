@@ -10,9 +10,13 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Facades\Storage;
 
+/** @property Collection $loadedGalleryItems */
 class MediaFile extends Model
 {
     use HasFactory, SoftDeletes;
+
+    /** @var \Illuminate\Support\Collection<int, GalleryItem>|null */
+    public ?\Illuminate\Support\Collection $loadedGalleryItems = null;
 
     protected $fillable = [
         'filename',
@@ -102,13 +106,21 @@ class MediaFile extends Model
 
     protected static function booted(): void
     {
+        // Capture linked gallery items before deletion — the DB FK constraint
+        // (nullOnDelete) nulls media_file_id during force-delete, making the
+        // relation query return empty in the `deleted` event.
+        static::deleting(function (MediaFile $mediaFile): void {
+            $mediaFile->loadedGalleryItems = $mediaFile->galleryItems()->get();
+        });
+
         static::deleted(function (MediaFile $mediaFile): void {
-            if (is_null($mediaFile->deleted_at)) {
-                // Soft delete — cascade soft delete to linked GalleryItems
-                $mediaFile->galleryItems()->delete();
-            } else {
+            $items = $mediaFile->loadedGalleryItems ?? collect();
+            if ($mediaFile->isForceDeleting()) {
                 // Force delete — cascade hard delete
-                $mediaFile->galleryItems()->withTrashed()->forceDelete();
+                $items->each(fn (GalleryItem $item) => $item->forceDelete());
+            } else {
+                // Soft delete — cascade soft delete to linked GalleryItems
+                $items->each(fn (GalleryItem $item) => $item->delete());
             }
         });
 

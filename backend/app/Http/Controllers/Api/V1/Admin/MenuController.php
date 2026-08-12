@@ -106,6 +106,37 @@ class MenuController extends Controller
             'is_active' => ['nullable', 'boolean'],
         ]);
 
+        // Reject self-parenting and cycles (same guard as reorder).
+        if (array_key_exists('parent_id', $validated)) {
+            $newParent = $validated['parent_id'];
+
+            if ($newParent === $menu->id) {
+                return response()->json([
+                    'message' => 'Menu tidak boleh menjadi induk dari dirinya sendiri.',
+                    'errors' => ['parent_id' => ['Menu tidak boleh menjadi induk dari dirinya sendiri.']],
+                ], 422);
+            }
+
+            // Build parent map with the proposed change applied.
+            $parentMap = [];
+            Menu::query()->each(function (Menu $m) use (&$parentMap, $menu, $newParent) {
+                $parentMap[$m->id] = $m->id === $menu->id ? $newParent : $m->parent_id;
+            });
+
+            $visited = [];
+            $current = $menu->id;
+            while ($current !== null) {
+                if (isset($visited[$current])) {
+                    return response()->json([
+                        'message' => 'Deteksi siklus pada menu — parent_id membentuk lingkaran.',
+                        'errors' => ['parent_id' => ['Parent menu membentuk siklus.']],
+                    ], 422);
+                }
+                $visited[$current] = true;
+                $current = $parentMap[$current] ?? null;
+            }
+        }
+
         $menu->update([
             'label' => $validated['label'] ?? $menu->label,
             'menu_location' => $validated['menu_location'] ?? $menu->menu_location,

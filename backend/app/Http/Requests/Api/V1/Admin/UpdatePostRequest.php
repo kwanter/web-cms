@@ -3,6 +3,7 @@
 namespace App\Http\Requests\Api\V1\Admin;
 
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class UpdatePostRequest extends FormRequest
 {
@@ -24,7 +25,7 @@ class UpdatePostRequest extends FormRequest
             'slug' => ['sometimes', 'string', 'max:255', "unique:posts,slug,{$postId}"],
             'excerpt' => ['sometimes', 'nullable', 'string'],
             'content' => ['sometimes', 'nullable', 'string'],
-            'type_category' => ['sometimes', 'nullable', 'string', 'max:100'],
+            'type_category' => ['sometimes', 'nullable', 'string', 'max:100', Rule::in(['berita', 'pengumuman', 'artikel', 'kegiatan', 'relaas', 'lelang', 'maklumat', 'liputan', 'prestasi', 'ucapan'])],
             'status' => ['sometimes', 'string', 'in:draft,published,scheduled'],
             'author_id' => ['sometimes', 'integer', 'exists:users,id'],
             'featured_image_path' => ['sometimes', 'nullable', 'string', 'max:500'],
