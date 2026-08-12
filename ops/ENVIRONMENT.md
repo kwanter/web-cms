@@ -81,7 +81,7 @@ The backend `SESSION_COOKIE` and the frontend Node `SESSION_COOKIE` must be the 
 
 | Variable | Example | Notes |
 | --- | --- | --- |
-| `APP_VERSION` | `1.3.2` | Current deployed version. |
+| `APP_VERSION` | leave unset | Current deployed version. Leave unset — `config/updater.php` falls back to the `VERSION` file shipped in the release package (single source of truth). |
 | `UPDATER_ENABLED` | `true` | Enables admin updater. |
 | `UPDATER_DRIVER` | `cpanel` | cPanel file-copy updater. |
 | `UPDATER_GITHUB_REPO` | `kwanter/web-cms` | GitHub release source. |

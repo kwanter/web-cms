@@ -100,8 +100,8 @@ jobs:
       - name: Client boundary check (no secrets in browser bundle)
         run: bun run check:client-boundary
 
-      - name: Dependency audit
-        run: bun audit --production || bun x npm audit --omit=dev || true
+      - name: Dependency audit (production deps only)
+        run: bun audit --production
 
       # ── NO artifact upload ─────────────────────────────────────────────
       # T04: Validation CI deliberately does NOT upload the build output.

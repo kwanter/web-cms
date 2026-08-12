@@ -284,7 +284,8 @@ manifest.json
 Production updater env:
 
 ```env
-APP_VERSION=1.4.0
+# APP_VERSION — leave unset; the updater reads the VERSION file shipped in
+# the release package (single source of truth).
 UPDATER_ENABLED=true
 UPDATER_DRIVER=cpanel
 UPDATER_GITHUB_REPO=kwanter/web-cms
