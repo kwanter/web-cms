@@ -8,21 +8,27 @@ use Illuminate\Support\Facades\Cache;
 
 class AuditObserver
 {
-    public function created(Model $model): void
+    private function invalidateCache(): void
     {
         Cache::forget('homepage:payload');
+        Cache::increment('public:cache:version');
+    }
+
+    public function created(Model $model): void
+    {
+        $this->invalidateCache();
         AuditLogger::log('create', $model->getTable(), $model, $model->getAttributes());
     }
 
     public function updated(Model $model): void
     {
-        Cache::forget('homepage:payload');
+        $this->invalidateCache();
         AuditLogger::log('update', $model->getTable(), $model, $model->getChanges());
     }
 
     public function deleted(Model $model): void
     {
-        Cache::forget('homepage:payload');
+        $this->invalidateCache();
         AuditLogger::log('delete', $model->getTable(), $model);
     }
 }

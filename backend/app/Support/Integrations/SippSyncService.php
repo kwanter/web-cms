@@ -452,6 +452,7 @@ class SippSyncService
     protected function invalidatePublicCaches(): void
     {
         Cache::forget('homepage:payload');
+        Cache::increment('public:cache:version');
     }
 
     /**
