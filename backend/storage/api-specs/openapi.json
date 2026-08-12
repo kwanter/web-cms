@@ -36,17 +36,68 @@
                                                 "$ref": "#/components/schemas/RssItemResource"
                                             }
                                         },
+                                        "links": {
+                                            "type": "object",
+                                            "properties": {
+                                                "first": {
+                                                    "type": "string"
+                                                },
+                                                "last": {
+                                                    "type": "string"
+                                                },
+                                                "prev": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "next": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                }
+                                            },
+                                            "required": [
+                                                "first",
+                                                "last",
+                                                "prev",
+                                                "next"
+                                            ]
+                                        },
                                         "meta": {
                                             "type": "object",
                                             "properties": {
                                                 "current_page": {
                                                     "type": "integer"
                                                 },
+                                                "from": {
+                                                    "type": [
+                                                        "integer",
+                                                        "null"
+                                                    ]
+                                                },
                                                 "last_page": {
                                                     "type": "integer"
                                                 },
+                                                "links": {
+                                                    "type": "object",
+                                                    "additionalProperties": {}
+                                                },
+                                                "path": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
                                                 "per_page": {
                                                     "type": "integer"
+                                                },
+                                                "to": {
+                                                    "type": [
+                                                        "integer",
+                                                        "null"
+                                                    ]
                                                 },
                                                 "total": {
                                                     "type": "integer"
@@ -54,14 +105,19 @@
                                             },
                                             "required": [
                                                 "current_page",
+                                                "from",
                                                 "last_page",
+                                                "links",
+                                                "path",
                                                 "per_page",
+                                                "to",
                                                 "total"
                                             ]
                                         }
                                     },
                                     "required": [
                                         "data",
+                                        "links",
                                         "meta"
                                     ]
                                 }
@@ -214,17 +270,68 @@
                                                 "$ref": "#/components/schemas/SippScheduleResource"
                                             }
                                         },
+                                        "links": {
+                                            "type": "object",
+                                            "properties": {
+                                                "first": {
+                                                    "type": "string"
+                                                },
+                                                "last": {
+                                                    "type": "string"
+                                                },
+                                                "prev": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "next": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                }
+                                            },
+                                            "required": [
+                                                "first",
+                                                "last",
+                                                "prev",
+                                                "next"
+                                            ]
+                                        },
                                         "meta": {
                                             "type": "object",
                                             "properties": {
                                                 "current_page": {
                                                     "type": "integer"
                                                 },
+                                                "from": {
+                                                    "type": [
+                                                        "integer",
+                                                        "null"
+                                                    ]
+                                                },
                                                 "last_page": {
                                                     "type": "integer"
                                                 },
+                                                "links": {
+                                                    "type": "object",
+                                                    "additionalProperties": {}
+                                                },
+                                                "path": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
                                                 "per_page": {
                                                     "type": "integer"
+                                                },
+                                                "to": {
+                                                    "type": [
+                                                        "integer",
+                                                        "null"
+                                                    ]
                                                 },
                                                 "total": {
                                                     "type": "integer"
@@ -232,14 +339,19 @@
                                             },
                                             "required": [
                                                 "current_page",
+                                                "from",
                                                 "last_page",
+                                                "links",
+                                                "path",
                                                 "per_page",
+                                                "to",
                                                 "total"
                                             ]
                                         }
                                     },
                                     "required": [
                                         "data",
+                                        "links",
                                         "meta"
                                     ]
                                 }
@@ -1417,17 +1529,68 @@
                                                 "$ref": "#/components/schemas/CaseStatistic"
                                             }
                                         },
+                                        "links": {
+                                            "type": "object",
+                                            "properties": {
+                                                "first": {
+                                                    "type": "string"
+                                                },
+                                                "last": {
+                                                    "type": "string"
+                                                },
+                                                "prev": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "next": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                }
+                                            },
+                                            "required": [
+                                                "first",
+                                                "last",
+                                                "prev",
+                                                "next"
+                                            ]
+                                        },
                                         "meta": {
                                             "type": "object",
                                             "properties": {
                                                 "current_page": {
                                                     "type": "integer"
                                                 },
+                                                "from": {
+                                                    "type": [
+                                                        "integer",
+                                                        "null"
+                                                    ]
+                                                },
                                                 "last_page": {
                                                     "type": "integer"
                                                 },
+                                                "links": {
+                                                    "type": "object",
+                                                    "additionalProperties": {}
+                                                },
+                                                "path": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
                                                 "per_page": {
                                                     "type": "integer"
+                                                },
+                                                "to": {
+                                                    "type": [
+                                                        "integer",
+                                                        "null"
+                                                    ]
                                                 },
                                                 "total": {
                                                     "type": "integer"
@@ -1435,14 +1598,19 @@
                                             },
                                             "required": [
                                                 "current_page",
+                                                "from",
                                                 "last_page",
+                                                "links",
+                                                "path",
                                                 "per_page",
+                                                "to",
                                                 "total"
                                             ]
                                         }
                                     },
                                     "required": [
                                         "data",
+                                        "links",
                                         "meta"
                                     ]
                                 }
@@ -1700,6 +1868,144 @@
                                 "schema": {
                                     "type": "array",
                                     "items": {}
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": []
+            }
+        },
+        "/public/chrome": {
+            "get": {
+                "operationId": "public.chrome",
+                "tags": [
+                    "Chrome"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "settings": {
+                                            "type": "array",
+                                            "items": {}
+                                        },
+                                        "navigation": {
+                                            "type": "object",
+                                            "properties": {
+                                                "header": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "label": {
+                                                                "type": "string"
+                                                            },
+                                                            "url": {
+                                                                "type": "string"
+                                                            },
+                                                            "target": {
+                                                                "anyOf": [
+                                                                    {
+                                                                        "type": "string"
+                                                                    },
+                                                                    {
+                                                                        "type": "string",
+                                                                        "enum": [
+                                                                            "_self"
+                                                                        ]
+                                                                    }
+                                                                ]
+                                                            },
+                                                            "children": {
+                                                                "type": "array",
+                                                                "items": {
+                                                                    "type": "array",
+                                                                    "items": {}
+                                                                }
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "label",
+                                                            "url",
+                                                            "target",
+                                                            "children"
+                                                        ]
+                                                    }
+                                                },
+                                                "footer": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "label": {
+                                                                "type": "string"
+                                                            },
+                                                            "url": {
+                                                                "type": "string"
+                                                            },
+                                                            "target": {
+                                                                "anyOf": [
+                                                                    {
+                                                                        "type": "string"
+                                                                    },
+                                                                    {
+                                                                        "type": "string",
+                                                                        "enum": [
+                                                                            "_self"
+                                                                        ]
+                                                                    }
+                                                                ]
+                                                            },
+                                                            "children": {
+                                                                "type": "array",
+                                                                "items": {
+                                                                    "type": "array",
+                                                                    "items": {}
+                                                                }
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "label",
+                                                            "url",
+                                                            "target",
+                                                            "children"
+                                                        ]
+                                                    }
+                                                }
+                                            },
+                                            "required": [
+                                                "header",
+                                                "footer"
+                                            ]
+                                        },
+                                        "visitor_stats": {
+                                            "type": "object",
+                                            "properties": {
+                                                "total": {},
+                                                "today": {},
+                                                "week": {},
+                                                "month": {},
+                                                "year": {}
+                                            },
+                                            "required": [
+                                                "total",
+                                                "today",
+                                                "week",
+                                                "month",
+                                                "year"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "settings",
+                                        "navigation",
+                                        "visitor_stats"
+                                    ]
                                 }
                             }
                         }
@@ -6267,7 +6573,9 @@
                                                     {
                                                         "type": "object",
                                                         "required": [
-                                                            "author"
+                                                            "author",
+                                                            "categories",
+                                                            "tags"
                                                         ]
                                                     }
                                                 ]
@@ -6394,7 +6702,9 @@
                                         {
                                             "type": "object",
                                             "required": [
-                                                "author"
+                                                "author",
+                                                "categories",
+                                                "tags"
                                             ]
                                         }
                                     ]
@@ -6445,7 +6755,9 @@
                                                     "type": "object",
                                                     "required": [
                                                         "author",
-                                                        "media"
+                                                        "media",
+                                                        "categories",
+                                                        "tags"
                                                     ]
                                                 }
                                             ]
@@ -6504,7 +6816,9 @@
                                         {
                                             "type": "object",
                                             "required": [
-                                                "author"
+                                                "author",
+                                                "categories",
+                                                "tags"
                                             ]
                                         }
                                     ]
@@ -7465,17 +7779,68 @@
                                                 "$ref": "#/components/schemas/Survey"
                                             }
                                         },
+                                        "links": {
+                                            "type": "object",
+                                            "properties": {
+                                                "first": {
+                                                    "type": "string"
+                                                },
+                                                "last": {
+                                                    "type": "string"
+                                                },
+                                                "prev": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "next": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                }
+                                            },
+                                            "required": [
+                                                "first",
+                                                "last",
+                                                "prev",
+                                                "next"
+                                            ]
+                                        },
                                         "meta": {
                                             "type": "object",
                                             "properties": {
                                                 "current_page": {
                                                     "type": "integer"
                                                 },
+                                                "from": {
+                                                    "type": [
+                                                        "integer",
+                                                        "null"
+                                                    ]
+                                                },
                                                 "last_page": {
                                                     "type": "integer"
                                                 },
+                                                "links": {
+                                                    "type": "object",
+                                                    "additionalProperties": {}
+                                                },
+                                                "path": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
                                                 "per_page": {
                                                     "type": "integer"
+                                                },
+                                                "to": {
+                                                    "type": [
+                                                        "integer",
+                                                        "null"
+                                                    ]
                                                 },
                                                 "total": {
                                                     "type": "integer"
@@ -7483,14 +7848,19 @@
                                             },
                                             "required": [
                                                 "current_page",
+                                                "from",
                                                 "last_page",
+                                                "links",
+                                                "path",
                                                 "per_page",
+                                                "to",
                                                 "total"
                                             ]
                                         }
                                     },
                                     "required": [
                                         "data",
+                                        "links",
                                         "meta"
                                     ]
                                 }
@@ -10199,6 +10569,14 @@
                     "media": {
                         "type": "array",
                         "items": {}
+                    },
+                    "categories": {
+                        "type": "array",
+                        "items": {}
+                    },
+                    "tags": {
+                        "type": "array",
+                        "items": {}
                     }
                 },
                 "required": [
@@ -10499,6 +10877,26 @@
                             "null"
                         ],
                         "format": "date-time"
+                    },
+                    "categories": {
+                        "type": [
+                            "array",
+                            "null"
+                        ],
+                        "items": {
+                            "type": "string",
+                            "maxLength": 100
+                        }
+                    },
+                    "tags": {
+                        "type": [
+                            "array",
+                            "null"
+                        ],
+                        "items": {
+                            "type": "string",
+                            "maxLength": 100
+                        }
                     }
                 },
                 "required": [
@@ -10686,6 +11084,26 @@
                             "null"
                         ],
                         "format": "date-time"
+                    },
+                    "categories": {
+                        "type": [
+                            "array",
+                            "null"
+                        ],
+                        "items": {
+                            "type": "string",
+                            "maxLength": 100
+                        }
+                    },
+                    "tags": {
+                        "type": [
+                            "array",
+                            "null"
+                        ],
+                        "items": {
+                            "type": "string",
+                            "maxLength": 100
+                        }
                     }
                 },
                 "title": "UpdatePostRequest"

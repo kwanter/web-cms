@@ -1,5 +1,5 @@
 import { PublicChrome } from "@/components/public-chrome";
-import { getHomepage, getNavigation } from "@/lib/cms-client";
+import { getChrome } from "@/lib/cms-client";
 import { mapChromeViewModel } from "@/lib/cms-mappers";
 
 /**
@@ -15,17 +15,22 @@ export default async function PublicLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  // Homepage and navigation are REQUIRED resources. Authentication failures
-  // (401) and required-resource failures (404/429/5xx/transport) THROW here —
-  // they are never converted into a maintenance redirect. During a release
-  // build this makes a 401 fail `next build`; during ISR it makes
-  // regeneration fail so Next retains the prior successful page. With no prior
-  // render, the public error boundary is the honest result.
+  // Chrome (settings + navigation + visitor stats) is a REQUIRED resource.
+  // Authentication failures (401) and required-resource failures
+  // (404/429/5xx/transport) THROW here — they are never converted into a
+  // maintenance redirect. During a release build this makes a 401 fail
+  // `next build`; during ISR it makes regeneration fail so Next retains the
+  // prior successful page. With no prior render, the public error boundary
+  // is the honest result.
   //
   // Maintenance redirects are driven only by the advisory health probe in
   // middleware (proxy.ts), which fails open on uncertainty.
-  const [homepage, navigation] = await Promise.all([getHomepage(), getNavigation()]);
-  const chrome = mapChromeViewModel(homepage, navigation);
+  //
+  // Only the lightweight chrome payload is fetched here, not the full
+  // homepage — the homepage's hero/gallery/survey blocks are heavy and
+  // force-dynamic routes re-fetch them per request.
+  const chromeData = await getChrome();
+  const chrome = mapChromeViewModel(chromeData, chromeData.navigation);
 
   return <PublicChrome {...chrome}>{children}</PublicChrome>;
 }

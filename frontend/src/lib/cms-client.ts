@@ -97,6 +97,26 @@ async function getHomepageImpl(): Promise<ApiHomepageResponse | null> {
 export const getNavigation = cache(getNavigationImpl);
 export const getHomepage = cache(getHomepageImpl);
 
+export type ChromePayload = {
+  settings: ApiHomepageResponse["settings"];
+  navigation: ApiNavigationResponse;
+  visitor_stats: ApiHomepageResponse["visitor_stats"];
+};
+
+async function getChromeImpl(): Promise<ChromePayload> {
+  if (shouldEmitValidationFixture()) {
+    return {
+      settings: {},
+      navigation: { header: [], footer: [] },
+      visitor_stats: { total: 0, today: 0, week: 0, month: 0, year: 0 },
+    };
+  }
+
+  return signedCmsRequestWithRetry<ChromePayload>({ path: "chrome" });
+}
+
+export const getChrome = cache(getChromeImpl);
+
 export async function getPosts(category?: string, page?: number) {
   // A 200 with empty `data` is a valid published state and renders the
   // intentional empty state; that path returns through `readCms` untouched.

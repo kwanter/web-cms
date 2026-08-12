@@ -25,7 +25,7 @@ import type {
  * @returns Chrome view model for site-wide UI components
  */
 export function mapChromeViewModel(
-  homepage: ApiHomepageResponse | null,
+  homepage: Pick<ApiHomepageResponse, "settings" | "visitor_stats"> | null,
   navigation: ApiNavigationResponse,
 ): ChromeViewModel {
   const settings = homepage?.settings;
