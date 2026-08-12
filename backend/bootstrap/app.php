@@ -10,6 +10,7 @@ use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Request;
 use Illuminate\Support\Env;
 use Illuminate\Support\Facades\Artisan;
+use Sentry\Laravel\Integration;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -35,9 +36,9 @@ return Application::configure(basePath: dirname(__DIR__))
         $register('visitors:rollup')->hourly();
         $register('posts:publish-scheduled')->everyMinute();
         $register('visitors:purge')->dailyAt('03:00');
-        $register('integrations:sync-rss')->hourly();
+        $register('integrations:sync-rss')->hourly()->withoutOverlapping(60);
         $register('integrations:sync-sipp')->everyThirtyMinutes()->withoutOverlapping(60);
-        $register('integrations:sync-youtube')->everySixHours();
+        $register('integrations:sync-youtube')->everySixHours()->withoutOverlapping(60);
 
         if ($canExec) {
             $schedule->command('database:backup')->dailyAt('01:30');
@@ -68,5 +69,11 @@ return Application::configure(basePath: dirname(__DIR__))
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
-        //
+        // Sentry captures exceptions when DSN is configured.
+        // No-op when package not installed or DSN empty.
+        $exceptions->reportable(function (Throwable $e): void {
+            if (class_exists(Integration::class) && config('sentry.dsn')) {
+                Integration::captureException($e);
+            }
+        })->stop(false);
     })->create();
