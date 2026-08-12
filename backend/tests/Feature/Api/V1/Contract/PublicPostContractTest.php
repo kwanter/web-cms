@@ -60,8 +60,6 @@ class PublicPostContractTest extends TestCase
         $post = $response->json('post');
 
         foreach ([
-            'categories_json',
-            'tags_json',
             'media_items',
             'is_temporary',
             'temp_expires_at',

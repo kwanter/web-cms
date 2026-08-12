@@ -518,7 +518,7 @@ class PublicWireShapeSnapshotTest extends TestCase
         $post = $response->json('data.0');
 
         foreach ([
-            'categories_json', 'tags_json', 'media_items',
+            'media_items',
             'is_temporary', 'temp_expires_at',
             'seo_title', 'seo_description',
             'featured_image_disk', 'sync_to_gallery', 'is_featured',
@@ -534,7 +534,7 @@ class PublicWireShapeSnapshotTest extends TestCase
         $post = $response->json('post');
 
         foreach ([
-            'categories_json', 'tags_json', 'media_items',
+            'media_items',
             'is_temporary', 'temp_expires_at',
             'seo_title', 'seo_description',
             'featured_image_disk', 'sync_to_gallery', 'is_featured',
@@ -550,7 +550,7 @@ class PublicWireShapeSnapshotTest extends TestCase
         $page = $response->json('page');
 
         foreach ([
-            'categories_json', 'tags_json', 'media_items',
+            'media_items',
             'is_temporary', 'temp_expires_at',
             'seo_title', 'seo_description',
             'featured_image_disk', 'sync_to_gallery', 'is_featured',

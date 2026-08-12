@@ -143,8 +143,8 @@ class WordPressRestImportTest extends TestCase
         $post = Post::query()->where('slug', 'sidang-pidana-umum')->firstOrFail();
 
         $this->assertSame('berita', $post->type_category, 'primary category should be first match in allowed list');
-        $this->assertSame(['berita', 'kegiatan'], $post->categories_json);
-        $this->assertSame(['Sidang', 'Putusan'], $post->tags_json);
+        $this->assertSame(['berita', 'kegiatan'], $post->categories()->pluck('name')->all());
+        $this->assertSame(['Sidang', 'Putusan'], $post->tags()->pluck('name')->all());
     }
 
     public function test_rest_import_deduplicates_categories_and_drops_unknown(): void
@@ -175,7 +175,7 @@ class WordPressRestImportTest extends TestCase
             ->assertSuccessful();
 
         $post = Post::query()->where('slug', 'pengumuman-penting')->firstOrFail();
-        $this->assertSame(['pengumuman'], $post->categories_json);
+        $this->assertSame(['pengumuman'], $post->categories()->pluck('name')->all());
         $this->assertSame('pengumuman', $post->type_category);
     }
 
@@ -210,8 +210,8 @@ class WordPressRestImportTest extends TestCase
 
         $this->assertSame('page', $page->post_type);
         $this->assertNull($page->type_category);
-        $this->assertSame([], $page->categories_json);
-        $this->assertSame([], $page->tags_json);
+        $this->assertSame([], $page->categories()->pluck('name')->all());
+        $this->assertSame([], $page->tags()->pluck('name')->all());
         $this->assertSame('published', $page->status);
 
         $mapping = ImportMapping::query()
@@ -1482,8 +1482,6 @@ class WordPressRestImportTest extends TestCase
             'content' => '<p>Sudah lokal.</p><p><img src="/storage/imports/wordpress/2026/06/already.jpg" alt=""></p>',
             'post_type' => 'post',
             'type_category' => 'berita',
-            'categories_json' => [],
-            'tags_json' => [],
             'status' => 'published',
             'published_at' => now(),
             'featured_image_disk' => 'public',
