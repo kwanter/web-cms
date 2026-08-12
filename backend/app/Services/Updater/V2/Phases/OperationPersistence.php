@@ -38,6 +38,7 @@ final class OperationPersistence
         private readonly RecoveryMarker $recovery,
         private readonly ControlRoot $controlRoot,
         private readonly PathValidator $paths,
+        private readonly ManifestReader $reader = new ManifestReader,
     ) {}
 
     public function loadRow(int $updateId): SystemUpdate
@@ -155,7 +156,7 @@ final class OperationPersistence
     {
         DB::transaction(function () use ($updateId, $results): void {
             $update = $this->lockRow($updateId);
-            $manifest = $this->manifest($update);
+            $manifest = $this->reader->manifest($update);
             $manifest['backend_probe_results'] = $results;
             $update->forceFill(['manifest' => $manifest])->save();
         });
@@ -165,7 +166,7 @@ final class OperationPersistence
     {
         DB::transaction(function () use ($updateId, $state): void {
             $update = $this->lockRow($updateId);
-            $manifest = $this->manifest($update);
+            $manifest = $this->reader->manifest($update);
             $manifest['schema_migration_state'] = $state->toArray();
             $update->forceFill(['manifest' => $manifest])->save();
         });
@@ -177,7 +178,7 @@ final class OperationPersistence
         // its presence. Future code MUST NOT gate on hasPhase() alone; always
         // cross-check the manifest. The inverse (journal appended, row write
         // rolled back) is impossible here because the append runs after commit.
-        $operationId = $this->operationId($this->loadRow($updateId));
+        $operationId = $this->reader->operationId($this->loadRow($updateId));
         if (! $this->journal->hasPhase($operationId, $phase)) {
             $this->journal->append($operationId, $phase, $state->toArray());
         }
@@ -189,7 +190,7 @@ final class OperationPersistence
         SchemaLifecycle $schema,
         array $backend,
     ): SchemaMigrationState {
-        $manifest = $this->manifest($update);
+        $manifest = $this->reader->manifest($update);
         $persisted = $manifest['schema_migration_state'] ?? null;
         if (is_array($persisted)) {
             return SchemaMigrationState::fromArray($persisted);
@@ -228,7 +229,7 @@ final class OperationPersistence
                 'error' => $error,
             ])->save();
 
-            return $this->operationId($update);
+            return $this->reader->operationId($update);
         });
     }
 
@@ -247,7 +248,7 @@ final class OperationPersistence
     public function reconcileRollbackWaitEvidence(int $updateId): void
     {
         $update = $this->loadRow($updateId);
-        $operationId = $this->operationId($update);
+        $operationId = $this->reader->operationId($update);
         $hasPhase = $this->journal->hasPhase($operationId, JournalPhase::AWAITING_ROLLBACK_STOP);
         $isRollbackWait = (string) $update->status === LifecycleStatus::AWAITING_ROLLBACK_STOP;
 
@@ -276,8 +277,8 @@ final class OperationPersistence
 
     public function writeCombinedReceipt(SystemUpdate $update, SchemaMigrationState $state): void
     {
-        $manifest = $this->manifest($update);
-        $operationId = $this->operationId($update);
+        $manifest = $this->reader->manifest($update);
+        $operationId = $this->reader->operationId($update);
         $frontend = is_array($manifest['frontend'] ?? null) ? $manifest['frontend'] : [];
         $backend = is_array($manifest['backend'] ?? null) ? $manifest['backend'] : [];
         $backendProbe = is_array($manifest['backend_probe_results'] ?? null)
@@ -324,27 +325,5 @@ final class OperationPersistence
         $manifest['provisional_receipt'] = $receipt;
         $manifest['provisional_receipt_path'] = $receiptPath;
         $update->forceFill(['manifest' => $manifest])->save();
-    }
-
-    /**
-     * @return array<string, mixed>
-     */
-    private function manifest(SystemUpdate $update): array
-    {
-        $raw = $update->getAttribute('manifest');
-        if (! is_array($raw)) {
-            return [];
-        }
-        $out = [];
-        foreach ($raw as $key => $value) {
-            $out[(string) $key] = $value;
-        }
-
-        return $out;
-    }
-
-    private function operationId(SystemUpdate $update): string
-    {
-        return (string) ($this->manifest($update)['operation_id'] ?? '');
     }
 }

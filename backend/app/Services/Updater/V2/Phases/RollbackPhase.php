@@ -4,11 +4,9 @@ declare(strict_types=1);
 
 namespace App\Services\Updater\V2\Phases;
 
-use App\Models\SystemUpdate;
 use App\Services\Updater\V2\BackendOperationPurpose;
 use App\Services\Updater\V2\BootstrapService;
 use App\Services\Updater\V2\ControlPlaneException;
-use App\Services\Updater\V2\ControlRoot;
 use App\Services\Updater\V2\DirectoryIdentity;
 use App\Services\Updater\V2\FaultInjection;
 use App\Services\Updater\V2\FrontendStageValidator;
@@ -18,7 +16,6 @@ use App\Services\Updater\V2\LayoutMap;
 use App\Services\Updater\V2\LifecycleStatus;
 use App\Services\Updater\V2\PathValidator;
 use App\Services\Updater\V2\SchemaLifecycle;
-use App\Services\Updater\V2\SchemaMigrationState;
 use App\Services\Updater\V2\SchemaRecoveryRequired;
 use Illuminate\Support\Facades\DB;
 
@@ -43,7 +40,6 @@ final class RollbackPhase
     private readonly \Closure $reconcileInsideTransaction;
 
     public function __construct(
-        private readonly ControlRoot $controlRoot,
         private readonly LayoutMap $layout,
         private readonly Journal $journal,
         private readonly DirectoryIdentity $identities,
@@ -52,6 +48,7 @@ final class RollbackPhase
         private readonly OperationPersistence $persistence,
         private readonly StagePhase $stagePhase,
         private readonly RenameBoundary $renameBoundary,
+        private readonly OperationContext $context,
         \Closure $startMutationWindow,
         \Closure $assertMayMutate,
         \Closure $reconcileInsideTransaction,
@@ -64,8 +61,8 @@ final class RollbackPhase
     public function combinedRollbackWindow(int $updateId, SchemaLifecycle $schema): void
     {
         $update = $this->persistence->loadRow($updateId);
-        $operationId = $this->operationId($update);
-        $state = $this->schemaState($update);
+        $operationId = $this->context->operationId($update);
+        $state = $this->context->schemaState($update);
         $schema->enterMaintenance($operationId, $state->targetBatch);
         $this->rollbackCombined($updateId, $schema, true);
     }
@@ -76,8 +73,8 @@ final class RollbackPhase
         bool $nodeStopped,
     ): void {
         $update = $this->persistence->loadRow($updateId);
-        $operationId = $this->operationId($update);
-        $state = $this->schemaState($update);
+        $operationId = $this->context->operationId($update);
+        $state = $this->context->schemaState($update);
         $schema->rollbackExact($operationId, $state);
         if ($state->migrates && ! $this->journal->hasPhase($operationId, JournalPhase::MIGRATION_ROLLED_BACK)) {
             $this->journal->append($operationId, JournalPhase::MIGRATION_ROLLED_BACK, ['batch' => $state->targetBatch]);
@@ -91,7 +88,7 @@ final class RollbackPhase
             // F4: BACKEND_MOVED_TO_LIVE may be missing if the crash happened
             // after the second rename but before the journal append. Check if
             // the live backend matches the activated/stage identity.
-            $rollbackManifest = $this->manifest($update);
+            $rollbackManifest = $this->context->manifest($update);
             $activatedIdentity = $rollbackManifest['backend_activated_identity'] ?? null;
             $stageIdentity = $rollbackManifest['backend_stage_identity'] ?? null;
             if (is_array($activatedIdentity) && $this->identities->matchesRecord($this->layout->backendPath(), $activatedIdentity)) {
@@ -113,7 +110,7 @@ final class RollbackPhase
             // validates the snapshot tree before the first rollback rename, and
             // converges a crashed second-rename window (B/F5).
             $rollbackUpdate = $this->persistence->loadRow($updateId);
-            $rollbackManifest = $this->manifest($rollbackUpdate);
+            $rollbackManifest = $this->context->manifest($rollbackUpdate);
             $priorIdentity = $rollbackManifest['backend_prior_identity'] ?? null;
             $snapshotIdentity = $rollbackManifest['backend_snapshot_identity'] ?? null;
             if (! is_array($priorIdentity)) {
@@ -160,8 +157,8 @@ final class RollbackPhase
             if ((string) $update->status !== LifecycleStatus::AWAITING_ROLLBACK_START) {
                 DB::transaction(function () use ($updateId): void {
                     $update = $this->persistence->lockRow($updateId);
-                    $manifest = $this->manifest($update);
-                    $manifest['rollback_dir'] = $this->frontendRollbackDir($this->operationId($update));
+                    $manifest = $this->context->manifest($update);
+                    $manifest['rollback_dir'] = $this->context->frontendRollbackDir($this->context->operationId($update));
                     $update->forceFill([
                         'status' => LifecycleStatus::ROLLING_BACK_FRONTEND,
                         'manifest' => $manifest,
@@ -199,7 +196,7 @@ final class RollbackPhase
     ): void {
         $currentUpdate = $this->persistence->loadRow($updateId);
         $currentStatus = (string) $currentUpdate->status;
-        $currentManifest = $this->manifest($currentUpdate);
+        $currentManifest = $this->context->manifest($currentUpdate);
         if (is_array($currentManifest['verification'] ?? null)
             && in_array($entryStatus, [
                 LifecycleStatus::AWAITING_NODE_RESTART,
@@ -242,7 +239,7 @@ final class RollbackPhase
                 $update = $this->persistence->lockRow($updateId);
                 $this->persistence->markRecoveryRow(
                     $update,
-                    $this->operationId($update),
+                    $this->context->operationId($update),
                     'combined_rollback_failed',
                     $failure->getMessage(),
                 );
@@ -265,7 +262,7 @@ final class RollbackPhase
                     'error' => $failure->getMessage(),
                 ])->save();
                 $this->journal->append(
-                    $this->operationId($update),
+                    $this->context->operationId($update),
                     JournalPhase::AWAITING_ROLLBACK_STOP,
                     ['reason' => 'frontend_swap_failed_after_convergence'],
                 );
@@ -282,8 +279,8 @@ final class RollbackPhase
             // E: Any verify-window failure must re-enter maintenance before
             // persisting the operator-gated rollback wait. This covers generic
             // failures outside verifyCombinedFrontend's direct catch as well.
-            $verifyOperationId = $this->operationId($this->persistence->loadRow($updateId));
-            $verifyState = $this->schemaState($this->persistence->loadRow($updateId));
+            $verifyOperationId = $this->context->operationId($this->persistence->loadRow($updateId));
+            $verifyState = $this->context->schemaState($this->persistence->loadRow($updateId));
             $schema->enterMaintenance($verifyOperationId, $verifyState->targetBatch);
 
             $verifyOperationId = $this->persistence->persistRollbackWaitRow($updateId, $failure->getMessage());
@@ -292,7 +289,7 @@ final class RollbackPhase
             return;
         }
 
-        $schemaState = $this->manifest($this->persistence->loadRow($updateId))['schema_migration_state'] ?? null;
+        $schemaState = $this->context->manifest($this->persistence->loadRow($updateId))['schema_migration_state'] ?? null;
         if (! is_array($schemaState)) {
             // H1 defense-in-depth: cutoverWithNonce persists schema_migration_state
             // atomically with the claim, so reaching here without it means the
@@ -302,7 +299,7 @@ final class RollbackPhase
             // stranding the row with no operator path forward.
             DB::transaction(function () use ($updateId, $failure): void {
                 $update = $this->persistence->lockRow($updateId);
-                $operationId = $this->operationIdLoose($update) ?? 'unknown-'.$updateId;
+                $operationId = $this->context->operationIdLoose($update) ?? 'unknown-'.$updateId;
                 $this->persistence->markRecoveryRow(
                     $update,
                     $operationId,
@@ -323,8 +320,8 @@ final class RollbackPhase
         // failure. The up-gap (and B1's live-during-verify window) may have
         // left Laravel up; backend restore must never run while the public
         // site is live.
-        $rollbackOperationId = $this->operationId($this->persistence->loadRow($updateId));
-        $rollbackState = $this->schemaState($this->persistence->loadRow($updateId));
+        $rollbackOperationId = $this->context->operationId($this->persistence->loadRow($updateId));
+        $rollbackState = $this->context->schemaState($this->persistence->loadRow($updateId));
         $schema->enterMaintenance($rollbackOperationId, $rollbackState->targetBatch);
 
         try {
@@ -337,7 +334,7 @@ final class RollbackPhase
                 $update = $this->persistence->lockRow($updateId);
                 $this->persistence->markRecoveryRow(
                     $update,
-                    $this->operationId($update),
+                    $this->context->operationId($update),
                     'combined_rollback_failed',
                     $rollbackFailure->getMessage(),
                 );
@@ -353,7 +350,7 @@ final class RollbackPhase
             // CUTOVER_RECOVERY_REQUIRED transition and no external marker.
             DB::transaction(function () use ($updateId, $rollbackFailure): void {
                 $update = $this->persistence->lockRow($updateId);
-                $operationId = $this->operationIdLoose($update) ?? 'unknown-'.$updateId;
+                $operationId = $this->context->operationIdLoose($update) ?? 'unknown-'.$updateId;
                 $this->persistence->markRecoveryRow(
                     $update,
                     $operationId,
@@ -371,19 +368,19 @@ final class RollbackPhase
     public function performRollback(int $updateId): void
     {
         $update = $this->persistence->lockRow($updateId);
-        $this->assertV2Enabled();
-        $operationId = $this->operationId($update);
+        $this->context->assertV2Enabled();
+        $operationId = $this->context->operationId($update);
         // Continue from either awaiting_rollback_stop (direct/test path) or
         // rolling_back_frontend (nonce-claimed path).
-        $this->assertStatus($update, [
+        $this->context->assertStatus($update, [
             LifecycleStatus::AWAITING_ROLLBACK_STOP,
             LifecycleStatus::ROLLING_BACK_FRONTEND,
         ]);
-        $manifest = $this->manifest($update);
+        $manifest = $this->context->manifest($update);
         $this->stagePhase->assertExactTuple($operationId, $manifest, (string) ($manifest['artifact_path'] ?? ''), requireClaimedJournal: true);
 
         $live = $this->layout->frontendPath();
-        $rollbackDir = (string) ($manifest['rollback_dir'] ?? $this->frontendRollbackDir($operationId));
+        $rollbackDir = (string) ($manifest['rollback_dir'] ?? $this->context->frontendRollbackDir($operationId));
         $quarantineDir = $this->layout->quarantineRootFor($operationId).'/frontend';
         $expectedLiveBuild = (string) ($manifest['activated_build_id'] ?? '');
         $expectedRollbackBuild = (string) ($manifest['live_build_id_at_stage'] ?? '');
@@ -455,77 +452,5 @@ final class RollbackPhase
         );
 
         $this->persistence->finalizeAwaitingStart($update, $operationId, LifecycleStatus::AWAITING_ROLLBACK_START, JournalPhase::AWAITING_ROLLBACK_START, null, $rollbackBuild);
-    }
-
-    private function assertV2Enabled(): void
-    {
-        if (! (bool) config('updater.v2_enabled', false)) {
-            throw new ControlPlaneException('Updater v2 is disabled.');
-        }
-        if (! $this->controlRoot->isConfigured()) {
-            throw new ControlPlaneException('UPDATER_CONTROL_ROOT is not configured.');
-        }
-    }
-
-    private function schemaState(SystemUpdate $update): SchemaMigrationState
-    {
-        $state = $this->manifest($update)['schema_migration_state'] ?? null;
-        if (! is_array($state)) {
-            throw new ControlPlaneException('Durable schema migration state is missing.');
-        }
-
-        return SchemaMigrationState::fromArray($state);
-    }
-
-    /**
-     * @param  string|array<int, string>  $expected
-     */
-    private function assertStatus(SystemUpdate $update, string|array $expected): void
-    {
-        $expectedList = is_array($expected) ? $expected : [$expected];
-        if (! in_array((string) $update->status, $expectedList, true)) {
-            $list = implode(' or ', $expectedList);
-            throw new ControlPlaneException("Update status is {$update->status}; expected {$list}.");
-        }
-    }
-
-    private function operationIdLoose(SystemUpdate $update): ?string
-    {
-        $manifest = $this->manifest($update);
-        $id = $manifest['operation_id'] ?? null;
-
-        return is_string($id) && $id !== '' ? $id : null;
-    }
-
-    private function operationId(SystemUpdate $update): string
-    {
-        $id = $this->operationIdLoose($update);
-        if ($id === null) {
-            throw new ControlPlaneException('Update has no operation_id.');
-        }
-
-        return $id;
-    }
-
-    /**
-     * @return array<string, mixed>
-     */
-    private function manifest(SystemUpdate $update): array
-    {
-        $raw = $update->getAttribute('manifest');
-        if (! is_array($raw)) {
-            return [];
-        }
-        $out = [];
-        foreach ($raw as $key => $value) {
-            $out[(string) $key] = $value;
-        }
-
-        return $out;
-    }
-
-    private function frontendRollbackDir(string $operationId): string
-    {
-        return $this->layout->snapshotRootFor($operationId).'/frontend';
     }
 }

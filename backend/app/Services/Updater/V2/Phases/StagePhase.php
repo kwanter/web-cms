@@ -51,6 +51,7 @@ final class StagePhase
         private readonly FrontendStageValidator $validator,
         private readonly OperationPersistence $persistence,
         private readonly RecoveryMarker $recovery,
+        private readonly OperationContext $context,
         \Closure $resolvePriorLiveIdentity,
         \Closure $atomicRename,
     ) {
@@ -75,9 +76,9 @@ final class StagePhase
                 LifecycleStatus::AWAITING_CUTOVER_NONCE,
             ], true)) {
                 // Fully staged: revalidate exact pending/claimed tuple then reconcile.
-                $this->assertExactTuple($this->operationId($update), $this->manifest($update), $artifactPath);
+                $this->assertExactTuple($this->context->operationIdLoose($update) ?? '', $this->context->manifest($update), $artifactPath);
 
-                return ['mode' => 'reconcile', 'operation_id' => $this->operationId($update), 'tuple' => null];
+                return ['mode' => 'reconcile', 'operation_id' => $this->context->operationIdLoose($update) ?? '', 'tuple' => null];
             }
 
             if ($this->hasOperation($update) && in_array($status, [
@@ -88,9 +89,9 @@ final class StagePhase
             ], true)) {
                 // Resume: revalidate the exact tuple BEFORE Phase B. Missing CLAIMED
                 // journal is completed by completeClaimIfNeeded before this path.
-                $this->assertExactTuple($this->operationId($update), $this->manifest($update), $artifactPath);
+                $this->assertExactTuple($this->context->operationIdLoose($update) ?? '', $this->context->manifest($update), $artifactPath);
 
-                return ['mode' => 'resume', 'operation_id' => $this->operationId($update), 'tuple' => null];
+                return ['mode' => 'resume', 'operation_id' => $this->context->operationIdLoose($update) ?? '', 'tuple' => null];
             }
 
             if ($this->hasOperation($update)
@@ -98,7 +99,7 @@ final class StagePhase
                     [LifecycleStatus::CLAIM_PENDING_IDENTITY, LifecycleStatus::CLAIMED, LifecycleStatus::STAGING_FRONTEND, LifecycleStatus::QUEUED],
                     ['verifying', 'downloading', 'backing_up', 'installing'],
                 ), true)) {
-                return ['mode' => 'reconcile', 'operation_id' => $this->operationId($update), 'tuple' => null];
+                return ['mode' => 'reconcile', 'operation_id' => $this->context->operationIdLoose($update) ?? '', 'tuple' => null];
             }
 
             if (in_array($status, LifecycleStatus::terminal(), true)) {
@@ -114,12 +115,12 @@ final class StagePhase
                 throw new ControlPlaneException('Cannot claim stage operation without a verified artifact checksum.');
             }
 
-            $operationId = $this->hasOperation($update) ? $this->operationId($update) : (string) Str::uuid();
+            $operationId = $this->hasOperation($update) ? $this->context->operationIdLoose($update) ?? '' : (string) Str::uuid();
             $tuple = $this->computeTuple($update, $artifactPath, $checksum, $operationId);
 
             // Pending claim: operation id + exact tuple committed before any
             // external write. Status reflects "claim started, identity pending".
-            $manifest = $this->manifest($update);
+            $manifest = $this->context->manifest($update);
             // Immutable pending snapshot — never regenerated from mutated current values.
             $pendingSnapshot = [
                 'operation_id' => $operationId,
@@ -210,8 +211,8 @@ final class StagePhase
             return;
         }
 
-        $operationId = $this->operationId($update);
-        $manifest = $this->manifest($update);
+        $operationId = $this->context->operationIdLoose($update) ?? '';
+        $manifest = $this->context->manifest($update);
 
         // Compare caller/current row against the immutable pending snapshot.
         $this->assertMatchesPendingSnapshot($manifest, $artifactPath, $update);
@@ -282,7 +283,7 @@ final class StagePhase
 
         DB::transaction(function () use ($updateId, $artifactPath, $claimed, $priorLive): void {
             $update = $this->persistence->lockRow($updateId);
-            $manifest = $this->manifest($update);
+            $manifest = $this->context->manifest($update);
             $manifest['operation_id'] = $claimed['operation_id'];
             $manifest['artifact_path'] = $claimed['artifact_path'];
             $manifest['artifact_checksum'] = $claimed['artifact_checksum'];
@@ -325,13 +326,13 @@ final class StagePhase
             throw new ControlPlaneException("Cannot stage filesystem from status {$status}.");
         }
 
-        $manifest = $this->manifest($update);
+        $manifest = $this->context->manifest($update);
         $operationId = (string) $manifest['operation_id'];
         // Exact claimed tuple + artifact path; missing CLAIMED never disables this.
         $this->assertExactTuple($operationId, $manifest, $artifactPath, requireClaimedJournal: true);
 
         $live = $this->layout->frontendPath();
-        $stageDir = $this->frontendStageDir($operationId);
+        $stageDir = $this->context->frontendStageDir($operationId);
         $liveBuild = $this->validator->readBuildId($live);
 
         // Reuse runs the FULL stage validator again; any drift forces rebuild.
@@ -384,7 +385,7 @@ final class StagePhase
         $this->journal->append($operationId, JournalPhase::AWAITING_FRONTEND_STOP, ['build_id' => $buildId]);
         $this->journal->append($operationId, LifecycleStatus::AWAITING_CUTOVER_NONCE, ['build_id' => $buildId]);
 
-        $manifest = $this->manifest($update);
+        $manifest = $this->context->manifest($update);
         $manifest['stage_dir'] = $stageDir;
         $manifest['staged_build_id'] = $buildId;
         $manifest['stage_identity'] = $this->identities->identify($stageDir);
@@ -514,7 +515,7 @@ final class StagePhase
      */
     private function computeTuple(SystemUpdate $update, string $artifactPath, string $checksum, string $operationId): array
     {
-        $existing = $this->manifest($update);
+        $existing = $this->context->manifest($update);
         $kind = $existing['package_kind'] ?? null;
         $protocol = $existing['requires_updater_protocol'] ?? null;
         $version = $existing['version'] ?? $update->version;
@@ -753,42 +754,7 @@ final class StagePhase
 
     private function hasOperation(SystemUpdate $update): bool
     {
-        return $this->operationIdLoose($update) !== null;
-    }
-
-    private function operationIdLoose(SystemUpdate $update): ?string
-    {
-        $manifest = $this->manifest($update);
-        $id = $manifest['operation_id'] ?? null;
-
-        return is_string($id) && $id !== '' ? $id : null;
-    }
-
-    private function operationId(SystemUpdate $update): string
-    {
-        return (string) ($this->manifest($update)['operation_id'] ?? '');
-    }
-
-    /**
-     * @return array<string, mixed>
-     */
-    private function manifest(SystemUpdate $update): array
-    {
-        $raw = $update->getAttribute('manifest');
-        if (! is_array($raw)) {
-            return [];
-        }
-        $out = [];
-        foreach ($raw as $key => $value) {
-            $out[(string) $key] = $value;
-        }
-
-        return $out;
-    }
-
-    private function frontendStageDir(string $operationId): string
-    {
-        return $this->layout->stageRootFor($operationId).'/frontend';
+        return $this->context->operationIdLoose($update) !== null;
     }
 
     private function assertNotRecovery(SystemUpdate $update): void
@@ -796,7 +762,7 @@ final class StagePhase
         if ((string) $update->status === LifecycleStatus::CUTOVER_RECOVERY_REQUIRED) {
             throw new ControlPlaneException('Update is in cutover_recovery_required; ordinary retry is refused.');
         }
-        $op = $this->operationIdLoose($update);
+        $op = $this->context->operationIdLoose($update);
         if ($op !== null && $this->recovery->isRequired($op)) {
             throw new ControlPlaneException('External recovery marker is set; ordinary retry is refused.');
         }

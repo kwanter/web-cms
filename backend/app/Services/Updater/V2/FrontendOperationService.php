@@ -6,6 +6,8 @@ namespace App\Services\Updater\V2;
 
 use App\Models\SystemUpdate;
 use App\Services\Updater\V2\Phases\ActivatePhase;
+use App\Services\Updater\V2\Phases\ManifestReader;
+use App\Services\Updater\V2\Phases\OperationContext;
 use App\Services\Updater\V2\Phases\OperationPersistence;
 use App\Services\Updater\V2\Phases\ReconcilePhase;
 use App\Services\Updater\V2\Phases\RenameBoundary;
@@ -54,7 +56,9 @@ final class FrontendOperationService
         private readonly PathValidator $paths = new PathValidator,
         ?OperationPersistence $persistence = null,
     ) {
-        $this->persistence = $persistence ?? new OperationPersistence($this->journal, $this->recovery, $this->controlRoot, $this->paths);
+        $reader = new ManifestReader;
+        $this->context = new OperationContext($reader, $this->layout, $this->controlRoot, $this->validator);
+        $this->persistence = $persistence ?? new OperationPersistence($this->journal, $this->recovery, $this->controlRoot, $this->paths, $reader);
         $this->renameBoundary = new RenameBoundary(
             $this->journal,
             $this->identities,
@@ -69,10 +73,10 @@ final class FrontendOperationService
             $this->layout,
             $this->journal,
             $this->identities,
-            $this->validator,
             $this->recovery,
             $this->persistence,
             $this->renameBoundary,
+            $this->context,
         );
         $this->stagePhase = new StagePhase(
             $this->controlRoot,
@@ -82,6 +86,7 @@ final class FrontendOperationService
             $this->validator,
             $this->persistence,
             $this->recovery,
+            $this->context,
             fn (string $operationId, string $liveBuild): array => $this->reconcilePhase->resolvePriorLiveIdentity($operationId, $liveBuild),
             fn (string $from, string $to, string $label): bool => $this->renameBoundary->atomicRename($from, $to, $label),
         );
@@ -90,9 +95,9 @@ final class FrontendOperationService
             $this->journal,
             $this->persistence,
             $this->verifier,
+            $reader,
         );
         $this->activatePhase = new ActivatePhase(
-            $this->controlRoot,
             $this->layout,
             $this->journal,
             $this->identities,
@@ -101,6 +106,7 @@ final class FrontendOperationService
             $this->persistence,
             $this->stagePhase,
             $this->renameBoundary,
+            $this->context,
             fn (SystemUpdate $update, bool $requireFrontendStage = true) => $this->reconcilePhase->assertCombinedResumeIdentities($update, $requireFrontendStage),
             fn (int $updateId): array => $this->reconcilePhase->reconcileInsideTransaction($updateId),
             function (int $updateId): void {
@@ -114,7 +120,6 @@ final class FrontendOperationService
             },
         );
         $this->rollbackPhase = new RollbackPhase(
-            $this->controlRoot,
             $this->layout,
             $this->journal,
             $this->identities,
@@ -123,6 +128,7 @@ final class FrontendOperationService
             $this->persistence,
             $this->stagePhase,
             $this->renameBoundary,
+            $this->context,
             function (): void {
                 $this->startMutationWindow();
             },
@@ -151,6 +157,8 @@ final class FrontendOperationService
     private int $deadlineSeconds = 45;
 
     private readonly OperationPersistence $persistence;
+
+    private readonly OperationContext $context;
 
     private readonly StagePhase $stagePhase;
 
@@ -195,9 +203,9 @@ final class FrontendOperationService
     public function stage(int $updateId, string $artifactPath): array
     {
         // Direct facade entry must independently enforce v2 + package eligibility.
-        $this->assertV2Enabled();
+        $this->context->assertV2Enabled();
         $preflight = $this->persistence->loadRow($updateId);
-        $preManifest = $this->manifest($preflight);
+        $preManifest = $this->context->manifest($preflight);
         (new PackageManifestValidator)->assertEligible($preManifest);
         if (! (new PackageManifestValidator)->requiresTwoPhaseFrontend($preManifest)) {
             throw new ControlPlaneException(
@@ -216,7 +224,7 @@ final class FrontendOperationService
             if ($claim['mode'] === 'reconcile') {
                 $this->reconcilePhase->reconcileInsideTransaction($updateId);
                 $update = $this->persistence->loadRow($updateId);
-                $manifest = $this->manifest($update);
+                $manifest = $this->context->manifest($update);
 
                 return [
                     'operation_id' => (string) ($manifest['operation_id'] ?? $claim['operation_id']),
@@ -370,7 +378,7 @@ final class FrontendOperationService
                     // and status together. Same-phrase retry remains valid.
                     FaultInjection::maybeThrow('after_claim_before_schema_state:cutover');
 
-                    $manifest = $this->manifest($update);
+                    $manifest = $this->context->manifest($update);
                     $backend = is_array($manifest['backend'] ?? null) ? $manifest['backend'] : [];
                     $this->persistence->persistPreCutoverSchemaState(
                         $update,
@@ -393,8 +401,8 @@ final class FrontendOperationService
             // append is the same pattern; resume reads schema_migration_state
             // from the manifest, never from the journal phase alone.
             $update = $this->persistence->loadRow($updateId);
-            $operationId = $this->operationId($update);
-            $stateArray = $this->manifest($update)['schema_migration_state'] ?? null;
+            $operationId = $this->context->operationId($update);
+            $stateArray = $this->context->manifest($update)['schema_migration_state'] ?? null;
             if (is_array($stateArray)
                 && ! $this->journal->hasPhase($operationId, JournalPhase::MIGRATION_BATCH_RECORDED)) {
                 $this->journal->append($operationId, JournalPhase::MIGRATION_BATCH_RECORDED, $stateArray);
@@ -875,7 +883,7 @@ final class FrontendOperationService
     private function runCombinedCutover(int $updateId): void
     {
         $update = $this->persistence->loadRow($updateId);
-        $operationId = $this->operationId($update);
+        $operationId = $this->context->operationId($update);
         $entryStatus = (string) $update->status;
         $schema = SchemaLifecycle::fromConfig();
 
@@ -922,54 +930,9 @@ final class FrontendOperationService
         if ((string) $update->status === LifecycleStatus::CUTOVER_RECOVERY_REQUIRED) {
             throw new ControlPlaneException('Update is in cutover_recovery_required; ordinary retry is refused.');
         }
-        $op = $this->operationIdLoose($update);
+        $op = $this->context->operationIdLoose($update);
         if ($op !== null && $this->recovery->isRequired($op)) {
             throw new ControlPlaneException('External recovery marker is set; ordinary retry is refused.');
         }
-    }
-
-    private function assertV2Enabled(): void
-    {
-        if (! (bool) config('updater.v2_enabled', false)) {
-            throw new ControlPlaneException('Updater v2 is disabled.');
-        }
-        if (! $this->controlRoot->isConfigured()) {
-            throw new ControlPlaneException('UPDATER_CONTROL_ROOT is not configured.');
-        }
-    }
-
-    private function operationId(SystemUpdate $update): string
-    {
-        $id = $this->operationIdLoose($update);
-        if ($id === null) {
-            throw new ControlPlaneException('Update has no operation_id.');
-        }
-
-        return $id;
-    }
-
-    private function operationIdLoose(SystemUpdate $update): ?string
-    {
-        $manifest = $this->manifest($update);
-        $id = $manifest['operation_id'] ?? null;
-
-        return is_string($id) && $id !== '' ? $id : null;
-    }
-
-    /**
-     * @return array<string, mixed>
-     */
-    private function manifest(SystemUpdate $update): array
-    {
-        $raw = $update->getAttribute('manifest');
-        if (! is_array($raw)) {
-            return [];
-        }
-        $out = [];
-        foreach ($raw as $key => $value) {
-            $out[(string) $key] = $value;
-        }
-
-        return $out;
     }
 }

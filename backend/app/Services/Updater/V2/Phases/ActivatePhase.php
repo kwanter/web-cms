@@ -9,7 +9,6 @@ use App\Services\Updater\V2\BackendOperationPurpose;
 use App\Services\Updater\V2\BackendProbe;
 use App\Services\Updater\V2\BootstrapService;
 use App\Services\Updater\V2\ControlPlaneException;
-use App\Services\Updater\V2\ControlRoot;
 use App\Services\Updater\V2\DirectoryIdentity;
 use App\Services\Updater\V2\DirectoryRole;
 use App\Services\Updater\V2\FaultInjection;
@@ -50,7 +49,6 @@ final class ActivatePhase
     private readonly \Closure $assertMayMutate;
 
     public function __construct(
-        private readonly ControlRoot $controlRoot,
         private readonly LayoutMap $layout,
         private readonly Journal $journal,
         private readonly DirectoryIdentity $identities,
@@ -59,6 +57,7 @@ final class ActivatePhase
         private readonly OperationPersistence $persistence,
         private readonly StagePhase $stagePhase,
         private readonly RenameBoundary $renameBoundary,
+        private readonly OperationContext $context,
         \Closure $assertCombinedResumeIdentities,
         \Closure $reconcileInsideTransaction,
         \Closure $convergeWhileLocksHeld,
@@ -75,8 +74,8 @@ final class ActivatePhase
     public function backendWindow(int $updateId, SchemaLifecycle $schema): void
     {
         $update = $this->persistence->loadRow($updateId);
-        $operationId = $this->operationId($update);
-        $state = $this->schemaState($update);
+        $operationId = $this->context->operationId($update);
+        $state = $this->context->schemaState($update);
 
         $schema->enterMaintenance($operationId, $state->targetBatch);
         if (! $this->journal->hasPhase($operationId, JournalPhase::MAINTENANCE_ENTERED)) {
@@ -105,7 +104,7 @@ final class ActivatePhase
         }
 
         $update = $this->persistence->loadRow($updateId);
-        $this->persistence->writeCombinedReceipt($update, $this->schemaState($update));
+        $this->persistence->writeCombinedReceipt($update, $this->context->schemaState($update));
 
         // Start the second maintenance window while Node is still up, then release
         // locks and wait for the operator to stop Node.
@@ -114,7 +113,7 @@ final class ActivatePhase
             $update = $this->persistence->lockRow($updateId);
             $update->forceFill(['status' => LifecycleStatus::AWAITING_FRONTEND_STOP])->save();
             $this->journal->append(
-                $this->operationId($update),
+                $this->context->operationId($update),
                 JournalPhase::AWAITING_FRONTEND_STOP,
                 ['reason' => 'backend_window_complete'],
             );
@@ -124,8 +123,8 @@ final class ActivatePhase
     public function backendCutover(int $updateId, SchemaLifecycle $schema, SchemaMigrationState $state): void
     {
         $update = $this->persistence->loadRow($updateId);
-        $operationId = $this->operationId($update);
-        $manifest = $this->manifest($update);
+        $operationId = $this->context->operationId($update);
+        $manifest = $this->context->manifest($update);
         $backend = is_array($manifest['backend'] ?? null) ? $manifest['backend'] : [];
         $backendStage = (string) ($manifest['backend_stage_dir'] ?? '');
         $backendIdentity = $manifest['backend_stage_identity'] ?? null;
@@ -253,7 +252,7 @@ final class ActivatePhase
                     $snapshotIdentity,
                 );
                 $update = $this->persistence->loadRow($updateId);
-                $manifest = $this->manifest($update);
+                $manifest = $this->context->manifest($update);
                 $manifest['backend_snapshot_dir'] = $snapshotDir;
                 if (! is_array($manifest['backend_snapshot_identity'] ?? null)) {
                     $manifest['backend_snapshot_identity'] = $snapshotIdentity;
@@ -304,7 +303,7 @@ final class ActivatePhase
                         BackendOperationPurpose::CombinedCutover,
                     );
                 $update = $this->persistence->loadRow($updateId);
-                $manifest = $this->manifest($update);
+                $manifest = $this->context->manifest($update);
                 $manifest['backend_snapshot_dir'] = $swap['snapshot'];
                 $manifest['backend_snapshot_identity'] = $this->identities->identify($swap['snapshot']);
                 $manifest['backend_activated_identity'] = $this->identities->identify($swap['live']);
@@ -316,7 +315,7 @@ final class ActivatePhase
 
         $bootstrap = BootstrapService::fromConfig();
         if (! $this->journal->hasPhase($operationId, JournalPhase::BACKEND_POST_SWAP_VALIDATED)) {
-            $manifest = $this->manifest($this->persistence->loadRow($updateId));
+            $manifest = $this->context->manifest($this->persistence->loadRow($updateId));
             $bootstrap->postSwapValidation($operationId, $manifest);
         }
         if (! $this->journal->hasPhase($operationId, JournalPhase::BACKEND_CACHES_REGENERATED)) {
@@ -333,8 +332,8 @@ final class ActivatePhase
     public function frontendSwapWindow(int $updateId, SchemaLifecycle $schema): void
     {
         $update = $this->persistence->loadRow($updateId);
-        $operationId = $this->operationId($update);
-        $state = $this->schemaState($update);
+        $operationId = $this->context->operationId($update);
+        $state = $this->context->schemaState($update);
 
         // The up-gap crash may have left Laravel up. Re-enter maintenance on every
         // resume before validating identities or renaming either frontend tree.
@@ -345,7 +344,7 @@ final class ActivatePhase
         // the missing-stage topology instead of rejecting it preemptively.
         ($this->assertCombinedResumeIdentities)($update, false);
 
-        $frontendStage = (string) ($this->manifest($update)['stage_dir'] ?? '');
+        $frontendStage = (string) ($this->context->manifest($update)['stage_dir'] ?? '');
         if ($frontendStage === '' || ! is_dir($frontendStage)) {
             $reconciled = ($this->reconcileInsideTransaction)($updateId);
             if ($reconciled['status'] === LifecycleStatus::AWAITING_NODE_RESTART) {
@@ -378,22 +377,22 @@ final class ActivatePhase
         string $awaitingPhase = JournalPhase::AWAITING_FRONTEND_START,
     ): void {
         $update = $this->persistence->lockRow($updateId);
-        $this->assertV2Enabled();
-        $operationId = $this->operationId($update);
+        $this->context->assertV2Enabled();
+        $operationId = $this->context->operationId($update);
         // Continue from either awaiting_frontend_stop (direct/test path) or
         // activating_frontend (nonce-claimed path, where the claim transaction
         // already transitioned the status atomically).
-        $this->assertStatus($update, [
+        $this->context->assertStatus($update, [
             LifecycleStatus::AWAITING_FRONTEND_STOP,
             LifecycleStatus::ACTIVATING_FRONTEND,
         ]);
-        $manifest = $this->manifest($update);
+        $manifest = $this->context->manifest($update);
         $this->stagePhase->assertExactTuple($operationId, $manifest, (string) ($manifest['artifact_path'] ?? ''), requireClaimedJournal: true);
 
         $stageDir = (string) ($manifest['stage_dir'] ?? '');
         $stagedBuildId = (string) ($manifest['staged_build_id'] ?? '');
         $live = $this->layout->frontendPath();
-        $rollbackDir = $this->frontendRollbackDir($operationId);
+        $rollbackDir = $this->context->frontendRollbackDir($operationId);
         $expectedLiveBuild = (string) ($manifest['live_build_id_at_stage'] ?? '');
         if ($stageDir === '' || ! is_dir($stageDir)) {
             throw new ControlPlaneException('Staged frontend tree is missing; cannot activate.');
@@ -461,7 +460,7 @@ final class ActivatePhase
             holdingIdentity: $this->persistence->requireIdentity($manifest, 'prior_live_identity', $update, $operationId),
         );
 
-        $manifest = $this->manifest($update);
+        $manifest = $this->context->manifest($update);
         $manifest['rollback_dir'] = $rollbackDir;
         $manifest['activated_build_id'] = $validated['build_id'];
         $manifest['activated_identity'] = $this->identities->identify($live);
@@ -484,8 +483,8 @@ final class ActivatePhase
         array $backendIdentity,
         array $backendPriorIdentity,
     ): void {
-        $operationId = $this->operationId($update);
-        $manifest = $this->manifest($update);
+        $operationId = $this->context->operationId($update);
+        $manifest = $this->context->manifest($update);
         $activatedIdentity = $manifest['backend_activated_identity'] ?? null;
         if (! is_array($activatedIdentity)) {
             $activatedIdentity = $this->identities->identify($this->layout->backendPath());
@@ -535,80 +534,6 @@ final class ActivatePhase
         }
 
         return $this->identities->matchesRecord($treeDir, $identity)
-            && ($expectedBuild === '' || $this->buildMatches($treeDir, $expectedBuild));
-    }
-
-    private function buildMatches(string $treeDir, string $expected): bool
-    {
-        try {
-            return hash_equals($expected, $this->validator->readBuildId($treeDir));
-        } catch (\Throwable) {
-            return false;
-        }
-    }
-
-    private function assertV2Enabled(): void
-    {
-        if (! (bool) config('updater.v2_enabled', false)) {
-            throw new ControlPlaneException('Updater v2 is disabled.');
-        }
-        if (! $this->controlRoot->isConfigured()) {
-            throw new ControlPlaneException('UPDATER_CONTROL_ROOT is not configured.');
-        }
-    }
-
-    private function schemaState(SystemUpdate $update): SchemaMigrationState
-    {
-        $state = $this->manifest($update)['schema_migration_state'] ?? null;
-        if (! is_array($state)) {
-            throw new ControlPlaneException('Durable schema migration state is missing.');
-        }
-
-        return SchemaMigrationState::fromArray($state);
-    }
-
-    /**
-     * @param  string|array<int, string>  $expected
-     */
-    private function assertStatus(SystemUpdate $update, string|array $expected): void
-    {
-        $expectedList = is_array($expected) ? $expected : [$expected];
-        if (! in_array((string) $update->status, $expectedList, true)) {
-            $list = implode(' or ', $expectedList);
-            throw new ControlPlaneException("Update status is {$update->status}; expected {$list}.");
-        }
-    }
-
-    private function operationId(SystemUpdate $update): string
-    {
-        $manifest = $this->manifest($update);
-        $id = $manifest['operation_id'] ?? null;
-        if (! is_string($id) || $id === '') {
-            throw new ControlPlaneException('Update has no operation_id.');
-        }
-
-        return $id;
-    }
-
-    /**
-     * @return array<string, mixed>
-     */
-    private function manifest(SystemUpdate $update): array
-    {
-        $raw = $update->getAttribute('manifest');
-        if (! is_array($raw)) {
-            return [];
-        }
-        $out = [];
-        foreach ($raw as $key => $value) {
-            $out[(string) $key] = $value;
-        }
-
-        return $out;
-    }
-
-    private function frontendRollbackDir(string $operationId): string
-    {
-        return $this->layout->snapshotRootFor($operationId).'/frontend';
+            && ($expectedBuild === '' || $this->context->buildMatches($treeDir, $expectedBuild));
     }
 }
