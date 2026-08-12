@@ -898,13 +898,10 @@
                                         "description": "Maximum file size: 5120 kilobytes."
                                     },
                                     "banner": {
-                                        "type": [
-                                            "string",
-                                            "null"
-                                        ],
+                                        "type": "string",
                                         "format": "binary",
                                         "contentMediaType": "application/octet-stream",
-                                        "description": "Maximum file size: 10240 kilobytes."
+                                        "description": "Sidebar and internal-innovation entries require a banner asset so\nthe homepage slider has a dedicated visual (ported from the retired\nFilament Applications resource form)."
                                     },
                                     "category": {
                                         "type": [
@@ -3848,21 +3845,6 @@
                 ],
                 "parameters": [
                     {
-                        "name": "type",
-                        "in": "query",
-                        "description": "Apply same filters as index()",
-                        "schema": {
-                            "type": "string"
-                        }
-                    },
-                    {
-                        "name": "search",
-                        "in": "query",
-                        "schema": {
-                            "type": "string"
-                        }
-                    },
-                    {
                         "name": "per_page",
                         "in": "query",
                         "schema": {
@@ -4354,69 +4336,19 @@
                                     "type": "string",
                                     "format": "binary"
                                 }
+                            },
+                            "application/json": {
+                                "schema": {
+                                    "type": "string"
+                                }
                             }
                         },
                         "headers": {
                             "Content-Disposition": {
-                                "required": true,
                                 "schema": {
                                     "type": "string"
                                 },
                                 "example": "attachment"
-                            }
-                        }
-                    },
-                    "404": {
-                        "description": "",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "type": "object",
-                                    "properties": {
-                                        "message": {
-                                            "type": "string",
-                                            "const": "Selected files are missing from storage."
-                                        }
-                                    },
-                                    "required": [
-                                        "message"
-                                    ]
-                                }
-                            }
-                        }
-                    },
-                    "500": {
-                        "description": "",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "anyOf": [
-                                        {
-                                            "type": "object",
-                                            "properties": {
-                                                "message": {
-                                                    "type": "string",
-                                                    "const": "Unable to create zip archive."
-                                                }
-                                            },
-                                            "required": [
-                                                "message"
-                                            ]
-                                        },
-                                        {
-                                            "type": "object",
-                                            "properties": {
-                                                "message": {
-                                                    "type": "string",
-                                                    "const": "Unable to create temp directory for bulk download."
-                                                }
-                                            },
-                                            "required": [
-                                                "message"
-                                            ]
-                                        }
-                                    ]
-                                }
                             }
                         }
                     },
@@ -4526,20 +4458,6 @@
                     "MediaFile"
                 ],
                 "parameters": [
-                    {
-                        "name": "type",
-                        "in": "query",
-                        "schema": {
-                            "type": "string"
-                        }
-                    },
-                    {
-                        "name": "search",
-                        "in": "query",
-                        "schema": {
-                            "type": "string"
-                        }
-                    },
                     {
                         "name": "per_page",
                         "in": "query",
@@ -4888,7 +4806,7 @@
                                             "type": "boolean"
                                         },
                                         "total_references": {
-                                            "type": "string"
+                                            "type": "integer"
                                         }
                                     },
                                     "required": [
@@ -4935,14 +4853,7 @@
                         "content": {
                             "application/json": {
                                 "schema": {
-                                    "anyOf": [
-                                        {
-                                            "$ref": "#/components/schemas/MediaFile"
-                                        },
-                                        {
-                                            "type": "null"
-                                        }
-                                    ]
+                                    "$ref": "#/components/schemas/MediaFile"
                                 }
                             }
                         }
@@ -4962,7 +4873,7 @@
                                             "type": "boolean"
                                         },
                                         "total_references": {
-                                            "type": "string"
+                                            "type": "integer"
                                         }
                                     },
                                     "required": [
@@ -5058,10 +4969,48 @@
                                             "type": "object",
                                             "properties": {
                                                 "posts": {
-                                                    "type": "string"
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "id": {
+                                                                "type": "string"
+                                                            },
+                                                            "title": {
+                                                                "type": "string"
+                                                            },
+                                                            "post_type": {
+                                                                "type": "string"
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "id",
+                                                            "title",
+                                                            "post_type"
+                                                        ]
+                                                    }
                                                 },
                                                 "pages": {
-                                                    "type": "string"
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "id": {
+                                                                "type": "string"
+                                                            },
+                                                            "title": {
+                                                                "type": "string"
+                                                            },
+                                                            "post_type": {
+                                                                "type": "string"
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "id",
+                                                            "title",
+                                                            "post_type"
+                                                        ]
+                                                    }
                                                 },
                                                 "collections": {
                                                     "type": "array",
@@ -5092,7 +5041,7 @@
                                             "type": "string"
                                         },
                                         "safe_to_delete": {
-                                            "type": "string"
+                                            "type": "boolean"
                                         }
                                     },
                                     "required": [
@@ -5154,7 +5103,19 @@
                                             "const": "File renamed"
                                         },
                                         "file": {
-                                            "$ref": "#/components/schemas/MediaFile"
+                                            "type": "object",
+                                            "properties": {
+                                                "old_name": {
+                                                    "type": "string"
+                                                },
+                                                "new_name": {
+                                                    "type": "string"
+                                                }
+                                            },
+                                            "required": [
+                                                "old_name",
+                                                "new_name"
+                                            ]
                                         }
                                     },
                                     "required": [
@@ -6194,83 +6155,6 @@
                 }
             }
         },
-        "/admin/pages/{page}/media/inline": {
-            "post": {
-                "operationId": "page.uploadInlineAttachment",
-                "summary": "Upload a file as an inline attachment embedded in the rich text editor.\nStores the file and creates a PostMedia record so the backend can track\nit for future cleanup when the file is removed from the content",
-                "tags": [
-                    "Page"
-                ],
-                "parameters": [
-                    {
-                        "name": "page",
-                        "in": "path",
-                        "required": true,
-                        "description": "The page ID",
-                        "schema": {
-                            "type": "integer"
-                        }
-                    }
-                ],
-                "requestBody": {
-                    "required": true,
-                    "content": {
-                        "multipart/form-data": {
-                            "schema": {
-                                "type": "object",
-                                "properties": {
-                                    "file": {
-                                        "type": "string",
-                                        "format": "binary",
-                                        "contentMediaType": "application/octet-stream",
-                                        "description": "Maximum file size: 51200 kilobytes."
-                                    },
-                                    "title": {
-                                        "type": [
-                                            "string",
-                                            "null"
-                                        ],
-                                        "maxLength": 255
-                                    }
-                                },
-                                "required": [
-                                    "file"
-                                ]
-                            }
-                        }
-                    }
-                },
-                "responses": {
-                    "201": {
-                        "description": "",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "type": "object",
-                                    "properties": {
-                                        "data": {
-                                            "$ref": "#/components/schemas/PostMediaResource"
-                                        }
-                                    },
-                                    "required": [
-                                        "data"
-                                    ]
-                                }
-                            }
-                        }
-                    },
-                    "404": {
-                        "$ref": "#/components/responses/ModelNotFoundException"
-                    },
-                    "422": {
-                        "$ref": "#/components/responses/ValidationException"
-                    },
-                    "401": {
-                        "$ref": "#/components/responses/AuthenticationException"
-                    }
-                }
-            }
-        },
         "/admin/pages/{page}/preview": {
             "get": {
                 "operationId": "page.preview",
@@ -6674,393 +6558,6 @@
                 }
             }
         },
-        "/admin/posts/{post}/media": {
-            "post": {
-                "operationId": "post.uploadMedia",
-                "tags": [
-                    "Post"
-                ],
-                "parameters": [
-                    {
-                        "name": "post",
-                        "in": "path",
-                        "required": true,
-                        "description": "The post ID",
-                        "schema": {
-                            "type": "integer"
-                        }
-                    }
-                ],
-                "requestBody": {
-                    "required": true,
-                    "content": {
-                        "multipart/form-data": {
-                            "schema": {
-                                "type": "object",
-                                "properties": {
-                                    "file": {
-                                        "type": "string",
-                                        "format": "binary",
-                                        "contentMediaType": "application/octet-stream",
-                                        "description": "Maximum file size: 51200 kilobytes."
-                                    },
-                                    "title": {
-                                        "type": [
-                                            "string",
-                                            "null"
-                                        ],
-                                        "maxLength": 255
-                                    },
-                                    "caption": {
-                                        "type": [
-                                            "string",
-                                            "null"
-                                        ],
-                                        "maxLength": 1000
-                                    },
-                                    "alt_text": {
-                                        "type": [
-                                            "string",
-                                            "null"
-                                        ],
-                                        "maxLength": 500
-                                    }
-                                },
-                                "required": [
-                                    "file"
-                                ]
-                            }
-                        }
-                    }
-                },
-                "responses": {
-                    "201": {
-                        "description": "",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "type": "object",
-                                    "properties": {
-                                        "data": {
-                                            "$ref": "#/components/schemas/PostMediaResource"
-                                        }
-                                    },
-                                    "required": [
-                                        "data"
-                                    ]
-                                }
-                            }
-                        }
-                    },
-                    "404": {
-                        "$ref": "#/components/responses/ModelNotFoundException"
-                    },
-                    "422": {
-                        "$ref": "#/components/responses/ValidationException"
-                    },
-                    "401": {
-                        "$ref": "#/components/responses/AuthenticationException"
-                    }
-                }
-            }
-        },
-        "/admin/posts/{post}/media/batch": {
-            "post": {
-                "operationId": "post.uploadMediaBatch",
-                "tags": [
-                    "Post"
-                ],
-                "parameters": [
-                    {
-                        "name": "post",
-                        "in": "path",
-                        "required": true,
-                        "description": "The post ID",
-                        "schema": {
-                            "type": "integer"
-                        }
-                    }
-                ],
-                "requestBody": {
-                    "required": true,
-                    "content": {
-                        "multipart/form-data": {
-                            "schema": {
-                                "type": "object",
-                                "properties": {
-                                    "files": {
-                                        "type": "array",
-                                        "items": {
-                                            "type": "string",
-                                            "format": "binary",
-                                            "contentMediaType": "application/octet-stream",
-                                            "description": "Maximum file size: 51200 kilobytes."
-                                        },
-                                        "minItems": 1,
-                                        "maxItems": 20
-                                    },
-                                    "title": {
-                                        "type": [
-                                            "string",
-                                            "null"
-                                        ],
-                                        "maxLength": 255
-                                    },
-                                    "caption": {
-                                        "type": [
-                                            "string",
-                                            "null"
-                                        ],
-                                        "maxLength": 1000
-                                    },
-                                    "alt_text": {
-                                        "type": [
-                                            "string",
-                                            "null"
-                                        ],
-                                        "maxLength": 500
-                                    }
-                                },
-                                "required": [
-                                    "files"
-                                ]
-                            }
-                        }
-                    }
-                },
-                "responses": {
-                    "201": {
-                        "description": "",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "type": "object",
-                                    "properties": {
-                                        "data": {
-                                            "type": "array",
-                                            "items": {
-                                                "$ref": "#/components/schemas/PostMediaResource"
-                                            }
-                                        }
-                                    },
-                                    "required": [
-                                        "data"
-                                    ]
-                                }
-                            }
-                        }
-                    },
-                    "404": {
-                        "$ref": "#/components/responses/ModelNotFoundException"
-                    },
-                    "422": {
-                        "$ref": "#/components/responses/ValidationException"
-                    },
-                    "401": {
-                        "$ref": "#/components/responses/AuthenticationException"
-                    }
-                }
-            }
-        },
-        "/admin/posts/{post}/media/{media}": {
-            "delete": {
-                "operationId": "post.deleteMedia",
-                "tags": [
-                    "Post"
-                ],
-                "parameters": [
-                    {
-                        "name": "post",
-                        "in": "path",
-                        "required": true,
-                        "description": "The post ID",
-                        "schema": {
-                            "type": "integer"
-                        }
-                    },
-                    {
-                        "name": "media",
-                        "in": "path",
-                        "required": true,
-                        "description": "The media ID",
-                        "schema": {
-                            "type": "integer"
-                        }
-                    }
-                ],
-                "responses": {
-                    "204": {
-                        "description": "No content"
-                    },
-                    "404": {
-                        "$ref": "#/components/responses/ModelNotFoundException"
-                    },
-                    "401": {
-                        "$ref": "#/components/responses/AuthenticationException"
-                    }
-                }
-            },
-            "put": {
-                "operationId": "post.updateMedia",
-                "tags": [
-                    "Post"
-                ],
-                "parameters": [
-                    {
-                        "name": "post",
-                        "in": "path",
-                        "required": true,
-                        "description": "The post ID",
-                        "schema": {
-                            "type": "integer"
-                        }
-                    },
-                    {
-                        "name": "media",
-                        "in": "path",
-                        "required": true,
-                        "description": "The media ID",
-                        "schema": {
-                            "type": "integer"
-                        }
-                    }
-                ],
-                "requestBody": {
-                    "content": {
-                        "application/json": {
-                            "schema": {
-                                "type": "object",
-                                "properties": {
-                                    "sync_to_gallery": {
-                                        "type": "boolean"
-                                    },
-                                    "title": {
-                                        "type": [
-                                            "string",
-                                            "null"
-                                        ],
-                                        "maxLength": 255
-                                    },
-                                    "caption": {
-                                        "type": [
-                                            "string",
-                                            "null"
-                                        ],
-                                        "maxLength": 1000
-                                    }
-                                }
-                            }
-                        }
-                    }
-                },
-                "responses": {
-                    "200": {
-                        "description": "",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "type": "object",
-                                    "properties": {
-                                        "data": {
-                                            "$ref": "#/components/schemas/PostMediaResource"
-                                        }
-                                    },
-                                    "required": [
-                                        "data"
-                                    ]
-                                }
-                            }
-                        }
-                    },
-                    "404": {
-                        "$ref": "#/components/responses/ModelNotFoundException"
-                    },
-                    "422": {
-                        "$ref": "#/components/responses/ValidationException"
-                    },
-                    "401": {
-                        "$ref": "#/components/responses/AuthenticationException"
-                    }
-                }
-            }
-        },
-        "/admin/posts/{post}/media/inline": {
-            "post": {
-                "operationId": "post.uploadInlineAttachment",
-                "summary": "Upload a file as an inline attachment embedded in the rich text editor.\nStores the file and creates a PostMedia record so the backend can track\nit for future cleanup when the file is removed from the content",
-                "tags": [
-                    "Post"
-                ],
-                "parameters": [
-                    {
-                        "name": "post",
-                        "in": "path",
-                        "required": true,
-                        "description": "The post ID",
-                        "schema": {
-                            "type": "integer"
-                        }
-                    }
-                ],
-                "requestBody": {
-                    "required": true,
-                    "content": {
-                        "multipart/form-data": {
-                            "schema": {
-                                "type": "object",
-                                "properties": {
-                                    "file": {
-                                        "type": "string",
-                                        "format": "binary",
-                                        "contentMediaType": "application/octet-stream",
-                                        "description": "Maximum file size: 51200 kilobytes."
-                                    },
-                                    "title": {
-                                        "type": [
-                                            "string",
-                                            "null"
-                                        ],
-                                        "maxLength": 255
-                                    }
-                                },
-                                "required": [
-                                    "file"
-                                ]
-                            }
-                        }
-                    }
-                },
-                "responses": {
-                    "201": {
-                        "description": "",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "type": "object",
-                                    "properties": {
-                                        "data": {
-                                            "$ref": "#/components/schemas/PostMediaResource"
-                                        }
-                                    },
-                                    "required": [
-                                        "data"
-                                    ]
-                                }
-                            }
-                        }
-                    },
-                    "404": {
-                        "$ref": "#/components/responses/ModelNotFoundException"
-                    },
-                    "422": {
-                        "$ref": "#/components/responses/ValidationException"
-                    },
-                    "401": {
-                        "$ref": "#/components/responses/AuthenticationException"
-                    }
-                }
-            }
-        },
         "/admin/posts/{post}/preview": {
             "get": {
                 "operationId": "post.preview",
@@ -7099,77 +6596,6 @@
                     },
                     "404": {
                         "$ref": "#/components/responses/ModelNotFoundException"
-                    },
-                    "401": {
-                        "$ref": "#/components/responses/AuthenticationException"
-                    }
-                }
-            }
-        },
-        "/admin/posts/temp-draft": {
-            "post": {
-                "operationId": "post.createTempDraft",
-                "summary": "Create a temporary draft for preview purposes.\nTemporary drafts auto-expire after 30 minutes and are cleaned up automatically",
-                "tags": [
-                    "Post"
-                ],
-                "requestBody": {
-                    "content": {
-                        "application/json": {
-                            "schema": {
-                                "type": "object",
-                                "properties": {
-                                    "title": {
-                                        "type": [
-                                            "string",
-                                            "null"
-                                        ],
-                                        "maxLength": 255
-                                    },
-                                    "body": {
-                                        "type": [
-                                            "string",
-                                            "null"
-                                        ]
-                                    },
-                                    "category": {
-                                        "type": [
-                                            "string",
-                                            "null"
-                                        ],
-                                        "enum": [
-                                            "news",
-                                            "information",
-                                            "announcement",
-                                            null
-                                        ]
-                                    }
-                                }
-                            }
-                        }
-                    }
-                },
-                "responses": {
-                    "201": {
-                        "description": "",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "type": "object",
-                                    "properties": {
-                                        "data": {
-                                            "$ref": "#/components/schemas/PostResource"
-                                        }
-                                    },
-                                    "required": [
-                                        "data"
-                                    ]
-                                }
-                            }
-                        }
-                    },
-                    "422": {
-                        "$ref": "#/components/responses/ValidationException"
                     },
                     "401": {
                         "$ref": "#/components/responses/AuthenticationException"
@@ -10679,74 +10105,6 @@
                 "maxItems": 0,
                 "additionalItems": false,
                 "title": "Post"
-            },
-            "PostMediaResource": {
-                "type": "object",
-                "properties": {
-                    "id": {
-                        "type": "string"
-                    },
-                    "title": {
-                        "type": "string"
-                    },
-                    "file_path": {
-                        "type": "string"
-                    },
-                    "original_name": {
-                        "type": "string"
-                    },
-                    "disk": {
-                        "type": "string"
-                    },
-                    "embed_url": {
-                        "type": "string"
-                    },
-                    "caption": {
-                        "type": "string"
-                    },
-                    "alt_text": {
-                        "type": "string"
-                    },
-                    "media_type": {
-                        "type": "string"
-                    },
-                    "mime_type": {
-                        "type": "string"
-                    },
-                    "size": {
-                        "type": "string"
-                    },
-                    "sort_order": {
-                        "type": "string"
-                    },
-                    "sync_to_gallery": {
-                        "type": "string"
-                    },
-                    "created_at": {
-                        "type": "string"
-                    },
-                    "updated_at": {
-                        "type": "string"
-                    }
-                },
-                "required": [
-                    "id",
-                    "title",
-                    "file_path",
-                    "original_name",
-                    "disk",
-                    "embed_url",
-                    "caption",
-                    "alt_text",
-                    "media_type",
-                    "mime_type",
-                    "size",
-                    "sort_order",
-                    "sync_to_gallery",
-                    "created_at",
-                    "updated_at"
-                ],
-                "title": "PostMediaResource"
             },
             "PostResource": {
                 "type": "object",

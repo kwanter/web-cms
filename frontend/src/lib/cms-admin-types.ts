@@ -240,16 +240,6 @@ export type AdminPost = {
   deleted_at: string | null;
 };
 
-export type AdminPostMedia = {
-  id: number;
-  title: string | null;
-  file_path: string | null;
-  embed_url: string | null;
-  caption: string | null;
-  media_type: string;
-  sync_to_gallery: boolean;
-};
-
 export type AdminPostFormData = {
   title: string;
   slug?: string;

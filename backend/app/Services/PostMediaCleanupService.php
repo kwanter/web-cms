@@ -9,21 +9,21 @@ use Illuminate\Support\Facades\Storage;
 class PostMediaCleanupService
 {
     /**
-     * Compare current content against tracked PostMedia records, then delete
-     * DB records + physical files for any PostMedia that is no longer referenced.
+     * After a content edit, delete PostMedia records whose physical file is no
+     * longer referenced by the content HTML. No-op when content did not change.
      *
-     * @param  Post  $post  The post whose content changed
-     * @param  array  $referencedIds  IDs of PostMedia records still present in content
+     * Callers must pass the pre-edit content. Uses wasChanged() (not isDirty()):
+     * isDirty() is always false after update() because Eloquent clears dirty
+     * state during the write.
      */
-    public function diffAndCleanup(Post $post, array $referencedIds): void
+    public function cleanupOrphanedContentMedia(Post $post, ?string $oldContent): void
     {
-        // Fetch all PostMedia records for this post that are NOT in the
-        // still-referenced set — those are orphans we need to clean up.
-        $orphans = $post->media()
-            ->whereNotIn('id', $referencedIds)
-            ->get();
+        if (! $post->wasChanged('content') || $oldContent === null) {
+            return;
+        }
 
-        foreach ($orphans as $media) {
+        $filePaths = $this->extractFilePathsFromContent((string) $post->content);
+        foreach ($this->findOrphansByFilePaths($post, $filePaths) as $media) {
             $this->deleteMediaAndFile($media);
         }
     }

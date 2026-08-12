@@ -7,15 +7,12 @@ use App\Http\Controllers\Concerns\NormalizesPublicationData;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Api\V1\Admin\StorePostRequest;
 use App\Http\Requests\Api\V1\Admin\UpdatePostRequest;
-use App\Http\Resources\Api\V1\Admin\PostMediaResource;
 use App\Http\Resources\Api\V1\Admin\PostResource;
 use App\Models\Post;
-use App\Models\PostMedia;
-use App\Services\PostMediaService;
+use App\Services\PostMediaCleanupService;
 use App\Support\LikePattern;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\URL;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -25,7 +22,7 @@ class PageController extends Controller
     use NormalizesPublicationData;
 
     public function __construct(
-        protected PostMediaService $mediaService,
+        protected PostMediaCleanupService $mediaCleanup,
     ) {}
 
     public function index(Request $request): JsonResponse
@@ -96,41 +93,11 @@ class PageController extends Controller
         // PostMedia and clean up orphans. Use wasChanged() (not isDirty()):
         // isDirty() is always false after update() because Eloquent clears
         // dirty state during the write. See laravel-review-anti-slop-bugs.md.
-        $this->mediaService->cleanupOrphanedContentMedia($page, $oldContent);
+        $this->mediaCleanup->cleanupOrphanedContentMedia($page, $oldContent);
 
         return response()->json(
             PostResource::make($page->load('author'))
         );
-    }
-
-    /**
-     * Upload a file as an inline attachment embedded in the rich text editor.
-     * Stores the file and creates a PostMedia record so the backend can track
-     * it for future cleanup when the file is removed from the content.
-     */
-    public function uploadInlineAttachment(Request $request, Post $page): JsonResponse
-    {
-        abort_unless($page->post_type === 'page', Response::HTTP_NOT_FOUND);
-
-        $request->validate([
-            'file' => ['required', 'file', 'mimes:pdf,doc,docx,xls,xlsx,ppt,pptx,zip,txt,csv,jpg,jpeg,png,gif,webp,mp3,mp4,webm', 'max:51200'],
-            'title' => ['nullable', 'string', 'max:255'],
-        ]);
-
-        /** @var UploadedFile $file */
-        $file = $request->file('file');
-
-        $media = $this->mediaService->storeMedia(
-            $page,
-            $file,
-            'posts/'.$page->id.'/attachments',
-            'attachment',
-            ['title' => $request->input('title')],
-        );
-
-        return response()->json([
-            'data' => new PostMediaResource($media),
-        ], Response::HTTP_CREATED);
     }
 
     public function destroy(Post $page): JsonResponse
