@@ -4,18 +4,22 @@ The importer is already available:
 
 ```bash
 cd /var/www/web-cms/backend/current
-php artisan wordpress:import /absolute/path/to/wordpress-export.xml
+php artisan wordpress:import-rest https://www.pn-tanahgrogot.go.id --dry-run --limit=10 --no-pages
+php artisan wordpress:import-rest https://www.pn-tanahgrogot.go.id --limit=10 --sleep-ms=300
+php artisan wordpress:audit-rest-import https://www.pn-tanahgrogot.go.id
 ```
 
-The `source` argument can also be a remote URL if the export is hosted elsewhere.
+> The legacy XML importer (`wordpress:import <file.xml>`) was removed (B2);
+> the REST pipeline is the sole importer. Media for a browser-initiated
+> import runs via the `imports` queue (`php artisan queue:work --queue=imports`).
 
 ## Rehearsal Flow
 
 1. Create a fresh database backup.
 2. Prepare a staging database with the same schema as production.
-3. Run the importer against a real WordPress export.
+3. Run the importer against the live WordPress REST API.
 4. Record imported, skipped, and failed counts from the command output.
-5. Re-run the importer against the same export to confirm idempotency.
+5. Re-run the importer to confirm idempotency.
 
 ## Parity Checklist
 
