@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\V1\Admin;
 
+use App\Http\Controllers\Concerns\BuildsPaginationEnvelope;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\Api\V1\Admin\IntegrationRunResource;
 use App\Http\Resources\Api\V1\Admin\SippScheduleResource;
@@ -16,6 +17,8 @@ use Illuminate\Http\Request;
 
 class AdminSippScheduleController extends Controller
 {
+    use BuildsPaginationEnvelope;
+
     public function status(): JsonResponse
     {
         $lastRun = IntegrationRun::where('integration_name', 'sipp')
@@ -119,12 +122,7 @@ class AdminSippScheduleController extends Controller
 
         return response()->json([
             'data' => SippScheduleResource::collection($schedules->items()),
-            'meta' => [
-                'current_page' => $schedules->currentPage(),
-                'last_page' => $schedules->lastPage(),
-                'per_page' => $schedules->perPage(),
-                'total' => $schedules->total(),
-            ],
+            ...$this->buildPaginationEnvelope($schedules),
         ]);
     }
 }

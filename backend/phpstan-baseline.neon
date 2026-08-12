@@ -121,22 +121,10 @@ parameters:
 			path: app/Http/Controllers/Api/V1/Admin/MenuController.php
 
 		-
-			message: '#^Method App\\Http\\Controllers\\Api\\V1\\Admin\\PageController\:\:buildPaginationEnvelope\(\) has parameter \$paginator with generic class Illuminate\\Pagination\\LengthAwarePaginator but does not specify its types\: TKey, TValue$#'
-			identifier: missingType.generics
-			count: 1
-			path: app/Http/Controllers/Api/V1/Admin/PageController.php
-
-		-
 			message: '#^Using nullsafe property access "\?\-\>published_at" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
 			identifier: nullsafe.neverNull
 			count: 1
 			path: app/Http/Controllers/Api/V1/Admin/PageController.php
-
-		-
-			message: '#^Method App\\Http\\Controllers\\Api\\V1\\Admin\\PostController\:\:buildPaginationEnvelope\(\) has parameter \$paginator with generic class Illuminate\\Pagination\\LengthAwarePaginator but does not specify its types\: TKey, TValue$#'
-			identifier: missingType.generics
-			count: 1
-			path: app/Http/Controllers/Api/V1/Admin/PostController.php
 
 		-
 			message: '#^Using nullsafe property access "\?\-\>published_at" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'

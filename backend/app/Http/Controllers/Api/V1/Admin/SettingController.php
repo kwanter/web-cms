@@ -8,7 +8,6 @@ use App\Http\Controllers\Controller;
 use App\Models\Setting;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -77,19 +76,17 @@ class SettingController extends Controller
         });
 
         $keys = $items->pluck('key');
-        $existing = Setting::query()->whereIn('key', $keys)->pluck('id', 'key');
+        $existing = Setting::query()->whereIn('key', $keys)->get()->keyBy('key');
 
         DB::transaction(function () use ($items, $existing): void {
             foreach ($items as $item) {
                 if ($existing->has($item['key'])) {
-                    Setting::query()
-                        ->where('key', $item['key'])
-                        ->update(['value' => $item['value']]);
+                    $setting = $existing->get($item['key']);
+                    $setting->value = $item['value'];
+                    $setting->save();
                 }
             }
         });
-
-        Cache::forget('homepage:payload');
 
         return response()->json(['message' => 'Settings updated successfully.']);
     }

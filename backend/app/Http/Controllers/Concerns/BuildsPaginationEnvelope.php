@@ -14,6 +14,8 @@ use Illuminate\Pagination\LengthAwarePaginator;
 trait BuildsPaginationEnvelope
 {
     /**
+     * @param  LengthAwarePaginator<array-key, mixed>  $paginator
+     *
      * @return array{links: array{first: string, last: string, prev: string|null, next: string|null}, meta: array{current_page: int, from: int|null, last_page: int, links: array<int, mixed>, path: string, per_page: int, to: int|null, total: int}}
      */
     private function buildPaginationEnvelope(LengthAwarePaginator $paginator): array

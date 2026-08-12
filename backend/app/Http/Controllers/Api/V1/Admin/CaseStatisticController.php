@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\V1\Admin;
 
+use App\Http\Controllers\Concerns\BuildsPaginationEnvelope;
 use App\Http\Controllers\Controller;
 use App\Models\CaseStatistic;
 use App\Support\Integrations\SippSyncService;
@@ -15,6 +16,8 @@ use Illuminate\Support\Facades\Cache;
 
 class CaseStatisticController extends Controller
 {
+    use BuildsPaginationEnvelope;
+
     public function index(Request $request): JsonResponse
     {
         $query = CaseStatistic::query()
@@ -44,12 +47,7 @@ class CaseStatisticController extends Controller
 
         return response()->json([
             'data' => $paginated->items(),
-            'meta' => [
-                'current_page' => $paginated->currentPage(),
-                'last_page' => $paginated->lastPage(),
-                'per_page' => $paginated->perPage(),
-                'total' => $paginated->total(),
-            ],
+            ...$this->buildPaginationEnvelope($paginated),
         ]);
     }
 
