@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -22,6 +22,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { useAdminResource } from "@/hooks/use-admin-resource";
 import { getBrowserApiBase } from "@/lib/api-config";
 import {
   AdminApiError,
@@ -247,10 +248,6 @@ function SyncDateModal({
 }
 
 export default function SippSchedulesPage() {
-  const [status, setStatus] = useState<AdminIntegrationRun | null>(null);
-  const [stats, setStats] = useState({ total: 0, active: 0 });
-  const [schedules, setSchedules] = useState<AdminSippSchedule[]>([]);
-  const [loading, setLoading] = useState(true);
   const [syncing, setSyncing] = useState(false);
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
@@ -264,19 +261,15 @@ export default function SippSchedulesPage() {
   });
   const [lockMessage, setLockMessage] = useState<string | null>(null);
 
-  const fetchStatus = useCallback(async () => {
-    try {
-      const res: AdminSippStatusResponse = await getSippScheduleStatus();
-      setStatus(res.data);
-      setStats(res.stats);
-    } catch {
-      /* non-blocking */
-    }
-  }, []);
+  const { data: statusRes, refresh: refreshStatus } = useAdminResource<AdminSippStatusResponse>(
+    () => getSippScheduleStatus(),
+    [],
+  );
+  const sippRun = statusRes?.data ?? null;
+  const stats = statusRes?.stats ?? { total: 0, active: 0 };
 
-  const fetchSchedules = useCallback(async () => {
-    setLoading(true);
-    try {
+  const { data: scheduleData, loading, refresh: refreshSchedules } = useAdminResource<AdminSippSchedule[]>(
+    async () => {
       const params: Record<string, string | number> = { page };
       if (date) params.date = date;
       if (search) params.search = search;
@@ -290,42 +283,32 @@ export default function SippSchedulesPage() {
         credentials: "include",
       });
       const data = await res.json();
-      setSchedules(Array.isArray(data.data) ? data.data : []);
       setPage(data.meta?.current_page ?? 1);
       setTotalPages(data.meta?.last_page ?? 1);
       setTotal(data.meta?.total ?? 0);
-    } catch {
-      /* handled */
-    } finally {
-      setLoading(false);
-    }
-  }, [page, date, search]);
-
-  useEffect(() => {
-    void fetchStatus();
-  }, [fetchStatus]);
-
-  useEffect(() => {
-    void fetchSchedules();
-  }, [fetchSchedules]);
+      return Array.isArray(data.data) ? data.data : [];
+    },
+    [page, date, search],
+  );
+  const schedules = scheduleData ?? [];
 
   // Poll while a run is in-flight so the card converges on a terminal state
   // without a manual refresh. Stops once the latest run is terminal.
   useEffect(() => {
-    if (status?.status !== "running") return;
+    if (sippRun?.status !== "running") return;
     const id = setInterval(() => {
-      void fetchStatus();
+      refreshStatus();
     }, 4000);
     return () => clearInterval(id);
-  }, [status, fetchStatus]);
+  }, [sippRun, refreshStatus]);
 
   const runSync = async (action: SyncAction, selectedDate?: string) => {
     setSyncing(true);
     setLockMessage(null);
     try {
       await syncSippSchedules(action === "date" ? selectedDate : undefined);
-      await fetchStatus();
-      await fetchSchedules();
+      refreshStatus();
+      refreshSchedules();
     } catch (e) {
       if (e instanceof AdminApiError && e.status === 409) {
         const payload = (e.data ?? {}) as AdminSippSyncConflictResponse;
@@ -336,18 +319,16 @@ export default function SippSchedulesPage() {
             : "Sinkronisasi lain sedang berjalan. Coba lagi sebentar.",
         );
         // Surface the still-running run so the card reflects reality.
-        await fetchStatus();
+        refreshStatus();
       } else {
         // Non-lock errors: keep the card truthful; fetchStatus may show a failed run.
-        await fetchStatus();
+        refreshStatus();
       }
     } finally {
       setSyncing(false);
       setSyncDateOpen(false);
     }
   };
-
-  const sippRun = status;
 
   return (
     <div className="space-y-6">
@@ -404,7 +385,7 @@ export default function SippSchedulesPage() {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {loading ? (
+              {loading && !schedules ? (
                 <TableRow>
                   <TableCell colSpan={4} className="h-12 text-muted-foreground">
                     Memuat...

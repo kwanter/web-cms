@@ -3,7 +3,7 @@
 import { ArrowLeft, Loader2 } from "lucide-react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
-import { useState, useEffect } from "react";
+import { useEffect, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -15,6 +15,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { useAdminResource } from "@/hooks/use-admin-resource";
 import {
   getCollection,
   updateCollection,
@@ -27,21 +28,21 @@ export default function CollectionEditPage() {
   const router = useRouter();
   const collectionId = Number(params.id);
 
-  const [collection, setCollection] = useState<AdminCollection | null>(null);
-  const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
 
+  const { data: collection, loading } = useAdminResource<AdminCollection>(
+    () => getCollection(collectionId),
+    [collectionId],
+  );
+
+  // Sync loaded collection into the editable form state.
   useEffect(() => {
-    getCollection(collectionId)
-      .then((col) => {
-        setCollection(col);
-        setName(col.name);
-        setDescription(col.description || "");
-      })
-      .finally(() => setLoading(false));
-  }, [collectionId]);
+    if (!collection) return;
+    setName(collection.name);
+    setDescription(collection.description || "");
+  }, [collection]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();

@@ -1,11 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
 
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
+import { useAdminResource } from "@/hooks/use-admin-resource";
 import { adminList } from "@/lib/cms-admin-client";
 
 import type { DashboardStats } from "@/lib/cms-admin-types";
@@ -43,16 +43,10 @@ function StatusBadge({ status }: { status: string }) {
 }
 
 export default function DashboardPage() {
-  const [stats, setStats] = useState<DashboardStats | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    adminList<DashboardStats>("admin/dashboard/stats")
-      .then(setStats)
-      .catch((err) => setError(err.message))
-      .finally(() => setLoading(false));
-  }, []);
+  const { data: stats, loading, error } = useAdminResource<DashboardStats>(
+    () => adminList<DashboardStats>("admin/dashboard/stats"),
+    [],
+  );
 
   const statCards: StatCard[] = stats
     ? [

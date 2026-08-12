@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState } from "react";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -15,6 +15,7 @@ import {
 import {
   Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
 } from "@/components/ui/table";
+import { useAdminResource } from "@/hooks/use-admin-resource";
 import { getBrowserApiBase } from "@/lib/api-config";
 
 import type { AdminAuditLog } from "@/lib/cms-admin-types";
@@ -38,20 +39,14 @@ function actionLabel(action: string) {
 }
 
 export default function AuditLogsPage() {
-  const [logs, setLogs] = useState<AdminAuditLog[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
   const [search, setSearch] = useState("");
   const [actionFilter, setActionFilter] = useState<string>("all");
   const [fromDate, setFromDate] = useState("");
   const [toDate, setToDate] = useState("");
   const [expandedId, setExpandedId] = useState<number | null>(null);
 
-  useEffect(() => {
-    async function fetchData() {
-      setLoading(true);
-      setError(null);
-
+  const { data: logData, loading, error } = useAdminResource<AdminAuditLog[]>(
+    async () => {
       const baseUrl = getBrowserApiBase();
       const params = new URLSearchParams();
       if (search) params.set("search", search);
@@ -61,35 +56,23 @@ export default function AuditLogsPage() {
 
       const url = `${baseUrl}/admin/audit-logs?${params.toString()}`;
 
-      try {
-        const response = await fetch(url, {
-          credentials: "include",
-          headers: { Accept: "application/json" },
-        });
+      const response = await fetch(url, {
+        credentials: "include",
+        headers: { Accept: "application/json" },
+      });
 
-        if (!response.ok) {
-          setError(`HTTP ${response.status}`);
-          setLogs([]);
-          return;
-        }
-
-        // API returns raw array, not paginated object
-        const data = await response.json();
-        if (Array.isArray(data)) {
-          setLogs(data);
-        } else {
-          setLogs(data.data || []);
-        }
-      } catch (err) {
-        setError(String(err));
-        setLogs([]);
-      } finally {
-        setLoading(false);
+      if (!response.ok) {
+        throw new Error(`HTTP ${response.status}`);
       }
-    }
 
-    fetchData();
-  }, [search, actionFilter, fromDate, toDate]);
+      // API returns raw array, not paginated object
+      const data = await response.json();
+      return Array.isArray(data) ? data : data.data || [];
+    },
+    [search, actionFilter, fromDate, toDate],
+  );
+
+  const logs = logData ?? [];
 
   const resetFilters = () => {
     setSearch("");

@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useState } from "react";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -14,10 +14,12 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { useAdminResource } from "@/hooks/use-admin-resource";
 import { getBrowserApiBase } from "@/lib/api-config";
 import {
   getRssStatus,
   syncRssFeeds,
+  type AdminRssStatusResponse,
 } from "@/lib/cms-admin-client";
 
 import type { AdminIntegrationRun } from "@/lib/cms-admin-types";
@@ -92,29 +94,21 @@ function SyncStatusCard({
 }
 
 export default function RssFeedsPage() {
-  const [status, setStatus] = useState<AdminIntegrationRun | null>(null);
-  const [total, setTotal] = useState(0);
-  const [items, setItems] = useState<RssItemRow[]>([]);
-  const [loading, setLoading] = useState(true);
   const [syncing, setSyncing] = useState(false);
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
   const [totalItems, setTotalItems] = useState(0);
   const [search, setSearch] = useState("");
 
-  const fetchStatus = useCallback(async () => {
-    try {
-      const res = await getRssStatus();
-      setStatus(res.data);
-      setTotal(res.stats.total);
-    } catch {
-      /* non-blocking */
-    }
-  }, []);
+  const { data: statusRes, refresh: refreshStatus } = useAdminResource<AdminRssStatusResponse>(
+    () => getRssStatus(),
+    [],
+  );
+  const status = statusRes?.data ?? null;
+  const total = statusRes?.stats.total ?? 0;
 
-  const fetchItems = useCallback(async () => {
-    setLoading(true);
-    try {
+  const { data: itemData, loading, refresh: refreshItems } = useAdminResource<RssItemRow[]>(
+    async () => {
       const baseUrl = getBrowserApiBase();
       const params: Record<string, string> = { page: String(page) };
       if (search) params.search = search;
@@ -123,30 +117,20 @@ export default function RssFeedsPage() {
         credentials: "include",
       });
       const data = await res.json();
-      setItems(Array.isArray(data.data) ? data.data : []);
       setTotalPages(data.meta?.last_page ?? 1);
       setTotalItems(data.meta?.total ?? 0);
-    } catch {
-      /* handled */
-    } finally {
-      setLoading(false);
-    }
-  }, [page, search]);
-
-  useEffect(() => {
-    void fetchStatus();
-  }, [fetchStatus]);
-
-  useEffect(() => {
-    void fetchItems();
-  }, [fetchItems]);
+      return Array.isArray(data.data) ? data.data : [];
+    },
+    [page, search],
+  );
+  const items = itemData ?? [];
 
   const handleSync = async () => {
     setSyncing(true);
     try {
       await syncRssFeeds();
-      await fetchStatus();
-      await fetchItems();
+      refreshStatus();
+      refreshItems();
     } catch (e) {
       console.error(e);
     } finally {

@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState, useEffect, useCallback } from "react";
+import { useState } from "react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
@@ -28,13 +28,12 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { useAdminResource } from "@/hooks/use-admin-resource";
 import { adminList, adminDelete, syncCaseStatistics } from "@/lib/cms-admin-client";
 
 import type { AdminCaseStatistic, AdminPaginatedResponse } from "@/lib/cms-admin-types";
 
 export default function StatisticsPage() {
-  const [items, setItems] = useState<AdminCaseStatistic[]>([]);
-  const [loading, setLoading] = useState(true);
   const [page, setPage] = useState(1);
   const [perPage, setPerPage] = useState(15);
   const [totalPages, setTotalPages] = useState(1);
@@ -51,9 +50,8 @@ export default function StatisticsPage() {
   const [syncYear, setSyncYear] = useState(new Date().getFullYear().toString());
   const [syncing, setSyncing] = useState(false);
 
-  const fetchItems = useCallback(async () => {
-    setLoading(true);
-    try {
+  const { data: itemData, loading, refresh } = useAdminResource<AdminCaseStatistic[]>(
+    async () => {
       const params: Record<string, string | number | undefined> = { page, per_page: perPage };
       if (search) params.search = search;
 
@@ -61,7 +59,6 @@ export default function StatisticsPage() {
         "admin/case-statistics",
         params,
       );
-      setItems(Array.isArray(res.data) ? res.data : []);
       if (res.meta) {
         setTotalPages(res.meta.last_page);
         setTotal(res.meta.total);
@@ -70,16 +67,11 @@ export default function StatisticsPage() {
         setRangeStart(start);
         setRangeEnd(end);
       }
-    } catch {
-      // Error handled by admin client (401 redirect)
-    } finally {
-      setLoading(false);
-    }
-  }, [page, search, perPage]);
-
-  useEffect(() => {
-    fetchItems();
-  }, [fetchItems]);
+      return Array.isArray(res.data) ? res.data : [];
+    },
+    [page, search, perPage],
+  );
+  const items = itemData ?? [];
 
   const handleDelete = async () => {
     if (!deleteTarget) return;
@@ -87,7 +79,7 @@ export default function StatisticsPage() {
     try {
       await adminDelete("admin/case-statistics", deleteTarget.id);
       setDeleteTarget(null);
-      fetchItems();
+      refresh();
     } catch {
       // Error handled by admin client
     } finally {
@@ -103,7 +95,7 @@ export default function StatisticsPage() {
         `${result.synced} data berhasil disinkronisasi untuk ${result.period}`,
       );
       setSyncOpen(false);
-      fetchItems();
+      refresh();
     } catch {
       toast.error("Gagal menyinkronkan data dari SIPP");
     } finally {

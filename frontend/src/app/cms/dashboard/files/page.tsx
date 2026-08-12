@@ -1,43 +1,36 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
+import { useState } from "react";
 
 import { FileGrid } from "@/components/cms/file-grid";
 import { FileHeader } from "@/components/cms/file-header";
 import { CardFooter } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
+import { useAdminResource } from "@/hooks/use-admin-resource";
 import { listMediaFiles, getMediaFileStats } from "@/lib/cms-admin-client";
 
 import type { AdminMediaFile, AdminMediaFileStats } from "@/lib/cms-admin-types";
 
+type FilesResult = {
+  data: AdminMediaFile[];
+  meta: { current_page: number; last_page: number; total: number };
+};
+
 export default function FilesPage() {
-  const [filesResult, setFilesResult] = useState<{
-    data: AdminMediaFile[];
-    meta: { current_page: number; last_page: number; total: number };
-  } | null>(null);
   const [stats, setStats] = useState<AdminMediaFileStats | null>(null);
-  const [loading, setLoading] = useState(true);
   const [refetchKey, setRefetchKey] = useState(0);
 
-  const fetchData = useCallback(async () => {
-    setLoading(true);
-    try {
+  const { data: filesResult, loading } = useAdminResource<FilesResult>(
+    async () => {
       const [files, s] = await Promise.all([
         listMediaFiles({ page: 1, per_page: 24 }),
         getMediaFileStats().catch(() => null),
       ]);
-      setFilesResult(files as typeof filesResult);
       setStats(s as AdminMediaFileStats | null);
-    } catch {
-      // handled by null state
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    fetchData();
-  }, [fetchData, refetchKey]);
+      return files;
+    },
+    [refetchKey],
+  );
 
   const handleActionComplete = () => {
     setRefetchKey((k) => k + 1);

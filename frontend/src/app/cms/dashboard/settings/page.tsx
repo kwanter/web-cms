@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
+import { useEffect, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { useAdminResource } from "@/hooks/use-admin-resource";
 import { adminRequest, adminUpdateSettings } from "@/lib/cms-admin-client";
 
 import type { AdminSettingGroup } from "@/lib/cms-admin-types";
@@ -27,32 +28,35 @@ const GROUP_LABELS: Record<string, string> = {
 };
 
 export default function SettingsPage() {
-  const [groups, setGroups] = useState<AdminSettingGroup[]>([]);
-  const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [values, setValues] = useState<Record<string, string>>({});
   const [message, setMessage] = useState<string | null>(null);
 
-  const fetchSettings = useCallback(async () => {
-    setLoading(true);
-    try {
-      // Settings API returns grouped object, not paginated array
-      const raw = await adminRequest<Record<string, Array<{ group: string; key: string; value: string; is_public: boolean }>>>("admin/settings");
-      const grouped: AdminSettingGroup[] = Object.entries(raw).map(([group, settings]) => ({
-        group,
-        label: GROUP_LABELS[group] ?? group.charAt(0).toUpperCase() + group.slice(1).replace(/_/g, " "),
-        settings,
-      }));
-      setGroups(grouped);
-      const initial: Record<string, string> = {};
-      grouped.forEach((g) => g.settings.forEach((s) => { initial[s.key] = s.value; }));
-      setValues(initial);
-    } catch { /* handled */ } finally {
-      setLoading(false);
-    }
-  }, []);
+  const { data: raw, loading } = useAdminResource<Record<string, Array<{ group: string; key: string; value: string; is_public: boolean }>>>(
+    () => adminRequest<Record<string, Array<{ group: string; key: string; value: string; is_public: boolean }>>>("admin/settings"),
+    [],
+  );
 
-  useEffect(() => { fetchSettings(); }, [fetchSettings]);
+  const [groups, setGroups] = useState<AdminSettingGroup[]>([]);
+
+  // Sync loaded settings into grouped form state.
+  useEffect(() => {
+    if (!raw) return;
+    // Settings API returns grouped object, not paginated array
+    const grouped: AdminSettingGroup[] = Object.entries(raw).map(([group, settings]) => ({
+      group,
+      label: GROUP_LABELS[group] ?? group.charAt(0).toUpperCase() + group.slice(1).replace(/_/g, " "),
+      settings,
+    }));
+    setGroups(grouped);
+    const initial: Record<string, string> = {};
+    grouped.forEach((g) => {
+      g.settings.forEach((s) => {
+        initial[s.key] = s.value;
+      });
+    });
+    setValues(initial);
+  }, [raw]);
 
   const handleSave = async () => {
     setSaving(true);

@@ -1,23 +1,16 @@
 "use client";
 
-import { useState, useEffect } from "react";
-
 import { CollectionGrid } from "@/components/cms/collection-grid";
+import { useAdminResource } from "@/hooks/use-admin-resource";
 import { listCollections } from "@/lib/cms-admin-client";
 
 import type { AdminCollection, AdminPaginatedResponse } from "@/lib/cms-admin-types";
 
 export default function CollectionsPage() {
-  const [collectionsResult, setCollectionsResult] = useState<AdminPaginatedResponse<AdminCollection> | null>(null);
-  const [loading, setLoading] = useState(true);
-
-  useEffect(() => {
-    listCollections({ page: 1, per_page: 20 })
-      .then((result) => {
-        setCollectionsResult(result);
-      })
-      .finally(() => setLoading(false));
-  }, []);
+  const { data: collectionsResult, loading } = useAdminResource<AdminPaginatedResponse<AdminCollection>>(
+    () => listCollections({ page: 1, per_page: 20 }),
+    [],
+  );
 
   if (loading) {
     return (

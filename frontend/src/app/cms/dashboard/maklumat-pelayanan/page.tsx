@@ -1,12 +1,13 @@
 "use client";
 
 import Image from "next/image";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { useAdminResource } from "@/hooks/use-admin-resource";
 import { useAuth } from "@/hooks/use-auth";
 import { adminRequest, adminUpdateSettings, adminUploadImage } from "@/lib/cms-admin-client";
 
@@ -55,44 +56,39 @@ function isPreviewableImage(value: string | undefined) {
 export default function MaklumatPelayananSettingsPage() {
   const { isAdminIt, isLoading: authLoading } = useAuth();
   const [values, setValues] = useState<Record<ImageKey, string>>(defaultValues);
-  const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [uploadingKey, setUploadingKey] = useState<ImageKey | null>(null);
   const [message, setMessage] = useState<string | null>(null);
+
+  const { data: raw, loading, error } = useAdminResource<Record<string, SettingItem[]>>(
+    async () => {
+      if (authLoading || !isAdminIt) return {};
+      return adminRequest<Record<string, SettingItem[]>>("admin/settings");
+    },
+    [authLoading, isAdminIt],
+  );
 
   const previewValues = useMemo(
     () => Object.fromEntries(imageConfigs.map((config) => [config.key, values[config.key] || config.fallback])) as Record<ImageKey, string>,
     [values],
   );
 
-  const fetchSettings = useCallback(async () => {
-    if (authLoading || !isAdminIt) {
-      setLoading(false);
-      return;
-    }
-
-    setLoading(true);
-    try {
-      const raw = await adminRequest<Record<string, SettingItem[]>>("admin/settings");
-      const next = { ...defaultValues };
-
-      Object.values(raw).flat().forEach((setting) => {
-        if (IMAGE_KEYS.includes(setting.key as ImageKey) && typeof setting.value === "string") {
-          next[setting.key as ImageKey] = setting.value;
-        }
-      });
-
-      setValues(next);
-    } catch {
-      setMessage("Gagal memuat pengaturan Maklumat Pelayanan.");
-    } finally {
-      setLoading(false);
-    }
-  }, [authLoading, isAdminIt]);
-
+  // Sync loaded settings into the editable form state.
   useEffect(() => {
-    void fetchSettings();
-  }, [fetchSettings]);
+    if (!raw) return;
+    const next = { ...defaultValues };
+    Object.values(raw).flat().forEach((setting) => {
+      if (IMAGE_KEYS.includes(setting.key as ImageKey) && typeof setting.value === "string") {
+        next[setting.key as ImageKey] = setting.value;
+      }
+    });
+    setValues(next);
+  }, [raw]);
+
+  // Surface load failures via the same message banner used by save/upload actions.
+  useEffect(() => {
+    if (error) setMessage("Gagal memuat pengaturan Maklumat Pelayanan.");
+  }, [error]);
 
   const setValue = (key: ImageKey, value: string) => {
     setValues((previous) => ({ ...previous, [key]: value }));

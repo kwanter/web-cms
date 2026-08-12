@@ -9,7 +9,7 @@ import {
   Trash2,
 } from "lucide-react";
 import Link from "next/link";
-import { useState, useEffect, useCallback } from "react";
+import { useState } from "react";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -38,6 +38,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { useAdminResource } from "@/hooks/use-admin-resource";
 import { adminList, adminDelete } from "@/lib/cms-admin-client";
 
 import type { AdminPaginatedResponse, AdminPost } from "@/lib/cms-admin-types";
@@ -55,8 +56,6 @@ const STATUS_LABEL: Record<string, string> = {
 };
 
 export default function PostsPage() {
-  const [posts, setPosts] = useState<AdminPost[]>([]);
-  const [loading, setLoading] = useState(true);
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
   const [total, setTotal] = useState(0);
@@ -65,9 +64,8 @@ export default function PostsPage() {
   const [deleteTarget, setDeleteTarget] = useState<AdminPost | null>(null);
   const [deleting, setDeleting] = useState(false);
 
-  const fetchPosts = useCallback(async () => {
-    setLoading(true);
-    try {
+  const { data: postData, loading, refresh } = useAdminResource<AdminPost[]>(
+    async () => {
       const params: Record<string, string | number | undefined> = { page };
       if (search) params.search = search;
       if (statusFilter) params.status = statusFilter;
@@ -76,21 +74,15 @@ export default function PostsPage() {
         "admin/posts",
         params,
       );
-      setPosts(Array.isArray(res.data) ? res.data : []);
       if (res.meta) {
         setTotalPages(res.meta.last_page);
         setTotal(res.meta.total);
       }
-    } catch {
-      // Error handled by admin client (401 redirect)
-    } finally {
-      setLoading(false);
-    }
-  }, [page, search, statusFilter]);
-
-  useEffect(() => {
-    fetchPosts();
-  }, [fetchPosts]);
+      return Array.isArray(res.data) ? res.data : [];
+    },
+    [page, search, statusFilter],
+  );
+  const posts = postData ?? [];
 
   const handleDelete = async () => {
     if (!deleteTarget) return;
@@ -98,7 +90,7 @@ export default function PostsPage() {
     try {
       await adminDelete("admin/posts", deleteTarget.id);
       setDeleteTarget(null);
-      fetchPosts();
+      refresh();
     } catch {
       // Error handled by admin client
     } finally {

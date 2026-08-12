@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState, useEffect, useCallback } from "react";
+import { useState } from "react";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -28,13 +28,12 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { useAdminResource } from "@/hooks/use-admin-resource";
 import { adminList, adminDelete } from "@/lib/cms-admin-client";
 
 import type { AdminApplication, AdminPaginatedResponse } from "@/lib/cms-admin-types";
 
 export default function ApplicationsPage() {
-  const [items, setItems] = useState<AdminApplication[]>([]);
-  const [loading, setLoading] = useState(true);
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
   const [total, setTotal] = useState(0);
@@ -42,9 +41,8 @@ export default function ApplicationsPage() {
   const [deleteTarget, setDeleteTarget] = useState<AdminApplication | null>(null);
   const [deleting, setDeleting] = useState(false);
 
-  const fetchItems = useCallback(async () => {
-    setLoading(true);
-    try {
+  const { data: itemData, loading, refresh } = useAdminResource<AdminApplication[]>(
+    async () => {
       const params: Record<string, string | number | undefined> = { page };
       if (search) params.search = search;
 
@@ -52,21 +50,15 @@ export default function ApplicationsPage() {
         "admin/applications",
         params,
       );
-      setItems(Array.isArray(res.data) ? res.data : []);
       if (res.meta) {
         setTotalPages(res.meta.last_page);
         setTotal(res.meta.total);
       }
-    } catch {
-      // Error handled by admin client (401 redirect)
-    } finally {
-      setLoading(false);
-    }
-  }, [page, search]);
-
-  useEffect(() => {
-    fetchItems();
-  }, [fetchItems]);
+      return Array.isArray(res.data) ? res.data : [];
+    },
+    [page, search],
+  );
+  const items = itemData ?? [];
 
   const handleDelete = async () => {
     if (!deleteTarget) return;
@@ -74,7 +66,7 @@ export default function ApplicationsPage() {
     try {
       await adminDelete("admin/applications", deleteTarget.id);
       setDeleteTarget(null);
-      fetchItems();
+      refresh();
     } catch {
       // Error handled by admin client
     } finally {

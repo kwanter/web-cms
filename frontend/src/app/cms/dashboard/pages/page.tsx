@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState, useEffect, useCallback } from "react";
+import { useState } from "react";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -28,6 +28,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { useAdminResource } from "@/hooks/use-admin-resource";
 import { adminList, adminDelete } from "@/lib/cms-admin-client";
 
 import type { AdminPaginatedResponse, AdminPost } from "@/lib/cms-admin-types";
@@ -39,8 +40,6 @@ const STATUS_VARIANT: Record<string, "default" | "secondary" | "outline"> = {
 };
 
 export default function PagesPage() {
-  const [pages, setPages] = useState<AdminPost[]>([]);
-  const [loading, setLoading] = useState(true);
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
   const [total, setTotal] = useState(0);
@@ -49,9 +48,8 @@ export default function PagesPage() {
   const [deleteTarget, setDeleteTarget] = useState<AdminPost | null>(null);
   const [deleting, setDeleting] = useState(false);
 
-  const fetchPages = useCallback(async () => {
-    setLoading(true);
-    try {
+  const { data: pageData, loading, refresh } = useAdminResource<AdminPost[]>(
+    async () => {
       const params: Record<string, string | number | undefined> = { page };
       if (search) params.search = search;
       if (statusFilter) params.status = statusFilter;
@@ -60,21 +58,15 @@ export default function PagesPage() {
         "admin/pages",
         params,
       );
-      setPages(Array.isArray(res.data) ? res.data : []);
       if (res.meta) {
         setTotalPages(res.meta.last_page);
         setTotal(res.meta.total);
       }
-    } catch {
-      // Error handled by admin client (401 redirect)
-    } finally {
-      setLoading(false);
-    }
-  }, [page, search, statusFilter]);
-
-  useEffect(() => {
-    fetchPages();
-  }, [fetchPages]);
+      return Array.isArray(res.data) ? res.data : [];
+    },
+    [page, search, statusFilter],
+  );
+  const pages = pageData ?? [];
 
   const handleDelete = async () => {
     if (!deleteTarget) return;
@@ -82,7 +74,7 @@ export default function PagesPage() {
     try {
       await adminDelete("admin/pages", deleteTarget.id);
       setDeleteTarget(null);
-      fetchPages();
+      refresh();
     } catch {
       // Error handled by admin client
     } finally {

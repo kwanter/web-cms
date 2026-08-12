@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState, useEffect, useCallback } from "react";
+import { useState } from "react";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -23,13 +23,12 @@ import { Input } from "@/components/ui/input";
 import {
   Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
 } from "@/components/ui/table";
+import { useAdminResource } from "@/hooks/use-admin-resource";
 import { adminList, adminDelete } from "@/lib/cms-admin-client";
 
 import type { AdminUser, AdminPaginatedResponse } from "@/lib/cms-admin-types";
 
 export default function UsersPage() {
-  const [users, setUsers] = useState<AdminUser[]>([]);
-  const [loading, setLoading] = useState(true);
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
   const [total, setTotal] = useState(0);
@@ -37,9 +36,8 @@ export default function UsersPage() {
   const [deleteTarget, setDeleteTarget] = useState<AdminUser | null>(null);
   const [deleting, setDeleting] = useState(false);
 
-  const fetchUsers = useCallback(async () => {
-    setLoading(true);
-    try {
+  const { data: userData, loading, refresh } = useAdminResource<AdminUser[]>(
+    async () => {
       const params: Record<string, string | number | undefined> = { page };
       if (search) params.search = search;
 
@@ -47,15 +45,13 @@ export default function UsersPage() {
         "admin/users",
         params,
       );
-      setUsers(Array.isArray(res.data) ? res.data : []);
       setTotalPages(res.meta.last_page);
       setTotal(res.meta.total);
-    } catch { /* handled by client */ } finally {
-      setLoading(false);
-    }
-  }, [page, search]);
-
-  useEffect(() => { fetchUsers(); }, [fetchUsers]);
+      return Array.isArray(res.data) ? res.data : [];
+    },
+    [page, search],
+  );
+  const users = userData ?? [];
 
   const handleDelete = async () => {
     if (!deleteTarget) return;
@@ -63,7 +59,7 @@ export default function UsersPage() {
     try {
       await adminDelete("admin/users", deleteTarget.id);
       setDeleteTarget(null);
-      fetchUsers();
+      refresh();
     } catch { /* handled */ } finally {
       setDeleting(false);
     }
