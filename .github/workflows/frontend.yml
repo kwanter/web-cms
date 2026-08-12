@@ -100,6 +100,13 @@ jobs:
       - name: Client boundary check (no secrets in browser bundle)
         run: bun run check:client-boundary
 
+      - name: API types drift check
+        # Fails when frontend types are stale relative to the committed spec.
+        # Dependency: backend/storage/api-specs/openapi.json must be committed.
+        run: |
+          bun run gen:types
+          git diff --exit-code -- src/lib/api-generated.ts
+
       - name: Dependency audit
         run: bun audit --production || bun x npm audit --omit=dev || true
 

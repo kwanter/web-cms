@@ -7,6 +7,7 @@
     "license": "MIT",
     "require": {
         "php": "^8.3",
+        "dedoc/scramble": "^0.13.40",
         "doctrine/dbal": "^4.4",
         "filament/filament": "^4.0",
         "laravel/framework": "^12.60",
@@ -51,6 +52,9 @@
         "dev": [
             "Composer\\Config::disableProcessTimeout",
             "bunx concurrently -c \"#93c5fd,#c4b5fd,#fb7185,#fdba74\" \"php -S localhost:8000 server.php\" \"php artisan queue:listen --tries=1 --timeout=0\" \"php artisan pail --timeout=0\" \"bun run dev\" --names=server,queue,logs,vite --kill-others"
+        ],
+        "scramble:export": [
+            "@php artisan scramble:export --path=storage/api-specs/openapi.json"
         ],
         "test": [
             "bash ops/scripts/preflight.sh",

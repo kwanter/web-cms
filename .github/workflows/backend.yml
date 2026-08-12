@@ -128,6 +128,14 @@ jobs:
       - name: PHPUnit
         run: php -d memory_limit=1G vendor/bin/phpunit
 
+      - name: API spec drift check
+        # Fails when Scramble spec was not regenerated after API changes.
+        # The spec is committed — this ensures it stays in sync.
+        run: |
+          DB_CONNECTION=sqlite DB_DATABASE=":memory:" php artisan migrate --force
+          DB_CONNECTION=sqlite DB_DATABASE=":memory:" php artisan scramble:export --path=storage/api-specs/openapi.json --no-interaction
+          git diff --exit-code -- backend/storage/api-specs/openapi.json
+
       - name: Summary
         if: always()
         run: |
