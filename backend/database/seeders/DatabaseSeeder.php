@@ -58,6 +58,10 @@ class DatabaseSeeder extends Seeder
             ]
         );
 
+        // Default site content/settings (maklumat, ketua greeting, accessibility,
+        // TTS, pengantar-ketua page) — single source in DefaultDataSeeder (A2).
+        $this->call(DefaultDataSeeder::class);
+
         $settings = [
             'site_title' => 'Pengadilan Negeri Tanah Grogot',
             'formal_title' => 'Mahkamah Agung Republik Indonesia',
@@ -102,34 +106,6 @@ class DatabaseSeeder extends Seeder
             'sipp_schedule_url' => 'https://sipp.pn-tanahgrogot.go.id/list_jadwal_sidang',
             'integration_toggles' => ['rss' => true, 'youtube' => true, 'sipp' => true],
             'accessibility_defaults' => ['fontScale' => '1', 'contrast' => 'normal'],
-            'accessibility_enabled' => true,
-            'accessibility_default_font_scale' => '1',
-            'accessibility_default_contrast' => 'normal',
-            'accessibility_default_motion' => 'system',
-            'accessibility_show_skip_links' => true,
-            'accessibility_show_reading_guide' => true,
-            'accessibility_show_focus_mode' => true,
-            'accessibility_show_dyslexia_font' => true,
-            'tts_enabled' => true,
-            'tts_provider' => 'browser',
-            'tts_default_voice' => '',
-            'tts_default_rate' => '1',
-            'tts_default_pitch' => '1',
-            'tts_hover_enabled' => false,
-            'tts_hover_delay_ms' => '700',
-            'tts_selection_enabled' => true,
-            'tts_max_chars' => '300',
-            'tts_ignore_selectors' => ['.accessibility-widget', 'input', 'textarea', 'select', 'button', '[data-no-tts]'],
-            'maklumat_publik_image' => '/assets/quick-maklumat.jpg',
-            'maklumat_informasi_image' => '/assets/quick-informasi-perkara.jpg',
-            'ketua_greeting_enabled' => 'true',
-            'ketua_greeting_title' => 'Pengantar Ketua',
-            'ketua_greeting_subtitle' => 'Pengadilan Negeri Tanah Grogot',
-            'ketua_greeting_excerpt' => 'Selamat datang di situs resmi Pengadilan Negeri Tanah Grogot. Melalui kanal ini kami berkomitmen menghadirkan informasi layanan peradilan yang terbuka, akuntabel, dan mudah diakses masyarakat.',
-            'ketua_greeting_name' => 'Ketua Pengadilan Negeri Tanah Grogot',
-            'ketua_greeting_role' => 'Ketua Pengadilan Negeri Tanah Grogot',
-            'ketua_greeting_image' => '',
-            'ketua_greeting_href' => '/halaman/pengantar-ketua',
             'maintenance_enabled' => false,
             'maintenance_message' => null,
         ];
@@ -212,19 +188,11 @@ class DatabaseSeeder extends Seeder
             ]
         );
 
-        $pengantarKetuaPage = Post::query()->updateOrCreate(
-            ['slug' => 'pengantar-ketua'],
-            [
-                'title' => 'Pengantar Ketua Pengadilan Negeri Tanah Grogot',
-                'excerpt' => 'Sambutan resmi Ketua Pengadilan Negeri Tanah Grogot mengenai komitmen pelayanan peradilan yang terbuka, akuntabel, dan mudah diakses masyarakat.',
-                'content' => '<p>Assalamu’alaikum warahmatullahi wabarakatuh.</p><p>Selamat datang di situs resmi Pengadilan Negeri Tanah Grogot. Website ini kami hadirkan sebagai sarana informasi dan layanan publik yang terbuka, akuntabel, serta mudah diakses oleh masyarakat.</p><p>Pengadilan Negeri Tanah Grogot berkomitmen memberikan pelayanan peradilan yang profesional, transparan, berintegritas, dan berorientasi pada kebutuhan pencari keadilan.</p><p>Melalui kanal ini, masyarakat dapat memperoleh informasi mengenai layanan pengadilan, publikasi kegiatan, pengumuman, statistik perkara, dan berbagai informasi resmi lainnya.</p><p>Kami terus mendorong perbaikan layanan melalui pemanfaatan teknologi informasi serta membuka ruang masukan dari masyarakat demi terwujudnya pelayanan yang semakin baik.</p><p>Terima kasih atas kepercayaan dan dukungan seluruh pihak. Semoga website ini memberi manfaat bagi masyarakat dan mendukung keterbukaan informasi peradilan.</p><p>Wassalamu’alaikum warahmatullahi wabarakatuh.</p>',
-                'post_type' => 'page',
-                'type_category' => null,
-                'status' => 'published',
-                'author_id' => $admin->id,
-                'published_at' => now()->subDays(4),
-            ]
-        );
+        // Created by DefaultDataSeeder (A2); look up for menu linking below.
+        $pengantarKetuaPage = Post::query()
+            ->where('slug', 'pengantar-ketua')
+            ->where('post_type', 'page')
+            ->first();
 
         $galleryPost = Post::query()->updateOrCreate(
             ['slug' => 'dokumentasi-kegiatan-bulanan'],

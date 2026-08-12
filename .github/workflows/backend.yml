@@ -118,6 +118,14 @@ jobs:
         working-directory: backend
         run: ./vendor/bin/pint --test
 
+      - name: PHPStan static analysis
+        # Level 6 + phpstan-baseline.neon: existing errors are baselined, so
+        # this fails only on NEW errors (A5). Regenerate the baseline with
+        # `php artisan ... vendor/bin/phpstan analyse --generate-baseline`
+        # after deliberate refactors.
+        working-directory: backend
+        run: php -d memory_limit=1G vendor/bin/phpstan analyse --no-progress
+
       - name: Cache Laravel config/routes/views/events
         run: |
           php artisan route:cache

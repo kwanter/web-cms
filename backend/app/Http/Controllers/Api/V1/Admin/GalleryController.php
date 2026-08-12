@@ -71,7 +71,6 @@ class GalleryController extends Controller
             $mediaFile = null;
 
             if ($request->hasFile('file') && ($validated['media_type'] ?? '') !== 'youtube_embed') {
-                /** @var UploadedFile $file */
                 $mediaFile = $this->storeMediaFile($request, $request->file('file'));
             }
 
@@ -139,7 +138,6 @@ class GalleryController extends Controller
             if ($request->hasFile('file')) {
                 $this->deleteMediaFile($gallery_item->mediaFile);
 
-                /** @var UploadedFile $file */
                 $mediaFile = $this->storeMediaFile($request, $request->file('file'));
 
                 $data['media_file_id'] = $mediaFile->id;
@@ -235,7 +233,6 @@ class GalleryController extends Controller
 
         DB::transaction(function () use ($validated, $request, &$items): void {
             foreach ($validated['files'] as $index => $file) {
-                /** @var UploadedFile $file */
                 $mediaFile = $this->storeMediaFile($request, $file);
                 $mediaType = str_starts_with($mediaFile->mime_type, 'video/') ? 'video_upload' : 'image';
 
