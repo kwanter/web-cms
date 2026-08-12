@@ -63,6 +63,15 @@ final class ReleaseInstaller
             );
         }
 
+        // Legacy (V1) retirement gate: the two-phase path above remains available
+        // under v2_enabled; only the in-place cPanel/VPS install is gated. Fails
+        // closed when V2 owns the control plane or the operator retired V1.
+        if (config('updater.v2_enabled') || ! config('updater.legacy_enabled', true)) {
+            throw new UpdaterException(
+                'Legacy in-place installation is retired. Publish combined protocol-2 packages and run them with UPDATER_V2_ENABLED=true, or set UPDATER_LEGACY_ENABLED=true to re-enable the legacy path.',
+            );
+        }
+
         // Legacy in-place operation owns the shared mutation lock across the
         // configured BackupManager backup, install, smoke, and terminal write.
         // Direct entry cannot bypass this lock. Smoke failure NEVER saves completed.

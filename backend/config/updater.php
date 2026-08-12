@@ -2,6 +2,11 @@
 
 return [
     'enabled' => env('UPDATER_ENABLED', false),
+    // Legacy in-place (V1) install/rollback gate. Defaults to true so existing
+    // deployments keep working. Set UPDATER_LEGACY_ENABLED=false (or enable
+    // v2_enabled) to retire the legacy path: ReleaseInstaller/RollbackManager
+    // then refuse legacy work and require combined protocol-2 packages.
+    'legacy_enabled' => env('UPDATER_LEGACY_ENABLED', true),
     'github_repo' => env('UPDATER_GITHUB_REPO', 'kwanter/web-cms'),
     'github_token' => env('UPDATER_GITHUB_TOKEN'),
     'channel' => env('UPDATER_CHANNEL', 'stable'),
@@ -48,17 +53,17 @@ return [
     | Updater v2 external control plane (foundation only)
     |--------------------------------------------------------------------------
     |
-    | These values configure the external, layout-aware control root that the
-    | future updater-v2 deployment authority will use for token claims, the
-    | process-bound global flock, durable journals, immutable directory
-    | identities, and recovery markers. The canonicalized control root must be
-    | mode 0700 and live outside every live/stage/snapshot/quarantine tree,
-    | Laravel storage, PUBLIC_DISK_ROOT, and any web-accessible root.
+    | These values configure the external, layout-aware control root used by
+    | the updater-v2 deployment authority for token claims, the process-bound
+    | global flock, durable journals, immutable directory identities, and
+    | recovery markers. The canonicalized control root must be mode 0700 and
+    | live outside every live/stage/snapshot/quarantine tree, Laravel storage,
+    | PUBLIC_DISK_ROOT, and any web-accessible root.
     |
-    | The primitives are intentionally unreachable from production code paths
-    | today: v2_enabled defaults to false and no bootstrap, cutover, runner, or
-    | Filament action consumes them. They exist so concurrent updater work can
-    | build against a stable, validated foundation.
+    | v2_enabled defaults to false; combined protocol-2 release packages and
+    | the cutover control plane (CutoverControl / CutoverNonceController /
+    | BootstrapService / bootstrap-v1.php runner) consume these values when
+    | enabled.
     |
     | Fixed lock order, lease, and deadline mirror the governing tech plan:
     | external flock -> v2 cache lock (120s lease) -> SystemUpdate row lock,
