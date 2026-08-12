@@ -8,13 +8,13 @@ use App\Filament\Resources\Surveys\Pages\ListSurveys;
 use App\Filament\Resources\Surveys\Schemas\SurveyForm;
 use App\Filament\Resources\Surveys\Tables\SurveysTable;
 use App\Models\Survey;
-use App\Support\AdminAccess;
 use BackedEnum;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\Gate;
 
 class SurveyResource extends Resource
 {
@@ -50,26 +50,26 @@ class SurveyResource extends Resource
 
     public static function canViewAny(): bool
     {
-        return AdminAccess::canManageContent();
+        return Gate::allows('viewAny', Survey::class);
     }
 
     public static function canCreate(): bool
     {
-        return AdminAccess::canManageContent();
+        return Gate::allows('create', Survey::class);
     }
 
     public static function canEdit(Model $record): bool
     {
-        return AdminAccess::canManageContent();
+        return Gate::allows('update', $record);
     }
 
     public static function canDelete(Model $record): bool
     {
-        return AdminAccess::canManageContent();
+        return Gate::allows('delete', $record);
     }
 
     public static function canDeleteAny(): bool
     {
-        return AdminAccess::canManageContent();
+        return Gate::allows('deleteAny', Survey::class);
     }
 }
