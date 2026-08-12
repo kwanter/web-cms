@@ -8,6 +8,9 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
+/**
+ * @property-read MediaFile|null $mediaFile
+ */
 class GalleryItem extends Model
 {
     use HasFactory, SoftDeletes;

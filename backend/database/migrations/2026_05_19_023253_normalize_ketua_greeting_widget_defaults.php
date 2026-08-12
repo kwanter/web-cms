@@ -1,29 +1,20 @@
 <?php
 
 use Illuminate\Database\Migrations\Migration;
-use Illuminate\Support\Facades\DB;
 
+/**
+ * Data normalization folded into Database\Seeders\DefaultDataSeeder (A2):
+ * ketua_greeting_image is seeded as '' (the normalized value). No-op here.
+ */
 return new class extends Migration
 {
     public function up(): void
     {
-        DB::table('settings')
-            ->where('key', 'ketua_greeting_image')
-            ->where('value', '/assets/hero-cleaner.jpg')
-            ->update([
-                'value' => '',
-                'updated_at' => now(),
-            ]);
+        // no-op — see DefaultDataSeeder
     }
 
     public function down(): void
     {
-        DB::table('settings')
-            ->where('key', 'ketua_greeting_image')
-            ->where('value', '')
-            ->update([
-                'value' => '/assets/hero-cleaner.jpg',
-                'updated_at' => now(),
-            ]);
+        // no-op — see DefaultDataSeeder
     }
 };

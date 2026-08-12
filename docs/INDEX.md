@@ -16,6 +16,11 @@ Load these files at every session start:
 
 Add your topic files in `docs/learnings/` and list them here with token estimates.
 
+## Archives
+
+- `docs/archive/` — dated audit outputs and one-off plans. 2026-08-12 holds superseded planning docs (`plan-*`).
+- Active plan: `plan-remediation-2026-08-12.md` (repo root).
+
 ---
 
-**Last Updated**: YYYY-MM-DD
+**Last Updated**: 2026-08-12
