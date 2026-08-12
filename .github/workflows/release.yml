@@ -358,7 +358,8 @@ jobs:
             frontend/public \
             ops/bootstrap/migrate.php \
             ops/cpanel.env.template \
-            manifest.json; do
+            manifest.json \
+            VERSION; do
             tar tzf "$PACKAGE" "$path" >/dev/null
             echo "OK $path"
           done

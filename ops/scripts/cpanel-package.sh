@@ -168,8 +168,22 @@ rsync -a \
 # Copy standalone + static assets (flatten: server.js must be at frontend root)
 cp -R "$PROJECT_DIR/frontend/.next/standalone/"* "$BUILD_DIR/frontend/"
 
-# Clean up dev-only directories that Next.js standalone carries into the bundle
-rm -rf "$BUILD_DIR/frontend/testsprite_tests"
+# Turbopack standalone traces the whole project (src/, scripts/, configs,
+# docs). Remove everything the runtime doesn't need — server.js only uses
+# .next/static, .next/server chunks, public/, and node_modules/.
+rm -rf "$BUILD_DIR/frontend/src" \
+       "$BUILD_DIR/frontend/scripts" \
+       "$BUILD_DIR/frontend/testsprite_tests" \
+       "$BUILD_DIR/frontend/graphify-out" \
+       "$BUILD_DIR/frontend/.atlas" \
+       "$BUILD_DIR/frontend/.remember"
+find "$BUILD_DIR/frontend" -maxdepth 1 -name '*.md' -delete
+find "$BUILD_DIR/frontend" -maxdepth 1 -name 'tsconfig*' -delete
+find "$BUILD_DIR/frontend" -maxdepth 1 -name 'next.config.*' -delete
+find "$BUILD_DIR/frontend" -maxdepth 1 -name 'eslint.config.*' -delete
+find "$BUILD_DIR/frontend" -maxdepth 1 -name 'vitest.config.*' -delete
+find "$BUILD_DIR/frontend" -maxdepth 1 -name 'tailwind.config.*' -delete
+find "$BUILD_DIR/frontend" -maxdepth 1 -name 'postcss.config.*' -delete
 mkdir -p "$BUILD_DIR/frontend/.next"
 cp -R "$PROJECT_DIR/frontend/.next/static" "$BUILD_DIR/frontend/.next/"
 
@@ -263,6 +277,9 @@ cat > "$BUILD_DIR/manifest.json" <<EOF
 }
 EOF
 
+# ── VERSION file (single source of truth for the updater) ───────
+cp "$PROJECT_DIR/VERSION" "$BUILD_DIR/VERSION"
+
 # ── Tarball ──────────────────────────────────────────────────────
 PACKAGE_NAME="web-cms-${VERSION}.tar.gz"
 echo "==> Creating $PACKAGE_NAME..."
@@ -270,7 +287,7 @@ cd "$BUILD_DIR"
 tar -czf "$PROJECT_DIR/$PACKAGE_NAME" \
   --exclude='.DS_Store' \
   --exclude='*.log' \
-  backend/ frontend/ ops/ manifest.json \
+  backend/ frontend/ ops/ manifest.json VERSION \
   $([ "$LAYOUT" = "public-html" ] && echo "index.php .htaccess")
 
 # SHA256 (single-line hash only, compatible with ArtifactVerifier)
@@ -281,7 +298,7 @@ ZIP_NAME="web-cms-${VERSION}.zip"
 echo "==> Creating $ZIP_NAME..."
 cd "$BUILD_DIR"
 zip -qr "$PROJECT_DIR/$ZIP_NAME" \
-  backend/ frontend/ ops/ manifest.json \
+  backend/ frontend/ ops/ manifest.json VERSION \
   $([ "$LAYOUT" = "public-html" ] && echo "index.php .htaccess") \
   -x '*.DS_Store' -x '*.log'
 
