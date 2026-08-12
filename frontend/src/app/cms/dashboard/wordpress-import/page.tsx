@@ -149,7 +149,7 @@ function AnalyzePanel({ analysis }: { analysis: WordPressAnalyzeResponse | null 
         <OperationMetricCard label="Total halaman" value={analysis.pages_count ?? 0} tone="amber" hint="Page statis dari WP" />
         <OperationMetricCard label="Total media" value={analysis.media_count} tone="amber" hint="Import via CLI/Queue" />
         <OperationMetricCard label="Kategori" value={analysis.categories.length} hint="Mapping otomatis bila tersedia" />
-        <OperationMetricCard label="Tag" value={analysis.tags?.length ?? 0} hint="Disimpan ke tags_json" />
+        <OperationMetricCard label="Tag" value={analysis.tags?.length ?? 0} hint="Disimpan ke tabel tags" />
         <OperationMetricCard label="Warning" value={analysis.warnings.length} tone={analysis.warnings.length ? "amber" : "green"} hint="Perlu dicek sebelum import" />
       </div>
 

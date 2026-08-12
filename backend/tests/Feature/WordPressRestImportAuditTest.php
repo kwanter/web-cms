@@ -304,8 +304,6 @@ class WordPressRestImportAuditTest extends TestCase
             'type_category' => 'berita',
             'status' => 'published',
             'media_items' => $mediaItems,
-            'categories_json' => [],
-            'tags_json' => [],
         ]);
 
         ImportMapping::query()->create([

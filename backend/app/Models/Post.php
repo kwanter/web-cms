@@ -35,8 +35,6 @@ class Post extends Model
         'content',
         'post_type',
         'type_category',
-        'categories_json',
-        'tags_json',
         'status',
         'featured_image_path',
         'featured_image_disk',
@@ -60,8 +58,6 @@ class Post extends Model
             'is_temporary' => 'boolean',
             'temp_expires_at' => 'datetime',
             'media_items' => 'array',
-            'categories_json' => 'array',
-            'tags_json' => 'array',
         ];
     }
 

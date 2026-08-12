@@ -191,8 +191,6 @@ class WordPressPostImporter
             'content' => trim($content) ?: null,
             'post_type' => 'post',
             'type_category' => $primaryCategory,
-            'categories_json' => $categoryLabels,
-            'tags_json' => $tagLabels,
             'status' => $this->mapStatus((string) ($wpPost['status'] ?? 'publish')),
             'author_id' => $authorId,
             'published_at' => $this->ctx->normalizeDate((string) ($wpPost['date'] ?? '')),
@@ -200,8 +198,7 @@ class WordPressPostImporter
             'featured_image_disk' => 'public',
         ])->save();
 
-        // Mirror JSON taxonomy into relational tables (C1); JSON stays until
-        // the drop migration.
+        // Mirror taxonomy into relational tables (C1).
         $post->syncTaxonomy($categoryLabels, $tagLabels);
 
         if ($mediaResult !== null) {
@@ -303,8 +300,6 @@ class WordPressPostImporter
                 'content' => trim($content) ?: null,
                 'post_type' => 'page',
                 'type_category' => null,
-                'categories_json' => [],
-                'tags_json' => [],
                 'status' => $this->mapStatus((string) ($wpPage['status'] ?? 'publish')),
                 'author_id' => $authorId,
                 'published_at' => $this->ctx->normalizeDate((string) ($wpPage['date'] ?? '')),
