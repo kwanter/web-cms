@@ -8,19 +8,22 @@ use App\Http\Controllers\Controller;
 use App\Http\Resources\Api\V1\Admin\GalleryItemResource;
 use App\Models\GalleryItem;
 use App\Models\MediaFile;
+use App\Services\Media\MediaFileService;
 use App\Support\LikePattern;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
-use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Storage;
-use Illuminate\Support\Str;
 use Symfony\Component\HttpFoundation\Response;
 
 class GalleryController extends Controller
 {
+    public function __construct(
+        private readonly MediaFileService $mediaFileService,
+    ) {}
+
     public function index(Request $request): AnonymousResourceCollection
     {
         $items = GalleryItem::query()
@@ -71,7 +74,7 @@ class GalleryController extends Controller
             $mediaFile = null;
 
             if ($request->hasFile('file') && ($validated['media_type'] ?? '') !== 'youtube_embed') {
-                $mediaFile = $this->storeMediaFile($request, $request->file('file'));
+                $mediaFile = $this->mediaFileService->store($request->file('file'), [], $request->user()->id);
             }
 
             return GalleryItem::query()->create([
@@ -138,7 +141,7 @@ class GalleryController extends Controller
             if ($request->hasFile('file')) {
                 $this->deleteMediaFile($gallery_item->mediaFile);
 
-                $mediaFile = $this->storeMediaFile($request, $request->file('file'));
+                $mediaFile = $this->mediaFileService->store($request->file('file'), [], $request->user()->id);
 
                 $data['media_file_id'] = $mediaFile->id;
             }
@@ -235,7 +238,7 @@ class GalleryController extends Controller
 
         DB::transaction(function () use ($validated, $request, &$items): void {
             foreach ($validated['files'] as $index => $file) {
-                $mediaFile = $this->storeMediaFile($request, $file);
+                $mediaFile = $this->mediaFileService->store($file, [], $request->user()->id);
                 $mediaType = str_starts_with($mediaFile->mime_type, 'video/') ? 'video_upload' : 'image';
 
                 $item = GalleryItem::query()->create([
@@ -255,27 +258,6 @@ class GalleryController extends Controller
         return response()->json([
             'data' => GalleryItemResource::collection(collect($items)),
         ], Response::HTTP_CREATED);
-    }
-
-    /**
-     * Store an uploaded file as a MediaFile record on the default 'local'
-     * disk under a randomized dated directory.
-     */
-    private function storeMediaFile(Request $request, UploadedFile $file): MediaFile
-    {
-        $disk = config('filesystems.default', 'local');
-        $directory = 'media/'.Str::random(8).'/'.date('Y/m');
-        $path = $file->store($directory, $disk);
-
-        return MediaFile::create([
-            'filename' => basename($path),
-            'original_name' => $file->getClientOriginalName(),
-            'mime_type' => $file->getMimeType() ?: 'application/octet-stream',
-            'size' => $file->getSize(),
-            'disk' => $disk,
-            'path' => $path,
-            'uploaded_by' => $request->user()->id,
-        ]);
     }
 
     /**

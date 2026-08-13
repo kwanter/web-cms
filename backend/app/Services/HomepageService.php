@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Support;
+namespace App\Services;
 
 use App\Models\Application;
 use App\Models\CaseStatistic;
@@ -12,16 +12,23 @@ use App\Models\RssItem;
 use App\Models\Setting;
 use App\Models\SippSchedule;
 use App\Models\Survey;
-use App\Models\VisitorStat;
 use App\Models\YoutubeItem;
 use App\Services\Visitors\VisitorStatsService;
 use Illuminate\Support\Facades\Cache;
 
-class HomepagePayload
+class HomepageService
 {
-    public static function make(): array
+    private const PAYLOAD_CACHE_KEY = 'homepage:payload';
+
+    private const PAYLOAD_CACHE_TTL = 55;
+
+    public function __construct(
+        private readonly VisitorStatsService $visitorStatsService,
+    ) {}
+
+    public function make(): array
     {
-        $payload = Cache::remember('homepage:payload', 55, function (): array {
+        $payload = Cache::remember(self::PAYLOAD_CACHE_KEY, self::PAYLOAD_CACHE_TTL, function (): array {
             $settings = Setting::publicMap();
             $sidebarApplications = Application::query()
                 ->active()
@@ -31,7 +38,7 @@ class HomepagePayload
 
             return [
                 'settings' => $settings,
-                'navigation' => self::navigation('header'),
+                'navigation' => $this->navigation('header'),
                 'hero' => [
                     'title' => $settings->get('hero_title', 'Melayani Transparan, Akuntabel, dan Responsif'),
                     'tagline' => $settings->get('tagline'),
@@ -43,18 +50,18 @@ class HomepagePayload
                         ->get(),
                 ],
                 'latest_topics' => [
-                    'berita' => self::latestPosts('berita'),
-                    'pengumuman' => self::latestPosts('pengumuman'),
-                    'relaas' => self::latestPosts('relaas'),
+                    'berita' => $this->latestPosts('berita'),
+                    'pengumuman' => $this->latestPosts('pengumuman'),
+                    'relaas' => $this->latestPosts('relaas'),
                 ],
                 'sidebar' => [
                     'office_panels' => array_values(array_filter([
-                        self::makeSidebarPanel(
+                        $this->makeSidebarPanel(
                             'Jam Pelayanan',
                             $settings->get('office_hours_text', $settings->get('service_hours')),
                             $settings->get('service_hours')
                         ),
-                        self::makeSidebarPanel(
+                        $this->makeSidebarPanel(
                             'Catatan Layanan',
                             $settings->get('sidebar_notes'),
                             $settings->get('wa_number') ? 'WhatsApp Humas: +'.ltrim((string) $settings->get('wa_number'), '+') : null
@@ -62,8 +69,8 @@ class HomepagePayload
                     ])),
                     'innovation_banners' => $sidebarApplications,
                     'survey_links' => Survey::query()->latestByType()->limit(3)->get(),
-                    'ucapan' => self::latestPosts('ucapan', 3),
-                    'achievements' => self::latestPosts('prestasi', 3),
+                    'ucapan' => $this->latestPosts('ucapan', 3),
+                    'achievements' => $this->latestPosts('prestasi', 3),
                 ],
                 'statistics' => [
                     'highlights' => CaseStatistic::query()
@@ -73,7 +80,6 @@ class HomepagePayload
                 ],
                 'gallery' => GalleryItem::query()->public()->limit(8)->get(),
                 'surveys' => Survey::query()->latestByType()->limit(3)->get(),
-                'visitor_stats' => self::storedVisitorStats(),
                 'integrations' => [
                     'rss_items' => RssItem::query()->public()->limit(5)->get(),
                     'youtube_items' => YoutubeItem::query()->public()->limit(15)->get(),
@@ -87,23 +93,23 @@ class HomepagePayload
             ];
         });
 
-        $payload['visitor_stats'] = app(VisitorStatsService::class)->snapshot();
+        $payload['visitor_stats'] = $this->visitorStatsService->snapshot();
 
         return $payload;
     }
 
-    public static function navigation(string $location): array
+    public function navigation(string $location): array
     {
         return Menu::query()
             ->forLocation($location)
             ->whereNull('parent_id')
             ->with('children')
             ->get()
-            ->map(fn (Menu $menu): array => self::serializeMenu($menu))
+            ->map(fn (Menu $menu): array => $this->serializeMenu($menu))
             ->all();
     }
 
-    public static function latestPosts(string $category, int $limit = 5): array
+    public function latestPosts(string $category, int $limit = 5): array
     {
         return Post::query()
             ->published()
@@ -115,13 +121,13 @@ class HomepagePayload
             ->toArray();
     }
 
-    protected static function serializeMenu(Menu $menu): array
+    protected function serializeMenu(Menu $menu): array
     {
         $children = $menu->children
             ->where('is_active', true)
             ->sortBy('sort_order')
             ->values()
-            ->map(fn (Menu $child): array => self::serializeMenu($child))
+            ->map(fn (Menu $child): array => $this->serializeMenu($child))
             ->all();
 
         return [
@@ -132,7 +138,7 @@ class HomepagePayload
         ];
     }
 
-    protected static function makeSidebarPanel(string $title, ?string $description, ?string $meta = null): ?array
+    protected function makeSidebarPanel(string $title, ?string $description, ?string $meta = null): ?array
     {
         if (blank($description) && blank($meta)) {
             return null;
@@ -142,18 +148,6 @@ class HomepagePayload
             'title' => $title,
             'description' => $description,
             'meta' => $meta,
-        ];
-    }
-
-    /** @return array{total: int, today: int, week: int, month: int, year: int} */
-    public static function storedVisitorStats(): array
-    {
-        return [
-            'total' => VisitorStat::query()->where('type', 'total')->value('count') ?? 0,
-            'today' => VisitorStat::query()->where('type', 'daily')->whereDate('date', today())->value('count') ?? 0,
-            'week' => VisitorStat::query()->where('type', 'weekly')->whereDate('date', today()->startOfWeek())->value('count') ?? 0,
-            'month' => VisitorStat::query()->where('type', 'monthly')->whereDate('date', today()->startOfMonth())->value('count') ?? 0,
-            'year' => VisitorStat::query()->where('type', 'yearly')->whereDate('date', today()->startOfYear())->value('count') ?? 0,
         ];
     }
 }

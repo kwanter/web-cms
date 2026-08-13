@@ -100,6 +100,7 @@ class PostCrudTest extends TestCase
             'title' => 'Test Post Title',
             'slug' => 'test-post-title',
             'post_type' => 'post',
+            'author_id' => $this->admin->id,
         ]);
     }
 

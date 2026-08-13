@@ -3,16 +3,20 @@
 namespace App\Http\Controllers\Api\V1\Public;
 
 use App\Http\Controllers\Controller;
-use App\Support\HomepagePayload;
+use App\Services\HomepageService;
 use Illuminate\Http\JsonResponse;
 use Throwable;
 
 class HomepageController extends Controller
 {
+    public function __construct(
+        private readonly HomepageService $homepageService,
+    ) {}
+
     public function __invoke(): JsonResponse
     {
         try {
-            return response()->json(HomepagePayload::make());
+            return response()->json($this->homepageService->make());
         } catch (Throwable $e) {
             report($e);
 
