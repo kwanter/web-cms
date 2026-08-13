@@ -10,11 +10,15 @@ const SIDEBAR_PER_PAGE = 5;
 type SidebarRssItem = ApiRssFeedResponse["data"][number];
 
 const SOURCE_LABELS: Record<string, string> = {
+  "Badilum": "Badilum",
+  "Mahkamah Agung": "MA RI",
   "Pengumuman Badilum": "Badilum",
   "Pengumuman Mahkamah Agung RI": "MA RI",
 };
 
 const SOURCE_COLORS: Record<string, { bg: string; text: string; dot: string }> = {
+  "Badilum": { bg: "rgba(141, 31, 22, 0.08)", text: "#8d1f16", dot: "#d45f22" },
+  "Mahkamah Agung": { bg: "rgba(212, 95, 34, 0.08)", text: "#b8521a", dot: "#d45f22" },
   "Pengumuman Badilum": { bg: "rgba(141, 31, 22, 0.08)", text: "#8d1f16", dot: "#d45f22" },
   "Pengumuman Mahkamah Agung RI": { bg: "rgba(212, 95, 34, 0.08)", text: "#b8521a", dot: "#d45f22" },
 };
