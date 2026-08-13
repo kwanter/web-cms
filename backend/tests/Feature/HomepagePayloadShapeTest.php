@@ -4,7 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\Post;
 use App\Models\User;
-use App\Support\HomepagePayload;
+use App\Services\HomepageService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -35,7 +35,7 @@ class HomepagePayloadShapeTest extends TestCase
             'published_at' => now()->subHour(),
         ]);
 
-        $posts = HomepagePayload::latestPosts('berita', 5);
+        $posts = app(HomepageService::class)->latestPosts('berita', 5);
 
         $this->assertCount(3, $posts);
 

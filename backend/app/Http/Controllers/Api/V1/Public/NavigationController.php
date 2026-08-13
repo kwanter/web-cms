@@ -3,16 +3,20 @@
 namespace App\Http\Controllers\Api\V1\Public;
 
 use App\Http\Controllers\Controller;
-use App\Support\HomepagePayload;
+use App\Services\HomepageService;
 use Illuminate\Http\JsonResponse;
 
 class NavigationController extends Controller
 {
+    public function __construct(
+        private readonly HomepageService $homepageService,
+    ) {}
+
     public function __invoke(): JsonResponse
     {
         return response()->json([
-            'header' => HomepagePayload::navigation('header'),
-            'footer' => HomepagePayload::navigation('footer'),
+            'header' => $this->homepageService->navigation('header'),
+            'footer' => $this->homepageService->navigation('footer'),
         ]);
     }
 }
