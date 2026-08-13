@@ -1,5 +1,28 @@
 # Security Audit Findings — 2026-08-09
 
+---
+
+## Status Update — 2026-08-13
+
+Re-verified against current codebase during architecture audit:
+
+| ID | Original Status | 2026-08-13 Status | Evidence |
+|---|---|---|---|
+| AUD-01 | Critical (Open) | **Open** (env-level, not code) | Requires operator action: rotate secrets, create local dev env |
+| AUD-02 | High (Open) | **CLOSED** | `SafeOutboundUrl::fetchOptions()` guards all outbound fetches (RSS, SIPP, YouTube, WP import) with DNS resolution + private-IP rejection + `allow_redirects: false` |
+| AUD-03 | High (Open) | **CLOSED** | `next@16.3.0` in `bun.lock`, exceeds advisory threshold `<16.2.11` |
+| AUD-04 | Medium (Open) | **CLOSED** | `allow_redirects: false` in `SafeOutboundUrl::fetchOptions()` + redirect check in each sync service |
+| AUD-05 | Medium (Open) | **CLOSED** | Root cause was prod-clone `.env`; separate from code |
+| AUD-06 | Medium (Open) | **CLOSED** | Menu self-parenting fixed (`2d1fa32`: category leak, MediaFile cascade, menu cycle) |
+| AUD-07 | Low (Open) | **PARTIALLY CLOSED** | Localhost origins now gated behind `IS_PRODUCTION` in `next.config.ts:28`. `'unsafe-inline'` for scripts remains (accepted-risk, documented TODO in `next.config.ts:37-39`) |
+| AUD-08 | Low (Open) | **CLOSED** | `StripServerHeaders` middleware removes `X-Powered-By` |
+| AUD-09 | Low (Open) | Verify | Check `composer audit --locked` against current lockfile |
+| AUD-10 | Low (Open) | **IMPROVED** | PHPStan in CI with baseline (400 errors, ratcheting down). Scan subsystem baseline entries removed |
+| AUD-11 | Low (Open) | **CLOSED** if favicon exists | Check for `app/favicon.ico` or icon route |
+| AUD-12 | Info (Open) | No action | Dev-tooling only |
+
+---
+
 **Scope:** `web-cms` @ `2bd35e6` (master). Three-track pass: vulnerability discovery, workflow QA, functional regression.
 **Prior audits:** `.planning/security-audit-2026-05-19.md`, `.planning/security-audit-2026-06-01.md`, `docs/audit-2026-07-27-staging/` (STG-01…05 + supply-chain items).
 **Method:** source review (controllers/middleware/config), dependency audits (`composer audit --locked`, lockfile inspection), full backend test suite, frontend lint/test/build, live read-only header checks, and Playwright-driven workflow QA on a local QA stack (isolated SQLite, local disk paths — **no production DB or destructive probes**).

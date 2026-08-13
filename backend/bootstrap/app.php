@@ -2,6 +2,7 @@
 
 use App\Http\Middleware\RequireAdminRole;
 use App\Http\Middleware\SetCacheHeaders;
+use App\Http\Middleware\StripServerHeaders;
 use App\Http\Middleware\ValidateApiSignature;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Foundation\Application;
@@ -49,6 +50,8 @@ return Application::configure(basePath: dirname(__DIR__))
         $register('updater:auto-check')->everySixHours()->when(fn () => (bool) config('updater.enabled'));
     })
     ->withMiddleware(function (Middleware $middleware): void {
+        $middleware->append(StripServerHeaders::class);
+
         // A1: Exempt /admin and /admin/* from PreventRequestsDuringMaintenance
         // so the operator can reach the Filament cutover UI and POST
         // /admin/cutover/resume while the public site is in artisan down
