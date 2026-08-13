@@ -1,14 +1,10 @@
 "use client";
 
-import { use } from "react";
+import { useParams } from "next/navigation";
 
 import GalleryEditor from "@/components/cms/gallery-editor";
 
-export default function EditGalleryPage({
-  params,
-}: {
-  params: Promise<{ id: string }>;
-}) {
-  const { id } = use(params);
+export default function EditGalleryPage() {
+  const { id } = useParams<{ id: string }>();
   return <GalleryEditor galleryId={Number(id)} />;
 }

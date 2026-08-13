@@ -1,14 +1,10 @@
 "use client";
 
-import { use } from "react";
+import { useParams } from "next/navigation";
 
 import ApplicationEditor from "@/components/cms/application-editor";
 
-export default function EditApplicationPage({
-  params,
-}: {
-  params: Promise<{ id: string }>;
-}) {
-  const { id } = use(params);
+export default function EditApplicationPage() {
+  const { id } = useParams<{ id: string }>();
   return <ApplicationEditor applicationId={Number(id)} />;
 }

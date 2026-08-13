@@ -1,10 +1,10 @@
 "use client";
 
-import { use } from "react";
+import { useParams } from "next/navigation";
 
 import UserEditor from "@/components/cms/user-editor";
 
-export default function EditUserPage({ params }: { params: Promise<{ id: string }> }) {
-  const { id } = use(params);
+export default function EditUserPage() {
+  const { id } = useParams<{ id: string }>();
   return <UserEditor userId={Number(id)} />;
 }
