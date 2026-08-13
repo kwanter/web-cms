@@ -22,14 +22,6 @@ import { cn } from "@/lib/utils";
 
 import type { AdminMenu, AdminMenuFormData, AdminResourceResponse } from "@/lib/cms-admin-types";
 
-// Sortable menu item component
-interface SortableMenuItemProps {
-  menu: AdminMenu;
-  depth: number;
-  onEdit: (menu: AdminMenu) => void;
-  onDelete: (menu: AdminMenu) => void;
-}
-
 export default function MenusPage() {
   // Form dialog state
   const [dialogOpen, setDialogOpen] = useState(false);

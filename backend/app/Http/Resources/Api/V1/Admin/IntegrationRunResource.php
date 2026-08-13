@@ -11,7 +11,7 @@ use Illuminate\Http\Resources\Json\JsonResource;
  * Serializes an IntegrationRun for admin consumers.
  *
  * `meta` is a TYPED object mirroring SippSyncSummary's shape (see
- * App\Support\Integrations\SippSyncSummary::toArray) — not a raw meta_json
+ * App\Services\Integrations\SippSyncSummary::toArray) — not a raw meta_json
  * blob and not Record<string, unknown>. Non-SIPP integrations (e.g. RSS,
  * sipp_stats) do not produce these keys, so meta is null when the shape does
  * not apply.
