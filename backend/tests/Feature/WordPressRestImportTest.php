@@ -144,7 +144,7 @@ class WordPressRestImportTest extends TestCase
 
         $this->assertSame('berita', $post->type_category, 'primary category should be first match in allowed list');
         $this->assertSame(['berita', 'kegiatan'], $post->categories()->pluck('name')->all());
-        $this->assertSame(['Sidang', 'Putusan'], $post->tags()->pluck('name')->all());
+        $this->assertSame(['Putusan', 'Sidang'], $post->tags()->pluck('name')->all());
     }
 
     public function test_rest_import_deduplicates_categories_and_drops_unknown(): void

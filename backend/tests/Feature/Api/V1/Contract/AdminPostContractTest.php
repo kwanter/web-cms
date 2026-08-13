@@ -119,7 +119,7 @@ class AdminPostContractTest extends TestCase
         $response->assertCreated();
         $post = Post::query()->where('slug', 'taxonomy-post')->firstOrFail();
         $this->assertSame(['Berita', 'Kegiatan'], $post->categories()->pluck('name')->all());
-        $this->assertSame(['Sidang', 'Putusan'], $post->tags()->pluck('name')->all());
+        $this->assertSame(['Putusan', 'Sidang'], $post->tags()->pluck('name')->all());
 
         // Update — replace categories, clear tags
         $this->actingAs($this->admin, 'sanctum')
