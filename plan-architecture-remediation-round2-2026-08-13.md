@@ -156,11 +156,11 @@ No code changes. The ADR's next-steps section lists operator action items.
 
 ## Progress
 
-- ✅ F1 — Services/Support consolidated: `Support/Integrations/` + `Support/Visitors/` moved to `Services/`. 872 backend tests, PHPStan, Pint all green.
-- ✅ F2 — Menus page decomposed: 628 → 497 lines. Extracted `lib/menu-utils.ts` (pure helpers) + `components/cms/menu-sortable-item.tsx` (sortable item). Remaining 5 god pages deferred.
-- ✅ F3 — 6 factories added: Category, Tag, PostMedia, RssItem, SippSchedule, VisitorStat. Category/Tag gained `HasFactory`. Regression test passes.
-- ✅ F4 — Spike done: OpenAPI spec has 91 paths but only 36% of responses carry JSON schemas. Generated types blocked; fall back to expanding contract tests (not done this pass).
-- ✅ F5 — 3 new frontend test files (13 tests): `menu-utils.test.ts`, `file-utils.test.ts`, `cms-admin/core.test.ts`. Total 29 files / 238 tests, all green.
+- ✅ F1 — Services/Support consolidated. 875 backend tests, PHPStan, Pint all green.
+- ✅ F2 — Menus page decomposed: 628 → 497 lines (`lib/menu-utils.ts`, `components/cms/menu-sortable-item.tsx`). Remaining 5 god pages deferred.
+- ✅ F3 — 6 factories added. Category/Tag gained `HasFactory` + proper `@use HasFactory<...>` annotations.
+- ✅ F4 — Spike done (OpenAPI 36% schema coverage → generated types blocked). Added 3 contract tests: `MenuContractTest`, `GalleryContractTest`, `MediaFileContractTest`.
+- ✅ F5 — 5 new frontend test files (25 tests): menu-utils, file-utils, cms-admin/core, cms-mappers/text-utils, cms-mappers/shared. Total 31 files / 250 tests.
 - ✅ F6 — Deferred (ADR-001 pending operator decision).
 
 ## Verification Checklist
@@ -168,6 +168,6 @@ No code changes. The ADR's next-steps section lists operator action items.
 - [x] F1: Services/Support consolidation — all backend checks green
 - [x] F2: Menus page decomposed — typecheck/lint/test green (browser check not performed)
 - [x] F3: 6 factories added — unit tests green
-- [x] F4: OpenAPI spike done — decision recorded
-- [x] F5: 13 new tests — bun run test green
+- [x] F4: OpenAPI spike done + 3 new contract tests — green
+- [x] F5: 25 new tests across 5 files — bun run test green
 - [ ] F6: ADR-001 still pending — no action required

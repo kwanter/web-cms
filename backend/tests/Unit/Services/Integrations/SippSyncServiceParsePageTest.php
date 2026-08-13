@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Tests\Unit\Support\Integrations;
+namespace Tests\Unit\Services\Integrations;
 
 use App\Services\Integrations\SippScheduleParseResult;
 use App\Services\Integrations\SippSyncService;
@@ -230,7 +230,7 @@ class SippSyncServiceParsePageTest extends TestCase
     public function test_empty_marker_text_detection_tolerates_internal_capital_t(): void
     {
         $service = new SippSyncService;
-        // Reorder the empty marker to lowercase "tidak" + dotted "di.Temukan" to
+        // Reorder the empty marker to lowercase "tidak" + dotted "di.Ntemukan" to
         // stress that the detection is case-insensitive and tolerates the
         // idiosyncratic casing SIPP ships in the wild ("diTemukan").
         $html = str_replace(
