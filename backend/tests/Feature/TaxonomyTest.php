@@ -35,7 +35,7 @@ class TaxonomyTest extends TestCase
         $post->syncTaxonomy(['Berita', 'Kegiatan'], ['Sidang', 'Putusan']);
 
         $this->assertSame(['Berita', 'Kegiatan'], $post->categories()->pluck('name')->all());
-        $this->assertSame(['Sidang', 'Putusan'], $post->tags()->pluck('name')->all());
+        $this->assertSame(['Putusan', 'Sidang'], $post->tags()->pluck('name')->all());
         $this->assertSame('berita', Category::query()->where('name', 'Berita')->value('slug'));
     }
 

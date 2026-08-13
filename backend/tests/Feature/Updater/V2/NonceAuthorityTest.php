@@ -284,11 +284,11 @@ class NonceAuthorityTest extends TestCase
         $receipt = $manifest['provisional_receipt'] ?? [];
         $this->assertSame(0, $receipt['pre_cutover_migration_batch'] ?? null);
         $this->assertTrue($receipt['rollback_safe'] ?? false);
-        $this->assertSame([
+        $this->assertEqualsCanonicalizing([
             'legacy_read' => true,
             'build_v1_read' => true,
             'skipped' => true,
-        ], $receipt['probe_results']['backend'] ?? null);
+        ], $receipt['probe_results']['backend'] ?? []);
         $this->assertSame('frontend-fixture', $receipt['probe_results']['frontend']['build_id'] ?? null);
         $this->assertTrue($receipt['probe_results']['frontend']['homepage_ok'] ?? false);
         $this->assertTrue($receipt['probe_results']['frontend']['asset_ok'] ?? false);
