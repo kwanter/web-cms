@@ -1,18 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
-import { toast } from "sonner";
 
+import { StatisticDeleteDialog } from "@/components/cms/statistic-delete-dialog";
+import { StatisticSyncDialog } from "@/components/cms/statistic-sync-dialog";
 import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -28,80 +20,39 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { useAdminResource } from "@/hooks/use-admin-resource";
-import { adminList, adminDelete, syncCaseStatistics } from "@/lib/cms-admin-client";
-
-import type { AdminCaseStatistic, AdminPaginatedResponse } from "@/lib/cms-admin-types";
+import { useStatistics } from "@/hooks/use-statistics";
+import {
+  formatStatisticDate,
+  formatStatisticNumber,
+} from "@/lib/statistics-utils";
 
 export default function StatisticsPage() {
-  const [page, setPage] = useState(1);
-  const [perPage, setPerPage] = useState(15);
-  const [totalPages, setTotalPages] = useState(1);
-  const [total, setTotal] = useState(0);
-  const [rangeStart, setRangeStart] = useState(0);
-  const [rangeEnd, setRangeEnd] = useState(0);
-  const [search, setSearch] = useState("");
-  const [deleteTarget, setDeleteTarget] = useState<AdminCaseStatistic | null>(null);
-  const [deleting, setDeleting] = useState(false);
-  const [syncOpen, setSyncOpen] = useState(false);
-  const [syncMonth, setSyncMonth] = useState(
-    new Date().toLocaleDateString("id-ID", { month: "2-digit" }).replace(/\D/g, "").padStart(2, "0"),
-  );
-  const [syncYear, setSyncYear] = useState(new Date().getFullYear().toString());
-  const [syncing, setSyncing] = useState(false);
-
-  const { data: itemData, loading, refresh } = useAdminResource<AdminCaseStatistic[]>(
-    async () => {
-      const params: Record<string, string | number | undefined> = { page, per_page: perPage };
-      if (search) params.search = search;
-
-      const res = await adminList<AdminPaginatedResponse<AdminCaseStatistic>>(
-        "admin/case-statistics",
-        params,
-      );
-      if (res.meta) {
-        setTotalPages(res.meta.last_page);
-        setTotal(res.meta.total);
-        const start = (res.meta.current_page - 1) * res.meta.per_page + 1;
-        const end = Math.min(res.meta.current_page * res.meta.per_page, res.meta.total);
-        setRangeStart(start);
-        setRangeEnd(end);
-      }
-      return Array.isArray(res.data) ? res.data : [];
-    },
-    [page, search, perPage],
-  );
-  const items = itemData ?? [];
-
-  const handleDelete = async () => {
-    if (!deleteTarget) return;
-    setDeleting(true);
-    try {
-      await adminDelete("admin/case-statistics", deleteTarget.id);
-      setDeleteTarget(null);
-      refresh();
-    } catch {
-      // Error handled by admin client
-    } finally {
-      setDeleting(false);
-    }
-  };
-
-  const handleSync = async () => {
-    setSyncing(true);
-    try {
-      const result = await syncCaseStatistics(syncMonth, syncYear);
-      toast.success(
-        `${result.synced} data berhasil disinkronisasi untuk ${result.period}`,
-      );
-      setSyncOpen(false);
-      refresh();
-    } catch {
-      toast.error("Gagal menyinkronkan data dari SIPP");
-    } finally {
-      setSyncing(false);
-    }
-  };
+  const {
+    page,
+    setPage,
+    perPage,
+    setPerPage,
+    totalPages,
+    total,
+    rangeStart,
+    rangeEnd,
+    search,
+    setSearch,
+    items,
+    loading,
+    deleteTarget,
+    setDeleteTarget,
+    deleting,
+    handleDelete,
+    syncOpen,
+    setSyncOpen,
+    syncMonth,
+    setSyncMonth,
+    syncYear,
+    setSyncYear,
+    syncing,
+    handleSync,
+  } = useStatistics();
 
   return (
     <div className="space-y-4">
@@ -186,20 +137,16 @@ export default function StatisticsPage() {
                     {item.classification}
                   </TableCell>
                   <TableCell className="text-right font-medium">
-                    {item.perkara_masuk?.toLocaleString("id-ID") ?? 0}
+                    {formatStatisticNumber(item.perkara_masuk)}
                   </TableCell>
                   <TableCell className="text-right">
-                    {item.putus?.toLocaleString("id-ID") ?? 0}
+                    {formatStatisticNumber(item.putus)}
                   </TableCell>
                   <TableCell className="text-right">
-                    {item.sisa?.toLocaleString("id-ID") ?? 0}
+                    {formatStatisticNumber(item.sisa)}
                   </TableCell>
                   <TableCell className="text-sm text-muted-foreground">
-                    {new Date(item.created_at).toLocaleDateString("id-ID", {
-                      day: "numeric",
-                      month: "short",
-                      year: "numeric",
-                    })}
+                    {formatStatisticDate(item.created_at)}
                   </TableCell>
                   <TableCell>
                     <DropdownMenu>
@@ -278,94 +225,23 @@ export default function StatisticsPage() {
         </div>
       )}
 
-      {/* Sync dialog */}
-      <Dialog open={syncOpen} onOpenChange={(open) => setSyncOpen(open)}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Sinkronisasi dari SIPP</DialogTitle>
-            <DialogDescription>
-              Ambil data statistik perkara dari SIPP untuk periode tertentu.
-              Data yang sudah ada akan diperbarui, bukan ditambahkan ulang.
-            </DialogDescription>
-          </DialogHeader>
-          <div className="flex gap-3">
-            <div className="flex-1 space-y-1.5">
-              <label htmlFor="sync-month" className="text-sm font-medium">Bulan</label>
-              <select
-                id="sync-month"
-                value={syncMonth}
-                onChange={(e) => setSyncMonth(e.target.value)}
-                className="flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm"
-              >
-                {[
-                  { v: "01", n: "Januari" }, { v: "02", n: "Februari" },
-                  { v: "03", n: "Maret" }, { v: "04", n: "April" },
-                  { v: "05", n: "Mei" }, { v: "06", n: "Juni" },
-                  { v: "07", n: "Juli" }, { v: "08", n: "Agustus" },
-                  { v: "09", n: "September" }, { v: "10", n: "Oktober" },
-                  { v: "11", n: "November" }, { v: "12", n: "Desember" },
-                ].map(({ v, n }) => (
-                  <option key={v} value={v}>{n}</option>
-                ))}
-              </select>
-            </div>
-            <div className="flex-1 space-y-1.5">
-              <label htmlFor="sync-year" className="text-sm font-medium">Tahun</label>
-              <select
-                id="sync-year"
-                value={syncYear}
-                onChange={(e) => setSyncYear(e.target.value)}
-                className="flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm"
-              >
-                {Array.from({ length: new Date().getFullYear() - 2011 }, (_, i) => {
-                  const y = new Date().getFullYear() - i;
-                  return <option key={y} value={String(y)}>{y}</option>;
-                })}
-              </select>
-            </div>
-          </div>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setSyncOpen(false)} disabled={syncing}>
-              Batal
-            </Button>
-            <Button onClick={handleSync} disabled={syncing}>
-              {syncing ? "Menyinkronkan..." : "Sinkronkan"}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      <StatisticSyncDialog
+        open={syncOpen}
+        month={syncMonth}
+        year={syncYear}
+        syncing={syncing}
+        onMonthChange={setSyncMonth}
+        onYearChange={setSyncYear}
+        onCancel={() => setSyncOpen(false)}
+        onConfirm={handleSync}
+      />
 
-      {/* Delete confirmation dialog */}
-      <Dialog
-        open={!!deleteTarget}
-        onOpenChange={(open) => !open && setDeleteTarget(null)}
-      >
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Hapus Statistik</DialogTitle>
-            <DialogDescription>
-              Apakah Anda yakin ingin menghapus statistik &ldquo;{deleteTarget?.case_type}&rdquo;?
-              Tindakan ini tidak dapat dibatalkan.
-            </DialogDescription>
-          </DialogHeader>
-          <DialogFooter>
-            <Button
-              variant="outline"
-              onClick={() => setDeleteTarget(null)}
-              disabled={deleting}
-            >
-              Batal
-            </Button>
-            <Button
-              variant="destructive"
-              onClick={handleDelete}
-              disabled={deleting}
-            >
-              {deleting ? "Menghapus..." : "Hapus"}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      <StatisticDeleteDialog
+        target={deleteTarget}
+        deleting={deleting}
+        onCancel={() => setDeleteTarget(null)}
+        onConfirm={handleDelete}
+      />
     </div>
   );
 }
