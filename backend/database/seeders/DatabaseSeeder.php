@@ -99,8 +99,8 @@ class DatabaseSeeder extends Seeder
             'sidebar_links' => ['Jadwal Sidang' => '/jadwal-sidang', 'Survei' => '/survei'],
             'survey_form_url' => 'https://forms.gle/example-survey',
             'rss_sources' => [
-                'Mahkamah Agung' => 'https://www.mahkamahagung.go.id/id/feed/berita',
-                'Badilum' => 'https://badilum.mahkamahagung.go.id/feed',
+                'Mahkamah Agung' => 'https://rss.pt-yogyakarta.go.id/?maripengumuman',
+                'Badilum' => 'https://rss.pt-yogyakarta.go.id/?badilumpengumuman',
             ],
             'youtube_feed_url' => 'https://www.youtube.com/feeds/videos.xml?channel_id=UCxfoRjLZ1v7pFv5bL5arP8Q',
             'sipp_schedule_url' => 'https://sipp.pn-tanahgrogot.go.id/list_jadwal_sidang',
