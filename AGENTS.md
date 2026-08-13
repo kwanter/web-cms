@@ -80,10 +80,11 @@ Swapping these or unifying them breaks the signed-read path. Build-time vs runti
 `admin.role:admin_staff` — content staff (edit, upload, manage own resources).
 Routes without either are open to any authenticated admin. Check `routes/api.php` for per-route tier before changing authorization.
 
-### Updater subsystem (large, mostly self-contained)
+### Updater subsystem (sealed — ~13k LOC, ~45% of backend code)
 
-`backend/app/Services/Updater/V2/` — self-deployment cutover system (~14k LOC across V1 + V2). Swaps the CMS's own backend + frontend trees from signed GitHub releases via Filament `CutoverControl` page + `/admin/cutover/*` routes.
+`backend/app/Services/Updater/` — self-deployment cutover system. Swaps the CMS's own backend + frontend trees from signed GitHub releases via Filament `CutoverControl` page + `/admin/cutover/*` routes.
 
+- **Sealed subsystem**: no new features, no file-splitting refactors without full deploy-pipeline testing. See `backend/app/Services/Updater/README.md` for the dependency map and `docs/adr-001-updater-scope.md` for the ongoing evaluation of simpler deploy alternatives.
 - **Gated by `UPDATER_ENABLED` env var.** Set `false` in dev/test (see `phpunit.xml`).
 - V1 still coexists with V2 via `Updater/LegacyInterop.php`.
 - Trust surface includes filesystem rename/symlink, `exec()` for tar verification, GitHub fetch, Symfony `Process`. Don't edit casually.
@@ -91,11 +92,11 @@ Routes without either are open to any authenticated admin. Check `routes/api.php
 
 ### WordPress importer (fossilized migration, still wired)
 
-`backend/app/Support/Imports/WordPressRestImporter.php` (1,845 lines) + admin REST routes at `/api/v1/admin/wordpress-import/*` + CLI commands under `wordpress:*`. Touches `Post`, `MediaFile`, `User` directly. Rehearsal runbook: `ops/MIGRATION-REHEARSAL.md`.
+`backend/app/Support/Imports/WordPressRestImporter.php` + `WordPress/` sub-importers (`WordPressPostImporter`, `WordPressMediaImporter`, `WordPressImportContext`, `WordPressUserResolver`, ~1,850 LOC total) + admin REST routes at `/api/v1/admin/wordpress-import/*` + CLI commands under `wordpress:*`. Touches `Post`, `MediaFile`, `User` directly. Rehearsal runbook: `ops/MIGRATION-REHEARSAL.md`.
 
-### Post taxonomy is JSON columns, not relational
+### Post taxonomy is relational (pivot tables)
 
-`Post` stores categories and tags as `categories_json` / `tags_json` array columns — there are **no `Category` or `Tag` Eloquent models**, despite what older docs may claim. Don't add `BelongsToMany` relations to `Post` without first migrating the JSON into proper tables.
+`Post` has `belongsToMany` relations to `Category` and `Tag` via `post_category` and `post_tag` pivot tables (migrations `2026_08_12_000001` through `000003`). The legacy `categories_json` / `tags_json` columns have been **dropped**. Taxonomy is synced via `Post::syncTaxonomy(array $categoryNames, array $tagNames)`, which first-or-creates rows by name.
 
 ## Testing — must-know quirks
 

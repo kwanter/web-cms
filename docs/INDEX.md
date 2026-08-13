@@ -18,9 +18,12 @@ Add your topic files in `docs/learnings/` and list them here with token estimate
 
 ## Archives
 
-- `docs/archive/` — dated audit outputs and one-off plans. 2026-08-12 holds superseded planning docs (`plan-*`).
-- Active plan: `plan-remediation-2026-08-12.md` (repo root).
+- `docs/archive/` — dated audit outputs and one-off plans.
+  - `2026-08-12/` — superseded planning docs (`plan-*`).
+  - `2026-08-13/` — completed remediation plans, frontend plan files, stale scan docs.
+- Active plan: `plan-architecture-audit-2026-08-13.md` (repo root).
+- Architecture decision records: `docs/adr-*.md`.
 
 ---
 
-**Last Updated**: 2026-08-12
+**Last Updated**: 2026-08-13
