@@ -1,7 +1,7 @@
 # ADR-001: Updater Subsystem Scope
 
 **Date:** 2026-08-13
-**Status:** Proposal — decision pending operator evaluation
+**Status:** Accepted — Option C selected (2026-08-13). Operator confirmed no cPanel SSH access.
 
 ## Context
 
@@ -77,15 +77,32 @@ This complexity is load-bearing (the system is deployed to production) but dispr
 
 ## Recommendation
 
-**Investigate Option B first.** If cPanel SSH access is available, a git-pull deploy script (50-100 lines of bash) replaces 13,000 lines of PHP. The frontend can be built on a CI runner and rsynced.
+**Selected: Option C — Extract V2 into a separate Composer package.**
 
-If Option B is blocked (no SSH, no git on cPanel), fall back to Option C (extract to package) to at least slim the CMS core.
+Operator confirmed (2026-08-13) that the cPanel hosting plan does not include
+SSH/terminal access, which blocks Option B (git-pull deploy). Option C
+isolates the updater complexity in its own package while keeping the CMS core
+navigable (~16K LOC instead of ~29K).
 
-Default to Option A only if both B and C are blocked.
+### Next steps for Option C
+
+1. Scope which `Updater/` classes touch `App\Models\{Post,MediaFile,User}`
+   and Filament pages — these are the coupling points that must be severed
+   or abstracted via interfaces.
+2. Create `web-cms/updater` Composer package with its own service provider,
+   config publishing, and test suite.
+3. Register the package in the CMS `composer.json` as a dependency.
+4. Gate behind `UPDATER_ENABLED` env var as before — the package is inert
+   unless explicitly enabled.
+
+### Effort estimate
+~1-2 days for the extraction. Not blocking — the updater works correctly
+today. Schedule as a dedicated effort when there's capacity for full
+deploy-pipeline testing.
 
 ## Next steps
 
-1. **Operator:** confirm whether cPanel hosting plan includes SSH/terminal access.
-2. If SSH available: prototype a git-pull deploy script, test on staging.
-3. If SSH unavailable: scope the Option C extraction (which classes touch which App\Models).
-4. Record decision here once made.
+1. **Done (2026-08-13):** Operator confirmed no SSH access → Option C selected.
+2. Scope the extraction: identify which classes touch which `App\Models` and Filament pages.
+3. Create `web-cms/updater` package structure.
+4. Full deploy-pipeline testing before cutover.
