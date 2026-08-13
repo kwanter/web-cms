@@ -6,14 +6,15 @@ import {
   Pencil,
   Trash2,
   Plus,
-  X,
   Loader2,
   Image as ImageIcon,
 } from "lucide-react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
-import { useState, useEffect, useCallback } from "react";
+import { useState } from "react";
 
+import { CollectionAddMediaDialog } from "@/components/cms/collection-add-media-dialog";
+import { CollectionMediaGrid } from "@/components/cms/collection-media-grid";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -26,23 +27,14 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
 import { useAdminResource } from "@/hooks/use-admin-resource";
+import { useCollectionMedia } from "@/hooks/use-collection-media";
 import {
   getCollection,
   getCollectionMedia,
   deleteCollection,
-  removeFileFromCollection,
-  addFilesToCollection,
-  listMediaFiles,
 } from "@/lib/cms-admin-client";
-import { formatBytes, formatDate } from "@/lib/file-utils";
+import { formatDate } from "@/lib/file-utils";
 
 import type {
   AdminCollection,
@@ -55,11 +47,8 @@ export default function CollectionDetailPage() {
   const router = useRouter();
   const collectionId = Number(params.id);
 
-  const [mediaResultState, setMediaResultState] =
-    useState<AdminPaginatedResponse<AdminMediaFile> | null>(null);
   const [showDelete, setShowDelete] = useState(false);
   const [showAddMedia, setShowAddMedia] = useState(false);
-  const [currentPage, setCurrentPage] = useState(1);
 
   const { data, loading } = useAdminResource<{
     collection: AdminCollection;
@@ -73,32 +62,15 @@ export default function CollectionDetailPage() {
   );
   const collection = data?.collection ?? null;
 
-  // Pagination/removal mutate a local copy; fall back to the initial page from the hook.
-  const mediaResult = mediaResultState ?? data?.media ?? null;
-
-  const fetchMedia = useCallback(
-    (page: number) => {
-      getCollectionMedia(collectionId, { page, per_page: 24 }).then(
-        (result) => {
-          setMediaResultState(result);
-          setCurrentPage(page);
-        }
-      );
-    },
-    [collectionId]
-  );
+  const { mediaResult, currentPage, fetchMedia, removeMedia } =
+    useCollectionMedia(collectionId, data?.media ?? null);
 
   const handleDelete = async () => {
     await deleteCollection(collectionId);
     router.push("/cms/dashboard/collections");
   };
 
-  const handleRemoveMedia = async (mediaId: number) => {
-    await removeFileFromCollection(collectionId, mediaId);
-    fetchMedia(currentPage);
-  };
-
-  if (loading) {
+  if (loading || !collection) {
     return (
       <div className="space-y-6">
         <div className="flex items-center gap-4">
@@ -107,22 +79,11 @@ export default function CollectionDetailPage() {
               <ArrowLeft className="h-4 w-4" />
             </Link>
           </Button>
-          <Loader2 className="h-5 w-5 animate-spin" />
-        </div>
-      </div>
-    );
-  }
-
-  if (!collection) {
-    return (
-      <div className="space-y-6">
-        <div className="flex items-center gap-4">
-          <Button variant="ghost" size="icon" asChild>
-            <Link href="/cms/dashboard/collections">
-              <ArrowLeft className="h-4 w-4" />
-            </Link>
-          </Button>
-          <p className="text-muted-foreground">Koleksi tidak ditemukan.</p>
+          {loading ? (
+            <Loader2 className="h-5 w-5 animate-spin" />
+          ) : (
+            <p className="text-muted-foreground">Koleksi tidak ditemukan.</p>
+          )}
         </div>
       </div>
     );
@@ -192,71 +153,12 @@ export default function CollectionDetailPage() {
           </CardContent>
         </Card>
       ) : (
-        <>
-          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6 gap-4">
-            {mediaResult.data.map((file) => (
-              <Card key={file.id} className="group relative overflow-hidden">
-                <CardContent className="p-3">
-                  <div className="aspect-square rounded-md overflow-hidden bg-muted mb-2 flex items-center justify-center">
-                    {file.is_image ? (
-                      <img
-                        src={file.url}
-                        alt={file.alt_text || file.original_name}
-                        className="w-full h-full object-cover"
-                      />
-                    ) : (
-                      <span className="text-3xl">
-                        {file.mime_type.startsWith("video/")
-                          ? "🎬"
-                          : file.mime_type === "application/pdf"
-                            ? "📄"
-                            : "📎"}
-                      </span>
-                    )}
-                  </div>
-                  <p className="text-xs truncate font-medium">
-                    {file.original_name}
-                  </p>
-                  <p className="text-xs text-muted-foreground">
-                    {formatBytes(file.size)}
-                  </p>
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    className="absolute top-1 right-1 h-7 w-7 opacity-0 group-hover:opacity-100 transition-opacity"
-                    onClick={() => handleRemoveMedia(file.id)}
-                    title="Hapus dari koleksi"
-                  >
-                    <X className="h-4 w-4" />
-                  </Button>
-                </CardContent>
-              </Card>
-            ))}
-          </div>
-
-          {/* Pagination */}
-          {mediaResult.meta.last_page > 1 && (
-            <div className="flex justify-center gap-2">
-              <Button
-                variant="outline"
-                disabled={currentPage === 1}
-                onClick={() => fetchMedia(currentPage - 1)}
-              >
-                ← Sebelumnya
-              </Button>
-              <span className="py-2 px-4 text-sm text-muted-foreground">
-                Halaman {currentPage} dari {mediaResult.meta.last_page}
-              </span>
-              <Button
-                variant="outline"
-                disabled={currentPage >= mediaResult.meta.last_page}
-                onClick={() => fetchMedia(currentPage + 1)}
-              >
-                Selanjutnya →
-              </Button>
-            </div>
-          )}
-        </>
+        <CollectionMediaGrid
+          mediaResult={mediaResult}
+          currentPage={currentPage}
+          onPageChange={fetchMedia}
+          onRemove={removeMedia}
+        />
       )}
 
       {/* Delete Dialog */}
@@ -278,7 +180,7 @@ export default function CollectionDetailPage() {
 
       {/* Add Media Dialog */}
       {showAddMedia && (
-        <AddMediaDialog
+        <CollectionAddMediaDialog
           collectionId={collectionId}
           existingIds={
             new Set(mediaResult?.data.map((f) => f.id) ?? [])
@@ -288,125 +190,5 @@ export default function CollectionDetailPage() {
         />
       )}
     </div>
-  );
-}
-
-function AddMediaDialog({
-  collectionId,
-  existingIds,
-  onClose,
-  onAdded,
-}: {
-  collectionId: number;
-  existingIds: Set<number>;
-  onClose: () => void;
-  onAdded: () => void;
-}) {
-  const [files, setFiles] = useState<AdminMediaFile[]>([]);
-  const [selected, setSelected] = useState<Set<number>>(new Set());
-  const [search, setSearch] = useState("");
-  const [submitting, setSubmitting] = useState(false);
-
-  useEffect(() => {
-    listMediaFiles({ per_page: 100, search: search || undefined }).then(
-      (result) => {
-        setFiles(
-          result.data.filter((f) => !existingIds.has(f.id))
-        );
-      }
-    );
-  }, [search, existingIds]);
-
-  const handleAdd = async () => {
-    if (selected.size === 0) return;
-    setSubmitting(true);
-    try {
-      await addFilesToCollection(collectionId, Array.from(selected));
-      onAdded();
-      onClose();
-    } finally {
-      setSubmitting(false);
-    }
-  };
-
-  const toggleSelect = (id: number) => {
-    setSelected((prev) => {
-      const next = new Set(prev);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
-      return next;
-    });
-  };
-
-  return (
-    <Dialog open onOpenChange={onClose}>
-      <DialogContent className="max-w-3xl max-h-[80vh] overflow-y-auto">
-        <DialogHeader>
-          <DialogTitle>Tambah File ke Koleksi</DialogTitle>
-        </DialogHeader>
-        <div className="space-y-4">
-          <Input
-            placeholder="Cari file..."
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-          />
-          {files.length === 0 ? (
-            <p className="text-center text-muted-foreground py-8">
-              Tidak ada file tersedia.
-            </p>
-          ) : (
-            <div className="grid grid-cols-3 md:grid-cols-4 gap-3">
-              {files.map((file) => (
-                <Card
-                  key={file.id}
-                  className={`cursor-pointer transition-colors ${
-                    selected.has(file.id)
-                      ? "ring-2 ring-primary"
-                      : "hover:bg-accent"
-                  }`}
-                  onClick={() => toggleSelect(file.id)}
-                >
-                  <CardContent className="p-2">
-                    <div className="aspect-square rounded-md overflow-hidden bg-muted mb-1 flex items-center justify-center">
-                      {file.is_image ? (
-                        <img
-                          src={file.url}
-                          alt={file.original_name}
-                          className="w-full h-full object-cover"
-                        />
-                      ) : (
-                        <span className="text-2xl">📎</span>
-                      )}
-                    </div>
-                    <p className="text-xs truncate">{file.original_name}</p>
-                  </CardContent>
-                </Card>
-              ))}
-            </div>
-          )}
-          <div className="flex items-center justify-between pt-4 border-t">
-            <span className="text-sm text-muted-foreground">
-              {selected.size} file dipilih
-            </span>
-            <div className="flex gap-2">
-              <Button variant="outline" onClick={onClose}>
-                Batal
-              </Button>
-              <Button
-                onClick={handleAdd}
-                disabled={selected.size === 0 || submitting}
-              >
-                {submitting ? (
-                  <Loader2 className="h-4 w-4 animate-spin mr-2" />
-                ) : (
-                  <Plus className="h-4 w-4 mr-2" />
-                )}
-                Tambah {selected.size > 0 ? `(${selected.size})` : ""}
-              </Button>
-            </div>
-          </div>
-        </div>
-      </DialogContent>
-    </Dialog>
   );
 }

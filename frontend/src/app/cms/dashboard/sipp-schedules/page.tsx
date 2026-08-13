@@ -1,18 +1,9 @@
 "use client";
 
-import { useEffect, useState } from "react";
-
-import { Badge } from "@/components/ui/badge";
+import { SyncDateModal } from "@/components/cms/sipp-sync-date-modal";
+import { SyncStatusCard } from "@/components/cms/sipp-sync-status-card";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import {
   Table,
@@ -22,165 +13,8 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { useAdminResource } from "@/hooks/use-admin-resource";
-import { getBrowserApiBase } from "@/lib/api-config";
-import {
-  AdminApiError,
-  getSippScheduleStatus,
-  syncSippSchedules,
-} from "@/lib/cms-admin-client";
-
-import type {
-  AdminIntegrationRun,
-  AdminIntegrationRunStatus,
-  AdminSippSchedule,
-  AdminSippStatusResponse,
-  AdminSippSyncConflictResponse,
-} from "@/lib/cms-admin-types";
-
-type SyncAction = "rolling" | "date";
-
-function formatDateTime(dt: string | null): string {
-  if (!dt) return "-";
-  return new Date(dt).toLocaleString("id-ID", {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-  });
-}
-
-function formatDate(d: string): string {
-  return new Date(d).toLocaleDateString("id-ID", {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-  });
-}
-
-function SyncStatusCard({
-  run,
-  syncing,
-  lockMessage,
-  onSyncRolling,
-  onSyncDate,
-}: {
-  run: AdminIntegrationRun | null;
-  syncing: boolean;
-  lockMessage: string | null;
-  onSyncRolling: () => void;
-  onSyncDate: () => void;
-}) {
-  const statusLabel: Record<AdminIntegrationRunStatus, string> = {
-    running: "Berjalan",
-    success: "Berhasil",
-    partial: "Sebagian",
-    failed: "Gagal",
-  };
-
-  const statusVariant =
-    run?.status === "success"
-      ? "default"
-      : run?.status === "failed"
-        ? "destructive"
-        : run?.status === "partial"
-          ? "secondary"
-          : "outline";
-
-  const statusBadgeClass =
-    run?.status === "partial"
-      ? "bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/40"
-      : undefined;
-
-  const meta = run?.meta;
-  const failedDates = meta?.failed_dates ?? [];
-  const warnings = meta?.warnings ?? [];
-
-  return (
-    <Card>
-      <CardHeader>
-        <CardTitle className="text-base">Status Sinkronisasi SIPP</CardTitle>
-      </CardHeader>
-      <CardContent className="space-y-4">
-        {lockMessage && (
-          <div className="rounded-md border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-sm text-amber-800 dark:text-amber-200">
-            {lockMessage}
-          </div>
-        )}
-
-        <div className="flex flex-wrap items-center gap-3">
-          <Badge variant={statusVariant} className={statusBadgeClass}>
-            {run ? statusLabel[run.status] : "Belum pernah"}
-          </Badge>
-          {run?.items_synced != null && (
-            <span className="text-sm text-muted-foreground">
-              {run.items_synced} jadwal disinkronkan
-            </span>
-          )}
-          {meta?.rows_deactivated != null && meta.rows_deactivated > 0 && (
-            <span className="text-sm text-muted-foreground">
-              {meta.rows_deactivated} dinonaktifkan
-            </span>
-          )}
-        </div>
-
-        {run?.status === "running" && (
-          <p className="text-sm text-muted-foreground">
-            Sinkronisasi sedang berjalan...
-          </p>
-        )}
-
-        {run?.error_message && (
-          <p className="text-sm text-destructive">{run.error_message}</p>
-        )}
-
-        {failedDates.length > 0 && (
-          <div className="space-y-1">
-            <p className="text-sm font-medium">Tanggal gagal:</p>
-            <ul className="space-y-1 text-sm text-muted-foreground">
-              {failedDates.map((f) => (
-                <li key={f.date}>
-                  <span className="font-medium text-foreground">
-                    {formatDate(f.date)}
-                  </span>
-                  {" — "}
-                  {f.message}
-                </li>
-              ))}
-            </ul>
-          </div>
-        )}
-
-        {warnings.length > 0 && (
-          <div className="space-y-1">
-            <p className="text-sm font-medium">Peringatan:</p>
-            <ul className="list-disc space-y-1 pl-4 text-sm text-muted-foreground">
-              {warnings.map((w, i) => (
-                <li key={i}>{w}</li>
-              ))}
-            </ul>
-          </div>
-        )}
-
-        {run?.finished_at && (
-          <p className="text-xs text-muted-foreground">
-            Terakhir: {formatDateTime(run.finished_at)}
-          </p>
-        )}
-
-        <div className="flex flex-wrap gap-2 pt-1">
-          <Button onClick={onSyncRolling} disabled={syncing}>
-            {syncing ? "Menyinkronkan..." : "Sinkronisasi Rolling Window"}
-          </Button>
-          <Button variant="outline" onClick={onSyncDate} disabled={syncing}>
-            Sinkronisasi Tanggal Terpilih
-          </Button>
-        </div>
-      </CardContent>
-    </Card>
-  );
-}
+import { useSippSchedules } from "@/hooks/use-sipp-schedules";
+import { formatDate } from "@/lib/sipp-utils";
 
 function ScheduleStats({
   stats,
@@ -201,134 +35,28 @@ function ScheduleStats({
   );
 }
 
-function SyncDateModal({
-  open,
-  onClose,
-  date,
-  onDateChange,
-  onConfirm,
-  syncing,
-}: {
-  open: boolean;
-  date: string;
-  onDateChange: (v: string) => void;
-  onConfirm: () => void;
-  onClose: () => void;
-  syncing: boolean;
-}) {
-  return (
-    <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>Sinkronisasi Tanggal Terpilih</DialogTitle>
-          <DialogDescription>
-            Pilih satu tanggal untuk menyinkronkan jadwal dari SIPP.
-          </DialogDescription>
-        </DialogHeader>
-        <div className="space-y-2 py-2">
-          <label className="text-sm font-medium">Tanggal</label>
-          <input
-            type="date"
-            value={date}
-            onChange={(e) => onDateChange(e.target.value)}
-            className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
-          />
-        </div>
-        <DialogFooter>
-          <Button variant="outline" onClick={onClose} disabled={syncing}>
-            Batal
-          </Button>
-          <Button onClick={onConfirm} disabled={syncing || !date}>
-            {syncing ? "Menyinkronkan..." : "Sinkronkan"}
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
-  );
-}
-
 export default function SippSchedulesPage() {
-  const [syncing, setSyncing] = useState(false);
-  const [page, setPage] = useState(1);
-  const [totalPages, setTotalPages] = useState(1);
-  const [total, setTotal] = useState(0);
-  const [date, setDate] = useState("");
-  const [search, setSearch] = useState("");
-  const [syncDateOpen, setSyncDateOpen] = useState(false);
-  const [syncDate, setSyncDate] = useState(() => {
-    const t = new Date();
-    return `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, "0")}-${String(t.getDate()).padStart(2, "0")}`;
-  });
-  const [lockMessage, setLockMessage] = useState<string | null>(null);
-
-  const { data: statusRes, refresh: refreshStatus } = useAdminResource<AdminSippStatusResponse>(
-    () => getSippScheduleStatus(),
-    [],
-  );
-  const sippRun = statusRes?.data ?? null;
-  const stats = statusRes?.stats ?? { total: 0, active: 0 };
-
-  const { data: scheduleData, loading, refresh: refreshSchedules } = useAdminResource<AdminSippSchedule[]>(
-    async () => {
-      const params: Record<string, string | number> = { page };
-      if (date) params.date = date;
-      if (search) params.search = search;
-      const query = new URLSearchParams(
-        Object.fromEntries(
-          Object.entries(params).filter(([, v]) => v !== ""),
-        ) as Record<string, string>,
-      ).toString();
-      const baseUrl = getBrowserApiBase();
-      const res = await fetch(`${baseUrl}/admin/sipp-schedules?${query}`, {
-        credentials: "include",
-      });
-      const data = await res.json();
-      setPage(data.meta?.current_page ?? 1);
-      setTotalPages(data.meta?.last_page ?? 1);
-      setTotal(data.meta?.total ?? 0);
-      return Array.isArray(data.data) ? data.data : [];
-    },
-    [page, date, search],
-  );
-  const schedules = scheduleData ?? [];
-
-  // Poll while a run is in-flight so the card converges on a terminal state
-  // without a manual refresh. Stops once the latest run is terminal.
-  useEffect(() => {
-    if (sippRun?.status !== "running") return;
-    const id = setInterval(() => {
-      refreshStatus();
-    }, 4000);
-    return () => clearInterval(id);
-  }, [sippRun, refreshStatus]);
-
-  const runSync = async (action: SyncAction, selectedDate?: string) => {
-    setSyncing(true);
-    setLockMessage(null);
-    try {
-      await syncSippSchedules(action === "date" ? selectedDate : undefined);
-      refreshStatus();
-      refreshSchedules();
-    } catch (e) {
-      if (e instanceof AdminApiError && e.status === 409) {
-        const payload = (e.data ?? {}) as AdminSippSyncConflictResponse;
-        const activeRunId = payload.active_run_id ?? null;
-        setLockMessage(
-          activeRunId
-            ? `Sinkronisasi lain sedang berjalan (run #${activeRunId}). Coba lagi sebentar.`
-            : "Sinkronisasi lain sedang berjalan. Coba lagi sebentar.",
-        );
-        // Surface the still-running run so the card reflects reality.
-        refreshStatus();
-      } else {
-        // Non-lock errors: keep the card truthful; fetchStatus may show a failed run.
-        refreshStatus();
-      }
-    } finally {
-      setSyncing(false);
-      setSyncDateOpen(false);
-    }
-  };
+  const {
+    sippRun,
+    stats,
+    schedules,
+    loading,
+    page,
+    totalPages,
+    total,
+    setPage,
+    date,
+    setDate,
+    search,
+    setSearch,
+    syncing,
+    lockMessage,
+    syncDateOpen,
+    setSyncDateOpen,
+    syncDate,
+    setSyncDate,
+    runSync,
+  } = useSippSchedules();
 
   return (
     <div className="space-y-6">
@@ -357,19 +85,13 @@ export default function SippSchedulesPage() {
             <Input
               type="date"
               value={date}
-              onChange={(e) => {
-                setDate(e.target.value);
-                setPage(1);
-              }}
+              onChange={(e) => setDate(e.target.value)}
               className="max-w-xs"
             />
             <Input
               placeholder="Cari nomor perkara atau agenda..."
               value={search}
-              onChange={(e) => {
-                setSearch(e.target.value);
-                setPage(1);
-              }}
+              onChange={(e) => setSearch(e.target.value)}
               className="max-w-xs"
             />
           </div>
@@ -403,13 +125,7 @@ export default function SippSchedulesPage() {
               ) : (
                 schedules.map((s) => (
                   <TableRow key={s.id}>
-                    <TableCell>
-                      {new Date(s.hearing_date).toLocaleDateString("id-ID", {
-                        day: "numeric",
-                        month: "short",
-                        year: "numeric",
-                      })}
-                    </TableCell>
+                    <TableCell>{formatDate(s.hearing_date)}</TableCell>
                     <TableCell className="font-medium">{s.case_number}</TableCell>
                     <TableCell>{s.agenda}</TableCell>
                     <TableCell>{s.courtroom ?? "-"}</TableCell>
