@@ -7,7 +7,7 @@ namespace App\Http\Controllers\Api\V1\Admin;
 use App\Http\Controllers\Concerns\BuildsPaginationEnvelope;
 use App\Http\Controllers\Controller;
 use App\Models\CaseStatistic;
-use App\Support\Integrations\SippSyncService;
+use App\Services\Integrations\SippSyncService;
 use App\Support\LikePattern;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;

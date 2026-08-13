@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Support\Integrations\Sipp;
+namespace App\Services\Integrations\Sipp;
 
 /**
  * Date-range management and status aggregation for SIPP sync operations.

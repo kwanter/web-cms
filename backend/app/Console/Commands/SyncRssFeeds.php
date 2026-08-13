@@ -2,8 +2,8 @@
 
 namespace App\Console\Commands;
 
-use App\Support\Integrations\IntegrationSettings;
-use App\Support\Integrations\RssSyncService;
+use App\Services\Integrations\IntegrationSettings;
+use App\Services\Integrations\RssSyncService;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Cache;
 

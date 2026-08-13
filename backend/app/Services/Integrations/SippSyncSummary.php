@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Support\Integrations;
+namespace App\Services\Integrations;
 
 /**
  * Structured summary of a SIPP sync operation (rolling window or single date).

@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace App\Support\Integrations\Sipp;
+namespace App\Services\Integrations\Sipp;
 
-use App\Support\Integrations\SippScheduleParseResult;
+use App\Services\Integrations\SippScheduleParseResult;
 use Illuminate\Support\Str;
 
 /** Pure HTML parser for SIPP schedule + statistics pages. No I/O, no DB. */

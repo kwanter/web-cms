@@ -2,7 +2,7 @@
 
 namespace App\Console\Commands;
 
-use App\Support\Visitors\VisitorStatsService;
+use App\Services\Visitors\VisitorStatsService;
 use Illuminate\Console\Command;
 
 class RollupVisitorStats extends Command

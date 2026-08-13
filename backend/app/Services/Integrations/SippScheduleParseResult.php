@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Support\Integrations;
+namespace App\Services\Integrations;
 
 /**
  * Typed parse result for a single SIPP schedule page fetch.

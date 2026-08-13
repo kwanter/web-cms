@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Support\Visitors;
+namespace App\Services\Visitors;
 
 use App\Models\VisitorEvent;
 use App\Models\VisitorStat;

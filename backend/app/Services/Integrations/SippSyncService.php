@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace App\Support\Integrations;
+namespace App\Services\Integrations;
 
 use App\Models\CaseStatistic;
 use App\Models\IntegrationRun;
-use App\Support\Integrations\Sipp\SippHtmlParser;
-use App\Support\Integrations\Sipp\SippScheduleRepository;
-use App\Support\Integrations\Sipp\SippSyncCoordinator;
+use App\Services\Integrations\Sipp\SippHtmlParser;
+use App\Services\Integrations\Sipp\SippScheduleRepository;
+use App\Services\Integrations\Sipp\SippSyncCoordinator;
 use App\Support\Net\SafeOutboundUrl;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
