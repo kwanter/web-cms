@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Support\Integrations;
 
-use App\Support\Integrations\SippScheduleParseResult;
-use App\Support\Integrations\SippSyncService;
+use App\Services\Integrations\SippScheduleParseResult;
+use App\Services\Integrations\SippSyncService;
 use PHPUnit\Framework\TestCase;
 
 /**

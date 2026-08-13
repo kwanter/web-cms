@@ -14,7 +14,7 @@ use App\Models\SippSchedule;
 use App\Models\Survey;
 use App\Models\VisitorStat;
 use App\Models\YoutubeItem;
-use App\Support\Visitors\VisitorStatsService;
+use App\Services\Visitors\VisitorStatsService;
 use Illuminate\Support\Facades\Cache;
 
 class HomepagePayload

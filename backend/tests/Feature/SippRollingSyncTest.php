@@ -7,7 +7,7 @@ namespace Tests\Feature;
 use App\Models\IntegrationRun;
 use App\Models\Setting;
 use App\Models\SippSchedule;
-use App\Support\Integrations\SippSyncService;
+use App\Services\Integrations\SippSyncService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Cache;

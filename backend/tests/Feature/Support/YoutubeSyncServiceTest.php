@@ -2,7 +2,7 @@
 
 namespace Tests\Feature\Support;
 
-use App\Support\Integrations\YoutubeSyncService;
+use App\Services\Integrations\YoutubeSyncService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;

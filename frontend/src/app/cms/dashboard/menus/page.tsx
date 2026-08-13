@@ -1,12 +1,11 @@
 "use client";
 
-import { DndContext, closestCenter, KeyboardSensor, PointerSensor, useSensor, useSensors, DragEndEvent } from "@dnd-kit/core";
-import { SortableContext, sortableKeyboardCoordinates, verticalListSortingStrategy, useSortable } from "@dnd-kit/sortable";
-import { CSS } from "@dnd-kit/utilities";
-import { GripVertical } from "lucide-react";
+import { DndContext, closestCenter, KeyboardSensor, PointerSensor, useSensor, useSensors, type DragEndEvent } from "@dnd-kit/core";
+import { SortableContext, sortableKeyboardCoordinates, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import { useState, useCallback } from "react";
 import { toast } from "sonner";
 
+import { SortableMenuItem } from "@/components/cms/menu-sortable-item";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -18,52 +17,10 @@ import { Separator } from "@/components/ui/separator";
 import { useAdminResource } from "@/hooks/use-admin-resource";
 import { adminList, adminCreate, adminUpdate, adminDelete, adminReorder } from "@/lib/cms-admin-client";
 import { normalizeMenuTree, findMenuInTree, getSiblings } from "@/lib/menu-reorder";
+import { buildParentOptions, EMPTY_MENU_FORM, flattenMenuTree, type LocationFilter, type MenuWithDepth } from "@/lib/menu-utils";
 import { cn } from "@/lib/utils";
 
 import type { AdminMenu, AdminMenuFormData, AdminResourceResponse } from "@/lib/cms-admin-types";
-
-type MenuWithDepth = {
-  menu: AdminMenu;
-  depth: number;
-};
-
-function flattenMenuTree(
-  menus: AdminMenu[],
-  depth = 0,
-  result: MenuWithDepth[] = [],
-): MenuWithDepth[] {
-  for (const menu of menus) {
-    result.push({ menu, depth });
-    if (menu.children.length > 0) {
-      flattenMenuTree(menu.children, depth + 1, result);
-    }
-  }
-  return result;
-}
-
-function buildParentOptions(menus: AdminMenu[], prefix = ""): { value: string; label: string }[] {
-  const options: { value: string; label: string }[] = [];
-  for (const menu of menus) {
-    options.push({ value: String(menu.id), label: `${prefix}${menu.label}` });
-    if (menu.children.length > 0) {
-      options.push(...buildParentOptions(menu.children, `${prefix}— `));
-    }
-  }
-  return options;
-}
-
-type LocationFilter = "all" | "header" | "footer";
-
-const EMPTY_FORM: AdminMenuFormData = {
-  label: "",
-  url: "",
-  target: "_self",
-  icon: null,
-  menu_location: "header",
-  parent_id: null,
-  sort_order: 0,
-  is_active: true,
-};
 
 // Sortable menu item component
 interface SortableMenuItemProps {
@@ -73,99 +30,11 @@ interface SortableMenuItemProps {
   onDelete: (menu: AdminMenu) => void;
 }
 
-function SortableMenuItem({ menu, depth, onEdit, onDelete }: SortableMenuItemProps) {
-  const {
-    attributes,
-    listeners,
-    setNodeRef,
-    transform,
-    transition,
-    isDragging,
-  } = useSortable({ id: menu.id });
-
-  const style = {
-    transform: CSS.Transform.toString(transform),
-    transition,
-    opacity: isDragging ? 0.5 : 1,
-    paddingLeft: `${depth * 24 + 16}px`,
-  };
-
-  return (
-    <div
-      ref={setNodeRef}
-      style={style}
-      className={cn(
-        "flex items-center gap-2 px-4 py-3 hover:bg-muted/50 transition-colors",
-        isDragging && "bg-muted z-50 shadow-lg rounded-md"
-      )}
-    >
-      {/* Drag handle */}
-      <button
-        type="button"
-        className="cursor-grab active:cursor-grabbing text-muted-foreground hover:text-foreground shrink-0"
-        {...attributes}
-        {...listeners}
-        title="Seret untuk mengurutkan"
-      >
-        <GripVertical className="w-4 h-4" />
-      </button>
-
-      {/* Indent indicator */}
-      {depth > 0 && (
-        <div className="flex items-center gap-1 shrink-0">
-          {Array.from({ length: depth }).map((_, i) => (
-            <div key={i} className="w-6 h-px bg-border" />
-          ))}
-          <div className="w-px h-6 bg-border" />
-        </div>
-      )}
-
-      {/* Menu info */}
-      <div className="flex-1 min-w-0">
-        <div className="flex items-center gap-2">
-          <span className="font-medium truncate">{menu.label}</span>
-          <Badge
-            variant={menu.is_active ? "default" : "secondary"}
-            className="text-xs shrink-0"
-          >
-            {menu.is_active ? "Aktif" : "Nonaktif"}
-          </Badge>
-          {menu.target === "_blank" && (
-            <Badge variant="outline" className="text-xs shrink-0">
-              External
-            </Badge>
-          )}
-        </div>
-        <p className="text-xs text-muted-foreground truncate">{menu.url}</p>
-      </div>
-
-      {/* Actions */}
-      <div className="flex items-center gap-1 shrink-0">
-        <Button
-          variant="ghost"
-          size="sm"
-          onClick={() => onEdit(menu)}
-        >
-          Edit
-        </Button>
-        <Button
-          variant="ghost"
-          size="sm"
-          className="text-destructive hover:text-destructive"
-          onClick={() => onDelete(menu)}
-        >
-          Hapus
-        </Button>
-      </div>
-    </div>
-  );
-}
-
 export default function MenusPage() {
   // Form dialog state
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editingMenu, setEditingMenu] = useState<AdminMenu | null>(null);
-  const [form, setForm] = useState<AdminMenuFormData>(EMPTY_FORM);
+  const [form, setForm] = useState<AdminMenuFormData>(EMPTY_MENU_FORM);
   const [formError, setFormError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
@@ -253,7 +122,7 @@ export default function MenusPage() {
 
   const openAddDialog = (menuLocation: "header" | "footer" = "header") => {
     setEditingMenu(null);
-    setForm({ ...EMPTY_FORM, menu_location: menuLocation });
+    setForm({ ...EMPTY_MENU_FORM, menu_location: menuLocation });
     setFormError(null);
     setDialogOpen(true);
   };

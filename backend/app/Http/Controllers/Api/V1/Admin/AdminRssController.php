@@ -8,7 +8,7 @@ use App\Http\Resources\Api\V1\Admin\IntegrationRunResource;
 use App\Http\Resources\Api\V1\Admin\RssItemResource;
 use App\Models\IntegrationRun;
 use App\Models\RssItem;
-use App\Support\Integrations\RssSyncService;
+use App\Services\Integrations\RssSyncService;
 use App\Support\LikePattern;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;

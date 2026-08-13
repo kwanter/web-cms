@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Support\Integrations;
+namespace App\Services\Integrations;
 
 use App\Models\IntegrationRun;
 use App\Models\RssItem;

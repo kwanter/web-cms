@@ -4,7 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\VisitorEvent;
 use App\Models\VisitorStat;
-use App\Support\Visitors\VisitorStatsService;
+use App\Services\Visitors\VisitorStatsService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
 use Tests\Concerns\SignsApiRequests;

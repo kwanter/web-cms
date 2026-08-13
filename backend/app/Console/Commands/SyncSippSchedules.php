@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace App\Console\Commands;
 
-use App\Support\Integrations\IntegrationSettings;
-use App\Support\Integrations\SippSyncService;
-use App\Support\Integrations\SippSyncSummary;
+use App\Services\Integrations\IntegrationSettings;
+use App\Services\Integrations\SippSyncService;
+use App\Services\Integrations\SippSyncSummary;
 use Illuminate\Console\Command;
 
 class SyncSippSchedules extends Command
