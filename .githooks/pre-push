@@ -1,0 +1,48 @@
+#!/usr/bin/env bash
+# Pre-push gate: runs backend + frontend tests before code reaches the remote.
+# Enable with: git config core.hooksPath .githooks
+#
+# Bypass for emergencies: git push --no-verify
+#
+# Philosophy: CI is the source of truth, but catching failures locally
+# saves a round-trip and prevents broken code from triggering a release tag.
+
+set -euo pipefail
+
+REPO_ROOT="$(git rev-parse --show-toplevel)"
+FAILED=0
+
+# ── Backend: preflight + PHPUnit (SQLite) ──────────────────────────────────
+echo "── Backend tests ────────────────────────────────────────────"
+if [ -f "$REPO_ROOT/backend/vendor/bin/phpunit" ]; then
+    (
+        cd "$REPO_ROOT/backend"
+        bash "$REPO_ROOT/ops/scripts/preflight.sh" >/dev/null 2>&1 || true
+        php artisan test --testsuite=Unit 2>&1
+    ) || FAILED=1
+else
+    echo "[pre-push] backend/vendor not installed — skipping backend tests"
+fi
+
+# ── Frontend: typecheck + Vitest ───────────────────────────────────────────
+echo "── Frontend tests ──────────────────────────────────────────"
+if [ -d "$REPO_ROOT/frontend/node_modules" ]; then
+    (
+        cd "$REPO_ROOT/frontend"
+        bun run typecheck 2>&1
+        bun run test 2>&1
+    ) || FAILED=1
+else
+    echo "[pre-push] frontend/node_modules not installed — skipping frontend tests"
+fi
+
+if [ "$FAILED" -ne 0 ]; then
+    echo ""
+    echo "[pre-push] ✗ Tests failed. Push blocked."
+    echo "[pre-push] Bypass with: git push --no-verify"
+    exit 1
+fi
+
+echo ""
+echo "[pre-push] ✓ All tests passed."
+exit 0
