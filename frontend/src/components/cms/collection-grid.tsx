@@ -1,7 +1,6 @@
 'use client';
 
 import { Plus, Search, FolderOpen } from 'lucide-react';
-import Link from 'next/link';
 import { useState } from 'react';
 
 import {
@@ -28,13 +27,14 @@ import type { AdminCollection, AdminPaginatedResponse } from '@/lib/cms-admin-ty
 interface CollectionGridProps {
   collections: AdminPaginatedResponse<AdminCollection>;
   currentPage: number;
-  search?: string;
+  search: string;
+  onSearchChange: (search: string) => void;
+  onPageChange: (page: number) => void;
 }
 
-export function CollectionGrid({ collections, currentPage, search }: CollectionGridProps) {
+export function CollectionGrid({ collections, currentPage, search, onSearchChange, onPageChange }: CollectionGridProps) {
   const [deleteId, setDeleteId] = useState<number | null>(null);
   const [showCreate, setShowCreate] = useState(false);
-  const [searchQuery, setSearchQuery] = useState(search || '');
 
   const handleDelete = async () => {
     if (deleteId) {
@@ -52,8 +52,8 @@ export function CollectionGrid({ collections, currentPage, search }: CollectionG
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
           <Input
             placeholder="Cari koleksi..."
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
+            value={search}
+            onChange={(e) => onSearchChange(e.target.value)}
             className="pl-10"
           />
         </div>
@@ -92,20 +92,16 @@ export function CollectionGrid({ collections, currentPage, search }: CollectionG
       {collections.meta.last_page > 1 && (
         <div className="flex justify-center gap-2">
           {currentPage > 1 && (
-            <Button variant="outline" asChild>
-              <Link href={`/cms/dashboard/collections?page=${currentPage - 1}${searchQuery ? `&search=${searchQuery}` : ''}`}>
-                ← Sebelumnya
-              </Link>
+            <Button variant="outline" onClick={() => onPageChange(currentPage - 1)}>
+              ← Sebelumnya
             </Button>
           )}
           <span className="py-2 px-4 text-sm text-muted-foreground">
             Halaman {currentPage} dari {collections.meta.last_page}
           </span>
           {currentPage < collections.meta.last_page && (
-            <Button variant="outline" asChild>
-              <Link href={`/cms/dashboard/collections?page=${currentPage + 1}${searchQuery ? `&search=${searchQuery}` : ''}`}>
-                Selanjutnya →
-              </Link>
+            <Button variant="outline" onClick={() => onPageChange(currentPage + 1)}>
+              Selanjutnya →
             </Button>
           )}
         </div>

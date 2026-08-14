@@ -27,6 +27,34 @@ function DataRows({ items }: { items: ListingScreenData["items"] }) {
   );
 }
 
+function ListingPagination({ data }: { data: ListingScreenData }) {
+  const current = data.current_page ?? 1;
+  const last = data.last_page ?? 1;
+  if (last <= 1) return null;
+
+  return (
+    <nav className="listing-pagination" aria-label="Navigasi halaman">
+      {current > 1 ? (
+        <Link href={`${data.basePath ?? ""}?page=${current - 1}`} className="listing-pagination__btn">
+          ← Sebelumnya
+        </Link>
+      ) : (
+        <span aria-hidden="true" />
+      )}
+      <span className="listing-pagination__info" aria-live="polite">
+        Halaman {current} dari {last}
+      </span>
+      {current < last ? (
+        <Link href={`${data.basePath ?? ""}?page=${current + 1}`} className="listing-pagination__btn">
+          Berikutnya →
+        </Link>
+      ) : (
+        <span aria-hidden="true" />
+      )}
+    </nav>
+  );
+}
+
 export function NewsListingScreen({ data }: { data: ListingScreenData }) {
   return (
     <div className="page-stack">
@@ -64,7 +92,7 @@ export function NewsListingScreen({ data }: { data: ListingScreenData }) {
             <div className="listing-empty">Belum ada konten dalam kategori ini.</div>
           )}
 
-          <div className="listing-footer">Halaman 1 dari 1</div>
+          <ListingPagination data={data} />
         </div>
       </section>
     </div>
@@ -110,7 +138,7 @@ export function AnnouncementScreen({ data }: { data: ListingScreenData }) {
             <div className="listing-empty">Belum ada pengumuman dalam kategori ini.</div>
           )}
 
-          <div className="listing-footer">Halaman 1 dari 1</div>
+          <ListingPagination data={data} />
         </div>
       </section>
     </div>
@@ -135,6 +163,7 @@ export function RelaasScreen({ data }: { data: ListingScreenData }) {
         )}
       </section>
       <div className="listing-footer">Panggilan relaas dipublikasikan berdasarkan data dari backend CMS.</div>
+      <ListingPagination data={data} />
     </div>
   );
 }
@@ -159,6 +188,7 @@ export function ProcurementScreen({ data }: { data: ListingScreenData }) {
           )}
         </SurfaceCard>
       </section>
+      <ListingPagination data={data} />
     </div>
   );
 }
@@ -203,6 +233,7 @@ export function AchievementScreen({ data }: { data: ListingScreenData }) {
         )}
       </section>
       <div className="listing-footer">Pengadilan Negeri Tanah Grogot — Melayani dengan Integritas</div>
+      <ListingPagination data={data} />
     </div>
   );
 }

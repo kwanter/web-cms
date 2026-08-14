@@ -66,7 +66,7 @@ export function sanitizeHtml(dirty: string | null | undefined): string {
                 tagName: "iframe",
                 attribs: {
                     ...attribs,
-                    sandbox: "allow-scripts allow-same-origin allow-presentation",
+                    sandbox: "allow-scripts allow-presentation",
                     referrerpolicy: "no-referrer",
                 },
             }),

@@ -2,8 +2,14 @@ import { NewsListingScreen } from "@/components/public-pages";
 import { getPosts } from "@/lib/cms-client";
 import { mapListingScreenData } from "@/lib/cms-mappers";
 
-export default async function KegiatanPage() {
-  const posts = await getPosts("kegiatan");
+export default async function KegiatanPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ page?: string }>;
+}) {
+  const { page } = await searchParams;
+  const pageNum = Math.max(1, Number(page) || 1);
+  const posts = await getPosts("kegiatan", pageNum);
 
   return (
     <NewsListingScreen
@@ -13,6 +19,10 @@ export default async function KegiatanPage() {
         description: undefined,
         prefix: "/kegiatan",
         featuredLabel: "Kegiatan unggulan",
+        pagination: {
+          currentPage: posts.current_page,
+          lastPage: posts.last_page,
+        },
       })}
     />
   );

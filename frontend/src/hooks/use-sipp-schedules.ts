@@ -1,15 +1,16 @@
 "use client";
 
-import { useCallback, useEffect, useState, type Dispatch, type SetStateAction } from "react";
+import { useCallback, useEffect, useState } from "react";
 
 import { useAdminResource } from "@/hooks/use-admin-resource";
-import { getBrowserApiBase } from "@/lib/api-config";
+import { usePaginatedList } from "@/hooks/use-paginated-list";
 import {
   AdminApiError,
   getSippScheduleStatus,
+  listSippSchedules,
   syncSippSchedules,
 } from "@/lib/cms-admin-client";
-import { buildScheduleQuery, toTodayIso, type SyncAction } from "@/lib/sipp-utils";
+import { toTodayIso, type SyncAction } from "@/lib/sipp-utils";
 
 import type {
   AdminIntegrationRun,
@@ -26,7 +27,7 @@ export interface UseSippSchedulesResult {
   page: number;
   totalPages: number;
   total: number;
-  setPage: Dispatch<SetStateAction<number>>;
+  setPage: (page: number) => void;
   date: string;
   setDate: (value: string) => void;
   search: string;
@@ -34,58 +35,47 @@ export interface UseSippSchedulesResult {
   syncing: boolean;
   lockMessage: string | null;
   syncDateOpen: boolean;
-  setSyncDateOpen: Dispatch<SetStateAction<boolean>>;
+  setSyncDateOpen: (open: boolean) => void;
   syncDate: string;
-  setSyncDate: Dispatch<SetStateAction<string>>;
+  setSyncDate: (value: string) => void;
   runSync: (action: SyncAction, selectedDate?: string) => Promise<void>;
 }
 
 export function useSippSchedules(): UseSippSchedulesResult {
   const [syncing, setSyncing] = useState(false);
-  const [page, setPage] = useState(1);
-  const [totalPages, setTotalPages] = useState(1);
-  const [total, setTotal] = useState(0);
-  const [date, setDateState] = useState("");
-  const [search, setSearchState] = useState("");
   const [syncDateOpen, setSyncDateOpen] = useState(false);
   const [syncDate, setSyncDate] = useState(toTodayIso);
   const [lockMessage, setLockMessage] = useState<string | null>(null);
 
-  const { data: statusRes, refresh: refreshStatus } =
+  const { data: statusRes, refetch: refreshStatus } =
     useAdminResource<AdminSippStatusResponse>(() => getSippScheduleStatus(), []);
   const sippRun = statusRes?.data ?? null;
   const stats = statusRes?.stats ?? { total: 0, active: 0 };
 
-  const { data: scheduleData, loading, refresh: refreshSchedules } =
-    useAdminResource<AdminSippSchedule[]>(
-      async () => {
-        const params: Record<string, string | number> = { page };
-        if (date) params.date = date;
-        if (search) params.search = search;
-        const query = buildScheduleQuery(params);
-        const baseUrl = getBrowserApiBase();
-        const res = await fetch(`${baseUrl}/admin/sipp-schedules?${query}`, {
-          credentials: "include",
-        });
-        const data = await res.json();
-        setPage(data.meta?.current_page ?? 1);
-        setTotalPages(data.meta?.last_page ?? 1);
-        setTotal(data.meta?.total ?? 0);
-        return Array.isArray(data.data) ? data.data : [];
-      },
-      [page, date, search],
-    );
-  const schedules = scheduleData ?? [];
+  const {
+    data: schedules,
+    meta,
+    loading,
+    refetch: refreshSchedules,
+    page,
+    search,
+    filters,
+    setPage,
+    setSearch,
+    setFilter,
+  } = usePaginatedList<AdminSippSchedule>({
+    fetcher: (params, signal) =>
+      listSippSchedules(
+        { page: params.page, search: params.search, date: params.date },
+        signal,
+      ),
+  });
+  const date = filters.date ?? "";
 
-  // Changing a filter resets to page 1 so a stale offset doesn't hide rows.
-  const setDate = useCallback((value: string) => {
-    setDateState(value);
-    setPage(1);
-  }, []);
-  const setSearch = useCallback((value: string) => {
-    setSearchState(value);
-    setPage(1);
-  }, []);
+  const setDate = useCallback(
+    (value: string) => setFilter("date", value || undefined),
+    [setFilter],
+  );
 
   // Poll while a run is in-flight so the card converges on a terminal state
   // without a manual refresh. Stops once the latest run is terminal.
@@ -134,8 +124,8 @@ export function useSippSchedules(): UseSippSchedulesResult {
     schedules,
     loading,
     page,
-    totalPages,
-    total,
+    totalPages: meta.last_page,
+    total: meta.total,
     setPage,
     date,
     setDate,

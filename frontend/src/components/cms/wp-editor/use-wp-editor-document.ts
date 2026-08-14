@@ -79,7 +79,7 @@ export function useWpEditorDocument(type: WpContentType, id?: number) {
       setDocument(saved);
       setSaveState("saved");
       if (!document.id && saved.id) {
-        router.replace(`/cms/dashboard/${type === "post" ? "posts" : "pages"}/${saved.id}/edit-wp`);
+        router.replace(`/cms/dashboard/${type === "post" ? "posts" : "pages"}/${saved.id}/edit`);
       }
       return saved;
     } catch (caught) {
@@ -89,6 +89,20 @@ export function useWpEditorDocument(type: WpContentType, id?: number) {
       throw caught;
     }
   }, [document, router, type]);
+
+  // Native confirm on tab close / external navigation only.
+  // ponytail: beforeunload cannot intercept in-app Next.js route changes —
+  // that needs a navigation guard in the dashboard shell; add there if
+  // dirty-nav data loss resurfaces.
+  useEffect(() => {
+    if (saveState !== "dirty") return;
+    const warnUnsaved = (event: BeforeUnloadEvent) => {
+      event.preventDefault();
+      event.returnValue = "";
+    };
+    window.addEventListener("beforeunload", warnUnsaved);
+    return () => window.removeEventListener("beforeunload", warnUnsaved);
+  }, [saveState]);
 
   const preview = useCallback(async () => {
     const target = document.id ? document : await save();

@@ -27,5 +27,6 @@ export async function rollbackSystemUpdate(version?: string): Promise<{ message:
   return adminRequest<{ message: string; data: SystemUpdate }>('admin/system-updates/rollback', {
     method: 'POST',
     body: version ? { version } : {},
+    timeoutMs: 120_000,
   });
 }

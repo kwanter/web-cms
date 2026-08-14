@@ -2,8 +2,14 @@ import { NewsListingScreen } from "@/components/public-pages";
 import { getPosts } from "@/lib/cms-client";
 import { mapListingScreenData } from "@/lib/cms-mappers";
 
-export default async function UcapanPage() {
-  const posts = await getPosts("ucapan");
+export default async function UcapanPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ page?: string }>;
+}) {
+  const { page } = await searchParams;
+  const pageNum = Math.max(1, Number(page) || 1);
+  const posts = await getPosts("ucapan", pageNum);
 
   return (
     <NewsListingScreen
@@ -14,6 +20,10 @@ export default async function UcapanPage() {
           "Kumpulan ucapan dan sambutan resmi dari PN Tanah Grogot.",
         prefix: "/ucapan",
         featuredLabel: "Ucapan unggulan",
+        pagination: {
+          currentPage: posts.current_page,
+          lastPage: posts.last_page,
+        },
       })}
     />
   );

@@ -31,17 +31,19 @@ export type AuthState = {
 
 // ── Admin API response types ───────────────────────────────
 
+export type AdminPaginationMeta = {
+  current_page: number;
+  from?: number;
+  last_page: number;
+  per_page: number;
+  to?: number;
+  total: number;
+};
+
 export type AdminPaginatedResponse<T> = {
   data: T[];
   links?: Record<string, string>;
-  meta: {
-    current_page: number;
-    from?: number;
-    last_page: number;
-    per_page: number;
-    to?: number;
-    total: number;
-  };
+  meta: AdminPaginationMeta;
 };
 
 export type AdminResourceResponse<T> = {
@@ -262,7 +264,6 @@ export type AdminPostFormData = {
 export type AdminGalleryItem = {
   id: number;
   title: string;
-  description: string | null;
   media_type: "image" | "video_upload" | "youtube_embed";
   file_path: string | null;
   disk: string | null;
@@ -285,7 +286,6 @@ export type AdminGalleryItem = {
 
 export type AdminGalleryFormData = {
   title: string;
-  description?: string;
   media_type: "image" | "video_upload" | "youtube_embed";
   embed_url?: string;
   is_active?: boolean;
@@ -525,6 +525,17 @@ export type AdminSippSyncConflictResponse = {
   lock: { acquired: false };
   active_run_id: number | null;
   message?: string;
+};
+
+// ── Admin RSS ───────────────────────────────────────────────
+
+export type AdminRssItem = {
+  id: number;
+  source_name: string;
+  title: string;
+  link_url: string;
+  summary: string | null;
+  published_at: string | null;
 };
 
 // ── Admin Collection ────────────────────────────────────────

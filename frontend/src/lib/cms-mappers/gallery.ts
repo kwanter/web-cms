@@ -2,7 +2,10 @@ import { galleryFallbackImages, resolvePublicMedia, safeRemoteUrl } from "./shar
 
 import type { ApiGalleryItem, GalleryItemCard, GalleryScreenData } from "@/lib/cms-types";
 
-export function mapGalleryScreenData(items: ApiGalleryItem[]): GalleryScreenData {
+export function mapGalleryScreenData(
+  items: ApiGalleryItem[],
+  pagination?: { currentPage: number; lastPage: number },
+): GalleryScreenData {
   return {
     breadcrumb: "Beranda / Galeri",
     title: "Galeri",
@@ -17,5 +20,7 @@ export function mapGalleryScreenData(items: ApiGalleryItem[]): GalleryScreenData
       embedUrl: safeRemoteUrl(item.embed_url, { embed: true }) ?? undefined,
       href: safeRemoteUrl(item.embed_url) ?? undefined,
     })),
+    current_page: pagination?.currentPage ?? 1,
+    last_page: pagination?.lastPage ?? 1,
   };
 }

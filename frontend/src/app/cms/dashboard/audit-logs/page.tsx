@@ -1,7 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { Suspense, useState } from "react";
 
+import { Pagination } from "@/components/cms/pagination";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -15,8 +16,8 @@ import {
 import {
   Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
 } from "@/components/ui/table";
-import { useAdminResource } from "@/hooks/use-admin-resource";
-import { getBrowserApiBase } from "@/lib/api-config";
+import { usePaginatedList } from "@/hooks/use-paginated-list";
+import { listAuditLogs } from "@/lib/cms-admin-client";
 
 import type { AdminAuditLog } from "@/lib/cms-admin-types";
 
@@ -39,46 +40,56 @@ function actionLabel(action: string) {
 }
 
 export default function AuditLogsPage() {
-  const [search, setSearch] = useState("");
-  const [actionFilter, setActionFilter] = useState<string>("all");
-  const [fromDate, setFromDate] = useState("");
-  const [toDate, setToDate] = useState("");
+  return (
+    <Suspense>
+      <AuditLogsContent />
+    </Suspense>
+  );
+}
+
+function AuditLogsContent() {
   const [expandedId, setExpandedId] = useState<number | null>(null);
 
-  const { data: logData, loading, error } = useAdminResource<AdminAuditLog[]>(
-    async () => {
-      const baseUrl = getBrowserApiBase();
-      const params = new URLSearchParams();
-      if (search) params.set("search", search);
-      if (actionFilter && actionFilter !== "all") params.set("action_type", actionFilter);
-      if (fromDate) params.set("from", fromDate);
-      if (toDate) params.set("to", toDate);
-
-      const url = `${baseUrl}/admin/audit-logs?${params.toString()}`;
-
-      const response = await fetch(url, {
-        credentials: "include",
-        headers: { Accept: "application/json" },
-      });
-
-      if (!response.ok) {
-        throw new Error(`HTTP ${response.status}`);
-      }
-
-      // API returns raw array, not paginated object
-      const data = await response.json();
-      return Array.isArray(data) ? data : data.data || [];
-    },
-    [search, actionFilter, fromDate, toDate],
-  );
-
-  const logs = logData ?? [];
+  const {
+    data: logs,
+    meta,
+    loading,
+    error,
+    page,
+    search,
+    filters,
+    setPage,
+    setSearch,
+    setFilter,
+    setParams,
+  } = usePaginatedList<AdminAuditLog>({
+    fetcher: (params, signal) =>
+      listAuditLogs(
+        {
+          page: params.page,
+          search: params.search || undefined,
+          action_type: params.action_type || undefined,
+          from: params.from || undefined,
+          to: params.to || undefined,
+        },
+        signal,
+      ),
+  });
+  const actionFilter = filters.action_type ?? "all";
+  const fromDate = filters.from ?? "";
+  const toDate = filters.to ?? "";
 
   const resetFilters = () => {
-    setSearch("");
-    setActionFilter("all");
-    setFromDate("");
-    setToDate("");
+    // One batched update from a single fresh URL snapshot — sequential
+    // setFilter/setSearch calls each built from a stale snapshot, so only the
+    // last survived and Reset never actually cleared the other filters.
+    setParams({
+      search: undefined,
+      action_type: undefined,
+      from: undefined,
+      to: undefined,
+      page: undefined,
+    });
   };
 
   return (
@@ -106,7 +117,7 @@ export default function AuditLogsPage() {
 
         <Select
           value={actionFilter}
-          onValueChange={(v) => setActionFilter(v)}
+          onValueChange={(v) => setFilter("action_type", v === "all" ? undefined : v)}
         >
           <SelectTrigger className="w-36">
             <SelectValue placeholder="Semua Aksi" />
@@ -123,14 +134,14 @@ export default function AuditLogsPage() {
           <Input
             type="date"
             value={fromDate}
-            onChange={(e) => setFromDate(e.target.value)}
+            onChange={(e) => setFilter("from", e.target.value || undefined)}
             className="w-40"
           />
           <span className="text-sm text-muted-foreground">s/d</span>
           <Input
             type="date"
             value={toDate}
-            onChange={(e) => setToDate(e.target.value)}
+            onChange={(e) => setFilter("to", e.target.value || undefined)}
             className="w-40"
           />
         </div>
@@ -179,6 +190,12 @@ export default function AuditLogsPage() {
           </TableBody>
         </Table>
       </div>
+
+      <Pagination
+        currentPage={page}
+        totalPages={meta.last_page}
+        onPageChange={setPage}
+      />
     </div>
   );
 }

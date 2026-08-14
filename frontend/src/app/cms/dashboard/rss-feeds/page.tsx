@@ -1,7 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { Suspense, useState } from "react";
 
+import { Pagination } from "@/components/cms/pagination";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -15,14 +16,15 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { useAdminResource } from "@/hooks/use-admin-resource";
-import { getBrowserApiBase } from "@/lib/api-config";
+import { usePaginatedList } from "@/hooks/use-paginated-list";
 import {
   getRssStatus,
+  listRssItems,
   syncRssFeeds,
   type AdminRssStatusResponse,
 } from "@/lib/cms-admin-client";
 
-import type { AdminIntegrationRun } from "@/lib/cms-admin-types";
+import type { AdminIntegrationRun, AdminRssItem } from "@/lib/cms-admin-types";
 
 function formatDateTime(dt: string | null | undefined): string {
   if (!dt) return "-";
@@ -35,15 +37,6 @@ function formatDateTime(dt: string | null | undefined): string {
     minute: "2-digit",
   });
 }
-
-type RssItemRow = {
-  id: number;
-  source_name: string;
-  title: string;
-  link_url: string;
-  summary: string | null;
-  published_at: string | null;
-};
 
 function SyncStatusCard({
   run,
@@ -94,36 +87,40 @@ function SyncStatusCard({
 }
 
 export default function RssFeedsPage() {
-  const [syncing, setSyncing] = useState(false);
-  const [page, setPage] = useState(1);
-  const [totalPages, setTotalPages] = useState(1);
-  const [totalItems, setTotalItems] = useState(0);
-  const [search, setSearch] = useState("");
+  return (
+    <Suspense>
+      <RssFeedsContent />
+    </Suspense>
+  );
+}
 
-  const { data: statusRes, refresh: refreshStatus } = useAdminResource<AdminRssStatusResponse>(
+function RssFeedsContent() {
+  const [syncing, setSyncing] = useState(false);
+
+  const { data: statusRes, refetch: refreshStatus } = useAdminResource<AdminRssStatusResponse>(
     () => getRssStatus(),
     [],
   );
   const status = statusRes?.data ?? null;
   const total = statusRes?.stats.total ?? 0;
 
-  const { data: itemData, loading, refresh: refreshItems } = useAdminResource<RssItemRow[]>(
-    async () => {
-      const baseUrl = getBrowserApiBase();
-      const params: Record<string, string> = { page: String(page) };
-      if (search) params.search = search;
-      const query = new URLSearchParams(params).toString();
-      const res = await fetch(`${baseUrl}/admin/rss-feeds?${query}`, {
-        credentials: "include",
-      });
-      const data = await res.json();
-      setTotalPages(data.meta?.last_page ?? 1);
-      setTotalItems(data.meta?.total ?? 0);
-      return Array.isArray(data.data) ? data.data : [];
-    },
-    [page, search],
-  );
-  const items = itemData ?? [];
+  const {
+    data: items,
+    meta,
+    loading,
+    error,
+    refetch: refreshItems,
+    page,
+    search,
+    setPage,
+    setSearch,
+  } = usePaginatedList<AdminRssItem>({
+    fetcher: (params, signal) =>
+      listRssItems(
+        { page: params.page, search: params.search || undefined },
+        signal,
+      ),
+  });
 
   const handleSync = async () => {
     setSyncing(true);
@@ -160,13 +157,17 @@ export default function RssFeedsPage() {
               value={search}
               onChange={(e) => {
                 setSearch(e.target.value);
-                setPage(1);
               }}
               className="max-w-xs"
             />
           </div>
         </CardHeader>
         <CardContent>
+          {error && (
+            <div className="p-4 bg-destructive/10 text-destructive rounded-lg mb-4">
+              Gagal memuat item RSS: {error}
+            </div>
+          )}
           <Table>
             <TableHeader>
               <TableRow>
@@ -238,31 +239,12 @@ export default function RssFeedsPage() {
             </TableBody>
           </Table>
 
-          {totalPages > 1 && (
-            <div className="flex items-center justify-between mt-4">
-              <p className="text-sm text-muted-foreground">
-                Halaman {page} dari {totalPages} ({totalItems} item)
-              </p>
-              <div className="flex gap-2">
-                <Button
-                  variant="outline"
-                  size="sm"
-                  disabled={page <= 1}
-                  onClick={() => setPage((p) => Math.max(1, p - 1))}
-                >
-                  Sebelumnya
-                </Button>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  disabled={page >= totalPages}
-                  onClick={() => setPage((p) => p + 1)}
-                >
-                  Berikutnya
-                </Button>
-              </div>
-            </div>
-          )}
+          <Pagination
+            currentPage={page}
+            totalPages={meta.last_page}
+            onPageChange={setPage}
+            statusText={`(${meta.total} item)`}
+          />
         </CardContent>
       </Card>
     </div>

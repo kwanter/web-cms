@@ -4,6 +4,105 @@ import type { AdminErrorResponse } from "@/lib/cms-admin-types";
 
 const SHOULD_LOG_ERRORS = process.env.NODE_ENV !== "production";
 
+export const ADMIN_REQUEST_TIMEOUT_MS = 30_000;
+export const ADMIN_FORM_TIMEOUT_MS = 120_000;
+
+// ── Global 401 handling ─────────────────────────────────────
+//
+// AuthProvider registers a callback here; adminRequest/adminFormRequest
+// invoke it on 401 so a mid-session expiry clears stale auth state and
+// redirects to login instead of leaving the UI stuck.
+
+export type UnauthorizedHandler = () => void;
+
+let unauthorizedHandler: UnauthorizedHandler | null = null;
+
+export function setUnauthorizedHandler(handler: UnauthorizedHandler | null): void {
+  unauthorizedHandler = handler;
+}
+
+function notifyUnauthorized(path: string): void {
+  // Auth endpoints (login attempt, mount-time session check) must not
+  // trigger the logout/redirect loop.
+  if (path.startsWith("auth/")) return;
+  unauthorizedHandler?.();
+}
+
+// ── Fetch with timeout + one retry on network errors ────────
+//
+// A timeout abort surfaces as AbortError and is never retried. A plain
+// network failure (fetch rejection before any HTTP response) gets one
+// retry; the timeout budget governs both attempts combined.
+async function fetchWithTimeoutAndRetry(
+  url: URL,
+  init: RequestInit,
+  timeoutMs: number,
+  externalSignal?: AbortSignal,
+): Promise<Response> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  const onExternalAbort = () => controller.abort();
+  externalSignal?.addEventListener("abort", onExternalAbort);
+  // Retry only idempotent methods — replaying POST/PUT/DELETE on a transient
+  // network failure risks duplicate mutations. Default fetch method is GET.
+  const method = (init.method ?? "GET").toUpperCase();
+  const retryAllowed =
+    method === "GET" || method === "HEAD" || method === "OPTIONS";
+  try {
+    try {
+      return await fetch(url, { ...init, signal: controller.signal });
+    } catch (error) {
+      // Timeout/cancellation aborts surface via the signal — never retried.
+      // Plain network failures get one retry ONLY for idempotent methods;
+      // the timeout budget governs both attempts combined.
+      if (controller.signal.aborted || !retryAllowed) throw error;
+      return await fetch(url, { ...init, signal: controller.signal });
+    }
+  } finally {
+    clearTimeout(timer);
+    externalSignal?.removeEventListener("abort", onExternalAbort);
+  }
+}
+
+async function throwAdminApiError(response: Response, path: string): Promise<never> {
+  let errorData: AdminErrorResponse | null = null;
+  try {
+    errorData = await response.json();
+  } catch {
+    // non-JSON error body
+  }
+
+  if (response.status === 401) {
+    notifyUnauthorized(path);
+  }
+
+  // Only log unexpected server errors (5xx) or unexpected client errors (4xx except common auth/status codes)
+  // 401 = not authenticated, 403 = forbidden, 419 = CSRF mismatch, 422 = validation error
+  const isUnexpectedError = response.status >= 500 ||
+    (response.status >= 400 && ![401, 403, 419, 422].includes(response.status));
+  if (SHOULD_LOG_ERRORS && isUnexpectedError) {
+    console.error("Admin API error", {
+      path,
+      status: response.status,
+      errorData,
+    });
+  }
+
+  // Log 422 validation errors for debugging (helpful during development)
+  if (SHOULD_LOG_ERRORS && response.status === 422 && errorData) {
+    console.warn("Admin API validation error", {
+      path,
+      errorData,
+    });
+  }
+
+  if (response.status === 422 && errorData?.errors) {
+    throw new ValidationError(errorData.errors);
+  }
+
+  throw new AdminApiError(response.status, errorData);
+}
+
 // Browser/admin API base resolved once through the canonical URL contract.
 // NEXT_PUBLIC_* values are embedded at build time, so module-load resolution
 // is correct for the browser bundle.
@@ -80,6 +179,8 @@ export async function adminRequest<T>(
     body?: unknown;
     searchParams?: Record<string, string | number | undefined>;
     headers?: Record<string, string>;
+    timeoutMs?: number;
+    signal?: AbortSignal;
   },
 ): Promise<T> {
   const baseUrl = ADMIN_API_BASE.endsWith("/")
@@ -107,17 +208,22 @@ export async function adminRequest<T>(
 
   let response: Response;
   try {
-    response = await fetch(url, {
-      method,
-      credentials: "include",
-      headers: {
-        Accept: "application/json",
-        "Content-Type": "application/json",
-        ...csrfHeaders,
-        ...options?.headers,
+    response = await fetchWithTimeoutAndRetry(
+      url,
+      {
+        method,
+        credentials: "include",
+        headers: {
+          Accept: "application/json",
+          "Content-Type": "application/json",
+          ...csrfHeaders,
+          ...options?.headers,
+        },
+        body: options?.body ? JSON.stringify(options.body) : undefined,
       },
-      body: options?.body ? JSON.stringify(options.body) : undefined,
-    });
+      options?.timeoutMs ?? ADMIN_REQUEST_TIMEOUT_MS,
+      options?.signal,
+    );
   } catch (error) {
     // Network errors during login/auth check are expected — don't spam console
     if (SHOULD_LOG_ERRORS && path !== "auth/login" && path !== "auth/user") {
@@ -127,38 +233,7 @@ export async function adminRequest<T>(
   }
 
   if (!response.ok) {
-    let errorData: AdminErrorResponse | null = null;
-    try {
-      errorData = await response.json();
-    } catch {
-      // non-JSON error body
-    }
-
-    // Only log unexpected server errors (5xx) or unexpected client errors (4xx except common auth/status codes)
-    // 401 = not authenticated, 403 = forbidden, 419 = CSRF mismatch, 422 = validation error
-    const isUnexpectedError = response.status >= 500 ||
-      (response.status >= 400 && ![401, 403, 419, 422].includes(response.status));
-    if (SHOULD_LOG_ERRORS && isUnexpectedError) {
-      console.error("Admin API error", {
-        path,
-        status: response.status,
-        errorData,
-      });
-    }
-
-    // Log 422 validation errors for debugging (helpful during development)
-    if (SHOULD_LOG_ERRORS && response.status === 422 && errorData) {
-      console.warn("Admin API validation error", {
-        path,
-        errorData,
-      });
-    }
-
-    if (response.status === 422 && errorData?.errors) {
-      throw new ValidationError(errorData.errors);
-    }
-
-    throw new AdminApiError(response.status, errorData);
+    await throwAdminApiError(response, path);
   }
 
   // 204 No Content — nothing to parse
@@ -185,6 +260,7 @@ export async function adminFormRequest<T>(
     formData: FormData;
     searchParams?: Record<string, string | number | undefined>;
     headers?: Record<string, string>;
+    timeoutMs?: number;
   },
 ): Promise<T> {
   const baseUrl = ADMIN_API_BASE.endsWith("/")
@@ -212,16 +288,20 @@ export async function adminFormRequest<T>(
 
   let response: Response;
   try {
-    response = await fetch(url, {
-      method: "POST",
-      credentials: "include",
-      headers: {
-        Accept: "application/json",
-        ...csrfHeaders,
-        ...options.headers,
+    response = await fetchWithTimeoutAndRetry(
+      url,
+      {
+        method: "POST",
+        credentials: "include",
+        headers: {
+          Accept: "application/json",
+          ...csrfHeaders,
+          ...options.headers,
+        },
+        body: options.formData,
       },
-      body: options.formData,
-    });
+      options.timeoutMs ?? ADMIN_FORM_TIMEOUT_MS,
+    );
   } catch (error) {
     if (SHOULD_LOG_ERRORS) {
       console.error("Admin API multipart fetch failed", { path, error });
@@ -230,29 +310,7 @@ export async function adminFormRequest<T>(
   }
 
   if (!response.ok) {
-    let errorData: AdminErrorResponse | null = null;
-    try {
-      errorData = await response.json();
-    } catch {
-      // non-JSON error body
-    }
-    const isUnexpectedError =
-      response.status >= 500 ||
-      (response.status >= 400 && ![401, 403, 419, 422].includes(response.status));
-    if (SHOULD_LOG_ERRORS && isUnexpectedError) {
-      console.error("Admin API multipart error", {
-        path,
-        status: response.status,
-        errorData,
-      });
-    }
-    if (SHOULD_LOG_ERRORS && response.status === 422 && errorData) {
-      console.warn("Admin API multipart validation error", { path, errorData });
-    }
-    if (response.status === 422 && errorData?.errors) {
-      throw new ValidationError(errorData.errors);
-    }
-    throw new AdminApiError(response.status, errorData);
+    await throwAdminApiError(response, path);
   }
 
   if (response.status === 204) {

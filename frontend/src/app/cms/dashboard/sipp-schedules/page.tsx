@@ -1,5 +1,8 @@
 "use client";
 
+import { Suspense } from "react";
+
+import { Pagination } from "@/components/cms/pagination";
 import { SyncDateModal } from "@/components/cms/sipp-sync-date-modal";
 import { SyncStatusCard } from "@/components/cms/sipp-sync-status-card";
 import { Button } from "@/components/ui/button";
@@ -36,6 +39,14 @@ function ScheduleStats({
 }
 
 export default function SippSchedulesPage() {
+  return (
+    <Suspense>
+      <SippSchedulesContent />
+    </Suspense>
+  );
+}
+
+function SippSchedulesContent() {
   const {
     sippRun,
     stats,
@@ -135,31 +146,12 @@ export default function SippSchedulesPage() {
             </TableBody>
           </Table>
 
-          {totalPages > 1 && (
-            <div className="flex items-center justify-between mt-4">
-              <p className="text-sm text-muted-foreground">
-                Halaman {page} dari {totalPages} ({total} jadwal)
-              </p>
-              <div className="flex gap-2">
-                <Button
-                  variant="outline"
-                  size="sm"
-                  disabled={page <= 1}
-                  onClick={() => setPage((p) => Math.max(1, p - 1))}
-                >
-                  Sebelumnya
-                </Button>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  disabled={page >= totalPages}
-                  onClick={() => setPage((p) => p + 1)}
-                >
-                  Berikutnya
-                </Button>
-              </div>
-            </div>
-          )}
+          <Pagination
+            currentPage={page}
+            totalPages={totalPages}
+            onPageChange={setPage}
+            statusText={`(${total} jadwal)`}
+          />
         </CardContent>
       </Card>
 

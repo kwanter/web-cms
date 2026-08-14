@@ -1,7 +1,9 @@
 "use client";
 
 import Link from "next/link";
+import { Suspense } from "react";
 
+import { Pagination } from "@/components/cms/pagination";
 import { StatisticDeleteDialog } from "@/components/cms/statistic-delete-dialog";
 import { StatisticSyncDialog } from "@/components/cms/statistic-sync-dialog";
 import { Button } from "@/components/ui/button";
@@ -27,6 +29,14 @@ import {
 } from "@/lib/statistics-utils";
 
 export default function StatisticsPage() {
+  return (
+    <Suspense>
+      <StatisticsContent />
+    </Suspense>
+  );
+}
+
+function StatisticsContent() {
   const {
     page,
     setPage,
@@ -83,7 +93,6 @@ export default function StatisticsPage() {
           value={search}
           onChange={(e) => {
             setSearch(e.target.value);
-            setPage(1);
           }}
           className="max-w-xs"
         />
@@ -179,7 +188,7 @@ export default function StatisticsPage() {
 
       {/* Pagination */}
       {(totalPages > 1 || total > 0) && (
-        <div className="flex items-center justify-between">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="flex items-center gap-3">
             <p className="text-sm text-muted-foreground">
               Menampilkan {rangeStart}–{rangeEnd} dari {total}
@@ -192,7 +201,6 @@ export default function StatisticsPage() {
               value={perPage}
               onChange={(e) => {
                 setPerPage(Number(e.target.value));
-                setPage(1);
               }}
               className="rounded-md border border-input bg-transparent px-2 py-1 text-sm"
             >
@@ -202,26 +210,11 @@ export default function StatisticsPage() {
               <option value={100}>100</option>
             </select>
           </div>
-          {totalPages > 1 && (
-            <div className="flex gap-2">
-              <Button
-                variant="outline"
-                size="sm"
-                disabled={page <= 1}
-                onClick={() => setPage((p) => Math.max(1, p - 1))}
-              >
-                Sebelumnya
-              </Button>
-              <Button
-                variant="outline"
-                size="sm"
-                disabled={page >= totalPages}
-                onClick={() => setPage((p) => p + 1)}
-              >
-                Berikutnya
-              </Button>
-            </div>
-          )}
+          <Pagination
+            currentPage={page}
+            totalPages={totalPages}
+            onPageChange={setPage}
+          />
         </div>
       )}
 

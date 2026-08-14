@@ -2,8 +2,14 @@ import { RelaasScreen } from "@/components/public-pages";
 import { getPosts } from "@/lib/cms-client";
 import { mapListingScreenData } from "@/lib/cms-mappers";
 
-export default async function RelaasPage() {
-  const posts = await getPosts("relaas");
+export default async function RelaasPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ page?: string }>;
+}) {
+  const { page } = await searchParams;
+  const pageNum = Math.max(1, Number(page) || 1);
+  const posts = await getPosts("relaas", pageNum);
 
   return (
     <RelaasScreen
@@ -13,6 +19,10 @@ export default async function RelaasPage() {
         description: undefined,
         prefix: "/relaas",
         featuredLabel: "Relaas terbaru",
+        pagination: {
+          currentPage: posts.current_page,
+          lastPage: posts.last_page,
+        },
       })}
     />
   );

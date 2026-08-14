@@ -189,6 +189,9 @@ export type ListingScreenData = {
   description?: string;
   featured?: ListItem;
   items: ListItem[];
+  current_page?: number;
+  last_page?: number;
+  basePath?: string;
 };
 
 export type MediaGalleryItem =
@@ -248,6 +251,8 @@ export type GalleryScreenData = {
   title: string;
   description: string;
   items: GalleryItemCard[];
+  current_page?: number;
+  last_page?: number;
 };
 
 export type SearchScreenData = {

@@ -100,11 +100,6 @@ export function GalleryCard({ item, onDelete }: GalleryCardProps) {
       <CardFooter className="pt-3 pb-3">
         <div className="w-full min-w-0">
           <p className="font-medium truncate">{item.title}</p>
-          {item.description && (
-            <p className="text-xs text-muted-foreground truncate mt-0.5">
-              {item.description}
-            </p>
-          )}
         </div>
       </CardFooter>
     </Card>

@@ -9,8 +9,9 @@ import {
   Trash2,
 } from "lucide-react";
 import Link from "next/link";
-import { useState } from "react";
+import { Suspense, useState } from "react";
 
+import { Pagination } from "@/components/cms/pagination";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -38,7 +39,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { useAdminResource } from "@/hooks/use-admin-resource";
+import { usePaginatedList } from "@/hooks/use-paginated-list";
 import { adminList, adminDelete } from "@/lib/cms-admin-client";
 
 import type { AdminPaginatedResponse, AdminPost } from "@/lib/cms-admin-types";
@@ -56,33 +57,39 @@ const STATUS_LABEL: Record<string, string> = {
 };
 
 export default function PostsPage() {
-  const [page, setPage] = useState(1);
-  const [totalPages, setTotalPages] = useState(1);
-  const [total, setTotal] = useState(0);
-  const [search, setSearch] = useState("");
-  const [statusFilter, setStatusFilter] = useState("");
+  return (
+    <Suspense>
+      <PostsContent />
+    </Suspense>
+  );
+}
+
+function PostsContent() {
   const [deleteTarget, setDeleteTarget] = useState<AdminPost | null>(null);
   const [deleting, setDeleting] = useState(false);
 
-  const { data: postData, loading, refresh } = useAdminResource<AdminPost[]>(
-    async () => {
-      const params: Record<string, string | number | undefined> = { page };
-      if (search) params.search = search;
-      if (statusFilter) params.status = statusFilter;
-
-      const res = await adminList<AdminPaginatedResponse<AdminPost>>(
-        "admin/posts",
-        params,
-      );
-      if (res.meta) {
-        setTotalPages(res.meta.last_page);
-        setTotal(res.meta.total);
-      }
-      return Array.isArray(res.data) ? res.data : [];
-    },
-    [page, search, statusFilter],
-  );
-  const posts = postData ?? [];
+  const {
+    data: posts,
+    meta,
+    loading,
+    error,
+    refetch,
+    page,
+    search,
+    filters,
+    setPage,
+    setSearch,
+    setFilter,
+  } = usePaginatedList<AdminPost>({
+    fetcher: (params, signal) =>
+      adminList<AdminPaginatedResponse<AdminPost>>("admin/posts", {
+        page: params.page,
+        search: params.search || undefined,
+        status: params.status || undefined,
+      }, signal),
+  });
+  const statusFilter = filters.status ?? "";
+  const total = meta.total;
 
   const handleDelete = async () => {
     if (!deleteTarget) return;
@@ -90,7 +97,7 @@ export default function PostsPage() {
     try {
       await adminDelete("admin/posts", deleteTarget.id);
       setDeleteTarget(null);
-      refresh();
+      refetch();
     } catch {
       // Error handled by admin client
     } finally {
@@ -144,7 +151,6 @@ export default function PostsPage() {
             value={search}
             onChange={(e) => {
               setSearch(e.target.value);
-              setPage(1);
             }}
             className="pl-9"
           />
@@ -156,8 +162,7 @@ export default function PostsPage() {
               variant={statusFilter === s ? "default" : "outline"}
               size="sm"
               onClick={() => {
-                setStatusFilter(s);
-                setPage(1);
+                setFilter("status", s || undefined);
               }}
             >
               {s ? STATUS_LABEL[s] : "Semua"}
@@ -165,6 +170,12 @@ export default function PostsPage() {
           ))}
         </div>
       </div>
+
+      {error && (
+        <div className="p-4 bg-destructive/10 text-destructive rounded-lg">
+          Gagal memuat berita: {error}
+        </div>
+      )}
 
       {/* Desktop table — hidden on mobile */}
       <div className="hidden md:block border rounded-lg">
@@ -310,15 +321,11 @@ export default function PostsPage() {
       </div>
 
       {/* Pagination */}
-      {totalPages > 1 && (
-        <div className="flex flex-col sm:flex-row items-center justify-between gap-3">
-          <p className="text-sm text-muted-foreground">Halaman {page} dari {totalPages}</p>
-          <div className="flex gap-2">
-            <Button variant="outline" size="sm" disabled={page <= 1} onClick={() => setPage((p) => Math.max(1, p - 1))}>Sebelumnya</Button>
-            <Button variant="outline" size="sm" disabled={page >= totalPages} onClick={() => setPage((p) => p + 1)}>Berikutnya</Button>
-          </div>
-        </div>
-      )}
+      <Pagination
+        currentPage={page}
+        totalPages={meta.last_page}
+        onPageChange={setPage}
+      />
 
       {/* Delete confirmation dialog */}
       <Dialog open={!!deleteTarget} onOpenChange={(open) => !open && setDeleteTarget(null)}>

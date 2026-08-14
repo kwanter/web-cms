@@ -18,11 +18,13 @@ export {
   ValidationError,
   adminRequest,
   adminFormRequest,
+  setUnauthorizedHandler,
   resolveAdminAssetUrl,
   logout,
 } from "./core";
 
 export * from "./auth";
+export * from "./audit-logs";
 export * from "./crud";
 export * from "./uploads";
 export * from "./sipp";

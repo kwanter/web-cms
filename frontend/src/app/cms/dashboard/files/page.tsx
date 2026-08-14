@@ -1,45 +1,62 @@
 "use client";
 
-import { useState } from "react";
+import { Suspense, useState } from "react";
 
 import { FileGrid } from "@/components/cms/file-grid";
 import { FileHeader } from "@/components/cms/file-header";
 import { CardFooter } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useAdminResource } from "@/hooks/use-admin-resource";
+import { usePaginatedList } from "@/hooks/use-paginated-list";
 import { listMediaFiles, getMediaFileStats } from "@/lib/cms-admin-client";
 
 import type { AdminMediaFile, AdminMediaFileStats } from "@/lib/cms-admin-types";
 
-type FilesResult = {
-  data: AdminMediaFile[];
-  meta: { current_page: number; last_page: number; total: number };
-};
-
 export default function FilesPage() {
-  const [stats, setStats] = useState<AdminMediaFileStats | null>(null);
+  return (
+    <Suspense>
+      <FilesContent />
+    </Suspense>
+  );
+}
+
+function FilesContent() {
   const [refetchKey, setRefetchKey] = useState(0);
 
-  const { data: filesResult, loading } = useAdminResource<FilesResult>(
-    async () => {
-      const [files, s] = await Promise.all([
-        listMediaFiles({ page: 1, per_page: 24 }),
-        getMediaFileStats().catch(() => null),
-      ]);
-      setStats(s as AdminMediaFileStats | null);
-      return files;
-    },
+  // FileGrid writes page/type/search into the URL; the hook reads them back.
+  const { data: files, meta, loading, error, refetch, page, search, filters } =
+    usePaginatedList<AdminMediaFile>({
+      fetcher: (params, signal) =>
+        listMediaFiles({
+          page: Number(params.page) || 1,
+          per_page: 24,
+          type: (params.type || undefined) as
+            | "image"
+            | "video"
+            | "pdf"
+            | "document"
+            | undefined,
+          search: typeof params.search === "string" ? params.search : undefined,
+          signal,
+        }),
+    });
+  const currentType = filters.type;
+  const currentSearch = search;
+
+  const { data: stats } = useAdminResource<AdminMediaFileStats | null>(
+    () => getMediaFileStats().catch(() => null),
     [refetchKey],
   );
 
   const handleActionComplete = () => {
     setRefetchKey((k) => k + 1);
+    refetch();
   };
 
-  if (loading) {
+  if (loading && files.length === 0) {
     return (
       <div className="space-y-6">
-        <FileHeader stats={null} />
+        <FileHeader stats={stats} />
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-center gap-3">
             <Skeleton className="h-9 w-[200px] lg:w-[280px]" />
@@ -68,24 +85,20 @@ export default function FilesPage() {
     );
   }
 
-  if (!filesResult) {
-    return (
-      <div className="space-y-6">
-        <FileHeader stats={null} />
-        <p className="text-muted-foreground text-sm">Gagal memuat berkas.</p>
-      </div>
-    );
-  }
-
   return (
     <div className="space-y-6">
       <FileHeader stats={stats} />
+      {error && (
+        <div className="p-4 bg-destructive/10 text-destructive rounded-lg">
+          Gagal memuat berkas: {error}
+        </div>
+      )}
       <FileGrid
-        key={refetchKey}
-        files={filesResult}
-        currentPage={1}
-        currentType={undefined}
-        currentSearch={undefined}
+        key={`${refetchKey}-${page}-${currentType ?? ""}-${currentSearch ?? ""}`}
+        files={{ data: files, meta }}
+        currentPage={page}
+        currentType={currentType}
+        currentSearch={currentSearch}
         onActionComplete={handleActionComplete}
       />
     </div>

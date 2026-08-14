@@ -25,6 +25,7 @@ vi.mock("@/lib/cms-admin-client", () => ({
   getAuthUser: vi.fn(),
   login: vi.fn(),
   logout: vi.fn(),
+  setUnauthorizedHandler: vi.fn(),
   ValidationError: MockValidationError,
 }));
 

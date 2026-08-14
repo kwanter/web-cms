@@ -1,40 +1,38 @@
 "use client";
 
+import { Suspense } from "react";
+
 import { CollectionGrid } from "@/components/cms/collection-grid";
-import { useAdminResource } from "@/hooks/use-admin-resource";
-import { listCollections } from "@/lib/cms-admin-client";
+import { usePaginatedList } from "@/hooks/use-paginated-list";
+import { adminList } from "@/lib/cms-admin-client";
 
 import type { AdminCollection, AdminPaginatedResponse } from "@/lib/cms-admin-types";
 
 export default function CollectionsPage() {
-  const { data: collectionsResult, loading } = useAdminResource<AdminPaginatedResponse<AdminCollection>>(
-    () => listCollections({ page: 1, per_page: 20 }),
-    [],
+  return (
+    <Suspense>
+      <CollectionsContent />
+    </Suspense>
   );
+}
 
-  if (loading) {
-    return (
-      <div className="collections-page space-y-6">
-        <div className="page-header">
-          <h1 className="text-3xl font-bold">Koleksi</h1>
-          <p className="text-muted-foreground">Kelola koleksi file media</p>
-        </div>
-        <p>Memuat...</p>
-      </div>
-    );
-  }
-
-  if (!collectionsResult) {
-    return (
-      <div className="collections-page space-y-6">
-        <div className="page-header">
-          <h1 className="text-3xl font-bold">Koleksi</h1>
-          <p className="text-muted-foreground">Kelola koleksi file media</p>
-        </div>
-        <p>Gagal memuat koleksi.</p>
-      </div>
-    );
-  }
+function CollectionsContent() {
+  const {
+    data: collections,
+    meta,
+    loading,
+    error,
+    page,
+    search,
+    setPage,
+    setSearch,
+  } = usePaginatedList<AdminCollection>({
+    fetcher: (params, signal) =>
+      adminList<AdminPaginatedResponse<AdminCollection>>("admin/collections", {
+        page: params.page,
+        search: params.search || undefined,
+      }, signal),
+  });
 
   return (
     <div className="collections-page space-y-6">
@@ -43,11 +41,23 @@ export default function CollectionsPage() {
         <p className="text-muted-foreground">Kelola koleksi file media</p>
       </div>
 
-      <CollectionGrid
-        collections={collectionsResult}
-        currentPage={1}
-        search={undefined}
-      />
+      {error && (
+        <div className="p-4 bg-destructive/10 text-destructive rounded-lg">
+          Gagal memuat koleksi: {error}
+        </div>
+      )}
+
+      {loading ? (
+        <p>Memuat...</p>
+      ) : (
+        <CollectionGrid
+          collections={{ data: collections, meta }}
+          currentPage={page}
+          search={search}
+          onSearchChange={setSearch}
+          onPageChange={setPage}
+        />
+      )}
     </div>
   );
 }
