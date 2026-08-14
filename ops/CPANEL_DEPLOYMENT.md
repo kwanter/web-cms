@@ -263,10 +263,11 @@ Upload the edited file to:
 /home/CPANEL_USER/web-cms/backend/public/migrate.php
 ```
 
-Open this URL exactly once:
+Open this URL exactly once, sending the token as a header (never a query
+string — query tokens land in access logs and Referer):
 
 ```text
-https://api.pn-tanahgrogot.go.id/migrate.php?token=YOUR_RANDOM_TOKEN
+curl -H "X-Bootstrap-Token: YOUR_RANDOM_TOKEN" https://api.pn-tanahgrogot.go.id/migrate.php
 ```
 
 The bootstrap runs:
@@ -275,7 +276,6 @@ The bootstrap runs:
 key:generate --force
 down
 migrate --force
-db:seed --force
 config:cache
 route:cache
 view:cache
@@ -292,7 +292,8 @@ file if it still exists:
 ```
 
 Never leave `migrate.php` publicly accessible. Do not use it for routine
-updates. It runs `db:seed --force`, which is only for first install.
+updates. It deliberately does NOT run `db:seed` (seeding ships known
+credentials) — see §3.7 for creating accounts after the bootstrap.
 
 If bootstrap fails:
 
@@ -307,15 +308,29 @@ If bootstrap fails:
 /home/CPANEL_USER/web-cms/backend/storage/app/updates/.bootstrap-ran
 ```
 
-### 3.7 Secure seeded accounts
+### 3.7 Create admin accounts
 
-The bootstrap seeder creates initial admin/staff accounts so the CMS can be
-opened after first install. Before considering the install complete:
+The browser bootstrap does **not** seed accounts (seeding ships known
+credentials). After it succeeds, create the initial admin/staff accounts:
+
+- If cPanel Terminal is available, run the seeder once with credentials in
+  `.env` (`ADMIN_INITIAL_PASSWORD` + `STAFF_INITIAL_PASSWORD`), then change
+  both passwords immediately:
+
+  ```bash
+  cd /home/CPANEL_USER/web-cms/backend
+  php artisan db:seed --force
+  ```
+
+- Without Terminal, create the accounts through the Filament admin after
+  bootstrapping a first user manually, or ask the host to run the seeder.
+
+Then, before considering the install complete:
 
 1. Open `https://api.pn-tanahgrogot.go.id/admin/login`.
-2. Log in with the seeded admin account.
-3. Change all seeded account passwords immediately.
-4. Remove or disable seeded users that are not needed in production.
+2. Log in with each created account.
+3. Change all initial passwords immediately.
+4. Remove or disable accounts that are not needed in production.
 5. Confirm no default credentials remain usable.
 
 Do this before sharing the public admin URL with staff.
@@ -588,8 +603,8 @@ Create MySQL DB + user in cPanel:
 4. Add user to DB with ALL PRIVILEGES
 5. Put cPanel-prefixed DB name/user into `.env`
 
-Then run **first-install setup** (migrate + seed once). Two paths depending
-on hosting access:
+Then run **first-install setup** (migrate; seed once if Terminal is
+available). Two paths depending on hosting access:
 
 ### 7a. Host WITH Terminal / SSH
 
@@ -602,16 +617,18 @@ php artisan db:seed --force
 ### 7b. Host WITHOUT Terminal / SSH (no-Terminal cPanel)
 
 Use the browser bootstrap runner `ops/bootstrap/migrate.php`. It runs
-`key:generate`, `migrate`, `db:seed`, and the cache commands in one shot —
-no Terminal needed, all driven from cPanel File Manager + a browser:
+`key:generate`, `migrate`, and the cache commands in one shot —
+no Terminal needed, all driven from cPanel File Manager + a browser.
+It does NOT seed; see §3.7 for account creation.
 
 1. Locally, edit `ops/bootstrap/migrate.php` and set `$expectedToken` to a
    random value (`openssl rand -hex 24`).
 2. Upload it via cPanel File Manager:
    - split-domain layout → `backend/public/migrate.php`
    - public_html-all-in layout → `public_html/migrate.php`
-3. Open once in a browser:
-   `https://YOUR_DOMAIN/migrate.php?token=YOUR_TOKEN`
+3. Open once in a browser/curl with the token in the `X-Bootstrap-Token`
+   header (never the query string):
+   `curl -H "X-Bootstrap-Token: YOUR_TOKEN" https://YOUR_DOMAIN/migrate.php`
 4. After SUCCESS, **delete `migrate.php`** via File Manager. The script
    also self-deletes and refuses to run twice (lock file in
    `storage/app/updates/.bootstrap-ran`).
@@ -620,10 +637,11 @@ Full steps for the all-in layout are in [§13b](#13b-public_html-all-in-layout-n
 
 ---
 
-Both paths are for the **first install only**. The `db:seed` step
-creates bootstrap data (default admin, roles, settings) and is NOT idempotent
-— re-running it can duplicate rows or reset configured values. Do not re-run
-`db:seed` on routine deploys.
+Both paths are for the **first install only**. The `db:seed` step (Terminal
+path only — the browser bootstrap never seeds) creates bootstrap data
+(default admin, roles, settings) and is NOT idempotent — re-running it can
+duplicate rows or reset configured values. Do not re-run `db:seed` on
+routine deploys.
 
 For routine deploys via `ops/scripts/cpanel-deploy.sh`, seeding is **off by
 default**. The deploy script runs `migrate --force` every time (safe) but
@@ -641,7 +659,8 @@ If you prefer to seed outside the deploy script on a fresh install, run
 `php artisan db:seed --force` manually once after the first deploy instead.
 
 If cPanel Terminal is unavailable, do not run these commands manually. Use the
-browser bootstrap in section 3.6 for the first install.
+browser bootstrap in section 3.6 for the first install, then create accounts
+per §3.7.
 
 ---
 
@@ -805,7 +824,7 @@ server.js
 Laravel scheduler, cPanel → Cron Jobs:
 
 ```cron
-* * * * * cd /home/pntanahf/public_html/web-cms/backend && /usr/local/bin/php artisan schedule:run >> /home/CPANEL_USER/logs/web-cms-scheduler.log 2>&1
+* * * * * cd /home/CPANEL_USER/web-cms/backend && /usr/local/bin/php artisan schedule:run >> /home/CPANEL_USER/logs/web-cms-scheduler.log 2>&1
 ```
 
 If PHP path differs:
@@ -1046,9 +1065,10 @@ root and an `.htaccess` inside `src/`.
    - `UPDATER_BACKEND_PATH=/home/CPANEL_USER/public_html/src`
    - `UPDATER_FRONTEND_PATH=/home/CPANEL_USER/public_html/frontend`
 6. Run migrations via `migrate.php`:
-   - Edit `ops/bootstrap/migrate.php` and set `$token` to a random string.
+   - Edit `ops/bootstrap/migrate.php` and set `$expectedToken` to a random string.
    - Upload it to `public_html/migrate.php`.
-   - Open `https://YOURDOMAIN/migrate.php?token=YOUR_TOKEN` ONCE.
+   - Open `https://YOURDOMAIN/migrate.php` ONCE with header
+     `X-Bootstrap-Token: YOUR_TOKEN`.
    - DELETE `migrate.php` from the server afterwards.
 7. Setup Node.js App in cPanel:
    - Application root: `public_html/frontend`

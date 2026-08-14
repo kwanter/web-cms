@@ -98,34 +98,36 @@ $nonFatal = [
     'up' => true,
 ];
 
-$php = PHP_BINARY ?: 'php';
+// Run commands in-process: cPanel disables proc_open, so shelling
+// `php artisan` here would fail on exactly the hosts this runner exists
+// for. Artisan::call() needs no subprocess.
+require $basePath.'/vendor/autoload.php';
+$laravel = require $basePath.'/bootstrap/app.php';
+$kernel = $laravel->make(\Illuminate\Contracts\Console\Kernel::class);
+$kernel->bootstrap();
+
 $failed = false;
 
 echo "Web CMS Bootstrap Runner\n";
 echo "Base: {$basePath}\n";
-echo "PHP:  {$php}\n\n";
+echo "PHP:  ".PHP_BINARY."\n\n";
 
 foreach ($commands as $argv) {
     $name = $argv[0];
     $label = implode(' ', $argv);
     echo "==> php artisan {$label}\n";
 
-    $cmd = array_merge([$php, $artisan], $argv);
-    $pipes = [];
-    $proc = proc_open($cmd, [
-        1 => ['pipe', 'w'],
-        2 => ['pipe', 'w'],
-    ], $pipes);
+    $options = [];
+    foreach (array_slice($argv, 1) as $flag) {
+        $options[ltrim($flag, '-')] = true;
+    }
 
-    $stdout = stream_get_contents($pipes[1]);
-    $stderr = stream_get_contents($pipes[2]);
-    fclose($pipes[1]);
-    fclose($pipes[2]);
-    $code = proc_close($proc);
-
-    echo $stdout;
-    if ($stderr) {
-        echo $stderr;
+    try {
+        $code = \Illuminate\Support\Facades\Artisan::call($name, $options);
+        echo \Illuminate\Support\Facades\Artisan::output();
+    } catch (\Throwable $e) {
+        $code = 1;
+        echo get_class($e).': '.$e->getMessage()."\n";
     }
     echo "Exit: {$code}\n\n";
 

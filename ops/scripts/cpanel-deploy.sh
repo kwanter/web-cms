@@ -28,7 +28,6 @@ if [[ -z "${CPANEL_USER}" || "${CPANEL_USER}" == "CPANEL_USER" ]]; then
 fi
 
 BACKEND="/home/${CPANEL_USER}/web-cms/backend"
-FRONTEND="/home/${CPANEL_USER}/web-cms/frontend"
 PHP="${CPANEL_PHP_BIN:-php}"
 RUN_SEED_ON_DEPLOY="${RUN_SEED_ON_DEPLOY:-false}"
 
@@ -37,65 +36,85 @@ echo "==> Backend: $BACKEND"
 echo "==> PHP: $PHP"
 echo ""
 
-# 1. App key ────────────────────────────────────────────────
+# Sequence mirrors ops/DEPLOYMENT.md "Backend deploy sequence".
+
+# 1. Composer (optional — skip when vendor/ was uploaded prebuilt)
+if command -v composer >/dev/null 2>&1; then
+    echo "[1/15] composer install --no-dev..."
+    (cd "$BACKEND" && composer install --no-dev --prefer-dist --optimize-autoloader)
+    echo "[2/15] composer audit..."
+    (cd "$BACKEND" && composer audit --no-interaction)
+else
+    echo "[1-2/15] composer not found; assuming prebuilt vendor/ was uploaded."
+fi
+
+# 3. App key ────────────────────────────────────────────────
 # AUD-34: only generate when APP_KEY is missing — regenerating on every
 # deploy invalidates all sessions and encrypted payloads.
 if ! grep -qE '^APP_KEY=.+$' "$BACKEND/.env" 2>/dev/null; then
-    echo "[1/8] Generate app key (missing)..."
+    echo "[3/15] Generate app key (missing)..."
     $PHP "$BACKEND/artisan" key:generate --force
 else
-    echo "[1/8] App key present; keeping existing key."
+    echo "[3/15] App key present; keeping existing key."
 fi
 
-# 2. Down ─────────────────────────────────────────────────
-echo "[2/8] Put app maintenance..."
+# 4. Down ─────────────────────────────────────────────────
+echo "[4/15] Put app maintenance..."
 $PHP "$BACKEND/artisan" down
 # Ensure the app comes back online if any subsequent step fails.
 trap '$PHP "$BACKEND/artisan" up' EXIT
 
-# 3. Migrate ────────────────────────────────────────────────
-echo "[3/8] Run migrations..."
+# 5. Migrate ────────────────────────────────────────────────
+echo "[5/15] Run migrations..."
 $PHP "$BACKEND/artisan" migrate --force
 
-# 4. Seed (opt-in) ─────────────────────────────────────────
+# 6. Seed (opt-in) ─────────────────────────────────────────
 # Off by default for routine deploys. Set RUN_SEED_ON_DEPLOY=true for a
 # first install or an intentional reseed. Seeders are NOT idempotent and
 # may duplicate bootstrap data or reset configured values.
 if [[ "$RUN_SEED_ON_DEPLOY" == "true" ]]; then
-  echo "[4/8] Seed database (RUN_SEED_ON_DEPLOY=true)..."
+  echo "[6/15] Seed database (RUN_SEED_ON_DEPLOY=true)..."
   echo "    WARNING: db:seed will run. This can duplicate or reset data."
   $PHP "$BACKEND/artisan" db:seed --force
 else
-  echo "[4/8] Seed database: SKIPPED (RUN_SEED_ON_DEPLOY != true)."
+  echo "[6/15] Seed database: SKIPPED (RUN_SEED_ON_DEPLOY != true)."
   echo "    First install? Run: RUN_SEED_ON_DEPLOY=true bash deploy.sh"
 fi
 
-# 5. Config ────────────────────────────────────────────────
-echo "[5/8] Cache config..."
+# 7. Clear caches ──────────────────────────────────────────
+echo "[7/15] optimize:clear..."
+$PHP "$BACKEND/artisan" optimize:clear
+
+# 8-12. Rebuild caches ─────────────────────────────────────
+echo "[8/15] Cache config..."
 $PHP "$BACKEND/artisan" config:cache
 
-# 6. Routes ────────────────────────────────────────────────
-echo "[6/8] Cache routes..."
+echo "[9/15] Cache routes..."
 $PHP "$BACKEND/artisan" route:cache
 
-# 7. Views ─────────────────────────────────────────────────
-echo "[7/8] Cache views..."
+echo "[10/15] Cache views..."
 $PHP "$BACKEND/artisan" view:cache
 
-# 8. Storage ──────────────────────────────────────────────
-# NOTE: storage:link is intentionally NOT run. The cPanel design uses
-# PUBLIC_DISK_ROOT to serve media from a real directory inside the
-# document root. Symlinks are unsupported on the target host and would
-# point at the wrong place on hosts that allow them.
-echo "[8/8] Storage (PUBLIC_DISK_ROOT — no symlink needed)"
+echo "[11/15] Cache events..."
+$PHP "$BACKEND/artisan" event:cache
 
-# 9. Bring app online ────────────────────────────────────
-echo "[9] Bring app online..."
+echo "[12/15] optimize..."
+$PHP "$BACKEND/artisan" optimize
+
+# 13. Queue restart ────────────────────────────────────────
+echo "[13/15] queue:restart..."
+$PHP "$BACKEND/artisan" queue:restart
+
+# 14. Bring app online ────────────────────────────────────
+echo "[14/15] Bring app online..."
 $PHP "$BACKEND/artisan" up
 trap - EXIT  # disarm — app is already up
 
-# 10. Write deploy marker ────────────────────────────────
-echo "[10] Writing deploy marker..."
+# 15. Permissions + deploy marker ─────────────────────────
+echo "[15/15] Fix permissions..."
+chmod -R 775 "$BACKEND/storage" "$BACKEND/bootstrap/cache"
+chmod 600 "$BACKEND/.env"
+
 DEPLOY_AT=$(date -u +"%Y-%m-%dT%H:%M:%SZ" 2>/dev/null || date +"%Y-%m-%dT%H:%M:%SZ")
 DEPLOY_SHA=$(cd "$BACKEND/../" && git rev-parse --short HEAD 2>/dev/null || echo "unknown")
 DEPLOY_VERSION=$(cat "$BACKEND/../VERSION" 2>/dev/null || echo "0.0.0")

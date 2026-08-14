@@ -3,7 +3,8 @@
 
 Usage:
     python3 ops/scripts/export-sqlite-to-mysql.py \
-        --source /tmp/cms-seed.sqlite --output cms-export.sql
+        --source /tmp/cms-seed.sqlite --output cms-export.sql \
+        --skip users
 
 Defaults resolve relative to the repo root (the script's grandparent).
 """
@@ -28,11 +29,41 @@ LENGTH_OVERRIDES = {
     ("rss_items", "link_url"): 500,
 }
 
-NUMERIC_TYPES = {"BIGINT", "TINYINT(1)", "DECIMAL(10,2)"}
+# Laravel enum columns: SQLite stores them as VARCHAR; recover the MySQL
+# ENUM(...) definition from the migrations. Unknown enum columns fall back
+# to VARCHAR(255) (permissive, keeps the export loadable).
+ENUM_VALUES = {
+    ("users", "role"): ["admin_it", "staff_humas"],
+    ("visitor_stats", "type"): ["daily", "weekly", "monthly", "yearly", "total"],
+    ("case_statistics", "case_type"): ["pidana", "perdata"],
+    ("applications", "category"): ["mahkamah_agung", "pn", "layanan", "inovasi_internal"],
+    ("applications", "location"): ["homepage", "sidebar"],
+    ("posts", "post_type"): ["post", "page"],
+    ("posts", "type_category"): [
+        "berita", "pengumuman", "artikel", "liputan", "kegiatan",
+        "prestasi", "ucapan", "relaas", "maklumat", "lelang",
+    ],
+    ("posts", "status"): ["draft", "scheduled", "published"],
+    ("menus", "target"): ["_self", "_blank"],
+    ("menus", "menu_location"): ["header", "footer"],
+    ("menus", "link_type"): ["post", "page", "route", "external"],
+    ("gallery_items", "media_type"): ["image", "video_upload", "youtube_embed"],
+    ("surveys", "survey_type"): ["skm", "ipk", "spkp"],
+}
+
+# SQLite stores decimals as NUMERIC with no precision. Recover the real
+# MySQL precision from the migrations.
+DECIMAL_OVERRIDES = {
+    ("surveys", "score"): "DECIMAL(5,2)",
+}
+
+NUMERIC_TYPES = {"BIGINT", "TINYINT(1)", "DECIMAL(10,2)", "DECIMAL(5,2)"}
 
 
 def mysql_type(table, column, sqlite_type):
     t = (sqlite_type or "").upper()
+    if (table, column) in ENUM_VALUES:
+        return "ENUM('" + "', '".join(ENUM_VALUES[(table, column)]) + "')"
     if t == "INTEGER":
         return "BIGINT"
     if t == "TINYINT(1)":
@@ -46,7 +77,7 @@ def mysql_type(table, column, sqlite_type):
     if t == "DATE":
         return "DATE"
     if t == "NUMERIC":
-        return "DECIMAL(10,2)"
+        return DECIMAL_OVERRIDES.get((table, column), "DECIMAL(10,2)")
     return t
 
 
@@ -69,7 +100,7 @@ def quote(value):
     return "'" + str(value).replace("\\", "\\\\").replace("'", "''") + "'"
 
 
-def export(source, output):
+def export(source, output, skip_tables):
     db = sqlite3.connect(source)
     tables = [
         row[0]
@@ -77,6 +108,7 @@ def export(source, output):
             "SELECT name FROM sqlite_master "
             "WHERE type='table' AND name NOT LIKE 'sqlite_%' ORDER BY name"
         )
+        if row[0] not in skip_tables
     ]
 
     lines = [
@@ -119,6 +151,15 @@ def export(source, output):
             ]
             prefix = "UNIQUE KEY" if unique else "INDEX"
             body.append(f'  {prefix} `{name}` (`{"`, `".join(idx_cols)}`)')
+
+        for fk in db.execute(f'PRAGMA foreign_key_list("{table}")'):
+            _, _, ref_table, from_col, to_col, on_update, on_delete, _ = fk
+            constraint = f'CONSTRAINT `fk_{table}_{from_col}` FOREIGN KEY (`{from_col}`) REFERENCES `{ref_table}` (`{to_col}`)'
+            if on_delete and on_delete != "NO ACTION":
+                constraint += f" ON DELETE {on_delete}"
+            if on_update and on_update != "NO ACTION":
+                constraint += f" ON UPDATE {on_update}"
+            body.append(f"  {constraint}")
 
         if pks:
             body.append(f"  PRIMARY KEY (`{'`, `'.join(c[0] for c in pks)}`)")
@@ -165,13 +206,20 @@ def main():
         default=os.path.join(repo_root, "cms-export.sql"),
         help="Output SQL file path",
     )
+    parser.add_argument(
+        "--skip",
+        action="append",
+        default=[],
+        metavar="TABLE",
+        help="Table to omit (repeatable, e.g. --skip users for scrubbed exports)",
+    )
     args = parser.parse_args()
 
     if not os.path.exists(args.source):
         print(f"Source not found: {args.source}", file=sys.stderr)
         sys.exit(1)
 
-    count = export(args.source, args.output)
+    count = export(args.source, args.output, args.skip)
     print(f"Exported {count} tables to {args.output} ({os.path.getsize(args.output)} bytes)")
 
 
