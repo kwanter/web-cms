@@ -32,10 +32,18 @@ describe("public route classification", () => {
   });
 
   it("content slug routes are on-demand ISR", () => {
+    // halaman keeps its bespoke static-page detail route.
+    const halaman = read("src/app/(public)/halaman/[slug]/page.tsx");
+    expect(halaman).toMatch(/export function generateStaticParams/);
+    expect(halaman).toMatch(/return \[\]/);
+
+    // The nine post categories share the factory; the ISR contract lives there.
+    const factory = read("src/app/(public)/_shared/create-post-detail-page.tsx");
+    expect(factory).toMatch(/generateStaticParams: \(\) => \[\]/);
+
     const routes = [
       "artikel",
       "berita",
-      "halaman",
       "kegiatan",
       "lelang",
       "liputan",
@@ -46,8 +54,8 @@ describe("public route classification", () => {
     ];
     for (const route of routes) {
       const src = read(`src/app/(public)/${route}/[slug]/page.tsx`);
-      expect(src, route).toMatch(/export function generateStaticParams/);
-      expect(src, route).toMatch(/return \[\]/);
+      expect(src, route).toMatch(/createPostDetailPage\(/);
+      expect(src, route).toMatch(/generateStaticParams/);
     }
   });
 

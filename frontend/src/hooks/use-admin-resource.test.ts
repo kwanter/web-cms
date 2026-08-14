@@ -67,4 +67,24 @@ describe("useAdminResource", () => {
     await waitFor(() => expect(result.current.data).toBe("b"));
     expect(fetcher).toHaveBeenCalledTimes(2);
   });
+
+  it("refetch() calls the latest fetcher, not the first-render closure", async () => {
+    const fetcherA = vi.fn(async () => "a");
+    const fetcherB = vi.fn(async () => "b");
+    const { result, rerender } = renderHook(
+      ({ fetcher }) => useAdminResource<string>(fetcher, []),
+      { initialProps: { fetcher: fetcherA } },
+    );
+
+    await waitFor(() => expect(result.current.data).toBe("a"));
+
+    rerender({ fetcher: fetcherB });
+    act(() => {
+      result.current.refetch();
+    });
+
+    await waitFor(() => expect(result.current.data).toBe("b"));
+    expect(fetcherA).toHaveBeenCalledTimes(1);
+    expect(fetcherB).toHaveBeenCalledTimes(1);
+  });
 });

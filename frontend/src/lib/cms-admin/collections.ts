@@ -2,9 +2,9 @@ import { adminRequest } from "./core";
 
 import type {
   AdminCollection,
-  AdminCollectionDetail,
   AdminMediaFile,
   AdminPaginatedResponse,
+  AdminResourceResponse,
 } from "@/lib/cms-admin-types";
 
 // ── Collections ────────────────────────────────────────────────
@@ -30,14 +30,16 @@ export async function createCollection(data: {
   slug?: string;
   description?: string;
 }): Promise<AdminCollection> {
-  return adminRequest<AdminCollection>('admin/collections', {
+  const res = await adminRequest<AdminResourceResponse<AdminCollection>>('admin/collections', {
     method: 'POST',
     body: data,
   });
+  return res.data;
 }
 
-export async function getCollection(id: number): Promise<AdminCollectionDetail> {
-  return adminRequest<AdminCollectionDetail>(`admin/collections/${id}`);
+export async function getCollection(id: number): Promise<AdminCollection> {
+  const res = await adminRequest<AdminResourceResponse<AdminCollection>>(`admin/collections/${id}`);
+  return res.data;
 }
 
 export async function updateCollection(
@@ -48,10 +50,11 @@ export async function updateCollection(
     description?: string;
   }
 ): Promise<AdminCollection> {
-  return adminRequest<AdminCollection>(`admin/collections/${id}`, {
+  const res = await adminRequest<AdminResourceResponse<AdminCollection>>(`admin/collections/${id}`, {
     method: 'PATCH',
     body: data,
   });
+  return res.data;
 }
 
 export async function deleteCollection(id: number): Promise<void> {

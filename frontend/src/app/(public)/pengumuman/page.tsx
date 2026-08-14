@@ -1,34 +1,19 @@
 import { AnnouncementScreen } from "@/components/public-pages";
-import { getPosts } from "@/lib/cms-client";
-import { mapListingScreenData } from "@/lib/cms-mappers";
-import { buildListingMetadata } from "@/lib/seo";
 
+import { createPostListingPage } from "../_shared/create-post-listing-page";
 
-export const metadata = buildListingMetadata("Pengumuman",
-  "Kumpulan pengumuman terbaru dari Pengadilan Negeri Tanah Grogot.");
+const { default: Page, metadata } = createPostListingPage({
+  category: "pengumuman",
+  metadataTitle: "Pengumuman",
+  metadataDescription: "Kumpulan pengumuman terbaru dari Pengadilan Negeri Tanah Grogot.",
+  screen: AnnouncementScreen,
+  screenData: {
+    breadcrumb: "Beranda / Pengumuman",
+    title: "Pengumuman resmi",
+    description: undefined,
+    prefix: "/pengumuman",
+    featuredLabel: "Pengumuman terbaru",
+  },
+});
 
-export default async function AnnouncementPage({
-  searchParams,
-}: {
-  searchParams: Promise<{ page?: string }>;
-}) {
-  const { page } = await searchParams;
-  const pageNum = Math.max(1, Number(page) || 1);
-  const posts = await getPosts("pengumuman", pageNum);
-
-  return (
-    <AnnouncementScreen
-      data={mapListingScreenData(posts.data, {
-        breadcrumb: "Beranda / Pengumuman",
-        title: "Pengumuman resmi",
-        description: undefined,
-        prefix: "/pengumuman",
-        featuredLabel: "Pengumuman terbaru",
-        pagination: {
-          currentPage: posts.current_page,
-          lastPage: posts.last_page,
-        },
-      })}
-    />
-  );
-}
+export { Page as default, metadata };

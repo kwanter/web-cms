@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState, useEffect, useRef } from "react";
 
+import { useFormDirty } from "@/components/cms/editor-dirty";
 import { MediaLibraryBrowser } from "@/components/cms/media-library-browser";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -67,6 +68,11 @@ export default function GalleryEditor({ galleryId }: GalleryEditorProps) {
   const [libraryBrowserOpen, setLibraryBrowserOpen] = useState(false);
   const [existingFileUrl, setExistingFileUrl] = useState<string | null>(null);
   const [existingMediaFileId, setExistingMediaFileId] = useState<number | null>(null);
+
+  useFormDirty(
+    { ...form, mediaFile: currentFile?.name ?? existingMediaFileId ?? null },
+    isEditing ? !loading : true,
+  );
 
   // Load existing gallery item for editing
   useEffect(() => {

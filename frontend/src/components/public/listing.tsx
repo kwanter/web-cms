@@ -1,5 +1,3 @@
-"use client";
-
 import Link from "next/link";
 
 import { CardWrapper, LinkList, ScreenIntro, SurfaceCard } from "@/components/public/shared";
