@@ -3,6 +3,9 @@ import { notFound } from "next/navigation";
 import { NewsDetailScreen } from "@/components/public-pages";
 import { getPost } from "@/lib/cms-client";
 import { mapPostDetailScreenData } from "@/lib/cms-mappers";
+import { buildPostMetadata } from "@/lib/seo";
+
+import type { Metadata } from "next";
 
 /**
  * On-demand ISR: do not prerender any slugs at build time. The first successful
@@ -12,6 +15,16 @@ import { mapPostDetailScreenData } from "@/lib/cms-mappers";
  */
 export function generateStaticParams() {
   return [];
+}
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ slug: string }>;
+}): Promise<Metadata> {
+  const { slug } = await params;
+  const detail = await getPost(slug);
+  return buildPostMetadata(detail?.post, { path: `/relaas/${slug}` });
 }
 
 export default async function RelaasDetailPage({

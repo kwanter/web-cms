@@ -1,6 +1,11 @@
 import { AchievementScreen } from "@/components/public-pages";
 import { getPosts } from "@/lib/cms-client";
 import { mapListingScreenData } from "@/lib/cms-mappers";
+import { buildListingMetadata } from "@/lib/seo";
+
+
+export const metadata = buildListingMetadata("Prestasi",
+  "Kumpulan prestasi terbaru dari Pengadilan Negeri Tanah Grogot.");
 
 export default async function AchievementPage({
   searchParams,
