@@ -144,14 +144,4 @@ class Post extends Model
                     ->orWhere('published_at', '<=', now());
             });
     }
-
-    public function scopeTemporary(Builder $query): Builder
-    {
-        return $query->where('is_temporary', true);
-    }
-
-    public function isTemporary(): bool
-    {
-        return $this->is_temporary === true;
-    }
 }

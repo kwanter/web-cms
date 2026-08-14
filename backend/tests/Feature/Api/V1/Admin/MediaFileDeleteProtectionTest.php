@@ -219,20 +219,18 @@ class MediaFileDeleteProtectionTest extends TestCase
         $admin = $this->admin();
         $referenced = $this->referencedFile($admin);
 
-        $referenced->update([
-            'deleted_at' => Carbon::now()->subDays(31),
-            'trash_expires_at' => Carbon::now()->subDay(),
-        ]);
+        $referenced->deleted_at = Carbon::now()->subDays(31);
+        $referenced->trash_expires_at = Carbon::now()->subDay();
+        $referenced->save();
 
         $expiredUnused = MediaFile::factory()->create([
             'uploaded_by' => $admin->id,
             'disk' => 'public',
             'path' => 'uploads/expired.jpg',
         ]);
-        $expiredUnused->update([
-            'deleted_at' => Carbon::now()->subDays(31),
-            'trash_expires_at' => Carbon::now()->subDay(),
-        ]);
+        $expiredUnused->deleted_at = Carbon::now()->subDays(31);
+        $expiredUnused->trash_expires_at = Carbon::now()->subDay();
+        $expiredUnused->save();
 
         $response = $this->actingAs($admin, 'sanctum')
             ->postJson('/api/v1/admin/media-files/empty-trash');

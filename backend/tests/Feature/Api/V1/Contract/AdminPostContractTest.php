@@ -54,6 +54,17 @@ class AdminPostContractTest extends TestCase
             'sort_order' => 0,
         ]);
 
+        Post::factory()->create([
+            'post_type' => 'post',
+            'status' => 'draft',
+            'author_id' => $this->admin->id,
+        ]);
+        Post::factory()->create([
+            'post_type' => 'post',
+            'status' => 'scheduled',
+            'author_id' => $this->admin->id,
+        ]);
+
         $this->actingAs($this->admin, 'sanctum');
     }
 
@@ -85,6 +96,12 @@ class AdminPostContractTest extends TestCase
         $this->assertIsBool($item['is_featured']);
         $this->assertIsString($item['published_at']);
         $this->assertNull($item['deleted_at']);
+
+        // meta.counts — server-computed status tallies consumed by the stats strip.
+        $this->assertSame(['draft', 'published', 'scheduled'], $this->sortedKeys($response->json('meta.counts')));
+        $this->assertSame(1, $response->json('meta.counts.published'));
+        $this->assertSame(1, $response->json('meta.counts.draft'));
+        $this->assertSame(1, $response->json('meta.counts.scheduled'));
     }
 
     public function test_admin_post_show_resource_wire_shape_includes_media(): void

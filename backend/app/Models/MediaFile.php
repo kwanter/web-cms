@@ -8,9 +8,11 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Storage;
 
 /** @property Collection $loadedGalleryItems */
+/** @property Carbon|null $trash_expires_at */
 class MediaFile extends Model
 {
     use HasFactory, SoftDeletes;
@@ -29,8 +31,6 @@ class MediaFile extends Model
         'alt_text',
         'description',
         'is_favorite',
-        'deleted_at',
-        'trash_expires_at',
     ];
 
     protected function casts(): array
@@ -97,11 +97,6 @@ class MediaFile extends Model
         }
 
         return round($size, 1).' '.$units[$unit];
-    }
-
-    public function scopeFavorites($query)
-    {
-        return $query->where('is_favorite', true);
     }
 
     protected static function booted(): void

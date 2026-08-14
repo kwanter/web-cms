@@ -15,6 +15,7 @@ use App\Http\Requests\Api\V1\Admin\UpdateMediaFileRequest;
 use App\Http\Resources\Api\V1\Admin\MediaFileResource;
 use App\Models\MediaFile;
 use App\Services\Media\MediaFileService;
+use App\Support\AllowedUploads;
 use App\Support\Media\MediaUsageResolver;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -43,8 +44,7 @@ class MediaFileController extends Controller
         // Defense-in-depth: cross-check real MIME from content; SVG excluded (XSS via <script>).
         $request->validate([
             'file' => ['required', 'file', 'max:51200',
-                'mimes:jpg,jpeg,png,gif,webp,mp4,mpeg,avi,mov,pdf,doc,docx,xls,xlsx,ppt,pptx,zip,rar,7z,txt,csv,mp3,ogg,wav',
-                'mimetypes:image/jpeg,image/png,image/gif,image/webp,video/mp4,video/mpeg,video/x-msvideo,video/quicktime,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-powerpoint,application/vnd.openxmlformats-officedocument.presentationml.presentation,application/zip,application/x-rar-compressed,application/x-7z-compressed,text/plain,text/csv,audio/mpeg,audio/ogg,audio/wav',
+                ...AllowedUploads::rules('library'),
             ],
             'alt_text' => ['nullable', 'string', 'max:255'],
             'description' => ['nullable', 'string', 'max:1000'],
@@ -59,12 +59,14 @@ class MediaFileController extends Controller
             'gallery_title' => $request->input('gallery_title'),
         ], $request->user()->id);
 
-        return response()->json($result, Response::HTTP_CREATED);
+        return MediaFileResource::make($result)
+            ->response()
+            ->setStatusCode(Response::HTTP_CREATED);
     }
 
-    public function show(MediaFile $mediaFile): JsonResponse
+    public function show(MediaFile $mediaFile): MediaFileResource
     {
-        return response()->json($mediaFile->load('uploader:id,name'));
+        return MediaFileResource::make($mediaFile->load('uploader:id,name'));
     }
 
     public function usage(MediaFile $mediaFile): JsonResponse
@@ -77,7 +79,7 @@ class MediaFileController extends Controller
         Gate::authorize('update', $mediaFile);
         $mediaFile->update($request->validated());
 
-        return response()->json($mediaFile->load('uploader:id,name'));
+        return MediaFileResource::make($mediaFile->load('uploader:id,name'))->response();
     }
 
     public function destroy(MediaFile $mediaFile): JsonResponse

@@ -13,6 +13,7 @@ use App\Services\PostMediaCleanupService;
 use App\Support\LikePattern;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\URL;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -50,9 +51,24 @@ class PostController extends Controller
             ->latest('created_at')
             ->paginate(15);
 
+        $counts = Post::query()
+            ->where('post_type', 'post')
+            ->groupBy('status')
+            ->pluck(DB::raw('COUNT(*)'), 'status');
+
+        $envelope = $this->buildPaginationEnvelope($posts);
+
         return response()->json([
             'data' => PostResource::collection($posts->items()),
-            ...$this->buildPaginationEnvelope($posts),
+            'links' => $envelope['links'],
+            'meta' => [
+                ...$envelope['meta'],
+                'counts' => [
+                    'published' => (int) ($counts['published'] ?? 0),
+                    'draft' => (int) ($counts['draft'] ?? 0),
+                    'scheduled' => (int) ($counts['scheduled'] ?? 0),
+                ],
+            ],
         ]);
     }
 

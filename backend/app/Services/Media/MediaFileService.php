@@ -191,10 +191,15 @@ class MediaFileService
      */
     public function trash(MediaFile $mediaFile): MediaFile
     {
-        $mediaFile->update([
-            'deleted_at' => now(),
-            'trash_expires_at' => now()->addDays(30),
-        ]);
+        DB::transaction(function () use ($mediaFile): void {
+            // trash_expires_at must persist BEFORE delete(): once soft-deleted
+            // the SoftDeletingScope hides the row and save() would no-op.
+            $mediaFile->trash_expires_at = now()->addDays(30);
+            $mediaFile->save();
+            // delete() fires the deleting/deleted hooks, cascading the
+            // soft delete to linked GalleryItems (parity with destroy()).
+            $mediaFile->delete();
+        });
 
         return $mediaFile->fresh();
     }
@@ -204,10 +209,11 @@ class MediaFileService
      */
     public function restore(MediaFile $mediaFile): MediaFile
     {
-        $mediaFile->update([
-            'deleted_at' => null,
-            'trash_expires_at' => null,
-        ]);
+        DB::transaction(function () use ($mediaFile): void {
+            $mediaFile->trash_expires_at = null;
+            // restore() fires the restored hook, cascading to gallery items.
+            $mediaFile->restore();
+        });
 
         return $mediaFile->fresh()->load('uploader:id,name');
     }
@@ -276,11 +282,15 @@ class MediaFileService
         $protected = $authorizedFiles->filter(fn (MediaFile $file) => $this->usageResolver->isUsed($file));
         $trashable = $authorizedFiles->reject(fn (MediaFile $file) => $this->usageResolver->isUsed($file));
 
-        MediaFile::whereIn('id', $trashable->pluck('id'))
-            ->update([
-                'deleted_at' => now(),
-                'trash_expires_at' => now()->addDays(30),
-            ]);
+        DB::transaction(function () use ($trashable): void {
+            foreach ($trashable as $file) {
+                $file->trash_expires_at = now()->addDays(30);
+                $file->save();
+                // delete() fires the deleting/deleted hooks, cascading the
+                // soft delete to linked GalleryItems (parity with destroy()).
+                $file->delete();
+            }
+        });
 
         return ['trashed' => $trashable->count(), 'protected' => $protected];
     }
@@ -294,10 +304,9 @@ class MediaFileService
     {
         DB::transaction(function () use ($files): void {
             foreach ($files as $file) {
-                $file->update([
-                    'deleted_at' => null,
-                    'trash_expires_at' => null,
-                ]);
+                $file->trash_expires_at = null;
+                // restore() fires the restored hook, cascading to gallery items.
+                $file->restore();
             }
         });
 

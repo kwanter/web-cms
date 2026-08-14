@@ -26,15 +26,16 @@ class MediaFileStatsSqliteTest extends TestCase
         $admin = User::factory()->create(['role' => 'admin_it']);
 
         // One trashed file expiring soon, one expiring later, one live.
-        MediaFile::factory()->create([
-            'deleted_at' => now(),
-            'trash_expires_at' => now()->addDays(2),
-        ]);
-        MediaFile::factory()->create([
-            'deleted_at' => now(),
-            'trash_expires_at' => now()->addDays(20),
-        ]);
-        MediaFile::factory()->create(['deleted_at' => null]);
+        // deleted_at/trash_expires_at are not mass-assignable — set explicitly.
+        $trash = function (MediaFile $file, \DateTimeInterface $expires): void {
+            $file->deleted_at = now();
+            $file->trash_expires_at = $expires;
+            $file->save();
+        };
+
+        $trash(MediaFile::factory()->create(), now()->addDays(2));
+        $trash(MediaFile::factory()->create(), now()->addDays(20));
+        MediaFile::factory()->create();
 
         $response = $this->actingAs($admin, 'sanctum')
             ->getJson('/api/v1/admin/media-files/stats');
