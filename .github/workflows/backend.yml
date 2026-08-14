@@ -6,9 +6,15 @@ on:
   pull_request:
     branches: [master]
     types: [opened, synchronize, reopened]
+  # Reusable: release.yml calls this workflow for PR-check parity (plan 4.2).
+  workflow_call:
 
 concurrency:
-  group: backend-${{ github.ref }}
+  # github context is the caller's on workflow_call (docs: GITHUB_REF/event
+  # payload "Same as the caller workflow"), so release-called runs get
+  # github.workflow = "Release Package" while push/PR CI gets "Backend CI" —
+  # distinct groups, no cross-cancellation between the two (C3).
+  group: backend-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -78,7 +84,9 @@ jobs:
         with:
           php-version: ${{ matrix.php-version }}
           extensions: pdo_sqlite, pdo_mysql, dom, gd, xml, zip, mbstring, intl, fileinfo
-          coverage: none
+          # xdebug required for PHPUnit --coverage (plan 4.1). No PCOV —
+          # xdebug is the only driver available on ubuntu-latest for PHP 8.3.
+          coverage: xdebug
           tools: composer:v2
 
       - name: Cache Composer dependencies
@@ -128,7 +136,13 @@ jobs:
           php artisan event:cache
 
       - name: PHPUnit
-        run: php -d memory_limit=1G vendor/bin/phpunit
+        # `php artisan test` wraps PHPUnit 11.5 and is the only way to get
+        # coverage thresholds in this stack: bare `phpunit` has no --coverage
+        # or --min flag in 11.5 (those crash at arg parsing before tests run).
+        # The Laravel runner adds both via its test runner. --min=71: local
+        # pcov run measured 81.5% total (2026-08-14, 916 tests); floor is
+        # measured - 10 for headroom against xdebug/pcov driver variance (A4).
+        run: php artisan test --coverage --min=71
 
       - name: API spec drift check
         # Fails when Scramble spec was not regenerated after API changes.
