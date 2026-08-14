@@ -22,20 +22,32 @@ class ArtifactVerifier
      * Verify the Ed25519 signature on the SHA-256 hash of the artifact.
      *
      * Signs the 32-byte hash (not the full artifact) so verification works
-     * within cPanel's 128M memory limit. When no public key is configured,
-     * verification is skipped (backward-compat for pre-signing releases).
+     * within cPanel's 128M memory limit. Fail-closed: when the updater is
+     * enabled, an empty signing key is rejected — SHA-256 alone proves
+     * integrity, not authenticity. The check is skipped only when the
+     * updater itself is disabled (tests, non-updater deployments).
      *
      * @param  string  $sha256Hash  Hex-encoded SHA-256 (from verifyChecksum)
      * @param  string  $signature  Base64-encoded Ed25519 signature
      *
-     * @throws UpdaterException When the signature is invalid or the key is misconfigured.
+     * @throws UpdaterException When the signature is invalid, the key is
+     *                          misconfigured, or the key is missing while
+     *                          the updater is enabled.
      */
     public function verifySignature(string $sha256Hash, string $signature): void
     {
         $publicKeyB64 = (string) config('updater.release_signing_public_key', '');
 
-        // Backward-compat: no key configured = skip (existing unsigned releases).
+        // Fail closed: an enabled updater without a signing key would silently
+        // downgrade to checksum-only verification. Only a disabled updater may skip.
         if ($publicKeyB64 === '') {
+            if (config('updater.enabled')) {
+                throw new UpdaterException(
+                    'release signing key required — set UPDATER_RELEASE_SIGNING_PUBLIC_KEY. '
+                    .'Checksum-only verification is not permitted while the updater is enabled.'
+                );
+            }
+
             return;
         }
 

@@ -111,12 +111,22 @@ class ArtifactVerifierSecurityTest extends TestCase
 
     public function test_verify_signature_skips_when_no_key_configured(): void
     {
-        config(['updater.release_signing_public_key' => '']);
+        config(['updater.enabled' => false, 'updater.release_signing_public_key' => '']);
         $verifier = new ArtifactVerifier;
 
-        // Should not throw — backward-compat skip.
+        // Should not throw — disabled updater, backward-compat skip.
         $verifier->verifySignature(str_repeat('a', 64), 'invalid-signature');
         $this->addToAssertionCount(1);
+    }
+
+    public function test_verify_signature_fails_closed_when_enabled_without_key(): void
+    {
+        config(['updater.enabled' => true, 'updater.release_signing_public_key' => '']);
+
+        $this->expectException(UpdaterException::class);
+        $this->expectExceptionMessage('release signing key required');
+
+        (new ArtifactVerifier)->verifySignature(str_repeat('a', 64), 'invalid-signature');
     }
 
     public function test_verify_signature_accepts_valid_signature(): void

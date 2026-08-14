@@ -213,7 +213,7 @@ class PublicWireShapeSnapshotTest extends TestCase
                     'id', 'title', 'slug', 'content', 'excerpt',
                     'featured_image_path', 'post_type', 'status',
                     'type_category', 'published_at', 'created_at', 'updated_at',
-                    'deleted_at', 'video_url', 'author_id',
+                    'deleted_at', 'video_url', 'author_id', 'seo_title', 'seo_description',
                     'media' => [
                         '*' => [
                             'id', 'post_id', 'media_type', 'file_path',
@@ -252,7 +252,7 @@ class PublicWireShapeSnapshotTest extends TestCase
                 'id', 'title', 'slug', 'content', 'excerpt',
                 'featured_image_path', 'post_type', 'status',
                 'type_category', 'published_at', 'created_at', 'updated_at',
-                'deleted_at', 'video_url', 'author_id',
+                'deleted_at', 'video_url', 'author_id', 'seo_title', 'seo_description',
                 'media' => [
                     '*' => [
                         'id', 'post_id', 'media_type', 'file_path',
@@ -272,7 +272,7 @@ class PublicWireShapeSnapshotTest extends TestCase
                     'id', 'title', 'slug', 'content', 'excerpt',
                     'featured_image_path', 'post_type', 'status',
                     'type_category', 'published_at', 'created_at', 'updated_at',
-                    'deleted_at', 'video_url', 'author_id',
+                    'deleted_at', 'video_url', 'author_id', 'seo_title', 'seo_description',
                     'media' => [
                         '*' => [
                             'id', 'post_id', 'media_type', 'file_path',
@@ -300,7 +300,7 @@ class PublicWireShapeSnapshotTest extends TestCase
                 'id', 'title', 'slug', 'content', 'excerpt',
                 'featured_image_path', 'post_type', 'status',
                 'type_category', 'published_at', 'created_at', 'updated_at',
-                'deleted_at', 'video_url', 'author_id',
+                'deleted_at', 'video_url', 'author_id', 'seo_title', 'seo_description',
                 'media' => [
                     '*' => [
                         'id', 'post_id', 'media_type', 'file_path',
@@ -539,7 +539,6 @@ class PublicWireShapeSnapshotTest extends TestCase
         foreach ([
             'media_items',
             'is_temporary', 'temp_expires_at',
-            'seo_title', 'seo_description',
             'featured_image_disk', 'sync_to_gallery', 'is_featured',
         ] as $field) {
             $this->assertArrayNotHasKey($field, $post, "Post index leaked internal field: {$field}");
@@ -555,7 +554,6 @@ class PublicWireShapeSnapshotTest extends TestCase
         foreach ([
             'media_items',
             'is_temporary', 'temp_expires_at',
-            'seo_title', 'seo_description',
             'featured_image_disk', 'sync_to_gallery', 'is_featured',
         ] as $field) {
             $this->assertArrayNotHasKey($field, $post, "Post show leaked internal field: {$field}");
@@ -571,7 +569,6 @@ class PublicWireShapeSnapshotTest extends TestCase
         foreach ([
             'media_items',
             'is_temporary', 'temp_expires_at',
-            'seo_title', 'seo_description',
             'featured_image_disk', 'sync_to_gallery', 'is_featured',
         ] as $field) {
             $this->assertArrayNotHasKey($field, $page, "Page show leaked internal field: {$field}");

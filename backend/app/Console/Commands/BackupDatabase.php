@@ -32,14 +32,34 @@ class BackupDatabase extends Command
 
             $this->pruneOldBackups($backupDirectory);
             $this->copyOffHost($target);
+            $this->writeLastRun('success', $target);
             $this->info("Backup created at [{$target}].");
 
             return self::SUCCESS;
         } catch (\Throwable $exception) {
+            $this->writeLastRun('failure');
             $this->error($exception->getMessage());
 
             return self::FAILURE;
         }
+    }
+
+    /**
+     * Status marker read by IntegrationHealthWidget. Written on success AND
+     * failure so a silently-dead cron is distinguishable from a failed run.
+     */
+    protected function writeLastRun(string $status, ?string $path = null): void
+    {
+        File::put($this->lastRunPath(), (string) json_encode(array_filter([
+            'status' => $status,
+            'finished_at' => now()->toIso8601String(),
+            'path' => $path,
+        ])));
+    }
+
+    public static function lastRunPath(): string
+    {
+        return storage_path('app/backups/last-run.json');
     }
 
     protected function backupSqlite(string $backupDirectory, string $timestamp): string
@@ -102,6 +122,10 @@ class BackupDatabase extends Command
         $cutoff = now()->subDays($retentionDays);
 
         foreach (File::files($backupDirectory) as $file) {
+            // Never prune the status marker — a stale marker must stay visible.
+            if ($file->getFilename() === 'last-run.json') {
+                continue;
+            }
             if ($file->getMTime() < $cutoff->timestamp) {
                 File::delete($file->getRealPath());
             }

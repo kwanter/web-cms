@@ -2,11 +2,12 @@
 
 return [
     'enabled' => env('UPDATER_ENABLED', false),
-    // Legacy in-place (V1) install/rollback gate. Defaults to true so existing
-    // deployments keep working. Set UPDATER_LEGACY_ENABLED=false (or enable
-    // v2_enabled) to retire the legacy path: ReleaseInstaller/RollbackManager
-    // then refuse legacy work and require combined protocol-2 packages.
-    'legacy_enabled' => env('UPDATER_LEGACY_ENABLED', true),
+    // Legacy in-place (V1) install/rollback gate. Default false since
+    // 2026-08-14 (B2): V2 is the only supported deployment path; V1 deletion
+    // (B3) is gated on the staging drill in ops/UPDATE-SYSTEM.md Appendix A.
+    // Re-enable temporarily with UPDATER_LEGACY_ENABLED=true only per that
+    // drill's failure procedure.
+    'legacy_enabled' => env('UPDATER_LEGACY_ENABLED', false),
     'github_repo' => env('UPDATER_GITHUB_REPO', 'kwanter/web-cms'),
     'github_token' => env('UPDATER_GITHUB_TOKEN'),
     'channel' => env('UPDATER_CHANNEL', 'stable'),
@@ -33,8 +34,10 @@ return [
     | This Ed25519 public key verifies that the artifact was signed with the
     | matching private key held in GitHub Actions secrets.
     |
-    | Empty = not configured (backward-compat: signature check skipped).
-    | When set, signature verification is MANDATORY — fail closed on mismatch.
+    | REQUIRED when UPDATER_ENABLED=true — an empty key fails closed (the
+    | updater refuses checksum-only verification). Empty is permitted only
+    | when the updater is disabled. When set, signature verification is
+    | MANDATORY — fail closed on mismatch.
     |
     | Generate a keypair:
     |   php -r '
@@ -60,10 +63,10 @@ return [
     | live outside every live/stage/snapshot/quarantine tree, Laravel storage,
     | PUBLIC_DISK_ROOT, and any web-accessible root.
     |
-    | v2_enabled defaults to false; combined protocol-2 release packages and
-    | the cutover control plane (CutoverControl / CutoverNonceController /
-    | BootstrapService / bootstrap-v1.php runner) consume these values when
-    | enabled.
+    | v2_enabled defaults to true since 2026-08-14 (B2); combined protocol-2
+    | release packages and the cutover control plane (CutoverControl /
+    | CutoverNonceController / BootstrapService / bootstrap-v1.php runner)
+    | consume these values when enabled.
     |
     | Fixed lock order, lease, and deadline mirror the governing tech plan:
     | external flock -> v2 cache lock (120s lease) -> SystemUpdate row lock,
@@ -71,7 +74,7 @@ return [
     */
     'control_root' => env('UPDATER_CONTROL_ROOT'),
 
-    'v2_enabled' => env('UPDATER_V2_ENABLED', false),
+    'v2_enabled' => env('UPDATER_V2_ENABLED', true),
 
     // Single shared mutation lock used by v2 AND legacy. Not separately
     // configurable under two names so the two paths can never diverge.
@@ -167,7 +170,9 @@ return [
         'min_file_inventory' => (int) env('UPDATER_V2_BOOTSTRAP_MIN_INVENTORY', 10),
         // Public-html layout: the runner uploads to public_html/bootstrap-v1.php;
         // split-domain: backend/public/bootstrap-v1.php. The runner self-deletes
-        // after a successful install.
+        // after a successful install. Source ships at backend/recovery/bootstrap-v1.php
+        // (see ops/UPDATE-SYSTEM.md → Recovery Runner); the upload target is
+        // layout-derived (LayoutMap::runnerPath), not env-configurable.
         'require_same_filesystem' => env('UPDATER_V2_BOOTSTRAP_REQUIRE_SAME_FS', true),
         // Disk-space headroom multiplier (free space >= tree size * multiplier).
         'disk_headroom_multiplier' => (int) env('UPDATER_V2_BOOTSTRAP_DISK_HEADROOM', 2),

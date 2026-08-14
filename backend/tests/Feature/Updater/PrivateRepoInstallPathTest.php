@@ -62,6 +62,8 @@ class PrivateRepoInstallPathTest extends TestCase
 
         config([
             'updater.enabled' => true,
+            'updater.v2_enabled' => false,
+            'updater.legacy_enabled' => true,
             'updater.driver' => 'cpanel',
             'updater.github_token' => 'secret-token',
             'updater.github_repo' => 'kwanter/web-cms',
@@ -198,6 +200,8 @@ class PrivateRepoInstallPathTest extends TestCase
 
         config([
             'updater.enabled' => true,
+            'updater.v2_enabled' => false,
+            'updater.legacy_enabled' => true,
             'updater.driver' => 'cpanel',
             'updater.github_token' => null,
             'updater.github_repo' => 'kwanter/web-cms',

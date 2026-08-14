@@ -63,8 +63,6 @@ class PublicPostContractTest extends TestCase
             'media_items',
             'is_temporary',
             'temp_expires_at',
-            'seo_title',
-            'seo_description',
             'featured_image_disk',
             'sync_to_gallery',
             'is_featured',
@@ -84,7 +82,8 @@ class PublicPostContractTest extends TestCase
             [
                 'author', 'author_id', 'categories', 'content', 'created_at', 'deleted_at', 'excerpt',
                 'featured_image_path', 'id', 'media', 'post_type', 'published_at',
-                'slug', 'status', 'tags', 'title', 'type_category', 'updated_at', 'video_url',
+                'seo_description', 'seo_title', 'slug', 'status', 'tags', 'title',
+                'type_category', 'updated_at', 'video_url',
             ],
             $this->sortedKeys($post),
         );
@@ -126,7 +125,8 @@ class PublicPostContractTest extends TestCase
             [
                 'author', 'author_id', 'content', 'created_at', 'deleted_at', 'excerpt',
                 'featured_image_path', 'id', 'media', 'post_type', 'published_at',
-                'slug', 'status', 'title', 'type_category', 'updated_at', 'video_url',
+                'seo_description', 'seo_title', 'slug', 'status', 'title',
+                'type_category', 'updated_at', 'video_url',
             ],
             $this->sortedKeys($envelope['data'][0]),
         );

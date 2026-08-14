@@ -61,6 +61,8 @@ class RollbackCpanelDriverTest extends TestCase
     {
         config([
             'updater.enabled' => true,
+            'updater.v2_enabled' => false,
+            'updater.legacy_enabled' => true,
             'updater.driver' => 'cpanel',
             'updater.backend_path' => $this->root.'/live/backend',
             'updater.frontend_path' => $this->root.'/live/frontend',
@@ -137,6 +139,8 @@ class RollbackCpanelDriverTest extends TestCase
 
         config([
             'updater.enabled' => true,
+            'updater.v2_enabled' => false,
+            'updater.legacy_enabled' => true,
             'updater.driver' => 'cpanel',
             'updater.backend_path' => $this->root.'/does/not/exist/backend',
             'updater.frontend_path' => $this->root.'/live/frontend',
