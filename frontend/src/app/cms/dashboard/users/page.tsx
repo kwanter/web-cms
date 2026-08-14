@@ -1,8 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { Suspense, useState } from "react";
 
+import { Pagination } from "@/components/cms/pagination";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -23,35 +24,41 @@ import { Input } from "@/components/ui/input";
 import {
   Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
 } from "@/components/ui/table";
-import { useAdminResource } from "@/hooks/use-admin-resource";
+import { usePaginatedList } from "@/hooks/use-paginated-list";
 import { adminList, adminDelete } from "@/lib/cms-admin-client";
 
 import type { AdminUser, AdminPaginatedResponse } from "@/lib/cms-admin-types";
 
 export default function UsersPage() {
-  const [page, setPage] = useState(1);
-  const [totalPages, setTotalPages] = useState(1);
-  const [total, setTotal] = useState(0);
-  const [search, setSearch] = useState("");
+  return (
+    <Suspense>
+      <UsersContent />
+    </Suspense>
+  );
+}
+
+function UsersContent() {
   const [deleteTarget, setDeleteTarget] = useState<AdminUser | null>(null);
   const [deleting, setDeleting] = useState(false);
 
-  const { data: userData, loading, refresh } = useAdminResource<AdminUser[]>(
-    async () => {
-      const params: Record<string, string | number | undefined> = { page };
-      if (search) params.search = search;
-
-      const res = await adminList<AdminPaginatedResponse<AdminUser>>(
-        "admin/users",
-        params,
-      );
-      setTotalPages(res.meta.last_page);
-      setTotal(res.meta.total);
-      return Array.isArray(res.data) ? res.data : [];
-    },
-    [page, search],
-  );
-  const users = userData ?? [];
+  const {
+    data: users,
+    meta,
+    loading,
+    error,
+    refetch,
+    page,
+    search,
+    setPage,
+    setSearch,
+  } = usePaginatedList<AdminUser>({
+    fetcher: (params, signal) =>
+      adminList<AdminPaginatedResponse<AdminUser>>("admin/users", {
+        page: params.page,
+        search: params.search || undefined,
+      }, signal),
+  });
+  const total = meta.total;
 
   const handleDelete = async () => {
     if (!deleteTarget) return;
@@ -59,7 +66,7 @@ export default function UsersPage() {
     try {
       await adminDelete("admin/users", deleteTarget.id);
       setDeleteTarget(null);
-      refresh();
+      refetch();
     } catch { /* handled */ } finally {
       setDeleting(false);
     }
@@ -80,9 +87,15 @@ export default function UsersPage() {
       <Input
         placeholder="Cari nama atau NIP..."
         value={search}
-        onChange={(e) => { setSearch(e.target.value); setPage(1); }}
+        onChange={(e) => { setSearch(e.target.value); }}
         className="max-w-xs"
       />
+
+      {error && (
+        <div className="p-4 bg-destructive/10 text-destructive rounded-lg">
+          Gagal memuat pengguna: {error}
+        </div>
+      )}
 
       <div className="border rounded-lg">
         <Table>
@@ -155,15 +168,11 @@ export default function UsersPage() {
         </Table>
       </div>
 
-      {totalPages > 1 && (
-        <div className="flex items-center justify-between">
-          <p className="text-sm text-muted-foreground">Halaman {page} dari {totalPages}</p>
-          <div className="flex gap-2">
-            <Button variant="outline" size="sm" disabled={page <= 1} onClick={() => setPage((p) => Math.max(1, p - 1))}>Sebelumnya</Button>
-            <Button variant="outline" size="sm" disabled={page >= totalPages} onClick={() => setPage((p) => p + 1)}>Berikutnya</Button>
-          </div>
-        </div>
-      )}
+      <Pagination
+        currentPage={page}
+        totalPages={meta.last_page}
+        onPageChange={setPage}
+      />
 
       <Dialog open={!!deleteTarget} onOpenChange={(open) => !open && setDeleteTarget(null)}>
         <DialogContent>

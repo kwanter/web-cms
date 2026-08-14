@@ -30,11 +30,6 @@ function normalizeStatus(status?: string): WpStatus {
   return "draft";
 }
 
-function unwrapAdminPost(response: AdminPost | AdminResourceResponse<AdminPost>): AdminPost {
-  if ("data" in response && response.data) return response.data;
-  return response as AdminPost;
-}
-
 export function mapAdminPostToWpDocument(type: WpContentType, post: AdminPost): WpEditorDocument {
   return {
     id: post.id,
@@ -79,16 +74,17 @@ export function mapWpDocumentToPayload(doc: WpEditorDocument): AdminPostFormData
 }
 
 export async function loadWpEditorDocument(type: WpContentType, id: number): Promise<WpEditorDocument> {
-  const response = await adminShow<AdminPost | AdminResourceResponse<AdminPost>>(wpEditorResource(type), id);
-  return mapAdminPostToWpDocument(type, unwrapAdminPost(response));
+  // PostController@show returns PostResource → `{ data: AdminPost }`.
+  const response = await adminShow<AdminResourceResponse<AdminPost>>(wpEditorResource(type), id);
+  return mapAdminPostToWpDocument(type, response.data);
 }
 
 export async function saveWpEditorDocument(doc: WpEditorDocument): Promise<WpEditorDocument> {
   const payload = mapWpDocumentToPayload(doc);
   const response = doc.id
-    ? await adminUpdate<AdminPost | AdminResourceResponse<AdminPost>>(wpEditorResource(doc.type), doc.id, payload)
-    : await adminCreate<AdminPost | AdminResourceResponse<AdminPost>>(wpEditorResource(doc.type), payload);
-  return mapAdminPostToWpDocument(doc.type, unwrapAdminPost(response));
+    ? await adminUpdate<AdminResourceResponse<AdminPost>>(wpEditorResource(doc.type), doc.id, payload)
+    : await adminCreate<AdminResourceResponse<AdminPost>>(wpEditorResource(doc.type), payload);
+  return mapAdminPostToWpDocument(doc.type, response.data);
 }
 
 export async function previewWpEditorDocument(doc: WpEditorDocument): Promise<string> {

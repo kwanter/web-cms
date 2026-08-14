@@ -5,8 +5,9 @@ import { adminRequest } from "./core";
 export async function adminList<T>(
   resource: string,
   params?: Record<string, string | number | undefined>,
+  signal?: AbortSignal,
 ): Promise<T> {
-  return adminRequest<T>(resource, { searchParams: params });
+  return adminRequest<T>(resource, { searchParams: params, signal });
 }
 
 export async function adminShow<T>(resource: string, id: number): Promise<T> {

@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { toast } from "sonner";
 
-import { useAdminResource } from "@/hooks/use-admin-resource";
+import { usePaginatedList } from "@/hooks/use-paginated-list";
 import {
   adminList,
   softDeleteGalleryItem,
@@ -13,36 +13,43 @@ import {
 import type { AdminGalleryItem, AdminPaginatedResponse } from "@/lib/cms-admin-types";
 
 export function useGalleryManager() {
-  const [page, setPage] = useState(1);
-  const [totalPages, setTotalPages] = useState(1);
-  const [total, setTotal] = useState(0);
-  const [statusFilter, setStatusFilter] = useState<boolean | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<AdminGalleryItem | null>(null);
   const [deleting, setDeleting] = useState(false);
 
-  const { data: itemData, loading, refresh } = useAdminResource<AdminGalleryItem[]>(
-    async () => {
-      const params: Record<string, string | number | undefined> = { page };
-      if (statusFilter !== null) params.is_active = statusFilter ? 1 : 0;
-
-      const res = await adminList<AdminPaginatedResponse<AdminGalleryItem>>(
+  const {
+    data: items,
+    meta,
+    loading,
+    error,
+    refetch,
+    page,
+    filters,
+    setPage,
+    setFilter,
+  } = usePaginatedList<AdminGalleryItem>({
+    fetcher: (params, signal) =>
+      adminList<AdminPaginatedResponse<AdminGalleryItem>>(
         "admin/gallery",
-        params,
-      );
-      if (res.meta) {
-        setTotalPages(res.meta.last_page);
-        setTotal(res.meta.total);
-      }
-      return Array.isArray(res.data) ? res.data : [];
-    },
-    [page, statusFilter],
-  );
-  const items = itemData ?? [];
+        {
+          page: params.page,
+          is_active: params.is_active !== undefined
+            ? Number(params.is_active)
+            : undefined,
+        },
+        signal,
+      ),
+  });
+
+  const statusFilter = filters.is_active === undefined
+    ? null
+    : Number(filters.is_active) === 1;
 
   // Filter + reset to first page in one call
   const applyStatusFilter = (value: boolean | null) => {
-    setStatusFilter(value);
-    setPage(1);
+    setFilter(
+      "is_active",
+      value === null ? undefined : value ? "1" : "0",
+    );
   };
 
   const handleDelete = async () => {
@@ -52,7 +59,7 @@ export function useGalleryManager() {
       await softDeleteGalleryItem(deleteTarget.id);
       toast.success("Item dipindahkan ke Sampah");
       setDeleteTarget(null);
-      refresh();
+      refetch();
     } catch {
       // Error handled by admin client
     } finally {
@@ -67,7 +74,7 @@ export function useGalleryManager() {
       await forceDeleteGalleryItem(deleteTarget.id);
       toast.success("Item dihapus permanen");
       setDeleteTarget(null);
-      refresh();
+      refetch();
     } catch {
       // Error handled by admin client
     } finally {
@@ -78,10 +85,11 @@ export function useGalleryManager() {
   return {
     items,
     loading,
-    refresh,
+    error,
+    refresh: refetch,
     page,
-    totalPages,
-    total,
+    totalPages: meta.last_page,
+    total: meta.total,
     statusFilter,
     applyStatusFilter,
     setPage,

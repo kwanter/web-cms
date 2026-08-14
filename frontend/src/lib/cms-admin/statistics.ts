@@ -14,5 +14,6 @@ export async function syncCaseStatistics(
   return adminRequest<SyncStatisticsResponse>("admin/case-statistics/sync", {
     method: "POST",
     body: { month, year },
+    timeoutMs: 120_000,
   });
 }

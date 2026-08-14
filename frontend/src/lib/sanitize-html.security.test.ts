@@ -21,7 +21,10 @@ describe("sanitizeHtml security regression", () => {
     const output = sanitizeHtml('<iframe src="https://www.youtube.com/embed/demo"></iframe>');
 
     expect(output).toContain('src="https://www.youtube.com/embed/demo"');
-    expect(output).toContain('sandbox="allow-scripts allow-same-origin allow-presentation"');
+    // allow-same-origin is intentionally absent — sandbox must not grant
+    // the framed page same-origin access to the embedding app.
+    expect(output).toContain('sandbox="allow-scripts allow-presentation"');
+    expect(output).not.toContain("allow-same-origin");
     expect(output).toContain('referrerpolicy="no-referrer"');
   });
 });

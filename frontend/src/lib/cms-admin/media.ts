@@ -1,5 +1,6 @@
 import {
   ADMIN_API_BASE,
+  adminFormRequest,
   adminRequest,
   ensureCsrfToken,
   getCsrfTokenFromCookie,
@@ -21,6 +22,7 @@ export interface MediaFilesListParams {
   per_page?: number;
   type?: "image" | "video" | "pdf" | "document";
   search?: string;
+  signal?: AbortSignal;
 }
 
 export async function listMediaFiles(
@@ -35,6 +37,7 @@ export async function listMediaFiles(
   const query = searchParams.toString();
   return adminRequest<AdminPaginatedResponse<AdminMediaFile>>(
     `admin/media-files${query ? `?${query}` : ""}`,
+    { signal: params?.signal },
   );
 }
 
@@ -47,42 +50,11 @@ export async function getMediaFile(id: number): Promise<AdminResourceResponse<Ad
 }
 
 export async function uploadMediaFile(file: File): Promise<AdminMediaFile> {
-  await ensureCsrfToken();
-  const csrfToken = getCsrfTokenFromCookie();
-  const csrfHeaders: Record<string, string> = csrfToken
-    ? { "X-XSRF-TOKEN": csrfToken }
-    : {};
-
+  // Backend returns the bare MediaFile model (MediaFileController@store).
   const formData = new FormData();
   formData.append("file", file);
 
-  const baseUrl = ADMIN_API_BASE.endsWith("/")
-    ? ADMIN_API_BASE
-    : `${ADMIN_API_BASE}/`;
-  const url = new URL(`admin/media-files`, baseUrl);
-
-  const response = await fetch(url, {
-    method: "POST",
-    credentials: "include",
-    headers: {
-      Accept: "application/json",
-      ...csrfHeaders,
-    },
-    body: formData,
-  });
-
-  if (!response.ok) {
-    let errorData: AdminErrorResponse | null = null;
-    try {
-      errorData = await response.json();
-    } catch {
-      // non-JSON error body
-    }
-    throw new Error(`HTTP ${response.status}: ${response.statusText}`);
-  }
-
-  const result = await response.json();
-  return result.data ?? result;
+  return adminFormRequest<AdminMediaFile>("admin/media-files", { formData });
 }
 
 export async function deleteMediaFile(id: number): Promise<void> {
@@ -178,12 +150,19 @@ export async function bulkDownloadMediaFiles(ids: number[]): Promise<void> {
     : `${ADMIN_API_BASE}/`;
   const url = new URL(`admin/media-files/bulk-download`, baseUrl);
 
+  await ensureCsrfToken();
+  const csrfToken = getCsrfTokenFromCookie();
+  const csrfHeaders: Record<string, string> = csrfToken
+    ? { "X-XSRF-TOKEN": csrfToken }
+    : {};
+
   const response = await fetch(url, {
     method: 'POST',
     credentials: 'include',
     headers: {
       'Content-Type': 'application/json',
       Accept: 'application/zip',
+      ...csrfHeaders,
     },
     body: JSON.stringify({ ids }),
   });
@@ -228,34 +207,11 @@ export async function renameMediaFile(id: number, filename: string): Promise<voi
 }
 
 export async function replaceMediaFile(id: number, file: File, keepMetadata: boolean): Promise<void> {
-  await ensureCsrfToken();
-  const csrfToken = getCsrfTokenFromCookie();
-  const csrfHeaders: Record<string, string> = csrfToken
-    ? { "X-XSRF-TOKEN": csrfToken }
-    : {};
-
   const formData = new FormData();
   formData.append('file', file);
   formData.append('keep_metadata', keepMetadata.toString());
 
-  const baseUrl = ADMIN_API_BASE.endsWith("/")
-    ? ADMIN_API_BASE
-    : `${ADMIN_API_BASE}/`;
-  const url = new URL(`admin/media-files/${id}/replace`, baseUrl);
-
-  const response = await fetch(url, {
-    method: 'POST',
-    credentials: 'include',
-    headers: {
-      Accept: 'application/json',
-      ...csrfHeaders,
-    },
-    body: formData,
-  });
-
-  if (!response.ok) {
-    throw new Error(`HTTP ${response.status}: ${response.statusText}`);
-  }
+  await adminFormRequest<void>(`admin/media-files/${id}/replace`, { formData });
 }
 
 export async function downloadMediaFile(id: number, filename: string): Promise<void> {

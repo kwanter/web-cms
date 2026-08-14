@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { toast } from "sonner";
 
-import { useAdminResource } from "@/hooks/use-admin-resource";
+import { usePaginatedList } from "@/hooks/use-paginated-list";
 import { adminDelete, adminList, syncCaseStatistics } from "@/lib/cms-admin-client";
 import {
   calcPaginationRange,
@@ -14,13 +14,6 @@ import {
 import type { AdminCaseStatistic, AdminPaginatedResponse } from "@/lib/cms-admin-types";
 
 export function useStatistics() {
-  const [page, setPage] = useState(1);
-  const [perPage, setPerPage] = useState(15);
-  const [totalPages, setTotalPages] = useState(1);
-  const [total, setTotal] = useState(0);
-  const [rangeStart, setRangeStart] = useState(0);
-  const [rangeEnd, setRangeEnd] = useState(0);
-  const [search, setSearch] = useState("");
   const [deleteTarget, setDeleteTarget] = useState<AdminCaseStatistic | null>(null);
   const [deleting, setDeleting] = useState(false);
   const [syncOpen, setSyncOpen] = useState(false);
@@ -28,27 +21,33 @@ export function useStatistics() {
   const [syncYear, setSyncYear] = useState(currentStatisticYear());
   const [syncing, setSyncing] = useState(false);
 
-  const { data: itemData, loading, refresh } = useAdminResource<AdminCaseStatistic[]>(
-    async () => {
-      const params: Record<string, string | number | undefined> = { page, per_page: perPage };
-      if (search) params.search = search;
-
-      const res = await adminList<AdminPaginatedResponse<AdminCaseStatistic>>(
+  const {
+    data: items,
+    meta,
+    loading,
+    refetch,
+    page,
+    search,
+    filters,
+    setPage,
+    setSearch,
+    setFilter,
+  } = usePaginatedList<AdminCaseStatistic>({
+    fetcher: (params, signal) =>
+      adminList<AdminPaginatedResponse<AdminCaseStatistic>>(
         "admin/case-statistics",
-        params,
-      );
-      if (res.meta) {
-        setTotalPages(res.meta.last_page);
-        setTotal(res.meta.total);
-        const { start, end } = calcPaginationRange(res.meta);
-        setRangeStart(start);
-        setRangeEnd(end);
-      }
-      return Array.isArray(res.data) ? res.data : [];
-    },
-    [page, search, perPage],
-  );
-  const items = itemData ?? [];
+        {
+          page: params.page,
+          per_page: Number(params.per_page ?? 15),
+          search: params.search || undefined,
+        },
+        signal,
+      ),
+  });
+  const perPage = Number(filters.per_page ?? 15);
+  const setPerPage = (value: number) => setFilter("per_page", String(value));
+
+  const { start: rangeStart, end: rangeEnd } = calcPaginationRange(meta);
 
   const handleDelete = async () => {
     if (!deleteTarget) return;
@@ -56,7 +55,7 @@ export function useStatistics() {
     try {
       await adminDelete("admin/case-statistics", deleteTarget.id);
       setDeleteTarget(null);
-      refresh();
+      refetch();
     } catch {
       // Error handled by admin client
     } finally {
@@ -72,7 +71,7 @@ export function useStatistics() {
         `${result.synced} data berhasil disinkronisasi untuk ${result.period}`,
       );
       setSyncOpen(false);
-      refresh();
+      refetch();
     } catch {
       toast.error("Gagal menyinkronkan data dari SIPP");
     } finally {
@@ -85,8 +84,8 @@ export function useStatistics() {
     setPage,
     perPage,
     setPerPage,
-    totalPages,
-    total,
+    totalPages: meta.last_page,
+    total: meta.total,
     rangeStart,
     rangeEnd,
     search,

@@ -37,6 +37,7 @@ import { formatBytes } from "@/lib/file-utils";
 import { FileFilters } from "./file-filters";
 import { FilePreview } from "./file-preview";
 import { FileTypeBadge } from "./file-type-badge";
+import { Pagination } from "./pagination";
 
 import type { AdminMediaFile } from "@/lib/cms-admin-types";
 
@@ -89,11 +90,22 @@ export function FileGrid({
     type?: string;
     search?: string;
   }) => {
-    const params = new URLSearchParams();
-    if (updates.type && updates.type !== "all") params.set("type", updates.type);
-    if (updates.search) params.set("search", updates.search);
-    if (updates.page && updates.page > 1)
-      params.set("page", updates.page.toString());
+    // Read current params fresh and override only the keys being changed, so
+    // handleTypeChange doesn't clobber an active search (and vice-versa).
+    const params = new URLSearchParams(
+      typeof window !== "undefined" ? window.location.search : "",
+    );
+    (Object.keys(updates) as (keyof typeof updates)[]).forEach((key) => {
+      const value = updates[key];
+      if (key === "page") {
+        if (typeof value === "number" && value > 1) params.set("page", String(value));
+        else params.delete("page");
+      } else if (value && value !== "all") {
+        params.set(key, String(value));
+      } else {
+        params.delete(key);
+      }
+    });
     const query = params.toString();
     router.push(`/cms/dashboard/files${query ? `?${query}` : ""}`);
   };
@@ -109,7 +121,7 @@ export function FileGrid({
   };
 
   const handlePageChange = (page: number) => {
-    updateUrl({ page, type: currentType, search: currentSearch });
+    updateUrl({ page });
   };
 
   const handleDelete = async () => {
@@ -319,32 +331,12 @@ export function FileGrid({
           </div>
 
           {/* Pagination */}
-          {files.meta.last_page > 1 && (
-            <div className="flex items-center justify-between">
-              <p className="text-sm text-muted-foreground">
-                Halaman {currentPage} dari {files.meta.last_page} ({files.meta.total}{" "}
-                berkas)
-              </p>
-              <div className="flex gap-2">
-                <Button
-                  variant="outline"
-                  size="sm"
-                  disabled={currentPage === 1}
-                  onClick={() => handlePageChange(currentPage - 1)}
-                >
-                  Sebelumnya
-                </Button>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  disabled={currentPage >= files.meta.last_page}
-                  onClick={() => handlePageChange(currentPage + 1)}
-                >
-                  Berikutnya
-                </Button>
-              </div>
-            </div>
-          )}
+          <Pagination
+            currentPage={currentPage}
+            totalPages={files.meta.last_page}
+            onPageChange={handlePageChange}
+            statusText={`(${files.meta.total} berkas)`}
+          />
         </>
       )}
 

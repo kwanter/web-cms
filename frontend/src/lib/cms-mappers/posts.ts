@@ -24,6 +24,7 @@ export function mapListingScreenData(
     description?: string;
     prefix?: string;
     featuredLabel?: string;
+    pagination?: { currentPage: number; lastPage: number };
   },
 ): ListingScreenData {
   const items = posts.map((post) => mapPostListItem(post, config.prefix));
@@ -40,6 +41,9 @@ export function mapListingScreenData(
         }
       : undefined,
     items: rest.length > 0 ? rest : items,
+    current_page: config.pagination?.currentPage ?? 1,
+    last_page: config.pagination?.lastPage ?? 1,
+    basePath: config.prefix,
   };
 }
 

@@ -16,7 +16,6 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Separator } from "@/components/ui/separator";
-import { Textarea } from "@/components/ui/textarea";
 import {
   adminCreate,
   adminFormRequest,
@@ -57,7 +56,6 @@ export default function GalleryEditor({ galleryId }: GalleryEditorProps) {
 
   const [form, setForm] = useState<AdminGalleryFormData>({
     title: "",
-    description: "",
     media_type: "image",
     embed_url: "",
     is_active: true,
@@ -79,7 +77,6 @@ export default function GalleryEditor({ galleryId }: GalleryEditorProps) {
         const item = res.data;
         setForm({
           title: item.title,
-          description: item.description ?? "",
           media_type: item.media_type,
           embed_url: item.embed_url ?? "",
           is_active: item.is_active,
@@ -178,7 +175,6 @@ export default function GalleryEditor({ galleryId }: GalleryEditorProps) {
         const formData = new FormData();
         formData.append("title", form.title);
         formData.append("media_type", form.media_type);
-        if (form.description) formData.append("description", form.description);
         if (form.embed_url) formData.append("embed_url", form.embed_url);
         // Laravel boolean validation accepts integer 1/0 natively
         formData.append("is_active", form.is_active ? "1" : "0");
@@ -278,19 +274,6 @@ export default function GalleryEditor({ galleryId }: GalleryEditorProps) {
                   setForm((prev) => ({ ...prev, title: e.target.value }))
                 }
                 placeholder="Masukkan judul galeri"
-              />
-            </div>
-
-            <div className="space-y-2">
-              <Label htmlFor="description">Deskripsi</Label>
-              <Textarea
-                id="description"
-                value={form.description ?? ""}
-                onChange={(e) =>
-                  setForm((prev) => ({ ...prev, description: e.target.value }))
-                }
-                rows={4}
-                placeholder="Deskripsi opsional untuk item galeri"
               />
             </div>
 

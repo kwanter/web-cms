@@ -4534,6 +4534,35 @@ body[data-contrast="yellow_black"] .ketua-page__profile-copy p:not(.ketua-page__
   color: var(--muted);
 }
 
+.listing-pagination {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  padding: 8px 0 28px;
+  font-family: var(--font-meta);
+  font-size: 0.88rem;
+}
+
+.listing-pagination__info {
+  color: var(--muted);
+  min-width: 96px;
+  text-align: center;
+}
+
+.listing-pagination__btn {
+  color: var(--display);
+  text-decoration: none;
+  padding: 6px 12px;
+  border: 1px solid var(--hairline, rgba(0, 0, 0, 0.1));
+  border-radius: 8px;
+  transition: background-color 0.2s ease;
+}
+
+.listing-pagination__btn:hover {
+  background-color: var(--surface-alt, #f5f0eb);
+}
+
 /* -- Contact page: editorial -- */
 .contact-hero {
   background: linear-gradient(135deg, rgba(141, 31, 22, 0.04), rgba(214, 118, 16, 0.06), rgba(255, 255, 255, 0));

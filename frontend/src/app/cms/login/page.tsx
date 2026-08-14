@@ -2,8 +2,8 @@
 
 import { AlertCircle, ArrowLeft, Eye, EyeOff, Loader2 } from "lucide-react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { Suspense, useCallback, useEffect, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -13,9 +13,11 @@ import { ValidationError } from "@/lib/cms-admin-client";
 
 import type { LoginRequest } from "@/lib/cms-admin-types";
 
-export default function CmsLoginPage() {
+function CmsLoginContent() {
   const { isAuthenticated, isLoading, login } = useAuth();
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const redirect = searchParams.get("redirect");
 
   const [nip, setNip] = useState("");
   const [password, setPassword] = useState("");
@@ -27,9 +29,9 @@ export default function CmsLoginPage() {
   // Redirect away if already authenticated
   useEffect(() => {
     if (!isLoading && isAuthenticated) {
-      router.replace("/cms/dashboard");
+      router.replace(redirect ?? "/cms/dashboard");
     }
-  }, [isLoading, isAuthenticated, router]);
+  }, [isLoading, isAuthenticated, router, redirect]);
 
   const handleSubmit = useCallback(
     async (e: React.FormEvent<HTMLFormElement>) => {
@@ -40,7 +42,7 @@ export default function CmsLoginPage() {
 
       try {
         await login({ nip, password } satisfies LoginRequest);
-        router.push("/cms/dashboard");
+        router.push(redirect ?? "/cms/dashboard");
       } catch (err) {
         if (err instanceof ValidationError) {
           setFieldErrors(err.fieldErrors);
@@ -205,5 +207,19 @@ export default function CmsLoginPage() {
         </div>
       </div>
     </div>
+  );
+}
+
+export default function CmsLoginPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="flex min-h-dvh items-center justify-center text-muted-foreground">
+          <Loader2 className="h-8 w-8 animate-spin" />
+        </div>
+      }
+    >
+      <CmsLoginContent />
+    </Suspense>
   );
 }

@@ -1,8 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { Suspense, useState } from "react";
 
+import { Pagination } from "@/components/cms/pagination";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -27,37 +28,41 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { useAdminResource } from "@/hooks/use-admin-resource";
+import { usePaginatedList } from "@/hooks/use-paginated-list";
 import { adminList, adminDelete } from "@/lib/cms-admin-client";
 
 import type { AdminSurvey, AdminPaginatedResponse } from "@/lib/cms-admin-types";
 
 export default function SurveysPage() {
-  const [page, setPage] = useState(1);
-  const [totalPages, setTotalPages] = useState(1);
-  const [total, setTotal] = useState(0);
-  const [search, setSearch] = useState("");
+  return (
+    <Suspense>
+      <SurveysContent />
+    </Suspense>
+  );
+}
+
+function SurveysContent() {
   const [deleteTarget, setDeleteTarget] = useState<AdminSurvey | null>(null);
   const [deleting, setDeleting] = useState(false);
 
-  const { data: itemData, loading, refresh } = useAdminResource<AdminSurvey[]>(
-    async () => {
-      const params: Record<string, string | number | undefined> = { page };
-      if (search) params.search = search;
-
-      const res = await adminList<AdminPaginatedResponse<AdminSurvey>>(
-        "admin/surveys",
-        params,
-      );
-      if (res.meta) {
-        setTotalPages(res.meta.last_page);
-        setTotal(res.meta.total);
-      }
-      return Array.isArray(res.data) ? res.data : [];
-    },
-    [page, search],
-  );
-  const items = itemData ?? [];
+  const {
+    data: items,
+    meta,
+    loading,
+    error,
+    refetch,
+    page,
+    search,
+    setPage,
+    setSearch,
+  } = usePaginatedList<AdminSurvey>({
+    fetcher: (params, signal) =>
+      adminList<AdminPaginatedResponse<AdminSurvey>>("admin/surveys", {
+        page: params.page,
+        search: params.search || undefined,
+      }, signal),
+  });
+  const total = meta.total;
 
   const handleDelete = async () => {
     if (!deleteTarget) return;
@@ -65,7 +70,7 @@ export default function SurveysPage() {
     try {
       await adminDelete("admin/surveys", deleteTarget.id);
       setDeleteTarget(null);
-      refresh();
+      refetch();
     } catch {
       // Error handled by admin client
     } finally {
@@ -94,11 +99,16 @@ export default function SurveysPage() {
           value={search}
           onChange={(e) => {
             setSearch(e.target.value);
-            setPage(1);
           }}
           className="max-w-xs"
         />
       </div>
+
+      {error && (
+        <div className="p-4 bg-destructive/10 text-destructive rounded-lg">
+          Gagal memuat survei: {error}
+        </div>
+      )}
 
       {/* Table */}
       <div className="border rounded-lg">
@@ -185,31 +195,11 @@ export default function SurveysPage() {
       </div>
 
       {/* Pagination */}
-      {totalPages > 1 && (
-        <div className="flex items-center justify-between">
-          <p className="text-sm text-muted-foreground">
-            Halaman {page} dari {totalPages}
-          </p>
-          <div className="flex gap-2">
-            <Button
-              variant="outline"
-              size="sm"
-              disabled={page <= 1}
-              onClick={() => setPage((p) => Math.max(1, p - 1))}
-            >
-              Sebelumnya
-            </Button>
-            <Button
-              variant="outline"
-              size="sm"
-              disabled={page >= totalPages}
-              onClick={() => setPage((p) => p + 1)}
-            >
-              Berikutnya
-            </Button>
-          </div>
-        </div>
-      )}
+      <Pagination
+        currentPage={page}
+        totalPages={meta.last_page}
+        onPageChange={setPage}
+      />
 
       {/* Delete confirmation dialog */}
       <Dialog

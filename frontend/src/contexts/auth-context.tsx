@@ -13,6 +13,7 @@ import {
   getAuthUser,
   login as apiLogin,
   logout as apiLogout,
+  setUnauthorizedHandler,
 } from "@/lib/cms-admin-client";
 
 import type { AuthUser, LoginRequest, UserRole } from "@/lib/cms-admin-types";
@@ -54,6 +55,24 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return () => {
       cancelled = true;
     };
+  }, []);
+
+  // Global 401 interceptor: adminRequest invokes this on mid-session expiry.
+  useEffect(() => {
+    setUnauthorizedHandler(() => {
+      setUser(null);
+      if (
+        typeof window !== "undefined" &&
+        window.location.pathname.startsWith("/cms") &&
+        !window.location.pathname.startsWith("/cms/login")
+      ) {
+        const redirect = encodeURIComponent(
+          window.location.pathname + window.location.search,
+        );
+        window.location.replace(`/cms/login?redirect=${redirect}`);
+      }
+    });
+    return () => setUnauthorizedHandler(null);
   }, []);
 
   const login = useCallback(async (credentials: LoginRequest) => {

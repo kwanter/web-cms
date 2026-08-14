@@ -1,8 +1,10 @@
 "use client";
 
 import Link from "next/link";
+import { Suspense } from "react";
 
 import { GalleryCard } from "@/components/cms/gallery-card";
+import { Pagination } from "@/components/cms/pagination";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import {
@@ -17,10 +19,19 @@ import { useAuth } from "@/hooks/use-auth";
 import { useGalleryManager } from "@/hooks/use-gallery-manager";
 
 export default function GalleryPage() {
+  return (
+    <Suspense>
+      <GalleryContent />
+    </Suspense>
+  );
+}
+
+function GalleryContent() {
   const { hasRole } = useAuth();
   const {
     items,
     loading,
+    error,
     page,
     totalPages,
     total,
@@ -77,6 +88,11 @@ export default function GalleryPage() {
       </div>
 
       {/* Gallery grid */}
+      {error && (
+        <div className="p-4 bg-destructive/10 text-destructive rounded-lg">
+          Gagal memuat galeri: {error}
+        </div>
+      )}
       {loading ? (
         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
           {Array.from({ length: 8 }).map((_, i) => (
@@ -124,31 +140,11 @@ export default function GalleryPage() {
       )}
 
       {/* Pagination */}
-      {totalPages > 1 && (
-        <div className="flex items-center justify-between">
-          <p className="text-sm text-muted-foreground">
-            Halaman {page} dari {totalPages}
-          </p>
-          <div className="flex gap-2">
-            <Button
-              variant="outline"
-              size="sm"
-              disabled={page <= 1}
-              onClick={() => setPage((p) => Math.max(1, p - 1))}
-            >
-              Sebelumnya
-            </Button>
-            <Button
-              variant="outline"
-              size="sm"
-              disabled={page >= totalPages}
-              onClick={() => setPage((p) => p + 1)}
-            >
-              Berikutnya
-            </Button>
-          </div>
-        </div>
-      )}
+      <Pagination
+        currentPage={page}
+        totalPages={totalPages}
+        onPageChange={setPage}
+      />
 
       {/* Delete confirmation dialog */}
       <Dialog

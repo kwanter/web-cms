@@ -21,6 +21,8 @@ export async function analyzeWordPressImport(
   return adminRequest<WordPressAnalyzeResponse>('admin/wordpress-import/analyze', {
     method: 'POST',
     body: payload,
+    // Analyze pages the remote WP REST site server-side; 30s is not enough.
+    timeoutMs: 120_000,
   });
 }
 
@@ -30,6 +32,8 @@ export async function dryRunWordPressImport(
   return adminRequest<{ data: WordPressImportRun }>('admin/wordpress-import/dry-run', {
     method: 'POST',
     body: payload,
+    // Dry-run walks remote WP posts like a real import; 30s is not enough.
+    timeoutMs: 120_000,
   });
 }
 
@@ -39,6 +43,8 @@ export async function runWordPressImport(
   return adminRequest<{ data: WordPressImportRun; message?: string }>('admin/wordpress-import/import', {
     method: 'POST',
     body: payload,
+    // Full migration can move thousands of posts/media; allow 5 minutes.
+    timeoutMs: 300_000,
   });
 }
 

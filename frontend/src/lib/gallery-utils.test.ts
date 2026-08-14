@@ -8,7 +8,6 @@ function gallery(overrides: Partial<AdminGalleryItem>): AdminGalleryItem {
   return {
     id: overrides.id ?? 1,
     title: overrides.title ?? "Item",
-    description: overrides.description ?? null,
     media_type: overrides.media_type ?? "image",
     file_path: overrides.file_path ?? null,
     disk: overrides.disk ?? null,
