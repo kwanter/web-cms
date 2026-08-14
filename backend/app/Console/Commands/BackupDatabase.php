@@ -31,8 +31,8 @@ class BackupDatabase extends Command
             };
 
             $this->pruneOldBackups($backupDirectory);
-            $this->copyOffHost($target);
-            $this->writeLastRun('success', $target);
+            $offHost = $this->copyOffHost($target);
+            $this->writeLastRun('success', $target, $offHost['status'] ?? null, $offHost['path'] ?? null);
             $this->info("Backup created at [{$target}].");
 
             return self::SUCCESS;
@@ -48,12 +48,14 @@ class BackupDatabase extends Command
      * Status marker read by IntegrationHealthWidget. Written on success AND
      * failure so a silently-dead cron is distinguishable from a failed run.
      */
-    protected function writeLastRun(string $status, ?string $path = null): void
+    protected function writeLastRun(string $status, ?string $path = null, ?string $offHostStatus = null, ?string $offHostPath = null): void
     {
         File::put($this->lastRunPath(), (string) json_encode(array_filter([
             'status' => $status,
             'finished_at' => now()->toIso8601String(),
             'path' => $path,
+            'off_host_status' => $offHostStatus,
+            'off_host_path' => $offHostPath,
         ])));
     }
 
@@ -93,6 +95,9 @@ class BackupDatabase extends Command
             '--host='.($connection['host'] ?? '127.0.0.1'),
             '--port='.($connection['port'] ?? '3306'),
             '--user='.$username,
+            '--single-transaction',
+            '--routines',
+            '--events',
         ];
 
         $command[] = '--result-file='.$target;
@@ -136,20 +141,49 @@ class BackupDatabase extends Command
      * Off-host copy, driven by BACKUP_OFFHOST_PATH. Unset → no-op (skip
      * silently). Copy failure never fails the backup itself — local artifact
      * is still the source of truth.
+     *
+     * @return array{status: string, path: string|null}|null
      */
-    protected function copyOffHost(string $target): void
+    protected function copyOffHost(string $target): ?array
     {
         $offHostPath = config('backup.off_host_path');
 
         if (blank($offHostPath)) {
-            return;
+            return null;
         }
 
+        $destination = rtrim((string) $offHostPath, '/').'/'.basename($target);
+
         try {
-            File::copy($target, rtrim((string) $offHostPath, '/').'/'.basename($target));
+            File::copy($target, $destination);
             $this->info('Off-host copy completed.');
         } catch (\Throwable $exception) {
             $this->warn('Off-host copy skipped: '.$exception->getMessage());
+
+            return ['status' => 'failed', 'path' => null];
         }
+
+        try {
+            $this->pruneOffHost((string) $offHostPath);
+        } catch (\Throwable) {
+            // Prune failure must not flip the backup run marker to failure.
+            $this->warn('Off-host prune skipped.');
+        }
+
+        return ['status' => 'success', 'path' => $destination];
+    }
+
+    /**
+     * Keep the N newest backup artifacts in the off-host directory.
+     */
+    protected function pruneOffHost(string $offHostDirectory): void
+    {
+        $retain = max((int) config('backup.off_host_retention_count', 14), 1);
+
+        $files = collect(File::files($offHostDirectory))
+            ->filter(fn ($file) => str_starts_with($file->getFilename(), 'database-'))
+            ->sortByDesc(fn ($file) => $file->getMTime());
+
+        $files->slice($retain)->each(fn ($file) => File::delete($file->getRealPath()));
     }
 }

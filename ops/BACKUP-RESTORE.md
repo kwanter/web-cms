@@ -1,17 +1,21 @@
 # Backup And Restore
 
+Target host: cPanel shared hosting. Paths below use the cPanel layout from
+`ops/CPANEL_DEPLOYMENT.md`. For a VPS deployment, substitute
+`/var/www/web-cms/backend/current` (see `ops/DEPLOYMENT.md` "VPS alternative").
+
 ## Backup Behavior
 
 The backend already provides a real backup command:
 
 ```bash
-cd /var/www/web-cms/backend/current
+cd /home/CPANEL_USER/web-cms/backend
 php artisan database:backup
-```
+10→```
 
 Backup artifacts are written to:
 
-- `/var/www/web-cms/backend/current/storage/app/backups`
+- `/home/CPANEL_USER/web-cms/backend/storage/app/backups`
 
 File naming:
 
@@ -89,12 +93,15 @@ known-good before it is needed under pressure. No Terminal/SSH required.
 8. **Record the drill** (date, dump file used, issues) next to the host's
    ops notes. A drill older than the last major release must be re-run.
 
-## MySQL Restore Procedure
+## MySQL Restore Procedure (cPanel)
+
+Requires cPanel Terminal (or the phpMyAdmin import path in the drill
+above). VPS: replace paths with `/var/www/web-cms/backend/current`.
 
 1. Put Laravel into maintenance mode:
 
 ```bash
-cd /var/www/web-cms/backend/current
+cd /home/CPANEL_USER/web-cms/backend
 php artisan down
 ```
 
@@ -118,10 +125,11 @@ php artisan queue:restart
 php artisan up
 ```
 
-4. Re-run the smoke check:
+4. Re-run the smoke check (no standalone smoke script exists; use these):
 
 ```bash
-./ops/scripts/smoke-check.sh https://example.com
+curl -fsS https://api.pn-tanahgrogot.go.id/api/v1/health
+curl -fsSI https://api.pn-tanahgrogot.go.id/admin/login
 ```
 
 ## SQLite Restore Procedure

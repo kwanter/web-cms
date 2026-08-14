@@ -24,8 +24,7 @@ return Application::configure(basePath: dirname(__DIR__))
         // cPanel shared hosting disables proc_open, which Laravel's scheduler
         // uses (Process::fromShellCommandline) to spawn command subprocesses.
         // On such hosts, Schedule::call() runs Artisan::call() in-process —
-        // no subprocess needed. database:backup uses Process for mysqldump
-        // internally, so it is skipped when proc_open is unavailable.
+        // no subprocess needed.
         $canExec = function_exists('proc_open');
 
         $register = function (string $command) use ($schedule, $canExec) {
@@ -42,9 +41,12 @@ return Application::configure(basePath: dirname(__DIR__))
         $register('integrations:sync-sipp')->everyThirtyMinutes()->withoutOverlapping(60);
         $register('integrations:sync-youtube')->everySixHours()->withoutOverlapping(60);
 
-        if ($canExec) {
-            $schedule->command('database:backup')->dailyAt('01:30');
-        }
+        // Registered unconditionally: on proc_open-disabled hosts the
+        // in-process fallback still runs it. MySQL dumps shell out to
+        // mysqldump via Symfony Process and will fail there without
+        // proc_open — the failure is recorded in last-run.json so the
+        // health widget surfaces it instead of the cron silently dying.
+        $register('database:backup')->dailyAt('01:30');
 
         $register('posts:cleanup-temp')->everyFiveMinutes();
         $register('updater:auto-check')->everySixHours()->when(fn () => (bool) config('updater.enabled'));

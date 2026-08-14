@@ -87,7 +87,11 @@ UPDATER_GITHUB_REPO=kwanter/web-cms
 UPDATER_GITHUB_TOKEN=
 UPDATER_BASE_PATH=/home/CPANEL_USER/web-cms
 UPDATER_BACKEND_PATH=/home/CPANEL_USER/web-cms/backend
-UPDATER_FRONTEND_PATH=/home/CPANEL_USER/web-cms/frontend
+# UPDATER_FRONTEND_PATH: split-domain frontend lives in the subdomain
+# docroot, not under web-cms/. Source of truth: ops/DEPLOYMENT.md
+# "Recommended cPanel domain layout" + ops/CPANEL_DEPLOYMENT.md §13b
+# (public-html layout uses /home/CPANEL_USER/public_html/frontend).
+UPDATER_FRONTEND_PATH=/home/CPANEL_USER/public_html/test.pn-tanahgrogot.go.id
 UPDATER_STAGING_PATH=/home/CPANEL_USER/web-cms/backend/storage/app/updates/staging
 UPDATER_BACKUP_PATH=/home/CPANEL_USER/web-cms/backend/storage/app/updates/backups
 UPDATER_BACKUP_COMMAND="php artisan database:backup"
@@ -159,7 +163,7 @@ Frontend restart required. Restart Node.js App dari cPanel.
 If cPanel provides a restart command, set it:
 
 ```env
-UPDATER_NODE_RESTART_COMMAND="cloudlinux-selector restart --json --interpreter nodejs --app-root /home/CPANEL_USER/web-cms/frontend"
+UPDATER_NODE_RESTART_COMMAND="cloudlinux-selector restart --json --interpreter nodejs --app-root /home/CPANEL_USER/public_html/test.pn-tanahgrogot.go.id"
 ```
 
 Exact command depends on host.
