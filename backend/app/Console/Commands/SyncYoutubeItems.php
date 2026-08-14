@@ -2,10 +2,10 @@
 
 namespace App\Console\Commands;
 
+use App\Services\Cache\PublicCacheInvalidator;
 use App\Services\Integrations\IntegrationSettings;
 use App\Services\Integrations\YoutubeSyncService;
 use Illuminate\Console\Command;
-use Illuminate\Support\Facades\Cache;
 
 class SyncYoutubeItems extends Command
 {
@@ -22,7 +22,7 @@ class SyncYoutubeItems extends Command
         }
 
         $count = $service->sync();
-        Cache::forget('homepage:payload');
+        app(PublicCacheInvalidator::class)->invalidate();
         $this->info("Synced {$count} YouTube videos.");
 
         return self::SUCCESS;

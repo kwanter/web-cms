@@ -4,6 +4,7 @@ namespace App\Services\Integrations;
 
 use App\Models\IntegrationRun;
 use App\Models\RssItem;
+use App\Services\Cache\PublicCacheInvalidator;
 use App\Support\Net\SafeOutboundUrl;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Http;
@@ -84,6 +85,10 @@ class RssSyncService
 
                 throw $exception;
             }
+        }
+
+        if ($synced > 0) {
+            app(PublicCacheInvalidator::class)->invalidate();
         }
 
         return $synced;

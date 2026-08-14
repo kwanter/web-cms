@@ -7,7 +7,6 @@ namespace App\Http\Controllers\Api\V1\Admin;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\Api\V1\Admin\GalleryItemResource;
 use App\Models\GalleryItem;
-use App\Models\MediaFile;
 use App\Services\Media\MediaFileService;
 use App\Support\LikePattern;
 use Illuminate\Http\JsonResponse;
@@ -15,7 +14,6 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
-use Illuminate\Support\Facades\Storage;
 use Symfony\Component\HttpFoundation\Response;
 
 class GalleryController extends Controller
@@ -33,8 +31,9 @@ class GalleryController extends Controller
                 fn ($query) => $query->where('media_type', $request->string('media_type')->value())
             )
             ->when(
-                $request->boolean('is_active'),
-                fn ($query) => $query->where('is_active', true)
+                $request->has('is_active'),
+                // filter_var, not (bool): (bool) 'false' === true would invert the filter
+                fn ($query) => $query->where('is_active', filter_var($request->input('is_active'), FILTER_VALIDATE_BOOLEAN))
             )
             ->when(
                 $request->has('search') && $request->string('search')->isNotEmpty(),
@@ -124,8 +123,8 @@ class GalleryController extends Controller
             ],
         ]);
 
-        $data = [];
-        DB::transaction(function () use ($request, $gallery_item, $validated, &$data): void {
+        $oldMediaFile = null;
+        DB::transaction(function () use ($request, $gallery_item, $validated, &$data, &$oldMediaFile): void {
             $data = [
                 'title' => $validated['title'] ?? $gallery_item->title,
                 'media_type' => $validated['media_type'] ?? $gallery_item->media_type,
@@ -139,15 +138,23 @@ class GalleryController extends Controller
             ];
 
             if ($request->hasFile('file')) {
-                $this->deleteMediaFile($gallery_item->mediaFile);
-
+                // Store the NEW file first: if store() throws, the transaction
+                // rolls back and the old file (record + disk) stays intact.
                 $mediaFile = $this->mediaFileService->store($request->file('file'), [], $request->user()->id);
 
                 $data['media_file_id'] = $mediaFile->id;
+                $oldMediaFile = $gallery_item->mediaFile;
             }
+
+            $gallery_item->update($data);
         });
 
-        $gallery_item->update($data);
+        // Destroy the old file only after the DB writes committed. Rollback can
+        // never resurrect a disk file, so failing here orphans a file (acceptable)
+        // instead of leaving a live record pointing at a deleted file (data loss).
+        if ($oldMediaFile !== null) {
+            $this->mediaFileService->destroy($oldMediaFile);
+        }
 
         return response()->json(GalleryItemResource::make($gallery_item->fresh('mediaFile')));
     }
@@ -160,7 +167,9 @@ class GalleryController extends Controller
         if ($request->boolean('force')) {
             Gate::authorize('delete', $gallery_item);
 
-            $this->deleteMediaFile($gallery_item->mediaFile);
+            if ($gallery_item->mediaFile !== null) {
+                $this->mediaFileService->destroy($gallery_item->mediaFile);
+            }
             $gallery_item->forceDelete();
 
             return response()->json(null, Response::HTTP_NO_CONTENT);
@@ -214,7 +223,9 @@ class GalleryController extends Controller
         $trashed = GalleryItem::onlyTrashed()->get();
 
         foreach ($trashed as $item) {
-            $this->deleteMediaFile($item->mediaFile);
+            if ($item->mediaFile !== null) {
+                $this->mediaFileService->destroy($item->mediaFile);
+            }
         }
 
         $count = GalleryItem::onlyTrashed()->forceDelete();
@@ -226,9 +237,8 @@ class GalleryController extends Controller
     {
         $validated = $request->validate([
             'files' => ['required', 'array', 'max:20'],
-            'files.*' => ['required', 'file', 'mimes:jpg,jpeg,png,gif,webp,mp4,webm,mov', 'max:51200'],
+            'files.*' => ['required', 'file', 'mimes:jpg,jpeg,png,gif,webp,mp4,webm,mov', 'mimetypes:image/jpeg,image/png,image/gif,image/webp,video/mp4,video/webm,video/quicktime', 'max:51200'],
             'title' => ['required', 'string', 'max:255'],
-            'description' => ['nullable', 'string', 'max:2000'],
             'is_active' => ['required', 'boolean'],
             'is_featured' => ['nullable', 'boolean'],
             'published_at' => ['nullable', 'date'],
@@ -258,19 +268,5 @@ class GalleryController extends Controller
         return response()->json([
             'data' => GalleryItemResource::collection(collect($items)),
         ], Response::HTTP_CREATED);
-    }
-
-    /**
-     * Delete a MediaFile's physical file and force-delete its DB record.
-     * No-op when the item has no media file.
-     */
-    private function deleteMediaFile(?MediaFile $mediaFile): void
-    {
-        if ($mediaFile === null) {
-            return;
-        }
-
-        Storage::disk($mediaFile->disk)->delete($mediaFile->path);
-        $mediaFile->forceDelete();
     }
 }

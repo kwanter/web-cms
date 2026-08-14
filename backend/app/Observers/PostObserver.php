@@ -4,15 +4,14 @@ namespace App\Observers;
 
 use App\Actions\SyncPostGalleryAction;
 use App\Models\Post;
+use App\Services\Cache\PublicCacheInvalidator;
 use App\Support\AuditLogger;
-use Illuminate\Support\Facades\Cache;
 
 class PostObserver
 {
     private function invalidateCache(): void
     {
-        Cache::forget('homepage:payload');
-        Cache::increment('public:cache:version');
+        app(PublicCacheInvalidator::class)->invalidate();
     }
 
     public function created(Post $post): void

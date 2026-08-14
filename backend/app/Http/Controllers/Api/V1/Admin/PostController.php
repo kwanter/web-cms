@@ -70,10 +70,9 @@ class PostController extends Controller
             $post->syncTaxonomy($validated['categories'] ?? [], $validated['tags'] ?? []);
         }
 
-        return response()->json(
-            PostResource::make($post->load(['author', 'categories', 'tags'])),
-            Response::HTTP_CREATED
-        );
+        return PostResource::make($post->load(['author', 'categories', 'tags']))
+            ->response()
+            ->setStatusCode(Response::HTTP_CREATED);
     }
 
     public function show(Post $post): PostResource
@@ -103,9 +102,7 @@ class PostController extends Controller
             $post->syncTaxonomy($validated['categories'] ?? [], $validated['tags'] ?? []);
         }
 
-        return response()->json(
-            PostResource::make($post->load(['author', 'categories', 'tags']))
-        );
+        return PostResource::make($post->load(['author', 'categories', 'tags']))->response();
     }
 
     public function destroy(Post $post): JsonResponse

@@ -4,16 +4,23 @@ namespace App\Providers;
 
 use App\Models\Application;
 use App\Models\CaseStatistic;
+use App\Models\Category;
 use App\Models\Collection;
 use App\Models\GalleryItem;
 use App\Models\MediaFile;
 use App\Models\Menu;
 use App\Models\Post;
+use App\Models\PostMedia;
+use App\Models\RssItem;
 use App\Models\Setting;
+use App\Models\SippSchedule;
 use App\Models\Survey;
+use App\Models\Tag;
 use App\Models\User;
+use App\Models\YoutubeItem;
 use App\Observers\AuditObserver;
 use App\Observers\PostObserver;
+use App\Observers\PublicCacheObserver;
 use App\Policies\ApplicationPolicy;
 use App\Policies\CaseStatisticPolicy;
 use App\Policies\CollectionPolicy;
@@ -23,6 +30,7 @@ use App\Policies\MenuPolicy;
 use App\Policies\PostPolicy;
 use App\Policies\SurveyPolicy;
 use App\Policies\UserPolicy;
+use App\Support\AdminRole;
 use App\Support\AuditLogger;
 use Illuminate\Auth\Events\Login;
 use Illuminate\Cache\RateLimiting\Limit;
@@ -55,6 +63,12 @@ class AppServiceProvider extends ServiceProvider
         Survey::observe(AuditObserver::class);
         User::observe(AuditObserver::class);
         Setting::observe(AuditObserver::class);
+
+        // Models that change public content but have no audit trail still
+        // invalidate public caches (6.3).
+        foreach ([MediaFile::class, Collection::class, SippSchedule::class, RssItem::class, YoutubeItem::class, Category::class, Tag::class, PostMedia::class] as $model) {
+            $model::observe(PublicCacheObserver::class);
+        }
 
         Event::listen(Login::class, function (Login $event): void {
             $user = $event->user;
@@ -101,5 +115,9 @@ class AppServiceProvider extends ServiceProvider
         Gate::policy(CaseStatistic::class, CaseStatisticPolicy::class);
         Gate::policy(Collection::class, CollectionPolicy::class);
 
+        // Declared abilities mirroring the admin.role route tiers — used by
+        // Filament pages since route middleware cannot guard panel pages.
+        Gate::define('manage-system', fn (?User $user): bool => AdminRole::isAdminIt($user));
+        Gate::define('manage-content', fn (?User $user): bool => AdminRole::isContentRole($user));
     }
 }

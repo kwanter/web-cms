@@ -78,13 +78,21 @@ class SettingController extends Controller
         $keys = $items->pluck('key');
         $existing = Setting::query()->whereIn('key', $keys)->get()->keyBy('key');
 
+        // Reject keys that do not exist as settings — writing them through
+        // untyped means arbitrary rows could be created or typos silently
+        // dropped. Keys must be created via seeding or Filament SiteSettings.
+        $unknown = $keys->reject(fn (mixed $key): bool => $existing->has($key))->values();
+        if ($unknown->isNotEmpty()) {
+            throw ValidationException::withMessages([
+                'settings' => 'Unknown setting keys: '.$unknown->implode(', '),
+            ]);
+        }
+
         DB::transaction(function () use ($items, $existing): void {
             foreach ($items as $item) {
-                if ($existing->has($item['key'])) {
-                    $setting = $existing->get($item['key']);
-                    $setting->value = $item['value'];
-                    $setting->save();
-                }
+                $setting = $existing->get($item['key']);
+                $setting->value = $item['value'];
+                $setting->save();
             }
         });
 

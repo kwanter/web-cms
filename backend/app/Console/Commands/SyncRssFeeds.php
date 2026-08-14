@@ -2,10 +2,10 @@
 
 namespace App\Console\Commands;
 
+use App\Services\Cache\PublicCacheInvalidator;
 use App\Services\Integrations\IntegrationSettings;
 use App\Services\Integrations\RssSyncService;
 use Illuminate\Console\Command;
-use Illuminate\Support\Facades\Cache;
 
 class SyncRssFeeds extends Command
 {
@@ -22,7 +22,7 @@ class SyncRssFeeds extends Command
         }
 
         $count = $service->sync();
-        Cache::forget('homepage:payload');
+        app(PublicCacheInvalidator::class)->invalidate();
         $this->info("Synced {$count} RSS items.");
 
         return self::SUCCESS;

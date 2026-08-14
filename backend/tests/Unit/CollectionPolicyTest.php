@@ -22,12 +22,12 @@ class CollectionPolicyTest extends TestCase
         $this->assertTrue($policy->viewAny($admin));
     }
 
-    public function test_staff_can_view_any_collection(): void
+    public function test_staff_cannot_view_any_collection(): void
     {
         $staff = User::factory()->create(['role' => 'staff_humas']);
 
         $policy = new CollectionPolicy;
-        $this->assertTrue($policy->viewAny($staff));
+        $this->assertFalse($policy->viewAny($staff));
     }
 
     public function test_admin_can_view_specific_collection(): void
@@ -39,13 +39,13 @@ class CollectionPolicyTest extends TestCase
         $this->assertTrue($policy->view($admin, $collection));
     }
 
-    public function test_staff_can_view_specific_collection(): void
+    public function test_staff_cannot_view_specific_collection(): void
     {
         $staff = User::factory()->create(['role' => 'staff_humas']);
         $collection = Collection::factory()->create();
 
         $policy = new CollectionPolicy;
-        $this->assertTrue($policy->view($staff, $collection));
+        $this->assertFalse($policy->view($staff, $collection));
     }
 
     public function test_only_admin_can_create_collections(): void
@@ -92,13 +92,13 @@ class CollectionPolicyTest extends TestCase
         $this->assertTrue($policy->addMedia($admin, $collection));
     }
 
-    public function test_staff_can_add_media_to_collection(): void
+    public function test_staff_cannot_add_media_to_collection(): void
     {
         $staff = User::factory()->create(['role' => 'staff_humas']);
         $collection = Collection::factory()->create();
 
         $policy = new CollectionPolicy;
-        $this->assertTrue($policy->addMedia($staff, $collection));
+        $this->assertFalse($policy->addMedia($staff, $collection));
     }
 
     public function test_admin_can_remove_media_from_collection(): void
@@ -110,12 +110,12 @@ class CollectionPolicyTest extends TestCase
         $this->assertTrue($policy->removeMedia($admin, $collection));
     }
 
-    public function test_staff_can_remove_media_from_collection(): void
+    public function test_staff_cannot_remove_media_from_collection(): void
     {
         $staff = User::factory()->create(['role' => 'staff_humas']);
         $collection = Collection::factory()->create();
 
         $policy = new CollectionPolicy;
-        $this->assertTrue($policy->removeMedia($staff, $collection));
+        $this->assertFalse($policy->removeMedia($staff, $collection));
     }
 }

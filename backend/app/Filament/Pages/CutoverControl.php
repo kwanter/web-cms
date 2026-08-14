@@ -7,13 +7,13 @@ namespace App\Filament\Pages;
 use App\Models\SystemUpdate;
 use App\Services\Updater\V2\LifecycleStatus;
 use App\Services\Updater\V2\NonceAuthority;
-use App\Support\AdminAccess;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\ToggleButtons;
 use Filament\Pages\Page;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
+use Illuminate\Support\Facades\Gate;
 
 /**
  * Filament-only cutover nonce authority page — PURE UI SHELL.
@@ -49,7 +49,7 @@ final class CutoverControl extends Page
 
     public static function canAccess(): bool
     {
-        return AdminAccess::canManageSystem();
+        return Gate::allows('manage-system');
     }
 
     public function mount(): void

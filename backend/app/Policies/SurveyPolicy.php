@@ -4,45 +4,41 @@ namespace App\Policies;
 
 use App\Models\Survey;
 use App\Models\User;
+use App\Support\AdminRole;
 
 /**
- * Survey records: both admin_it and staff_humas can manage
- * (content-level resource).
+ * Surveys: both admin tiers manage (routes/api.php has no extra
+ * role middleware on surveys CRUD).
  */
 class SurveyPolicy
 {
     public function viewAny(User $user): bool
     {
-        return $this->canManageContent($user);
+        return AdminRole::isContentRole($user);
     }
 
     public function view(User $user, Survey $survey): bool
     {
-        return $this->canManageContent($user);
+        return AdminRole::isContentRole($user);
     }
 
     public function create(User $user): bool
     {
-        return $this->canManageContent($user);
+        return AdminRole::isContentRole($user);
     }
 
     public function update(User $user, Survey $survey): bool
     {
-        return $this->canManageContent($user);
+        return AdminRole::isContentRole($user);
     }
 
     public function delete(User $user, Survey $survey): bool
     {
-        return $this->canManageContent($user);
+        return AdminRole::isContentRole($user);
     }
 
     public function deleteAny(User $user): bool
     {
-        return $this->canManageContent($user);
-    }
-
-    private function canManageContent(User $user): bool
-    {
-        return in_array($user->role, ['admin_it', 'staff_humas'], true);
+        return AdminRole::isContentRole($user);
     }
 }

@@ -3,7 +3,6 @@
 namespace App\Filament\Pages;
 
 use App\Models\Setting;
-use App\Support\AdminAccess;
 use Filament\Actions\Action;
 use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\KeyValue;
@@ -20,6 +19,7 @@ use Filament\Schemas\Components\Tabs;
 use Filament\Schemas\Components\Tabs\Tab;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
+use Illuminate\Support\Facades\Gate;
 
 class SiteSettings extends Page
 {
@@ -37,7 +37,7 @@ class SiteSettings extends Page
 
     public static function canAccess(): bool
     {
-        return AdminAccess::canManageSystem();
+        return Gate::allows('manage-system');
     }
 
     public function mount(): void

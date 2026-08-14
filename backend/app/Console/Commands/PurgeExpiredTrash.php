@@ -4,6 +4,7 @@ namespace App\Console\Commands;
 
 use App\Models\GalleryItem;
 use App\Models\MediaFile;
+use App\Services\Media\MediaFileService;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Storage;
 
@@ -13,7 +14,7 @@ class PurgeExpiredTrash extends Command
 
     protected $description = 'Permanently delete expired trashed media files';
 
-    public function handle(): int
+    public function handle(MediaFileService $mediaFileService): int
     {
         $expired = MediaFile::onlyTrashed()
             ->where('trash_expires_at', '<', now())
@@ -42,6 +43,11 @@ class PurgeExpiredTrash extends Command
             ->get();
 
         foreach ($expiredGallery as $item) {
+            // Destroy the backing MediaFile too (matches GalleryController::emptyTrash),
+            // otherwise forceDelete leaves an orphaned active MediaFile behind.
+            if ($item->mediaFile !== null) {
+                $mediaFileService->destroy($item->mediaFile);
+            }
             $item->forceDelete();
         }
 

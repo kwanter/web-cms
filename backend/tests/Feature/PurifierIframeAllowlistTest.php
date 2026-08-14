@@ -1,0 +1,52 @@
+<?php
+
+namespace Tests\Feature;
+
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
+
+class PurifierIframeAllowlistTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_evil_host_storage_iframe_is_stripped(): void
+    {
+        $cleaned = clean('<iframe src="https://evil.com/storage/x"></iframe>', 'post-content');
+
+        $this->assertStringNotContainsString('iframe', $cleaned);
+    }
+
+    public function test_youtube_and_vimeo_embeds_survive(): void
+    {
+        $html = '<iframe src="https://www.youtube.com/embed/abc123"></iframe>'
+            .'<iframe src="https://player.vimeo.com/video/456"></iframe>';
+
+        $cleaned = clean($html, 'post-content');
+
+        $this->assertStringContainsString('youtube.com/embed/abc123', $cleaned);
+        $this->assertStringContainsString('player.vimeo.com/video/456', $cleaned);
+    }
+
+    public function test_protocol_relative_and_nowww_youtube_embeds_survive(): void
+    {
+        $html = '<iframe src="//youtube.com/embed/abc123"></iframe>'
+            .'<iframe src="//www.youtube-nocookie.com/embed/def456"></iframe>'
+            .'<iframe src="//youtube-nocookie.com/embed/jkl012"></iframe>'
+            .'<iframe src="https://youtube.com/embed/ghi789"></iframe>';
+
+        $cleaned = clean($html, 'post-content');
+
+        $this->assertStringContainsString('youtube.com/embed/abc123', $cleaned);
+        $this->assertStringContainsString('youtube-nocookie.com/embed/def456', $cleaned);
+        $this->assertStringContainsString('youtube-nocookie.com/embed/jkl012', $cleaned);
+        $this->assertStringContainsString('youtube.com/embed/ghi789', $cleaned);
+    }
+
+    public function test_self_hosted_storage_iframe_survives(): void
+    {
+        $host = (string) parse_url((string) config('app.url'), PHP_URL_HOST);
+        $cleaned = clean("<iframe src=\"https://{$host}/storage/media/1/video.mp4\"></iframe>", 'post-content');
+
+        $this->assertStringContainsString('iframe', $cleaned);
+    }
+}

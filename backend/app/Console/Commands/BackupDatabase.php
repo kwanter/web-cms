@@ -31,6 +31,7 @@ class BackupDatabase extends Command
             };
 
             $this->pruneOldBackups($backupDirectory);
+            $this->copyOffHost($target);
             $this->info("Backup created at [{$target}].");
 
             return self::SUCCESS;
@@ -68,7 +69,7 @@ class BackupDatabase extends Command
 
         $target = $backupDirectory."/database-{$timestamp}.sql";
         $command = [
-            env('MYSQLDUMP_BINARY', 'mysqldump'),
+            config('backup.mysqldump_binary'),
             '--host='.($connection['host'] ?? '127.0.0.1'),
             '--port='.($connection['port'] ?? '3306'),
             '--user='.$username,
@@ -97,13 +98,34 @@ class BackupDatabase extends Command
 
     protected function pruneOldBackups(string $backupDirectory): void
     {
-        $retentionDays = max((int) env('BACKUP_RETENTION_DAYS', 7), 1);
+        $retentionDays = max((int) config('backup.retention_days', 7), 1);
         $cutoff = now()->subDays($retentionDays);
 
         foreach (File::files($backupDirectory) as $file) {
             if ($file->getMTime() < $cutoff->timestamp) {
                 File::delete($file->getRealPath());
             }
+        }
+    }
+
+    /**
+     * Off-host copy, driven by BACKUP_OFFHOST_PATH. Unset → no-op (skip
+     * silently). Copy failure never fails the backup itself — local artifact
+     * is still the source of truth.
+     */
+    protected function copyOffHost(string $target): void
+    {
+        $offHostPath = config('backup.off_host_path');
+
+        if (blank($offHostPath)) {
+            return;
+        }
+
+        try {
+            File::copy($target, rtrim((string) $offHostPath, '/').'/'.basename($target));
+            $this->info('Off-host copy completed.');
+        } catch (\Throwable $exception) {
+            $this->warn('Off-host copy skipped: '.$exception->getMessage());
         }
     }
 }
