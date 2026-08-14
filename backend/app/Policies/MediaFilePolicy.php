@@ -4,46 +4,51 @@ namespace App\Policies;
 
 use App\Models\MediaFile;
 use App\Models\User;
+use App\Support\AdminRole;
 
+/**
+ * Mirrors routes/api.php: read/upload/trash/restore open to both tiers;
+ * delete paths admin_it-only; update additionally scoped to the uploader.
+ */
 class MediaFilePolicy
 {
     public function view(User $user): bool
     {
-        return true;
+        return AdminRole::isContentRole($user);
     }
 
     public function create(User $user): bool
     {
-        return true;
+        return AdminRole::isContentRole($user);
     }
 
     public function update(User $user, MediaFile $file): bool
     {
-        return $user->role === 'admin_it' || $file->uploaded_by === $user->id;
+        return AdminRole::isAdminIt($user) || $file->uploaded_by === $user->id;
     }
 
     public function delete(User $user): bool
     {
-        return $user->role === 'admin_it';
+        return AdminRole::isAdminIt($user);
     }
 
     public function trash(User $user): bool
     {
-        return true;
+        return AdminRole::isContentRole($user);
     }
 
     public function restore(User $user): bool
     {
-        return true;
+        return AdminRole::isContentRole($user);
     }
 
     public function forceDelete(User $user): bool
     {
-        return $user->role === 'admin_it';
+        return AdminRole::isAdminIt($user);
     }
 
     public function bulkDelete(User $user): bool
     {
-        return $user->role === 'admin_it';
+        return AdminRole::isAdminIt($user);
     }
 }

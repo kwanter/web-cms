@@ -6,6 +6,7 @@ namespace App\Services\Integrations;
 
 use App\Models\CaseStatistic;
 use App\Models\IntegrationRun;
+use App\Services\Cache\PublicCacheInvalidator;
 use App\Services\Integrations\Sipp\SippHtmlParser;
 use App\Services\Integrations\Sipp\SippScheduleRepository;
 use App\Services\Integrations\Sipp\SippSyncCoordinator;
@@ -315,8 +316,7 @@ class SippSyncService
     /** Unconditional post-run cache invalidation so admin status refreshes after every terminal state. */
     protected function invalidatePublicCaches(): void
     {
-        Cache::forget('homepage:payload');
-        Cache::increment('public:cache:version');
+        app(PublicCacheInvalidator::class)->invalidate();
     }
 
     /** Build the aggregate meta_json for runWithLock success/catch paths. */

@@ -58,13 +58,18 @@ Route::prefix('v1/admin')->middleware(['web', 'auth:sanctum', 'admin.role', 'thr
 
     // Pages CRUD (reuses Post model, scoped to type=page)
     Route::apiResource('pages', App\Http\Controllers\Api\V1\Admin\PageController::class)->except(['destroy']);
-    Route::delete('pages/{post}', [App\Http\Controllers\Api\V1\Admin\PageController::class, 'destroy']);
+    Route::delete('pages/{page}', [App\Http\Controllers\Api\V1\Admin\PageController::class, 'destroy']);
     Route::get('pages/{page}/preview', [App\Http\Controllers\Api\V1\Admin\PageController::class, 'preview']);
 
     // Gallery CRUD
     // Static trash routes MUST come before apiResource to avoid {gallery_item} matching "trash".
     Route::get('gallery/trash', [App\Http\Controllers\Api\V1\Admin\GalleryController::class, 'trash']);
     Route::delete('gallery/empty-trash', [App\Http\Controllers\Api\V1\Admin\GalleryController::class, 'emptyTrash'])->middleware('admin.role:admin_it');
+    // Restore must come before the resource and use withTrashed() so the
+    // soft-deleted model binds. Both admin tiers can reach it (group admin.role
+    // middleware); GalleryItemPolicy::restore gates the actual restore.
+    Route::post('gallery/{gallery_item}/restore', [App\Http\Controllers\Api\V1\Admin\GalleryController::class, 'restore'])
+        ->withTrashed();
     Route::apiResource('gallery', App\Http\Controllers\Api\V1\Admin\GalleryController::class)->except(['destroy'])->parameter('gallery', 'gallery_item');
     Route::post('gallery/batch', [App\Http\Controllers\Api\V1\Admin\GalleryController::class, 'storeBatch']);
     Route::delete('gallery/{gallery_item}', [App\Http\Controllers\Api\V1\Admin\GalleryController::class, 'destroy']);
@@ -171,7 +176,7 @@ Route::prefix('v1/admin')->middleware(['web', 'auth:sanctum', 'admin.role', 'thr
 });
 
 // Health endpoint (lightweight, auth)
-Route::get('v1/health', HealthController::class);
+Route::get('v1/health', HealthController::class)->middleware('throttle:60,1');
 
 // Status page (token-auth, cached, opt-in via Filament)
 Route::get('v1/status', StatusController::class)->name('api.v1.status')->middleware('throttle:30,1');

@@ -49,12 +49,6 @@ parameters:
 			path: app/Console/Commands/AnalyzeWordPressRest.php
 
 		-
-			message: '#^Called ''env'' outside of the config directory which returns null when the config is cached, use ''config''\.$#'
-			identifier: larastan.noEnvCallsOutsideOfConfig
-			count: 2
-			path: app/Console/Commands/BackupDatabase.php
-
-		-
 			message: '#^Access to an undefined property App\\Filament\\Pages\\SiteSettings\:\:\$form\.$#'
 			identifier: property.notFound
 			count: 2
@@ -197,6 +191,18 @@ parameters:
 			identifier: argument.templateType
 			count: 1
 			path: app/Http/Controllers/Api/V1/Public/PostController.php
+
+		-
+			message: '#^Method App\\Http\\Controllers\\Api\\V1\\Public\\NavigationController\:\:cachePublicly\(\) has parameter \$params with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Http/Controllers/Api/V1/Public/NavigationController.php
+
+		-
+			message: '#^Unable to resolve the template type TCacheValue in call to static method Illuminate\\Cache\\Repository\:\:remember\(\)$#'
+			identifier: argument.templateType
+			count: 1
+			path: app/Http/Controllers/Api/V1/Public/NavigationController.php
 
 		-
 			message: '#^Cannot call method toIso8601String\(\) on string\.$#'

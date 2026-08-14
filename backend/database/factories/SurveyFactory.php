@@ -13,7 +13,7 @@ class SurveyFactory extends Factory
     public function definition(): array
     {
         return [
-            'survey_type' => fake()->randomElement(['kmz', 'ikm', 'ikmpp']),
+            'survey_type' => fake()->randomElement(['skm', 'ipk', 'spkp']),
             'period' => '2024',
             'score' => mt_rand(250, 500) / 100,
             'link_detail' => fake()->url(),

@@ -80,10 +80,9 @@ class MenuController extends Controller
             'is_active' => $validated['is_active'] ?? true,
         ]);
 
-        return response()->json(
-            MenuResource::make($menu->load('children')),
-            Response::HTTP_CREATED
-        );
+        return MenuResource::make($menu->load('children'))
+            ->response()
+            ->setStatusCode(Response::HTTP_CREATED);
     }
 
     public function show(Menu $menu): MenuResource
@@ -150,7 +149,7 @@ class MenuController extends Controller
             'is_active' => $validated['is_active'] ?? $menu->is_active,
         ]);
 
-        return response()->json(MenuResource::make($menu->load('children')));
+        return MenuResource::make($menu->load('children'))->response();
     }
 
     public function destroy(Menu $menu): JsonResponse

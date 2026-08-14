@@ -4,6 +4,7 @@ namespace App\Services\Integrations;
 
 use App\Models\IntegrationRun;
 use App\Models\YoutubeItem;
+use App\Services\Cache\PublicCacheInvalidator;
 use App\Support\Net\SafeOutboundUrl;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Http;
@@ -79,6 +80,10 @@ class YoutubeSyncService
                 'items_synced' => $count,
                 'finished_at' => now(),
             ]);
+
+            if ($count > 0) {
+                app(PublicCacheInvalidator::class)->invalidate();
+            }
 
             return $count;
         } catch (Throwable $exception) {

@@ -6,13 +6,14 @@ namespace App\Http\Controllers\Api\V1\Admin;
 
 use App\Http\Controllers\Concerns\BuildsPaginationEnvelope;
 use App\Http\Controllers\Controller;
+use App\Http\Resources\Api\V1\Admin\CaseStatisticResource;
 use App\Models\CaseStatistic;
+use App\Services\Cache\PublicCacheInvalidator;
 use App\Services\Integrations\SippSyncService;
 use App\Support\LikePattern;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
-use Illuminate\Support\Facades\Cache;
 
 class CaseStatisticController extends Controller
 {
@@ -46,7 +47,7 @@ class CaseStatisticController extends Controller
         $paginated = $query->paginate((int) $request->input('per_page', 15));
 
         return response()->json([
-            'data' => $paginated->items(),
+            'data' => CaseStatisticResource::collection($paginated->items()),
             ...$this->buildPaginationEnvelope($paginated),
         ]);
     }
@@ -88,8 +89,8 @@ class CaseStatisticController extends Controller
 
         $period = "{$validated['year']}-{$validated['month']}";
 
-        // Bust homepage cache so new stats appear immediately
-        Cache::forget('homepage:payload');
+        // Bust public caches so new stats appear immediately.
+        app(PublicCacheInvalidator::class)->invalidate();
 
         return response()->json([
             'synced' => $synced,
@@ -108,7 +109,12 @@ class CaseStatisticController extends Controller
             'period' => ['sometimes', 'required', 'string', 'max:255'],
             'case_type' => ['sometimes', 'required', 'string', 'max:255'],
             'classification' => ['sometimes', 'required', 'string', 'max:255'],
-            'count' => ['sometimes', 'required', 'integer', 'min:0'],
+            'sisa_bulan_lalu' => ['sometimes', 'integer', 'min:0'],
+            'perkara_masuk' => ['sometimes', 'integer', 'min:0'],
+            'putus' => ['sometimes', 'integer', 'min:0'],
+            'minutasi' => ['sometimes', 'integer', 'min:0'],
+            'belum_minutasi' => ['sometimes', 'integer', 'min:0'],
+            'sisa' => ['sometimes', 'integer', 'min:0'],
         ]);
 
         $caseStatistic->update($validated);

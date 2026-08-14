@@ -3,41 +3,40 @@
 namespace App\Policies;
 
 use App\Models\User;
-use App\Models\User as UserModel;
+use App\Support\AdminRole;
 
 /**
- * User management is admin_it-only. Staff cannot create, edit, or
- * delete admin accounts.
+ * User management is admin_it-only, matching routes/api.php.
  */
 class UserPolicy
 {
-    public function viewAny(UserModel $user): bool
+    public function viewAny(User $user): bool
     {
-        return $user->isAdminIt();
+        return AdminRole::isAdminIt($user);
     }
 
-    public function view(UserModel $user, UserModel $target): bool
+    public function view(User $user, User $target): bool
     {
-        return $user->isAdminIt();
+        return AdminRole::isAdminIt($user);
     }
 
-    public function create(UserModel $user): bool
+    public function create(User $user): bool
     {
-        return $user->isAdminIt();
+        return AdminRole::isAdminIt($user);
     }
 
-    public function update(UserModel $user, UserModel $target): bool
+    public function update(User $user, User $target): bool
     {
-        return $user->isAdminIt();
+        return AdminRole::isAdminIt($user);
     }
 
-    public function delete(UserModel $user, UserModel $target): bool
+    public function delete(User $user, User $target): bool
     {
-        return $user->isAdminIt() && $user->id !== $target->id;
+        return AdminRole::isAdminIt($user) && $user->id !== $target->id;
     }
 
-    public function deleteAny(UserModel $user): bool
+    public function deleteAny(User $user): bool
     {
-        return $user->isAdminIt();
+        return AdminRole::isAdminIt($user);
     }
 }

@@ -64,7 +64,6 @@ class RestrictedRoutesTest extends TestCase
                 'period' => '2026-01',
                 'case_type' => 'pidana',
                 'classification' => 'masuk',
-                'count' => 10,
             ])
             ->assertForbidden();
     }
@@ -132,7 +131,6 @@ class RestrictedRoutesTest extends TestCase
                 'period' => '2026-01',
                 'case_type' => 'pidana',
                 'classification' => 'masuk',
-                'count' => 10,
             ])
             ->assertCreated();
     }

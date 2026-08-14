@@ -16,6 +16,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use RuntimeException;
+use Throwable;
 use ZipArchive;
 
 /**
@@ -60,50 +61,59 @@ class MediaFileService
      *
      * @param  array{alt_text?: ?string, description?: ?string, sync_to_gallery?: bool, gallery_title?: ?string}  $meta
      */
-    public function store(UploadedFile $file, array $meta, int $userId): MediaFile
+    public function store(UploadedFile $file, array $meta, int $userId, ?string $directory = null): MediaFile
     {
-        // Hardcode 'public' (which respects PUBLIC_DISK_ROOT) rather than
-        // falling back to 'local' if FILESYSTEM_DISK is unset. A 'local'
-        // fallback would write uploads to a non-web-served directory while
-        // the returned /storage/{path} URL 404s — silent breakage on cPanel.
-        $disk = config('filesystems.default', 'public');
-        $subdir = Str::random(8);
-        $directory = "media/{$subdir}/".date('Y/m');
-        $path = $file->store($directory, $disk);
-
+        // Uploads must always land on the web-served 'public' disk (which
+        // respects PUBLIC_DISK_ROOT). Reading config('filesystems.default')
+        // here silently writes to 'local' when FILESYSTEM_DISK is unset and
+        // the returned /storage/{path} URL 404s on cPanel.
+        $disk = 'public';
+        $directory ??= 'media/'.Str::random(8).'/'.date('Y/m');
         $syncToGallery = (bool) ($meta['sync_to_gallery'] ?? false);
 
-        return DB::transaction(function () use ($file, $path, $meta, $userId, $syncToGallery): MediaFile {
-            $mediaFile = MediaFile::create([
-                'filename' => basename($path),
-                'original_name' => $file->getClientOriginalName(),
-                'mime_type' => $file->getMimeType(),
-                'size' => $file->getSize(),
-                'disk' => config('filesystems.default', 'public'),
-                'path' => $path,
-                'uploaded_by' => $userId,
-                'alt_text' => $meta['alt_text'] ?? null,
-                'description' => $meta['description'] ?? null,
-            ]);
+        // Store inside the transaction so a MediaFile::create failure
+        // triggers rollback AND cleans the now-orphaned file from disk.
+        $path = null;
+        try {
+            return DB::transaction(function () use ($file, $meta, $userId, $syncToGallery, $disk, $directory, &$path): MediaFile {
+                $path = $file->store($directory, $disk);
 
-            if ($syncToGallery) {
-                $mimeType = $file->getMimeType();
-                $mediaType = str_starts_with($mimeType, 'video/') ? 'video_upload' : 'image';
-                $galleryTitle = $meta['gallery_title'] ?: $file->getClientOriginalName();
-
-                GalleryItem::create([
-                    'title' => $galleryTitle,
-                    'media_type' => $mediaType,
-                    'is_active' => true,
-                    'is_featured' => false,
-                    'published_at' => now(),
-                    'sort_order' => 0,
-                    'media_file_id' => $mediaFile->id,
+                $mediaFile = MediaFile::create([
+                    'filename' => basename($path),
+                    'original_name' => $file->getClientOriginalName(),
+                    'mime_type' => $file->getMimeType(),
+                    'size' => $file->getSize(),
+                    'disk' => $disk,
+                    'path' => $path,
+                    'uploaded_by' => $userId,
+                    'alt_text' => $meta['alt_text'] ?? null,
+                    'description' => $meta['description'] ?? null,
                 ]);
-            }
 
-            return $mediaFile->load('uploader:id,name');
-        });
+                if ($syncToGallery) {
+                    $mimeType = $file->getMimeType();
+                    $mediaType = str_starts_with($mimeType, 'video/') ? 'video_upload' : 'image';
+                    $galleryTitle = $meta['gallery_title'] ?: $file->getClientOriginalName();
+
+                    GalleryItem::create([
+                        'title' => $galleryTitle,
+                        'media_type' => $mediaType,
+                        'is_active' => true,
+                        'is_featured' => false,
+                        'published_at' => now(),
+                        'sort_order' => 0,
+                        'media_file_id' => $mediaFile->id,
+                    ]);
+                }
+
+                return $mediaFile->load('uploader:id,name');
+            });
+        } catch (Throwable $e) {
+            if ($path !== null && Storage::disk($disk)->exists($path)) {
+                Storage::disk($disk)->delete($path);
+            }
+            throw $e;
+        }
     }
 
     /**

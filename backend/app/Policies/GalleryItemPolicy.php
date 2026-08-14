@@ -6,78 +6,59 @@ namespace App\Policies;
 
 use App\Models\GalleryItem;
 use App\Models\User;
+use App\Support\AdminRole;
 
+/**
+ * Mirrors routes/api.php: gallery CRUD is open to both admin tiers, while
+ * destructive paths (destroy, empty-trash) are admin_it-only.
+ */
 class GalleryItemPolicy
 {
-    /**
-     * Determine whether the user can view any gallery items.
-     */
     public function viewAny(User $user): bool
     {
-        return true;
+        return AdminRole::isContentRole($user);
     }
 
-    /**
-     * Determine whether the user can view a specific gallery item.
-     */
     public function view(User $user, GalleryItem $galleryItem): bool
     {
-        return true;
+        return AdminRole::isContentRole($user);
     }
 
-    /**
-     * Determine whether the user can create gallery items.
-     */
     public function create(User $user): bool
     {
-        return true;
+        return AdminRole::isContentRole($user);
     }
 
-    /**
-     * Determine whether the user can update a gallery item.
-     */
     public function update(User $user, GalleryItem $galleryItem): bool
     {
-        return true;
+        return AdminRole::isContentRole($user);
     }
 
-    /**
-     * Determine whether the user can delete (soft-delete) a gallery item.
-     */
     public function delete(User $user, GalleryItem $galleryItem): bool
     {
-        return $user->role === 'admin_it';
+        return AdminRole::isAdminIt($user);
     }
 
-    /**
-     * Determine whether the user can move a gallery item to trash (soft-delete).
-     */
     public function trash(User $user, GalleryItem $galleryItem): bool
     {
-        return $user->role === 'admin_it';
+        return AdminRole::isAdminIt($user);
     }
 
-    /**
-     * Determine whether the user can force-delete (permanently delete) a gallery item.
-     */
     public function forceDelete(User $user, GalleryItem $galleryItem): bool
     {
-        return $user->role === 'admin_it';
+        return AdminRole::isAdminIt($user);
     }
 
-    /**
-     * Determine whether the user can restore a trashed gallery item.
-     */
     public function restore(User $user, GalleryItem $galleryItem): bool
     {
-        return $user->role === 'admin_it';
+        // Mirrors the restore route tier (admin.role:admin_it,admin_staff) —
+        // restoring trashed content is a non-destructive content op, so both
+        // admin tiers may do it. Trash/force-delete stay admin_it-only.
+        return AdminRole::isContentRole($user);
     }
 
-    /**
-     * Determine whether the user can empty the trash (batch force-delete all trashed items).
-     */
     public function emptyTrash(User $user): bool
     {
-        return $user->role === 'admin_it';
+        return AdminRole::isAdminIt($user);
     }
 }

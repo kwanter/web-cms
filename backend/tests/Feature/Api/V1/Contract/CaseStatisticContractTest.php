@@ -13,7 +13,7 @@ use Tests\TestCase;
 /**
  * Pins the admin + public CaseStatistic wire shape.
  *
- * Admin: raw model serialization (Admin\CaseStatisticController::index).
+ * Admin: CaseStatisticResource (Admin\CaseStatisticController::index).
  * Public: PublicCaseStatisticResource (Public\CaseStatisticController).
  * Frontend mirror: frontend/src/lib/cms-types.ts (ApiCaseStatistic).
  * If this test fails, the API contract changed — update BOTH sides.

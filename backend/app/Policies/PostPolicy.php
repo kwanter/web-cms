@@ -4,6 +4,7 @@ namespace App\Policies;
 
 use App\Models\Post;
 use App\Models\User;
+use App\Support\AdminRole;
 
 /**
  * Authorization rules for Post/Page records.
@@ -37,7 +38,7 @@ class PostPolicy
 
     public function update(User $user, Post $post): bool
     {
-        if ($user->isAdminIt()) {
+        if (AdminRole::isAdminIt($user)) {
             return true;
         }
 
@@ -54,11 +55,11 @@ class PostPolicy
      */
     public function restore(User $user, Post $post): bool
     {
-        return $user->isAdminIt();
+        return AdminRole::isAdminIt($user);
     }
 
     public function forceDelete(User $user, Post $post): bool
     {
-        return $user->isAdminIt();
+        return AdminRole::isAdminIt($user);
     }
 }

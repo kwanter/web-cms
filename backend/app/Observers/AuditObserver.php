@@ -2,16 +2,15 @@
 
 namespace App\Observers;
 
+use App\Services\Cache\PublicCacheInvalidator;
 use App\Support\AuditLogger;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Support\Facades\Cache;
 
 class AuditObserver
 {
     private function invalidateCache(): void
     {
-        Cache::forget('homepage:payload');
-        Cache::increment('public:cache:version');
+        app(PublicCacheInvalidator::class)->invalidate();
     }
 
     public function created(Model $model): void

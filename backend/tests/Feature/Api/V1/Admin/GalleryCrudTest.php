@@ -131,4 +131,73 @@ class GalleryCrudTest extends TestCase
 
         $this->assertDatabaseHas('gallery_items', ['id' => $item->id, 'deleted_at' => null]);
     }
+
+    public function test_admin_it_can_restore_trashed_gallery_item(): void
+    {
+        $item = GalleryItem::create(['title' => 'Restorable', 'media_type' => 'image', 'is_active' => true]);
+        $item->delete();
+        $this->assertSoftDeleted('gallery_items', ['id' => $item->id]);
+
+        $response = $this->actingAs($this->user, 'sanctum')
+            ->postJson("/api/v1/admin/gallery/{$item->id}/restore");
+
+        // Restore returns the resource via response()->json() (unwrapped, like
+        // MediaFileController::restore), so fields are at the JSON root.
+        $response->assertOk()
+            ->assertJsonPath('id', $item->id)
+            ->assertJsonPath('title', 'Restorable');
+
+        $this->assertDatabaseHas('gallery_items', ['id' => $item->id, 'deleted_at' => null]);
+    }
+
+    public function test_staff_can_restore_trashed_gallery_item(): void
+    {
+        $staff = User::factory()->create(['role' => 'staff_humas']);
+
+        $item = GalleryItem::create(['title' => 'Staff Restore', 'media_type' => 'image', 'is_active' => true]);
+        $item->delete();
+
+        $this->actingAs($staff, 'sanctum')
+            ->postJson("/api/v1/admin/gallery/{$item->id}/restore")
+            ->assertOk()
+            ->assertJsonPath('id', $item->id);
+
+        $this->assertDatabaseHas('gallery_items', ['id' => $item->id, 'deleted_at' => null]);
+    }
+
+    public function test_index_is_active_filter_parses_string_booleans(): void
+    {
+        GalleryItem::create(['title' => 'Active Item', 'media_type' => 'image', 'is_active' => true]);
+        GalleryItem::create(['title' => 'Inactive Item', 'media_type' => 'image', 'is_active' => false]);
+
+        // String "0" must filter to inactive records — (bool) '0' style casts would invert this.
+        $this->actingAs($this->user, 'sanctum')
+            ->getJson('/api/v1/admin/gallery?is_active=0')
+            ->assertOk()
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.title', 'Inactive Item');
+
+        $this->actingAs($this->user, 'sanctum')
+            ->getJson('/api/v1/admin/gallery?is_active=1')
+            ->assertOk()
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.title', 'Active Item');
+
+        // Present-but-empty param is treated as false, not ignored.
+        $this->actingAs($this->user, 'sanctum')
+            ->getJson('/api/v1/admin/gallery?is_active=')
+            ->assertOk()
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.title', 'Inactive Item');
+    }
+
+    public function test_restore_returns_404_for_force_deleted_gallery_item(): void
+    {
+        $item = GalleryItem::create(['title' => 'Force Deleted', 'media_type' => 'image', 'is_active' => true]);
+        $item->forceDelete();
+
+        $this->actingAs($this->user, 'sanctum')
+            ->postJson("/api/v1/admin/gallery/{$item->id}/restore")
+            ->assertNotFound();
+    }
 }

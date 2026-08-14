@@ -63,10 +63,9 @@ class PageController extends Controller
 
         $page = Post::query()->create($validated);
 
-        return response()->json(
-            PostResource::make($page->load('author')),
-            Response::HTTP_CREATED
-        );
+        return PostResource::make($page->load('author'))
+            ->response()
+            ->setStatusCode(Response::HTTP_CREATED);
     }
 
     public function show(Post $page): PostResource
@@ -95,9 +94,7 @@ class PageController extends Controller
         // dirty state during the write. See laravel-review-anti-slop-bugs.md.
         $this->mediaCleanup->cleanupOrphanedContentMedia($page, $oldContent);
 
-        return response()->json(
-            PostResource::make($page->load('author'))
-        );
+        return PostResource::make($page->load('author'))->response();
     }
 
     public function destroy(Post $page): JsonResponse

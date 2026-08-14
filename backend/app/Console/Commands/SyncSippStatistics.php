@@ -2,10 +2,10 @@
 
 namespace App\Console\Commands;
 
+use App\Services\Cache\PublicCacheInvalidator;
 use App\Services\Integrations\IntegrationSettings;
 use App\Services\Integrations\SippSyncService;
 use Illuminate\Console\Command;
-use Illuminate\Support\Facades\Cache;
 
 class SyncSippStatistics extends Command
 {
@@ -45,7 +45,7 @@ class SyncSippStatistics extends Command
             $total += $count;
         }
 
-        Cache::forget('homepage:payload');
+        app(PublicCacheInvalidator::class)->invalidate();
         $this->info("Done. Total: {$total} rows.");
 
         return self::SUCCESS;

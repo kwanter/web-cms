@@ -4,7 +4,7 @@ namespace App\Http\Controllers\Api\V1\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Http\Resources\Api\V1\Admin\MediaFileResource;
-use App\Models\MediaFile;
+use App\Services\Media\MediaFileService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
@@ -12,6 +12,10 @@ use Symfony\Component\HttpFoundation\Response;
 
 class UploadController extends Controller
 {
+    public function __construct(
+        private readonly MediaFileService $mediaFileService,
+    ) {}
+
     /**
      * Upload an image for inline editor use (no post association needed).
      * Stores file to posts/editor/ and returns a URL the editor can use in <img src>.
@@ -32,20 +36,9 @@ class UploadController extends Controller
         /** @var UploadedFile $file */
         $file = $request->file('file');
 
-        $disk = 'public';
-        $directory = 'posts/editor';
-        $path = $file->store($directory, $disk);
-
-        $mediaFile = MediaFile::create([
-            'filename' => basename($path),
-            'original_name' => $file->getClientOriginalName(),
-            'mime_type' => $file->getMimeType(),
-            'size' => $file->getSize(),
-            'disk' => $disk,
-            'path' => $path,
-            'uploaded_by' => $request->user()->id,
+        $mediaFile = $this->mediaFileService->store($file, [
             'alt_text' => pathinfo($file->getClientOriginalName(), PATHINFO_FILENAME),
-        ]);
+        ], $request->user()->id, 'posts/editor');
 
         return (new MediaFileResource($mediaFile->load('uploader:id,name')))
             ->response()
@@ -54,7 +47,8 @@ class UploadController extends Controller
 
     /**
      * Upload a file attachment for inline editor use (PDF, DOCX, XLSX, ZIP, etc.).
-     * Stores file to attachments/ and returns a URL the editor can use.
+     * Stores file to attachments/, records it in MediaFile (so the media
+     * library sees it), and returns a URL the editor can use.
      */
     public function uploadAttachment(Request $request): JsonResponse
     {
@@ -72,15 +66,11 @@ class UploadController extends Controller
         /** @var UploadedFile $file */
         $file = $request->file('file');
 
-        $disk = config('filesystems.default', 'public');
-        $directory = 'attachments';
-        $path = $file->store($directory, $disk);
-
-        $url = "/storage/{$path}";
+        $mediaFile = $this->mediaFileService->store($file, [], $request->user()->id, 'attachments');
 
         return response()->json([
             'data' => [
-                'url' => $url,
+                'url' => '/storage/'.$mediaFile->path,
                 'name' => $file->getClientOriginalName(),
                 'size' => $file->getSize(),
                 'mime_type' => $file->getMimeType(),
