@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState, useEffect } from "react";
 
+import { useFormDirty } from "@/components/cms/editor-dirty";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -60,6 +61,11 @@ export default function ApplicationEditor({ applicationId }: ApplicationEditorPr
     location: "homepage",
     is_active: true,
   });
+
+  useFormDirty(
+    { ...form, bannerFile: bannerFile?.name ?? null },
+    isEditing ? !loading : true,
+  );
 
   // Load existing application for editing
   useEffect(() => {

@@ -1,7 +1,11 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi, afterEach } from "vitest";
 
-import { EditorDirtyProvider, useEditorDirty } from "@/components/cms/editor-dirty";
+import {
+  EditorDirtyProvider,
+  useEditorDirty,
+  useFormDirty,
+} from "@/components/cms/editor-dirty";
 
 function Probe() {
   const { isDirty, setDirty } = useEditorDirty();
@@ -20,6 +24,7 @@ function Probe() {
 
 describe("EditorDirtyProvider", () => {
   afterEach(() => {
+    cleanup();
     vi.restoreAllMocks();
   });
 
@@ -76,3 +81,62 @@ function ProbeWithUnhandledDirty({ children }: { children: React.ReactNode }) {
     </button>
   );
 }
+
+describe("useFormDirty", () => {
+  afterEach(cleanup);
+
+  function FormProbe({ form, ready }: { form: unknown; ready: boolean }) {
+    useFormDirty(form, ready);
+    return null;
+  }
+
+  function Shell({ form, ready }: { form: unknown; ready: boolean }) {
+    const { isDirty } = useEditorDirty();
+    return (
+      <div>
+        <span data-testid="dirty">{String(isDirty)}</span>
+        <FormProbe form={form} ready={ready} />
+      </div>
+    );
+  }
+
+  function renderShell(form: unknown, ready: boolean) {
+    return render(
+      <EditorDirtyProvider>
+        <Shell form={form} ready={ready} />
+      </EditorDirtyProvider>,
+    );
+  }
+
+  it("stays clean while the form matches the baseline", () => {
+    renderShell({ name: "a" }, true);
+    expect(screen.getByTestId("dirty")).toHaveTextContent("false");
+  });
+
+  it("marks dirty when the form diverges from the baseline", () => {
+    const { rerender } = renderShell({ name: "a" }, true);
+    rerender(
+      <EditorDirtyProvider>
+        <Shell form={{ name: "b" }} ready />
+      </EditorDirtyProvider>,
+    );
+    expect(screen.getByTestId("dirty")).toHaveTextContent("true");
+  });
+
+  it("captures the baseline on the first ready render", () => {
+    const { rerender } = renderShell({ name: "a" }, false);
+    expect(screen.getByTestId("dirty")).toHaveTextContent("false");
+    rerender(
+      <EditorDirtyProvider>
+        <Shell form={{ name: "a" }} ready />
+      </EditorDirtyProvider>,
+    );
+    expect(screen.getByTestId("dirty")).toHaveTextContent("false");
+    rerender(
+      <EditorDirtyProvider>
+        <Shell form={{ name: "loaded" }} ready />
+      </EditorDirtyProvider>,
+    );
+    expect(screen.getByTestId("dirty")).toHaveTextContent("true");
+  });
+});

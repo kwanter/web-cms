@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState, useEffect } from "react";
 
+import { useFormDirty } from "@/components/cms/editor-dirty";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -40,6 +41,8 @@ export default function SurveyEditor({ surveyId }: SurveyEditorProps) {
     link_detail: null,
     summary: null,
   });
+
+  useFormDirty(form, isEditing ? !loading : true);
 
   // Load existing survey for editing
   useEffect(() => {

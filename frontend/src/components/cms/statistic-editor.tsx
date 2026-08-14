@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState, useEffect } from "react";
 
+import { useFormDirty } from "@/components/cms/editor-dirty";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -43,6 +44,8 @@ export default function StatisticEditor({ statisticId }: StatisticEditorProps) {
     belum_minutasi: 0,
     sisa: 0,
   });
+
+  useFormDirty(form, isEditing ? !loading : true);
 
   // Load existing statistic for editing
   useEffect(() => {

@@ -105,9 +105,9 @@ function PostsContent() {
     }
   };
 
-  const publishedCount = posts.filter((p) => p.status === "published").length;
-  const draftCount = posts.filter((p) => p.status === "draft").length;
-  const scheduledCount = posts.filter((p) => p.status === "scheduled").length;
+  const publishedCount = meta.counts?.published;
+  const draftCount = meta.counts?.draft;
+  const scheduledCount = meta.counts?.scheduled;
 
   return (
     <div className="space-y-4">
@@ -128,12 +128,12 @@ function PostsContent() {
       </div>
 
       {/* Stats Strip */}
-      {!loading && total > 0 && (
+      {!loading && total > 0 && meta.counts && (
         <div className="flex gap-2 flex-wrap">
           {[
-            { label: "Diterbitkan", count: publishedCount, variant: "default" as const },
-            { label: "Draf", count: draftCount, variant: "secondary" as const },
-            { label: "Dijadwalkan", count: scheduledCount, variant: "outline" as const },
+            { label: "Diterbitkan", count: publishedCount ?? 0, variant: "default" as const },
+            { label: "Draf", count: draftCount ?? 0, variant: "secondary" as const },
+            { label: "Dijadwalkan", count: scheduledCount ?? 0, variant: "outline" as const },
           ].map(({ label, count, variant }) => (
             <Badge key={label} variant={variant} className="text-sm px-3 py-1">
               {count} {label}

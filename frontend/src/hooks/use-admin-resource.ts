@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 import type { AdminPaginationMeta } from "@/lib/cms-admin-types";
 
@@ -40,12 +40,33 @@ export function useAdminResource<T>(
   const [meta, setMeta] = useState<AdminPaginationMeta | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [refreshKey, setRefreshKey] = useState(0);
 
-  const refetch = useCallback(() => {
+  // Latest fetcher without capturing it in the refetch identity — a refetch
+  // must call the CURRENT fetcher, not the one from the first render. The
+  // assignment happens in an effect, not during render (react-hooks/refs).
+  const fetcherRef = useRef(fetcher);
+  useEffect(() => {
+    fetcherRef.current = fetcher;
+  });
+
+  // Re-fire when the caller's deps change (previous useCallback-deps
+  // semantics), skipping the mount run so it never double-fetches.
+  const skipFirstDepsRun = useRef(true);
+  useEffect(() => {
+    if (skipFirstDepsRun.current) {
+      skipFirstDepsRun.current = false;
+      return;
+    }
+    setRefreshKey((key) => key + 1);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, deps);
+
+  useEffect(() => {
     let cancelled = false;
     setLoading(true);
     setError(null);
-    fetcher()
+    fetcherRef.current()
       .then((result) => {
         if (cancelled) return;
         if (isEnvelope(result)) {
@@ -64,9 +85,9 @@ export function useAdminResource<T>(
     return () => {
       cancelled = true;
     };
-  }, deps); // eslint-disable-line react-hooks/exhaustive-deps,react-hooks/use-memo
+  }, [refreshKey]);
 
-  useEffect(refetch, [refetch]);
+  const refetch = useCallback(() => setRefreshKey((key) => key + 1), []);
 
   return { data, meta, loading, error, refetch, refresh: refetch };
 }

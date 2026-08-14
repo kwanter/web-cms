@@ -50,11 +50,14 @@ export async function getMediaFile(id: number): Promise<AdminResourceResponse<Ad
 }
 
 export async function uploadMediaFile(file: File): Promise<AdminMediaFile> {
-  // Backend returns the bare MediaFile model (MediaFileController@store).
   const formData = new FormData();
   formData.append("file", file);
 
-  return adminFormRequest<AdminMediaFile>("admin/media-files", { formData });
+  const res = await adminFormRequest<AdminResourceResponse<AdminMediaFile>>(
+    "admin/media-files",
+    { formData },
+  );
+  return res.data;
 }
 
 export async function deleteMediaFile(id: number): Promise<void> {
@@ -80,10 +83,11 @@ export async function updateFileMetadata(
     is_favorite?: boolean;
   }
 ): Promise<AdminMediaFile> {
-  return adminRequest<AdminMediaFile>(`admin/media-files/${id}`, {
+  const res = await adminRequest<AdminResourceResponse<AdminMediaFile>>(`admin/media-files/${id}`, {
     method: 'PATCH',
     body: data,
   });
+  return res.data;
 }
 
 export async function moveFileToTrash(id: number): Promise<AdminMediaFile> {
@@ -193,10 +197,11 @@ export async function getFileUsage(id: number): Promise<FileUsage> {
 }
 
 export async function toggleFileFavorite(id: number, isFavorite: boolean): Promise<AdminMediaFile> {
-  return adminRequest<AdminMediaFile>(`admin/media-files/${id}`, {
+  const res = await adminRequest<AdminResourceResponse<AdminMediaFile>>(`admin/media-files/${id}`, {
     method: 'PATCH',
     body: { is_favorite: !isFavorite },
   });
+  return res.data;
 }
 
 export async function renameMediaFile(id: number, filename: string): Promise<void> {

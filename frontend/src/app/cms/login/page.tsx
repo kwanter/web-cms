@@ -10,6 +10,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useAuth } from "@/hooks/use-auth";
 import { ValidationError } from "@/lib/cms-admin-client";
+import { sanitizeRedirect } from "@/lib/sanitize-redirect";
 
 import type { LoginRequest } from "@/lib/cms-admin-types";
 
@@ -17,7 +18,7 @@ function CmsLoginContent() {
   const { isAuthenticated, isLoading, login } = useAuth();
   const router = useRouter();
   const searchParams = useSearchParams();
-  const redirect = searchParams.get("redirect");
+  const redirect = sanitizeRedirect(searchParams.get("redirect"));
 
   const [nip, setNip] = useState("");
   const [password, setPassword] = useState("");
@@ -29,7 +30,7 @@ function CmsLoginContent() {
   // Redirect away if already authenticated
   useEffect(() => {
     if (!isLoading && isAuthenticated) {
-      router.replace(redirect ?? "/cms/dashboard");
+      router.replace(redirect);
     }
   }, [isLoading, isAuthenticated, router, redirect]);
 
@@ -42,7 +43,7 @@ function CmsLoginContent() {
 
       try {
         await login({ nip, password } satisfies LoginRequest);
-        router.push(redirect ?? "/cms/dashboard");
+        router.push(redirect);
       } catch (err) {
         if (err instanceof ValidationError) {
           setFieldErrors(err.fieldErrors);

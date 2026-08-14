@@ -38,6 +38,12 @@ export type AdminPaginationMeta = {
   per_page: number;
   to?: number;
   total: number;
+  /** Optional per-status totals on posts list responses; absent elsewhere. */
+  counts?: {
+    published?: number;
+    draft?: number;
+    scheduled?: number;
+  };
 };
 
 export type AdminPaginatedResponse<T> = {
@@ -550,11 +556,6 @@ export type AdminCollection = {
   media_count?: number;
   created_at: string;
   updated_at: string;
-};
-
-export type AdminCollectionDetail = AdminCollection & {
-  media_files: AdminPaginatedResponse<AdminMediaFile>;
-  media_files_count?: number;
 };
 
 // ── Admin Media File ────────────────────────────────────────
