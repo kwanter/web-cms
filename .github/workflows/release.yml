@@ -31,9 +31,11 @@ concurrency:
 # Build job: contents:read, protected environment, holds API credentials.
 # Publish job: contents:write, NO API credentials, receives artifact only.
 #
-# Release builds NEVER set CI_ALLOW_EMPTY_CMS_PRERENDER — that gate is
-# validation-CI only. This is enforced by omitting the variable entirely
-# (fail-closed; the transport throws if it cannot sign).
+# Release ARTIFACT builds NEVER set CI_ALLOW_EMPTY_CMS_PRERENDER — that gate
+# is validation-CI only. This is enforced by omitting the variable entirely
+# from the build job (fail-closed; the transport throws if it cannot sign).
+# The reused frontend.yml validation job sets the flag only for its own
+# non-artifact compilation check.
 # ─────────────────────────────────────────────────────────────────────────────
 
 jobs:
@@ -48,56 +50,14 @@ jobs:
     secrets: inherit
 
   frontend-test:
-    name: Frontend tests
-    runs-on: ubuntu-latest
+    # Reuses frontend.yml (PR gate) verbatim — lint, typecheck, vitest
+    # coverage, validation build, ISR manifest check, client-boundary check,
+    # and dependency audit all run here too. No duplicated steps to drift
+    # apart (plan round 4 D3).
     permissions:
       contents: read
-
-    defaults:
-      run:
-        working-directory: frontend
-
-    steps:
-      - name: Checkout
-        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
-
-      - name: Setup Node.js
-        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
-        with:
-          node-version: "22"
-
-      - name: Setup Bun
-        uses: oven-sh/setup-bun@735343b667d3e6f658f44d0eca948eb6282f2b76 # v2.0.2
-        with:
-          bun-version: latest
-
-      - name: Cache Bun dependencies
-        uses: actions/cache@5a3ec84eff668545956fd18022155c47e93e2684 # v4.2.3
-        with:
-          path: |
-            ~/.bun/install/cache
-            frontend/node_modules
-          key: node-22-bun-${{ hashFiles('frontend/bun.lock') }}
-          restore-keys: |
-            node-22-bun-
-
-      - name: Install dependencies
-        run: bun install --frozen-lockfile
-
-      - name: ESLint
-        run: bun run lint
-
-      - name: TypeScript
-        run: npx tsc --noEmit
-
-      - name: Vitest
-        # C1: parity with frontend.yml — coverage gate in vitest.config.ts
-        # must also hold for release-triggered runs.
-        run: bun run test -- --coverage
-
-      - name: Dependency audit (production deps only)
-        # C1: parity with frontend.yml.
-        run: bun audit --production
+    uses: ./.github/workflows/frontend.yml
+    secrets: inherit
 
   # ── BUILD job: secret-bearing, contents:read ─────────────────────────────
   build:
