@@ -3,8 +3,9 @@
 import { Menu, X } from "lucide-react";
 import Link from "next/link";
 import { useRouter, usePathname } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
+import { EditorDirtyProvider, useEditorDirty } from "@/components/cms/editor-dirty";
 import { useAuth } from "@/hooks/use-auth";
 
 type NavItem = {
@@ -38,6 +39,62 @@ const NAV_ITEMS: NavItem[] = [
   { href: "/cms/dashboard/text-to-speech", label: "Text to Speech", icon: "M11 5L6 9H2v6h4l5 4V5zm6.54 1.46a8 8 0 010 11.08m-2.83-8.25a4 4 0 010 5.66", roles: ["admin_it"] },
   { href: "/cms/dashboard/settings", label: "Pengaturan", icon: "M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.066 2.573c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.573 1.066c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.066-2.573c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z M15 12a3 3 0 11-6 0 3 3 0 016 0z", roles: ["admin_it"] },
 ];
+
+/**
+ * Wraps the dashboard shell with EditorDirtyProvider and, while an editor is
+ * dirty, intercepts clicks on internal anchors (capture phase) to confirm
+ * before in-app navigation. Complements beforeunload (tab close / external).
+ */
+function DirtyNavShell({ children }: { children: React.ReactNode }) {
+  return (
+    <EditorDirtyProvider>
+      <DirtyNavShellInner>{children}</DirtyNavShellInner>
+    </EditorDirtyProvider>
+  );
+}
+
+function DirtyNavShellInner({ children }: { children: React.ReactNode }) {
+  const { isDirty } = useEditorDirty();
+  const shellRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!isDirty) return;
+    const shell = shellRef.current;
+    if (!shell) return;
+
+    const onClickCapture = (event: MouseEvent) => {
+      if (
+        event.defaultPrevented ||
+        event.button !== 0 ||
+        event.metaKey ||
+        event.ctrlKey ||
+        event.shiftKey ||
+        event.altKey
+      ) {
+        return;
+      }
+      const anchor =
+        event.target instanceof Element ? event.target.closest("a") : null;
+      if (!anchor) return;
+      const href = anchor.getAttribute("href");
+      // Internal routes only; skip external links, hashes, and plain targets.
+      if (!href || !href.startsWith("/") || href.startsWith("//")) return;
+      if (!window.confirm("Perubahan belum disimpan. Tinggalkan halaman?")) {
+        event.preventDefault();
+        event.stopPropagation();
+      }
+    };
+
+    shell.addEventListener("click", onClickCapture, true);
+    return () => shell.removeEventListener("click", onClickCapture, true);
+  }, [isDirty]);
+
+  return (
+    <div className="dashboard-shell" ref={shellRef}>
+      {children}
+    </div>
+  );
+}
 
 export default function DashboardLayout({
   children,
@@ -91,7 +148,7 @@ export default function DashboardLayout({
   );
 
   return (
-    <div className="dashboard-shell">
+    <DirtyNavShell>
       {/* Mobile backdrop */}
       {sidebarOpen && (
         <div
@@ -182,6 +239,6 @@ export default function DashboardLayout({
 
         <main className="dashboard-content">{children}</main>
       </div>
-    </div>
+    </DirtyNavShell>
   );
 }

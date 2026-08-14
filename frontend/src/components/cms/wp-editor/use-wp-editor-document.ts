@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
+import { useEditorDirty } from "@/components/cms/editor-dirty";
 import { createEmptyWpDocument, loadWpEditorDocument, previewWpEditorDocument, saveWpEditorDocument } from "@/components/cms/wp-editor/wp-editor-api";
 
 import type { WpContentType, WpDocumentPatch, WpEditorDocument, WpSaveState, WpStatus } from "@/components/cms/wp-editor/wp-editor-types";
@@ -24,6 +25,13 @@ export function useWpEditorDocument(type: WpContentType, id?: number) {
   const loadingKey = id ? `${type}:${id}` : null;
   const [error, setError] = useState<string | null>(null);
   const slugEdited = useRef(false);
+  const { setDirty } = useEditorDirty();
+
+  // Mirror dirty state into the dashboard shell's nav guard (DirtyNavShell).
+  useEffect(() => {
+    setDirty(saveState === "dirty");
+    return () => setDirty(false);
+  }, [saveState, setDirty]);
 
   useEffect(() => {
     let mounted = true;
@@ -90,10 +98,9 @@ export function useWpEditorDocument(type: WpContentType, id?: number) {
     }
   }, [document, router, type]);
 
-  // Native confirm on tab close / external navigation only.
-  // ponytail: beforeunload cannot intercept in-app Next.js route changes —
-  // that needs a navigation guard in the dashboard shell; add there if
-  // dirty-nav data loss resurfaces.
+  // Native confirm on tab close / external navigation. In-app route changes
+  // are guarded by DirtyNavShell in the dashboard layout (capture-phase click
+  // interception on internal anchors, driven by EditorDirtyContext).
   useEffect(() => {
     if (saveState !== "dirty") return;
     const warnUnsaved = (event: BeforeUnloadEvent) => {

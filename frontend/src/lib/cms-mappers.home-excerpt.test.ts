@@ -16,6 +16,8 @@ function makePost(overrides: Partial<ApiPost>): ApiPost {
     status: "published",
     featured_image_path: null,
     video_url: null,
+    seo_title: null,
+    seo_description: null,
     published_at: "2026-05-13T00:00:00.000000Z",
     author_id: 1,
     author: { name: "Humas" },

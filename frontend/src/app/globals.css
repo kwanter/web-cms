@@ -6580,6 +6580,10 @@ body[data-contrast="yellow_black"] .ketua-page__profile-copy p:not(.ketua-page__
   display: flex;
   flex-direction: column;
   min-height: 0;
+  /* Fluid at narrow viewports: grid child must not force the shell track
+     wider than the viewport (tables scroll inside overflow-x wrappers). */
+  min-width: 0;
+  max-width: 100%;
 }
 
 .dashboard-header {
@@ -6596,11 +6600,15 @@ body[data-contrast="yellow_black"] .ketua-page__profile-copy p:not(.ketua-page__
   display: flex;
   align-items: center;
   gap: 8px;
+  min-width: 0;
 }
 
 .dashboard-header__name {
   font-weight: 600;
   font-size: 0.9rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .dashboard-header__role {

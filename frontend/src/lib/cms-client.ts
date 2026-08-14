@@ -128,7 +128,8 @@ export async function getPosts(category?: string, page?: number) {
   );
 }
 
-export async function getPost(slug: string) {
+// cache(): per-request dedupe so generateMetadata + page body share one fetch.
+export const getPost = cache(async (slug: string) => {
   // Detail fetcher: a 404 is a missing user-addressed resource → null, so the
   // caller invokes notFound(). Other failures throw.
   if (shouldEmitValidationFixture()) return null;
@@ -136,7 +137,7 @@ export async function getPost(slug: string) {
     path: `posts/${slug}`,
     allowUserResource404: true,
   });
-}
+});
 
 export async function getPreviewPost(id: string, signature: string, expires: string) {
   if (shouldEmitValidationFixture()) return null;
@@ -147,13 +148,13 @@ export async function getPreviewPost(id: string, signature: string, expires: str
   });
 }
 
-export async function getPage(slug: string) {
+export const getPage = cache(async (slug: string) => {
   if (shouldEmitValidationFixture()) return null;
   return signedCmsRequestWithRetry<ApiPageDetailResponse>({
     path: `pages/${slug}`,
     allowUserResource404: true,
   });
-}
+});
 
 export async function getPreviewPage(id: string, signature: string, expires: string) {
   if (shouldEmitValidationFixture()) return null;

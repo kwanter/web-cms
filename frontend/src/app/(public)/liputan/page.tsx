@@ -1,6 +1,11 @@
 import { NewsListingScreen } from "@/components/public-pages";
 import { getPosts } from "@/lib/cms-client";
 import { mapListingScreenData } from "@/lib/cms-mappers";
+import { buildListingMetadata } from "@/lib/seo";
+
+
+export const metadata = buildListingMetadata("Liputan",
+  "Kumpulan liputan terbaru dari Pengadilan Negeri Tanah Grogot.");
 
 export default async function LiputanPage({
   searchParams,

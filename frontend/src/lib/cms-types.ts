@@ -350,6 +350,8 @@ export type ApiPost = {
   status: "draft" | "scheduled" | "published";
   featured_image_path: string | null;
   video_url: string | null;
+  seo_title: string | null;
+  seo_description: string | null;
   published_at: string | null;
   author_id: number;
   author?: ApiAuthor | null;
