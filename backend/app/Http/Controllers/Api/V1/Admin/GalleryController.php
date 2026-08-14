@@ -8,6 +8,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Resources\Api\V1\Admin\GalleryItemResource;
 use App\Models\GalleryItem;
 use App\Services\Media\MediaFileService;
+use App\Support\AllowedUploads;
 use App\Support\LikePattern;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -63,8 +64,7 @@ class GalleryController extends Controller
                 'nullable',
                 'file',
                 // AUD-15: extension + magic-byte allowlist; SVG/HTML/PHP excluded
-                'mimes:jpg,jpeg,png,gif,webp,mp4,webm',
-                'mimetypes:image/jpeg,image/png,image/gif,image/webp,video/mp4,video/webm',
+                ...AllowedUploads::rules('gallery'),
                 'max:51200',
             ],
         ]);
@@ -117,8 +117,7 @@ class GalleryController extends Controller
                 'nullable',
                 'file',
                 // AUD-15: extension + magic-byte allowlist; SVG/HTML/PHP excluded
-                'mimes:jpg,jpeg,png,gif,webp,mp4,webm',
-                'mimetypes:image/jpeg,image/png,image/gif,image/webp,video/mp4,video/webm',
+                ...AllowedUploads::rules('gallery'),
                 'max:51200',
             ],
         ]);
@@ -237,7 +236,7 @@ class GalleryController extends Controller
     {
         $validated = $request->validate([
             'files' => ['required', 'array', 'max:20'],
-            'files.*' => ['required', 'file', 'mimes:jpg,jpeg,png,gif,webp,mp4,webm,mov', 'mimetypes:image/jpeg,image/png,image/gif,image/webp,video/mp4,video/webm,video/quicktime', 'max:51200'],
+            'files.*' => ['required', 'file', ...AllowedUploads::rules('gallery', allowMov: true), 'max:51200'],
             'title' => ['required', 'string', 'max:255'],
             'is_active' => ['required', 'boolean'],
             'is_featured' => ['nullable', 'boolean'],

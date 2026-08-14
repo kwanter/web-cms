@@ -26,7 +26,8 @@ class CleanupTempDrafts extends Command
      */
     public function handle(): int
     {
-        $deleted = Post::temporary()
+        $deleted = Post::query()
+            ->where('is_temporary', true)
             ->where('temp_expires_at', '<', now())
             ->delete();
 

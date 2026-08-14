@@ -84,7 +84,7 @@ class DatabaseSeeder extends Seeder
             'footer_layanan_links' => [
                 'e-Court' => 'https://e-court.mahkamahagung.go.id',
                 'SIPP' => 'https://sipp.mahkamahagung.go.id',
-                'Komdanas' => 'https://komdanas.mahlehemahagung.go.id',
+                'Komdanas' => 'https://komdanas.mahkamahagung.go.id',
             ],
             'footer_aph_links' => [
                 'Kejaksaan Negeri Paser' => 'https://kejari-paser.kejaksaan.go.id/',
@@ -125,6 +125,12 @@ class DatabaseSeeder extends Seeder
                     'is_public' => true,
                 ]
             );
+        }
+
+        // Demo content only — production boots with settings/credentials and
+        // zero fake rows (posts, SIPP, visitors, surveys, integrations, menus).
+        if (! app()->environment('local', 'testing')) {
+            return;
         }
 
         $posts = collect([

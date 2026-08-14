@@ -1219,18 +1219,6 @@ parameters:
 			path: app/Models/MediaFile.php
 
 		-
-			message: '#^Method App\\Models\\MediaFile\:\:scopeFavorites\(\) has no return type specified\.$#'
-			identifier: missingType.return
-			count: 1
-			path: app/Models/MediaFile.php
-
-		-
-			message: '#^Method App\\Models\\MediaFile\:\:scopeFavorites\(\) has parameter \$query with no type specified\.$#'
-			identifier: missingType.parameter
-			count: 1
-			path: app/Models/MediaFile.php
-
-		-
 			message: '#^Method App\\Models\\MediaFile\:\:uploader\(\) return type with generic class Illuminate\\Database\\Eloquent\\Relations\\BelongsTo does not specify its types\: TRelatedModel, TDeclaringModel$#'
 			identifier: missingType.generics
 			count: 1
@@ -1316,18 +1304,6 @@ parameters:
 
 		-
 			message: '#^Method App\\Models\\Post\:\:scopePublished\(\) return type with generic class Illuminate\\Database\\Eloquent\\Builder does not specify its types\: TModel$#'
-			identifier: missingType.generics
-			count: 1
-			path: app/Models/Post.php
-
-		-
-			message: '#^Method App\\Models\\Post\:\:scopeTemporary\(\) has parameter \$query with generic class Illuminate\\Database\\Eloquent\\Builder but does not specify its types\: TModel$#'
-			identifier: missingType.generics
-			count: 1
-			path: app/Models/Post.php
-
-		-
-			message: '#^Method App\\Models\\Post\:\:scopeTemporary\(\) return type with generic class Illuminate\\Database\\Eloquent\\Builder does not specify its types\: TModel$#'
 			identifier: missingType.generics
 			count: 1
 			path: app/Models/Post.php

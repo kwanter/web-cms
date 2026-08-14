@@ -41,14 +41,16 @@ class CollectionController extends Controller
             'created_by' => $request->user()->id,
         ]);
 
-        return response()->json($collection, Response::HTTP_CREATED);
+        return CollectionResource::make($collection->load('creator:id,name')->loadCount('mediaFiles'))
+            ->response()
+            ->setStatusCode(Response::HTTP_CREATED);
     }
 
-    public function show(Collection $collection): JsonResponse
+    public function show(Collection $collection): CollectionResource
     {
         $this->authorize('view', $collection);
 
-        return response()->json($collection->load('creator:id,name')->loadCount('mediaFiles'));
+        return CollectionResource::make($collection->load('creator:id,name')->loadCount('mediaFiles'));
     }
 
     public function update(UpdateCollectionRequest $request, Collection $collection): JsonResponse
@@ -57,7 +59,7 @@ class CollectionController extends Controller
 
         $collection->update($request->validated());
 
-        return response()->json($collection);
+        return CollectionResource::make($collection->load('creator:id,name')->loadCount('mediaFiles'))->response();
     }
 
     public function destroy(Collection $collection): JsonResponse

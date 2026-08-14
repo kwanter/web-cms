@@ -150,6 +150,60 @@ class AdminListEndpointsContractTest extends TestCase
         );
     }
 
+    public function test_collection_store_wire_shape(): void
+    {
+        $payload = $this->postJson('/api/v1/admin/collections', [
+            'name' => 'Wire Shape Collection',
+        ])->assertCreated()->json();
+
+        $this->assertSame(
+            ['created_at', 'creator', 'description', 'id', 'media_count', 'name', 'slug', 'updated_at'],
+            $this->sortedKeys($payload['data']),
+        );
+        $this->assertSame(
+            ['created_at', 'id', 'is_active', 'last_login_at', 'name', 'nip', 'role', 'updated_at'],
+            $this->sortedKeys($payload['data']['creator']),
+        );
+        $this->assertIsInt($payload['data']['media_count']);
+    }
+
+    public function test_collection_show_wire_shape(): void
+    {
+        $collection = Collection::factory()->create(['created_by' => $this->admin->id]);
+
+        $payload = $this->getJson("/api/v1/admin/collections/{$collection->id}")->assertOk()->json();
+
+        $this->assertSame(
+            ['created_at', 'creator', 'description', 'id', 'media_count', 'name', 'slug', 'updated_at'],
+            $this->sortedKeys($payload['data']),
+        );
+        $this->assertSame(
+            ['created_at', 'id', 'is_active', 'last_login_at', 'name', 'nip', 'role', 'updated_at'],
+            $this->sortedKeys($payload['data']['creator']),
+        );
+        $this->assertIsInt($payload['data']['media_count']);
+    }
+
+    public function test_collection_update_wire_shape(): void
+    {
+        $collection = Collection::factory()->create(['created_by' => $this->admin->id]);
+
+        $payload = $this->patchJson("/api/v1/admin/collections/{$collection->id}", [
+            'name' => 'Renamed Collection',
+        ])->assertOk()->json();
+
+        $this->assertSame(
+            ['created_at', 'creator', 'description', 'id', 'media_count', 'name', 'slug', 'updated_at'],
+            $this->sortedKeys($payload['data']),
+        );
+        $this->assertSame(
+            ['created_at', 'id', 'is_active', 'last_login_at', 'name', 'nip', 'role', 'updated_at'],
+            $this->sortedKeys($payload['data']['creator']),
+        );
+        $this->assertSame('Renamed Collection', $payload['data']['name']);
+        $this->assertIsInt($payload['data']['media_count']);
+    }
+
     /** @param  array<string, mixed>  $payload */
     private function assertEnvelope(array $payload): void
     {

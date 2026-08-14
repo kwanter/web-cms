@@ -59,18 +59,6 @@ class MediaFileMetadataTest extends TestCase
         $this->assertEquals(1, $mediaFile->collections->first()->pivot->sort_order);
     }
 
-    public function test_scope_favorites_filters_favorite_files(): void
-    {
-        $user = User::factory()->create();
-        MediaFile::factory()->create(['uploaded_by' => $user->id, 'is_favorite' => false]);
-        MediaFile::factory()->create(['uploaded_by' => $user->id, 'is_favorite' => true]);
-
-        $favorites = MediaFile::favorites()->get();
-
-        $this->assertCount(1, $favorites);
-        $this->assertTrue($favorites->first()->is_favorite);
-    }
-
     public function test_scope_trashed_filters_soft_deleted_files(): void
     {
         $user = User::factory()->create();

@@ -2,6 +2,7 @@
 
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 
 /**
@@ -15,14 +16,16 @@ return new class extends Migration
 {
     public function up(): void
     {
-        DB::table('posts')->orderBy('id')->chunkById(200, function ($posts): void {
-            foreach ($posts as $post) {
-                $categoryNames = json_decode((string) ($post->categories_json ?? '[]'), true) ?: [];
-                $tagNames = json_decode((string) ($post->tags_json ?? '[]'), true) ?: [];
+        DB::transaction(function (): void {
+            DB::table('posts')->orderBy('id')->chunkById(200, function ($posts): void {
+                foreach ($posts as $post) {
+                    $categoryNames = json_decode((string) ($post->categories_json ?? '[]'), true) ?: [];
+                    $tagNames = json_decode((string) ($post->tags_json ?? '[]'), true) ?: [];
 
-                $this->attachTaxonomy((int) $post->id, 'post_category', 'category_id', 'categories', $categoryNames);
-                $this->attachTaxonomy((int) $post->id, 'post_tag', 'tag_id', 'tags', $tagNames);
-            }
+                    $this->attachTaxonomy((int) $post->id, 'post_category', 'category_id', 'categories', $categoryNames);
+                    $this->attachTaxonomy((int) $post->id, 'post_tag', 'tag_id', 'tags', $tagNames);
+                }
+            });
         });
     }
 
@@ -66,6 +69,13 @@ return new class extends Migration
 
     public function down(): void
     {
+        // Backfilled rows are indistinguishable from operator-created taxonomy
+        // on prod; only wipe on a fresh-install rollback chain, where the
+        // legacy JSON columns still exist and no operator taxonomy does.
+        if (! Schema::hasColumn('posts', 'categories_json')) {
+            return;
+        }
+
         DB::table('post_category')->delete();
         DB::table('post_tag')->delete();
         DB::table('categories')->delete();

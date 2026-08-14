@@ -26,7 +26,7 @@ return new class extends Migration
         Schema::table('rss_items', function (Blueprint $table) {
             $table->string('guid', 255)->change();
             $table->string('link_url', 255)->change();
-            $table->string('summary', 500)->change();
+            $table->text('summary')->nullable()->change();
         });
     }
 };

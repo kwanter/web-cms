@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\GalleryItem;
 use App\Models\MediaFile;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -68,5 +69,47 @@ class MediaFileEnhancedApiTest extends TestCase
         $response->assertStatus(200);
 
         $this->assertNull($file->fresh()->deleted_at);
+    }
+
+    public function test_trashing_file_soft_deletes_linked_gallery_items(): void
+    {
+        $user = User::factory()->create();
+        $file = MediaFile::factory()->create(['uploaded_by' => $user->id]);
+        $item = GalleryItem::factory()->create([
+            'media_type' => 'image',
+            'media_file_id' => $file->id,
+        ]);
+
+        $this->actingAs($user);
+
+        $this->postJson("/api/v1/admin/media-files/{$file->id}/trash")
+            ->assertStatus(200);
+
+        $this->assertNotNull($file->fresh()->deleted_at);
+        $this->assertNotNull($file->fresh()->trash_expires_at);
+        $this->assertNotNull(
+            $item->fresh()->deleted_at,
+            'trash() must cascade the soft delete to linked gallery items (destroy() parity).',
+        );
+    }
+
+    public function test_restoring_file_restores_linked_gallery_items(): void
+    {
+        $user = User::factory()->create();
+        $file = MediaFile::factory()->create(['uploaded_by' => $user->id]);
+        $item = GalleryItem::factory()->create([
+            'media_type' => 'image',
+            'media_file_id' => $file->id,
+        ]);
+
+        $this->actingAs($user);
+
+        $this->postJson("/api/v1/admin/media-files/{$file->id}/trash")->assertStatus(200);
+        $this->assertNotNull($item->fresh()->deleted_at);
+
+        $this->postJson("/api/v1/admin/media-files/{$file->id}/restore")->assertStatus(200);
+
+        $this->assertNull($file->fresh()->deleted_at);
+        $this->assertNull($item->fresh()->deleted_at);
     }
 }

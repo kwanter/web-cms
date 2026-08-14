@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api\V1\Admin;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\Api\V1\Admin\MediaFileResource;
 use App\Services\Media\MediaFileService;
+use App\Support\AllowedUploads;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
@@ -26,9 +27,7 @@ class UploadController extends Controller
             'file' => [
                 'required',
                 'file',
-                'mimes:jpg,jpeg,png,gif,webp',
-                // Cross-check real MIME; SVG intentionally excluded (script risk).
-                'mimetypes:image/jpeg,image/png,image/gif,image/webp',
+                ...AllowedUploads::rules('image'),
                 'max:51200',
             ],
         ]);
@@ -56,9 +55,7 @@ class UploadController extends Controller
             'file' => [
                 'required',
                 'file',
-                'mimes:pdf,doc,docx,xls,xlsx,ppt,pptx,zip,rar,7z,txt,csv,jpg,jpeg,png,gif,webp,mp3,mp4,webm',
-                // Cross-check real MIME from content; SVG intentionally excluded.
-                'mimetypes:application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-powerpoint,application/vnd.openxmlformats-officedocument.presentationml.presentation,application/zip,application/x-rar-compressed,application/x-7z-compressed,text/plain,text/csv,image/jpeg,image/png,image/gif,image/webp,audio/mpeg,video/mp4,video/webm',
+                ...AllowedUploads::rules('attachment'),
                 'max:51200',
             ],
         ]);
