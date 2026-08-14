@@ -127,6 +127,8 @@ rsync -a \
 # NOTE: composer.json and composer.lock are intentionally NOT excluded —
 # shipping them enables on-server `composer install` if vendor/ is ever
 # incomplete (e.g. PHP extension mismatch forces a rebuild). Tiny files.
+# backend/recovery/ (bootstrap runner source) ships via the wholesale copy
+# above and lands in the package inventory scan — keep it unexcluded.
 
 # Keep these dirs even if empty
 mkdir -p "$BUILD_DIR/backend/storage/app/public"

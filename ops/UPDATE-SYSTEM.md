@@ -211,6 +211,7 @@ Role required: `admin_it`.
 - disabled unless `UPDATER_ENABLED=true`
 - admin_it-only API
 - checksum required
+- Ed25519 release signature required — empty `UPDATER_RELEASE_SIGNING_PUBLIC_KEY` fails closed while enabled
 - one update at a time via cache lock
 - backup copy before file overwrite
 - DB backup command supported
@@ -229,3 +230,91 @@ UPDATER_BACKUP_PATH/{update_id}/frontend
 ```
 
 If a migration changed DB incompatibly, restore DB from the backup created by `UPDATER_BACKUP_COMMAND`.
+
+## Recovery Runner (bootstrap-v1.php)
+
+The standalone plain-PHP bootstrap runner recovers a backend that is too
+broken to run the in-app updater (e.g. a cutover interrupted between
+renames).
+
+- **Source location (in repo and in every release artifact):**
+  `backend/recovery/bootstrap-v1.php`
+  (moved 2026-08-14 from `backend/bootstrap-runner/`).
+- **Upload target (layout-derived, `LayoutMap::runnerPath()`, not
+  env-configurable):**
+  - split-domain: `backend/public/bootstrap-v1.php`
+  - public-html: `public_html/bootstrap-v1.php`
+- The operator uploads the runner to that URL path, seeds the token digest
+  in the control root, POSTs the package, and the runner self-deletes after
+  a successful install.
+
+Known limitation (split-domain layout only): the upload target sits inside
+the swapped `backend/` tree, so a swap that goes wrong mid-flight can take
+the deployed runner with it. Recovery in that state means re-uploading the
+runner from the release artifact (`backend/recovery/bootstrap-v1.php`) via
+File Manager — the source is now outside the web tree and never inside
+`public/`. Moving the deploy target itself out of the document root is not
+possible without a sealed-subsystem change (the runner is HTTPS-POST-driven
+and must stay web-addressable); it is tracked as input to the V1 retirement
+drill below.
+
+## Appendix A — V1 Retirement Drill (gate for B3)
+
+B3 (deletion of the legacy V1 surface) is **blocked until this drill passes
+and is signed off**. Defaults are already flipped (B2:
+`UPDATER_LEGACY_ENABLED=false`, `UPDATER_V2_ENABLED=true`); the drill proves
+V2-only operation end-to-end before code deletion.
+
+### Prerequisites
+
+- A disposable environment that mirrors production layout: a staging cPanel
+  account, or a local equivalent (docker with a `public_html`-style tree,
+  PHP 8.3, MySQL 8 or SQLite, Node 20+ running `frontend/server.js`).
+- A **sample signed release** artifact: run
+  `bash ops/scripts/cpanel-package.sh 0.0.1-drill --layout split-domain`
+  plus `.sha256` and a valid `.sig` (Ed25519 keypair generated per
+  `config/updater.php` header) — published as a draft GitHub release or
+  served from a local file target the staging updater can reach.
+- Production-shaped `.env` on the drill host (from
+  `ops/cpanel.env.template`), including
+  `UPDATER_RELEASE_SIGNING_PUBLIC_KEY` and the queue-worker cron.
+
+### Steps
+
+1. Fresh install of the current release on the drill host; verify
+   `GET /api/v1/health` returns 200 and `/admin/login` loads.
+2. Confirm V2-only defaults are in effect: `UPDATER_LEGACY_ENABLED`
+   unset/false, `UPDATER_V2_ENABLED` unset/true. Legacy install/rollback
+   endpoints must fail closed ("Legacy in-place … is retired").
+3. Run a full V2 cutover to the sample signed release via the Filament
+   `CutoverControl` page (`/admin/cutover/*`, admin_it role, nonce-phrase
+   handling per "Mandatory Runtime Requirements").
+4. After cutover: health 200, homepage renders real content, one post
+   detail page renders, a media URL resolves, `/admin/login` loads.
+5. Run the V2 **rollback** path on the same operation (same in-flight
+   operation re-uses its consumed phrase; otherwise request fresh).
+6. After rollback: re-verify all smoke checks from step 4.
+7. Repeat steps 3–4 once more (a second forward cutover) to prove the
+   first rollback left the tree consistent.
+
+### Pass criteria
+
+- All smoke checks green after cutover AND after rollback AND after the
+  second cutover.
+- No manual filesystem repair was required at any point.
+- `SystemUpdate` journal rows for the operations show terminal statuses
+  (completed / rolled-back), no `cutover_recovery_required` left over.
+- Sign-off recorded (date, host, artifact version) in this file's
+  changelog or the ops log.
+
+### If the drill fails
+
+- Do NOT delete V1 surface (B3 stays blocked).
+- Flip production-safe posture back per plan:
+  `UPDATER_LEGACY_ENABLED=true`, `UPDATER_V2_ENABLED=false` on affected
+  hosts only; defaults in `config/updater.php` stay flipped unless the
+  failure is a default interaction.
+- File the failure against the V2 phase that broke
+  (`backend/app/Services/Updater/V2/Phases/`), fix, re-run the drill from
+  step 1.
+- B3 unblocks only on a fully green re-run.

@@ -45,6 +45,8 @@ class CpanelReleaseInstallerTest extends TestCase
 
         config([
             'updater.enabled' => true,
+            'updater.v2_enabled' => false,
+            'updater.legacy_enabled' => true,
             'updater.smoke_base_url' => 'http://smoke.test',
             'updater.smoke_paths' => ['/ok'],
             'updater.backup_command' => '',

@@ -26,6 +26,8 @@ class LegacySmokeLockTest extends TestCase
     {
         config([
             'updater.enabled' => true,
+            'updater.v2_enabled' => false,
+            'updater.legacy_enabled' => true,
             'updater.driver' => 'cpanel',
             'updater.backup_command' => '',
             'updater.smoke_base_url' => 'http://smoke.test',
@@ -125,6 +127,8 @@ class LegacySmokeLockTest extends TestCase
         // Prove BackupManager::create is used (filesystem marker) when no command set.
         config([
             'updater.enabled' => true,
+            'updater.v2_enabled' => false,
+            'updater.legacy_enabled' => true,
             'updater.driver' => 'cpanel',
             'updater.backup_command' => '',
             'updater.smoke_base_url' => 'http://smoke.ok',
