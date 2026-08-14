@@ -55,6 +55,19 @@ if [ "$LAYOUT" != "split-domain" ] && [ "$LAYOUT" != "public-html" ]; then
   exit 1
 fi
 
+# Cross-check explicit CLI version against the committed VERSION file
+# (single source of truth for the updater). Mismatch = stale package,
+# fail closed. CI passes after writing VERSION itself; local builds with
+# a stale file fail here instead of shipping the wrong version.
+if [ $# -ge 1 ] && [[ "${1}" != -* ]] && [ -f "$PROJECT_DIR/VERSION" ]; then
+  COMMITTED="$(tr -d '[:space:]' < "$PROJECT_DIR/VERSION")"
+  if [ -n "$COMMITTED" ] && [ "$COMMITTED" != "$VERSION" ]; then
+    echo "ERROR: CLI version '$VERSION' does not match committed VERSION file '$COMMITTED'." >&2
+    echo "Update the VERSION file or pass the matching version argument." >&2
+    exit 1
+  fi
+fi
+
 echo "==> Packaging web-cms $VERSION for cPanel..."
 echo "==> Layout: $LAYOUT"
 echo "==> Build dir: $BUILD_DIR"
@@ -335,7 +348,8 @@ echo "   8. Open https://YOURDOMAIN/migrate.php?token=YOUR_TOKEN ONCE"
 echo "   9. DELETE migrate.php via File Manager after success"
 echo "  10. Setup Node.js App: root=public_html/frontend, startup=server.js, NODE_ENV=production"
 echo "  11. Add cron: * * * * * cd /home/CPANEL_USER/public_html/src && php artisan schedule:run"
-echo "  12. Test: curl https://YOURDOMAIN/api/v1/health"
+echo "  12. Add cron (MANDATORY): * * * * * cd /home/CPANEL_USER/public_html/src && php artisan queue:work --queue=default,updates,imports --stop-when-empty --tries=3 --timeout=900"
+echo "  13. Test: curl https://YOURDOMAIN/api/v1/health"
 else
 echo "   Layout: split-domain (backend outside public_html, frontend in subdomain)"
 echo "   1. Upload $PACKAGE_NAME to cPanel File Manager"
@@ -348,5 +362,6 @@ echo "   7. Open https://api.pn-tanahgrogot.go.id/migrate.php?token=YOUR_TOKEN O
 echo "   8. DELETE migrate.php via File Manager after success"
 echo "   9. Setup Node.js App: root=frontend, startup=server.js, NODE_ENV=production"
 echo "  10. Add cron: * * * * * cd /home/CPANEL_USER/web-cms/backend && php artisan schedule:run"
-echo "  11. Test: curl https://api.pn-tanahgrogot.go.id/api/v1/health"
+echo "  11. Add cron (MANDATORY): * * * * * cd /home/CPANEL_USER/web-cms/backend && php artisan queue:work --queue=default,updates,imports --stop-when-empty --tries=3 --timeout=900"
+echo "  12. Test: curl https://api.pn-tanahgrogot.go.id/api/v1/health"
 fi

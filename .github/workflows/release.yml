@@ -38,69 +38,14 @@ concurrency:
 
 jobs:
   # ── Validation gate ──────────────────────────────────────────────────────
+  # Reuses backend.yml (PR gate) verbatim — PHPStan, MySQL matrix, Scramble
+  # spec-drift, coverage threshold all run here too (plan 4.2). No duplicated
+  # steps to drift apart.
   backend-test:
-    name: Backend tests
-    runs-on: ubuntu-latest
     permissions:
       contents: read
-
-    defaults:
-      run:
-        working-directory: backend
-
-    env:
-      APP_ENV: testing
-      APP_DEBUG: true
-      DB_CONNECTION: sqlite
-      DB_DATABASE: ":memory:"
-      CACHE_STORE: array
-      SESSION_DRIVER: array
-      QUEUE_CONNECTION: sync
-      MAIL_MAILER: array
-      API_SHARED_SECRET: testapikey
-
-    steps:
-      - name: Checkout
-        # Pinned to full SHA for secret-bearing workflow
-        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
-
-      - name: Setup PHP
-        uses: shivammathur/setup-php@9e72090525849c5e82e596468b86eb55e9cc5401 # v2.32.0
-        with:
-          php-version: "8.3"
-          extensions: pdo_sqlite, pdo_mysql, dom, gd, xml, zip, mbstring, intl, fileinfo
-          coverage: none
-          tools: composer:v2
-
-      - name: Cache Composer dependencies
-        uses: actions/cache@5a3ec84eff668545956fd18022155c47e93e2684 # v4.2.3
-        with:
-          path: backend/vendor
-          key: php-8.3-composer-${{ hashFiles('backend/composer.lock') }}
-          restore-keys: |
-            php-8.3-composer-
-
-      - name: Install dependencies
-        run: composer install --prefer-dist --no-interaction --no-progress
-
-      - name: Prepare Laravel
-        run: |
-          cp .env.example .env
-          php artisan key:generate --force
-
-      - name: Pint style check
-        run: ./vendor/bin/pint --test
-
-      - name: PHPUnit
-        run: php -d memory_limit=1G vendor/bin/phpunit
-
-      - name: Composer security audit
-        run: composer audit --no-interaction
-
-      - name: Gitleaks secret scan
-        uses: gitleaks/gitleaks-action@83373cf2f8c4db6e24b41c1a9b086bb9619e9cd3 # v2.3.7
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    uses: ./.github/workflows/backend.yml
+    secrets: inherit
 
   frontend-test:
     name: Frontend tests
@@ -146,7 +91,13 @@ jobs:
         run: npx tsc --noEmit
 
       - name: Vitest
-        run: bun run test
+        # C1: parity with frontend.yml — coverage gate in vitest.config.ts
+        # must also hold for release-triggered runs.
+        run: bun run test -- --coverage
+
+      - name: Dependency audit (production deps only)
+        # C1: parity with frontend.yml.
+        run: bun audit --production
 
   # ── BUILD job: secret-bearing, contents:read ─────────────────────────────
   build:
@@ -176,6 +127,26 @@ jobs:
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
           fetch-depth: 0 # full history for version + gitleaks push-range scan
+
+      - name: Verify VERSION matches tag
+        # C4: cpanel-package.sh's VERSION-vs-CLI guard is structurally
+        # bypassed in CI — release.yml overwrites VERSION before packaging,
+        # so it can never disagree. This runs BEFORE the overwrite to catch a
+        # stale VERSION file at the source. workflow_dispatch builds pass an
+        # arbitrary inputs.version with no tag, so only enforce on tag pushes.
+        if: github.event_name == 'push'
+        shell: bash
+        run: |
+          set -euo pipefail
+          TAG_VERSION="${GITHUB_REF##*/}"
+          TAG_VERSION="${TAG_VERSION#v}"
+          FILE_VERSION="$(tr -d '[:space:]' < VERSION)"
+          if [ "$TAG_VERSION" != "$FILE_VERSION" ]; then
+            echo "::error::Tag version ($TAG_VERSION) does not match VERSION file ($FILE_VERSION)."
+            echo "::error::Update VERSION to match the tag before pushing it."
+            exit 1
+          fi
+          echo "✓ Tag ($TAG_VERSION) matches VERSION file."
 
       - name: Normalize version
         id: version

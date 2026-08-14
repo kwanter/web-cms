@@ -98,6 +98,39 @@ UPDATER_SMOKE_PATHS=/api/v1/health,/admin/login
 
 For private repos, set `UPDATER_GITHUB_TOKEN` to a read-only GitHub token.
 
+## Mandatory Runtime Requirements
+
+These are release-blocking installation requirements, not optional.
+
+### 1. Queue worker cron
+
+Without a queue worker, updater/import jobs sit in the `jobs` table forever.
+No Supervisor on cPanel — use cron fallback. All three queues must be listed:
+
+```cron
+* * * * * cd /home/CPANEL_USER/web-cms/backend && /usr/local/bin/php artisan queue:work --queue=default,updates,imports --stop-when-empty --tries=3 --timeout=900 >> /home/CPANEL_USER/logs/web-cms-queue.log 2>&1
+```
+
+Set `DB_QUEUE_RETRY_AFTER=1200` in `.env` — strictly greater than
+`--timeout` to prevent premature re-release of a still-running job.
+
+### 2. Cutover nonce-phrase handling
+
+The Filament CutoverControl page issues a human-readable confirmation phrase
+(`NODE UP CUTOVER <version> <frontend_build> <backend_checksum_short> <nonce>`)
+that the `admin_it` operator must submit to authorize activate/cutover/rollback.
+
+Mandatory handling rules:
+
+- The phrase authorizes a destructive cutover — treat it like a one-time
+  credential. Never store it in `.env`, git, chat logs, or support notes.
+- Copy it exactly, including the `NODE UP` prefix; it is matched verbatim.
+- Single-use: a consumed phrase cannot authorize a new operation. A rejected
+  submission increments the nonce throttle and may invalidate the live
+  challenge — request a fresh phrase rather than retrying.
+- Resume of the *same* in-flight operation re-uses the already-consumed
+  phrase; do not issue a new one for the same operation.
+
 ## Frontend on cPanel
 
 Preferred: cPanel Node.js App supports Next.js standalone.
