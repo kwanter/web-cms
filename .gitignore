@@ -72,6 +72,8 @@ backend/web-cms
 # (.github/workflows/release.yml) and is not source.
 manifest.json
 frontend/package-lock.json
+backend/package-lock.json
+backend/package-lock.json
 # Stray 173MB binary committed by mistake; purged from history.
 ziVRvbfU
 # Large build artifacts that must never be committed (>100MB GitHub limit)
