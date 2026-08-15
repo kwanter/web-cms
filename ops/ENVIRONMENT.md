@@ -18,6 +18,9 @@ Single-origin VPS/reverse-proxy deployments are still possible, but cPanel docs 
 | `APP_URL` | backend | yes | `https://api.pn-tanahgrogot.go.id` | Backend public origin; used for Laravel-generated URLs, Filament, storage URLs, and API links. |
 | `FRONTEND_URL` | backend, frontend | yes | `https://pn-tanahgrogot.go.id` | Public frontend origin; backend uses this for preview links and CORS/session config. |
 | `BACKEND_API_BASE_URL` | frontend | yes | `https://api.pn-tanahgrogot.go.id/api/v1/public` | Public API base consumed by the Next.js frontend. |
+| `SENTRY_LARAVEL_DSN` | backend | no | Sentry project DSN (EU region) | Empty = error tracking off. Set on prod only; local/CI stay empty. Verify with `php artisan sentry:test`. |
+| `SENTRY_ERROR_SAMPLE_RATE` | backend | no | `1.0` | Fraction of errors reported (1.0 = all). |
+| `SENTRY_TRACES_SAMPLE_RATE` | backend | no | `0.1` | Performance-trace sampling; keep low on shared hosting. |
 | `API_SHARED_SECRET` | backend | yes | 64 hex chars | HMAC secret for signed public API requests. |
 | `BACKEND_API_SHARED_SECRET` | frontend | yes | same 64 hex chars | Must match backend `API_SHARED_SECRET`. |
 
