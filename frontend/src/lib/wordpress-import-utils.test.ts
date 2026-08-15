@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   formatDate,
   formatMaybeNumber,
+  isWordPressImportEnabled,
   metaBool,
   metaNumber,
   metaText,
@@ -168,5 +169,22 @@ describe("formatMaybeNumber", () => {
 
   it("renders dash for null", () => {
     expect(formatMaybeNumber(null)).toBe("-");
+  });
+});
+
+describe("isWordPressImportEnabled", () => {
+  it("is false by default (flag unset)", () => {
+    delete process.env.NEXT_PUBLIC_WORDPRESS_IMPORT_ENABLED;
+    expect(isWordPressImportEnabled()).toBe(false);
+  });
+
+  it("is true only for the literal string true", () => {
+    process.env.NEXT_PUBLIC_WORDPRESS_IMPORT_ENABLED = "true";
+    expect(isWordPressImportEnabled()).toBe(true);
+    process.env.NEXT_PUBLIC_WORDPRESS_IMPORT_ENABLED = "1";
+    expect(isWordPressImportEnabled()).toBe(false);
+    process.env.NEXT_PUBLIC_WORDPRESS_IMPORT_ENABLED = "TRUE";
+    expect(isWordPressImportEnabled()).toBe(false);
+    delete process.env.NEXT_PUBLIC_WORDPRESS_IMPORT_ENABLED;
   });
 });

@@ -296,7 +296,7 @@ jobs:
           done
 
           # Forbidden-file safety net
-          forbidden='(^|/)\.env$|(^|/)\.env\.[^/]+$|(^|/)\.envrc$|(^|/)\.git/|(^|/)\.ssh/|(^|/)storage/app/(private|updates|backups|testing)/|(^|/)storage/framework/testing/|(^|/)storage/logs/[^/]*\.log$|(^|/)tests/|(^|/)testsprite_tests/|(^|/)[^/]+\.pem$|(^|/)[^/]+\.key$|(^|/)id_rsa(\.pub)?$|(^|/)phpunit\.xml(\.dist)?$|(^|/)\.phpunit\.cache/'
+          forbidden='(^|/)\.env$|(^|/)\.env\.[^/]+$|(^|/)\.envrc$|(^|/)\.git/|(^|/)\.ssh/|(^|/)storage/app/(private|updates|backups|testing)/|(^|/)storage/framework/testing/|(^|/)storage/logs/[^/]*\.log$|(^|/)tests/|(^|/)[^/]+\.pem$|(^|/)[^/]+\.key$|(^|/)id_rsa(\.pub)?$|(^|/)phpunit\.xml(\.dist)?$|(^|/)\.phpunit\.cache/'
           if tar tzf "$PACKAGE" | grep -vE '(^|/)\.env\.example$' | grep -E "$forbidden"; then
             echo "Forbidden files found in package" >&2
             exit 1

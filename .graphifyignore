@@ -30,7 +30,6 @@ bun.lockb
 .planning/
 .remember/
 .playwright-mcp/
-.testsprite_tests/
 serialization/
 .kilocode/
 .claude/

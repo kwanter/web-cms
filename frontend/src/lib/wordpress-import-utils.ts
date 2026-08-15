@@ -2,6 +2,16 @@ import type { WordPressImportRun } from "@/lib/cms-admin-types";
 
 export type WordPressImportActionName = "analyze" | "dry-run" | "import" | "import-media" | "refresh";
 
+/**
+ * Round-8 freeze mirror of the backend WORDPRESS_IMPORT_ENABLED gate.
+ * Default OFF: the backend 404s wordpress-import routes unless enabled, so
+ * the admin UI must hide the nav entry and the page itself unless this is
+ * explicitly "true" at build time.
+ */
+export function isWordPressImportEnabled(): boolean {
+  return process.env.NEXT_PUBLIC_WORDPRESS_IMPORT_ENABLED === "true";
+}
+
 export function formatDate(value: string | null | undefined) {
   if (!value) return "-";
   return new Intl.DateTimeFormat("id-ID", { dateStyle: "medium", timeStyle: "short" }).format(new Date(value));

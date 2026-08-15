@@ -1,3 +1,4 @@
+node_modules/
 .env
 .env.*
 
@@ -53,12 +54,7 @@ cpanel-package/
 .next/
 .hermes/plans/
 .planning/security-audit-*-addendum.md
-testsprite_tests/tmp/
-testsprite_tests/*.html
-testsprite_tests/*.md
-testsprite_tests/*.json
 frontend/*.tsbuildinfo
-testsprite_tests/*.py
 web-cms-*.tar.gz
 web-cms-*.sha256
 
