@@ -29,6 +29,13 @@ final class ReleaseInstaller
     private const ALLOWED_NODE_RESTART_COMMANDS = [];
 
     /**
+     * Documented cPanel restart command (ops/UPDATE-SYSTEM.md): exact fixed
+     * argv with a host-specific absolute --app-root. Matched structurally in
+     * resolveAllowedNodeRestartCommand(); never executed through a shell.
+     */
+    private const NODE_RESTART_ARGV_PREFIX = ['cloudlinux-selector', 'restart', '--json', '--interpreter', 'nodejs', '--app-root'];
+
+    /**
      * @return array<int, array<int, string>>
      */
     private function allowedNodeRestartCommands(): array
@@ -343,6 +350,16 @@ final class ReleaseInstaller
             if (hash_equals($expected, $rawCommand)) {
                 return $argv;
             }
+        }
+
+        // Documented cloudlinux-selector invocation: the fixed prefix above
+        // plus exactly one absolute --app-root path. argv-executed, no shell.
+        $argv = preg_split('/\s+/', $rawCommand) ?: [];
+        if (count($argv) === count(self::NODE_RESTART_ARGV_PREFIX) + 1
+            && array_slice($argv, 0, count(self::NODE_RESTART_ARGV_PREFIX)) === self::NODE_RESTART_ARGV_PREFIX
+            && str_starts_with((string) end($argv), '/')
+        ) {
+            return $argv;
         }
 
         return null;

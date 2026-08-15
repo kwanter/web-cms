@@ -16,7 +16,7 @@ class ImportWordPressMedia implements ShouldQueue
 
     public int $timeout = 1800;
 
-    public int $tries = 1;
+    public int $tries = 3;
 
     /**
      * Default to posts-only media import. The ticket 03 contract restricts the
@@ -43,7 +43,14 @@ class ImportWordPressMedia implements ShouldQueue
         $lock = Cache::lock('wordpress-media-import', 1800);
 
         if (! $lock->get()) {
-            throw new \RuntimeException('Another WordPress media import is already running.');
+            // Lock contention is retryable, not terminal: release with a delay
+            // instead of permanently failing the job (tries=3).
+            if ($this->attempts() >= $this->tries) {
+                throw new \RuntimeException('Another WordPress media import is already running.');
+            }
+            $this->release(300);
+
+            return;
         }
 
         try {

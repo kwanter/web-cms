@@ -15,7 +15,11 @@ class UpdaterInstallCommand extends Command
     public function handle(): int
     {
         if ($this->option('dry-run')) {
-            $this->info('Dry run OK: updater would check, download, verify, backup, install.');
+            if (! config('updater.enabled')) {
+                $this->warn('Updater is disabled (UPDATER_ENABLED=false) — a real run would refuse to install.');
+            } else {
+                $this->info('Dry run OK: updater would check, download, verify, backup, install.');
+            }
 
             return self::SUCCESS;
         }

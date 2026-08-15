@@ -35,10 +35,13 @@ Route::get('/login', fn () => redirect('/admin/login'))->name('login');
 | 5. CutoverNonceProvenance:{action} — signed provenance after CSRF
 |
 */
+// Admin-only authority routes: Filament auth plus the admin_it role gate.
+// staff_humas must never reach nonce issuance/cutover control.
 Route::prefix('admin/cutover')->middleware([
     'web',
     DispatchServingFilamentEvent::class,
     Authenticate::class,
+    'admin.role:admin_it',
 ])->group(function (): void {
     Route::post('/issue', [CutoverNonceController::class, 'issue'])
         ->middleware(CutoverNonceProvenance::class.':issue')

@@ -52,6 +52,8 @@ Route::prefix('v1/admin')->middleware(['web', 'auth:sanctum', 'admin.role', 'thr
     // Posts CRUD
     Route::apiResource('posts', App\Http\Controllers\Api\V1\Admin\PostController::class)->except(['destroy']);
     Route::delete('posts/{post}', [App\Http\Controllers\Api\V1\Admin\PostController::class, 'destroy']);
+    Route::post('posts/{post}/restore', [App\Http\Controllers\Api\V1\Admin\PostController::class, 'restore'])
+        ->withTrashed();
     Route::get('posts/{post}/preview', [App\Http\Controllers\Api\V1\Admin\PostController::class, 'preview']);
     Route::post('uploads/image', [UploadController::class, 'uploadImage']);
     Route::post('uploads/attachment', [UploadController::class, 'uploadAttachment']);

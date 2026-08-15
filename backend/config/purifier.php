@@ -27,6 +27,11 @@ return [
         'default' => [
             'HTML.Doctype' => 'HTML 4.01 Transitional',
             'CSS.AllowedProperties' => 'font,font-size,font-weight,font-style,font-family,text-decoration,padding-left,color,background-color,text-align',
+            // Pin the rel injection explicitly — relying on HTMLPurifier's
+            // TRUE-by-default directives is implicit; a profile must force
+            // rel="noopener noreferrer" on any surviving target attribute.
+            'HTML.TargetNoopener' => true,
+            'HTML.TargetNoreferrer' => true,
             'AutoFormat.AutoParagraph' => true,
             'AutoFormat.RemoveEmpty' => true,
         ],
@@ -35,6 +40,9 @@ return [
         ],
         'youtube' => [
             'HTML.SafeIframe' => 'true',
+            // See default profile: force rel=noopener noreferrer on targets.
+            'HTML.TargetNoopener' => true,
+            'HTML.TargetNoreferrer' => true,
             'URI.SafeIframeRegexp' => '%^(https?://|//)(www\.youtube\.com/embed/|youtube\.com/embed/|www\.youtube-nocookie\.com/embed/|youtube-nocookie\.com/embed/|player\.vimeo\.com/video/)%',
         ],
         'post-content' => [
