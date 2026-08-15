@@ -167,6 +167,43 @@ class PublicApiTest extends TestCase
             ->assertJsonPath('results.0.type', 'application');
     }
 
+    public function test_search_matches_post_columns_and_excludes_drafts(): void
+    {
+        Post::query()->create([
+            'title' => 'Unrelated headline',
+            'slug' => 'unrelated-headline',
+            'post_type' => 'post',
+            'type_category' => 'berita',
+            'status' => 'published',
+            'published_at' => now()->subDay(),
+            'excerpt' => 'Ringkasan mengandung zqxjmarker',
+            'content' => '<p>Isi tidak related.</p>',
+        ]);
+
+        // Draft matching the same term via content — must never surface
+        Post::query()->create([
+            'title' => 'Judul lain',
+            'slug' => 'judul-lain',
+            'post_type' => 'post',
+            'type_category' => 'berita',
+            'status' => 'draft',
+            'published_at' => now()->addDays(3),
+            'content' => 'Draft rahasia mengandung zqxjmarker',
+        ]);
+
+        // Empty q short-circuits to empty results
+        $this->signedGetJson('/api/v1/public/search?q=')
+            ->assertOk()
+            ->assertJsonPath('query', '')
+            ->assertJsonCount(0, 'results');
+
+        // Excerpt-only match on the published post; draft content match excluded
+        $this->signedGetJson('/api/v1/public/search?q=zqxjmarker')
+            ->assertOk()
+            ->assertJsonCount(1, 'results')
+            ->assertJsonPath('results.0.slug', 'unrelated-headline');
+    }
+
     public function test_public_homepage_uses_relaxed_public_read_rate_limit(): void
     {
         for ($i = 0; $i < 61; $i++) {
