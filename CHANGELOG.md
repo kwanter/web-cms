@@ -7,9 +7,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.7.0] - 2026-08-15
+
 ### Changed
 
 - **Public search is LIKE-only on all databases:** the MySQL FULLTEXT branch is removed (it was untestable under transactional fixtures and had broken the mysql CI leg since v1.6.x). On prod MySQL, multi-word queries now match the contiguous phrase instead of any word, and 1–2 character terms now return hits; unused FULLTEXT indexes are dropped by migration `2026_08_15_000002`.
+- **Updater extracted to a Composer path package** (`packages/updater`, `web-cms/updater`): deploy cutover code is versioned independently of `backend/app`; deploy behavior and `UPDATER_ENABLED` gating unchanged.
+- **WordPress importer gated at both ends (fossilized migration tool):** backend routes 404 and `wordpress:*` commands abort unless `WORDPRESS_IMPORT_ENABLED=true`; the admin SPA hides the importer nav entry and page unless `NEXT_PUBLIC_WORDPRESS_IMPORT_ENABLED=true`. Both default off.
+- **Backend dev toolchain refreshed, 0 advisories:** axios 1.19, vite 7.3.6, concurrently 9.2.4, tailwindcss 4.3.3; overrides force patched transitives (postcss 8.5.23, esbuild 0.28.1, nanoid 3.3.18). Stale `backend/package-lock.json` (a dead second lockfile) deleted.
+- **`composer test` wrapper fixed** (`../ops/scripts/preflight.sh` — had pointed at a nonexistent path); new `composer analyse` script (1G memory).
+
+### Fixed
+
+- **CI mysql matrix leg green again** (broken since v1.6.x by the FULLTEXT search path, which InnoDB FTS made invisible inside transactional fixtures).
+- **CI config-cache vs phpunit env interplay:** test-required flags now live in the workflow env so cached config can't shadow phpunit.xml.
+
+### Removed
+
+- Stray `node_modules/.vite` vitest artifact untracked; vestigial `testsprite_tests/` dirs and their packaging/ignore rules removed; release dumps and archives consolidated under `/dist`; empty `nimbalyst-local/` deleted.
 
 ## [1.6.0] - 2026-08-10
 
