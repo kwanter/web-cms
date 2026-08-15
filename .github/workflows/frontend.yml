@@ -78,6 +78,11 @@ jobs:
         #   cd frontend && bun install && git add bun.lock
         run: bun install --frozen-lockfile
 
+      - name: Dependency audit (production deps only)
+        # E2: gate high+ advisories before lint/test/build so dep vulns fail
+        # fast. Also gates releases via release.yml workflow_call reuse.
+        run: bun audit --production --audit-level=high
+
       - name: ESLint
         run: bun run lint
 
@@ -108,9 +113,6 @@ jobs:
 
       - name: Client boundary check (no secrets in browser bundle)
         run: bun run check:client-boundary
-
-      - name: Dependency audit (production deps only)
-        run: bun audit --production
 
       # ── NO artifact upload ─────────────────────────────────────────────
       # T04: Validation CI deliberately does NOT upload the build output.
