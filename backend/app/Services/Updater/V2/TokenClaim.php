@@ -35,6 +35,13 @@ final class TokenClaim
      */
     public function seed(string $operationId, string $expectedToken, array $bindings = []): void
     {
+        // C1: enforce the configured entropy floor — a short token would make
+        // the SHA-256 digest brute-forceable and defeat the claim protocol.
+        $minBytes = (int) config('updater.bootstrap.token_min_bytes', 32);
+        if (strlen($expectedToken) < $minBytes) {
+            throw new ControlPlaneException("Token for operation {$operationId} is shorter than the {$minBytes}-byte minimum (updater.bootstrap.token_min_bytes).");
+        }
+
         $recordPath = $this->root->tokenPath($operationId);
         $existing = $this->files->readJson($recordPath);
         $digest = hash('sha256', $expectedToken);

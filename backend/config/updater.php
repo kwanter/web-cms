@@ -88,7 +88,6 @@ return [
         'mutation_deadline_seconds' => (int) env('UPDATER_V2_MUTATION_DEADLINE_SECONDS', 45),
         'global_lock_name' => env('UPDATER_V2_GLOBAL_LOCK_NAME', 'global.lock'),
         'identity_marker' => env('UPDATER_V2_IDENTITY_MARKER', '.updater-v2-identity.json'),
-        'journal_prefix' => env('UPDATER_V2_JOURNAL_PREFIX', 'entry'),
         // Public-html layout only: absolute sibling directory outside public_html
         // that holds complete stage/snapshot/quarantine release trees. When empty,
         // the foundation defaults to <parent-of-public_html>/.web-cms-releases so
@@ -117,8 +116,6 @@ return [
         'dispatch_lock' => env('UPDATER_V2_DISPATCH_LOCK', 'system-update-dispatch'),
         'dispatch_lock_lease_seconds' => (int) env('UPDATER_V2_DISPATCH_LOCK_LEASE_SECONDS', 1800),
         'mutation_legacy_lock' => env('UPDATER_MUTATION_LOCK', env('UPDATER_LEGACY_CACHE_LOCK', 'system-update')),
-        'mutation_legacy_lease_seconds' => (int) env('UPDATER_MUTATION_LOCK_LEASE_SECONDS', 1800),
-        'legacy_cache_lease_seconds' => (int) env('UPDATER_MUTATION_LOCK_LEASE_SECONDS', 1800),
         'legacy_active_statuses' => [
             'queued', 'downloading', 'verifying', 'backing_up', 'installing', 'smoke_testing',
             // v2 lifecycle statuses that also exclude concurrent legacy work
@@ -173,9 +170,8 @@ return [
         // after a successful install. Source ships at backend/recovery/bootstrap-v1.php
         // (see ops/UPDATE-SYSTEM.md → Recovery Runner); the upload target is
         // layout-derived (LayoutMap::runnerPath), not env-configurable.
-        'require_same_filesystem' => env('UPDATER_V2_BOOTSTRAP_REQUIRE_SAME_FS', true),
-        // Disk-space headroom multiplier (free space >= tree size * multiplier).
-        'disk_headroom_multiplier' => (int) env('UPDATER_V2_BOOTSTRAP_DISK_HEADROOM', 2),
+        // Same-filesystem and 2x disk-headroom checks are hardcoded in
+        // BootstrapService::preflight(), not operator-configurable.
     ],
 
     // Nonce authority configuration.

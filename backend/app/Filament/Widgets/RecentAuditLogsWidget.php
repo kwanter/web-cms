@@ -3,6 +3,7 @@
 namespace App\Filament\Widgets;
 
 use App\Models\AuditLog;
+use App\Support\AdminRole;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 use Filament\Widgets\TableWidget;
@@ -10,6 +11,11 @@ use Filament\Widgets\TableWidget;
 class RecentAuditLogsWidget extends TableWidget
 {
     protected static ?string $heading = 'Audit Log Terbaru';
+
+    public static function canView(): bool
+    {
+        return AdminRole::isAdminIt(auth()->user());
+    }
 
     public function table(Table $table): Table
     {

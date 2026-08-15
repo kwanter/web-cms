@@ -35,6 +35,8 @@ class RunSystemUpdate implements ShouldQueue
 {
     use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
 
+    public int $tries = 3;
+
     public function __construct(public int $updateId)
     {
         $this->onQueue((string) config('updater.queue', 'updates'));
@@ -53,7 +55,14 @@ class RunSystemUpdate implements ShouldQueue
             (int) config('updater.v2.dispatch_lock_lease_seconds', 1800),
         );
         if (! $lock->get()) {
-            throw new \RuntimeException('Another update download/dispatch is already running.');
+            // Lock contention is retryable, not terminal: release with a delay
+            // instead of permanently failing the job (tries=3).
+            if ($this->attempts() >= $this->tries) {
+                throw new \RuntimeException('Another update download/dispatch is already running.');
+            }
+            $this->release(300);
+
+            return;
         }
 
         try {
@@ -109,22 +118,23 @@ class RunSystemUpdate implements ShouldQueue
             $update->forceFill(['artifact_path' => $artifact, 'status' => 'verifying'])->save();
             $actual = $verifier->verifyChecksum($artifact, $checksum);
 
-            // AUD-40: when release signing is configured, download and verify
-            // the Ed25519 signature on the SHA-256 hash. Fail closed if the
-            // .sig asset is missing when verification is enabled.
-            if (config('updater.release_signing_public_key') !== null && config('updater.release_signing_public_key') !== '') {
-                $sigAsset = $release['signature'] ?? null;
-                if ($sigAsset === null) {
-                    throw new \RuntimeException(
-                        'Release signature verification is enabled (UPDATER_RELEASE_SIGNING_PUBLIC_KEY set) but the release has no .sig asset. '
-                        .'Ensure UPDATER_SIGNING_PRIVATE_KEY is configured in the release workflow so releases are signed; '
-                        .'otherwise remove the public key to keep updates unsigned.'
-                    );
-                }
+            // AUD-40 (A1): signature verification ALWAYS runs. ArtifactVerifier
+            // decides: enabled updater + empty key fails closed (checksum-only
+            // downgrade); disabled updater + empty key skips. A configured key
+            // without a .sig asset is a release-pipeline mismatch.
+            $sigAsset = $release['signature'] ?? null;
+            $signature = '';
+            if ($sigAsset !== null) {
                 $sigHeaders = array_merge($authHeaders, $sigAsset['accept'] ? ['Accept' => $sigAsset['accept']] : []);
                 $signature = $downloader->downloadText($sigAsset['url'], $sigHeaders);
-                $verifier->verifySignature($actual, $signature);
+            } elseif ((string) config('updater.release_signing_public_key', '') !== '') {
+                throw new \RuntimeException(
+                    'Release signature verification is enabled (UPDATER_RELEASE_SIGNING_PUBLIC_KEY set) but the release has no .sig asset. '
+                    .'Ensure UPDATER_SIGNING_PRIVATE_KEY is configured in the release workflow so releases are signed; '
+                    .'otherwise remove the public key to keep updates unsigned.'
+                );
             }
+            $verifier->verifySignature($actual, $signature);
 
             $verifier->assertTarSafe($artifact);
 

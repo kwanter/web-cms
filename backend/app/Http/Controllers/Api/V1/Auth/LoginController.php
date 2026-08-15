@@ -39,7 +39,9 @@ class LoginController
 
         $request->session()->regenerate();
 
-        $user->update(['last_login_at' => now()]);
+        // last_login_at is written by the Login event listener
+        // (AppServiceProvider) via saveQuietly — an update() here would fire
+        // AuditObserver + PublicCacheInvalidator on every login.
 
         return response()->json([
             'user' => [

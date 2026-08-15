@@ -132,6 +132,21 @@ class PostController extends Controller
         return response()->json(null, Response::HTTP_NO_CONTENT);
     }
 
+    /**
+     * Restore a soft-deleted post; PostObserver::restored re-cascades the
+     * gallery items soft-deleted with it.
+     */
+    public function restore(Post $post): JsonResponse
+    {
+        abort_unless($post->post_type === 'post', Response::HTTP_NOT_FOUND);
+
+        $this->authorize('restore', $post);
+
+        $post->restore();
+
+        return PostResource::make($post->load(['author', 'categories', 'tags']))->response();
+    }
+
     public function preview(Post $post): JsonResponse
     {
         abort_unless($post->post_type === 'post', Response::HTTP_NOT_FOUND);

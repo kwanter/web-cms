@@ -254,6 +254,11 @@ final class BootstrapService
             'snapshot_target' => $snapshotDir,
         ]);
 
+        // C6: refresh mutable state captured at stage() time — live .env and
+        // storage/ can change between staging and activation; the staged tree
+        // must carry the latest copies across the rename.
+        $this->copyMutableState($backend, $stageDir);
+
         // First rename: live → snapshot
         if (! @rename($backend, $snapshotDir)) {
             $abortedPreSwap = $purpose === BackendOperationPurpose::CombinedCutover
