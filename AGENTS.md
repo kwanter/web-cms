@@ -89,6 +89,8 @@ Routes without either are open to any authenticated admin. Check `routes/api.php
 - V1 removed; only V2 remains.
 - Trust surface includes filesystem rename/symlink, `exec()` for tar verification, GitHub fetch, Symfony `Process`. Don't edit casually.
 - Full ops doc: `ops/UPDATE-SYSTEM.md`.
+- `LegacyInterop` (`src/V2/LegacyInterop.php` + its 5-test suite) has no
+  runtime callers but is kept by decision (round-8, Option B) — do not delete.
 
 ### WordPress importer (fossilized migration, gated)
 

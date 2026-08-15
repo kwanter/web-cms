@@ -27,7 +27,7 @@ def package_backend():
     exclude_list = [
         ".env", ".env.production", ".env.local", ".env.backup", ".env.example",
         ".git", ".gitignore", ".gitattributes", ".editorconfig",
-        "phpunit.xml", ".phpunit.cache", "phpstan*", "tests", "testsprite_tests",
+        "phpunit.xml", ".phpunit.cache", "phpstan*", "tests",
         "storage/logs", "storage/framework/cache/data", "storage/framework/testing",
         "storage/framework/sessions", "storage/framework/views",
         "bootstrap/cache", "storage/app/updates", "storage/app/backups",

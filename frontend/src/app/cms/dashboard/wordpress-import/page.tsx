@@ -1,5 +1,6 @@
 "use client";
 
+import { notFound } from "next/navigation";
 import { useCallback, useMemo, useState } from "react";
 
 import {
@@ -20,7 +21,10 @@ import {
 } from "@/lib/cms-admin-client";
 
 import type { WordPressAnalyzeResponse } from "@/lib/cms-admin-types";
-import type { WordPressImportActionName } from "@/lib/wordpress-import-utils";
+import {
+  isWordPressImportEnabled,
+  type WordPressImportActionName,
+} from "@/lib/wordpress-import-utils";
 
 
 export default function WordPressImportPage() {
@@ -70,6 +74,10 @@ export default function WordPressImportPage() {
   };
 
   const errorMessage = error ?? actionError;
+
+  // Round-8 freeze mirror: backend 404s these routes unless
+  // WORDPRESS_IMPORT_ENABLED=true; the page must not render against them.
+  if (!isWordPressImportEnabled()) notFound();
 
   if (loading && !status) return <div className="cms-page operation-page"><p>Memuat importer...</p></div>;
 

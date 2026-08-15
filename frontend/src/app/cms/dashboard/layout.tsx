@@ -7,6 +7,7 @@ import { useEffect, useRef, useState } from "react";
 
 import { EditorDirtyProvider, useEditorDirty } from "@/components/cms/editor-dirty";
 import { useAuth } from "@/hooks/use-auth";
+import { isWordPressImportEnabled } from "@/lib/wordpress-import-utils";
 
 type NavItem = {
   href: string;
@@ -144,7 +145,9 @@ export default function DashboardLayout({
   }
 
   const visibleNavItems = NAV_ITEMS.filter(
-    (item) => !item.roles || item.roles.some((r) => hasRole(r)),
+    (item) =>
+      (!item.roles || item.roles.some((r) => hasRole(r))) &&
+      (item.href !== "/cms/dashboard/wordpress-import" || isWordPressImportEnabled()),
   );
 
   return (

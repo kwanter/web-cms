@@ -110,7 +110,6 @@ rsync -a \
   --exclude='storage/app/private/*' \
   --exclude='node_modules/' \
   --exclude='tests/' \
-  --exclude='testsprite_tests/' \
   --exclude='check_schema.php' \
   --exclude='database/*.sqlite*' \
   --exclude='vite.config.js' \
@@ -156,7 +155,6 @@ rsync -a \
   --exclude='.atlas/' \
   --exclude='.remember/' \
   --exclude='.DS_Store' \
-  --exclude='testsprite_tests/' \
   --exclude='tsconfig.tsbuildinfo' \
   --exclude='src/' \
   --exclude='app/' \
@@ -166,7 +164,6 @@ rsync -a \
   --exclude='hooks/' \
   --exclude='types/' \
   --exclude='tests/' \
-  --exclude='testsprite_tests/' \
   --exclude='*.test.*' \
   --exclude='*.spec.*' \
   --exclude='tsconfig.json' \
@@ -188,7 +185,6 @@ cp -R "$PROJECT_DIR/frontend/.next/standalone/"* "$BUILD_DIR/frontend/"
 # .next/static, .next/server chunks, public/, and node_modules/.
 rm -rf "$BUILD_DIR/frontend/src" \
        "$BUILD_DIR/frontend/scripts" \
-       "$BUILD_DIR/frontend/testsprite_tests" \
        "$BUILD_DIR/frontend/graphify-out" \
        "$BUILD_DIR/frontend/.atlas" \
        "$BUILD_DIR/frontend/.remember"
