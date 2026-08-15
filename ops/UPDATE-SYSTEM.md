@@ -160,13 +160,17 @@ Then after install, the UI shows:
 Frontend restart required. Restart Node.js App dari cPanel.
 ```
 
-If cPanel provides a restart command, set it:
+If cPanel provides a restart command, set it to the documented form (fixed
+argv + your absolute app-root):
 
 ```env
 UPDATER_NODE_RESTART_COMMAND="cloudlinux-selector restart --json --interpreter nodejs --app-root /home/CPANEL_USER/public_html/test.pn-tanahgrogot.go.id"
 ```
 
-Exact command depends on host.
+Only this exact command shape is whitelisted (`cloudlinux-selector restart
+--json --interpreter nodejs --app-root <absolute-path>`); it is executed as
+argv, never through a shell. Any other value is rejected — leave the env
+blank and restart the Node.js App from the cPanel UI instead.
 
 ## Copy Rules
 
