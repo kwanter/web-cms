@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **Public search is LIKE-only on all databases:** the MySQL FULLTEXT branch is removed (it was untestable under transactional fixtures and had broken the mysql CI leg since v1.6.x). On prod MySQL, multi-word queries now match the contiguous phrase instead of any word, and 1–2 character terms now return hits; unused FULLTEXT indexes are dropped by migration `2026_08_15_000002`.
+
 ## [1.6.0] - 2026-08-10
 
 ### Security
