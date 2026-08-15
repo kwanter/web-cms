@@ -5,14 +5,14 @@ namespace App\Http\Controllers\Api\V1\Admin;
 use App\Http\Controllers\Controller;
 use App\Jobs\RunSystemUpdate;
 use App\Models\SystemUpdate;
-use App\Services\Updater\GitHubReleaseClient;
-use App\Services\Updater\RollbackManager;
-use App\Services\Updater\UpdaterException;
-use App\Services\Updater\VersionChecker;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
+use WebCms\Updater\GitHubReleaseClient;
+use WebCms\Updater\RollbackManager;
+use WebCms\Updater\UpdaterException;
+use WebCms\Updater\VersionChecker;
 
 class SystemUpdateController extends Controller
 {

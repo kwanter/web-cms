@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Updater\V2;
 
-use App\Services\Updater\V2\ControlPlaneException;
-use App\Services\Updater\V2\InventoryDigest;
 use Illuminate\Support\Facades\File;
 use Symfony\Component\Process\Process;
 use Tests\TestCase;
+use WebCms\Updater\V2\ControlPlaneException;
+use WebCms\Updater\V2\InventoryDigest;
 
 final class InventoryDigestTest extends TestCase
 {

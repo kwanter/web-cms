@@ -18,7 +18,7 @@ final class FrontendOperationServiceLocGuardTest extends TestCase
 
     public function test_coordinator_stays_under_loc_ceiling(): void
     {
-        $path = base_path('app/Services/Updater/V2/FrontendOperationService.php');
+        $path = dirname(base_path()).'/packages/updater/src/V2/FrontendOperationService.php';
         $this->assertFileExists($path);
 
         $loc = substr_count((string) file_get_contents($path), "\n");

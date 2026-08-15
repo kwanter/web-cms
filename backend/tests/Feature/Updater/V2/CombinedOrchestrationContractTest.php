@@ -4,17 +4,17 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Updater\V2;
 
-use App\Services\Updater\V2\AtomicFile;
-use App\Services\Updater\V2\ControlPlaneException;
-use App\Services\Updater\V2\ControlRoot;
-use App\Services\Updater\V2\JournalPhase;
-use App\Services\Updater\V2\LifecycleStatus;
-use App\Services\Updater\V2\RecoveryMarker;
-use App\Services\Updater\V2\SchemaLifecycle;
-use App\Services\Updater\V2\SchemaMigrationState;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
+use WebCms\Updater\V2\AtomicFile;
+use WebCms\Updater\V2\ControlPlaneException;
+use WebCms\Updater\V2\ControlRoot;
+use WebCms\Updater\V2\JournalPhase;
+use WebCms\Updater\V2\LifecycleStatus;
+use WebCms\Updater\V2\RecoveryMarker;
+use WebCms\Updater\V2\SchemaLifecycle;
+use WebCms\Updater\V2\SchemaMigrationState;
 
 final class CombinedOrchestrationContractTest extends TestCase
 {

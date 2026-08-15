@@ -6,15 +6,15 @@ namespace Tests\Feature\Updater\V2;
 
 use App\Models\SystemUpdate;
 use App\Models\User;
-use App\Services\Updater\V2\ControlPlaneException;
-use App\Services\Updater\V2\FaultInjection;
-use App\Services\Updater\V2\LifecycleStatus;
-use App\Services\Updater\V2\NonceAuthority;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Str;
 use Tests\Feature\Updater\V2\Concerns\HasV2FrontendSandbox;
 use Tests\Feature\Updater\V2\Concerns\InteractsWithBrowserSession;
 use Tests\TestCase;
+use WebCms\Updater\V2\ControlPlaneException;
+use WebCms\Updater\V2\FaultInjection;
+use WebCms\Updater\V2\LifecycleStatus;
+use WebCms\Updater\V2\NonceAuthority;
 
 /**
  * Real HTTP tests for dedicated cutover nonce POST routes — fixup-04.

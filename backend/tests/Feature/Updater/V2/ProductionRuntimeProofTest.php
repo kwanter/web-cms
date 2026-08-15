@@ -4,15 +4,15 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Updater\V2;
 
-use App\Services\Updater\V2\ControlPlaneException;
-use App\Services\Updater\V2\FrontendStageValidator;
-use App\Services\Updater\V2\LivenessProbe;
-use App\Services\Updater\V2\StartVerifier;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Feature\Updater\V2\Concerns\HasV2FrontendSandbox;
 use Tests\TestCase;
+use WebCms\Updater\V2\ControlPlaneException;
+use WebCms\Updater\V2\FrontendStageValidator;
+use WebCms\Updater\V2\LivenessProbe;
+use WebCms\Updater\V2\StartVerifier;
 
 /**
  * Production served-runtime proof: Node UID+GID, nested parent traversal,

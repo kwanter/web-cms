@@ -2,9 +2,9 @@
 
 namespace App\Console\Commands;
 
-use App\Services\Updater\GitHubReleaseClient;
-use App\Services\Updater\VersionChecker;
 use Illuminate\Console\Command;
+use WebCms\Updater\GitHubReleaseClient;
+use WebCms\Updater\VersionChecker;
 
 class UpdaterCheckCommand extends Command
 {

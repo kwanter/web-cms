@@ -4,13 +4,13 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Updater\V2;
 
-use App\Services\Updater\RollbackManager;
-use App\Services\Updater\UpdaterException;
-use App\Services\Updater\V2\ControlPlaneException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
 use Tests\Feature\Updater\V2\Concerns\HasV2FrontendSandbox;
 use Tests\TestCase;
+use WebCms\Updater\RollbackManager;
+use WebCms\Updater\UpdaterException;
+use WebCms\Updater\V2\ControlPlaneException;
 
 /**
  * Legacy-v2 exclusion through real public services in both directions.

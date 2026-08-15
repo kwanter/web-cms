@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Support\Updater;
 
-use App\Services\Updater\V2\ControlPlaneException;
 use Illuminate\Http\Request;
+use WebCms\Updater\V2\ControlPlaneException;
 
 /**
  * Signed cutover nonce provenance marker.

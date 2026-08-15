@@ -2,10 +2,10 @@
 
 namespace Tests\Feature\Updater;
 
-use App\Services\Updater\ArtifactDownloader;
-use App\Services\Updater\UpdaterException;
 use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
+use WebCms\Updater\ArtifactDownloader;
+use WebCms\Updater\UpdaterException;
 
 class ArtifactDownloaderSecurityTest extends TestCase
 {

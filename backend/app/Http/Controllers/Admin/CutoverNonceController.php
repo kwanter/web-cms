@@ -5,11 +5,11 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
-use App\Services\Updater\V2\ControlPlaneException;
-use App\Services\Updater\V2\FrontendOperationService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use WebCms\Updater\V2\ControlPlaneException;
+use WebCms\Updater\V2\FrontendOperationService;
 
 /**
  * Dedicated POST routes for cutover nonce authority.

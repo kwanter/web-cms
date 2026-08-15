@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Updater\V2;
 
-use App\Services\Updater\V2\ControlPlaneException;
-use App\Services\Updater\V2\PathValidator;
 use PHPUnit\Framework\TestCase;
+use WebCms\Updater\V2\ControlPlaneException;
+use WebCms\Updater\V2\PathValidator;
 
 class PathValidatorTest extends TestCase
 {

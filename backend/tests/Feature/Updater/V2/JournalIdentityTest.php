@@ -4,15 +4,15 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Updater\V2;
 
-use App\Services\Updater\V2\AtomicFile;
-use App\Services\Updater\V2\ControlPlaneException;
-use App\Services\Updater\V2\ControlRoot;
-use App\Services\Updater\V2\DirectoryIdentity;
-use App\Services\Updater\V2\DirectoryRole;
-use App\Services\Updater\V2\Journal;
-use App\Services\Updater\V2\JournalPhase;
-use App\Services\Updater\V2\RecoveryMarker;
 use Tests\TestCase;
+use WebCms\Updater\V2\AtomicFile;
+use WebCms\Updater\V2\ControlPlaneException;
+use WebCms\Updater\V2\ControlRoot;
+use WebCms\Updater\V2\DirectoryIdentity;
+use WebCms\Updater\V2\DirectoryRole;
+use WebCms\Updater\V2\Journal;
+use WebCms\Updater\V2\JournalPhase;
+use WebCms\Updater\V2\RecoveryMarker;
 
 class JournalIdentityTest extends TestCase
 {

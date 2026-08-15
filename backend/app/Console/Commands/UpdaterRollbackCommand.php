@@ -2,8 +2,8 @@
 
 namespace App\Console\Commands;
 
-use App\Services\Updater\RollbackManager;
 use Illuminate\Console\Command;
+use WebCms\Updater\RollbackManager;
 
 class UpdaterRollbackCommand extends Command
 {

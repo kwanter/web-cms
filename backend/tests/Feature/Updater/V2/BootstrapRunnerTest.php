@@ -4,21 +4,21 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Updater\V2;
 
-use App\Services\Updater\V2\AtomicFile;
-use App\Services\Updater\V2\BootstrapManifest;
-use App\Services\Updater\V2\ClaimOutcome;
-use App\Services\Updater\V2\ControlPlaneException;
-use App\Services\Updater\V2\ControlRoot;
-use App\Services\Updater\V2\DirectoryIdentity;
-use App\Services\Updater\V2\DirectoryRole;
-use App\Services\Updater\V2\Journal;
-use App\Services\Updater\V2\JournalPhase;
-use App\Services\Updater\V2\PathValidator;
-use App\Services\Updater\V2\RecoveryMarker;
-use App\Services\Updater\V2\TokenClaim;
-use App\Services\Updater\V2\TokenState;
 use Illuminate\Support\Facades\File;
 use Tests\TestCase;
+use WebCms\Updater\V2\AtomicFile;
+use WebCms\Updater\V2\BootstrapManifest;
+use WebCms\Updater\V2\ClaimOutcome;
+use WebCms\Updater\V2\ControlPlaneException;
+use WebCms\Updater\V2\ControlRoot;
+use WebCms\Updater\V2\DirectoryIdentity;
+use WebCms\Updater\V2\DirectoryRole;
+use WebCms\Updater\V2\Journal;
+use WebCms\Updater\V2\JournalPhase;
+use WebCms\Updater\V2\PathValidator;
+use WebCms\Updater\V2\RecoveryMarker;
+use WebCms\Updater\V2\TokenClaim;
+use WebCms\Updater\V2\TokenState;
 
 class BootstrapRunnerTest extends TestCase
 {

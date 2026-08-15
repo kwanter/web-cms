@@ -3,12 +3,12 @@
 namespace Tests\Feature\Updater;
 
 use App\Models\SystemUpdate;
-use App\Services\Updater\ReleaseInstaller;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Http;
 use PharData;
 use Tests\TestCase;
+use WebCms\Updater\ReleaseInstaller;
 
 class CpanelReleaseInstallerTest extends TestCase
 {

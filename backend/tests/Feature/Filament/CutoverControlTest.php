@@ -7,13 +7,13 @@ namespace Tests\Feature\Filament;
 use App\Filament\Pages\CutoverControl;
 use App\Models\SystemUpdate;
 use App\Models\User;
-use App\Services\Updater\V2\LifecycleStatus;
-use App\Services\Updater\V2\NonceAuthority;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
 use Tests\Feature\Updater\V2\Concerns\HasV2FrontendSandbox;
 use Tests\Feature\Updater\V2\Concerns\InteractsWithBrowserSession;
 use Tests\TestCase;
+use WebCms\Updater\V2\LifecycleStatus;
+use WebCms\Updater\V2\NonceAuthority;
 
 /**
  * Filament CutoverControl page integration test: proves the page is accessible

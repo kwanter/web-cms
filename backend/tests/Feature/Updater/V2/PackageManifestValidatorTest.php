@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Updater\V2;
 
-use App\Services\Updater\V2\ControlPlaneException;
-use App\Services\Updater\V2\PackageManifestValidator;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
+use WebCms\Updater\V2\ControlPlaneException;
+use WebCms\Updater\V2\PackageManifestValidator;
 
 class PackageManifestValidatorTest extends TestCase
 {

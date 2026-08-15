@@ -2,11 +2,11 @@
 
 namespace App\Console\Commands;
 
-use App\Services\Updater\GitHubReleaseClient;
-use App\Services\Updater\UpdaterException;
-use App\Services\Updater\VersionChecker;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Cache;
+use WebCms\Updater\GitHubReleaseClient;
+use WebCms\Updater\UpdaterException;
+use WebCms\Updater\VersionChecker;
 
 class UpdaterAutoCheck extends Command
 {

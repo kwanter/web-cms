@@ -15,8 +15,18 @@
         "laravel/tinker": "^2.10.1",
         "livewire/livewire": "^3.0",
         "mews/purifier": "^3.4",
-        "sentry/sentry-laravel": "^4.0"
+        "sentry/sentry-laravel": "^4.0",
+        "web-cms/updater": "@dev"
     },
+    "repositories": [
+        {
+            "type": "path",
+            "url": "../packages/updater",
+            "options": {
+                "symlink": false
+            }
+        }
+    ],
     "require-dev": {
         "fakerphp/faker": "^1.23",
         "larastan/larastan": "^3.9",

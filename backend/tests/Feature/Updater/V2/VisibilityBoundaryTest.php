@@ -4,16 +4,16 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Updater\V2;
 
-use App\Services\Updater\ReleaseInstaller;
-use App\Services\Updater\RollbackManager;
-use App\Services\Updater\V2\FaultInjection;
-use App\Services\Updater\V2\FrontendOperationService;
-use App\Services\Updater\V2\LifecycleStatus;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use ReflectionClass;
 use ReflectionMethod;
 use Tests\Feature\Updater\V2\Concerns\HasV2FrontendSandbox;
 use Tests\TestCase;
+use WebCms\Updater\ReleaseInstaller;
+use WebCms\Updater\RollbackManager;
+use WebCms\Updater\V2\FaultInjection;
+use WebCms\Updater\V2\FrontendOperationService;
+use WebCms\Updater\V2\LifecycleStatus;
 
 /**
  * Reflection proves final facade surface, no public arbitrary rename, no
@@ -63,7 +63,7 @@ class VisibilityBoundaryTest extends TestCase
 
     public function test_deleted_mutation_abstractions_no_longer_exist(): void
     {
-        $base = app_path('Services/Updater/V2');
+        $base = dirname(base_path()).'/packages/updater/src/V2';
         $this->assertFileDoesNotExist($base.'/FrontendOperationEngine.php');
         $this->assertFileDoesNotExist($base.'/MutationCapability.php');
         $this->assertFileDoesNotExist($base.'/LockOrderCoordinator.php');
