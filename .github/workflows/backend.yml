@@ -72,6 +72,9 @@ jobs:
       QUEUE_CONNECTION: sync
       MAIL_MAILER: array
       API_SHARED_SECRET: testapikey
+      # config:cache bakes env values; phpunit.xml <env> can't override a
+      # cached config, so the importer gate flag must live here too.
+      WORDPRESS_IMPORT_ENABLED: 'true'
 
     steps:
       - name: Checkout
