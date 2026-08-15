@@ -49,4 +49,23 @@ class PurifierIframeAllowlistTest extends TestCase
 
         $this->assertStringContainsString('iframe', $cleaned);
     }
+
+    /**
+     * B2: target=_blank must never survive without rel="noopener noreferrer".
+     */
+    public function test_target_blank_links_get_noopener_noreferrer(): void
+    {
+        $cleaned = clean('<p><a href="https://example.com" target="_blank">x</a></p>', 'post-content');
+
+        $this->assertStringContainsString('noopener', $cleaned);
+        $this->assertStringContainsString('noreferrer', $cleaned);
+    }
+
+    public function test_youtube_profile_target_blank_gets_noopener_noreferrer(): void
+    {
+        $cleaned = clean('<a href="https://example.com" target="_blank">x</a>', 'youtube');
+
+        $this->assertStringContainsString('noopener', $cleaned);
+        $this->assertStringContainsString('noreferrer', $cleaned);
+    }
 }

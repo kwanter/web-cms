@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Api\V1\Admin;
 
+use App\Models\GalleryItem;
 use App\Models\Post;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -185,6 +186,83 @@ class PostCrudTest extends TestCase
 
         $response->assertNoContent();
         $this->assertSoftDeleted('posts', ['id' => $post->id]);
+    }
+
+    public function test_deleted_post_cascades_gallery_trash_expiry(): void
+    {
+        $this->actingAs($this->admin, 'sanctum');
+
+        $post = Post::factory()->create(['post_type' => 'post']);
+        GalleryItem::factory()->create(['source_post_id' => $post->id]);
+
+        $this->deleteJson('/api/v1/admin/posts/'.$post->id)->assertNoContent();
+
+        $item = GalleryItem::withTrashed()
+            ->where('source_post_id', $post->id)
+            ->first();
+
+        $this->assertNotNull($item->deleted_at);
+        $this->assertNotNull($item->trash_expires_at);
+        $this->assertTrue($item->trash_expires_at->isFuture());
+    }
+
+    public function test_can_restore_post_with_cascaded_gallery_items(): void
+    {
+        $this->actingAs($this->admin, 'sanctum');
+
+        $post = Post::factory()->create(['post_type' => 'post']);
+        $item = GalleryItem::factory()->create(['source_post_id' => $post->id]);
+
+        $post->delete();
+
+        $response = $this->postJson('/api/v1/admin/posts/'.$post->id.'/restore');
+
+        $response->assertOk()->assertJsonFragment(['id' => $post->id]);
+        $this->assertDatabaseHas('posts', ['id' => $post->id, 'deleted_at' => null]);
+        $this->assertDatabaseHas('gallery_items', [
+            'id' => $item->id,
+            'deleted_at' => null,
+            'trash_expires_at' => null,
+        ]);
+    }
+
+    public function test_staff_cannot_restore_post(): void
+    {
+        $staff = User::factory()->create(['role' => 'staff_humas']);
+        $this->actingAs($staff, 'sanctum');
+
+        $post = Post::factory()->create(['post_type' => 'post']);
+        $post->delete();
+
+        $this->postJson('/api/v1/admin/posts/'.$post->id.'/restore')->assertForbidden();
+    }
+
+    public function test_restore_rejects_pages(): void
+    {
+        $this->actingAs($this->admin, 'sanctum');
+
+        $page = Post::factory()->create(['post_type' => 'page']);
+        $page->delete();
+
+        $this->postJson('/api/v1/admin/posts/'.$page->id.'/restore')->assertNotFound();
+    }
+
+    public function test_stored_post_content_forces_noopener_on_target_blank(): void
+    {
+        $this->actingAs($this->admin, 'sanctum');
+
+        $response = $this->postJson('/api/v1/admin/posts', [
+            'title' => 'Link post',
+            'slug' => 'link-post',
+            'content' => '<p><a href="https://example.com" target="_blank">x</a></p>',
+            'status' => 'draft',
+        ]);
+
+        $response->assertCreated();
+
+        $stored = Post::query()->where('slug', 'link-post')->firstOrFail()->content;
+        $this->assertStringContainsString('noopener', $stored);
+        $this->assertStringContainsString('noreferrer', $stored);
     }
 
     public function test_pages_are_excluded(): void

@@ -64,6 +64,7 @@ class CutoverHttpTest extends TestCase
         $middleware = $route->gatherMiddleware();
         $hasWeb = false;
         $hasProvenance = false;
+        $hasRoleGate = false;
         foreach ($middleware as $m) {
             if ($m === 'web') {
                 $hasWeb = true;
@@ -71,9 +72,13 @@ class CutoverHttpTest extends TestCase
             if (is_string($m) && str_contains($m, 'CutoverNonceProvenance')) {
                 $hasProvenance = true;
             }
+            if ($m === 'admin.role:admin_it') {
+                $hasRoleGate = true;
+            }
         }
         $this->assertTrue($hasWeb, 'web middleware group (CSRF) must be on cutover routes');
         $this->assertTrue($hasProvenance, 'route-specific provenance middleware must be attached');
+        $this->assertTrue($hasRoleGate, 'admin.role:admin_it middleware must gate cutover routes');
     }
 
     public function test_csrf_middleware_is_active_for_cutover_routes(): void
@@ -143,8 +148,8 @@ class CutoverHttpTest extends TestCase
             'action' => 'activate',
         ]);
 
-        // Rejected — either 403 (middleware) or 422 (domain admin_it check).
-        $this->assertTrue(in_array($response->status(), [403, 422], true), 'staff_humas must not access cutover routes.');
+        // A2: the admin.role:admin_it route middleware rejects staff_humas.
+        $this->assertSame(403, $response->status(), 'staff_humas must not access cutover routes.');
     }
 
     public function test_inactive_admin_it_is_rejected(): void

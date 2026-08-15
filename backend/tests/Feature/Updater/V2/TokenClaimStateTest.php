@@ -6,6 +6,7 @@ namespace Tests\Feature\Updater\V2;
 
 use App\Services\Updater\V2\AtomicFile;
 use App\Services\Updater\V2\ClaimOutcome;
+use App\Services\Updater\V2\ControlPlaneException;
 use App\Services\Updater\V2\ControlRoot;
 use App\Services\Updater\V2\PathValidator;
 use App\Services\Updater\V2\TokenClaim;
@@ -71,5 +72,16 @@ class TokenClaimStateTest extends TestCase
         $tokens->invalidate($operationId, 'test_invalidation');
 
         $this->assertSame(ClaimOutcome::AlreadyClaimed, $tokens->claim($operationId, $token));
+    }
+
+    public function test_seed_rejects_token_shorter_than_configured_minimum(): void
+    {
+        $root = new ControlRoot($this->controlRoot, $this->paths);
+        $root->ensure();
+        $tokens = new TokenClaim($root, new AtomicFile);
+
+        $this->expectException(ControlPlaneException::class);
+        $this->expectExceptionMessage('minimum');
+        $tokens->seed('token-min-test', 'short-token');
     }
 }

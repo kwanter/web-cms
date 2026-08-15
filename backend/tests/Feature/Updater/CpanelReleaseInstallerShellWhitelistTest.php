@@ -35,6 +35,27 @@ class CpanelReleaseInstallerShellWhitelistTest extends TestCase
         $this->assertNull($this->invokeResolver('   '));
     }
 
+    public function test_accepts_documented_cloudlinux_selector_command(): void
+    {
+        $resolved = $this->invokeResolver(
+            'cloudlinux-selector restart --json --interpreter nodejs --app-root /home/cpaneluser/public_html/test.pn-tanahgrogot.go.id',
+        );
+
+        $this->assertNotNull($resolved);
+        $this->assertSame('cloudlinux-selector', $resolved[0]);
+        $this->assertSame('/home/cpaneluser/public_html/test.pn-tanahgrogot.go.id', $resolved[6]);
+    }
+
+    public function test_rejects_cloudlinux_selector_variants_outside_the_documented_shape(): void
+    {
+        // Relative app-root, trailing shell injection, and extra arguments are
+        // all outside the exact 7-token documented argv.
+        $this->assertNull($this->invokeResolver('cloudlinux-selector restart --json --interpreter nodejs --app-root relative/path'));
+        $this->assertNull($this->invokeResolver('cloudlinux-selector restart --json --interpreter nodejs --app-root /home/a/b; rm -rf /'));
+        $this->assertNull($this->invokeResolver('cloudlinux-selector restart --json --interpreter nodejs --app-root /home/a/b --extra'));
+        $this->assertNull($this->invokeResolver('cloudlinux-selector restart --interpreter nodejs --app-root /home/a/b'));
+    }
+
     public function test_production_whitelist_is_empty_by_default(): void
     {
         $ref = new \ReflectionClass(ReleaseInstaller::class);
