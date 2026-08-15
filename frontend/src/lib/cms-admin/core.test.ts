@@ -1,6 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { AdminApiError, ValidationError } from "@/lib/cms-admin/core";
+import {
+  AdminApiError,
+  ValidationError,
+  adminFormRequest,
+  adminRequest,
+} from "@/lib/cms-admin/core";
 
 describe("AdminApiError", () => {
   it("uses response message when present", () => {
@@ -121,5 +126,297 @@ describe("adminRequest retry — method aware", () => {
       ([target]) => !String(target).includes("csrf-cookie"),
     );
     expect(endpointCalls).toHaveLength(1);
+  });
+});
+
+// ── B1: a failed CSRF bootstrap must not poison the cache forever ──
+describe("ensureCsrfToken — failure recovery", () => {
+  beforeEach(() => {
+    vi.stubGlobal("document", { cookie: "XSRF-TOKEN=token" });
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+
+  it("resets the cached promise on failure so the next call retries", async () => {
+    const fetchMock = vi.fn<
+      (url: RequestInfo | URL, init?: RequestInit) => Promise<Response>
+    >()
+      // 1st csrf-cookie bootstrap fails, 2nd succeeds, then the endpoint.
+      .mockRejectedValueOnce(new TypeError("Failed to fetch"))
+      .mockResolvedValueOnce(jsonResponse({}))
+      .mockResolvedValueOnce(jsonResponse({ ok: true }));
+
+    vi.stubGlobal("fetch", fetchMock);
+    const { adminRequest } = await importCore();
+
+    // First POST: csrf bootstrap rejects, request fails.
+    await expect(
+      adminRequest("admin/posts", { method: "POST", body: { a: 1 } }),
+    ).rejects.toThrow("Failed to fetch");
+
+    // Second POST: cached rejected promise was cleared → bootstrap retried.
+    const result = await adminRequest("admin/posts", {
+      method: "POST",
+      body: { a: 1 },
+    });
+    expect(result).toEqual({ ok: true });
+
+    const csrfCalls = fetchMock.mock.calls.filter(([target]) =>
+      String(target).includes("csrf-cookie"),
+    );
+    expect(csrfCalls).toHaveLength(2);
+  });
+});
+
+// ── D3: blob downloads share the admin transport contract ──
+describe("adminBlobRequest", () => {
+  beforeEach(() => {
+    vi.stubGlobal("document", { cookie: "XSRF-TOKEN=token" });
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+
+  it("returns the blob with CSRF preflight on POST", async () => {
+    const blob = new Blob(["zip-bytes"], { type: "application/zip" });
+    const fetchMock = vi.fn<
+      (url: RequestInfo | URL, init?: RequestInit) => Promise<Response>
+    >(async (target) => {
+      if (String(target).includes("csrf-cookie")) return jsonResponse({});
+      return new Response(blob, { status: 200 });
+    });
+
+    vi.stubGlobal("fetch", fetchMock);
+    const { adminBlobRequest } = await importCore();
+
+    const result = await adminBlobRequest("admin/media-files/bulk-download", {
+      method: "POST",
+      body: { ids: [1, 2] },
+    });
+    // happy-dom's Blob lacks .text() and mangles the MIME type; payload
+    // presence plus the transport assertions below are the contract.
+    expect(result.size).toBeGreaterThan(0);
+
+    const endpointCall = fetchMock.mock.calls.find(
+      ([target]) => !String(target).includes("csrf-cookie"),
+    );
+    expect(endpointCall?.[1]?.headers).toMatchObject({
+      "X-XSRF-TOKEN": "token",
+    });
+    // POST is not idempotent — exactly one endpoint attempt.
+    expect(
+      fetchMock.mock.calls.filter(
+        ([target]) => !String(target).includes("csrf-cookie"),
+      ),
+    ).toHaveLength(1);
+  });
+
+  it("throws AdminApiError on a non-2xx response", async () => {
+    const fetchMock = vi.fn<
+      (url: RequestInfo | URL, init?: RequestInit) => Promise<Response>
+    >(async () =>
+      jsonResponse({ message: "Not found" }, 404),
+    );
+
+    vi.stubGlobal("fetch", fetchMock);
+    const { adminBlobRequest, AdminApiError } = await importCore();
+
+    await expect(
+      adminBlobRequest(`admin/media-files/99/download`),
+    ).rejects.toBeInstanceOf(AdminApiError);
+  });
+});
+
+// ── E3: CSRF + error mapping + method spoofing ──────────────
+//
+// Same harness as above: importCore() resets module state (cached CSRF
+// promise, unauthorized handler binding) per test.
+
+function csrfThenEndpoint(
+  endpoint: (init?: RequestInit) => Response,
+): (url: RequestInfo | URL, init?: RequestInit) => Promise<Response> {
+  return async (target, init) => {
+    if (String(target).includes("csrf-cookie")) return jsonResponse({});
+    return endpoint(init);
+  };
+}
+
+describe("adminRequest CSRF", () => {
+  beforeEach(() => {
+    vi.stubGlobal("document", { cookie: "XSRF-TOKEN=abc123" });
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+
+  it("attaches X-XSRF-TOKEN from cookie on non-GET requests", async () => {
+    const fetchMock = vi.fn(csrfThenEndpoint(() => jsonResponse({ ok: true })));
+    vi.stubGlobal("fetch", fetchMock);
+    const { adminRequest } = await importCore();
+
+    await adminRequest("admin/posts", { method: "POST", body: { a: 1 } });
+
+    const postCall = fetchMock.mock.calls.find(
+      ([target, init]) =>
+        !String(target).includes("csrf-cookie") && init?.method === "POST",
+    );
+    expect(postCall).toBeDefined();
+    expect(
+      new Headers(postCall?.[1]?.headers).get("X-XSRF-TOKEN"),
+    ).toBe("abc123");
+  });
+
+  it("does not attach the CSRF header on GET", async () => {
+    const fetchMock = vi.fn<(url: RequestInfo | URL, init?: RequestInit) => Promise<Response>>(
+      (target) => Promise.resolve(jsonResponse({ ok: true })),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+    const { adminRequest } = await importCore();
+
+    await adminRequest("admin/posts");
+
+    expect(new Headers(fetchMock.mock.calls[0]?.[1]?.headers).get("X-XSRF-TOKEN")).toBeNull();
+  });
+
+  it("retries CSRF bootstrap when the first attempt fails (promise not cached)", async () => {
+    // E3/B1: a rejected bootstrap must not poison the cached promise — the
+    // next non-GET request bootstraps again instead of failing forever.
+    const fetchMock = vi.fn<
+      (url: RequestInfo | URL, init?: RequestInit) => Promise<Response>
+    >(async (target) => {
+      if (String(target).includes("csrf-cookie")) {
+        if (fetchMock.mock.calls.filter(([t]) => String(t).includes("csrf-cookie")).length === 1) {
+          return Promise.reject(new TypeError("Failed to fetch"));
+        }
+        return jsonResponse({});
+      }
+      return jsonResponse({ ok: true });
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    const { adminRequest } = await importCore();
+
+    // First POST fails on the CSRF preflight (network down).
+    await expect(
+      adminRequest("admin/posts", { method: "POST", body: { a: 1 } }),
+    ).rejects.toThrow();
+
+    // Second POST re-attempts bootstrap (network recovered) and succeeds.
+    await expect(
+      adminRequest("admin/posts", { method: "POST", body: { a: 1 } }),
+    ).resolves.toEqual({ ok: true });
+
+    const bootstrapCalls = fetchMock.mock.calls.filter(([t]) =>
+      String(t).includes("csrf-cookie"),
+    );
+    expect(bootstrapCalls).toHaveLength(2);
+  });
+});
+
+describe("adminRequest error mapping", () => {
+  beforeEach(() => {
+    vi.stubGlobal("document", { cookie: "XSRF-TOKEN=abc123" });
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+
+  it("invokes the unauthorized handler on 401", async () => {
+    const onUnauthorized = vi.fn();
+
+    const fetchMock = vi.fn(() => Promise.resolve(jsonResponse({ message: "Unauthenticated." }, 401)));
+    vi.stubGlobal("fetch", fetchMock);
+    const { adminRequest, AdminApiError, setUnauthorizedHandler } = await importCore();
+    setUnauthorizedHandler(onUnauthorized);
+
+    await expect(adminRequest("admin/posts")).rejects.toThrow(AdminApiError);
+    expect(onUnauthorized).toHaveBeenCalledTimes(1);
+  });
+
+  it("skips the unauthorized handler for auth/* paths", async () => {
+    const onUnauthorized = vi.fn();
+
+    const fetchMock = vi.fn(() => Promise.resolve(jsonResponse({ message: "Invalid credentials." }, 401)));
+    vi.stubGlobal("fetch", fetchMock);
+    const { adminRequest, AdminApiError, setUnauthorizedHandler } = await importCore();
+    setUnauthorizedHandler(onUnauthorized);
+
+    await expect(adminRequest("auth/login", { method: "POST", body: {} })).rejects.toThrow(
+      AdminApiError,
+    );
+    expect(onUnauthorized).not.toHaveBeenCalled();
+  });
+
+  it("throws ValidationError carrying server field errors on 422", async () => {
+    const fetchMock = vi.fn(() =>
+      Promise.resolve(
+        jsonResponse(
+          { message: "The given data was invalid.", errors: { title: ["Judul wajib diisi."] } },
+          422,
+        ),
+      ),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+    const { adminRequest, ValidationError } = await importCore();
+
+    const error = (await adminRequest("admin/posts", { method: "POST", body: {} }).catch(
+      (e) => e,
+    )) as ValidationError;
+    expect(error).toBeInstanceOf(ValidationError);
+    expect(error.fieldErrors).toEqual({ title: ["Judul wajib diisi."] });
+  });
+});
+
+describe("adminFormRequest method spoofing", () => {
+  beforeEach(() => {
+    vi.stubGlobal("document", { cookie: "XSRF-TOKEN=abc123" });
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+
+  it("POSTs with _method=PUT for PUT requests", async () => {
+    const fetchMock = vi.fn(csrfThenEndpoint(() => jsonResponse({ ok: true })));
+    vi.stubGlobal("fetch", fetchMock);
+    const { adminFormRequest } = await importCore();
+
+    const formData = new FormData();
+    formData.append("title", "x");
+    await adminFormRequest<{ ok: boolean }>("admin/posts/1", {
+      method: "PUT",
+      formData,
+    });
+
+    const endpointCall = fetchMock.mock.calls.find(
+      ([target]) => !String(target).includes("csrf-cookie"),
+    );
+    expect(endpointCall?.[1]?.method).toBe("POST");
+    expect((endpointCall?.[1]?.body as FormData).get("_method")).toBe("PUT");
+    expect(new Headers(endpointCall?.[1]?.headers).get("X-XSRF-TOKEN")).toBe("abc123");
+  });
+
+  it("does not add _method for plain POST", async () => {
+    const fetchMock = vi.fn(csrfThenEndpoint(() => jsonResponse({ ok: true })));
+    vi.stubGlobal("fetch", fetchMock);
+    const { adminFormRequest } = await importCore();
+
+    const formData = new FormData();
+    await adminFormRequest<{ ok: boolean }>("admin/media", { formData });
+
+    const endpointCall = fetchMock.mock.calls.find(
+      ([target]) => !String(target).includes("csrf-cookie"),
+    );
+    expect(endpointCall?.[1]?.method).toBe("POST");
+    expect((endpointCall?.[1]?.body as FormData).get("_method")).toBeNull();
   });
 });

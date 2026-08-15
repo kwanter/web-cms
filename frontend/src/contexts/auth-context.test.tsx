@@ -328,3 +328,118 @@ describe("Logout flow", () => {
     expect(logout).toHaveBeenCalledOnce();
   });
 });
+
+// ── D6: cross-tab + tab-return session sync ─────────────────
+
+describe("Cross-tab auth sync", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.mocked(logout).mockResolvedValue(undefined);
+    window.localStorage.clear();
+  });
+
+  afterEach(() => {
+    window.localStorage.clear();
+    window.history.replaceState({}, "", "/");
+    window.dispatchEvent(new Event("visibilitychange"));
+    cleanup();
+  });
+
+  it("clears user when another tab broadcasts logout via storage", async () => {
+    vi.mocked(getAuthUser).mockResolvedValue({
+      user: {
+        id: 1,
+        nip: "198501012010011001",
+        name: "Admin Test",
+        role: "admin_it",
+        last_login_at: null,
+      },
+    });
+
+    render(
+      <AuthProvider>
+        <LogoutConsumer />
+      </AuthProvider>,
+    );
+
+    await waitFor(() => {
+      expect(screen.getByTestId("auth").textContent).toBe("true");
+    });
+
+    // Simulate another tab's logout marker write.
+    window.localStorage.setItem("web-cms:logout", String(Date.now()));
+    window.dispatchEvent(
+      new StorageEvent("storage", { key: "web-cms:logout" }),
+    );
+
+    await waitFor(() => {
+      expect(screen.getByTestId("auth").textContent).toBe("false");
+    });
+  });
+
+  it("broadcasts the logout marker for other tabs", async () => {
+    const user = userEvent.setup();
+    vi.mocked(getAuthUser).mockResolvedValue({
+      user: {
+        id: 1,
+        nip: "198501012010011001",
+        name: "Admin Test",
+        role: "admin_it",
+        last_login_at: null,
+      },
+    });
+
+    render(
+      <AuthProvider>
+        <LogoutConsumer />
+      </AuthProvider>,
+    );
+
+    await waitFor(() => {
+      expect(screen.getByTestId("auth").textContent).toBe("true");
+    });
+
+    await user.click(screen.getByRole("button", { name: "Logout" }));
+
+    await waitFor(() => {
+      expect(screen.getByTestId("auth").textContent).toBe("false");
+    });
+    // vitest.setup stubs localStorage with a no-op mock — assert the write.
+    expect(window.localStorage.setItem).toHaveBeenCalledWith(
+      "web-cms:logout",
+      expect.any(String),
+    );
+  });
+
+  it("re-checks the session on tab focus and logs out when it is gone", async () => {
+    vi.mocked(getAuthUser)
+      .mockResolvedValueOnce({
+        user: {
+          id: 1,
+          nip: "198501012010011001",
+          name: "Admin Test",
+          role: "admin_it",
+          last_login_at: null,
+        },
+      })
+      // Session gone by the time the tab regains focus.
+      .mockResolvedValueOnce(null);
+
+    render(
+      <AuthProvider>
+        <LogoutConsumer />
+      </AuthProvider>,
+    );
+
+    await waitFor(() => {
+      expect(screen.getByTestId("auth").textContent).toBe("true");
+    });
+
+    window.dispatchEvent(new Event("focus"));
+
+    await waitFor(() => {
+      expect(screen.getByTestId("auth").textContent).toBe("false");
+    });
+    expect(getAuthUser).toHaveBeenCalledTimes(2);
+  });
+});

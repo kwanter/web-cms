@@ -122,7 +122,7 @@ export let csrfPromise: Promise<void> | null = null;
 export async function ensureCsrfToken(): Promise<void> {
   if (csrfPromise) return csrfPromise;
 
-  csrfPromise = fetch(`${resolveBackendBaseUrl()}/sanctum/csrf-cookie`, {
+  const promise = fetch(`${resolveBackendBaseUrl()}/sanctum/csrf-cookie`, {
     method: "GET",
     credentials: "include",
     headers: { Accept: "application/json" },
@@ -133,6 +133,14 @@ export async function ensureCsrfToken(): Promise<void> {
     return undefined;
   });
 
+  // A rejected bootstrap must not poison every later call — reset so the
+  // next request retries the cookie fetch instead of awaiting the dead
+  // promise forever. Callers still see the original rejection.
+  promise.catch(() => {
+    csrfPromise = null;
+  });
+
+  csrfPromise = promise;
   return csrfPromise;
 }
 
@@ -242,6 +250,68 @@ export async function adminRequest<T>(
   }
 
   return (await response.json()) as T;
+}
+
+// ── Blob (download) request ─────────────────────────────────
+//
+// Mirrors adminRequest() for endpoints that return a file (ZIP, PDF) instead
+// of JSON: CSRF preflight on writes, timeout + idempotent retry, 401
+// interceptor, AdminApiError on failure. Blob → anchor handling stays at the
+// call site.
+export async function adminBlobRequest(
+  path: string,
+  options?: {
+    method?: string;
+    body?: unknown;
+    timeoutMs?: number;
+  },
+): Promise<Blob> {
+  const baseUrl = ADMIN_API_BASE.endsWith("/")
+    ? ADMIN_API_BASE
+    : `${ADMIN_API_BASE}/`;
+  const url = new URL(path.replace(/^\//, ""), baseUrl);
+
+  const method = options?.method ?? "GET";
+
+  let csrfHeaders: Record<string, string> = {};
+  if (method !== "GET" && method !== "HEAD") {
+    await ensureCsrfToken();
+    const csrfToken = getCsrfTokenFromCookie();
+    if (csrfToken) {
+      csrfHeaders = { "X-XSRF-TOKEN": csrfToken };
+    }
+  }
+
+  let response: Response;
+  try {
+    response = await fetchWithTimeoutAndRetry(
+      url,
+      {
+        method,
+        credentials: "include",
+        headers: {
+          Accept: "application/octet-stream",
+          ...(options?.body
+            ? { "Content-Type": "application/json" }
+            : {}),
+          ...csrfHeaders,
+        },
+        body: options?.body ? JSON.stringify(options.body) : undefined,
+      },
+      options?.timeoutMs ?? ADMIN_REQUEST_TIMEOUT_MS,
+    );
+  } catch (error) {
+    if (SHOULD_LOG_ERRORS) {
+      console.error("Admin API blob fetch failed", { path, error });
+    }
+    throw error;
+  }
+
+  if (!response.ok) {
+    await throwAdminApiError(response, path);
+  }
+
+  return response.blob();
 }
 
 // ── Multipart / FormData request ────────────────────────────

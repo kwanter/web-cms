@@ -7,6 +7,10 @@ import type { AdminPaginationMeta, AdminPaginatedResponse } from "@/lib/cms-admi
 
 export type PaginatedFetchParams = Record<string, string | number | undefined>;
 
+// Keystrokes settle before the search param commits to the URL — one fetch
+// per settled query instead of one per keystroke.
+const SEARCH_DEBOUNCE_MS = 300;
+
 export interface UsePaginatedListOptions<T> {
   fetcher: (
     params: PaginatedFetchParams,
@@ -51,7 +55,7 @@ export function usePaginatedList<T>(
   const searchParamsString = searchParams.toString();
 
   const page = Math.max(1, Number(searchParams.get("page") ?? "1") || 1);
-  const search = searchParams.get("search") ?? "";
+  const urlSearch = searchParams.get("search") ?? "";
   const filters: Record<string, string> = {};
   searchParams.forEach((value, key) => {
     if (key !== "page" && key !== "search") filters[key] = value;
@@ -62,6 +66,10 @@ export function usePaginatedList<T>(
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [refreshKey, setRefreshKey] = useState(0);
+  // Immediate local echo of the search input; the URL (and therefore the
+  // fetch) only updates after the debounce settles.
+  const [searchInput, setSearchInput] = useState(urlSearch);
+  const searchTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   // Latest fetcher without re-triggering the effect on identity changes.
   const fetcherRef = useRef(options.fetcher);
@@ -93,21 +101,43 @@ export function usePaginatedList<T>(
     [router, pathname],
   );
 
+  // Follow external URL changes (back/forward, cleared filters) when no
+  // debounced commit is pending — a pending timer means OUR input owns the
+  // value until it settles.
+  useEffect(() => {
+    if (searchTimerRef.current === null) setSearchInput(urlSearch);
+  }, [urlSearch]);
+
+  // Drop a pending debounce on unmount — committing after unmount would
+  // navigate a page the user already left.
+  useEffect(() => {
+    return () => {
+      if (searchTimerRef.current) clearTimeout(searchTimerRef.current);
+    };
+  }, []);
+
   useEffect(() => {
     const controller = new AbortController();
     setLoading(true);
     setError(null);
     fetcherRef
-      .current({ page, search, ...filters }, controller.signal)
+      .current({ page, search: urlSearch, ...filters }, controller.signal)
       .then((result) => {
         if (controller.signal.aborted) return;
+        // A delete on the last page can leave page > last_page — clamp the
+        // URL to the real last page and let the resulting refetch render it.
+        if (page > result.meta.last_page && result.meta.last_page > 0) {
+          setParams({ page: result.meta.last_page });
+          return;
+        }
         setData(result.data);
         setMeta(result.meta);
       })
       .catch((e) => {
         if (controller.signal.aborted) return;
+        // Keep the stale rows visible — an error banner over known data beats
+        // an empty table.
         setError(e instanceof Error ? e.message : String(e));
-        setData([]);
       })
       .finally(() => {
         if (!controller.signal.aborted) setLoading(false);
@@ -123,7 +153,16 @@ export function usePaginatedList<T>(
     [setParams],
   );
   const setSearch = useCallback(
-    (next: string) => setParams({ search: next, page: undefined }),
+    (next: string) => {
+      // Input stays responsive via local state; the URL commit (and with it
+      // the fetch) waits for the debounce so keystrokes coalesce.
+      setSearchInput(next);
+      if (searchTimerRef.current) clearTimeout(searchTimerRef.current);
+      searchTimerRef.current = setTimeout(() => {
+        searchTimerRef.current = null;
+        setParams({ search: next, page: undefined });
+      }, SEARCH_DEBOUNCE_MS);
+    },
     [setParams],
   );
   const setFilter = useCallback(
@@ -139,7 +178,7 @@ export function usePaginatedList<T>(
     error,
     refetch,
     page,
-    search,
+    search: searchInput,
     filters,
     setPage,
     setSearch,

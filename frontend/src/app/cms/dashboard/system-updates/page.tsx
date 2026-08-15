@@ -6,7 +6,6 @@ import {
   OperationHero,
   OperationActionBar,
   OperationButton,
-  OperationDangerZone,
   OperationMetricCard,
   OperationRiskCard,
   OperationStatusPill,
@@ -20,7 +19,6 @@ import {
   checkSystemUpdate,
   installSystemUpdate,
   listSystemUpdates,
-  rollbackSystemUpdate,
 } from "@/lib/cms-admin-client";
 import { appVersion, gitSha } from "@/lib/version";
 
@@ -76,7 +74,7 @@ export default function SystemUpdatesPage() {
       <OperationHero
         eyebrow="Release management"
         title="Update Sistem"
-        description="Cek, install, dan rollback release dengan mode cPanel-safe. Semua aksi tetap memakai API updater yang sudah ada."
+        description="Cek dan install release dengan mode cPanel-safe. Semua aksi tetap memakai API updater yang sudah ada."
         tone="green"
         meta={(
           <>
@@ -111,7 +109,6 @@ export default function SystemUpdatesPage() {
         <OperationStep index={1} title="Check" description="Ambil versi rilis terbaru dan bandingkan dengan current." tone="blue" />
         <OperationStep index={2} title="Install" description="Download, verify, backup, apply, smoke test." tone="green" />
         <OperationStep index={3} title="Restart" description="Jika perlu, restart Node.js App dari cPanel." tone="amber" />
-        <OperationStep index={4} title="Rollback" description="Gunakan hanya jika rilis bermasalah." tone="red" />
       </div>
 
       {check ? (
@@ -131,27 +128,18 @@ export default function SystemUpdatesPage() {
       ) : null}
 
       <div className="operation-risk-grid">
-        {!index?.enabled ? <OperationRiskCard title="Updater disabled" description="Set UPDATER_ENABLED=true di cPanel sebelum install/rollback." tone="red" /> : null}
+        {!index?.enabled ? <OperationRiskCard title="Updater disabled" description="Set UPDATER_ENABLED=true di cPanel sebelum install." tone="red" /> : null}
         <OperationRiskCard title="cPanel-safe" description="Tidak mengandalkan systemd/symlink release. Ikuti flow hosting cPanel." tone="green" />
         {index?.driver === "cpanel" && !index.frontend_restart_command_configured ? <OperationRiskCard title="Restart manual" description="Setelah update, restart Node.js App dari menu cPanel bila frontend berubah." tone="amber" /> : null}
         {latestUpdate?.manifest?.["frontend_restart_required"] ? <OperationRiskCard title="Frontend restart required" description="Manifest meminta restart. Jalankan restart Node.js App dari cPanel." tone="amber" /> : null}
         <OperationRiskCard title="Repo private butuh token" description="Set UPDATER_GITHUB_TOKEN (fine-grained PAT dengan contents:read) di .env cPanel. Tanpa token, /repos/.../releases/latest dan asset download keduanya gagal 404." tone="amber" />
-        <OperationRiskCard title="Rollback hati-hati" description="Rollback mengembalikan artefak terakhir. Pakai setelah cek log/error." tone="red" />
       </div>
 
       {error ? <div className="cms-alert cms-alert--danger">{error}</div> : null}
 
       <UpdateStatusCard update={latestUpdate} />
       <UpdateProgressPanel update={latestUpdate} reconnecting={reconnecting} />
-      <OperationDangerZone
-        title="Rollback rilis terakhir"
-        description="Gunakan hanya setelah membaca log. Rollback mengembalikan artefak backup terakhir dan bisa membutuhkan restart manual di cPanel."
-        action={(
-          <OperationButton tone="danger" isLoading={action === "rollback"} disabled={!!action || !index?.enabled} onClick={() => runAction("rollback", rollbackSystemUpdate)}>
-            Rollback terakhir
-          </OperationButton>
-        )}
-      />
+      {/* Rollback has no SPA action — updater V2 fails closed. Recovery runs through the Filament CutoverControl page (/admin). */}
       <UpdateHistoryTable updates={index?.data ?? []} />
     </div>
   );
