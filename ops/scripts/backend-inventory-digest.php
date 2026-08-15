@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-use App\Services\Updater\V2\InventoryDigest;
+use WebCms\Updater\V2\InventoryDigest;
 
 if ($argc !== 3) {
     fwrite(STDERR, "Usage: php backend-inventory-digest.php <backend-root> <inventory-json>\n");

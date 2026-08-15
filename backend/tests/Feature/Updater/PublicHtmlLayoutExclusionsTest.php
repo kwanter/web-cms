@@ -2,9 +2,9 @@
 
 namespace Tests\Feature\Updater;
 
-use App\Services\Updater\ReleaseInstaller;
 use Illuminate\Support\Facades\File;
 use Tests\TestCase;
+use WebCms\Updater\ReleaseInstaller;
 
 class PublicHtmlLayoutExclusionsTest extends TestCase
 {

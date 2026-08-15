@@ -5,8 +5,6 @@ declare(strict_types=1);
 namespace App\Filament\Pages;
 
 use App\Models\SystemUpdate;
-use App\Services\Updater\V2\LifecycleStatus;
-use App\Services\Updater\V2\NonceAuthority;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\ToggleButtons;
 use Filament\Pages\Page;
@@ -14,6 +12,8 @@ use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Illuminate\Support\Facades\Gate;
+use WebCms\Updater\V2\LifecycleStatus;
+use WebCms\Updater\V2\NonceAuthority;
 
 /**
  * Filament-only cutover nonce authority page — PURE UI SHELL.

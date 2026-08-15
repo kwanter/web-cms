@@ -5,11 +5,11 @@ declare(strict_types=1);
 namespace Tests\Feature\Updater\V2;
 
 use App\Models\SystemUpdate;
-use App\Services\Updater\V2\ControlPlaneException;
-use App\Services\Updater\V2\LegacyInterop;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
 use Tests\TestCase;
+use WebCms\Updater\V2\ControlPlaneException;
+use WebCms\Updater\V2\LegacyInterop;
 
 class LegacyInteropTest extends TestCase
 {

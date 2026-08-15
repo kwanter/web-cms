@@ -6,19 +6,19 @@ namespace Tests\Feature\Updater\V2;
 
 use App\Jobs\RunSystemUpdate;
 use App\Models\SystemUpdate;
-use App\Services\Updater\ArtifactDownloader;
-use App\Services\Updater\ArtifactVerifier;
-use App\Services\Updater\GitHubReleaseClient;
-use App\Services\Updater\ReleaseInstaller;
-use App\Services\Updater\UpdaterException;
-use App\Services\Updater\V2\ControlPlaneException;
-use App\Services\Updater\V2\LifecycleStatus;
-use App\Services\Updater\V2\PackageManifestValidator;
-use App\Services\Updater\VersionChecker;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
 use Tests\Feature\Updater\V2\Concerns\HasV2FrontendSandbox;
 use Tests\TestCase;
+use WebCms\Updater\ArtifactDownloader;
+use WebCms\Updater\ArtifactVerifier;
+use WebCms\Updater\GitHubReleaseClient;
+use WebCms\Updater\ReleaseInstaller;
+use WebCms\Updater\UpdaterException;
+use WebCms\Updater\V2\ControlPlaneException;
+use WebCms\Updater\V2\LifecycleStatus;
+use WebCms\Updater\V2\PackageManifestValidator;
+use WebCms\Updater\VersionChecker;
 
 /**
  * Durable dispatch state, missing-row cleanup, and legacy-job vs v2 mutual

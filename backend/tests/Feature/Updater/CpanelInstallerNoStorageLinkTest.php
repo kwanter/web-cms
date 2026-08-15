@@ -17,7 +17,7 @@ class CpanelInstallerNoStorageLinkTest extends TestCase
         // We match the invocation form (the command passed to Process::run),
         // not bare mentions in comments. The invocation always appears as a
         // quoted artisan argument: 'storage:link' or "storage:link".
-        $source = (string) file_get_contents(app_path('Services/Updater/ReleaseInstaller.php'));
+        $source = (string) file_get_contents(dirname(base_path()).'/packages/updater/src/ReleaseInstaller.php');
         $this->assertDoesNotMatchRegularExpression(
             "/['\"]storage:link['\"]/",
             $source,

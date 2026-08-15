@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Updater\V2;
 
-use App\Services\Updater\V2\BackendOperationPurpose;
-use App\Services\Updater\V2\BackendStagingPlan;
-use App\Services\Updater\V2\ControlPlaneException;
 use Tests\TestCase;
+use WebCms\Updater\V2\BackendOperationPurpose;
+use WebCms\Updater\V2\BackendStagingPlan;
+use WebCms\Updater\V2\ControlPlaneException;
 
 class BackendStagingPlanTest extends TestCase
 {

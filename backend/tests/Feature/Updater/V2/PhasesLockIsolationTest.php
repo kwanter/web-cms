@@ -19,7 +19,7 @@ class PhasesLockIsolationTest extends TestCase
 {
     public function test_phase_services_do_not_import_lock_primitives(): void
     {
-        $dir = __DIR__.'/../../../../app/Services/Updater/V2/Phases';
+        $dir = __DIR__.'/../../../../../packages/updater/src/V2/Phases';
 
         $this->assertDirectoryExists($dir);
 

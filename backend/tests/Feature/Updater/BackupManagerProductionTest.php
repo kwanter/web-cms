@@ -3,10 +3,10 @@
 namespace Tests\Feature\Updater;
 
 use App\Models\SystemUpdate;
-use App\Services\Updater\BackupManager;
-use App\Services\Updater\UpdaterException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
+use WebCms\Updater\BackupManager;
+use WebCms\Updater\UpdaterException;
 
 class BackupManagerProductionTest extends TestCase
 {

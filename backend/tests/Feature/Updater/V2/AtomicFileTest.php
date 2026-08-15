@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Updater\V2;
 
-use App\Services\Updater\V2\AtomicFile;
-use App\Services\Updater\V2\ControlPlaneException;
 use Illuminate\Support\Facades\File;
 use Tests\TestCase;
+use WebCms\Updater\V2\AtomicFile;
+use WebCms\Updater\V2\ControlPlaneException;
 
 class AtomicFileTest extends TestCase
 {

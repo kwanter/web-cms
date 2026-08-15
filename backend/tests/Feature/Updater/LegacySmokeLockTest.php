@@ -5,14 +5,14 @@ declare(strict_types=1);
 namespace Tests\Feature\Updater;
 
 use App\Models\SystemUpdate;
-use App\Services\Updater\BackupManager;
-use App\Services\Updater\ReleaseInstaller;
-use App\Services\Updater\SmokeTester;
-use App\Services\Updater\UpdaterException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
+use WebCms\Updater\BackupManager;
+use WebCms\Updater\ReleaseInstaller;
+use WebCms\Updater\SmokeTester;
+use WebCms\Updater\UpdaterException;
 
 /**
  * Regression: legacy smoke failure must never save completed, and

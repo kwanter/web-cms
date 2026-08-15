@@ -5,11 +5,11 @@ declare(strict_types=1);
 namespace Tests\Feature\Updater;
 
 use App\Models\SystemUpdate;
-use App\Services\Updater\ReleaseInstaller;
-use App\Services\Updater\RollbackManager;
-use App\Services\Updater\UpdaterException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
+use WebCms\Updater\ReleaseInstaller;
+use WebCms\Updater\RollbackManager;
+use WebCms\Updater\UpdaterException;
 
 /**
  * The legacy (V1) in-place install/rollback path must fail closed once the

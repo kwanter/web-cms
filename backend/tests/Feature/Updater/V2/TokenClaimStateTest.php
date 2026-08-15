@@ -4,14 +4,14 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Updater\V2;
 
-use App\Services\Updater\V2\AtomicFile;
-use App\Services\Updater\V2\ClaimOutcome;
-use App\Services\Updater\V2\ControlPlaneException;
-use App\Services\Updater\V2\ControlRoot;
-use App\Services\Updater\V2\PathValidator;
-use App\Services\Updater\V2\TokenClaim;
 use Illuminate\Support\Facades\File;
 use Tests\TestCase;
+use WebCms\Updater\V2\AtomicFile;
+use WebCms\Updater\V2\ClaimOutcome;
+use WebCms\Updater\V2\ControlPlaneException;
+use WebCms\Updater\V2\ControlRoot;
+use WebCms\Updater\V2\PathValidator;
+use WebCms\Updater\V2\TokenClaim;
 
 class TokenClaimStateTest extends TestCase
 {

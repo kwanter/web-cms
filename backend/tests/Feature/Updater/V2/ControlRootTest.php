@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Updater\V2;
 
-use App\Services\Updater\V2\ControlPlaneException;
-use App\Services\Updater\V2\ControlRoot;
-use App\Services\Updater\V2\LayoutMap;
-use App\Services\Updater\V2\PathValidator;
 use Tests\TestCase;
+use WebCms\Updater\V2\ControlPlaneException;
+use WebCms\Updater\V2\ControlRoot;
+use WebCms\Updater\V2\LayoutMap;
+use WebCms\Updater\V2\PathValidator;
 
 class ControlRootTest extends TestCase
 {

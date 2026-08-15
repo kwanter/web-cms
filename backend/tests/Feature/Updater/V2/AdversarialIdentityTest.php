@@ -5,19 +5,19 @@ declare(strict_types=1);
 namespace Tests\Feature\Updater\V2;
 
 use App\Models\SystemUpdate;
-use App\Services\Updater\V2\AtomicFile;
-use App\Services\Updater\V2\ControlPlaneException;
-use App\Services\Updater\V2\DirectoryIdentity;
-use App\Services\Updater\V2\DirectoryRole;
-use App\Services\Updater\V2\FaultInjection;
-use App\Services\Updater\V2\Journal;
-use App\Services\Updater\V2\JournalPhase;
-use App\Services\Updater\V2\LifecycleStatus;
-use App\Services\Updater\V2\RecoveryMarker;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\File;
 use Tests\Feature\Updater\V2\Concerns\HasV2FrontendSandbox;
 use Tests\TestCase;
+use WebCms\Updater\V2\AtomicFile;
+use WebCms\Updater\V2\ControlPlaneException;
+use WebCms\Updater\V2\DirectoryIdentity;
+use WebCms\Updater\V2\DirectoryRole;
+use WebCms\Updater\V2\FaultInjection;
+use WebCms\Updater\V2\Journal;
+use WebCms\Updater\V2\JournalPhase;
+use WebCms\Updater\V2\LifecycleStatus;
+use WebCms\Updater\V2\RecoveryMarker;
 
 /**
  * Adversarial same-BUILD_ID/wrong-identity cases, convergence channel faults,

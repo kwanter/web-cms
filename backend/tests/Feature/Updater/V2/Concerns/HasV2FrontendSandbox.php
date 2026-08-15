@@ -5,20 +5,20 @@ declare(strict_types=1);
 namespace Tests\Feature\Updater\V2\Concerns;
 
 use App\Models\SystemUpdate;
-use App\Services\Updater\V2\AtomicFile;
-use App\Services\Updater\V2\ControlRoot;
-use App\Services\Updater\V2\DirectoryIdentity;
-use App\Services\Updater\V2\FaultInjection;
-use App\Services\Updater\V2\FrontendOperationService;
-use App\Services\Updater\V2\FrontendStageValidator;
-use App\Services\Updater\V2\Journal;
-use App\Services\Updater\V2\LayoutMap;
-use App\Services\Updater\V2\LivenessProbe;
-use App\Services\Updater\V2\PathValidator;
-use App\Services\Updater\V2\RecoveryMarker;
-use App\Services\Updater\V2\StartVerifier;
 use Illuminate\Support\Facades\File;
 use PharData;
+use WebCms\Updater\V2\AtomicFile;
+use WebCms\Updater\V2\ControlRoot;
+use WebCms\Updater\V2\DirectoryIdentity;
+use WebCms\Updater\V2\FaultInjection;
+use WebCms\Updater\V2\FrontendOperationService;
+use WebCms\Updater\V2\FrontendStageValidator;
+use WebCms\Updater\V2\Journal;
+use WebCms\Updater\V2\LayoutMap;
+use WebCms\Updater\V2\LivenessProbe;
+use WebCms\Updater\V2\PathValidator;
+use WebCms\Updater\V2\RecoveryMarker;
+use WebCms\Updater\V2\StartVerifier;
 
 /**
  * Shared sandbox fixture for V2 facade tests. Tests exercise only the public

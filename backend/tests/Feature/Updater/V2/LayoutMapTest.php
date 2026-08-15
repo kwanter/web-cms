@@ -4,12 +4,12 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Updater\V2;
 
-use App\Services\Updater\V2\ControlPlaneException;
-use App\Services\Updater\V2\LayoutMap;
-use App\Services\Updater\V2\LayoutType;
-use App\Services\Updater\V2\PathValidator;
 use Illuminate\Support\Facades\File;
 use Tests\TestCase;
+use WebCms\Updater\V2\ControlPlaneException;
+use WebCms\Updater\V2\LayoutMap;
+use WebCms\Updater\V2\LayoutType;
+use WebCms\Updater\V2\PathValidator;
 
 class LayoutMapTest extends TestCase
 {

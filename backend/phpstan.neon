@@ -5,4 +5,5 @@ includes:
 parameters:
     paths:
         - app
+        - ../packages/updater/src
     level: 6

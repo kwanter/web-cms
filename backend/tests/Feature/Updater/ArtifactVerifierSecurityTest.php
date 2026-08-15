@@ -2,10 +2,10 @@
 
 namespace Tests\Feature\Updater;
 
-use App\Services\Updater\ArtifactVerifier;
-use App\Services\Updater\UpdaterException;
 use Illuminate\Support\Facades\File;
 use Tests\TestCase;
+use WebCms\Updater\ArtifactVerifier;
+use WebCms\Updater\UpdaterException;
 
 class ArtifactVerifierSecurityTest extends TestCase
 {

@@ -3,13 +3,6 @@
 namespace App\Jobs;
 
 use App\Models\SystemUpdate;
-use App\Services\Updater\ArtifactDownloader;
-use App\Services\Updater\ArtifactVerifier;
-use App\Services\Updater\GitHubReleaseClient;
-use App\Services\Updater\ReleaseInstaller;
-use App\Services\Updater\V2\LifecycleStatus;
-use App\Services\Updater\V2\PackageManifestValidator;
-use App\Services\Updater\VersionChecker;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Cache\Lock;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -17,6 +10,13 @@ use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
 use Illuminate\Support\Facades\Cache;
+use WebCms\Updater\ArtifactDownloader;
+use WebCms\Updater\ArtifactVerifier;
+use WebCms\Updater\GitHubReleaseClient;
+use WebCms\Updater\ReleaseInstaller;
+use WebCms\Updater\V2\LifecycleStatus;
+use WebCms\Updater\V2\PackageManifestValidator;
+use WebCms\Updater\VersionChecker;
 
 /**
  * Download/verify dispatch for system updates.

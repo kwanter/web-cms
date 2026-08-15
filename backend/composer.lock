@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "57e588632fefaa0f6f2afc478dd2b449",
+    "content-hash": "7e85b70112d7a1622350ec354ba508bd",
     "packages": [
         {
             "name": "blade-ui-kit/blade-heroicons",
@@ -9223,6 +9223,35 @@
                 }
             ],
             "time": "2026-04-26T05:33:54+00:00"
+        },
+        {
+            "name": "web-cms/updater",
+            "version": "dev-master",
+            "dist": {
+                "type": "path",
+                "url": "../packages/updater",
+                "reference": "b40944ca62f29a85a021a43760b44d91206500d0"
+            },
+            "require": {
+                "ext-json": "*",
+                "laravel/framework": "^12.60",
+                "php": "^8.3",
+                "symfony/process": "^7.0"
+            },
+            "type": "library",
+            "autoload": {
+                "psr-4": {
+                    "WebCms\\Updater\\": "src/"
+                }
+            },
+            "license": [
+                "MIT"
+            ],
+            "description": "Self-deployment cutover subsystem for web-cms (signed GitHub releases, atomic tree swap)",
+            "transport-options": {
+                "symlink": false,
+                "relative": true
+            }
         }
     ],
     "packages-dev": [
@@ -11927,7 +11956,9 @@
     ],
     "aliases": [],
     "minimum-stability": "stable",
-    "stability-flags": {},
+    "stability-flags": {
+        "web-cms/updater": 20
+    },
     "prefer-stable": true,
     "prefer-lowest": false,
     "platform": {

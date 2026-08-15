@@ -4,10 +4,10 @@ namespace Tests\Feature\Updater;
 
 use App\Jobs\RunSystemUpdate;
 use App\Models\SystemUpdate;
-use App\Services\Updater\UpdaterException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
+use WebCms\Updater\UpdaterException;
 
 /**
  * A1: the job always attempts signature verification; ArtifactVerifier owns

@@ -3,11 +3,11 @@
 namespace Tests\Feature\Updater;
 
 use App\Models\SystemUpdate;
-use App\Services\Updater\RollbackManager;
-use App\Services\Updater\UpdaterException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\File;
 use Tests\TestCase;
+use WebCms\Updater\RollbackManager;
+use WebCms\Updater\UpdaterException;
 
 class RollbackCpanelDriverTest extends TestCase
 {

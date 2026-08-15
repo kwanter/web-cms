@@ -2,11 +2,11 @@
 
 namespace Tests\Feature\Updater;
 
-use App\Services\Updater\ReleaseInstaller;
 use Illuminate\Container\Container;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use ReflectionMethod;
 use Tests\TestCase;
+use WebCms\Updater\ReleaseInstaller;
 
 class CpanelReleaseInstallerShellWhitelistTest extends TestCase
 {
