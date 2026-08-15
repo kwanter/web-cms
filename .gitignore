@@ -12,6 +12,7 @@
 .auto-claude-security.json
 .auto-claude-status
 .claude_settings.json
+.claude/settings.local.json
 Claude.local.md
 .worktrees/
 .remember/
@@ -93,6 +94,7 @@ frontend/graphify-out/
 backend/database/database.sqlite
 
 # Credential-bearing SQL export; regenerate scrubbed before any recommit (A1).
-cms-export.sql
+/dist/
+/cms-export.sql
 
 __pycache__/

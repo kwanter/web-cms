@@ -90,9 +90,11 @@ Routes without either are open to any authenticated admin. Check `routes/api.php
 - Trust surface includes filesystem rename/symlink, `exec()` for tar verification, GitHub fetch, Symfony `Process`. Don't edit casually.
 - Full ops doc: `ops/UPDATE-SYSTEM.md`.
 
-### WordPress importer (fossilized migration, still wired)
+### WordPress importer (fossilized migration, gated)
 
 `backend/app/Support/Imports/WordPressRestImporter.php` + `WordPress/` sub-importers (`WordPressPostImporter`, `WordPressMediaImporter`, `WordPressImportContext`, `WordPressUserResolver`, ~1,850 LOC total) + admin REST routes at `/api/v1/admin/wordpress-import/*` + CLI commands under `wordpress:*`. Touches `Post`, `MediaFile`, `User` directly. Rehearsal runbook: `ops/MIGRATION-REHEARSAL.md`.
+
+**Gated (round-7):** routes 404 and `wordpress:*` commands abort unless `WORDPRESS_IMPORT_ENABLED=true` (config `services.wordpress.import_enabled`, default false; tests force true via phpunit.xml). Routes sit behind `wordpress-import.enabled` middleware; do not remove the gate — enable the env var instead.
 
 ### Post taxonomy is relational (pivot tables)
 

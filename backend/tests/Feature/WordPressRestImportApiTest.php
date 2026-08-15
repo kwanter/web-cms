@@ -44,6 +44,15 @@ class WordPressRestImportApiTest extends TestCase
             ->assertJsonStructure(['default_base_url', 'latest', 'data']);
     }
 
+    public function test_routes_404_when_gate_disabled(): void
+    {
+        config(['services.wordpress.import_enabled' => false]);
+
+        $this->actingAs(User::factory()->admin()->create())
+            ->getJson('/api/v1/admin/wordpress-import/status')
+            ->assertNotFound();
+    }
+
     // ── Status ────────────────────────────────────────────────────
 
     public function test_status_returns_latest_run_and_history(): void

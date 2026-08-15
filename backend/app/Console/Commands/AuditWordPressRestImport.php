@@ -18,6 +18,12 @@ class AuditWordPressRestImport extends Command
 
     public function handle(): int
     {
+        if (! config('services.wordpress.import_enabled')) {
+            $this->error('WordPress import is disabled (WORDPRESS_IMPORT_ENABLED=false).');
+
+            return self::FAILURE;
+        }
+
         $baseUrl = (string) $this->argument('baseUrl');
         $manualFollowup = (array) $this->option('manual-followup-url');
         $showManualFollowup = (bool) $this->option('show-manual-followup');

@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\EnsureWordPressImportEnabled;
 use App\Http\Middleware\RequireAdminRole;
 use App\Http\Middleware\SetCacheHeaders;
 use App\Http\Middleware\StripServerHeaders;
@@ -73,6 +74,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'cache.headers' => SetCacheHeaders::class,
             'admin.role' => RequireAdminRole::class,
             'api.signature' => ValidateApiSignature::class,
+            'wordpress-import.enabled' => EnsureWordPressImportEnabled::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
