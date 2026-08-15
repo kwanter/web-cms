@@ -82,7 +82,7 @@ return Application::configure(basePath: dirname(__DIR__))
         // No-op when package not installed or DSN empty.
         $exceptions->reportable(function (Throwable $e): void {
             if (class_exists(Integration::class) && config('sentry.dsn')) {
-                Integration::captureException($e);
+                \Sentry\captureException($e);
             }
         })->stop(false);
     })->create();
