@@ -15,7 +15,7 @@ import {
   toggleFileFavorite,
   downloadMediaFile,
   moveFileToTrash,
-  restoreFile,
+  restoreMediaFile,
 } from '@/lib/cms-admin-client';
 
 import { FileRenameModal } from './file-rename-modal';
@@ -75,7 +75,7 @@ export function QuickActionsDropdown({
   const handleRestore = async () => {
     setIsLoading(true);
     try {
-      await restoreFile(file.id);
+      await restoreMediaFile(file.id);
       onActionComplete();
     } finally {
       setIsLoading(false);

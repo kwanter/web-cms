@@ -32,8 +32,17 @@ function renderList() {
   return renderHook(() => usePaginatedList({ fetcher }));
 }
 
+// The search input commits to the URL through a 300ms debounce — advance the
+// settled keystrokes before asserting on replace() calls.
+function settleSearch() {
+  act(() => {
+    vi.advanceTimersByTime(300);
+  });
+}
+
 describe("usePaginatedList — setParams URL round-trip", () => {
   beforeEach(() => {
+    vi.useFakeTimers();
     window.history.replaceState({}, "", "/cms/dashboard/audit-logs");
     replaceMock.mockClear();
     pushMock.mockClear();
@@ -41,6 +50,7 @@ describe("usePaginatedList — setParams URL round-trip", () => {
   });
 
   afterEach(() => {
+    vi.useRealTimers();
     window.history.replaceState({}, "", "/");
   });
 
@@ -88,6 +98,7 @@ describe("usePaginatedList — setParams URL round-trip", () => {
     act(() => {
       result.current.setSearch("bar");
     });
+    settleSearch();
     expect(replaceMock).toHaveBeenLastCalledWith(
       "/cms/dashboard/audit-logs?search=bar",
       { scroll: false },
@@ -99,6 +110,7 @@ describe("usePaginatedList — setParams URL round-trip", () => {
     act(() => {
       result.current.setSearch("alpha");
     });
+    settleSearch();
     act(() => {
       result.current.setFilter("status", "published");
     });
@@ -115,6 +127,7 @@ describe("usePaginatedList — setParams URL round-trip", () => {
     act(() => {
       result.current.setSearch("query");
     });
+    settleSearch();
     act(() => {
       result.current.setFilter("from", "2026-01-01");
     });
@@ -144,5 +157,106 @@ describe("usePaginatedList — setParams URL round-trip", () => {
     expect(replaceMock).toHaveBeenLastCalledWith("/cms/dashboard/audit-logs", {
       scroll: false,
     });
+  });
+});
+
+describe("usePaginatedList — search debounce (D1)", () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+    window.history.replaceState({}, "", "/cms/dashboard/audit-logs");
+    replaceMock.mockClear();
+    fetcher.mockClear();
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+    window.history.replaceState({}, "", "/");
+  });
+
+  it("coalesces keystrokes into one URL commit", () => {
+    const { result } = renderList();
+
+    act(() => {
+      result.current.setSearch("b");
+    });
+    act(() => {
+      result.current.setSearch("be");
+    });
+    act(() => {
+      result.current.setSearch("ber");
+    });
+    act(() => {
+      vi.advanceTimersByTime(299);
+    });
+    expect(replaceMock).not.toHaveBeenCalled();
+    act(() => {
+      vi.advanceTimersByTime(1);
+    });
+    expect(replaceMock).toHaveBeenCalledTimes(1);
+    expect(replaceMock).toHaveBeenLastCalledWith(
+      "/cms/dashboard/audit-logs?search=ber",
+      { scroll: false },
+    );
+  });
+
+  it("echoes the input immediately (responsive controlled input)", () => {
+    const { result } = renderList();
+    act(() => {
+      result.current.setSearch("abc");
+    });
+    expect(result.current.search).toBe("abc");
+  });
+});
+
+describe("usePaginatedList — error resilience (D2)", () => {
+  beforeEach(() => {
+    window.history.replaceState({}, "", "/cms/dashboard/audit-logs");
+    replaceMock.mockClear();
+    fetcher.mockReset();
+  });
+
+  afterEach(() => {
+    window.history.replaceState({}, "", "/");
+  });
+
+  it("keeps stale data when a refetch fails", async () => {
+    fetcher.mockResolvedValueOnce({
+      data: [{ id: 1 }] as unknown[],
+      meta: PAGE,
+    });
+    fetcher.mockRejectedValueOnce(new Error("Network down"));
+
+    const { result } = renderList();
+    await vi.waitFor(() => {
+      expect(result.current.loading).toBe(false);
+    });
+    expect(result.current.data).toEqual([{ id: 1 }]);
+
+    act(() => {
+      result.current.refetch();
+    });
+    await vi.waitFor(() => {
+      expect(result.current.error).toBe("Network down");
+    });
+    expect(result.current.data).toEqual([{ id: 1 }]);
+  });
+
+  it("clamps the URL to last_page when the page overflows", async () => {
+    window.history.replaceState({}, "", "/cms/dashboard/audit-logs?page=5");
+    fetcher.mockResolvedValue({
+      data: [],
+      meta: { ...PAGE, current_page: 5, last_page: 2, total: 20 },
+    });
+
+    const { result } = renderList();
+    await vi.waitFor(() => {
+      expect(replaceMock).toHaveBeenCalled();
+    });
+    expect(replaceMock).toHaveBeenLastCalledWith(
+      "/cms/dashboard/audit-logs?page=2",
+      { scroll: false },
+    );
+    // Off-page rows must not flash into the table while clamping.
+    expect(result.current.data).toEqual([]);
   });
 });

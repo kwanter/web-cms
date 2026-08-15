@@ -18,6 +18,7 @@ export {
   ValidationError,
   adminRequest,
   adminFormRequest,
+  adminBlobRequest,
   setUnauthorizedHandler,
   resolveAdminAssetUrl,
   logout,

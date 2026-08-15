@@ -23,10 +23,5 @@ export async function installSystemUpdate(version?: string): Promise<{ message: 
   });
 }
 
-export async function rollbackSystemUpdate(version?: string): Promise<{ message: string; data: SystemUpdate }> {
-  return adminRequest<{ message: string; data: SystemUpdate }>('admin/system-updates/rollback', {
-    method: 'POST',
-    body: version ? { version } : {},
-    timeoutMs: 120_000,
-  });
-}
+// Rollback intentionally has no SPA action: updater V2 fails closed. Use the
+// Filament CutoverControl page (/admin) for recovery instead.

@@ -193,6 +193,7 @@ export function HomeScreen({
 }) {
   return (
     <div className="page-stack">
+      <h1 className="sr-only">Pengadilan Negeri Tanah Grogot</h1>
       {forceStickyPreview ? (
         <section className="shell-inner preview-banner">
           <p>Preview sticky state dari artboard `Homepage - Public (Sticky State)`.</p>

@@ -1,9 +1,7 @@
 import {
-  ADMIN_API_BASE,
+  adminBlobRequest,
   adminFormRequest,
   adminRequest,
-  ensureCsrfToken,
-  getCsrfTokenFromCookie,
 } from "./core";
 
 import type {
@@ -96,12 +94,6 @@ export async function moveFileToTrash(id: number): Promise<AdminMediaFile> {
   });
 }
 
-export async function restoreFile(id: number): Promise<AdminMediaFile> {
-  return adminRequest<AdminMediaFile>(`admin/media-files/${id}/restore`, {
-    method: 'POST',
-  });
-}
-
 // Trash management with enhanced filters
 export async function getTrashedMediaFiles(params?: {
   page?: number;
@@ -149,33 +141,10 @@ export async function bulkTrashMediaFiles(ids: number[]): Promise<void> {
 }
 
 export async function bulkDownloadMediaFiles(ids: number[]): Promise<void> {
-  const baseUrl = ADMIN_API_BASE.endsWith("/")
-    ? ADMIN_API_BASE
-    : `${ADMIN_API_BASE}/`;
-  const url = new URL(`admin/media-files/bulk-download`, baseUrl);
-
-  await ensureCsrfToken();
-  const csrfToken = getCsrfTokenFromCookie();
-  const csrfHeaders: Record<string, string> = csrfToken
-    ? { "X-XSRF-TOKEN": csrfToken }
-    : {};
-
-  const response = await fetch(url, {
+  const blob = await adminBlobRequest("admin/media-files/bulk-download", {
     method: 'POST',
-    credentials: 'include',
-    headers: {
-      'Content-Type': 'application/json',
-      Accept: 'application/zip',
-      ...csrfHeaders,
-    },
-    body: JSON.stringify({ ids }),
+    body: { ids },
   });
-
-  if (!response.ok) {
-    throw new Error(`HTTP ${response.status}: ${response.statusText}`);
-  }
-
-  const blob = await response.blob();
   const downloadUrl = window.URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = downloadUrl;
@@ -220,21 +189,7 @@ export async function replaceMediaFile(id: number, file: File, keepMetadata: boo
 }
 
 export async function downloadMediaFile(id: number, filename: string): Promise<void> {
-  const baseUrl = ADMIN_API_BASE.endsWith("/")
-    ? ADMIN_API_BASE
-    : `${ADMIN_API_BASE}/`;
-  const url = new URL(`admin/media-files/${id}/download`, baseUrl);
-
-  const response = await fetch(url, {
-    method: 'GET',
-    credentials: 'include',
-  });
-
-  if (!response.ok) {
-    throw new Error(`HTTP ${response.status}: ${response.statusText}`);
-  }
-
-  const blob = await response.blob();
+  const blob = await adminBlobRequest(`admin/media-files/${id}/download`);
   const downloadUrl = window.URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = downloadUrl;

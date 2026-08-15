@@ -131,7 +131,8 @@ export async function proxy(request: NextRequest) {
     const hasSession = request.cookies.has(SESSION_COOKIE_NAME);
     if (!hasSession) {
       const loginUrl = new URL(CMS_LOGIN_PATH, request.url);
-      loginUrl.searchParams.set("redirect", pathname);
+      // Preserve query params — losing them dropped filters/context post-login.
+      loginUrl.searchParams.set("redirect", pathname + request.nextUrl.search);
       return NextResponse.redirect(loginUrl);
     }
   }

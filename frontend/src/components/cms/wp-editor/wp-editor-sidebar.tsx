@@ -6,6 +6,7 @@ import { BlockSettings } from "@/components/cms/wp-editor/sidebar/block-settings
 import { DocumentSettings } from "@/components/cms/wp-editor/sidebar/document-settings";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { useDialogPanel } from "@/hooks/use-dialog-panel";
 
 import type { WpBlockCanvasHandle } from "@/components/cms/wp-editor/wp-block-canvas";
 import type { WpSelectedBlock } from "@/components/cms/wp-editor/wp-editor-state";
@@ -15,6 +16,7 @@ import type { RefObject } from "react";
 type SidebarTab = "document" | "block";
 
 export function WpEditorSidebar({ document, open, tab, selectedBlock, canvasRef, onChange, onClose, onOpenListView, onReplaceImage, onSlugChange, onTabChange }: { document: WpEditorDocument; open: boolean; tab: SidebarTab; selectedBlock: WpSelectedBlock | null; canvasRef: RefObject<WpBlockCanvasHandle | null>; onChange: (patch: Partial<WpEditorDocument>) => void; onClose: () => void; onOpenListView?: () => void; onReplaceImage: () => void; onSlugChange: (slug: string) => void; onTabChange: (tab: SidebarTab) => void }) {
+  const { panelRef, dialogProps } = useDialogPanel(open, onClose);
   if (!open) return null;
 
   const content = (
@@ -55,7 +57,7 @@ export function WpEditorSidebar({ document, open, tab, selectedBlock, canvasRef,
     <>
       <aside className="hidden h-[calc(100dvh-6rem)] w-80 shrink-0 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm xl:flex 2xl:w-96">{content}</aside>
       <div className="fixed inset-0 z-40 bg-slate-950/40 xl:hidden" onClick={onClose} />
-      <aside className="fixed right-0 top-0 z-50 h-dvh w-[min(92vw,420px)] overflow-hidden border-l border-slate-200 bg-white shadow-xl xl:hidden">{content}</aside>
+      <aside className="fixed right-0 top-0 z-50 h-dvh w-[min(92vw,420px)] overflow-hidden border-l border-slate-200 bg-white shadow-xl xl:hidden" {...dialogProps} ref={panelRef}>{content}</aside>
     </>
   );
 }

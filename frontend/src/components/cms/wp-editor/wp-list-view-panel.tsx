@@ -3,6 +3,7 @@
 import { FileText, Heading2, ImageIcon, List, Pilcrow, Quote, Table2, Video, X } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
+import { useDialogPanel } from "@/hooks/use-dialog-panel";
 
 import type { WpEditorOutlineItem, WpSelectedBlock } from "@/components/cms/wp-editor/wp-editor-state";
 
@@ -43,6 +44,7 @@ function ListContent({ items, selectedBlock, onSelect }: { items: WpEditorOutlin
 }
 
 export function WpListViewPanel({ items, open, selectedBlock, onClose, onSelect }: { items: WpEditorOutlineItem[]; open: boolean; selectedBlock: WpSelectedBlock | null; onClose: () => void; onSelect: (item: WpEditorOutlineItem) => void }) {
+  const { panelRef, dialogProps } = useDialogPanel(open, onClose);
   if (!open) return null;
 
   const header = (
@@ -62,7 +64,7 @@ export function WpListViewPanel({ items, open, selectedBlock, onClose, onSelect 
         <ListContent items={items} selectedBlock={selectedBlock} onSelect={onSelect} />
       </aside>
       <div className="fixed inset-0 z-40 bg-slate-950/40 2xl:hidden" onClick={onClose} />
-      <aside className="fixed left-0 top-0 z-50 flex h-dvh w-[min(88vw,360px)] flex-col overflow-hidden border-r border-slate-200 bg-white shadow-xl 2xl:hidden">
+      <aside className="fixed left-0 top-0 z-50 flex h-dvh w-[min(88vw,360px)] flex-col overflow-hidden border-r border-slate-200 bg-white shadow-xl 2xl:hidden" {...dialogProps} ref={panelRef}>
         {header}
         <ListContent items={items} selectedBlock={selectedBlock} onSelect={onSelect} />
       </aside>
