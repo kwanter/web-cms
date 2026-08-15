@@ -22,6 +22,11 @@ class ImportWordPressRestContent extends Command
 
     public function handle(WordPressRestImporter $importer): int
     {
+        if (! config('services.wordpress.import_enabled')) {
+            $this->error('WordPress import is disabled (WORDPRESS_IMPORT_ENABLED=false).');
+
+            return self::FAILURE;
+        }
         $run = $importer->import((string) $this->argument('baseUrl'), [
             'dry_run' => (bool) $this->option('dry-run'),
             'limit' => $this->option('limit') !== null ? (int) $this->option('limit') : null,

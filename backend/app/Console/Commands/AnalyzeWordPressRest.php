@@ -13,6 +13,11 @@ class AnalyzeWordPressRest extends Command
 
     public function handle(WordPressRestImporter $importer): int
     {
+        if (! config('services.wordpress.import_enabled')) {
+            $this->error('WordPress import is disabled (WORDPRESS_IMPORT_ENABLED=false).');
+
+            return self::FAILURE;
+        }
         $analysis = $importer->analyze((string) $this->argument('baseUrl'));
 
         $this->info('WordPress REST analysis');
