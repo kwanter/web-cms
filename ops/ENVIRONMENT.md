@@ -92,7 +92,7 @@ The backend `SESSION_COOKIE` and the frontend Node `SESSION_COOKIE` must be the 
 | `UPDATER_STAGING_PATH` | `/home/CPANEL_USER/web-cms/backend/storage/app/updates/staging` | Package extraction path. |
 | `UPDATER_BACKUP_PATH` | `/home/CPANEL_USER/web-cms/backend/storage/app/updates/backups` | File backup path. |
 | `UPDATER_BACKUP_COMMAND` | `php artisan database:backup` | DB backup before install. |
-| `UPDATER_NODE_RESTART_COMMAND` | blank | Leave blank when cPanel requires manual Node app restart. |
+| `UPDATER_NODE_RESTART_COMMAND` | blank | Optional: exact `cloudlinux-selector restart --json --interpreter nodejs --app-root <absolute-path>` shape only; otherwise leave blank and restart the Node app from the cPanel UI. |
 | `UPDATER_SMOKE_BASE_URL` | `https://api.pn-tanahgrogot.go.id` | Smoke-check base URL. |
 | `UPDATER_SMOKE_PATHS` | `/api/v1/health,/admin/login` | Comma-separated smoke paths. |
 
