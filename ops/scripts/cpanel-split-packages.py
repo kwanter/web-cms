@@ -53,7 +53,16 @@ def package_backend():
     (backend_staging / "storage/framework/views").mkdir(parents=True, exist_ok=True)
     (backend_staging / "bootstrap/cache").mkdir(parents=True, exist_ok=True)
     
-    # 3. Clean composer install inside backend_staging
+    # 3. Stage packages/ next to backend — composer.json declares
+    # web-cms/updater as a path repository at ../packages/updater, which
+    # must resolve relative to backend_staging for install to succeed.
+    shutil.copytree(
+        PROJECT_ROOT / "packages",
+        BUILD_DIR / "packages",
+        dirs_exist_ok=True,
+    )
+
+    # 4. Clean composer install inside backend_staging
     print("==> Running production Composer install on staging backend...")
     composer_cmd = [
         "composer", "install",
@@ -66,7 +75,7 @@ def package_backend():
     ]
     subprocess.run(composer_cmd, cwd=backend_staging, check=True)
     
-    # 4. Generate backend zip archive (at repo root, roots directly at archive root)
+    # 5. Generate backend zip archive (at repo root, roots directly at archive root)
     zip_path = PROJECT_ROOT / "web-cms-backend-cpanel.zip"
     if zip_path.exists():
         zip_path.unlink()
