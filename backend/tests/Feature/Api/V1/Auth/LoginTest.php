@@ -2,9 +2,11 @@
 
 namespace Tests\Feature\Api\V1\Auth;
 
+use App\Models\AuditLog;
 use App\Models\User;
 use Illuminate\Foundation\Http\Middleware\ValidateCsrfToken;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Cache;
 use Tests\TestCase;
 
 class LoginTest extends TestCase
@@ -45,6 +47,30 @@ class LoginTest extends TestCase
                 ],
                 'message' => 'Login berhasil.',
             ]);
+    }
+
+    public function test_login_writes_single_audit_row_and_no_cache_invalidation(): void
+    {
+        // B3: the Login listener must be the only writer — no User::update()
+        // in the controller, so no AuditObserver update row and no
+        // PublicCacheInvalidator flush per login.
+        Cache::put('homepage:payload', ['cached' => true]);
+        Cache::put('public:cache:version', 7);
+
+        $response = $this->postJson('/api/v1/auth/login', [
+            'nip' => '123456789012345678',
+            'password' => 'password123',
+        ]);
+
+        $response->assertOk();
+
+        $this->assertSame(1, AuditLog::query()->where('action_type', 'login')->count());
+        $this->assertSame(0, AuditLog::query()->where('action_type', 'update')->count());
+
+        $this->assertSame(['cached' => true], Cache::get('homepage:payload'));
+        $this->assertSame(7, Cache::get('public:cache:version'));
+
+        $this->assertNotNull($this->user->fresh()->last_login_at);
     }
 
     public function test_inactive_user_cannot_login(): void

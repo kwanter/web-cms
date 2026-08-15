@@ -66,7 +66,7 @@ class ConcurrencyTest extends TestCase
     {
         $claim = new TokenClaim($this->root, new AtomicFile);
         $operation = 'op-'.bin2hex(random_bytes(4));
-        $token = 'high-entropy-deployment-token';
+        $token = 'high-entropy-deployment-token-'.bin2hex(random_bytes(16));
 
         $claim->seed($operation, $token, ['version' => '1.2.3']);
 
@@ -82,9 +82,9 @@ class ConcurrencyTest extends TestCase
         $claim = new TokenClaim($this->root, new AtomicFile);
         $operation = 'op-'.bin2hex(random_bytes(4));
 
-        $claim->seed($operation, 'expected-token');
+        $claim->seed($operation, 'expected-token-'.bin2hex(random_bytes(16)));
 
-        $this->assertSame(ClaimOutcome::Mismatch->value, $claim->claim($operation, 'wrong-token')->value);
+        $this->assertSame(ClaimOutcome::Mismatch->value, $claim->claim($operation, 'wrong-token-'.bin2hex(random_bytes(16)))->value);
 
         // The failed attempt consumed the claim; a retry is already-claimed.
         $this->assertSame(ClaimOutcome::AlreadyClaimed->value, $claim->claim($operation, 'expected-token')->value);
@@ -101,7 +101,7 @@ class ConcurrencyTest extends TestCase
     {
         $claim = new TokenClaim($this->root, new AtomicFile);
         $operation = 'op-'.bin2hex(random_bytes(4));
-        $token = 'consume-token';
+        $token = 'consume-token-'.bin2hex(random_bytes(16));
 
         $claim->seed($operation, $token);
         $this->assertSame(ClaimOutcome::Won->value, $claim->claim($operation, $token)->value);
@@ -129,7 +129,7 @@ class ConcurrencyTest extends TestCase
     {
         $claim = new TokenClaim($this->root, new AtomicFile);
         $operation = 'op-'.bin2hex(random_bytes(4));
-        $token = 'symlink-token';
+        $token = 'symlink-token-'.bin2hex(random_bytes(16));
 
         $claim->seed($operation, $token);
         $recordPath = $this->root->tokenPath($operation);

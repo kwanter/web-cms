@@ -59,9 +59,14 @@ class PrivateRepoInstallPathTest extends TestCase
             'min_php' => PHP_VERSION,
             'frontend_restart_required' => true,
         ]);
+        // A1: enabled updater requires a valid release signature.
+        $keypair = sodium_crypto_sign_keypair();
+        $signatureB64 = base64_encode(sodium_crypto_sign_detached(@hex2bin($sha256), sodium_crypto_sign_secretkey($keypair)));
+        $publicKeyB64 = base64_encode(sodium_crypto_sign_publickey($keypair));
 
         config([
             'updater.enabled' => true,
+            'updater.release_signing_public_key' => $publicKeyB64,
             'updater.v2_enabled' => false,
             'updater.legacy_enabled' => true,
             'updater.driver' => 'cpanel',
@@ -103,6 +108,11 @@ class PrivateRepoInstallPathTest extends TestCase
                         'browser_download_url' => 'https://github.com/kwanter/web-cms/releases/download/v1.6.0/manifest.json',
                         'url' => 'https://api.github.com/repos/kwanter/web-cms/releases/assets/102',
                     ],
+                    [
+                        'name' => 'web-cms-1.6.0.tar.gz.sig',
+                        'browser_download_url' => 'https://github.com/kwanter/web-cms/releases/download/v1.6.0/web-cms-1.6.0.tar.gz.sig',
+                        'url' => 'https://api.github.com/repos/kwanter/web-cms/releases/assets/103',
+                    ],
                 ],
             ], 200),
             'api.github.com/repos/kwanter/web-cms/releases/assets/100' => function ($request) use ($tarBytes) {
@@ -122,6 +132,12 @@ class PrivateRepoInstallPathTest extends TestCase
                 $this->assertSame(['application/octet-stream'], $request->header('Accept'));
 
                 return Http::response($manifestJson, 200);
+            },
+            'api.github.com/repos/kwanter/web-cms/releases/assets/103' => function ($request) use ($signatureB64) {
+                $this->assertSame(['Bearer secret-token'], $request->header('Authorization'));
+                $this->assertSame(['application/octet-stream'], $request->header('Accept'));
+
+                return Http::response($signatureB64, 200);
             },
         ]);
 
@@ -197,9 +213,14 @@ class PrivateRepoInstallPathTest extends TestCase
         $sha256 = hash('sha256', file_get_contents($gzPath));
         $checksumText = $sha256.'  web-cms-1.7.0.tar.gz'.PHP_EOL;
         $tarBytes = file_get_contents($gzPath);
+        // A1: enabled updater requires a valid release signature.
+        $keypair = sodium_crypto_sign_keypair();
+        $signatureB64 = base64_encode(sodium_crypto_sign_detached(@hex2bin($sha256), sodium_crypto_sign_secretkey($keypair)));
+        $publicKeyB64 = base64_encode(sodium_crypto_sign_publickey($keypair));
 
         config([
             'updater.enabled' => true,
+            'updater.release_signing_public_key' => $publicKeyB64,
             'updater.v2_enabled' => false,
             'updater.legacy_enabled' => true,
             'updater.driver' => 'cpanel',
@@ -236,9 +257,14 @@ class PrivateRepoInstallPathTest extends TestCase
                         'browser_download_url' => 'https://objects.githubusercontent.com/kwanter/web-cms/1.7.0/web-cms-1.7.0.sha256',
                         'url' => 'https://api.github.com/repos/kwanter/web-cms/releases/assets/201',
                     ],
+                    [
+                        'name' => 'web-cms-1.7.0.tar.gz.sig',
+                        'browser_download_url' => 'https://objects.githubusercontent.com/kwanter/web-cms/1.7.0/web-cms-1.7.0.tar.gz.sig',
+                        'url' => 'https://api.github.com/repos/kwanter/web-cms/releases/assets/202',
+                    ],
                 ],
             ], 200),
-            'objects.githubusercontent.com/*' => function ($request) use ($tarBytes, $checksumText) {
+            'objects.githubusercontent.com/*' => function ($request) use ($tarBytes, $checksumText, $signatureB64) {
                 $this->assertEmpty($request->header('Authorization'));
 
                 if (str_ends_with($request->url(), '.tar.gz')) {
@@ -246,6 +272,9 @@ class PrivateRepoInstallPathTest extends TestCase
                 }
                 if (str_ends_with($request->url(), '.sha256')) {
                     return Http::response($checksumText, 200);
+                }
+                if (str_ends_with($request->url(), '.sig')) {
+                    return Http::response($signatureB64, 200);
                 }
 
                 return Http::response('', 404);
