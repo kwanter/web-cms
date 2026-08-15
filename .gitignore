@@ -92,3 +92,5 @@ backend/database/database.sqlite
 
 # Credential-bearing SQL export; regenerate scrubbed before any recommit (A1).
 cms-export.sql
+
+__pycache__/
