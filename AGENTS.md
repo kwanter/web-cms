@@ -80,13 +80,13 @@ Swapping these or unifying them breaks the signed-read path. Build-time vs runti
 `admin.role:admin_staff` — content staff (edit, upload, manage own resources).
 Routes without either are open to any authenticated admin. Check `routes/api.php` for per-route tier before changing authorization.
 
-### Updater subsystem (sealed — ~13k LOC, ~45% of backend code)
+### Updater subsystem (sealed — ~11.8k LOC V2 + ~1.3k helpers, ~47% of backend code)
 
 `backend/app/Services/Updater/` — self-deployment cutover system. Swaps the CMS's own backend + frontend trees from signed GitHub releases via Filament `CutoverControl` page + `/admin/cutover/*` routes.
 
 - **Sealed subsystem**: no new features, no file-splitting refactors without full deploy-pipeline testing. See `backend/app/Services/Updater/README.md` for the dependency map and `docs/adr-001-updater-scope.md` for the ongoing evaluation of simpler deploy alternatives.
 - **Gated by `UPDATER_ENABLED` env var.** Set `false` in dev/test (see `phpunit.xml`).
-- V1 still coexists with V2 via `Updater/LegacyInterop.php`.
+- V1 removed; only V2 remains.
 - Trust surface includes filesystem rename/symlink, `exec()` for tar verification, GitHub fetch, Symfony `Process`. Don't edit casually.
 - Full ops doc: `ops/UPDATE-SYSTEM.md`.
 
