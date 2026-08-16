@@ -26,11 +26,12 @@ DEST_DIR="docs/archive/$(date +%F)"
 mkdir -p "$DEST_DIR"
 
 # Guard BEFORE mv: no root plan-*.md may already exist anywhere under
-# docs/archive/ (date subdirs) — the exact rounds-7/8/9 own-goal.
+# docs/archive/ (both date subdirs and stray direct copies) — the exact
+# rounds-7/8/9 own-goal.
 for dup in plan-*.md; do
   [ -e "$dup" ] || continue
-  if git ls-files --error-unmatch "docs/archive/*/$dup" >/dev/null 2>&1; then
-    echo "DUPLICATE: $dup exists at root and docs/archive/*/$dup" >&2
+  if git ls-files -- "docs/archive/$dup" "docs/archive/*/$dup" | grep -q .; then
+    echo "DUPLICATE: $dup exists at root and under docs/archive/" >&2
     exit 1
   fi
 done
