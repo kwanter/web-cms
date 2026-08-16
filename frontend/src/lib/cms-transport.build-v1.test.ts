@@ -257,6 +257,52 @@ describe("BACKEND_API_KEY_ID selector", () => {
     process.env.BACKEND_API_BUILD_SHARED_SECRET = "short-secret";
     expect(() => resolveCredential("build-v1")).toThrow(/64 hexadecimal/);
   });
+
+  // Round-10 T5 gap coverage (re-added after a hard-reset wipe; see
+  // corresponding fix commit): empty-secret fail-closed + selector hygiene.
+  it("fails closed when runtime secret is empty or unset", () => {
+    delete process.env.BACKEND_API_KEY_ID;
+    for (const empty of [undefined, ""]) {
+      if (empty === undefined) {
+        delete process.env.BACKEND_API_SHARED_SECRET;
+      } else {
+        process.env.BACKEND_API_SHARED_SECRET = empty;
+      }
+      expect(() => resolveCredential()).toThrow(ApiConfigError);
+    }
+  });
+
+  it("fails closed when build secret is unset or empty with build-v1 selected", () => {
+    process.env.BACKEND_API_KEY_ID = "build-v1";
+    delete process.env.BACKEND_API_BUILD_SHARED_SECRET;
+    expect(() => resolveCredential()).toThrow(ApiConfigError);
+    process.env.BACKEND_API_BUILD_SHARED_SECRET = "";
+    expect(() => resolveCredential()).toThrow(ApiConfigError);
+  });
+
+  it("rejects case variants but tolerates surrounding whitespace", () => {
+    // Selector matching is case-sensitive (documented values: runtime|build-v1);
+    // surrounding whitespace is trimmed as env-var hygiene.
+    for (const bad of ["BUILD-V1", "Runtime", "Build-V1"]) {
+      process.env.BACKEND_API_KEY_ID = bad;
+      expect(() => resolveCredentialKindFromEnv()).toThrow(ApiConfigError);
+    }
+    process.env.BACKEND_API_KEY_ID = " build-v1 ";
+    expect(resolveCredentialKindFromEnv()).toBe("build-v1");
+  });
+
+  it("explicit credential option overrides env KEY_ID when both are set", () => {
+    // Precedence pin: env says runtime, option says build-v1 — option wins.
+    process.env.BACKEND_API_KEY_ID = "runtime";
+    const c = resolveCredential("build-v1");
+    expect(c.kind).toBe("build-v1");
+    expect(c.keyId).toBe(BUILD_V1_KEY_ID);
+    // Reverse: env says build-v1, option forces runtime.
+    process.env.BACKEND_API_KEY_ID = "build-v1";
+    const r = resolveCredential("runtime");
+    expect(r.kind).toBe("runtime");
+    expect(r.keyId).toBeNull();
+  });
 });
 
 describe("empty typed query values", () => {
