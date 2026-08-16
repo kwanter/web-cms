@@ -10,6 +10,14 @@ use Illuminate\Support\Facades\Cache;
  * All model observers, sync services, and manual writes call invalidate()
  * instead of touching cache keys directly, so a new cached surface (e.g.
  * chrome:payload) cannot be forgotten by a writer again.
+ *
+ * WHY a global version counter instead of tag-scoped invalidation (round-9
+ * review): prod runs the file/database cache driver on cPanel shared hosting,
+ * where Laravel cache tags are unsupported (tags need array/redis/memcached).
+ * The counter makes every read key version-qualified, so one increment
+ * invalidates all surfaces at once. Cost: hourly sync jobs flush the whole
+ * public cache — acceptable at this traffic level. Upgrade path: move
+ * CACHE_STORE to redis/memcached, then split into per-surface tags.
  */
 class PublicCacheInvalidator
 {
