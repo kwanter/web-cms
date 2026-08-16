@@ -16,15 +16,20 @@ Load these files at every session start:
 
 Add your topic files in `docs/learnings/` and list them here with token estimates.
 
+## Current Reference
+
+- `docs/api.md` — API surface notes
+- Architecture decision records: `docs/adr-*.md` (updater scope)
+
 ## Archives
 
-- `docs/archive/` — dated audit outputs and one-off plans.
-  - `2026-08-12/` — superseded planning docs (`plan-*`).
-  - `2026-08-13/` — completed remediation plans, frontend plan files, stale scan docs.
-  - `2026-08-15/` — completed round 1-5 remediation plans.
-- Active plan: `plan-architecture-remediation-round6-2026-08-15.md` (repo root).
-- Architecture decision records: `docs/adr-*.md`.
+- `docs/archive/2026-08-15/` — architecture rounds 1-9 plans (completed).
+- `docs/archive/2026-08-16/` — round 10 plan (completed; codegen deferred with
+  evidence — see plan header for the round-11 spec-repair prerequisite).
+- Active plans live at repo root as `plan-*.md` while executing; archive via
+  `ops/scripts/archive-plan.sh`.
+- Dated audit outputs (`docs/audit-*/`) remain as historical evidence.
 
 ---
 
-**Last Updated**: 2026-08-15
+**Last Updated**: 2026-08-16
