@@ -26,6 +26,8 @@ class MediaFileService
     public function __construct(
         private readonly MediaUsageResolver $usageResolver,
         private readonly Actions\MediaUploadAction $uploadAction,
+        private readonly Actions\MediaReplaceAction $replaceAction,
+        private readonly Actions\MediaTrashAction $trashAction,
     ) {}
 
     /**
@@ -71,38 +73,11 @@ class MediaFileService
     /**
      * Swap the on-disk file backing a MediaFile, then update the DB record.
      * The original file is deleted only after the new path is committed.
+     * Delegates to MediaReplaceAction (round-10 PR2).
      */
     public function replace(MediaFile $mediaFile, UploadedFile $file, bool $keepMetadata): MediaFile
     {
-        $disk = $mediaFile->disk;
-        $directory = 'media/'.date('Y/m');
-
-        $updateData = [
-            'size' => $file->getSize(),
-            'mime_type' => $file->getMimeType(),
-        ];
-
-        if (! $keepMetadata) {
-            $updateData['alt_text'] = null;
-            $updateData['description'] = null;
-        }
-
-        // Use getOriginal('path') so the delete targets the persisted value,
-        // not an in-memory attribute that may already be the new path.
-        // See laravel-review-anti-slop-bugs.md pattern #2.
-        DB::transaction(function () use ($mediaFile, $file, $disk, $directory, $updateData): void {
-            $newPath = $file->store($directory, $disk);
-            $oldPath = $mediaFile->getOriginal('path');
-
-            $updateData['path'] = $newPath;
-            $mediaFile->update($updateData);
-
-            if ($oldPath && $oldPath !== $newPath) {
-                Storage::disk($disk)->delete($oldPath);
-            }
-        });
-
-        return $mediaFile->fresh()->load('uploader:id,name');
+        return $this->replaceAction->execute($mediaFile, $file, $keepMetadata);
     }
 
     /**
@@ -140,34 +115,19 @@ class MediaFileService
 
     /**
      * Soft-delete (move to trash) with a 30-day expiration window.
+     * Delegates to MediaTrashAction (round-10 PR3).
      */
     public function trash(MediaFile $mediaFile): MediaFile
     {
-        DB::transaction(function () use ($mediaFile): void {
-            // trash_expires_at must persist BEFORE delete(): once soft-deleted
-            // the SoftDeletingScope hides the row and save() would no-op.
-            $mediaFile->trash_expires_at = now()->addDays(30);
-            $mediaFile->save();
-            // delete() fires the deleting/deleted hooks, cascading the
-            // soft delete to linked GalleryItems (parity with destroy()).
-            $mediaFile->delete();
-        });
-
-        return $mediaFile->fresh();
+        return $this->trashAction->trash($mediaFile);
     }
 
     /**
-     * Restore a trashed MediaFile.
+     * Restore a trashed MediaFile. Delegates to MediaTrashAction (PR3).
      */
     public function restore(MediaFile $mediaFile): MediaFile
     {
-        DB::transaction(function () use ($mediaFile): void {
-            $mediaFile->trash_expires_at = null;
-            // restore() fires the restored hook, cascading to gallery items.
-            $mediaFile->restore();
-        });
-
-        return $mediaFile->fresh()->load('uploader:id,name');
+        return $this->trashAction->restore($mediaFile);
     }
 
     /**
