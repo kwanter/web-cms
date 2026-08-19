@@ -21,15 +21,6 @@ use App\Models\YoutubeItem;
 use App\Observers\AuditObserver;
 use App\Observers\PostObserver;
 use App\Observers\PublicCacheObserver;
-use App\Policies\ApplicationPolicy;
-use App\Policies\CaseStatisticPolicy;
-use App\Policies\CollectionPolicy;
-use App\Policies\GalleryItemPolicy;
-use App\Policies\MediaFilePolicy;
-use App\Policies\MenuPolicy;
-use App\Policies\PostPolicy;
-use App\Policies\SurveyPolicy;
-use App\Policies\UserPolicy;
 use App\Support\AdminRole;
 use App\Support\AuditLogger;
 use Illuminate\Auth\Events\Login;
@@ -104,16 +95,6 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('login-ip', function (Request $request): Limit {
             return Limit::perMinute(10)->by($request->ip());
         });
-
-        Gate::policy(MediaFile::class, MediaFilePolicy::class);
-        Gate::policy(GalleryItem::class, GalleryItemPolicy::class);
-        Gate::policy(Post::class, PostPolicy::class);
-        Gate::policy(Menu::class, MenuPolicy::class);
-        Gate::policy(User::class, UserPolicy::class);
-        Gate::policy(Application::class, ApplicationPolicy::class);
-        Gate::policy(Survey::class, SurveyPolicy::class);
-        Gate::policy(CaseStatistic::class, CaseStatisticPolicy::class);
-        Gate::policy(Collection::class, CollectionPolicy::class);
 
         // Declared abilities mirroring the admin.role route tiers — used by
         // Filament pages since route middleware cannot guard panel pages.
