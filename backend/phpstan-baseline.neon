@@ -67,12 +67,6 @@ parameters:
 			path: app/Filament/Pages/SiteSettings.php
 
 		-
-			message: '#^Method App\\Filament\\Support\\RichEditorToolbar\:\:buttons\(\) return type has no value type specified in iterable type array\.$#'
-			identifier: missingType.iterableValue
-			count: 1
-			path: app/Filament/Support/RichEditorToolbar.php
-
-		-
 			message: '#^Cannot call method diffForHumans\(\) on string\.$#'
 			identifier: method.nonObject
 			count: 3
