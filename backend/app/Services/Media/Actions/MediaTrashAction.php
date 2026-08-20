@@ -9,7 +9,7 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * Round-10 PR3: trash lifecycle transitions (extracted verbatim from
- * MediaFileService::trash/restore). emptyTrash stays in the service — it
+ * the former MediaFileService::trash/restore). emptyTrash stays in the service — it
  * depends on the usage resolver, not just the model.
  */
 class MediaTrashAction

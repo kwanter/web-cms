@@ -14,7 +14,7 @@ use Throwable;
 
 /**
  * Round-9 PR1: single-purpose upload action owning the ONE transaction
- * boundary (extracted from MediaFileService::store, behavior identical).
+ * boundary (extracted from the former MediaFileService::store, behavior identical).
  *
  * Persists an uploaded file to disk and creates the MediaFile record,
  * optionally mirroring it into the gallery inside the same transaction.
