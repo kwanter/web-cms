@@ -14,17 +14,24 @@ class SearchController extends Controller
 {
     use CachesPublicResponses;
 
+    /**
+     * @return array{query: string, results: array<int, array{type: string, title: string, slug: string, excerpt: ?string}>}
+     */
     public function __invoke(SearchRequest $request): JsonResponse
     {
         $term = $request->validated('q');
 
         if ($term === '') {
-            return response()->json([
+            /** @var array{query: string, results: array<int, array{type: string, title: string, slug: string, excerpt: ?string}>} $empty */
+            $empty = [
                 'query' => '',
                 'results' => [],
-            ]);
+            ];
+
+            return response()->json($empty);
         }
 
+        /** @var array{query: string, results: array<int, array{type: string, title: string, slug: string, excerpt: ?string}>} $data */
         $data = $this->cachePublicly('search', function () use ($term) {
             $likeTerm = LikePattern::contains($term);
 
