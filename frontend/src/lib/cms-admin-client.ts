@@ -1,8 +1,39 @@
 /**
- * cms-admin-client.ts is now a thin barrel.
+ * cms-admin-client.ts — admin client barrel.
  *
- * The implementation has been split into domain files under `./cms-admin/`.
- * This file re-exports the full public surface so every existing
- * `import { ... } from "@/lib/cms-admin-client"` keeps working unchanged.
+ * Re-exports the full public surface so consumers keep importing from
+ * `@/lib/cms-admin-client` unchanged.
+ *
+ * `./cms-admin/core` uses an enumerated re-export instead of `export *`
+ * because it also exports `ADMIN_API_BASE` (and other internals) for
+ * sibling use — those were module-private in the original file and must
+ * NOT become part of the public API. Every other sub-module contains only
+ * originally-public exports, so `export *` is safe for them.
  */
-export * from "./cms-admin/index";
+export {
+  csrfPromise,
+  ensureCsrfToken,
+  getCsrfTokenFromCookie,
+  AdminApiError,
+  ValidationError,
+  adminRequest,
+  adminFormRequest,
+  adminBlobRequest,
+  setUnauthorizedHandler,
+  resolveAdminAssetUrl,
+  logout,
+} from "./cms-admin/core";
+
+export * from "./cms-admin/auth";
+export * from "./cms-admin/audit-logs";
+export * from "./cms-admin/crud";
+export * from "./cms-admin/uploads";
+export * from "./cms-admin/sipp";
+export * from "./cms-admin/rss";
+export * from "./cms-admin/statistics";
+export * from "./cms-admin/media";
+export * from "./cms-admin/collections";
+export * from "./cms-admin/gallery";
+export * from "./cms-admin/system-updates";
+export * from "./cms-admin/wordpress-import";
+export * from "./cms-admin/visitors";

@@ -4,10 +4,15 @@ import { X } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { getMediaIcon } from "@/lib/collection-utils";
 import { formatBytes } from "@/lib/file-utils";
 
 import type { AdminMediaFile } from "@/lib/cms-admin-types";
+
+function getMediaIcon(file: AdminMediaFile): string {
+  if (file.mime_type.startsWith("video/")) return "🎬";
+  if (file.mime_type === "application/pdf") return "📄";
+  return "📎";
+}
 
 interface CollectionMediaGridItemProps {
   file: AdminMediaFile;
