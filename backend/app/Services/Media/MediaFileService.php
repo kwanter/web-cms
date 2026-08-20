@@ -16,9 +16,10 @@ use RuntimeException;
 use ZipArchive;
 
 /**
- * Encapsulates all MediaFile business logic: disk operations, DB transactions,
- * gallery sync, trash lifecycle, and bulk operations. Controllers stay thin
- * HTTP adapters that validate, authorize, delegate here, and shape responses.
+ * MediaFile business logic that spans multiple operations: bulk operations,
+ * zip export, usage resolution, rename, and permanent deletion. Single-item
+ * upload/replace/trash live in the Actions classes; controllers stay thin HTTP
+ * adapters that validate, authorize, delegate, and shape responses.
  */
 class MediaFileService
 {

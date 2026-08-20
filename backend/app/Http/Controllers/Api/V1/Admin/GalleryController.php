@@ -139,7 +139,7 @@ class GalleryController extends Controller
             ];
 
             if ($request->hasFile('file')) {
-                // Store the NEW file first: if store() throws, the transaction
+                // Store the NEW file first: if uploadAction->execute() throws, the transaction
                 // rolls back and the old file (record + disk) stays intact.
                 $mediaFile = $this->uploadAction->execute($request->file('file'), [], $request->user()->id);
 

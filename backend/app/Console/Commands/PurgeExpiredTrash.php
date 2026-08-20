@@ -53,7 +53,7 @@ class PurgeExpiredTrash extends Command
         }
 
         // Posts have no trash_expires_at column — expiry derives from deleted_at
-        // using the same 30-day TTL as MediaFileService::trash() and
+        // using the same 30-day TTL as MediaTrashAction::trash() and
         // PostObserver::deleted. No migration needed for a single derived value.
         $expiredPosts = Post::onlyTrashed()
             ->where('deleted_at', '<', now()->subDays(30))

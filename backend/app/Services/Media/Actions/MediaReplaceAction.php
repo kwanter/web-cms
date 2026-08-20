@@ -11,7 +11,7 @@ use Illuminate\Support\Facades\Storage;
 
 /**
  * Round-10 PR2: swap the on-disk file backing a MediaFile inside one
- * transaction (extracted verbatim from MediaFileService::replace).
+ * transaction (extracted verbatim from the former MediaFileService::replace).
  * The original file is deleted only after the new path is committed.
  */
 class MediaReplaceAction

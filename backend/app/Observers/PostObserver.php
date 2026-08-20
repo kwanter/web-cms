@@ -42,7 +42,7 @@ class PostObserver
         $this->invalidateCache();
         AuditLogger::log('delete', 'posts', $post);
         // Mass soft-delete keeps observer hooks off the hot path; the 30-day
-        // TTL matches MediaFileService::trash() so PurgeExpiredTrash reaps them.
+        // TTL matches MediaTrashAction::trash() so PurgeExpiredTrash reaps them.
         $post->galleryItems()->update([
             'deleted_at' => now(),
             'trash_expires_at' => now()->addDays(30),
