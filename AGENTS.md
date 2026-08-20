@@ -130,7 +130,7 @@ Routes without either are open to any authenticated admin. Check `routes/api.php
 | `backend/routes/api.php` | All API routes; role middleware declared per-route |
 | `packages/updater/` | Updater (deployment subsystem, Composer path-package web-cms/updater, namespace WebCms\Updater) |
 | `backend/app/Support/Imports/WordPressRestImporter.php` | WordPress migration importer |
-| `backend/app/Support/AdminAccess.php` | Role-check helper used across controllers |
+| `backend/app/Support/AdminRole.php` | Role-check helper used across controllers |
 | `backend/app/Filament/Resources/` | Admin UI resources (Filament v4) |
 | `frontend/src/lib/cms-{client,browser-client,admin-client}.ts` | The three API clients |
 | `frontend/src/lib/cms-types.ts` + `cms-admin-types.ts` | Hand-maintained TS mirror of Laravel API responses; wire shapes pinned by contract tests in `backend/tests/Feature/Api/V1/Contract/` — if a contract test fails, the API changed, update BOTH sides |
