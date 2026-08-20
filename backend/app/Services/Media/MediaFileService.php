@@ -9,7 +9,6 @@ use App\Support\LikePattern;
 use App\Support\Media\MediaUsageResolver;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
-use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -25,9 +24,6 @@ class MediaFileService
 {
     public function __construct(
         private readonly MediaUsageResolver $usageResolver,
-        private readonly Actions\MediaUploadAction $uploadAction,
-        private readonly Actions\MediaReplaceAction $replaceAction,
-        private readonly Actions\MediaTrashAction $trashAction,
     ) {}
 
     /**
@@ -55,29 +51,6 @@ class MediaFileService
         if ($search = $request->query('search')) {
             $query->where('original_name', 'like', LikePattern::contains((string) $search));
         }
-    }
-
-    /**
-     * Persist an uploaded file to disk and create the MediaFile record.
-     * Optionally mirrors it into the gallery inside the same transaction.
-     * Delegates to MediaUploadAction (round-9 PR1) — kept as the controller-
-     * facing API so call sites are untouched.
-     *
-     * @param  array{alt_text?: ?string, description?: ?string, sync_to_gallery?: bool, gallery_title?: ?string}  $meta
-     */
-    public function store(UploadedFile $file, array $meta, int $userId, ?string $directory = null): MediaFile
-    {
-        return $this->uploadAction->execute($file, $meta, $userId, $directory);
-    }
-
-    /**
-     * Swap the on-disk file backing a MediaFile, then update the DB record.
-     * The original file is deleted only after the new path is committed.
-     * Delegates to MediaReplaceAction (round-10 PR2).
-     */
-    public function replace(MediaFile $mediaFile, UploadedFile $file, bool $keepMetadata): MediaFile
-    {
-        return $this->replaceAction->execute($mediaFile, $file, $keepMetadata);
     }
 
     /**
@@ -111,23 +84,6 @@ class MediaFileService
             }
             $mediaFile->delete();
         });
-    }
-
-    /**
-     * Soft-delete (move to trash) with a 30-day expiration window.
-     * Delegates to MediaTrashAction (round-10 PR3).
-     */
-    public function trash(MediaFile $mediaFile): MediaFile
-    {
-        return $this->trashAction->trash($mediaFile);
-    }
-
-    /**
-     * Restore a trashed MediaFile. Delegates to MediaTrashAction (PR3).
-     */
-    public function restore(MediaFile $mediaFile): MediaFile
-    {
-        return $this->trashAction->restore($mediaFile);
     }
 
     /**
