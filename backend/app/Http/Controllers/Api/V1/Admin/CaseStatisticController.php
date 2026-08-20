@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\V1\Admin;
 
-use App\Http\Controllers\Concerns\BuildsPaginationEnvelope;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\Api\V1\Admin\CaseStatisticResource;
 use App\Models\CaseStatistic;
@@ -17,8 +16,6 @@ use Illuminate\Http\Response;
 
 class CaseStatisticController extends Controller
 {
-    use BuildsPaginationEnvelope;
-
     public function index(Request $request): JsonResponse
     {
         $query = CaseStatistic::query()
@@ -46,10 +43,7 @@ class CaseStatisticController extends Controller
 
         $paginated = $query->paginate((int) $request->input('per_page', 15));
 
-        return response()->json([
-            'data' => CaseStatisticResource::collection($paginated->items()),
-            ...$this->buildPaginationEnvelope($paginated),
-        ]);
+        return CaseStatisticResource::collection($paginated)->response();
     }
 
     public function store(Request $request): JsonResponse

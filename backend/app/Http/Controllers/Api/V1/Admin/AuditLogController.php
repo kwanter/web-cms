@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\V1\Admin;
 
-use App\Http\Controllers\Concerns\BuildsPaginationEnvelope;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\Api\V1\Admin\AuditLogResource;
 use App\Models\AuditLog;
@@ -14,8 +13,6 @@ use Illuminate\Http\Request;
 
 class AuditLogController extends Controller
 {
-    use BuildsPaginationEnvelope;
-
     public function index(Request $request): JsonResponse
     {
         $query = AuditLog::query()
@@ -54,10 +51,7 @@ class AuditLogController extends Controller
 
         $paginated = $query->paginate(20);
 
-        return response()->json([
-            'data' => AuditLogResource::collection($paginated->items()),
-            ...$this->buildPaginationEnvelope($paginated),
-        ]);
+        return AuditLogResource::collection($paginated)->response();
     }
 
     public function show(AuditLog $auditLog): JsonResponse

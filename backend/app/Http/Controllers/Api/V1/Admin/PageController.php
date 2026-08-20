@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers\Api\V1\Admin;
 
-use App\Http\Controllers\Concerns\BuildsPaginationEnvelope;
 use App\Http\Controllers\Concerns\NormalizesPublicationData;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Api\V1\Admin\StorePostRequest;
@@ -18,7 +17,6 @@ use Symfony\Component\HttpFoundation\Response;
 
 class PageController extends Controller
 {
-    use BuildsPaginationEnvelope;
     use NormalizesPublicationData;
 
     public function __construct(
@@ -46,10 +44,7 @@ class PageController extends Controller
             ->latest('created_at')
             ->paginate(15);
 
-        return response()->json([
-            'data' => PostResource::collection($pages->items()),
-            ...$this->buildPaginationEnvelope($pages),
-        ]);
+        return PostResource::collection($pages)->response();
     }
 
     public function store(StorePostRequest $request): JsonResponse
