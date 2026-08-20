@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\V1\Admin;
 
-use App\Http\Controllers\Concerns\BuildsPaginationEnvelope;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\Api\V1\Admin\SurveyResource;
 use App\Models\Survey;
@@ -16,8 +15,6 @@ use Illuminate\Validation\Rule;
 
 class SurveyController extends Controller
 {
-    use BuildsPaginationEnvelope;
-
     public function index(Request $request): JsonResponse
     {
         $query = Survey::query()->orderByDesc('period');
@@ -38,10 +35,7 @@ class SurveyController extends Controller
 
         $paginated = $query->paginate(15);
 
-        return response()->json([
-            'data' => SurveyResource::collection($paginated->items()),
-            ...$this->buildPaginationEnvelope($paginated),
-        ]);
+        return SurveyResource::collection($paginated)->response();
     }
 
     public function store(Request $request): JsonResponse

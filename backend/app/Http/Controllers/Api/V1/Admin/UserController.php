@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\V1\Admin;
 
-use App\Http\Controllers\Concerns\BuildsPaginationEnvelope;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\Api\V1\Admin\UserResource;
 use App\Models\User;
@@ -15,8 +14,6 @@ use Illuminate\Support\Facades\Hash;
 
 class UserController extends Controller
 {
-    use BuildsPaginationEnvelope;
-
     public function index(Request $request): JsonResponse
     {
         $query = User::query()->orderBy('name');
@@ -31,10 +28,7 @@ class UserController extends Controller
 
         $users = $query->paginate(15);
 
-        return response()->json([
-            'data' => UserResource::collection($users->items()),
-            ...$this->buildPaginationEnvelope($users),
-        ]);
+        return UserResource::collection($users)->response();
     }
 
     public function store(Request $request): JsonResponse

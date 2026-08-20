@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers\Api\V1\Admin;
 
-use App\Http\Controllers\Concerns\BuildsPaginationEnvelope;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\Api\V1\Admin\IntegrationRunResource;
 use App\Http\Resources\Api\V1\Admin\RssItemResource;
@@ -15,8 +14,6 @@ use Illuminate\Http\Request;
 
 class AdminRssController extends Controller
 {
-    use BuildsPaginationEnvelope;
-
     public function status(): JsonResponse
     {
         $lastRun = IntegrationRun::where('integration_name', 'rss')
@@ -72,9 +69,6 @@ class AdminRssController extends Controller
 
         $paginated = $query->paginate(20);
 
-        return response()->json([
-            'data' => RssItemResource::collection($paginated->items()),
-            ...$this->buildPaginationEnvelope($paginated),
-        ]);
+        return RssItemResource::collection($paginated)->response();
     }
 }

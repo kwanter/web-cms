@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers\Api\V1\Admin;
 
-use App\Http\Controllers\Concerns\BuildsPaginationEnvelope;
 use App\Http\Controllers\Concerns\NormalizesPublicationData;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Api\V1\Admin\StorePostRequest;
@@ -19,7 +18,6 @@ use Symfony\Component\HttpFoundation\Response;
 
 class PostController extends Controller
 {
-    use BuildsPaginationEnvelope;
     use NormalizesPublicationData;
 
     public function __construct(
@@ -56,20 +54,13 @@ class PostController extends Controller
             ->groupBy('status')
             ->pluck(DB::raw('COUNT(*)'), 'status');
 
-        $envelope = $this->buildPaginationEnvelope($posts);
-
-        return response()->json([
-            'data' => PostResource::collection($posts->items()),
-            'links' => $envelope['links'],
-            'meta' => [
-                ...$envelope['meta'],
-                'counts' => [
-                    'published' => (int) ($counts['published'] ?? 0),
-                    'draft' => (int) ($counts['draft'] ?? 0),
-                    'scheduled' => (int) ($counts['scheduled'] ?? 0),
-                ],
-            ],
-        ]);
+        return PostResource::collection($posts)
+            ->additional(['meta' => ['counts' => [
+                'published' => (int) ($counts['published'] ?? 0),
+                'draft' => (int) ($counts['draft'] ?? 0),
+                'scheduled' => (int) ($counts['scheduled'] ?? 0),
+            ]]])
+            ->response();
     }
 
     public function store(StorePostRequest $request): JsonResponse
