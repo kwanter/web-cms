@@ -14,6 +14,9 @@ use App\Http\Requests\Api\V1\Admin\ReplaceMediaFileRequest;
 use App\Http\Requests\Api\V1\Admin\UpdateMediaFileRequest;
 use App\Http\Resources\Api\V1\Admin\MediaFileResource;
 use App\Models\MediaFile;
+use App\Services\Media\Actions\MediaReplaceAction;
+use App\Services\Media\Actions\MediaTrashAction;
+use App\Services\Media\Actions\MediaUploadAction;
 use App\Services\Media\MediaFileService;
 use App\Support\AllowedUploads;
 use App\Support\Media\MediaUsageResolver;
@@ -29,6 +32,9 @@ class MediaFileController extends Controller
     public function __construct(
         private readonly MediaFileService $service,
         private readonly MediaUsageResolver $usageResolver,
+        private readonly MediaUploadAction $uploadAction,
+        private readonly MediaReplaceAction $replaceAction,
+        private readonly MediaTrashAction $trashAction,
     ) {}
 
     public function index(Request $request): AnonymousResourceCollection
@@ -52,7 +58,7 @@ class MediaFileController extends Controller
             'gallery_title' => ['nullable', 'string', 'max:255'],
         ]);
 
-        $result = $this->service->store($request->file('file'), [
+        $result = $this->uploadAction->execute($request->file('file'), [
             'alt_text' => $request->input('alt_text'),
             'description' => $request->input('description'),
             'sync_to_gallery' => $request->boolean('sync_to_gallery'),
@@ -120,14 +126,14 @@ class MediaFileController extends Controller
             return response()->json(['message' => 'Cannot trash a media file that is still referenced by posts or collections.', 'safe_to_delete' => false, 'total_references' => $this->usageResolver->totalReferences($mediaFile)], 422);
         }
 
-        return response()->json($this->service->trash($mediaFile));
+        return response()->json($this->trashAction->trash($mediaFile));
     }
 
     public function restore(MediaFile $mediaFile): JsonResponse
     {
         Gate::authorize('restore', $mediaFile);
 
-        return response()->json($this->service->restore($mediaFile));
+        return response()->json($this->trashAction->restore($mediaFile));
     }
 
     public function bulkRestore(BulkRestoreRequest $request): JsonResponse
@@ -214,7 +220,7 @@ class MediaFileController extends Controller
         // AUD-19: owner-or-admin_it policy; replace destroys the original file.
         Gate::authorize('update', $mediaFile);
 
-        return response()->json(['message' => 'File replaced', 'file' => $this->service->replace($mediaFile, $request->file('file'), $request->boolean('keep_metadata', true))]);
+        return response()->json(['message' => 'File replaced', 'file' => $this->replaceAction->execute($mediaFile, $request->file('file'), $request->boolean('keep_metadata', true))]);
     }
 
     public function download(MediaFile $mediaFile): Response
