@@ -48,7 +48,10 @@ class OpenApiSpecShapeTest extends TestCase
         $props = $schema['properties'] ?? [];
         $this->assertArrayHasKey('data', $props);
         $this->assertSame('integer', $props['data']['items']['properties']['id']['type'] ?? null);
-        $this->assertArrayHasKey('meta', $props);
+        // Envelope is the flat LengthAwarePaginator::toArray() wire shape (current_page,
+        // from, to, last_page, links, ... at the top level) — NOT data/links/meta nesting.
+        $this->assertArrayHasKey('current_page', $props);
+        $this->assertArrayHasKey('total', $props);
     }
 
     #[Test]
