@@ -99,6 +99,7 @@ class OpenApiSpecShapeTest extends TestCase
         foreach ($branches as $branch) {
             if (isset($branch['properties']['results'])) {
                 $withResults = $branch;
+                break;
             }
         }
         $this->assertNotNull($withResults, 'search schema has no results property');

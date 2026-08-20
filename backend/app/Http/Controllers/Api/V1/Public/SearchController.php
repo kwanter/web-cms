@@ -14,24 +14,14 @@ class SearchController extends Controller
 {
     use CachesPublicResponses;
 
-    /**
-     * @return array{query: string, results: array<int, array{type: string, title: string, slug: string, excerpt: ?string}>}
-     */
     public function __invoke(SearchRequest $request): JsonResponse
     {
         $term = $request->validated('q');
 
         if ($term === '') {
-            /** @var array{query: string, results: array<int, array{type: string, title: string, slug: string, excerpt: ?string}>} $empty */
-            $empty = [
-                'query' => '',
-                'results' => [],
-            ];
-
-            return response()->json($empty);
+            return response()->json($this->payload('', []));
         }
 
-        /** @var array{query: string, results: array<int, array{type: string, title: string, slug: string, excerpt: ?string}>} $data */
         $data = $this->cachePublicly('search', function () use ($term) {
             $likeTerm = LikePattern::contains($term);
 
@@ -68,12 +58,22 @@ class SearchController extends Controller
                 'excerpt' => $application->description,
             ]);
 
-            return [
-                'query' => $term,
-                'results' => $posts->concat($applications)->values(),
-            ];
+            return $this->payload($term, $posts->concat($applications)->values()->all());
         }, ['q' => $term]);
 
+        /** @var array{query: string, results: array<int, array{type: string, title: string, slug: string, excerpt: ?string}>} $data */
         return response()->json($data);
+    }
+
+    /**
+     * @param  array<int, array{type: string, title: string, slug: string, excerpt: ?string}>  $results
+     * @return array{query: string, results: array<int, array{type: string, title: string, slug: string, excerpt: ?string}>}
+     */
+    private function payload(string $query, array $results): array
+    {
+        return [
+            'query' => $query,
+            'results' => $results,
+        ];
     }
 }
