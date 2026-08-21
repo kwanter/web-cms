@@ -133,7 +133,7 @@ Routes without either are open to any authenticated admin. Check `routes/api.php
 | `backend/app/Support/AdminRole.php` | Role-check helper used across controllers |
 | `backend/app/Filament/Resources/` | Admin UI resources (Filament v4) |
 | `frontend/src/lib/cms-{client,browser-client,admin-client}.ts` | The three API clients |
-| `frontend/src/lib/cms-types.ts` + `cms-admin-types.ts` | Hand-maintained TS mirror of Laravel API responses; wire shapes pinned by contract tests in `backend/tests/Feature/Api/V1/Contract/` — if a contract test fails, the API changed, update BOTH sides |
+| `frontend/src/lib/cms-types.ts` + `cms-admin-types.ts` | Hand-maintained TS mirror of Laravel API responses; wire shapes pinned by contract tests in `backend/tests/Feature/Api/V1/Contract/` — if a contract test fails, the API changed, update BOTH sides. See `docs/adr-002-wire-contract-types.md` — codegen rejected; OpenAPI spec is docs-only |
 | `frontend/next.config.ts` | Build/runtime config including `backendOrigin()` |
 | `ops/scripts/cpanel-{preflight,package,deploy,split-packages}.sh` | cPanel release pipeline |
 | `ops/{DEPLOYMENT,ENVIRONMENT,BACKUP-RESTORE,CPANEL_DEPLOYMENT,UPDATE-SYSTEM,MIGRATION-REHEARSAL}.md` | Ops runbooks |
