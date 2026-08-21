@@ -29,7 +29,7 @@ web-cms/
 │       ├── contexts/auth-context.tsx # Auth provider (login/logout via admin client)
 │       └── lib/                      # API clients + transport (see below)
 ├── ops/                              # Runbooks + cpanel-{preflight,package,deploy,split-packages}.sh
-└── .github/workflows/                # backend, frontend, build-bootstrap, release (+ secret-scan)
+└── .github/workflows/                # backend, frontend, build-bootstrap, release (gitleaks runs inside backend.yml)
 ```
 
 ## Frontend API layer (`frontend/src/lib/`)
