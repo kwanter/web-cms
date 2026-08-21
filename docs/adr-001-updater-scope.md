@@ -3,6 +3,7 @@
 **Date:** 2026-08-13
 **Status:** Accepted — Option C selected (2026-08-13). Operator confirmed no cPanel SSH access.
 Re-confirmed Option C 2026-08-15 (round-6); extraction executed — code now at packages/updater as web-cms/updater, backend suite gates it.
+Size ratchet: backend/tests/Unit/Updater/UpdaterLocRatchetTest.php (2026-08-21, baseline 12,955 LOC).
 
 ## Context
 
