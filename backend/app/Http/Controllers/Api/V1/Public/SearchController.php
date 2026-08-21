@@ -19,10 +19,7 @@ class SearchController extends Controller
         $term = $request->validated('q');
 
         if ($term === '') {
-            return response()->json([
-                'query' => '',
-                'results' => [],
-            ]);
+            return response()->json($this->payload('', []));
         }
 
         $data = $this->cachePublicly('search', function () use ($term) {
@@ -61,12 +58,22 @@ class SearchController extends Controller
                 'excerpt' => $application->description,
             ]);
 
-            return [
-                'query' => $term,
-                'results' => $posts->concat($applications)->values(),
-            ];
+            return $this->payload($term, $posts->concat($applications)->values()->all());
         }, ['q' => $term]);
 
+        /** @var array{query: string, results: array<int, array{type: string, title: string, slug: string, excerpt: ?string}>} $data */
         return response()->json($data);
+    }
+
+    /**
+     * @param  array<int, array{type: string, title: string, slug: string, excerpt: ?string}>  $results
+     * @return array{query: string, results: array<int, array{type: string, title: string, slug: string, excerpt: ?string}>}
+     */
+    private function payload(string $query, array $results): array
+    {
+        return [
+            'query' => $query,
+            'results' => $results,
+        ];
     }
 }

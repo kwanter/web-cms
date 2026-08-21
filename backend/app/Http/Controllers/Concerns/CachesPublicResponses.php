@@ -15,7 +15,13 @@ use Illuminate\Support\Facades\Cache;
  */
 trait CachesPublicResponses
 {
-    private function cachePublicly(string $resource, callable $callback, array $params = []): mixed
+    /**
+     * @template T
+     *
+     * @param  \Closure(): T  $callback
+     * @return T
+     */
+    private function cachePublicly(string $resource, \Closure $callback, array $params = [])
     {
         $version = Cache::get('public:cache:version', 0);
         $key = 'public:'.$resource.':'.$version.':'.sha1(serialize($params));

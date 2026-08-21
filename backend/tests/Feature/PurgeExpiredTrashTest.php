@@ -90,7 +90,7 @@ class PurgeExpiredTrashTest extends TestCase
             'media_file_id' => $media->id,
         ]);
         // Set expiry before soft-delete: save() on an already-trashed row is
-        // invisible to the soft-delete scope (same ordering as MediaFileService::trash()).
+        // invisible to the soft-delete scope (same ordering as MediaTrashAction::trash()).
         $item->trash_expires_at = now()->subDay();
         $item->save();
         $item->delete();

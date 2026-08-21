@@ -1,0 +1,10 @@
+# Test fixtures and env examples carry fake secrets by design.
+[allowlist]
+description = "Test values and env examples"
+paths = [
+  "(^|/)phpunit\\.xml$",
+  "\\.test\\.tsx?$",
+  "(^|/)tests/",
+  "(^|/)\\.env\\.example$",
+  "(^|/)\\.env\\.production\\.example$",
+]

@@ -8,6 +8,7 @@ use App\Http\Controllers\Api\V1\Admin\CollectionController;
 use App\Http\Controllers\Api\V1\Admin\DashboardController;
 use App\Http\Controllers\Api\V1\Admin\MediaFileController;
 use App\Http\Controllers\Api\V1\Admin\MenuController;
+use App\Http\Controllers\Api\V1\Admin\PostController as AdminPostController;
 use App\Http\Controllers\Api\V1\Admin\SettingController;
 use App\Http\Controllers\Api\V1\Admin\SystemUpdateController;
 use App\Http\Controllers\Api\V1\Admin\UploadController;
@@ -49,19 +50,30 @@ Route::prefix('v1/admin')->middleware(['web', 'auth:sanctum', 'admin.role', 'thr
     // Dashboard
     Route::get('/dashboard/stats', [DashboardController::class, 'stats']);
 
-    // Posts CRUD
-    Route::apiResource('posts', App\Http\Controllers\Api\V1\Admin\PostController::class)->except(['destroy']);
-    Route::delete('posts/{post}', [App\Http\Controllers\Api\V1\Admin\PostController::class, 'destroy']);
-    Route::post('posts/{post}/restore', [App\Http\Controllers\Api\V1\Admin\PostController::class, 'restore'])
-        ->withTrashed();
-    Route::get('posts/{post}/preview', [App\Http\Controllers\Api\V1\Admin\PostController::class, 'preview']);
+    // Posts CRUD — the postType route default scopes PostController to
+    // type=post (see PostController::postType()). Explicit routes instead of
+    // apiResource because group-level defaults() does not exist and closure
+    // middleware would break route:cache (prod runs it via cpanel-deploy).
+    Route::get('posts', [AdminPostController::class, 'index'])->name('posts.index')->defaults('postType', 'post');
+    Route::post('posts', [AdminPostController::class, 'store'])->name('posts.store')->defaults('postType', 'post');
+    Route::get('posts/{post}', [AdminPostController::class, 'show'])->name('posts.show')->defaults('postType', 'post');
+    Route::match(['put', 'patch'], 'posts/{post}', [AdminPostController::class, 'update'])->name('posts.update')->defaults('postType', 'post');
+    Route::delete('posts/{post}', [AdminPostController::class, 'destroy'])->defaults('postType', 'post');
+    Route::post('posts/{post}/restore', [AdminPostController::class, 'restore'])
+        ->withTrashed()
+        ->defaults('postType', 'post');
+    Route::get('posts/{post}/preview', [AdminPostController::class, 'preview'])->defaults('postType', 'post');
     Route::post('uploads/image', [UploadController::class, 'uploadImage']);
     Route::post('uploads/attachment', [UploadController::class, 'uploadAttachment']);
 
-    // Pages CRUD (reuses Post model, scoped to type=page)
-    Route::apiResource('pages', App\Http\Controllers\Api\V1\Admin\PageController::class)->except(['destroy']);
-    Route::delete('pages/{page}', [App\Http\Controllers\Api\V1\Admin\PageController::class, 'destroy']);
-    Route::get('pages/{page}/preview', [App\Http\Controllers\Api\V1\Admin\PageController::class, 'preview']);
+    // Pages CRUD — same PostController scoped to type=page. The wildcard
+    // stays {post} so implicit binding feeds the Post $post signature.
+    Route::get('pages', [AdminPostController::class, 'index'])->name('pages.index')->defaults('postType', 'page');
+    Route::post('pages', [AdminPostController::class, 'store'])->name('pages.store')->defaults('postType', 'page');
+    Route::get('pages/{post}', [AdminPostController::class, 'show'])->name('pages.show')->defaults('postType', 'page');
+    Route::match(['put', 'patch'], 'pages/{post}', [AdminPostController::class, 'update'])->name('pages.update')->defaults('postType', 'page');
+    Route::delete('pages/{post}', [AdminPostController::class, 'destroy'])->defaults('postType', 'page');
+    Route::get('pages/{post}/preview', [AdminPostController::class, 'preview'])->defaults('postType', 'page');
 
     // Gallery CRUD
     // Static trash routes MUST come before apiResource to avoid {gallery_item} matching "trash".
