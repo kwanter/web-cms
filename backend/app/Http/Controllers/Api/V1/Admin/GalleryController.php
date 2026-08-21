@@ -7,6 +7,7 @@ namespace App\Http\Controllers\Api\V1\Admin;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\Api\V1\Admin\GalleryItemResource;
 use App\Models\GalleryItem;
+use App\Services\Media\Actions\MediaUploadAction;
 use App\Services\Media\MediaFileService;
 use App\Support\AllowedUploads;
 use App\Support\LikePattern;
@@ -21,6 +22,7 @@ class GalleryController extends Controller
 {
     public function __construct(
         private readonly MediaFileService $mediaFileService,
+        private readonly MediaUploadAction $uploadAction,
     ) {}
 
     public function index(Request $request): AnonymousResourceCollection
@@ -73,7 +75,7 @@ class GalleryController extends Controller
             $mediaFile = null;
 
             if ($request->hasFile('file') && ($validated['media_type'] ?? '') !== 'youtube_embed') {
-                $mediaFile = $this->mediaFileService->store($request->file('file'), [], $request->user()->id);
+                $mediaFile = $this->uploadAction->execute($request->file('file'), [], $request->user()->id);
             }
 
             return GalleryItem::query()->create([
@@ -137,9 +139,9 @@ class GalleryController extends Controller
             ];
 
             if ($request->hasFile('file')) {
-                // Store the NEW file first: if store() throws, the transaction
+                // Store the NEW file first: if uploadAction->execute() throws, the transaction
                 // rolls back and the old file (record + disk) stays intact.
-                $mediaFile = $this->mediaFileService->store($request->file('file'), [], $request->user()->id);
+                $mediaFile = $this->uploadAction->execute($request->file('file'), [], $request->user()->id);
 
                 $data['media_file_id'] = $mediaFile->id;
                 $oldMediaFile = $gallery_item->mediaFile;
@@ -247,7 +249,7 @@ class GalleryController extends Controller
 
         DB::transaction(function () use ($validated, $request, &$items): void {
             foreach ($validated['files'] as $index => $file) {
-                $mediaFile = $this->mediaFileService->store($file, [], $request->user()->id);
+                $mediaFile = $this->uploadAction->execute($file, [], $request->user()->id);
                 $mediaType = str_starts_with($mediaFile->mime_type, 'video/') ? 'video_upload' : 'image';
 
                 $item = GalleryItem::query()->create([

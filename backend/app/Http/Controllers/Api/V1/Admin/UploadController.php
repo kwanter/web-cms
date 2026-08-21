@@ -4,7 +4,7 @@ namespace App\Http\Controllers\Api\V1\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Http\Resources\Api\V1\Admin\MediaFileResource;
-use App\Services\Media\MediaFileService;
+use App\Services\Media\Actions\MediaUploadAction;
 use App\Support\AllowedUploads;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -14,7 +14,7 @@ use Symfony\Component\HttpFoundation\Response;
 class UploadController extends Controller
 {
     public function __construct(
-        private readonly MediaFileService $mediaFileService,
+        private readonly MediaUploadAction $uploadAction,
     ) {}
 
     /**
@@ -35,7 +35,7 @@ class UploadController extends Controller
         /** @var UploadedFile $file */
         $file = $request->file('file');
 
-        $mediaFile = $this->mediaFileService->store($file, [
+        $mediaFile = $this->uploadAction->execute($file, [
             'alt_text' => pathinfo($file->getClientOriginalName(), PATHINFO_FILENAME),
         ], $request->user()->id, 'posts/editor');
 
@@ -63,7 +63,7 @@ class UploadController extends Controller
         /** @var UploadedFile $file */
         $file = $request->file('file');
 
-        $mediaFile = $this->mediaFileService->store($file, [], $request->user()->id, 'attachments');
+        $mediaFile = $this->uploadAction->execute($file, [], $request->user()->id, 'attachments');
 
         return response()->json([
             'data' => [
