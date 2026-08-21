@@ -10,10 +10,10 @@ use App\Http\Resources\Api\V1\Admin\PostResource;
 use App\Models\Post;
 use App\Services\PostMediaCleanupService;
 use App\Support\LikePattern;
+use App\Support\PreviewUrl;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\URL;
 use Symfony\Component\HttpFoundation\Response;
 
 class PostController extends Controller
@@ -24,16 +24,27 @@ class PostController extends Controller
         protected PostMediaCleanupService $mediaCleanup,
     ) {}
 
+    /**
+     * post_type scope for this request, set per-route via ->defaults()
+     * ('post' for /posts, 'page' for /pages).
+     */
+    private function postType(Request $request): string
+    {
+        return (string) $request->route('postType', 'post');
+    }
+
     public function index(Request $request): JsonResponse
     {
+        $type = $this->postType($request);
+
         $posts = Post::query()
-            ->where('post_type', 'post')
+            ->where('post_type', $type)
             ->when(
                 $request->filled('status'),
                 fn ($query) => $query->where('status', $request->string('status')->value())
             )
             ->when(
-                $request->filled('type_category'),
+                $type === 'post' && $request->filled('type_category'),
                 fn ($query) => $query->where('type_category', $request->string('type_category')->value())
             )
             ->when(
@@ -44,10 +55,14 @@ class PostController extends Controller
                 $request->filled('author_id'),
                 fn ($query) => $query->where('author_id', $request->integer('author_id'))
             )
-            ->with(['author', 'categories', 'tags'])
+            ->with($type === 'post' ? ['author', 'categories', 'tags'] : ['author'])
             ->latest('published_at')
             ->latest('created_at')
             ->paginate(15);
+
+        if ($type !== 'post') {
+            return PostResource::collection($posts)->response();
+        }
 
         $counts = Post::query()
             ->where('post_type', 'post')
@@ -65,38 +80,48 @@ class PostController extends Controller
 
     public function store(StorePostRequest $request): JsonResponse
     {
+        $type = $this->postType($request);
+
         $validated = $request->validated();
-        $validated['post_type'] = 'post';
+        $validated['post_type'] = $type;
+        if ($type !== 'post') {
+            $validated['type_category'] = null;
+        }
         // Auto-assign the authenticated user as author
         $validated['author_id'] = $request->user()->id;
         $validated = $this->normalizePublicationData($validated);
 
         $post = Post::query()->create($validated);
 
-        if (array_key_exists('categories', $validated) || array_key_exists('tags', $validated)) {
+        if ($type === 'post' && (array_key_exists('categories', $validated) || array_key_exists('tags', $validated))) {
             $post->syncTaxonomy($validated['categories'] ?? [], $validated['tags'] ?? []);
         }
 
-        return PostResource::make($post->load(['author', 'categories', 'tags']))
+        return PostResource::make($post->load($type === 'post' ? ['author', 'categories', 'tags'] : ['author']))
             ->response()
             ->setStatusCode(Response::HTTP_CREATED);
     }
 
-    public function show(Post $post): PostResource
+    public function show(Request $request, Post $post): PostResource
     {
-        abort_unless($post->post_type === 'post', Response::HTTP_NOT_FOUND);
+        $type = $this->postType($request);
+        abort_unless($post->post_type === $type, Response::HTTP_NOT_FOUND);
 
-        return PostResource::make($post->load(['author', 'media', 'categories', 'tags']));
+        return PostResource::make($post->load($type === 'post' ? ['author', 'media', 'categories', 'tags'] : ['author']));
     }
 
     public function update(UpdatePostRequest $request, Post $post): JsonResponse
     {
-        abort_unless($post->post_type === 'post', Response::HTTP_NOT_FOUND);
+        $type = $this->postType($request);
+        abort_unless($post->post_type === $type, Response::HTTP_NOT_FOUND);
 
         $this->authorize('update', $post);
 
         $oldContent = $post->content;
         $validated = $request->validated();
+        if ($type !== 'post') {
+            $validated['type_category'] = null;
+        }
         $post->update($this->normalizePublicationData($validated, $post));
 
         // If content changed during this update, diff it against tracked
@@ -105,16 +130,16 @@ class PostController extends Controller
         // dirty state during the write. See laravel-review-anti-slop-bugs.md.
         $this->mediaCleanup->cleanupOrphanedContentMedia($post, $oldContent);
 
-        if (array_key_exists('categories', $validated) || array_key_exists('tags', $validated)) {
+        if ($type === 'post' && (array_key_exists('categories', $validated) || array_key_exists('tags', $validated))) {
             $post->syncTaxonomy($validated['categories'] ?? [], $validated['tags'] ?? []);
         }
 
-        return PostResource::make($post->load(['author', 'categories', 'tags']))->response();
+        return PostResource::make($post->load($type === 'post' ? ['author', 'categories', 'tags'] : ['author']))->response();
     }
 
-    public function destroy(Post $post): JsonResponse
+    public function destroy(Request $request, Post $post): JsonResponse
     {
-        abort_unless($post->post_type === 'post', Response::HTTP_NOT_FOUND);
+        abort_unless($post->post_type === $this->postType($request), Response::HTTP_NOT_FOUND);
 
         $this->authorize('delete', $post);
 
@@ -127,9 +152,9 @@ class PostController extends Controller
      * Restore a soft-deleted post; PostObserver::restored re-cascades the
      * gallery items soft-deleted with it.
      */
-    public function restore(Post $post): JsonResponse
+    public function restore(Request $request, Post $post): JsonResponse
     {
-        abort_unless($post->post_type === 'post', Response::HTTP_NOT_FOUND);
+        abort_unless($post->post_type === $this->postType($request), Response::HTTP_NOT_FOUND);
 
         $this->authorize('restore', $post);
 
@@ -138,31 +163,14 @@ class PostController extends Controller
         return PostResource::make($post->load(['author', 'categories', 'tags']))->response();
     }
 
-    public function preview(Post $post): JsonResponse
+    public function preview(Request $request, Post $post): JsonResponse
     {
-        abort_unless($post->post_type === 'post', Response::HTTP_NOT_FOUND);
+        abort_unless($post->post_type === $this->postType($request), Response::HTTP_NOT_FOUND);
 
-        $frontendBase = rtrim(config('app.frontend_url', 'http://localhost:3000'), '/');
-        $expiresAt = now()->addMinutes(15)->timestamp;
-
-        // Generate signed URL for API endpoint to get signature params
-        $apiSignedUrl = URL::temporarySignedRoute(
-            'api.v1.public.previews.posts',
-            $expiresAt,
-            ['post' => $post->id]
-        );
-
-        // Extract signature params from API URL
-        $parsed = parse_url($apiSignedUrl);
-        parse_str($parsed['query'] ?? '', $params);
-
-        // Build frontend preview URL with same signature params
-        $previewUrl = $frontendBase.'/preview/posts/'.$post->id
-            .'?expires='.($params['expires'] ?? '')
-            .'&signature='.($params['signature'] ?? '');
+        $plural = $post->post_type === 'page' ? 'pages' : 'posts';
 
         return response()->json([
-            'preview_url' => $previewUrl,
+            'preview_url' => PreviewUrl::for($post, $plural),
         ]);
     }
 }
