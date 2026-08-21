@@ -107,3 +107,15 @@ deploy-pipeline testing.
 2. Scope the extraction: identify which classes touch which `App\Models` and Filament pages.
 3. Create `web-cms/updater` package structure.
 4. Full deploy-pipeline testing before cutover.
+
+---
+
+## Re-evaluation trigger (added 2026-08-21)
+
+Re-evaluate Option B (git-pull deploy, deletes the whole subsystem) when either:
+- the cPanel plan is renewed or changed — ask the host whether SSH/git access is
+  available on any tier before renewing; or
+- a second deployment target appears that has shell access.
+
+Until then the package stays sealed: no features, no file-splitting refactors
+(see `packages/updater/src/README.md` dependency map).
