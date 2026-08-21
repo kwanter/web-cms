@@ -1,88 +1,57 @@
 # Architecture Map
 
-**File locations and project structure**
+**File locations and project structure** — structural, not enumerative.
+Per-endpoint truth: `backend/routes/api.php`. Per-command truth: `AGENTS.md`.
 
 ---
 
-## Directory Structure
+## Repository layout
 
 ```
 web-cms/
-├── app/
-│   ├── Http/
-│   │   ├── Controllers/Api/V1/Public/   # 13 read-only public endpoints
-│   │   └── Controllers/Api/V1/Admin/    # Sanctum-protected admin CRUD
-│   ├── Models/                           # Eloquent models
-│   └── Policies/                         # Authorization policies
-├── database/
-│   ├── migrations/                      # One file per table
-│   ├── factories/
-│   └── seeders/
-├── routes/
-│   ├── api.php                           # Public + Admin API routes
-│   └── web.php                           # Filament admin (Breeze?)
-├── frontend/  OR  src/   OR  app/ (Next.js)
+├── backend/                          # Laravel 12 (PHP 8.3+) — API + Filament admin
 │   ├── app/
-│   │   ├── (cms)/                        # Auth-protected CMS routes
-│   │   └── page.tsx                      # Public homepage
-│   ├── components/cms/                   # CMS admin UI components
-│   ├── lib/
-│   │   ├── cms-client.ts                 # Public API client
-│   │   ├── cms-admin-client.ts           # Sanctum auth client
-│   │   └── cms-admin-types.ts            # Admin API TypeScript types
-│   ├── contexts/auth-context.tsx         # Auth provider + login/logout
-│   └── hooks/use-auth.ts                 # useAuth convenience hook
-└── tests/                                # Laravel Dusk / Pest / PHPUnit
+│   │   ├── Http/Controllers/Api/V1/
+│   │   │   ├── Public/               # Signed read-only public endpoints
+│   │   │   ├── Admin/                # Sanctum + role-gated CRUD
+│   │   │   └── Auth/                 # login / logout / me (stateful SPA session)
+│   │   ├── Filament/                 # Pages (SiteSettings, CutoverControl) + Resources
+│   │   ├── Models/ · Policies/ · Observers/
+│   │   ├── Services/                 # Domain services (Integrations/, Scan/, …)
+│   │   └── Support/                  # AdminRole, SafeOutboundUrl, Imports/WordPress/
+│   ├── routes/api.php                # ALL API routes; role middleware declared per-route
+│   └── packages → ../packages        # via composer path repos
+├── packages/updater/                 # Sealed self-deploy subsystem (ADR-001), UPDATER_ENABLED-gated
+├── frontend/                         # Next.js 16 (React 19, TS, Tailwind v4)
+│   └── src/
+│       ├── app/                      # public site + app/cms/dashboard/* (admin SPA)
+│       ├── components/               # components/cms/* (admin UI) + public components
+│       ├── contexts/auth-context.tsx # Auth provider (login/logout via admin client)
+│       └── lib/                      # API clients + transport (see below)
+├── ops/                              # Runbooks + cpanel-{preflight,package,deploy,split-packages}.sh
+└── .github/workflows/                # backend, frontend, build-bootstrap, release (+ secret-scan)
 ```
 
-## Key File Locations
+## Frontend API layer (`frontend/src/lib/`)
 
-- **Laravel Config**: `.env`, `config/app.php`, `config/sanctum.php`
-- **Admin API Client**: `src/lib/cms-admin-client.ts`
-- **Auth Context**: `src/contexts/auth-context.tsx`
-- **Public API Client**: `src/lib/cms-client.ts`
-- **Migrations**: `database/migrations/`
-- **Routes**: `routes/api.php`
-- **Models**: `app/Models/`
+Three clients, one transport — do not fetch directly:
 
-## API Routes
+- `cms-client.ts` — server-side signed reads (`BACKEND_API_SHARED_SECRET`) → `/api/v1/public/*`
+- `cms-browser-client.ts` — browser public reads (unsigned)
+- `cms-admin-client.ts` — barrel over `cms-admin/*`; cookie-session admin calls → `/api/v1/admin/*`
+- `cms-transport.ts` — shared request/signing/error core used by the above
+- `cms-types.ts` + `cms-admin-types.ts` — hand-maintained API wire types,
+  pinned by contract tests in `backend/tests/Feature/Api/V1/Contract/`.
+  If a contract test fails, the API changed — update BOTH sides.
 
-**Public** (no auth):
-- `GET /api/v1/public/posts`
-- `GET /api/v1/public/posts/{slug}`
-- `GET /api/v1/public/pages`
-- `GET /api/v1/public/galleries`
-- `GET /api/v1/public/menus`
-- `GET /api/v1/public/applications`
-- `GET /api/v1/public/surveys`
-- `GET /api/v1/public/statistics`
+## Auth pattern (admin SPA)
 
-**Admin** (Sanctum + role guard):
-- CRUD on: posts, pages, galleries, menus, applications, surveys, statistics
-- User management (admin_it only)
-- Audit log access (admin_it only)
-- Settings management (admin_it only)
+1. `POST /sanctum/csrf-cookie` (stateful `web` middleware) → sets `XSRF-TOKEN` cookie
+2. `POST /api/v1/auth/login` with `X-XSRF-TOKEN` header → server session cookie
+3. Every `adminRequest()` call sends credentials + `X-XSRF-TOKEN` (see `cms-admin/core.ts`)
 
-## Common Patterns
-
-### Admin API call (authenticated)
-```typescript
-// 1. CSRF handshake
-await fetch('/sanctum/csrf-cookie', { credentials: 'include' })
-
-// 2. Authenticated request
-fetch('/api/v1/admin/posts', {
-  credentials: 'include',
-  headers: { 'X-CSRF-TOKEN': getCookie('_csrf') }
-})
-```
-
-### Route Model Binding (Gallery)
-```php
-Route::put('/{gallery}', [GalleryController::class, 'update'])
-    ->parameter('gallery', 'gallery_item');
-```
+No bearer tokens. Public server-to-server reads are HMAC-signed (`api.signature` middleware).
 
 ---
 
-**Last Updated**: 2026-04-25
+**Last Updated**: 2026-08-21
