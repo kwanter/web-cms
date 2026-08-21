@@ -88,12 +88,6 @@ parameters:
 			message: '#^Using nullsafe property access "\?\-\>published_at" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
 			identifier: nullsafe.neverNull
 			count: 1
-			path: app/Http/Controllers/Api/V1/Admin/PageController.php
-
-		-
-			message: '#^Using nullsafe property access "\?\-\>published_at" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 1
 			path: app/Http/Controllers/Api/V1/Admin/PostController.php
 
 		-
