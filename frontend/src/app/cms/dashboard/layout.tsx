@@ -231,7 +231,7 @@ export default function DashboardLayout({
           <button
             onClick={async () => {
               await logout();
-              window.location.href = "/cms/login";
+              router.push("/cms/login");
             }}
             className="dashboard-header__logout"
             type="button"

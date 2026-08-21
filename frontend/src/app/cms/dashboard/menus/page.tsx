@@ -2,7 +2,7 @@
 
 import { DndContext, closestCenter, KeyboardSensor, PointerSensor, useSensor, useSensors, type DragEndEvent } from "@dnd-kit/core";
 import { SortableContext, sortableKeyboardCoordinates, verticalListSortingStrategy } from "@dnd-kit/sortable";
-import { useState, useCallback } from "react";
+import { useState, useCallback, useMemo } from "react";
 import { toast } from "sonner";
 
 import { SortableMenuItem } from "@/components/cms/menu-sortable-item";
@@ -43,7 +43,7 @@ export default function MenusPage() {
       ),
     [],
   );
-  const menus = menuData ?? [];
+  const menus = useMemo(() => menuData ?? [], [menuData]);
 
   // DnD sensors
   const sensors = useSensors(

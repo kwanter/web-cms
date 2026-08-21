@@ -212,6 +212,9 @@ export function AchievementScreen({ data }: { data: ListingScreenData }) {
                   className="prestasi-card"
                 >
                   {imgSrc ? (
+                    // Prestasi grid sizes via CSS; next/image would need
+                    // per-breakpoint fill containers for no measured gain.
+                    // eslint-disable-next-line @next/next/no-img-element
                     <img src={imgSrc} alt={item.title} loading="lazy" />
                   ) : (
                     <div style={{ background: "var(--surface-alt, #f5f0eb)", width: "100%", height: "100%", display: "flex", alignItems: "center", justifyContent: "center" }}>

@@ -1,7 +1,7 @@
 "use client";
 
-import { Search, FileText, Image, Video, File, ChevronLeft, ChevronRight } from "lucide-react";
-import { useState, useEffect } from "react";
+import { Search, FileText, Image as ImageIcon, Video, File, ChevronLeft, ChevronRight } from "lucide-react";
+import { useState, useEffect, useCallback } from "react";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -37,7 +37,7 @@ function FileTypeIcon({
   className?: string;
 }) {
   if (mimeType.startsWith("image/"))
-    return <Image className={className ?? "h-4 w-4 text-blue-500"} />;
+    return <ImageIcon className={className ?? "h-4 w-4 text-blue-500"} />;
   if (mimeType.startsWith("video/"))
     return <Video className={className ?? "h-4 w-4 text-purple-500"} />;
   if (mimeType.includes("pdf"))
@@ -68,7 +68,7 @@ export function MediaLibraryBrowser({
     return "file";
   };
 
-  const fetchFiles = (pageNum: number, searchVal?: string) => {
+  const fetchFiles = useCallback((pageNum: number, searchVal?: string) => {
     setLoading(true);
     setError("");
     adminList<AdminPaginatedResponse<AdminMediaFile>>("admin/media-files", {
@@ -84,13 +84,15 @@ export function MediaLibraryBrowser({
       })
       .catch(() => setError("Gagal memuat daftar berkas."))
       .finally(() => setLoading(false));
-  };
+    // resolveApiType closes over filterType only.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [filterType]);
 
   useEffect(() => {
     if (!open) return;
     setSearch("");
     fetchFiles(1);
-  }, [open, filterType]);
+  }, [open, filterType, fetchFiles]);
 
   // Debounced search
   useEffect(() => {
@@ -154,7 +156,7 @@ export function MediaLibraryBrowser({
                   title={f.original_name}
                 >
                   {f.mime_type?.startsWith("image/") ? (
-                    // eslint-disable-next-line @next/next/no-img-element
+                     
                     <img
                       src={f.url}
                       alt={f.original_name}
@@ -216,7 +218,7 @@ export function MediaLibraryBrowser({
                   title={f.original_name}
                 >
                   {f.mime_type?.startsWith("image/") ? (
-                    // eslint-disable-next-line @next/next/no-img-element
+                     
                     <img
                       src={f.url}
                       alt={f.original_name}

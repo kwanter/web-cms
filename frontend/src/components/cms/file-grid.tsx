@@ -4,7 +4,7 @@ import {
   Star,
   Eye,
   Trash2,
-  Image,
+  Image as ImageIcon,
   Video,
   FileText,
   File,
@@ -153,7 +153,7 @@ export function FileGrid({
   };
 
   const getFileIcon = (file: AdminMediaFile) => {
-    if (file.is_image) return <Image className="h-10 w-10 text-muted-foreground" />;
+    if (file.is_image) return <ImageIcon className="h-10 w-10 text-muted-foreground" />;
     if (file.is_video) return <Video className="h-10 w-10 text-muted-foreground" />;
     if (file.is_pdf) return <FileText className="h-10 w-10 text-muted-foreground" />;
     return <File className="h-10 w-10 text-muted-foreground" />;

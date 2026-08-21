@@ -98,6 +98,9 @@ function RetryButton() {
       if (response.ok) {
         const data: { maintenance?: boolean } = await response.json();
         if (!data.maintenance) {
+          // Full reload is intentional: leaving maintenance mode must
+          // re-bootstrap the whole app, not SPA-navigate a degraded tree.
+          // eslint-disable-next-line @next/next/no-location-assign-relative-destination
           window.location.href = "/";
           return;
         }

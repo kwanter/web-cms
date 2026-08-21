@@ -18,7 +18,7 @@ export function FeaturedImagePanel({ value, onChange }: { value: string | null; 
       <h3 className="text-sm font-semibold text-slate-900">Featured image</h3>
       {previewUrl ? (
         <div className="relative overflow-hidden rounded-md border bg-slate-50">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
+          { }
           <img src={previewUrl} alt="Featured" className="aspect-video w-full object-cover" />
           <Button className="absolute right-2 top-2" size="icon" type="button" variant="secondary" onClick={() => onChange(null)}>
             <X className="size-4" />
