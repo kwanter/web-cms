@@ -7,7 +7,7 @@ Headless CMS for **PN Tanah Grogot** (Indonesian district court). Two apps in on
 - **Backend**: PHP **8.3+**, Laravel **12.60+**, Filament **v4**, Sanctum **v4**, Livewire 3, PHPUnit **11**, Laravel Pint, Larastan 3. `mews/purifier` for HTML sanitization.
 - **Frontend**: Next.js **16**, React **19**, TypeScript 5, Tailwind **v4**, shadcn/ui 4, TipTap 3, Vitest 3, Bun 1.3+. No Vite — Next.js only.
 - **DB**: SQLite (local + tests) / MySQL 8 (prod).
-- **Auth**: Sanctum bearer tokens for admin SPA; **HMAC-signed** server-to-server reads on public API.
+- **Auth**: Sanctum stateful SPA cookie sessions for admin API (`web` middleware + CSRF via `/sanctum/csrf-cookie`); **HMAC-signed** server-to-server reads on public API.
 
 ## Commands that save 30 minutes if you know them
 
@@ -59,7 +59,7 @@ CI enforces `bun install --frozen-lockfile`; the hook mirrors that locally.
 `frontend/src/lib/`:
 - `cms-client.ts` — **server-side**, signed reads against `/api/v1/public/*` using `BACKEND_API_SHARED_SECRET`.
 - `cms-browser-client.ts` — browser-side public reads (no secret).
-- `cms-admin-client.ts` — admin SPA, Sanctum bearer token, against `/api/v1/admin/*`. All calls funnel through `adminRequest()`.
+- `cms-admin-client.ts` — admin SPA barrel over `cms-admin/*` submodules; Sanctum cookie session + CSRF, against `/api/v1/admin/*`. All calls funnel through `adminRequest()`.
 
 Do not bypass these to fetch directly — they encode the auth + transport + error contract.
 
