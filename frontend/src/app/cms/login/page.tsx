@@ -55,7 +55,7 @@ function CmsLoginContent() {
         setSubmitting(false);
       }
     },
-    [nip, password, login, router],
+    [nip, password, login, router, redirect],
   );
 
   if (isLoading) {

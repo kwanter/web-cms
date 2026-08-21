@@ -1,4 +1,4 @@
-import { Plus, Image, Video, FileText, File, HardDrive } from "lucide-react";
+import { Plus, Image as ImageIcon, Video, FileText, File, HardDrive } from "lucide-react";
 import Link from "next/link";
 
 import { Badge } from "@/components/ui/badge";
@@ -35,7 +35,7 @@ export function FileHeader({ stats }: FileHeaderProps) {
             {stats.total} Total
           </Badge>
           <Badge variant="secondary" className="gap-1.5 px-3 py-1 text-sm">
-            <Image className="h-3.5 w-3.5" />
+            <ImageIcon className="h-3.5 w-3.5" />
             {stats.images} Gambar
           </Badge>
           <Badge variant="secondary" className="gap-1.5 px-3 py-1 text-sm">

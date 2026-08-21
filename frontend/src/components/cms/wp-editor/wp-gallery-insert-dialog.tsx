@@ -86,7 +86,7 @@ export function WpGalleryInsertDialog({ open, onOpenChange, onInsert }: { open: 
               <div className="grid min-h-48 grid-cols-3 gap-2 rounded-lg border bg-slate-50 p-3">
                 {images.length ? images.map((image, index) => (
                   <div key={`${image.src}-${index}`} className="group relative overflow-hidden rounded-md border bg-white">
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    { }
                     <img src={image.src} alt={image.alt ?? ""} className="aspect-square w-full object-cover" />
                     <button className="absolute right-1 top-1 rounded bg-white/90 p-1 opacity-0 shadow group-hover:opacity-100" type="button" onClick={() => setImages((current) => current.filter((_, i) => i !== index))}>
                       <X className="size-3" />

@@ -126,5 +126,5 @@ export function useWpEditorDocument(type: WpContentType, id?: number) {
     preview,
     updateDocument,
     updateSlug,
-  }), [document, error, loadingKey, preview, save, saveState, updateDocument, updateSlug]);
+  }), [document, error, preview, save, saveState, updateDocument, updateSlug]);
 }
