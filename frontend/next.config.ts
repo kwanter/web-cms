@@ -35,9 +35,8 @@ function contentSecurityPolicy(): string {
 
   return [
     "default-src 'self'",
-    // TODO(audit-2026-08-09): replace with nonce/hash policy for inline
-    // bootstrap scripts; requires ejecting Next.js inline scripts.
-    // Accepted-risk until then (requires a separate injection primitive).
+    // 'unsafe-inline' re-accepted per docs/adr-003-csp-unsafe-inline.md
+    // (re-open trigger: stored-XSS finding or first-class nonce support).
     `script-src 'self' 'unsafe-inline'${IS_PRODUCTION ? "" : " 'unsafe-eval'"}`,
     "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
     "font-src 'self' https://fonts.gstatic.com",
