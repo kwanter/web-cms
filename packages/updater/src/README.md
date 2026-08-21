@@ -38,7 +38,7 @@ Updater/  (namespace WebCms\Updater)
     │   └── VerifyPhase.php       (318 LOC)
     └── ... (30+ supporting classes)
 
-LegacyInterop has zero production callers (retained 2026-08-15 only because its test suite is still live; candidate for round-7 deletion with the test).
+LegacyInterop removed 2026-08-21 (audit follow-up): zero callers, keep-rationale expired.
 ```
 
 ## Trust surface
