@@ -80,7 +80,7 @@ Swapping these or unifying them breaks the signed-read path. Build-time vs runti
 `admin.role:admin_staff` — content staff (edit, upload, manage own resources).
 Routes without either are open to any authenticated admin. Check `routes/api.php` for per-route tier before changing authorization.
 
-### Updater subsystem (sealed — ~11.8k LOC V2 + ~1.3k helpers, ~47% of backend code)
+### Updater subsystem (sealed — ~13k LOC, roughly half of backend app code)
 
 `packages/updater/src/` — self-deployment cutover system. Swaps the CMS's own backend + frontend trees from signed GitHub releases via Filament `CutoverControl` page + `/admin/cutover/*` routes.
 
@@ -89,8 +89,7 @@ Routes without either are open to any authenticated admin. Check `routes/api.php
 - V1 removed; only V2 remains.
 - Trust surface includes filesystem rename/symlink, `exec()` for tar verification, GitHub fetch, Symfony `Process`. Don't edit casually.
 - Full ops doc: `ops/UPDATE-SYSTEM.md`.
-- `LegacyInterop` (`src/V2/LegacyInterop.php` + its 5-test suite) has no
-  runtime callers but is kept by decision (round-8, Option B) — do not delete.
+
 
 ### WordPress importer (fossilized migration, gated)
 
