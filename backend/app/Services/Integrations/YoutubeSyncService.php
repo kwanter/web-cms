@@ -11,7 +11,12 @@ use Throwable;
 
 class YoutubeSyncService
 {
-    public function __construct(private readonly IntegrationRunCoordinator $runs) {}
+    private IntegrationRunCoordinator $runs;
+
+    public function __construct(?IntegrationRunCoordinator $runs = null)
+    {
+        $this->runs = $runs ?? new IntegrationRunCoordinator;
+    }
 
     public function sync(?string $feedUrl = null): int
     {
