@@ -2,8 +2,11 @@
 
 namespace App\Console\Commands;
 
+use App\Support\Heartbeat;
+use App\Support\Net\SafeOutboundUrl;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\Http;
 use Symfony\Component\Process\Process;
 
 class BackupDatabase extends Command
@@ -32,12 +35,15 @@ class BackupDatabase extends Command
 
             $this->pruneOldBackups($backupDirectory);
             $offHost = $this->copyOffHost($target);
-            $this->writeLastRun('success', $target, $offHost['status'] ?? null, $offHost['path'] ?? null);
+            $remote = $this->pushRemote($target);
+            $this->writeLastRun('success', $target, $offHost['status'] ?? null, $offHost['path'] ?? null, $remote['status'] ?? null);
+            Heartbeat::ping(config('backup.heartbeat_url'));
             $this->info("Backup created at [{$target}].");
 
             return self::SUCCESS;
         } catch (\Throwable $exception) {
             $this->writeLastRun('failure');
+            Heartbeat::ping(config('backup.heartbeat_url'), ok: false);
             $this->error($exception->getMessage());
 
             return self::FAILURE;
@@ -48,7 +54,7 @@ class BackupDatabase extends Command
      * Status marker read by IntegrationHealthWidget. Written on success AND
      * failure so a silently-dead cron is distinguishable from a failed run.
      */
-    protected function writeLastRun(string $status, ?string $path = null, ?string $offHostStatus = null, ?string $offHostPath = null): void
+    protected function writeLastRun(string $status, ?string $path = null, ?string $offHostStatus = null, ?string $offHostPath = null, ?string $remoteStatus = null): void
     {
         File::put($this->lastRunPath(), (string) json_encode(array_filter([
             'status' => $status,
@@ -56,6 +62,7 @@ class BackupDatabase extends Command
             'path' => $path,
             'off_host_status' => $offHostStatus,
             'off_host_path' => $offHostPath,
+            'remote_status' => $remoteStatus,
         ])));
     }
 
@@ -185,5 +192,86 @@ class BackupDatabase extends Command
             ->sortByDesc(fn ($file) => $file->getMTime());
 
         $files->slice($retain)->each(fn ($file) => File::delete($file->getRealPath()));
+    }
+
+    /**
+     * Off-site push, driven by BACKUP_REMOTE_PUSH_URL. Unset → no-op. Push
+     * failures never fail the backup — same fail-soft rule as the off-host
+     * copy. When BACKUP_REMOTE_PASSPHRASE is set the artifact is encrypted
+     * (openssl AES-256-CBC + PBKDF2) before it leaves the host; without a
+     * passphrase copy outside this machine the off-site artifact is
+     * unrestorable, so treat the passphrase as part of the restore kit.
+     *
+     * @return array{status: string}|null
+     */
+    protected function pushRemote(string $target): ?array
+    {
+        $url = config('backup.remote_push_url');
+
+        if (blank($url)) {
+            return null;
+        }
+
+        $payload = $target;
+
+        try {
+            if (! blank(config('backup.remote_passphrase'))) {
+                $payload = $this->encryptArtifact($target);
+            }
+
+            $request = Http::withOptions(SafeOutboundUrl::fetchOptions((string) $url))
+                ->timeout(180);
+
+            if (! blank(config('backup.remote_push_token'))) {
+                $request = $request->withToken((string) config('backup.remote_push_token'));
+            }
+
+            $request->attach('backup', fopen($payload, 'rb'), basename($payload))
+                ->post((string) $url)
+                ->throw();
+
+            $this->info('Remote push completed.');
+
+            return ['status' => 'success'];
+        } catch (\Throwable $exception) {
+            $this->warn('Remote push skipped: '.$exception->getMessage());
+
+            return ['status' => 'failed'];
+        } finally {
+            if ($payload !== $target && File::exists($payload)) {
+                @File::delete($payload);
+            }
+        }
+    }
+
+    /**
+     * Encrypt an artifact via openssl. The passphrase travels through the
+     * process environment, never argv — same pattern as MYSQL_PWD for
+     * mysqldump in backupMysql().
+     */
+    protected function encryptArtifact(string $path): string
+    {
+        $encryptedPath = $path.'.enc';
+
+        $process = new Process([
+            config('backup.openssl_binary'),
+            'enc',
+            '-aes-256-cbc',
+            '-pbkdf2',
+            '-in', $path,
+            '-out', $encryptedPath,
+            '-pass', 'env:BACKUP_REMOTE_PASSPHRASE',
+        ], null, ['BACKUP_REMOTE_PASSPHRASE' => (string) config('backup.remote_passphrase')]);
+
+        $process->setTimeout(120);
+        $process->run();
+
+        if (! $process->isSuccessful() || ! File::exists($encryptedPath)) {
+            throw new \RuntimeException('Backup encryption failed: '.$process->getErrorOutput());
+        }
+
+        @chmod($encryptedPath, 0600); // AUD-33: encrypted or not, prod data by default
+
+        return $encryptedPath;
     }
 }

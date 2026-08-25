@@ -11,7 +11,7 @@ The backend already provides a real backup command:
 ```bash
 cd /home/CPANEL_USER/web-cms/backend
 php artisan database:backup
-10→```
+```
 
 Backup artifacts are written to:
 
@@ -25,7 +25,8 @@ File naming:
 Retention is controlled by `BACKUP_RETENTION_DAYS`.
 
 Each run writes a status marker to `storage/app/backups/last-run.json`
-(`{status: success|failure, finished_at, path?}`) — success AND failure —
+(`{status: success|failure, finished_at, path?, off_host_status?,
+off_host_path?, remote_status?}`) — success AND failure —
 which the admin dashboard health widget surfaces as the last-backup row.
 A stale timestamp there means the backup cron is dead, not that backups are
 slow.
@@ -50,6 +51,50 @@ only copy together with the database it protects.
 - The copy is fail-soft by design: a copy failure never fails the backup
   run (the local artifact is still written), so check the off-host copy
   explicitly, not the run exit code.
+
+## Off-Site Push (optional — different failure domain)
+
+`BACKUP_OFFHOST_PATH` protects against app-tree loss but stays on the same
+account and host. To survive the loss of the whole machine, set:
+
+- `BACKUP_REMOTE_PUSH_URL` — public HTTPS receiver (private/localhost
+  addresses are refused; redirects are not followed).
+- `BACKUP_REMOTE_PUSH_TOKEN` — bearer credential for the receiver. Use a
+  dedicated credential, never the updater's GitHub PAT.
+- `BACKUP_REMOTE_PASSPHRASE` — when set, the artifact is encrypted first
+  (openssl AES-256-CBC + PBKDF2). **Store this passphrase in the password
+  manager as well** — it must survive the loss of this host, or the
+  off-site artifact is unrestorable.
+- `BACKUP_HEARTBEAT_URL` — pinged on backup success; `{url}/fail` on
+  failure (healthchecks-style). Wire the ping service's alerting to it.
+
+The push POSTs the artifact as multipart field `backup` (filename
+`database-YYYYmmdd-His.sql` or `.sqlite`, plus `.enc` when encrypted). It is
+fail-soft: a push failure never fails the backup run; the outcome lands in
+`last-run.json` as `remote_status: success|failed`. **Receiver-side
+retention is the receiver's job** — configure it there.
+
+Restoring from the off-site copy:
+
+1. Fetch the newest artifact from the receiver.
+2. If it ends in `.enc`, decrypt (passphrase from the password manager):
+
+   ```bash
+   openssl enc -aes-256-cbc -pbkdf2 -d \
+     -in database-YYYYmmdd-His.sql.enc \
+     -out database-YYYYmmdd-His.sql \
+     -pass env:BACKUP_REMOTE_PASSPHRASE
+   ```
+
+3. Continue with the MySQL/SQLite restore procedures below.
+
+### Monthly off-site restore drill
+
+Once per month: fetch the newest off-site artifact, decrypt it (if
+encrypted), import it into a scratch database (staging or local) using the
+restore procedures below, and confirm the smoke checks pass. Record the
+date, the artifact used, and any issues with the host's ops notes. An
+off-site copy that has never been restored is a hypothesis, not a backup.
 
 ## Restore Drill Requirement
 
