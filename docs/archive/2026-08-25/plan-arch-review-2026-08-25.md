@@ -6,7 +6,8 @@
 > Task 4 closed **no-change**: the component has a live import chain
 > (`collections/[id]/page.tsx` → `collection-media-grid.tsx` →
 > `collection-media-grid-item.tsx`) — the ponytail dead-list was wrong about
-> it. Task 5 NOT executed — gated on the operator decision it names.
+> it. Task 5 executed 2026-08-25 after operator confirmation — Filament panel
+> declared ops-console-only in AGENTS.md.
 > Operator prerequisites and the decisions table remain open.
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
