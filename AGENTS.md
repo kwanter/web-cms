@@ -80,6 +80,10 @@ Swapping these or unifying them breaks the signed-read path. Build-time vs runti
 `admin.role:admin_staff` — content staff (edit, upload, manage own resources).
 Routes without either are open to any authenticated admin. Check `routes/api.php` for per-route tier before changing authorization.
 
+### Filament panel scope — ops console only
+
+The Filament panel (`/admin`) is an ops console: `SiteSettings`, `CutoverControl`, login, and health widgets. All content CRUD lives in the Next.js admin SPA (`/cms`). Do not add Filament Resources without an ADR superseding this declaration (operator-confirmed 2026-08-25).
+
 ### Updater subsystem (sealed — ~13k LOC, roughly half of backend app code)
 
 `packages/updater/src/` — self-deployment cutover system. Swaps the CMS's own backend + frontend trees from signed GitHub releases via Filament `CutoverControl` page + `/admin/cutover/*` routes.
@@ -130,7 +134,7 @@ Routes without either are open to any authenticated admin. Check `routes/api.php
 | `packages/updater/` | Updater (deployment subsystem, Composer path-package web-cms/updater, namespace WebCms\Updater) |
 | `backend/app/Support/Imports/WordPressRestImporter.php` | WordPress migration importer |
 | `backend/app/Support/AdminRole.php` | Role-check helper used across controllers |
-| `backend/app/Filament/Resources/` | Admin UI resources (Filament v4) |
+| `backend/app/Filament/Pages/` | Filament ops console — `SiteSettings`, `CutoverControl`, login (panel is ops-only; no Filament Resources without an ADR) |
 | `frontend/src/lib/cms-{client,browser-client,admin-client}.ts` | The three API clients |
 | `frontend/src/lib/cms-types.ts` + `cms-admin-types.ts` | Hand-maintained TS mirror of Laravel API responses; wire shapes pinned by contract tests in `backend/tests/Feature/Api/V1/Contract/` — if a contract test fails, the API changed, update BOTH sides. See `docs/adr-002-wire-contract-types.md` — codegen rejected; OpenAPI spec is docs-only |
 | `frontend/next.config.ts` | Build/runtime config including `backendOrigin()` |
