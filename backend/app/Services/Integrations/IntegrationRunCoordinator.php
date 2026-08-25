@@ -24,6 +24,7 @@ class IntegrationRunCoordinator
 
     public const STATUS_FAILED = 'failed';
 
+    /** @param array<string, mixed> $meta */
     public function start(string $integration, string $source, array $meta = []): IntegrationRun
     {
         $attributes = [
@@ -64,22 +65,29 @@ class IntegrationRunCoordinator
         return $count;
     }
 
+    /** @param array<string, mixed> $meta */
     public function succeed(IntegrationRun $run, int $itemsSynced = 0, array $meta = []): void
     {
         $this->finalize($run, self::STATUS_SUCCESS, $itemsSynced, null, $meta);
     }
 
-    /** Terminal state for mixed outcomes (SIPP rolling-window shape). Unused until a caller needs it. */
+    /**
+     * Terminal state for mixed outcomes (SIPP rolling-window shape). Unused until a caller needs it.
+     *
+     * @param  array<string, mixed>  $meta
+     */
     public function partial(IntegrationRun $run, int $itemsSynced = 0, array $meta = []): void
     {
         $this->finalize($run, self::STATUS_PARTIAL, $itemsSynced, null, $meta);
     }
 
+    /** @param array<string, mixed> $meta */
     public function fail(IntegrationRun $run, string $errorMessage, int $itemsSynced = 0, array $meta = []): void
     {
         $this->finalize($run, self::STATUS_FAILED, $itemsSynced, $errorMessage, $meta);
     }
 
+    /** @param array<string, mixed> $meta */
     private function finalize(IntegrationRun $run, string $status, int $itemsSynced, ?string $errorMessage, array $meta): void
     {
         $attributes = [
