@@ -23,11 +23,14 @@ use App\Observers\PostObserver;
 use App\Observers\PublicCacheObserver;
 use App\Support\AdminRole;
 use App\Support\AuditLogger;
+use App\Support\QueueFailureHeartbeat;
 use Illuminate\Auth\Events\Login;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
+use Illuminate\Queue\Events\JobFailed;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 
@@ -60,6 +63,12 @@ class AppServiceProvider extends ServiceProvider
         foreach ([MediaFile::class, Collection::class, SippSchedule::class, RssItem::class, YoutubeItem::class, Category::class, Tag::class, PostMedia::class] as $model) {
             $model::observe(PublicCacheObserver::class);
         }
+
+        // Ops heartbeat: a permanently failed queue job pings the ops channel
+        // (QUEUE_FAIL_HEARTBEAT_URL). Fail-soft; no job payload leaves the host.
+        Queue::failing(function (JobFailed $event): void {
+            app(QueueFailureHeartbeat::class)->handle($event);
+        });
 
         Event::listen(Login::class, function (Login $event): void {
             $user = $event->user;

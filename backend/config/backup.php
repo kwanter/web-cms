@@ -24,5 +24,8 @@ return [
     // Pinged by database:backup on success; "{url}/fail" on failure.
     'heartbeat_url' => env('BACKUP_HEARTBEAT_URL'),
 
+    // Pinged when a queue job fails permanently ("{url}/fail").
+    'queue_fail_heartbeat_url' => env('QUEUE_FAIL_HEARTBEAT_URL'),
+
     'openssl_binary' => env('OPENSSL_BINARY', 'openssl'),
 ];
