@@ -49,6 +49,8 @@ cpanel-package/
 
 # Local AI/tool/runtime artifacts
 .atlas/
+.mimosa/
+backend/.mimosa/
 
 # Next.js build output (tracked by mistake before this rule)
 .next/
