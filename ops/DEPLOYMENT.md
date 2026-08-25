@@ -235,10 +235,14 @@ If cPanel injects its own `PORT`, use the cPanel-provided value.
 
 ## cPanel cron
 
-Laravel scheduler, cPanel -> Cron Jobs:
+Laravel scheduler, cPanel -> Cron Jobs. The trailing `curl` is a liveness
+heartbeat: each cron pings its own URL on every successful run, and the ping
+service (healthchecks.io or any cron-ping provider) alerts when pings stop.
+The heartbeat MUST live on the cron command line — a ping scheduled inside
+`schedule:run` shares the scheduler's failure domain and detects nothing.
 
 ```cron
-* * * * * cd /home/CPANEL_USER/web-cms/backend && /usr/local/bin/php artisan schedule:run >> /home/CPANEL_USER/logs/web-cms-scheduler.log 2>&1
+* * * * * cd /home/CPANEL_USER/web-cms/backend && /usr/local/bin/php artisan schedule:run >> /home/CPANEL_USER/logs/web-cms-scheduler.log 2>&1 && curl -fsS -m 10 https://hc-ping.example.com/SCHEDULER-UUID >/dev/null
 ```
 
 If no persistent queue worker/Supervisor is available, use cron fallback.
@@ -246,8 +250,18 @@ The app dispatches to three queues (`default`, `updates`, `imports`), so all
 three must be listed or updater/import jobs sit in the `jobs` table forever:
 
 ```cron
-* * * * * cd /home/CPANEL_USER/web-cms/backend && /usr/local/bin/php artisan queue:work --queue=default,updates,imports --stop-when-empty --tries=3 --timeout=900 >> /home/CPANEL_USER/logs/web-cms-queue.log 2>&1
+* * * * * cd /home/CPANEL_USER/web-cms/backend && /usr/local/bin/php artisan queue:work --queue=default,updates,imports --stop-when-empty --tries=3 --timeout=900 >> /home/CPANEL_USER/logs/web-cms-queue.log 2>&1 && curl -fsS -m 10 https://hc-ping.example.com/QUEUE-UUID >/dev/null
 ```
+
+Additional failure signals beyond the two cron heartbeats (set in `.env`,
+each optional and public HTTPS only):
+
+- `QUEUE_FAIL_HEARTBEAT_URL` — pinged when a queue job fails permanently,
+  so stuck or repeated job failures alert even while the worker stays alive.
+- `BACKUP_HEARTBEAT_URL` — pinged on `database:backup` success and
+  `{url}/fail` on backup failure.
+- An external uptime monitor on `https://api.<domain>/api/v1/health` covers
+  "the whole site is down", which cron heartbeats cannot see.
 
 Set `DB_QUEUE_RETRY_AFTER=1200` in `.env` — it must be strictly greater than
 `--timeout` to prevent premature re-release of a still-running job.
