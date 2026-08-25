@@ -41,14 +41,18 @@ class SippSyncService
 
     private SippSyncCoordinator $coordinator;
 
+    private IntegrationRunCoordinator $runCoordinator;
+
     public function __construct(
         ?SippHtmlParser $parser = null,
         ?SippScheduleRepository $repository = null,
         ?SippSyncCoordinator $coordinator = null,
+        ?IntegrationRunCoordinator $runCoordinator = null,
     ) {
         $this->parser = $parser ?? new SippHtmlParser;
         $this->repository = $repository ?? new SippScheduleRepository;
         $this->coordinator = $coordinator ?? new SippSyncCoordinator;
+        $this->runCoordinator = $runCoordinator ?? new IntegrationRunCoordinator;
     }
 
     /** Legacy single-date sync entrypoint. Prefer syncDate()/syncRollingWindow() for new code. */
@@ -72,12 +76,7 @@ class SippSyncService
             }
         }
 
-        $run = IntegrationRun::query()->create([
-            'integration_name' => 'sipp',
-            'source' => $sourceUrl,
-            'status' => self::STATUS_RUNNING,
-            'started_at' => now(),
-        ]);
+        $run = $this->runCoordinator->start('sipp', $sourceUrl);
 
         try {
             // SSRF guard: DNS pin + reject private/internal hosts and redirects.
@@ -97,27 +96,18 @@ class SippSyncService
                 $upserted = $this->repository->upsertReturnedRows($result->rows);
             }
 
-            $run->update([
-                'status' => self::STATUS_SUCCESS,
-                'items_synced' => $upserted,
-                'finished_at' => now(),
-                'meta_json' => [
-                    'outcome' => $result->outcome,
-                    'can_reconcile' => $result->canReconcile,
-                    'warnings' => $result->warnings,
-                    'markers' => $result->markers,
-                ],
+            $this->runCoordinator->succeed($run, $upserted, [
+                'outcome' => $result->outcome,
+                'can_reconcile' => $result->canReconcile,
+                'warnings' => $result->warnings,
+                'markers' => $result->markers,
             ]);
 
             $this->invalidatePublicCaches();
 
             return $upserted;
         } catch (Throwable $exception) {
-            $run->update([
-                'status' => self::STATUS_FAILED,
-                'error_message' => $exception->getMessage(),
-                'finished_at' => now(),
-            ]);
+            $this->runCoordinator->fail($run, $exception->getMessage());
 
             $this->invalidatePublicCaches();
 
@@ -344,57 +334,44 @@ class SippSyncService
     {
         $baseUrl = IntegrationSettings::sippScheduleUrl();
         $statsUrl = Str::replaceLast('/list_jadwal_sidang', '/statistik_perkara', $baseUrl);
-        $run = IntegrationRun::query()->create([
-            'integration_name' => 'sipp_stats',
-            'source' => $statsUrl,
-            'status' => self::STATUS_RUNNING,
-            'started_at' => now(),
-        ]);
 
-        try {
-            // SSRF guard: DNS pin + reject private/internal hosts and redirects.
-            $response = Http::timeout(20)
-                ->withOptions(SafeOutboundUrl::fetchOptions($statsUrl))
-                ->asForm()
-                ->post($statsUrl, [
-                    'bulan' => $month,
-                    'tahun' => $year,
-                ]);
+        return $this->runCoordinator->run(
+            'sipp_stats',
+            $statsUrl,
+            fn (): int => $this->fetchStatistics($statsUrl, $month, $year),
+        );
+    }
 
-            if ($response->redirect()) {
-                throw new \RuntimeException("SIPP stats URL {$statsUrl} returned a redirect; redirects are not allowed.");
-            }
-
-            $response->throw();
-
-            $period = "{$year}-{$month}";
-            $rows = $this->parser->extractStatisticRows($response->body());
-            $synced = 0;
-
-            foreach ($rows as $row) {
-                CaseStatistic::query()->upsert(
-                    array_merge($row, ['period' => $period]),
-                    ['period', 'case_type', 'classification'],
-                    array_intersect_key($row, array_flip(['sisa_bulan_lalu', 'perkara_masuk', 'putus', 'minutasi', 'belum_minutasi', 'sisa'])),
-                );
-                $synced++;
-            }
-
-            $run->update([
-                'status' => self::STATUS_SUCCESS,
-                'items_synced' => $synced,
-                'finished_at' => now(),
+    protected function fetchStatistics(string $statsUrl, string $month, string $year): int
+    {
+        // SSRF guard: DNS pin + reject private/internal hosts and redirects.
+        $response = Http::timeout(20)
+            ->withOptions(SafeOutboundUrl::fetchOptions($statsUrl))
+            ->asForm()
+            ->post($statsUrl, [
+                'bulan' => $month,
+                'tahun' => $year,
             ]);
 
-            return $synced;
-        } catch (Throwable $exception) {
-            $run->update([
-                'status' => self::STATUS_FAILED,
-                'error_message' => $exception->getMessage(),
-                'finished_at' => now(),
-            ]);
-
-            throw $exception;
+        if ($response->redirect()) {
+            throw new \RuntimeException("SIPP stats URL {$statsUrl} returned a redirect; redirects are not allowed.");
         }
+
+        $response->throw();
+
+        $period = "{$year}-{$month}";
+        $rows = $this->parser->extractStatisticRows($response->body());
+        $synced = 0;
+
+        foreach ($rows as $row) {
+            CaseStatistic::query()->upsert(
+                array_merge($row, ['period' => $period]),
+                ['period', 'case_type', 'classification'],
+                array_intersect_key($row, array_flip(['sisa_bulan_lalu', 'perkara_masuk', 'putus', 'minutasi', 'belum_minutasi', 'sisa'])),
+            );
+            $synced++;
+        }
+
+        return $synced;
     }
 }
