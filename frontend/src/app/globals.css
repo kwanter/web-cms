@@ -4162,6 +4162,11 @@ body[data-contrast="yellow_black"] .ketua-page__profile-copy p:not(.ketua-page__
 }
 
 /* Local perkara detail dialog */
+/* next/font exposes the display face as a CSS var, not a Tailwind utility. */
+.schedule-dialog__title {
+  font-family: var(--font-display), serif;
+}
+
 .perkara-detail__parties {
   margin: 0 0 14px;
   font-size: 0.925rem;
@@ -4284,15 +4289,12 @@ body[data-contrast="yellow_black"] .ketua-page__profile-copy p:not(.ketua-page__
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 0.5rem;
   padding: 1rem 0 0;
 }
 .schedule-pagination__info {
   font-size: 0.8125rem;
   color: var(--muted, #765947);
-}
-.schedule-pagination__controls {
-  display: flex;
-  gap: 0.5rem;
 }
 .schedule-pagination__btn {
   font-size: 0.8125rem;
@@ -4321,9 +4323,6 @@ body[data-contrast="yellow_black"] .ketua-page__profile-copy p:not(.ketua-page__
     text-align: center;
     order: -1;
     font-size: 0.75rem;
-  }
-  .schedule-pagination__controls {
-    gap: 0.5rem;
   }
   .schedule-pagination__btn {
     min-height: 44px;
@@ -7493,18 +7492,6 @@ body[data-contrast="yellow_black"] .ketua-page__profile-copy p:not(.ketua-page__
 
 .maklumat-document-card__button:hover {
   transform: translateY(-1px);
-}
-
-.maklumat-document-card__link,
-.maklumat-lightbox-open,
-.maklumat-guidance-card a {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 44px;
-  border-radius: 999px;
-  font-weight: 800;
-  text-decoration: none;
 }
 
 .maklumat-document-card__waiting {

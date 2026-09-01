@@ -53,7 +53,7 @@ function ScheduleCard({ item }: { item: SippScheduleItem }) {
 
   return (
     <>
-      <button type="button" className="schedule-card schedule-card--link" onClick={openPanel} aria-haspopup="dialog">
+      <button type="button" className="schedule-card" onClick={openPanel} aria-haspopup="dialog">
         <span className="schedule-card__case">
           <span className="schedule-card__label">Nomor Perkara</span>
           <strong className="schedule-card__case-number">{item.case_number}</strong>
@@ -77,7 +77,7 @@ function ScheduleCard({ item }: { item: SippScheduleItem }) {
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="max-w-lg">
           <DialogHeader>
-            <DialogTitle className="text-left font-display text-xl leading-snug">
+            <DialogTitle className="schedule-dialog__title text-left text-xl leading-snug">
               {item.case_number}
             </DialogTitle>
             <DialogDescription className="sr-only">
