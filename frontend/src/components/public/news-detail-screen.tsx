@@ -7,6 +7,7 @@ import { useState } from "react";
 import { LinkList, MetaList, ScreenIntro, SurfaceCard } from "@/components/public/shared";
 import { ReadingProgress } from "@/components/reading-progress";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
+import { isEmbedHost } from "@/lib/cms-mappers/shared";
 import { sanitizeHtml } from "@/lib/sanitize-html";
 
 import type { MediaGalleryItem, PostDetailScreenData } from "@/lib/cms-types";
@@ -72,7 +73,10 @@ function MediaGallery({ items }: { items: MediaGalleryItem[] }) {
         <DialogContent className="max-w-4xl p-0 overflow-hidden">
           <DialogTitle className="sr-only">Penampil media</DialogTitle>
           {activeMedia && activeMedia.type === 'video' && (
-            activeMedia.src.includes("youtube.com") || activeMedia.src.includes("youtu.be") ? (
+            // Exact-host check (S7): only known embed providers render as an
+            // iframe; uploaded media (relative or off-host URLs) falls back
+            // to the native <video> element. No substring matching.
+            isEmbedHost(activeMedia.src) ? (
               <iframe
                 src={activeMedia.src}
                 className="aspect-video w-full"

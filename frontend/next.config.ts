@@ -37,6 +37,9 @@ function contentSecurityPolicy(): string {
     "default-src 'self'",
     // 'unsafe-inline' re-accepted per docs/adr-003-csp-unsafe-inline.md
     // (re-open trigger: stored-XSS finding or first-class nonce support).
+    // Status 2026-09-01: the trigger was met; the stored-XSS injection paths
+    // are closed (URL validation per plan-security-remediation-2026-09-01),
+    // but 'unsafe-inline' stays load-bearing until nonce CSP lands (ADR-004).
     `script-src 'self' 'unsafe-inline'${IS_PRODUCTION ? "" : " 'unsafe-eval'"}`,
     "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
     "font-src 'self' https://fonts.gstatic.com",
@@ -44,6 +47,9 @@ function contentSecurityPolicy(): string {
     `connect-src ${connectSrc.join(" ")}`,
     "frame-src 'self' https://www.youtube.com https://www.youtube-nocookie.com",
     "frame-ancestors 'self'",
+    "base-uri 'self'",
+    "form-action 'self'",
+    "object-src 'none'",
   ].join("; ") + ";";
 }
 

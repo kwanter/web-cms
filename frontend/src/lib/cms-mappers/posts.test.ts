@@ -89,3 +89,42 @@ describe("mapPostDetailScreenData media mapping", () => {
     );
   });
 });
+
+describe("mapPostDetailScreenData embed_url validation (S7)", () => {
+  const withEmbed = (embed_url: string | null): ApiPostDetailResponse => ({
+    ...payload,
+    post: {
+      ...payload.post,
+      media: [
+        {
+          title: "Video embed",
+          file_path: null,
+          embed_url,
+          caption: null,
+          media_type: "video_embed",
+          mime_type: null,
+        },
+      ],
+    },
+  });
+
+  it("keeps trusted embed hosts as video_embed items", () => {
+    const data = mapPostDetailScreenData(withEmbed("https://www.youtube.com/embed/x"));
+
+    expect(data.mediaItems).toEqual([
+      { type: "video_embed", embedUrl: "https://www.youtube.com/embed/x", alt: "Video embed" },
+    ]);
+  });
+
+  it("excludes javascript: embed URLs", () => {
+    const data = mapPostDetailScreenData(withEmbed("javascript:alert(1)"));
+
+    expect(data.mediaItems).toEqual([]);
+  });
+
+  it("excludes off-host URLs that merely mention a trusted host", () => {
+    const data = mapPostDetailScreenData(withEmbed("https://evil.com/?x=www.youtube.com"));
+
+    expect(data.mediaItems).toEqual([]);
+  });
+});
