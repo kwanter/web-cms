@@ -4161,12 +4161,13 @@ body[data-contrast="yellow_black"] .ketua-page__profile-copy p:not(.ketua-page__
   gap: 5px;
 }
 
-/* Local perkara detail dialog */
-/* next/font exposes the display face as a CSS var, not a Tailwind utility. */
+/* Dialog title — next/font exposes the display face as a CSS var, not a
+   Tailwind utility. */
 .schedule-dialog__title {
   font-family: var(--font-display), serif;
 }
 
+/* Local perkara detail dialog */
 .perkara-detail__parties {
   margin: 0 0 14px;
   font-size: 0.925rem;

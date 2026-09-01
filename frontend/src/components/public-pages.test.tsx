@@ -172,7 +172,7 @@ describe("public page screens", () => {
     render(
       <StaticPageScreen
         data={{
-          breadcrumb: "Beranda / Halaman",
+          breadcrumb: "Halaman",
           title: "Profil Layanan",
           description: "Ringkasan layanan publik",
           metaItems: [{ label: "Slug", value: "profil-layanan" }],
@@ -191,7 +191,7 @@ describe("public page screens", () => {
       <StaticPageScreen
         data={{
           variant: "ketua",
-          breadcrumb: "Beranda / Pengantar Ketua",
+          breadcrumb: "Pengantar Ketua",
           title: "Pengantar Ketua Pengadilan Negeri Tanah Grogot",
           description: "Sambutan resmi Ketua Pengadilan Negeri Tanah Grogot.",
           metaItems: [{ label: "Halaman", value: "Resmi" }],
@@ -217,7 +217,7 @@ describe("public page screens", () => {
     render(
       <SearchScreen
         data={{
-          breadcrumb: "Beranda / Pencarian",
+          breadcrumb: "Pencarian",
           title: "Pencarian lintas konten publik",
           description: "Masukkan kata kunci",
           query: "",
