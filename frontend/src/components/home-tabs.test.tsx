@@ -38,14 +38,14 @@ describe("HomeTabs", () => {
   it("navigates to next and previous topic pages", () => {
     render(<HomeTabs tabs={paginatedTabs} />);
 
-    fireEvent.click(screen.getByRole("button", { name: "Topik sesudah" }));
+    fireEvent.click(screen.getByRole("button", { name: "Item berikutnya" }));
 
     expect(screen.queryByText("Berita 1")).not.toBeInTheDocument();
     expect(screen.getByText("Berita 4")).toBeInTheDocument();
     expect(screen.getByText("Berita 5")).toBeInTheDocument();
     expect(screen.getByText("Halaman 2 dari 2")).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole("button", { name: "Topik sebelumnya" }));
+    fireEvent.click(screen.getByRole("button", { name: "Item sebelumnya" }));
 
     expect(screen.getByText("Berita 1")).toBeInTheDocument();
     expect(screen.queryByText("Berita 4")).not.toBeInTheDocument();
@@ -54,7 +54,7 @@ describe("HomeTabs", () => {
   it("resets to page one when switching tabs", () => {
     render(<HomeTabs tabs={paginatedTabs} />);
 
-    fireEvent.click(screen.getByRole("button", { name: "Topik sesudah" }));
+    fireEvent.click(screen.getByRole("button", { name: "Item berikutnya" }));
     fireEvent.click(screen.getByRole("tab", { name: "Pengumuman" }));
     fireEvent.click(screen.getByRole("tab", { name: "Berita" }));
 
@@ -69,7 +69,7 @@ describe("HomeTabs", () => {
     fireEvent.click(screen.getByRole("tab", { name: "Pengumuman" }));
 
     expect(screen.getByText("Pengumuman 1")).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Topik sesudah" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Item berikutnya" })).not.toBeInTheDocument();
     expect(screen.queryByText(/Halaman/)).not.toBeInTheDocument();
   });
 });
