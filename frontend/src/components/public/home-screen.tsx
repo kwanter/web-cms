@@ -1,6 +1,5 @@
 "use client";
 
-import { CalendarDays, Newspaper, Phone } from "lucide-react";
 import dynamic from "next/dynamic";
 import Image from "next/image";
 import Link from "next/link";
@@ -242,11 +241,6 @@ export function HomeScreen({
 }: {
   data: HomeScreenData;
 }) {
-  const tagline =
-    typeof data.settings.tagline === "string" && data.settings.tagline.trim()
-      ? data.settings.tagline
-      : null;
-
   return (
     <div className="page-stack">
       <section className="home-hero-wrapper">
@@ -259,43 +253,7 @@ export function HomeScreen({
             sizes="(max-width: 760px) calc(100vw - 16px), (max-width: 1100px) calc(100vw - 24px), 1392px"
             className="home-hero-banner__image"
           />
-          <div className="home-hero-panel">
-            {tagline ? <p className="home-hero-panel__tagline">{tagline}</p> : null}
-            <h1 className="home-hero-panel__title">Pengadilan Negeri Tanah Grogot</h1>
-            <form action="/pencarian" method="get" className="home-hero-panel__search" role="search">
-              <input
-                type="search"
-                name="q"
-                aria-label="Cari di situs pengadilan"
-                placeholder="Cari berita, pengumuman, halaman…"
-                className="home-hero-panel__input"
-              />
-              <button type="submit" className="home-hero-panel__submit">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" aria-hidden="true">
-                  <circle cx="11" cy="11" r="8" />
-                  <line x1="21" y1="21" x2="16.65" y2="16.65" />
-                </svg>
-                <span className="home-hero-panel__submit-label">Cari</span>
-              </button>
-            </form>
-            <nav className="home-hero-tasks" aria-label="Layanan utama">
-              <Link href="/jadwal-sidang" className="home-hero-task">
-                <CalendarDays size={22} aria-hidden="true" />
-                <strong>Jadwal Sidang</strong>
-                <span>Cari jadwal sidang per tanggal</span>
-              </Link>
-              <Link href="/berita" className="home-hero-task">
-                <Newspaper size={22} aria-hidden="true" />
-                <strong>Berita &amp; Pengumuman</strong>
-                <span>Berita, pengumuman, dan relaas</span>
-              </Link>
-              <Link href="/hubungi-kami" className="home-hero-task">
-                <Phone size={22} aria-hidden="true" />
-                <strong>Hubungi Kami</strong>
-                <span>Alamat, telepon, jam layanan</span>
-              </Link>
-            </nav>
-          </div>
+          <h1 className="sr-only">Pengadilan Negeri Tanah Grogot</h1>
         </div>
       </section>
 
