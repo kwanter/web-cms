@@ -110,7 +110,7 @@ fi
 if [ "$MODE" = "serve" ]; then
     echo "[entrypoint] migrate..."
     php artisan migrate --force
-    SEEDED=$(php -r 'try { $p = new PDO(sprintf("mysql:host=%s;port=%s;dbname=%s", getenv("DB_HOST"), getenv("DB_PORT"), getenv("DB_DATABASE")), getenv("DB_USERNAME"), getenv("DB_PASSWORD")); echo $p->query("SELECT COUNT(*) FROM users")->fetchColumn(); } catch (Throwable) { echo "0"; }')
+    SEEDED=$(php -r 'try { $p = new PDO(sprintf("mysql:host=%s;port=%s;dbname=%s", getenv("DB_HOST"), getenv("DB_PORT"), getenv("DB_DATABASE")), getenv("DB_USERNAME"), getenv("DB_PASSWORD")); echo $p->query("SELECT COUNT(*) FROM users")->fetchColumn(); } catch (Throwable) { exit(1); }') || fail "seed-gate probe failed (users table unreadable — refusing to auto-seed a possibly-populated database)"
     if [ "$SEEDED" = "0" ]; then
         echo "[entrypoint] fresh database, seeding..."
         php artisan db:seed --force
