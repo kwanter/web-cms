@@ -50,6 +50,7 @@ openssl rand -hex 32
 | `SESSION_SECURE_COOKIE` | `true` | HTTPS-only cookies. |
 | `SESSION_COOKIE` | `web-cms-session` | Canonical session-cookie name. Pin it so production does not derive the cookie from `APP_NAME`. Must equal the frontend `SESSION_COOKIE`. After changing it, refresh the config cache (`php artisan config:cache`). |
 | `SANCTUM_STATEFUL_DOMAINS` | `pn-tanahgrogot.go.id,www.pn-tanahgrogot.go.id,api.pn-tanahgrogot.go.id` | Required for Sanctum SPA auth. |
+| `TRUSTED_PROXIES` | `127.0.0.1,10.0.0.0/8` | Comma-separated proxy IPs/CIDRs terminating client connections. Required when a proxy/CDN fronts the host — see [Behind a proxy/CDN](#behind-a-proxycdn). |
 | `CACHE_STORE` | `database` | cPanel-safe default. |
 | `QUEUE_CONNECTION` | `database` | Required for scheduled/background work. |
 | `FILESYSTEM_DISK` | `public` | Required for uploaded media exposed through `/storage`. |
@@ -63,6 +64,21 @@ openssl rand -hex 32
 | `STATUS_PAGE_TOKEN` | 64 hex chars or blank | v1.3.2 status page auth. Sent via `X-Status-Token` header (v1.3.2 changed from URL query param). Leave blank to disable. |
 | `MYSQLDUMP_BINARY` | `/usr/bin/mysqldump` | Used by `php artisan database:backup`; cPanel path may differ. |
 | `BACKUP_RETENTION_DAYS` | `7` | Removes old backup artifacts automatically. |
+
+### Behind a proxy/CDN
+
+If a reverse proxy or CDN terminates client connections in front of the backend
+(cPanel LiteSpeed/Apache, Cloudflare, an nginx VPS front), set `TRUSTED_PROXIES`
+in `backend/.env` to the comma-separated proxy IPs/CIDRs, e.g.
+`TRUSTED_PROXIES=127.0.0.1,10.0.0.0/8`. Unset behind a proxy, Laravel sees every
+request as coming from the proxy IP: rate-limit buckets collapse to one shared
+bucket (an attacker can lock out all logins platform-wide) and logs record the
+proxy instead of the client.
+
+Verify after setting: hit the backend from an external network and confirm
+`$request->ip()` returns the real client address, not the proxy address — e.g.
+check the IP recorded in `storage/logs/laravel*.log` after a login attempt, or
+log `$request->ip()` from a temporary middleware.
 
 ## Frontend Node.js App Variables
 
