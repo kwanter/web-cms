@@ -8,14 +8,36 @@ export function isExternalHref(href: string) {
 
 type ScreenIntroProps = {
   breadcrumb: string;
+  /** Structured trail for screens whose middle crumbs are real destinations
+   * (e.g. article → category listing). Wins over `breadcrumb` when present. */
+  crumbs?: { label: string; href?: string }[];
   title: string;
   description?: string;
 };
 
-export function ScreenIntro({ breadcrumb, title, description }: ScreenIntroProps) {
+export function ScreenIntro({ breadcrumb, crumbs, title, description }: ScreenIntroProps) {
+  const items = crumbs ?? [{ label: breadcrumb }];
   return (
     <section className="shell-inner screen-intro">
-      <p className="screen-intro__breadcrumb">{breadcrumb}</p>
+      <nav className="screen-intro__breadcrumb" aria-label="Breadcrumb">
+        <ol>
+          <li>
+            <Link href="/">Beranda</Link>
+          </li>
+          {items.map((crumb, i) => {
+            const isLast = i === items.length - 1;
+            return (
+              <li key={`${crumb.label}-${i}`} aria-current={isLast ? "page" : undefined}>
+                {!isLast && crumb.href ? (
+                  <Link href={crumb.href}>{crumb.label}</Link>
+                ) : (
+                  crumb.label
+                )}
+              </li>
+            );
+          })}
+        </ol>
+      </nav>
       <h1>{title}</h1>
       {description ? <p className="screen-intro__description">{description}</p> : null}
     </section>
@@ -26,14 +48,20 @@ export function SurfaceCard({
   title,
   children,
   compact,
+  emphasis,
 }: {
   title?: string;
   children: React.ReactNode;
   compact?: boolean;
+  emphasis?: boolean;
 }) {
   return (
     <section className={compact ? "surface surface--compact" : "surface"}>
-      {title ? <h2 className="surface__title">{title}</h2> : null}
+      {title ? (
+        <h2 className={emphasis ? "surface__title surface__title--primary" : "surface__title"}>
+          {title}
+        </h2>
+      ) : null}
       {children}
     </section>
   );
@@ -81,8 +109,9 @@ export function CardWrapper({
 
   if (isExternalHref(href)) {
     return (
-      <a href={href} target="_blank" rel="noreferrer" className={className}>
+      <a href={href} target="_blank" rel="noopener noreferrer" className={className}>
         {children}
+        <span className="sr-only">(terbuka di tab baru)</span>
       </a>
     );
   }

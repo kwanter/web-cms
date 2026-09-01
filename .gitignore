@@ -96,3 +96,11 @@ backend/database/database.sqlite
 /cms-export.sql
 
 __pycache__/
+
+# Docker compose dev-stack (example stays tracked)
+.env.docker
+!.env.docker.example
+
+# Tool artifacts (reproducible; not source)
+.impeccable/
+.video_agent/

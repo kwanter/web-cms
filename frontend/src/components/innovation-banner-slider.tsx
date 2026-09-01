@@ -50,7 +50,7 @@ export function InnovationBannerSlider({ items }: { items: QuickLink[] }) {
         <a
           href={active.href}
           target={active.target ?? "_blank"}
-          rel="noreferrer"
+          rel="noopener noreferrer"
           className="innovation-banner"
         >
           {content}

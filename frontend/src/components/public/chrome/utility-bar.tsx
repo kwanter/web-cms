@@ -45,7 +45,7 @@ export function UtilityBar({ settings }: { settings: SiteSettingsView }) {
               key={label}
               href={href}
               target="_blank"
-              rel="noreferrer"
+              rel="noopener noreferrer"
               className="utility-bar__social-link"
               aria-label={label}
             >

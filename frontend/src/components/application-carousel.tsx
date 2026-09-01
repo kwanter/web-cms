@@ -22,7 +22,7 @@ function ActionLink({
 }) {
   if (isExternalHref(item.href) || item.target === "_blank") {
     return (
-      <a href={item.href} target={item.target ?? "_blank"} rel="noreferrer" className={className}>
+      <a href={item.href} target={item.target ?? "_blank"} rel="noopener noreferrer" className={className}>
         {children}
       </a>
     );

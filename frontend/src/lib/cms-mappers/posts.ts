@@ -27,7 +27,27 @@ export function mapListingScreenData(
     pagination?: { currentPage: number; lastPage: number };
   },
 ): ListingScreenData {
+  // Featured leads, never repeats: the first post is surfaced once by the
+  // screen's chosen presentation (hero card or list lead-in) and excluded
+  // from items. Beyond page 1 no featured exists at all — later pages show
+  // only their own slice. This also removes the old single-post fallback
+  // that re-included the featured item as the entire list.
+  const currentPage = config.pagination?.currentPage ?? 1;
   const items = posts.map((post) => mapPostListItem(post, config.prefix));
+
+  if (currentPage > 1) {
+    return {
+      breadcrumb: config.breadcrumb,
+      title: config.title,
+      description: config.description,
+      featured: undefined,
+      items,
+      current_page: currentPage,
+      last_page: config.pagination?.lastPage ?? 1,
+      basePath: config.prefix,
+    };
+  }
+
   const [featured, ...rest] = items;
 
   return {
@@ -40,8 +60,8 @@ export function mapListingScreenData(
           badge: config.featuredLabel,
         }
       : undefined,
-    items: rest.length > 0 ? rest : items,
-    current_page: config.pagination?.currentPage ?? 1,
+    items: rest,
+    current_page: currentPage,
     last_page: config.pagination?.lastPage ?? 1,
     basePath: config.prefix,
   };
@@ -58,11 +78,14 @@ export function mapPostDetailScreenData(
 ): PostDetailScreenData {
   if (!payload) {
     return {
-      breadcrumb: "Beranda / Berita / Detail",
+      breadcrumb: "Berita",
+      crumbs: [{ label: "Berita", href: "/berita" }],
       title: "Postingan tidak ditemukan",
       description: "",
       metaItems: [],
-      bodyHtml: "<p>Postingan tidak ditemukan atau telah dihapus.</p>",
+      bodyHtml:
+        "<p>Postingan tidak ditemukan atau telah dihapus.</p>" +
+        '<p><a href="/berita">← Kembali ke Berita</a> atau <a href="/">kembali ke Beranda</a>.</p>',
       heroImage: null,
       mediaItems: [],
       relatedItems: [],
@@ -74,7 +97,11 @@ export function mapPostDetailScreenData(
   const media = post.media ?? [];
 
   return {
-    breadcrumb: `Beranda / ${categoryLabel(post.type_category)} / Detail`,
+    breadcrumb: `${categoryLabel(post.type_category)}`,
+    crumbs: [
+      { label: categoryLabel(post.type_category), href: categoryRoute(post.type_category) },
+      { label: post.title },
+    ],
     title: post.title,
     description: toPlainExcerpt(post.excerpt, post.content, 160),
     metaItems: [
@@ -86,11 +113,19 @@ export function mapPostDetailScreenData(
     mediaItems: media
       .filter((item) => {
         const hasValidContent = item.file_path !== null || item.embed_url !== null;
-        const isGalleryType = ['image', 'video_upload', 'youtube_embed'].includes(item.media_type);
+        // Keep in sync with the branch map below: video_embed (embed_url),
+        // attachment-PDF (file_path), video_upload, image.
+        const isGalleryType = [
+          "image",
+          "video_upload",
+          "video_embed",
+          "attachment",
+        ].includes(item.media_type);
         return hasValidContent && isGalleryType;
       })
       .map((item) => {
-        if (item.media_type === "video_embed" && item.embed_url) {
+        if (item.media_type === "video_embed") {
+          if (!item.embed_url) return null;
           return { type: "video_embed" as const, embedUrl: item.embed_url, alt: item.title ?? item.caption ?? "Video" };
         }
         const src = resolveBrowserMediaUrl(item.file_path) ?? "";

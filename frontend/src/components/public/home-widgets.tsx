@@ -6,20 +6,26 @@ import type { ListItem } from "@/lib/cms-types";
 
 export function SurveySidebarWidget({ items, formUrl }: { items: ListItem[]; formUrl?: string }) {
   const href = formUrl || "/survei";
+  const SURVEY_NAMES: Record<string, string> = {
+    "SKM": "Survei Kepuasan Masyarakat",
+    "IPK": "Indeks Persepsi Korupsi",
+    "SPKP": "Survei Persepsi Kualitas Pelayanan",
+  };
+
+  function getSurveyKey(title: string): string | null {
+    const lower = title.toLowerCase();
+    if (lower.includes("skm")) return "SKM";
+    if (lower.includes("ipk")) return "IPK";
+    if (lower.includes("spkp")) return "SPKP";
+    return null;
+  }
+
   function getStripClass(title: string): string {
     const lower = title.toLowerCase();
     if (lower.includes("skm")) return "survey-widget__strip--skm";
     if (lower.includes("ipk")) return "survey-widget__strip--ipk";
     if (lower.includes("spkp")) return "survey-widget__strip--spkp";
     return "survey-widget__strip--default";
-  }
-
-  function getAcronym(title: string): string {
-    const lower = title.toLowerCase();
-    if (lower.includes("skm")) return "SKM";
-    if (lower.includes("ipk")) return "IPK";
-    if (lower.includes("spkp")) return "SPKP";
-    return title.replace(/\s+/g, "").slice(0, 3).toUpperCase();
   }
 
   function getScore(title: string): string | null {
@@ -32,11 +38,19 @@ export function SurveySidebarWidget({ items, formUrl }: { items: ListItem[]; for
       <p className="survey-widget__title">Survei</p>
       {items.map((item, i) => {
         const score = getScore(item.title);
+        const key = getSurveyKey(item.title);
         return (
           <div key={`survey-${i}`} className="survey-widget__card">
             <div className={`survey-widget__strip ${getStripClass(item.title)}`} />
             <div className="survey-widget__body">
-              <span className="survey-widget__acronym">{getAcronym(item.title)}</span>
+              {key ? (
+                <>
+                  <span className="survey-widget__acronym">{key}</span>
+                  <span className="survey-widget__acronym-full">{SURVEY_NAMES[key]}</span>
+                </>
+              ) : (
+                <span className="survey-widget__acronym">{item.title.slice(0, 24)}</span>
+              )}
               {score && <span className="survey-widget__score">{score}</span>}
               {item.description && (
                 <p className="survey-widget__desc">{item.description}</p>
@@ -82,6 +96,7 @@ export function SurveySidebarWidget({ items, formUrl }: { items: ListItem[]; for
         >
           <path d="M5 12h14M12 5l7 7-7 7" />
         </svg>
+        <span className="sr-only">(terbuka di tab baru)</span>
       </a>
     </div>
   );

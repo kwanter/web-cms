@@ -1,7 +1,13 @@
 "use client";
 
-import { CaseStatisticsChart } from "@/components/case-statistics-chart";
+import dynamic from "next/dynamic";
+
 import { ScreenIntro, SidebarStack, StatGrid, SurfaceCard } from "@/components/public/shared";
+
+const CaseStatisticsChart = dynamic(
+  () => import("@/components/case-statistics-chart").then((m) => ({ default: m.CaseStatisticsChart })),
+  { loading: () => <div className="chart-loading" role="status" aria-live="polite">Memuat grafik statistik…</div>, ssr: false },
+);
 
 import type { StatisticsScreenData } from "@/lib/cms-types";
 
@@ -26,7 +32,7 @@ function StatisticsTable({ rows }: { rows: StatsTableRow[] }) {
             <th>Masuk</th>
             <th>Putus</th>
             <th>Minutasi</th>
-            <th>Belum Min.</th>
+            <th>Belum Diminutasi</th>
             <th>Sisa</th>
           </tr>
         </thead>
@@ -84,12 +90,12 @@ export function StatisticsScreen({ data }: { data: StatisticsScreenData }) {
           <SidebarStack
             title="Keterangan Kolom"
             items={[
-              { title: "Sisa Bulan Lalu: perkara carry-over dari bulan sebelumnya." },
-              { title: "Masuk: perkara baru yang регистрация bulan ini." },
+              { title: "Sisa Bulan Lalu: perkara yang dibawa dari bulan sebelumnya." },
+              { title: "Masuk: perkara baru yang didaftar pada bulan ini." },
               { title: "Putus: perkara yang telah diputus hakim." },
-              { title: "Minutasi: berkas yang telah dimintakan minutasi ke panitera." },
-              { title: "Belum Minutasi: putusan yang belum dimintakan minutasi." },
-              { title: "Sisa: perkara yang belum putus dan belumerminutasi." },
+              { title: "Minutasi: berkas putusan yang telah dicatat resmi di panitera." },
+              { title: "Belum Diminutasi: putusan yang belum dicatat resmi di panitera." },
+              { title: "Sisa: perkara yang belum diputus dan belum diminutasi." },
             ]}
           />
         </aside>

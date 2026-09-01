@@ -1,9 +1,18 @@
 import Link from "next/link";
 
+import ListingPagination from "@/components/public/listing-pagination";
 import { CardWrapper, LinkList, ScreenIntro, SurfaceCard } from "@/components/public/shared";
 import { resolveBrowserMediaUrl } from "@/lib/api-config";
 
 import type { ListingScreenData } from "@/lib/cms-types";
+
+// The mapper's contract: on page 1 a category with exactly one post carries
+// it as `featured` with an empty items slice. "Category is empty" therefore
+// means BOTH are missing — gating on items alone renders a false empty
+// message beneath the featured hero.
+function hasListableContent(data: ListingScreenData): boolean {
+  return Boolean(data.featured) || data.items.length > 0;
+}
 
 function DataRows({ items }: { items: ListingScreenData["items"] }) {
   return (
@@ -25,34 +34,8 @@ function DataRows({ items }: { items: ListingScreenData["items"] }) {
   );
 }
 
-function ListingPagination({ data }: { data: ListingScreenData }) {
-  const current = data.current_page ?? 1;
-  const last = data.last_page ?? 1;
-  if (last <= 1) return null;
-
-  return (
-    <nav className="listing-pagination" aria-label="Navigasi halaman">
-      {current > 1 ? (
-        <Link href={`${data.basePath ?? ""}?page=${current - 1}`} className="listing-pagination__btn">
-          ← Sebelumnya
-        </Link>
-      ) : (
-        <span aria-hidden="true" />
-      )}
-      <span className="listing-pagination__info" aria-live="polite">
-        Halaman {current} dari {last}
-      </span>
-      {current < last ? (
-        <Link href={`${data.basePath ?? ""}?page=${current + 1}`} className="listing-pagination__btn">
-          Berikutnya →
-        </Link>
-      ) : (
-        <span aria-hidden="true" />
-      )}
-    </nav>
-  );
-}
-
+// The mapper owns the featured contract: featured exists only on page 1 and
+// never also appears in items. Screens render it in exactly one place.
 export function NewsListingScreen({ data }: { data: ListingScreenData }) {
   return (
     <div className="page-stack">
@@ -84,10 +67,10 @@ export function NewsListingScreen({ data }: { data: ListingScreenData }) {
             </div>
           ) : null}
 
-          {data.items.length > 0 ? (
+          {hasListableContent(data) ? (
             <LinkList items={data.items} variant="editorial" />
           ) : (
-            <div className="listing-empty">Belum ada konten dalam kategori ini.</div>
+            <div className="listing-empty">Belum ada konten dalam kategori ini. Lihat <Link href="/berita">semua berita</Link> atau kembali ke <Link href="/">Beranda</Link>.</div>
           )}
 
           <ListingPagination data={data} />
@@ -127,13 +110,10 @@ export function AnnouncementScreen({ data }: { data: ListingScreenData }) {
             </div>
           ) : null}
 
-          {(data.items.length > 0 || data.featured) ? (
-            <LinkList
-              items={data.featured ? [data.featured, ...data.items] : data.items}
-              variant="editorial"
-            />
+          {hasListableContent(data) ? (
+            <LinkList items={data.items} variant="editorial" />
           ) : (
-            <div className="listing-empty">Belum ada pengumuman dalam kategori ini.</div>
+            <div className="listing-empty">Belum ada pengumuman dalam kategori ini. Lihat <Link href="/pengumuman">semua pengumuman</Link> atau kembali ke <Link href="/">Beranda</Link>.</div>
           )}
 
           <ListingPagination data={data} />
@@ -149,18 +129,19 @@ export function RelaasScreen({ data }: { data: ListingScreenData }) {
       <div className="listing-hero">
         <p className="listing-hero__eyebrow">Relaas Panggilan Sidang</p>
         <h1 className="listing-hero__title">{data.title}</h1>
+        <p className="listing-hero__desc">Salinan resmi panggilan sidang yang diterbitkan pengadilan.</p>
       </div>
       <section className="shell-inner">
-        {data.items.length > 0 ? (
+        {data.items.length > 0 || data.featured ? (
           <LinkList
             items={data.featured ? [data.featured, ...data.items] : data.items}
             variant="editorial"
           />
         ) : (
-          <p className="listing-empty">Belum ada relaas yang dipublikasikan.</p>
+          <p className="listing-empty">Belum ada relaas yang dipublikasikan. Lihat <Link href="/relaas">arsip relaas</Link> atau kembali ke <Link href="/">Beranda</Link>.</p>
         )}
       </section>
-      <div className="listing-footer">Panggilan relaas dipublikasikan berdasarkan data dari backend CMS.</div>
+      <div className="listing-footer">Relaas panggilan sidang dipublikasikan oleh Pengadilan Negeri Tanah Grogot.</div>
       <ListingPagination data={data} />
     </div>
   );
@@ -175,11 +156,13 @@ export function ProcurementScreen({ data }: { data: ListingScreenData }) {
         description={data.description}
       />
       <section className="shell-inner">
-        <SurfaceCard title="Lelang aktif (ringkasan + status)">
-          <DataRows items={data.featured ? [data.featured, ...data.items] : data.items} />
-        </SurfaceCard>
-        <SurfaceCard title="Arsip lelang terdahulu">
-          {data.items.length > 0 ? (
+        {data.featured ? (
+          <SurfaceCard title="Lelang terbaru">
+            <DataRows items={[data.featured]} />
+          </SurfaceCard>
+        ) : null}
+        <SurfaceCard title="Arsip lelang">
+          {hasListableContent(data) ? (
             <LinkList items={data.items} />
           ) : (
             <p className="plain-text">Belum ada arsip lelang yang dipublikasikan.</p>
@@ -217,8 +200,8 @@ export function AchievementScreen({ data }: { data: ListingScreenData }) {
                     // eslint-disable-next-line @next/next/no-img-element
                     <img src={imgSrc} alt={item.title} loading="lazy" />
                   ) : (
-                    <div style={{ background: "var(--surface-alt, #f5f0eb)", width: "100%", height: "100%", display: "flex", alignItems: "center", justifyContent: "center" }}>
-                      <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="var(--text-muted, #999)" strokeWidth="1.5"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/></svg>
+                    <div className="prestasi-card__thumb-placeholder">
+                      <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/></svg>
                     </div>
                   )}
                   <div className="prestasi-card__overlay">
@@ -230,7 +213,7 @@ export function AchievementScreen({ data }: { data: ListingScreenData }) {
             })}
           </div>
         ) : (
-          <p className="listing-empty">Belum ada prestasi yang dipublikasikan.</p>
+          <p className="listing-empty">Belum ada prestasi yang dipublikasikan. Lihat <Link href="/prestasi">arsip prestasi</Link> atau kembali ke <Link href="/">Beranda</Link>.</p>
         )}
       </section>
       <div className="listing-footer">Pengadilan Negeri Tanah Grogot — Melayani dengan Integritas</div>

@@ -15,21 +15,16 @@ import type { MenuItem } from "@/lib/cms-types";
  * Because the two DOM nodes are not adjacent, state + effects live in the
  * `useMobileNav` hook and `SiteHeader` places `MobileNavButton` and
  * `MobileNavDrawer` at their original positions — preserving exact DOM.
+ *
+ * Modeled as a disclosure (aria-expanded + aria-controls), not a modal
+ * dialog: screen readers keep landmark context while the drawer is open,
+ * and Escape / backdrop-click close it.
  */
 export function useMobileNav(pathname: string) {
   const [mobileOpen, setMobileOpen] = useState(false);
-  const [orientation, setOrientation] = useState<"portrait" | "landscape">(
-    () => {
-      if (typeof window !== "undefined") {
-        return window.matchMedia("(orientation: landscape)").matches
-          ? "landscape"
-          : "portrait";
-      }
-      return "portrait";
-    },
-  );
   const hamburgerRef = useRef<HTMLButtonElement>(null);
   const mobileMenuRef = useRef<HTMLDivElement>(null);
+  const wasOpen = useRef(false);
 
   const close = () => setMobileOpen(false);
   const toggle = () => setMobileOpen((o) => !o);
@@ -54,69 +49,34 @@ export function useMobileNav(pathname: string) {
     return () => window.removeEventListener("keydown", handleEscape);
   }, [mobileOpen]);
 
-  // Focus trap + restore focus to the hamburger on close.
+  // Restore focus to the hamburger after a real close — never on mount.
   useEffect(() => {
     if (!mobileOpen) {
-      hamburgerRef.current?.focus();
+      if (wasOpen.current) hamburgerRef.current?.focus();
+      wasOpen.current = false;
       return;
     }
-
-    const focusableElements = mobileMenuRef.current?.querySelectorAll(
-      'a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])',
-    );
-
-    if (!focusableElements || focusableElements.length === 0) return;
-
-    const firstElement = focusableElements[0] as HTMLElement;
-    const lastElement = focusableElements[focusableElements.length - 1] as HTMLElement;
-
-    firstElement?.focus();
-
-    const handleTab = (e: KeyboardEvent) => {
-      if (e.key !== "Tab") return;
-
-      if (e.shiftKey) {
-        if (document.activeElement === firstElement) {
-          e.preventDefault();
-          lastElement?.focus();
-        }
-      } else {
-        if (document.activeElement === lastElement) {
-          e.preventDefault();
-          firstElement?.focus();
-        }
-      }
-    };
-
-    document.addEventListener("keydown", handleTab);
-
-    return () => {
-      document.removeEventListener("keydown", handleTab);
-    };
+    wasOpen.current = true;
   }, [mobileOpen]);
 
-  // Close on rotation to landscape; track orientation parity with origin.
+  // Disclosure keeps background in the tab/SR order ONLY while visually
+  // open — inert hides main, footer, utility bar, and the accessibility
+  // widget from both the moment it opens.
   useEffect(() => {
-    if (typeof window === "undefined") return;
-
-    const mediaQuery = window.matchMedia("(orientation: landscape)");
-    const handleOrientationChange = (e: MediaQueryListEvent) => {
-      const newOrientation = e.matches ? "landscape" : "portrait";
-      setOrientation(newOrientation);
-
-      if (newOrientation === "landscape" && mobileOpen) {
-        setMobileOpen(false);
-      }
-    };
-
-    mediaQuery.addEventListener("change", handleOrientationChange);
-
+    const regions = Array.from(
+      document.querySelectorAll<HTMLElement>(
+        "main, .site-footer, .utility-bar, .accessibility-widget",
+      ),
+    );
+    regions.forEach((el) => {
+      el.inert = mobileOpen;
+    });
     return () => {
-      mediaQuery.removeEventListener("change", handleOrientationChange);
+      regions.forEach((el) => {
+        el.inert = false;
+      });
     };
   }, [mobileOpen]);
-
-  void orientation;
 
   return { mobileOpen, toggle, close, hamburgerRef, mobileMenuRef };
 }
@@ -166,16 +126,8 @@ export function MobileNavDrawer({
         onClick={close}
         aria-hidden="true"
       />
-      <div
-        ref={mobileMenuRef}
-        className="site-header__mobile-menu"
-        id="mobile-menu"
-        role="dialog"
-        aria-modal="true"
-        aria-label="Menu navigasi mobile"
-        aria-hidden={!mobileOpen}
-      >
-        <nav aria-label="Menu mobile">
+      <div ref={mobileMenuRef} className="site-header__mobile-menu" id="mobile-menu">
+        <nav aria-label="Menu navigasi mobile">
           {headerMenu.map((item) => (
             <NavBarItem
               key={`mobile-${item.href}-${item.label}`}

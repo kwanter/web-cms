@@ -1,7 +1,13 @@
 "use client";
 
-import { CaseStatisticsChart } from "@/components/case-statistics-chart";
+import dynamic from "next/dynamic";
+
 import { MetaList, ScreenIntro, SidebarStack, StatGrid, SurfaceCard } from "@/components/public/shared";
+
+const CaseStatisticsChart = dynamic(
+  () => import("@/components/case-statistics-chart").then((m) => ({ default: m.CaseStatisticsChart })),
+  { loading: () => <div className="chart-loading" role="status" aria-live="polite">Memuat grafik survei…</div>, ssr: false },
+);
 
 import type { SurveyScreenData } from "@/lib/cms-types";
 

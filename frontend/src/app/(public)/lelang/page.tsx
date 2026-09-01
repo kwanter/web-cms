@@ -10,7 +10,7 @@ const { default: Page, metadata } = createPostListingPage({
   screenData: {
     breadcrumb: "Beranda / Lelang",
     title: "Lelang aktif",
-    description: "Ringkasan status pengadaan dan arsip lelang dari backend CMS.",
+    description: "Informasi pengadaan barang dan jasa serta arsip lelang Pengadilan Negeri Tanah Grogot.",
     prefix: "/lelang",
     featuredLabel: "Lelang terbaru",
   },

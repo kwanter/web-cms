@@ -49,6 +49,11 @@ function contentSecurityPolicy(): string {
 
 const nextConfig: NextConfig = {
   output: "standalone",
+  // sanitize-html's postcss dependency gets externalized by Turbopack behind a
+  // hash-suffixed module id that its SSR loader then fails to resolve in the
+  // docker dev container ("Cannot find module 'postcss-<hash>'"). Requiring it
+  // natively from node_modules sidesteps that machinery.
+  serverExternalPackages: ["sanitize-html"],
   experimental: {
     // cPanel's backend handles runtime traffic but stalls under Next's default
     // cross-worker prerender fan-out. Keep deploy builds within its capacity.

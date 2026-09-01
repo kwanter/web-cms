@@ -26,7 +26,7 @@ const lora = Lora({
 export const metadata: Metadata = {
   title: "Pengadilan Negeri Tanah Grogot",
   description:
-    "Prototype frontend converted from the Paper design for the web CMS public site and dashboard.",
+    "Situs resmi Pengadilan Negeri Tanah Grogot: jadwal sidang, berita, pengumuman, maklumat pelayanan, dan informasi layanan publik.",
   icons: {
     icon: "/assets/pn-tanah-grogot-logo.png",
   },

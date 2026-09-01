@@ -101,11 +101,11 @@ export default async function StatusPage() {
   if (!data) {
     return (
       <div className="mx-auto max-w-2xl px-4 py-16 text-center">
-        <WifiOff className="mx-auto mb-4 h-12 w-12 text-gray-400" />
-        <h1 className="mb-2 text-xl font-semibold text-gray-700">
+        <WifiOff className="mx-auto mb-4 h-12 w-12 text-site-muted" />
+        <h1 className="mb-2 text-xl font-semibold text-site-text">
           Tidak dapat memuat status
         </h1>
-        <p className="text-sm text-gray-500">
+        <p className="text-sm text-site-muted">
           Halaman status tidak tersedia saat ini. Hubungi pengelola situs.
         </p>
       </div>
@@ -128,10 +128,10 @@ export default async function StatusPage() {
 
   return (
     <div className="mx-auto max-w-3xl px-4 py-10">
-      <h1 className="mb-1 text-2xl font-bold text-gray-800">
+      <h1 className="mb-1 text-2xl font-bold text-site-text">
         Status Sistem
       </h1>
-      <p className="mb-6 text-sm text-gray-500">
+      <p className="mb-6 text-sm text-site-muted">
         {app.name} &middot; v{app.version} &middot;{" "}
         {app.environment === "production" ? "Produksi" : app.environment}
         {app.maintenance && (
@@ -158,7 +158,7 @@ export default async function StatusPage() {
         >
           <div>{formatRelative(deploy.at)}</div>
           {deploy.sha && (
-            <div className="mt-1 font-mono text-xs text-gray-400">
+            <div className="mt-1 font-mono text-xs text-site-muted">
               {deploy.sha}
             </div>
           )}
@@ -214,13 +214,13 @@ export default async function StatusPage() {
               <div>
                 {disk.free_gb} GB kosong / {disk.total_gb} GB
               </div>
-              <div className="mt-1 h-2 w-full overflow-hidden rounded bg-gray-200">
+              <div className="mt-1 h-2 w-full overflow-hidden rounded bg-site-surface-muted">
                 <div
-                  className={`h-full rounded ${disk.percent_used >= 90 ? "bg-red-500" : disk.percent_used >= 80 ? "bg-amber-500" : "bg-green-500"}`}
+                  className={`h-full rounded ${disk.percent_used >= 90 ? "bg-red-600" : disk.percent_used >= 80 ? "bg-amber-700" : "bg-accent-green"}`}
                   style={{ width: `${Math.min(disk.percent_used, 100)}%` }}
                 />
               </div>
-              <div className="mt-0.5 text-xs text-gray-400">
+              <div className="mt-0.5 text-xs text-site-muted">
                 {disk.percent_used}% terpakai
               </div>
             </>
@@ -230,7 +230,7 @@ export default async function StatusPage() {
         </StatusTile>
       </div>
 
-      <div className="mt-8 flex items-center justify-center gap-2 text-xs text-gray-400">
+      <div className="mt-8 flex items-center justify-center gap-2 text-xs text-site-muted">
         <Wifi className="h-3 w-3" />
         <span>Data diperbarui setiap 30 detik</span>
       </div>

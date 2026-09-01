@@ -6,18 +6,11 @@ interface StatusTileProps {
 }
 
 export default function StatusTile({ title, status, children, icon }: StatusTileProps) {
-  const borderColor = {
-    healthy: "border-green-500",
-    unhealthy: "border-red-500",
-    warn: "border-amber-500",
-    unknown: "border-gray-400",
-  }[status];
-
   const badgeColor = {
-    healthy: "bg-green-100 text-green-800",
+    healthy: "bg-accent-green-soft text-green-800",
     unhealthy: "bg-red-100 text-red-800",
     warn: "bg-amber-100 text-amber-800",
-    unknown: "bg-gray-100 text-gray-600",
+    unknown: "bg-site-surface-muted text-site-muted",
   }[status];
 
   const badgeText = {
@@ -28,9 +21,9 @@ export default function StatusTile({ title, status, children, icon }: StatusTile
   }[status];
 
   return (
-    <div className={`rounded-lg border-l-4 ${borderColor} bg-white p-4 shadow-sm`}>
+    <div className="rounded-xl border border-site-line bg-site-surface-strong p-4 shadow-sm">
       <div className="mb-2 flex items-center justify-between">
-        <div className="flex items-center gap-2 text-sm font-semibold text-gray-700">
+        <div className="flex items-center gap-2 text-sm font-semibold text-site-text">
           {icon}
           {title}
         </div>
@@ -38,7 +31,7 @@ export default function StatusTile({ title, status, children, icon }: StatusTile
           {badgeText}
         </span>
       </div>
-      <div className="text-sm text-gray-600">{children}</div>
+      <div className="text-sm text-site-muted">{children}</div>
     </div>
   );
 }
