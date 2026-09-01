@@ -128,7 +128,11 @@ function StatSection({ groups }: { groups: GroupedStats }) {
           })}
         </div>
       )}
-      <div role="tabpanel" id="stat-panel" aria-labelledby={`stat-tab-${selected}`}>
+      <div
+        role="tabpanel"
+        id="stat-panel"
+        aria-labelledby={groups.keys.length > 1 ? `stat-tab-${selected}` : undefined}
+      >
         <StatGrid items={primary} />
         {extras.length > 0 && (
           <details className="stat-extra">
