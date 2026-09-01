@@ -4,6 +4,7 @@ import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { getRssFeed, type ApiRssFeedResponse } from "@/lib/cms-browser-client";
+import { safeRemoteUrl } from "@/lib/cms-mappers/shared";
 
 const SIDEBAR_PER_PAGE = 5;
 
@@ -48,23 +49,38 @@ function SourceChip({ sourceName }: { sourceName: string }) {
 }
 
 function SidebarRssItemRow({ item }: { item: SidebarRssItem }) {
+  // D1 (S1): feed-supplied link_url is validated at render time so a
+  // malicious stored row (pre-dating the ingest fix) cannot become a
+  // javascript: href. Invalid links render the same block as a plain
+  // element — layout is unchanged.
+  const linkUrl = safeRemoteUrl(item.link_url);
+  const body = (
+    <>
+      <div className="sidebar-rss-item__header">
+        <SourceChip sourceName={item.source_name} />
+        <time className="sidebar-rss-item__date" dateTime={item.published_at ?? undefined}>
+          {formatDate(item.published_at)}
+        </time>
+      </div>
+      <span className="sidebar-rss-item__title">{item.title}</span>
+      {linkUrl ? <span className="sr-only">(terbuka di tab baru)</span> : null}
+    </>
+  );
+
   return (
     <li className="sidebar-rss-item">
-      <a
-        href={item.link_url}
-        target="_blank"
-        rel="noopener noreferrer"
-        className="sidebar-rss-item__link"
-      >
-        <div className="sidebar-rss-item__header">
-          <SourceChip sourceName={item.source_name} />
-          <time className="sidebar-rss-item__date" dateTime={item.published_at ?? undefined}>
-            {formatDate(item.published_at)}
-          </time>
-        </div>
-        <span className="sidebar-rss-item__title">{item.title}</span>
-        <span className="sr-only">(terbuka di tab baru)</span>
-      </a>
+      {linkUrl ? (
+        <a
+          href={linkUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="sidebar-rss-item__link"
+        >
+          {body}
+        </a>
+      ) : (
+        <div className="sidebar-rss-item__link">{body}</div>
+      )}
     </li>
   );
 }

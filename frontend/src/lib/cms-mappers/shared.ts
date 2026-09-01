@@ -1,9 +1,10 @@
 /**
  * Internal shared helpers for the cms-mappers module.
  *
- * Intentionally NOT re-exported by `./index` — these are cross-cutting
- * utilities consumed only by sibling mapper files. Keeping them out of the
+ * Intentionally NOT re-exported by `./index` — keeping these out of the
  * barrel preserves the original `@/lib/cms-mappers` public surface exactly.
+ * The URL validators (`safeRemoteUrl`, `isEmbedHost`) are also imported
+ * directly by components for render-side validation of remote-derived links.
  */
 import { resolveBrowserMediaUrl } from "@/lib/api-config";
 
@@ -45,19 +46,41 @@ const EMBED_HOSTS = new Set([
 
 export function safeRemoteUrl(
   value: string | null | undefined,
-  { embed = false }: { embed?: boolean } = {},
+  { embed = false, allowRelative = false }: { embed?: boolean; allowRelative?: boolean } = {},
 ): string | null {
   if (!value) return null;
 
   try {
     const url = new URL(value, "https://aud.invalid");
-    if (url.origin === "https://aud.invalid") return null; // relative URL
+    // Relative URLs resolve against the sentinel origin and land here. A
+    // schemed input can never reach this branch: `javascript:`/`data:` parse
+    // as absolute URLs with a non-http(s) protocol (origin "null"), so the
+    // protocol check below rejects them before they could ride the
+    // allowRelative pass-through. Protocol-relative URLs ("//evil.com") also
+    // skip this branch — they resolve to a real absolute https URL.
+    if (url.origin === "https://aud.invalid") {
+      return allowRelative ? value : null;
+    }
     if (url.protocol !== "https:" && url.protocol !== "http:") return null;
     if (embed && !EMBED_HOSTS.has(url.hostname.toLowerCase())) return null;
 
     return url.toString();
   } catch {
     return null;
+  }
+}
+
+/**
+ * Exact-host check for embeddable media. Accepts a full URL string or a bare
+ * hostname; anything unparseable or off-list is false. New providers are
+ * added to EMBED_HOSTS (kept private — this is the extension point).
+ */
+export function isEmbedHost(url: string): boolean {
+  try {
+    return EMBED_HOSTS.has(new URL(url).hostname.toLowerCase());
+  } catch {
+    // No scheme: treat the input as a bare hostname.
+    return EMBED_HOSTS.has(url.toLowerCase());
   }
 }
 
@@ -200,7 +223,10 @@ export function resolvePublicMedia(path: string | null | undefined, fallback: st
 export function mapMenu(menu: ApiMenu): MenuItem {
   return {
     label: menu.label,
-    href: menu.url || "/",
+    // Menu URLs are usually internal relative paths (allowRelative keeps
+    // them); scheme checks still run first, so javascript:/data: fall back
+    // to "/". Recursion applies the same validation to children.
+    href: safeRemoteUrl(menu.url, { allowRelative: true }) ?? "/",
     target: menu.target ?? "_self",
     children: (menu.children ?? []).map(mapMenu),
   };
@@ -252,7 +278,10 @@ export function mapHomepageKetuaGreeting(settings: Record<string, unknown> | und
     image: getStringSetting(settings, "ketua_greeting_image", "")
       ? resolvePublicMedia(getStringSetting(settings, "ketua_greeting_image", ""), "")
       : "",
-    href: getStringSetting(settings, "ketua_greeting_href", "/halaman/pengantar-ketua"),
+    href:
+      safeRemoteUrl(getStringSetting(settings, "ketua_greeting_href", "/halaman/pengantar-ketua"), {
+        allowRelative: true,
+      }) ?? "/halaman/pengantar-ketua",
   };
 }
 
@@ -276,7 +305,7 @@ export function mapApplicationListItem(application: ApiApplication): ListItem {
     title: application.name,
     description: application.description ?? "Layanan digital resmi.",
     badge: application.location === "homepage" ? "Unggulan" : categoryLabel(application.category),
-    href: application.url_link,
+    href: safeRemoteUrl(application.url_link, { allowRelative: true }) ?? "/",
   };
 }
 
@@ -308,16 +337,20 @@ export function groupHighlightsByCaseType(highlights: ApiCaseStatistic[]): Group
 }
 
 export function mapApplicationSlide(application: ApiApplication, index: number): QuickLink {
+  // One validated URL drives both href and the target derivation so a
+  // javascript:-style input can never leak through either field.
+  const url = safeRemoteUrl(application.url_link, { allowRelative: true });
+
   return {
     title: application.name,
-    href: application.url_link,
+    href: url ?? "/",
     image: resolvePublicMedia(
       application.banner_path ?? application.icon_path,
       quickLinkFallbackImages[index % quickLinkFallbackImages.length],
     ),
     description: application.description ?? "Layanan digital resmi dari PN Tanah Grogot.",
     badge: categoryLabel(application.category),
-    target: application.url_link.startsWith("http") ? "_blank" : "_self",
+    target: url?.startsWith("http") ? "_blank" : "_self",
   };
 }
 

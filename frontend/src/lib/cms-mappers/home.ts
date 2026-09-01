@@ -71,13 +71,14 @@ export function mapHomeScreenData(
     href: "/galeri",
   }));
 
-  const rssItems =
-    homepage?.integrations?.rss_items.map((item) => ({
+  const rssItems = (homepage?.integrations?.rss_items ?? [])
+    .map((item) => ({
       title: item.title,
       description: item.summary ?? undefined,
       meta: [item.source_name, formatDate(item.published_at)].filter(Boolean).join(" • "),
-      href: item.link_url,
-    })) ?? [];
+      href: safeRemoteUrl(item.link_url),
+    }))
+    .filter((item): item is typeof item & { href: string } => item.href !== null);
 
   const officeSlides =
     homepage?.sidebar?.office_panels.map((panel, index) =>
@@ -96,7 +97,7 @@ export function mapHomeScreenData(
       title: `${survey.survey_type.toUpperCase()} ${survey.score ?? "-"}`,
       description: survey.summary ?? undefined,
       meta: survey.period,
-      href: survey.link_detail ?? "/survei",
+      href: safeRemoteUrl(survey.link_detail, { allowRelative: true }) ?? "/survei",
     })),
     "Indikator mutu layanan dan integritas terbaru dari CMS.",
   );
