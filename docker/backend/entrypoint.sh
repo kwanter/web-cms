@@ -74,6 +74,7 @@ if [ ! -f .env ]; then
         printf '%s\n' "STAFF_INITIAL_PASSWORD=${STAFF_INITIAL_PASSWORD}"
     } > .env
     echo "[entrypoint] backend/.env written."
+    chmod 600 .env
 fi
 
 # ── 3. APP_KEY only when missing (regenerating would kill sessions) ──────
