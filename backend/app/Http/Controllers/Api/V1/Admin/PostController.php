@@ -165,6 +165,8 @@ class PostController extends Controller
 
     public function preview(Request $request, Post $post): JsonResponse
     {
+        $this->authorize('preview', $post);
+
         abort_unless($post->post_type === $this->postType($request), Response::HTTP_NOT_FOUND);
 
         $plural = $post->post_type === 'page' ? 'pages' : 'posts';

@@ -17,7 +17,8 @@ use App\Support\AdminRole;
  * This keeps a staff editor from silently rewriting or removing another
  * admin's published content. Read access is handled by panel/middleware
  * scoping, not here, so viewAny/view intentionally return true for any
- * authenticated panel user.
+ * authenticated panel user. Minting a preview mints a bearer signed URL,
+ * so it follows update ownership (panel read-scoping is unchanged).
  */
 class PostPolicy
 {
@@ -43,6 +44,15 @@ class PostPolicy
         }
 
         return $post->author_id === $user->id;
+    }
+
+    /**
+     * Preview mints a 15-minute bearer signed URL, so it follows update
+     * ownership — see the class docblock.
+     */
+    public function preview(User $user, Post $post): bool
+    {
+        return $this->update($user, $post);
     }
 
     public function delete(User $user, Post $post): bool

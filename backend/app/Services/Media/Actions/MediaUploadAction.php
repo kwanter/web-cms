@@ -6,6 +6,7 @@ namespace App\Services\Media\Actions;
 
 use App\Models\GalleryItem;
 use App\Models\MediaFile;
+use App\Support\SafeFilename;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -44,7 +45,7 @@ class MediaUploadAction
 
                 $mediaFile = MediaFile::create([
                     'filename' => basename($path),
-                    'original_name' => $file->getClientOriginalName(),
+                    'original_name' => SafeFilename::normalize($file->getClientOriginalName()),
                     'mime_type' => $file->getMimeType(),
                     'size' => $file->getSize(),
                     'disk' => $disk,
