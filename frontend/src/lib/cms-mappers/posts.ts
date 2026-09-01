@@ -5,6 +5,7 @@ import {
   categoryRoute,
   formatDate,
   mapPostListItem,
+  safeRemoteUrl,
   toPlainExcerpt,
 } from "./shared";
 
@@ -125,8 +126,11 @@ export function mapPostDetailScreenData(
       })
       .map((item) => {
         if (item.media_type === "video_embed") {
-          if (!item.embed_url) return null;
-          return { type: "video_embed" as const, embedUrl: item.embed_url, alt: item.title ?? item.caption ?? "Video" };
+          // S7: embed_url is remote-derived and feeds a lightbox iframe —
+          // restrict it to known media hosts; null drops the item.
+          const embedUrl = safeRemoteUrl(item.embed_url, { embed: true });
+          if (!embedUrl) return null;
+          return { type: "video_embed" as const, embedUrl, alt: item.title ?? item.caption ?? "Video" };
         }
         const src = resolveBrowserMediaUrl(item.file_path) ?? "";
         if (!src) return null;
