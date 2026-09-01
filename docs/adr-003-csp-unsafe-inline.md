@@ -24,3 +24,11 @@ nonce-based policies first-class for app-router inline scripts.
 - No nonce infrastructure to maintain on shared cPanel hosting.
 - CSP regresses to defense-in-depth only for script injection; purifier +
   output escaping remain the primary controls.
+
+## Status — 2026-09-01
+
+Re-open trigger met: stored-XSS findings in RSS `link_url` and staff-authored
+URLs (security audit 2026-09-01). Injection paths closed under
+plan-security-remediation-2026-09-01 (URL validation at ingest and render;
+`base-uri`, `form-action`, `object-src` added to the CSP). `unsafe-inline`
+remains in place pending ADR-004 (nonce-based CSP).

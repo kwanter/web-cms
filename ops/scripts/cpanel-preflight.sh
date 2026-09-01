@@ -140,7 +140,25 @@ else
     warn "LOG_CHANNEL=${lc:-<unset>} (recommend 'daily' for shared hosting)"
 fi
 
-# 11. Timezone in config must be Asia/Makassar (court is in East Kalimantan)
+# 11. TRUSTED_PROXIES should be set when a proxy/CDN fronts this host
+# (|| true: grep exits 1 on a missing line and set -euo pipefail would abort
+# the script before the warn fires — same latent issue in older checks)
+tp=$(grep '^TRUSTED_PROXIES=' "$ENV_FILE" 2>/dev/null | cut -d= -f2- || true)
+if [ -n "$tp" ]; then
+    ok "TRUSTED_PROXIES is set ($tp)"
+else
+    warn "TRUSTED_PROXIES is unset — if a proxy/CDN fronts this host, rate limiting collapses to one shared IP bucket (platform-wide login lockout)"
+fi
+
+# 12. FRONTEND_URL must be set (CORS falls back to the hardcoded test origin)
+feu=$(grep '^FRONTEND_URL=' "$ENV_FILE" 2>/dev/null | cut -d= -f2- || true)
+if [ -n "$feu" ]; then
+    ok "FRONTEND_URL is set ($feu)"
+else
+    fail "FRONTEND_URL is unset — CORS allowed_origins falls back to the hardcoded test origin (config/cors.php:7), breaking browser auth on the real origin"
+fi
+
+# 13. Timezone in config must be Asia/Makassar (court is in East Kalimantan)
 # This is a config value, not env — we check the source.
 configfile="$BACKEND_DIR/config/app.php"
 if grep -qE "'timezone'\s*=>\s*'Asia/Makassar'" "$configfile"; then
@@ -150,7 +168,7 @@ else
     fail "config/app.php timezone is NOT Asia/Makassar — found: $tz (court is in East Kalimantan / WITA)"
 fi
 
-# 12. Updater must NOT call storage:link (the cPanel installer would silently fail)
+# 14. Updater must NOT call storage:link (the cPanel installer would silently fail)
 installer="$BACKEND_DIR/app/Services/Updater/ReleaseInstaller.php"
 if [ -f "$installer" ] && grep -qE "['\"]storage:link['\"]" "$installer"; then
     fail "ReleaseInstaller still references storage:link — design uses PUBLIC_DISK_ROOT (no symlink)"
@@ -158,23 +176,25 @@ else
     ok "ReleaseInstaller does not call storage:link (no-symlink design intact)"
 fi
 
-# 13. Log rotation retention must be bounded
-days=$(grep -E "'days'\s*=>" "$BACKEND_DIR/config/logging.php" | grep -A0 "daily" | head -1)
+# 15. Log rotation retention must be bounded
+# (|| true: the days line does not contain "daily", so a chained grep used to
+# exit 1 and set -euo pipefail aborted the whole script here — every run)
+days=$(grep -E "'days'\s*=>" "$BACKEND_DIR/config/logging.php" | head -1 || true)
 if [ -n "$days" ]; then
     ok "Log rotation configured (retention bounded)"
 else
     warn "Could not verify log rotation retention"
 fi
 
-# 14. UPDATER_NODE_RESTART_COMMAND should be empty (cPanel — restart via UI)
-nrc=$(grep '^UPDATER_NODE_RESTART_COMMAND=' "$ENV_FILE" 2>/dev/null | cut -d= -f2-)
+# 16. UPDATER_NODE_RESTART_COMMAND should be empty (cPanel — restart via UI)
+nrc=$(grep '^UPDATER_NODE_RESTART_COMMAND=' "$ENV_FILE" 2>/dev/null | cut -d= -f2- || true)
 if [ -z "$nrc" ]; then
     ok "UPDATER_NODE_RESTART_COMMAND is empty (Node app restarted from cPanel UI — safer)"
 elif [ "$nrc" != "true" ] && [ "$nrc" != "false" ]; then
     warn "UPDATER_NODE_RESTART_COMMAND='$nrc' set — must be in the source allowlist (ReleaseInstaller::ALLOWED_NODE_RESTART_COMMANDS) to be honored"
 fi
 
-# 15. public_html-all-in layout checks
+# 17. public_html-all-in layout checks
 if [ "$PUBLIC_HTML_LAYOUT" = "1" ]; then
     echo "  -- public_html-all-in layout detected ($PUBLIC_HTML_DIR) --"
 
