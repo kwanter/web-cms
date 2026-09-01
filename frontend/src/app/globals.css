@@ -1149,7 +1149,9 @@ textarea {
   top: calc(100% + 2px);
   left: 0;
   z-index: 50;
-  min-width: 220px;
+  /* Hug the content — a fixed floor made short submenus float on a wide panel. */
+  width: max-content;
+  max-width: min(320px, calc(100vw - 32px));
   background: #7a1e09;
   border: 1px solid rgba(252, 163, 17, 0.35);
   border-radius: 10px;
@@ -1309,8 +1311,18 @@ textarea {
   outline-offset: -2px;
 }
 
+/* Drawer accordions stack: the toggle takes its own row and the panel sits
+   below it — the base .nav-item row layout would squeeze them side by side. */
+.site-header__mobile-menu .nav-item {
+  flex-direction: column;
+  align-items: stretch;
+}
+
 .site-header__mobile-menu .nav-dropdown {
   position: static;
+  /* Fill the stacked accordion row, not the desktop max-content hug/cap. */
+  width: auto;
+  max-width: none;
   opacity: 1;
   transform: none;
   pointer-events: auto;
