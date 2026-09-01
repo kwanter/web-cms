@@ -1,11 +1,12 @@
 "use client";
 
+import { CalendarDays, Newspaper, Phone } from "lucide-react";
+import dynamic from "next/dynamic";
 import Image from "next/image";
 import Link from "next/link";
-import { useState } from "react";
+import { useRef, useState } from "react";
 
 import { ApplicationCarousel } from "@/components/application-carousel";
-import { CaseStatisticsChart } from "@/components/case-statistics-chart";
 import { HomeTabs } from "@/components/home-tabs";
 import { InnovationBannerSlider } from "@/components/innovation-banner-slider";
 import { JadwalSidangWidget } from "@/components/jadwal-sidang-widget";
@@ -13,6 +14,11 @@ import { AchievementWidget, SurveySidebarWidget, UcapanWidget } from "@/componen
 import { CardWrapper, StatGrid, SurfaceCard } from "@/components/public/shared";
 import { RssSidebarWidget } from "@/components/rss-sidebar-widget";
 import { YoutubeCarousel } from "@/components/youtube-carousel";
+
+const CaseStatisticsChart = dynamic(
+  () => import("@/components/case-statistics-chart").then((m) => ({ default: m.CaseStatisticsChart })),
+  { loading: () => <div className="chart-loading" role="status" aria-live="polite">Memuat grafik statistik…</div>, ssr: false },
+);
 
 import type {
   GroupedStats,
@@ -56,18 +62,39 @@ function sumMetrics(items: GroupedStats["stats"][string]): CaseTypeMetric {
 
 function StatSection({ groups }: { groups: GroupedStats }) {
   const [selected, setSelected] = useState(groups.keys[0] ?? "");
+  const tabRefs = useRef<(HTMLButtonElement | null)[]>([]);
   if (groups.keys.length === 0) return null;
+
+  const activeIndex = Math.max(0, groups.keys.indexOf(selected));
+
+  function handleTablistKeyDown(e: React.KeyboardEvent<HTMLDivElement>) {
+    const keys = groups.keys;
+    if (!keys.length || !["ArrowLeft", "ArrowRight", "Home", "End"].includes(e.key)) return;
+    e.preventDefault();
+    let next = activeIndex;
+    if (e.key === "ArrowRight") next = (activeIndex + 1) % keys.length;
+    else if (e.key === "ArrowLeft") next = (activeIndex - 1 + keys.length) % keys.length;
+    else if (e.key === "Home") next = 0;
+    else if (e.key === "End") next = keys.length - 1;
+    setSelected(keys[next]);
+    tabRefs.current[next]?.focus();
+  }
 
   const items = groups.stats[selected] ?? [];
   const totals = sumMetrics(items);
-  const kpis: StatItem[] = [
-    { label: "Sisa Bulan Lalu", value: String(totals.sisa_bulan_lalu), helper: "" },
+  // Primary ledger: the four numbers a citizen reads at a glance. The two
+  // bookkeeping terms render behind a disclosure — same data, ≤4 chunk.
+  const primary: StatItem[] = [
     { label: "Masuk", value: String(totals.perkara_masuk), helper: "" },
     { label: "Putus", value: String(totals.putus), helper: "" },
-    { label: "Minutasi", value: String(totals.minutasi), helper: "" },
-    { label: "Belum Min.", value: String(totals.belum_minutasi), helper: "" },
+    { label: "Minutasi", value: String(totals.minutasi), helper: "dicatat selesai" },
     { label: "Sisa", value: String(totals.sisa), helper: "" },
   ].filter((k) => k.value !== "0" || k.label === "Sisa");
+
+  const extras = [
+    { label: "Sisa Bulan Lalu", value: String(totals.sisa_bulan_lalu), helper: "dibawa dari bulan lalu" },
+    { label: "Belum Diminutasi", value: String(totals.belum_minutasi), helper: "putusan belum dicatat" },
+  ].filter((k) => k.value !== "0");
 
   const chartData = items.map((s) => ({
     label: s.classification,
@@ -78,13 +105,19 @@ function StatSection({ groups }: { groups: GroupedStats }) {
   return (
     <>
       {groups.keys.length > 1 && (
-        <div className="stat-section__tabs">
-          {groups.keys.map((key) => {
+        <div className="stat-section__tabs" role="tablist" aria-label="Kategori perkara" onKeyDown={handleTablistKeyDown}>
+          {groups.keys.map((key, i) => {
             const t = sumMetrics(groups.stats[key] ?? []);
             return (
               <button
                 key={key}
+                ref={(el) => { tabRefs.current[i] = el; }}
                 type="button"
+                role="tab"
+                id={`stat-tab-${key}`}
+                aria-selected={key === selected}
+                aria-controls="stat-panel"
+                tabIndex={key === selected ? 0 : -1}
                 className={`stat-section__tab ${key === selected ? "stat-section__tab--active" : ""}`}
                 onClick={() => setSelected(key)}
               >
@@ -95,8 +128,24 @@ function StatSection({ groups }: { groups: GroupedStats }) {
           })}
         </div>
       )}
-      <StatGrid items={kpis} />
-      <CaseStatisticsChart data={chartData} />
+      <div role="tabpanel" id="stat-panel" aria-labelledby={`stat-tab-${selected}`}>
+        <StatGrid items={primary} />
+        {extras.length > 0 && (
+          <details className="stat-extra">
+            <summary>Rincian lainnya</summary>
+            <ul>
+              {extras.map((e) => (
+                <li key={e.label}>
+                  <span>{e.label}</span>
+                  <strong>{e.value}</strong>
+                  <em>{e.helper}</em>
+                </li>
+              ))}
+            </ul>
+          </details>
+        )}
+        <CaseStatisticsChart data={chartData} />
+      </div>
     </>
   );
 }
@@ -166,9 +215,9 @@ function KetuaGreetingCard({ data }: { data: HomeScreenData["ketuaGreeting"] }) 
           <span className="ketua-greeting-card__eyebrow">{data.subtitle}</span>
           <h2>{data.title}</h2>
           <p>{data.excerpt}</p>
-          <div className="ketua-greeting-card__footer" style={{ display: 'flex', flexDirection: 'column', gap: '16px', alignItems: 'stretch' }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', flexWrap: 'wrap', gap: '16px' }}>
-              <Link href={data.href} className="ketua-greeting-card__cta" style={{ margin: 0, paddingBottom: '6px' }}>
+          <div className="ketua-greeting-card__footer">
+            <div className="ketua-greeting-card__footer-row">
+              <Link href={data.href} className="ketua-greeting-card__cta">
                 Baca selengkapnya →
               </Link>
               <div className="greeting-sig-block">
@@ -186,20 +235,16 @@ function KetuaGreetingCard({ data }: { data: HomeScreenData["ketuaGreeting"] }) 
 
 export function HomeScreen({
   data,
-  forceStickyPreview = false,
 }: {
   data: HomeScreenData;
-  forceStickyPreview?: boolean;
 }) {
+  const tagline =
+    typeof data.settings.tagline === "string" && data.settings.tagline.trim()
+      ? data.settings.tagline
+      : null;
+
   return (
     <div className="page-stack">
-      <h1 className="sr-only">Pengadilan Negeri Tanah Grogot</h1>
-      {forceStickyPreview ? (
-        <section className="shell-inner preview-banner">
-          <p>Preview sticky state dari artboard `Homepage - Public (Sticky State)`.</p>
-        </section>
-      ) : null}
-
       <section className="home-hero-wrapper">
         <div className="home-hero-banner">
           <Image
@@ -210,6 +255,43 @@ export function HomeScreen({
             sizes="(max-width: 760px) calc(100vw - 16px), (max-width: 1100px) calc(100vw - 24px), 1392px"
             className="home-hero-banner__image"
           />
+          <div className="home-hero-panel">
+            {tagline ? <p className="home-hero-panel__tagline">{tagline}</p> : null}
+            <h1 className="home-hero-panel__title">Pengadilan Negeri Tanah Grogot</h1>
+            <form action="/pencarian" method="get" className="home-hero-panel__search" role="search">
+              <input
+                type="search"
+                name="q"
+                aria-label="Cari di situs pengadilan"
+                placeholder="Cari berita, pengumuman, halaman…"
+                className="home-hero-panel__input"
+              />
+              <button type="submit" className="home-hero-panel__submit">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" aria-hidden="true">
+                  <circle cx="11" cy="11" r="8" />
+                  <line x1="21" y1="21" x2="16.65" y2="16.65" />
+                </svg>
+                <span className="home-hero-panel__submit-label">Cari</span>
+              </button>
+            </form>
+            <nav className="home-hero-tasks" aria-label="Layanan utama">
+              <Link href="/jadwal-sidang" className="home-hero-task">
+                <CalendarDays size={22} aria-hidden="true" />
+                <strong>Jadwal Sidang</strong>
+                <span>Cari jadwal sidang per tanggal</span>
+              </Link>
+              <Link href="/berita" className="home-hero-task">
+                <Newspaper size={22} aria-hidden="true" />
+                <strong>Berita &amp; Pengumuman</strong>
+                <span>Berita, pengumuman, dan relaas</span>
+              </Link>
+              <Link href="/hubungi-kami" className="home-hero-task">
+                <Phone size={22} aria-hidden="true" />
+                <strong>Hubungi Kami</strong>
+                <span>Alamat, telepon, jam layanan</span>
+              </Link>
+            </nav>
+          </div>
         </div>
       </section>
 
@@ -222,11 +304,15 @@ export function HomeScreen({
 
       <section className="shell-inner two-column-grid two-column-grid--home">
         <div className="content-column">
-          <SurfaceCard title="Topik Terkini">
-            <HomeTabs tabs={data.latestTopicTabs} />
+          <SurfaceCard title="Jadwal Sidang Terkini" compact emphasis>
+            <JadwalSidangWidget
+              phone={typeof data.settings.phone === "string" && data.settings.phone ? data.settings.phone : undefined}
+            />
           </SurfaceCard>
 
-          <KetuaGreetingCard data={data.ketuaGreeting} />
+          <SurfaceCard title="Topik Terkini" emphasis>
+            <HomeTabs tabs={data.latestTopicTabs} />
+          </SurfaceCard>
 
           {data.maklumatCards.length > 0 && (
             <SurfaceCard title="Maklumat Pelayanan">
@@ -234,9 +320,7 @@ export function HomeScreen({
             </SurfaceCard>
           )}
 
-          <SurfaceCard title="Jadwal Sidang Terkini" compact>
-            <JadwalSidangWidget />
-          </SurfaceCard>
+          <KetuaGreetingCard data={data.ketuaGreeting} />
 
           <div className="home-stat-panel">
             <SurfaceCard title="Statistik Perkara">
@@ -314,10 +398,15 @@ export function HomeScreen({
           <SurfaceCard title="Pengumuman MA & Badilum" compact>
             <RssSidebarWidget />
           </SurfaceCard>
-          <SurveySidebarWidget items={data.surveyItems} formUrl={data.surveyFormUrl} />
-          <UcapanWidget items={data.pengumumanItems} />
-          <SurfaceCard title="Inovasi & Program" compact>
-            <InnovationBannerSlider items={data.innovationBanners} />
+          <SurfaceCard title="Informasi & Program" compact>
+            <div className="home-sidebar-stack">
+              <SurveySidebarWidget items={data.surveyItems} formUrl={data.surveyFormUrl} />
+              <UcapanWidget items={data.pengumumanItems} />
+              <div>
+                <p className="home-sidebar-stack__label">Inovasi &amp; Program</p>
+                <InnovationBannerSlider items={data.innovationBanners} />
+              </div>
+            </div>
           </SurfaceCard>
         </aside>
       </section>

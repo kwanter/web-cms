@@ -249,9 +249,10 @@ class DatabaseSeeder extends Seeder
 
         foreach ([
             ['Beranda', '/', 'header', 'route', null, 1],
-            ['Tentang Pengadilan', '/halaman/profil-layanan', 'header', 'page', $page->id, 2],
-            ['Pengantar Ketua', '/halaman/pengantar-ketua', 'header', 'page', $pengantarKetuaPage->id, 3],
-            ['Publikasi', '/berita', 'header', 'route', null, 4],
+            ['Jadwal Sidang', '/jadwal-sidang', 'header', 'route', null, 2],
+            ['Tentang Pengadilan', '/halaman/profil-layanan', 'header', 'page', $page->id, 3],
+            ['Pengantar Ketua', '/halaman/pengantar-ketua', 'header', 'page', $pengantarKetuaPage->id, 4],
+            ['Publikasi', '/berita', 'header', 'route', null, 5],
             ['Berita', '/berita', 'header', 'route', null, 1, 'Publikasi'],
             ['Pengumuman', '/pengumuman', 'header', 'route', null, 2, 'Publikasi'],
             ['Hubungi Kami', '/hubungi-kami', 'footer', 'route', null, 1],

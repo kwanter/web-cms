@@ -1,7 +1,7 @@
 "use client";
 
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 import { getRssFeed, type ApiRssFeedResponse } from "@/lib/cms-browser-client";
 
@@ -55,7 +55,6 @@ function SidebarRssItemRow({ item }: { item: SidebarRssItem }) {
         target="_blank"
         rel="noopener noreferrer"
         className="sidebar-rss-item__link"
-        aria-label={item.title}
       >
         <div className="sidebar-rss-item__header">
           <SourceChip sourceName={item.source_name} />
@@ -64,6 +63,7 @@ function SidebarRssItemRow({ item }: { item: SidebarRssItem }) {
           </time>
         </div>
         <span className="sidebar-rss-item__title">{item.title}</span>
+        <span className="sr-only">(terbuka di tab baru)</span>
       </a>
     </li>
   );
@@ -126,17 +126,26 @@ function LoadingSkeleton() {
 export function RssSidebarWidget() {
   const [feed, setFeed] = useState<ApiRssFeedResponse | null>(null);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(false);
   const [currentPage, setCurrentPage] = useState(1);
+  // Guards against a stale response overwriting a newer one when paginating
+  // quickly while a request is still in flight.
+  const requestSeq = useRef(0);
 
   const fetchFeed = useCallback(async (page: number) => {
+    const seq = ++requestSeq.current;
     setLoading(true);
+    setError(false);
     try {
       const res = await getRssFeed({ page, per_page: SIDEBAR_PER_PAGE });
+      if (seq !== requestSeq.current) return;
       setFeed(res);
     } catch {
+      if (seq !== requestSeq.current) return;
       setFeed(null);
+      setError(true);
     } finally {
-      setLoading(false);
+      if (seq === requestSeq.current) setLoading(false);
     }
   }, []);
 
@@ -153,6 +162,13 @@ export function RssSidebarWidget() {
     <div className="sidebar-rss-widget">
       {loading ? (
         <LoadingSkeleton />
+      ) : error ? (
+        <div className="sidebar-rss-error" role="alert">
+          <p>Berita eksternal tidak dapat dimuat.</p>
+          <button type="button" className="sidebar-rss-error__retry" onClick={() => fetchFeed(currentPage)}>
+            Coba Lagi
+          </button>
+        </div>
       ) : feed && feed.data.length > 0 ? (
         <>
           <ul className="sidebar-rss-list">
@@ -167,7 +183,7 @@ export function RssSidebarWidget() {
           />
         </>
       ) : (
-        <p className="sidebar-rss-empty">Belum ada pengumuman.</p>
+        <p className="sidebar-rss-empty" role="status">Belum ada pengumuman.</p>
       )}
     </div>
   );

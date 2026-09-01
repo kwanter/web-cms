@@ -19,10 +19,11 @@ export function SiteFooter({ settings }: { settings: SiteSettingsView }) {
                       <a
                         href={href}
                         target="_blank"
-                        rel="noreferrer"
+                        rel="noopener noreferrer"
                         className="footer-link"
                       >
                         {label}
+                        <span className="sr-only">(terbuka di tab baru)</span>
                       </a>
                     </li>
                   ),
@@ -47,7 +48,7 @@ export function SiteFooter({ settings }: { settings: SiteSettingsView }) {
                 </p>
               </address>
               {Object.keys(settings.footerLinks).length > 0 && (
-                <ul className="footer-links" style={{ marginTop: "0.5rem" }}>
+                <ul className="footer-links footer-links--contact">
                   {Object.entries(settings.footerLinks).map(
                     ([label, href]) => (
                       <li key={label}>
@@ -70,10 +71,11 @@ export function SiteFooter({ settings }: { settings: SiteSettingsView }) {
                     <a
                       href={href}
                       target="_blank"
-                      rel="noreferrer"
+                      rel="noopener noreferrer"
                       className="footer-link"
                     >
                       {label}
+                      <span className="sr-only">(terbuka di tab baru)</span>
                     </a>
                   </li>
                 ),
@@ -91,6 +93,9 @@ export function SiteFooter({ settings }: { settings: SiteSettingsView }) {
                 <p>Jumat: {settings.serviceHoursFri}</p>
                 <p>
                   <strong>Istirahat:</strong> {settings.breakHoursMonThu}
+                </p>
+                <p>
+                  <strong>Istirahat Jumat:</strong> {settings.breakHoursFri}
                 </p>
               </div>
               <div className="footer-stats">
@@ -122,10 +127,11 @@ export function SiteFooter({ settings }: { settings: SiteSettingsView }) {
                     <a
                       href={href}
                       target="_blank"
-                      rel="noreferrer"
+                      rel="noopener noreferrer"
                       className="footer-link"
                     >
                       {label}
+                      <span className="sr-only">(terbuka di tab baru)</span>
                     </a>
                   </li>
                 ),
@@ -149,7 +155,7 @@ export function SiteFooter({ settings }: { settings: SiteSettingsView }) {
               </p>
             </address>
             {Object.keys(settings.footerLinks).length > 0 && (
-              <ul className="footer-links" style={{ marginTop: "0.5rem" }}>
+              <ul className="footer-links footer-links--contact">
                 {Object.entries(settings.footerLinks).map(
                   ([label, href]) => (
                     <li key={label}>
@@ -172,10 +178,11 @@ export function SiteFooter({ settings }: { settings: SiteSettingsView }) {
                     <a
                       href={href}
                       target="_blank"
-                      rel="noreferrer"
+                      rel="noopener noreferrer"
                       className="footer-link"
                     >
                       {label}
+                      <span className="sr-only">(terbuka di tab baru)</span>
                     </a>
                   </li>
                 ),

@@ -1,0 +1,22 @@
+# Docker build context — the images only COPY entrypoint scripts; all source
+# arrives via bind mounts. Keep the context small.
+node_modules
+**/node_modules
+backend/vendor
+frontend/.next
+frontend/coverage
+coverage
+graphify-out
+graphify-out-backend
+graphify-out-frontend
+.git
+.claude
+.agents
+.serena
+.codex
+.impeccable
+playwright-report
+test-results
+*.tar.gz
+*.zip
+*.sha256

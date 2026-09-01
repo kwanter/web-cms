@@ -1,5 +1,7 @@
 "use client";
 
+import Link from "next/link";
+
 import { LinkList } from "@/components/public/shared";
 
 import type { SearchScreenData } from "@/lib/cms-types";
@@ -17,23 +19,29 @@ export function SearchScreen({ data }: { data: SearchScreenData }) {
               <line x1="21" y1="21" x2="16.65" y2="16.65" />
             </svg>
             <input
-              type="text"
+              type="search"
               name="q"
               defaultValue={data.query}
               placeholder="Cari berita, pengumuman, kegiatan..."
               className="search-hero__input"
               autoComplete="off"
+              aria-label="Cari di situs pengadilan"
             />
+            <button type="submit" className="search-hero__submit">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" aria-hidden="true">
+                <circle cx="11" cy="11" r="8" />
+                <line x1="21" y1="21" x2="16.65" y2="16.65" />
+              </svg>
+              <span className="search-hero__submit-label">Cari</span>
+            </button>
           </div>
         </form>
       </div>
 
       {data.hasQuery ? (
         <section className="shell-inner">
-          <p className="search-results-count">
-            {data.results.length > 0
-              ? `${data.results.length} hasil untuk "${data.query}"`
-              : null}
+          <p className="search-results-count" aria-live="polite">
+            {data.results.length} hasil untuk &ldquo;{data.query}&rdquo;
           </p>
           {data.results.length > 0 ? (
             <LinkList items={data.results} variant="editorial" />
@@ -44,8 +52,8 @@ export function SearchScreen({ data }: { data: SearchScreenData }) {
                 <line x1="21" y1="21" x2="16.65" y2="16.65" />
                 <line x1="8" y1="11" x2="14" y2="11" />
               </svg>
-              <p>Tidak ada hasil untuk &ldquo;{data.query}&rdquo;</p>
-              <span>Coba kata kunci yang lebih singkat atau umum.</span>
+              <p>Coba kata kunci yang lebih singkat, atau cari jadwal sidang
+                melalui halaman <Link href="/jadwal-sidang">Jadwal Sidang</Link>.</p>
             </div>
           )}
         </section>

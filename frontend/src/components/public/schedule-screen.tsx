@@ -1,43 +1,10 @@
 "use client";
 
 import { ScheduleCardList } from "@/components/public/schedule-card-list";
+import SchedulePagination from "@/components/public/schedule-pagination";
 import { ScreenIntro, SidebarStack, SurfaceCard } from "@/components/public/shared";
 
 import type { ScheduleScreenData } from "@/lib/cms-types";
-
-function Pagination({
-  currentPage,
-  lastPage,
-}: {
-  currentPage: number;
-  lastPage: number;
-}) {
-  if (lastPage <= 1) return null;
-
-  const prevParams = new URLSearchParams();
-  if (currentPage > 2) prevParams.set("page", String(currentPage - 1));
-  const prevHref = prevParams.toString() ? `?${prevParams.toString()}` : "";
-
-  return (
-    <div className="schedule-pagination">
-      <span className="schedule-pagination__info">
-        Halaman {currentPage} dari {lastPage}
-      </span>
-      <div className="schedule-pagination__controls">
-        {currentPage > 1 && (
-          <a href={prevHref || "/jadwal-sidang"} className="schedule-pagination__btn">
-            ← Sebelumnya
-          </a>
-        )}
-        {currentPage < lastPage && (
-          <a href={`/jadwal-sidang?page=${currentPage + 1}`} className="schedule-pagination__btn">
-            Berikutnya →
-          </a>
-        )}
-      </div>
-    </div>
-  );
-}
 
 export function ScheduleScreen({ data }: { data: ScheduleScreenData }) {
   return (
@@ -49,52 +16,73 @@ export function ScheduleScreen({ data }: { data: ScheduleScreenData }) {
       />
       <section className="shell-inner two-column-grid">
         <div className="content-column">
-          <SurfaceCard title="Penjelasan layanan pencarian jadwal sidang">
-            <p className="plain-text">
-              Pengunjung dapat mencari perkara berdasarkan nomor perkara, nama pihak,
-              atau tanggal sidang dengan pengalaman yang sama seperti artboard Paper.
-            </p>
-          </SurfaceCard>
           <SurfaceCard title="Form pencarian perkara">
             <form className="search-form" method="get">
-              <input type="text" name="keyword" placeholder="Nomor perkara / nama pihak" defaultValue={data.keyword} />
-              <input type="date" name="date" defaultValue={data.date} />
+              <div className="search-form__field">
+                <label htmlFor="jadwal-keyword">Nomor perkara / nama pihak</label>
+                <input
+                  id="jadwal-keyword"
+                  type="text"
+                  name="keyword"
+                  placeholder="Nomor perkara / nama pihak"
+                  defaultValue={data.keyword}
+                />
+              </div>
+              <div className="search-form__field">
+                <label htmlFor="jadwal-date">Tanggal sidang</label>
+                <input id="jadwal-date" type="date" name="date" defaultValue={data.date} />
+              </div>
               <button type="submit" className="button button--primary">
                 Cari jadwal
               </button>
             </form>
           </SurfaceCard>
-          <SurfaceCard title="Hasil integrasi SIPP">
+          <SurfaceCard title="Hasil pencarian jadwal sidang">
+            <div className="schedule-results-header">
+              {data.pagination ? (
+                <span className="schedule-results-count" aria-live="polite">
+                  {data.pagination.total} jadwal sidang ditemukan
+                </span>
+              ) : (
+                <span className="schedule-results-count" aria-live="polite">
+                  {data.items.length} jadwal sidang ditemukan
+                </span>
+              )}
+              {data.hasFilters && (
+                <a href="/jadwal-sidang" className="button button--ghost schedule-results-reset">
+                  Hapus filter
+                </a>
+              )}
+            </div>
             {data.items.length > 0 ? (
               <>
-                <div className="schedule-results-header">
-                  {data.pagination ? (
-                    <span className="schedule-results-count">
-                      {data.pagination.total} jadwal sidang
-                    </span>
-                  ) : (
-                    <span className="schedule-results-count">
-                      {data.items.length} jadwal sidang
-                    </span>
-                  )}
-                </div>
                 <ScheduleCardList items={data.items} />
                 {data.pagination && data.pagination.lastPage > 1 && (
-                  <Pagination
+                  <SchedulePagination
                     currentPage={data.pagination.currentPage}
                     lastPage={data.pagination.lastPage}
                   />
                 )}
               </>
-            ) : (
+            ) : data.hasFilters ? (
               <div className="embed-placeholder">
-                <p>
-                  {data.hasFilters
-                    ? "Tidak ada jadwal sidang yang cocok dengan filter saat ini."
-                    : "Belum ada jadwal sidang tersinkron untuk ditampilkan."}
+                <p>Tidak ada jadwal sidang yang cocok dengan filter saat ini.</p>
+                <p className="plain-text">
+                  Coba ubah tanggal atau kosongkan kata kunci, atau{" "}
+                  <a href="/jadwal-sidang">hapus semua filter</a>.
                 </p>
               </div>
+            ) : (
+              <div className="embed-placeholder">
+                <p>Belum ada jadwal sidang tersinkron untuk ditampilkan.</p>
+              </div>
             )}
+          </SurfaceCard>
+          <SurfaceCard title="Penjelasan layanan pencarian jadwal sidang">
+            <p className="plain-text">
+              Pencarian mencocokkan nomor perkara dan tanggal sekaligus. Data
+              jadwal bersumber dari SIPP, sistem informasi perkara pengadilan.
+            </p>
           </SurfaceCard>
         </div>
         <aside className="sidebar-column">

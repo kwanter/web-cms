@@ -38,7 +38,7 @@ export function ContactScreen({ data }: { data: ContactScreenData }) {
               <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z" />
               <circle cx="12" cy="10" r="3" />
             </svg>
-            <p>Peta lokasi kantor akan tampil di sini.</p>
+            <p>Peta lokasi belum tersedia. Alamat kantor tercantum pada informasi kontak di atas.</p>
           </div>
         )}
       </section>

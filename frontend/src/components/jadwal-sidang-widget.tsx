@@ -1,6 +1,7 @@
 "use client";
 
 import { ChevronLeft, ChevronRight } from "lucide-react";
+import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { ScheduleCardList } from "@/components/public-pages";
@@ -53,9 +54,24 @@ function Pagination({
   );
 }
 
-export function JadwalSidangWidget() {
+function LoadingSkeleton() {
+  return (
+    <div className="jadwal-widget__skeleton" role="status" aria-live="polite">
+      <span className="sr-only">Memuat jadwal sidang…</span>
+      {Array.from({ length: 3 }).map((_, i) => (
+        <div key={i} className="jadwal-widget__skeleton-card">
+          <div className="jadwal-widget__skeleton-line jadwal-widget__skeleton-line--wide" />
+          <div className="jadwal-widget__skeleton-line" />
+        </div>
+      ))}
+    </div>
+  );
+}
+
+export function JadwalSidangWidget({ phone }: { phone?: string }) {
   const [items, setItems] = useState<ScheduleScreenData | null>(null);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(false);
   const [dateFilter, setDateFilter] = useState(() => {
     const today = new Date();
     const y = today.getFullYear();
@@ -66,12 +82,18 @@ export function JadwalSidangWidget() {
   const [currentPage, setCurrentPage] = useState(1);
   const [lastPage, setLastPage] = useState(1);
   const widgetRef = useRef<HTMLDivElement>(null);
+  // Guards against a stale response overwriting a newer one when the date
+  // changes while a request is still in flight.
+  const requestSeq = useRef(0);
 
   const fetchSchedules = useCallback(
     async (date: string, page: number) => {
+      const seq = ++requestSeq.current;
       setLoading(true);
+      setError(false);
       try {
         const res = await getJadwalSidang({ date, page });
+        if (seq !== requestSeq.current) return;
         const pagination = "current_page" in res
           ? { currentPage: res.current_page, lastPage: res.last_page, perPage: res.per_page, total: res.total }
           : null;
@@ -79,9 +101,11 @@ export function JadwalSidangWidget() {
         setItems(mapped);
         setLastPage(res.last_page);
       } catch {
+        if (seq !== requestSeq.current) return;
         setItems(null);
+        setError(true);
       } finally {
-        setLoading(false);
+        if (seq === requestSeq.current) setLoading(false);
       }
     },
     []
@@ -96,6 +120,10 @@ export function JadwalSidangWidget() {
     setCurrentPage(page);
     void fetchSchedules(dateFilter, page);
     widgetRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+
+  function handleRetry() {
+    void fetchSchedules(dateFilter, currentPage);
   }
 
   return (
@@ -114,7 +142,26 @@ export function JadwalSidangWidget() {
       </div>
       <div className="jadwal-widget__results">
         {loading ? (
-          <p className="jadwal-widget__loading">Memuat...</p>
+          <LoadingSkeleton />
+        ) : error ? (
+          <div className="jadwal-widget__error" role="alert">
+            <p className="jadwal-widget__error-title">Data jadwal tidak dapat dimuat.</p>
+            <p className="jadwal-widget__error-hint">
+              Periksa koneksi Anda lalu coba lagi
+              {phone ? (
+                <>
+                  , atau hubungi sekretariat pengadilan di{" "}
+                  <a href={`tel:${phone}`} className="jadwal-widget__error-phone">
+                    {phone}
+                  </a>
+                </>
+              ) : null}
+              .
+            </p>
+            <button type="button" className="button button--ghost" onClick={handleRetry}>
+              Coba Lagi
+            </button>
+          </div>
         ) : items && items.items.length > 0 ? (
           <>
             <ScheduleCardList items={items.items} />
@@ -125,11 +172,26 @@ export function JadwalSidangWidget() {
                 onPageChange={handlePageChange}
               />
             )}
+            <Link
+              href={`/jadwal-sidang?date=${dateFilter}`}
+              className="button button--ghost jadwal-widget__more"
+            >
+              Cari dengan nomor perkara atau nama pihak →
+            </Link>
           </>
         ) : (
-          <p className="jadwal-widget__empty">
-            Tidak ada jadwal sidang pada tanggal ini.
-          </p>
+          <div className="jadwal-widget__empty-block" role="status">
+            <p className="jadwal-widget__empty">
+              Tidak ada jadwal sidang pada tanggal ini. Coba tanggal lain, atau
+              cari dengan nomor perkara / nama pihak.
+            </p>
+            <Link
+              href={`/jadwal-sidang?date=${dateFilter}`}
+              className="button button--ghost"
+            >
+              Cari dengan nomor perkara atau nama pihak →
+            </Link>
+          </div>
         )}
       </div>
     </div>

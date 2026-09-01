@@ -1,9 +1,20 @@
 "use client";
 
+import { ChevronDown } from "lucide-react";
 import Link from "next/link";
-import { useRef, type KeyboardEvent, type ReactNode } from "react";
+import {
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  type KeyboardEvent,
+  type ReactNode,
+} from "react";
 
 import type { MenuItem } from "@/lib/cms-types";
+
+const HOVER_OPEN_DELAY = 100;
+const HOVER_CLOSE_DELAY = 180;
 
 function isExternalHref(href: string) {
   return href.startsWith("http://") || href.startsWith("https://");
@@ -41,7 +52,7 @@ function MenuAnchor({
       <a
         href={item.href}
         target={item.target ?? "_blank"}
-        rel="noreferrer"
+        rel="noopener noreferrer"
         className={className}
         onClick={handleClick}
       >
@@ -67,12 +78,58 @@ export function NavBarItem({
 }) {
   const hasChildren = (item.children?.length ?? 0) > 0;
   const active = isMenuItemActive(item, pathname);
-  // ponytail: navItemRef + handleKeyDown preserved verbatim from the original
-  // public-chrome.tsx. The ref is never attached and the handler never wired
-  // (pre-existing), so this is inert. Kept to guarantee a pure structural move
-  // with zero behavior change. Attach ref + onKeyDown if arrow-key dropdown
-  // navigation is needed.
+  const [open, setOpen] = useState(false);
   const navItemRef = useRef<HTMLDivElement>(null);
+  const panelId = useId();
+
+  // Hover intent opens through the same setState the click-toggle uses, so
+  // aria-expanded stays truthful for every pointer type. Close-on-leave is
+  // cancelled while keyboard focus remains inside the item.
+  useEffect(() => {
+    if (!hasChildren) return;
+    const el = navItemRef.current;
+    if (!el) return;
+
+    let openTimer: number | undefined;
+    let closeTimer: number | undefined;
+
+    const enter = () => {
+      window.clearTimeout(closeTimer);
+      openTimer = window.setTimeout(() => setOpen(true), HOVER_OPEN_DELAY);
+    };
+    const leave = () => {
+      window.clearTimeout(openTimer);
+      closeTimer = window.setTimeout(() => {
+        if (el.contains(document.activeElement)) return;
+        setOpen(false);
+      }, HOVER_CLOSE_DELAY);
+    };
+
+    el.addEventListener("mouseenter", enter);
+    el.addEventListener("mouseleave", leave);
+    return () => {
+      window.clearTimeout(openTimer);
+      window.clearTimeout(closeTimer);
+      el.removeEventListener("mouseenter", enter);
+      el.removeEventListener("mouseleave", leave);
+    };
+  }, [hasChildren]);
+
+  // Close when pointer or focus moves entirely outside the item.
+  useEffect(() => {
+    if (!open || !hasChildren) return;
+    const handleOutside = (e: Event) => {
+      if (navItemRef.current && !navItemRef.current.contains(e.target as Node)) {
+        setOpen(false);
+      }
+    };
+    document.addEventListener("click", handleOutside);
+    document.addEventListener("focusin", handleOutside);
+    return () => {
+      document.removeEventListener("click", handleOutside);
+      document.removeEventListener("focusin", handleOutside);
+    };
+  }, [open, hasChildren]);
 
   // Handle arrow key navigation in dropdowns
   const handleKeyDown = (e: KeyboardEvent) => {
@@ -85,13 +142,14 @@ export function NavBarItem({
     if (!dropdown) return;
 
     const dropdownLinks = Array.from(
-      dropdown.querySelectorAll('.nav-link')
+      dropdown.querySelectorAll('a[href]')
     ) as HTMLElement[];
 
     if (dropdownLinks.length === 0) return;
 
     if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
       e.preventDefault();
+      setOpen(true);
 
       const focused = document.activeElement as HTMLElement;
       const currentIndex = dropdownLinks.indexOf(focused);
@@ -111,35 +169,75 @@ export function NavBarItem({
       dropdownLinks[nextIndex]?.focus();
     } else if (e.key === 'Escape') {
       e.preventDefault();
-      const parentLink = navItem.querySelector('.nav-link') as HTMLElement;
-      parentLink?.focus();
+      setOpen(false);
+      const parentToggle = navItem.querySelector('.nav-toggle-full') as HTMLElement;
+      parentToggle?.focus();
     }
   };
 
-  void handleKeyDown;
+  // One tab stop per parent: the label itself is the disclosure control.
+  // A parent whose own URL is not covered by a child keeps a visible
+  // "Kunjungi" row inside the panel so top-level destinations survive.
+  const childrenCoverHref =
+    (item.children ?? []).some((child) => child.href === item.href);
 
   return (
-    <div className="nav-item">
-      <MenuAnchor
-        item={item}
-        className={active ? "nav-link nav-link--active" : "nav-link"}
-        onClick={onClick}
-      >
-        {item.label}
-      </MenuAnchor>
-
+    <div
+      className={`nav-item${open ? " nav-item--open" : ""}`}
+      ref={navItemRef}
+      onKeyDown={handleKeyDown}
+    >
       {hasChildren ? (
-        <div className="nav-dropdown">
-          {(item.children ?? []).map((child) => (
-            <NavBarItem
-              key={`${item.href}-${child.href}-${child.label}`}
-              item={child}
-              pathname={pathname}
-              onClick={onClick}
+        <>
+          <button
+            type="button"
+            className={`nav-toggle-full${active ? " nav-toggle-full--active" : ""}`}
+            aria-expanded={open}
+            aria-controls={panelId}
+            onClick={() => setOpen((prev) => !prev)}
+          >
+            {item.label}
+            <ChevronDown
+              size={14}
+              aria-hidden="true"
+              className={open ? "nav-toggle__icon nav-toggle__icon--open" : "nav-toggle__icon"}
             />
-          ))}
-        </div>
-      ) : null}
+          </button>
+          <div className="nav-dropdown" id={panelId}>
+            {!childrenCoverHref && item.href !== "/" ? (
+              <Link
+                href={item.href}
+                className="nav-link nav-link--direct"
+                onClick={() => {
+                  setOpen(false);
+                  onClick?.();
+                }}
+              >
+                Kunjungi {item.label} →
+              </Link>
+            ) : null}
+            {(item.children ?? []).map((child) => (
+              <NavBarItem
+                key={`${item.href}-${child.href}-${child.label}`}
+                item={child}
+                pathname={pathname}
+                onClick={() => {
+                  setOpen(false);
+                  onClick?.();
+                }}
+              />
+            ))}
+          </div>
+        </>
+      ) : (
+        <MenuAnchor
+          item={item}
+          className={active ? "nav-link nav-link--active" : "nav-link"}
+          onClick={onClick}
+        >
+          {item.label}
+        </MenuAnchor>
+      )}
     </div>
   );
 }

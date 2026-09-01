@@ -70,7 +70,7 @@ function MediaGallery({ items }: { items: MediaGalleryItem[] }) {
 
       <Dialog open={activeMedia !== null} onOpenChange={(open) => { if (!open) setActiveMedia(null); }}>
         <DialogContent className="max-w-4xl p-0 overflow-hidden">
-          <DialogTitle className="sr-only">Media viewer</DialogTitle>
+          <DialogTitle className="sr-only">Penampil media</DialogTitle>
           {activeMedia && activeMedia.type === 'video' && (
             activeMedia.src.includes("youtube.com") || activeMedia.src.includes("youtu.be") ? (
               <iframe
@@ -90,8 +90,7 @@ function MediaGallery({ items }: { items: MediaGalleryItem[] }) {
           {activeMedia && activeMedia.type === 'pdf' && (
             <iframe
               src={activeMedia.src}
-              className="w-full h-[70vh]"
-              style={{ border: 'none' }}
+              className="w-full h-[70vh] border-none"
               title={activeMedia.title || 'PDF viewer'}
             />
           )}
@@ -107,6 +106,7 @@ export function NewsDetailScreen({ data }: { data: PostDetailScreenData }) {
       <ReadingProgress />
       <ScreenIntro
         breadcrumb={data.breadcrumb}
+        crumbs={data.crumbs}
         title={data.title}
         description={data.description}
       />

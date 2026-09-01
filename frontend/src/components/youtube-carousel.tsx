@@ -33,6 +33,7 @@ export function YoutubeCarousel({ items }: { items: VideoCard[] }) {
         <iframe
           src={active.embedUrl}
           title={active.title}
+          loading="lazy"
           allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
           allowFullScreen
         />
@@ -64,7 +65,7 @@ export function YoutubeCarousel({ items }: { items: VideoCard[] }) {
         <a
           href={active.href}
           target="_blank"
-          rel="noreferrer"
+          rel="noopener noreferrer"
           className="button button--primary video-carousel__cta"
         >
           <ExternalLink size={15} strokeWidth={2.5} />
