@@ -125,10 +125,17 @@ function renderPublicChrome() {
 }
 
 describe("public chrome", () => {
-  it("renders nested header navigation and footer links", () => {
+  it("renders nested header navigation and footer links", async () => {
+    const user = userEvent.setup();
     renderPublicChrome();
 
-    expect(screen.getByRole("link", { name: "Publikasi" })).toBeInTheDocument();
+    // Parent nav items are disclosure buttons (nav-shared.tsx); the panel
+    // behind them keeps a "Kunjungi <label> →" link for the parent's own URL.
+    const publikasiToggle = screen.getByRole("button", { name: "Publikasi" });
+    await user.click(publikasiToggle);
+
+    expect(publikasiToggle).toHaveAttribute("aria-expanded", "true");
+    expect(screen.getByRole("link", { name: "Kunjungi Publikasi →" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Pengumuman" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Portal Eksternal" })).toHaveAttribute("target", "_blank");
     expect(screen.getByRole("link", { name: "Hubungi Kami" })).toBeInTheDocument();
