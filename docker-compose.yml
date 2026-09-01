@@ -5,10 +5,10 @@ services:
     image: mysql:8.0
     command: --character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci
     environment:
-      MYSQL_DATABASE: ${MYSQL_DATABASE}
-      MYSQL_USER: ${MYSQL_USER}
-      MYSQL_PASSWORD: ${MYSQL_PASSWORD}
-      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
+      MYSQL_DATABASE: ${MYSQL_DATABASE:?set in .env.docker (see ops/DOCKER.md)}
+      MYSQL_USER: ${MYSQL_USER:?set in .env.docker}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:?set in .env.docker}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?set in .env.docker}
     volumes:
       - db_data:/var/lib/mysql
     ports:

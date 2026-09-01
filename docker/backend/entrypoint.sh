@@ -1,10 +1,15 @@
 #!/bin/sh
 # Backend dev entrypoint. Idempotent: safe on every boot.
-# Usage: entrypoint.sh [serve|queue]   (default: serve)
+# Usage: entrypoint.sh [serve|queue|composer]   (default: serve)
 set -e
 
 MODE="${1:-serve}"
 cd /app/backend
+
+if [ "$MODE" = "composer" ]; then
+    shift
+    exec composer "$@"
+fi
 
 fail() {
     echo "[entrypoint] FATAL: $1" >&2
@@ -36,47 +41,38 @@ fi
 # ── 2. Generate backend/.env on first boot only (operator edits persist) ─
 if [ ! -f .env ]; then
     echo "[entrypoint] generating backend/.env from container environment..."
-    cat > .env <<EOF
-APP_NAME="PN Tanah Grogot CMS"
-APP_ENV=local
-APP_DEBUG=true
-APP_KEY=
-APP_URL=${APP_URL}
-FRONTEND_URL=${FRONTEND_URL}
-
-LOG_CHANNEL=daily
-LOG_DEPRECATIONS_CHANNEL=null
-LOG_LEVEL=debug
-
-DB_CONNECTION=${DB_CONNECTION}
-DB_HOST=${DB_HOST}
-DB_PORT=${DB_PORT}
-DB_DATABASE=${DB_DATABASE}
-DB_USERNAME=${DB_USERNAME}
-DB_PASSWORD=${DB_PASSWORD}
-
-SESSION_DRIVER=database
-SESSION_LIFETIME=120
-SESSION_ENCRYPT=true
-SESSION_PATH=/
-SESSION_DOMAIN=null
-SESSION_COOKIE=web-cms-session
-
-BROADCAST_CONNECTION=log
-QUEUE_CONNECTION=database
-CACHE_STORE=database
-
-FILESYSTEM_DISK=public
-
-SANCTUM_STATEFUL_DOMAINS=localhost:3000
-
-API_SHARED_SECRET=${API_SHARED_SECRET}
-
-UPDATER_ENABLED=false
-
-ADMIN_INITIAL_PASSWORD=${ADMIN_INITIAL_PASSWORD}
-STAFF_INITIAL_PASSWORD=${STAFF_INITIAL_PASSWORD}
-EOF
+    {
+        printf '%s\n' 'APP_NAME="PN Tanah Grogot CMS"'
+        printf '%s\n' 'APP_ENV=local'
+        printf '%s\n' 'APP_DEBUG=true'
+        printf '%s\n' 'APP_KEY='
+        printf '%s\n' "APP_URL=${APP_URL}"
+        printf '%s\n' "FRONTEND_URL=${FRONTEND_URL}"
+        printf '%s\n' 'LOG_CHANNEL=daily'
+        printf '%s\n' 'LOG_DEPRECATIONS_CHANNEL=null'
+        printf '%s\n' 'LOG_LEVEL=debug'
+        printf '%s\n' "DB_CONNECTION=${DB_CONNECTION}"
+        printf '%s\n' "DB_HOST=${DB_HOST}"
+        printf '%s\n' "DB_PORT=${DB_PORT}"
+        printf '%s\n' "DB_DATABASE=${DB_DATABASE}"
+        printf '%s\n' "DB_USERNAME=${DB_USERNAME}"
+        printf '%s\n' "DB_PASSWORD=${DB_PASSWORD}"
+        printf '%s\n' 'SESSION_DRIVER=database'
+        printf '%s\n' 'SESSION_LIFETIME=120'
+        printf '%s\n' 'SESSION_ENCRYPT=true'
+        printf '%s\n' 'SESSION_PATH=/'
+        printf '%s\n' 'SESSION_DOMAIN=null'
+        printf '%s\n' 'SESSION_COOKIE=web-cms-session'
+        printf '%s\n' 'BROADCAST_CONNECTION=log'
+        printf '%s\n' 'QUEUE_CONNECTION=database'
+        printf '%s\n' 'CACHE_STORE=database'
+        printf '%s\n' 'FILESYSTEM_DISK=public'
+        printf '%s\n' 'SANCTUM_STATEFUL_DOMAINS=localhost:3000'
+        printf '%s\n' "API_SHARED_SECRET=${API_SHARED_SECRET}"
+        printf '%s\n' 'UPDATER_ENABLED=false'
+        printf '%s\n' "ADMIN_INITIAL_PASSWORD=${ADMIN_INITIAL_PASSWORD}"
+        printf '%s\n' "STAFF_INITIAL_PASSWORD=${STAFF_INITIAL_PASSWORD}"
+    } > .env
     echo "[entrypoint] backend/.env written."
 fi
 
@@ -112,9 +108,17 @@ fi
 # serve mode continues with migrations; queue mode assumes the serve
 # container owns schema lifecycle.
 if [ "$MODE" = "serve" ]; then
-    echo "[entrypoint] migrate --seed..."
-    php artisan migrate --force --seed
+    echo "[entrypoint] migrate..."
+    php artisan migrate --force
+    SEEDED=$(php -r 'try { $p = new PDO(sprintf("mysql:host=%s;port=%s;dbname=%s", getenv("DB_HOST"), getenv("DB_PORT"), getenv("DB_DATABASE")), getenv("DB_USERNAME"), getenv("DB_PASSWORD")); echo $p->query("SELECT COUNT(*) FROM users")->fetchColumn(); } catch (Throwable) { echo "0"; }')
+    if [ "$SEEDED" = "0" ]; then
+        echo "[entrypoint] fresh database, seeding..."
+        php artisan db:seed --force
+    else
+        echo "[entrypoint] database already seeded, skipping seed"
+    fi
     php artisan storage:link || echo "[entrypoint] storage:link skipped (already present?)"
+    if [ -L public/storage ]; then ln -sfn ../storage/app/public public/storage; fi
     php artisan filament:assets || echo "[entrypoint] filament:assets skipped (ops console assets may need a manual run)"
 
     echo "[entrypoint] serving on 0.0.0.0:8000"
