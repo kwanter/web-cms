@@ -21,7 +21,7 @@ export function mapMaklumatScreenData(settings: SiteSettingsView): MaklumatScree
   ];
 
   return {
-    breadcrumb: "Beranda / Maklumat Pelayanan",
+    breadcrumb: "Maklumat Pelayanan",
     title: "Maklumat Pelayanan Publik",
     description: "Komitmen Pengadilan Negeri Tanah Grogot dalam memberikan layanan peradilan yang cepat, sederhana, transparan, akuntabel, dan mudah diakses masyarakat.",
     assets: documents.map((document) => {

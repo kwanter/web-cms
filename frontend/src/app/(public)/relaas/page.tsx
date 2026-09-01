@@ -2,13 +2,14 @@ import { RelaasScreen } from "@/components/public-pages";
 
 import { createPostListingPage } from "../_shared/create-post-listing-page";
 
-const { default: Page, metadata } = createPostListingPage({
+const { default: Page, generateMetadata } = createPostListingPage({
   category: "relaas",
+  basePath: "/relaas",
   metadataTitle: "Relaas",
   metadataDescription: "Kumpulan relaas terbaru dari Pengadilan Negeri Tanah Grogot.",
   screen: RelaasScreen,
   screenData: {
-    breadcrumb: "Beranda / Relaas",
+    breadcrumb: "Relaas",
     title: "Relaas panggilan sidang",
     description: undefined,
     prefix: "/relaas",
@@ -16,4 +17,4 @@ const { default: Page, metadata } = createPostListingPage({
   },
 });
 
-export { Page as default, metadata };
+export { Page as default, generateMetadata };

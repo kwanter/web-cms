@@ -42,7 +42,7 @@ export function mapStatisticsScreenData(
   }));
 
   return {
-    breadcrumb: "Beranda / Statistik Perkara",
+    breadcrumb: "Statistik Perkara",
     title: "Statistik Perkara PN Tanah Grogot",
     description: "Data statistik perkara yang disinkronkan dari SIPP PN Tanah Grogot.",
     kpis,

@@ -15,7 +15,7 @@ export function mapSurveyScreenData(
   }));
 
   return {
-    breadcrumb: "Beranda / Survei",
+    breadcrumb: "Survei",
     title: "Hasil survei kepuasan",
     description: "Nilai survei terbaru dari backend publik.",
     kpis,

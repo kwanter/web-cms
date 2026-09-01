@@ -7,7 +7,7 @@ export function mapGalleryScreenData(
   pagination?: { currentPage: number; lastPage: number },
 ): GalleryScreenData {
   return {
-    breadcrumb: "Beranda / Galeri",
+    breadcrumb: "Galeri",
     title: "Galeri",
     description: "Dokumentasi kegiatan dan media pengadilan.",
     items: items.map((item, index) => ({

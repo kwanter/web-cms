@@ -2,13 +2,14 @@ import { NewsListingScreen } from "@/components/public-pages";
 
 import { createPostListingPage } from "../_shared/create-post-listing-page";
 
-const { default: Page, metadata } = createPostListingPage({
+const { default: Page, generateMetadata } = createPostListingPage({
   category: "kegiatan",
+  basePath: "/kegiatan",
   metadataTitle: "Kegiatan",
   metadataDescription: "Kumpulan kegiatan terbaru dari Pengadilan Negeri Tanah Grogot.",
   screen: NewsListingScreen,
   screenData: {
-    breadcrumb: "Beranda / Kegiatan",
+    breadcrumb: "Kegiatan",
     title: "Kegiatan pengadilan",
     description: undefined,
     prefix: "/kegiatan",
@@ -16,4 +17,4 @@ const { default: Page, metadata } = createPostListingPage({
   },
 });
 
-export { Page as default, metadata };
+export { Page as default, generateMetadata };

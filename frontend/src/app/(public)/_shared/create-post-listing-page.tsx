@@ -7,6 +7,7 @@ import type { Metadata } from "next";
 
 export interface PostListingConfig {
   category: string;
+  basePath?: string;
   metadataTitle: string;
   metadataDescription: string;
   screen: (props: { data: ListingScreenData }) => React.ReactNode;
@@ -43,8 +44,23 @@ export function createPostListingPage(config: PostListingConfig) {
     );
   }
 
+  // Page 2+ gets the bare listing route as canonical so paginated URLs don't
+  // compete with the base page in search indexes.
+  async function generateMetadata({
+    searchParams,
+  }: {
+    searchParams: Promise<{ page?: string }>;
+  }): Promise<Metadata> {
+    const pageNum = Math.max(1, Number((await searchParams).page) || 1);
+    const base = buildListingMetadata(config.metadataTitle, config.metadataDescription);
+    if (pageNum > 1 && config.basePath) {
+      return { ...base, alternates: { canonical: config.basePath } };
+    }
+    return base;
+  }
+
   return {
     default: ListingPage,
-    metadata: buildListingMetadata(config.metadataTitle, config.metadataDescription),
+    generateMetadata,
   };
 }
