@@ -12,7 +12,7 @@ services:
     volumes:
       - db_data:/var/lib/mysql
     ports:
-      - "${DB_HOST_PORT:-3306}:3306"
+      - "127.0.0.1:${DB_HOST_PORT:-3306}:3306"
     healthcheck:
       test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p\"$$MYSQL_ROOT_PASSWORD\" --silent"]
       interval: 5s
@@ -41,7 +41,7 @@ services:
       - ./packages:/app/packages
       - backend_vendor:/app/backend/vendor
     ports:
-      - "8000:8000"
+      - "127.0.0.1:8000:8000"
     depends_on:
       db:
         condition: service_healthy
@@ -61,7 +61,7 @@ services:
       - frontend_node_modules:/app/node_modules
       - frontend_next:/app/.next
     ports:
-      - "3000:3000"
+      - "127.0.0.1:3000:3000"
     depends_on:
       - backend
 

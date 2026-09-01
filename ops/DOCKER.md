@@ -40,6 +40,7 @@ docker compose down -v                             # ⚠ also wipes MySQL data +
 ```
 
 - Code edits are live (bind mounts): PHP reloads per request, Next hot-reloads.
+- Published ports (3306/8000/3000) are loopback-only (`127.0.0.1:` prefixes in `docker-compose.yml`); edit those prefixes to expose the stack beyond localhost — LAN access is a deliberate act.
 - Uploaded files land in host `backend/storage/app/public/`.
 - MySQL data lives in the `db_data` named volume — `down -v` deletes it; the next boot re-seeds automatically because the fresh database has no users.
 - Tests still run SQLite via phpunit.xml — the dev MySQL has no effect on them.
