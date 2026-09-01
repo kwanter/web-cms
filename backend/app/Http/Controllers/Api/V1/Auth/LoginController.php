@@ -3,9 +3,12 @@
 namespace App\Http\Controllers\Api\V1\Auth;
 
 use App\Http\Requests\Api\V1\Auth\LoginRequest;
+use App\Models\User;
 use App\Support\AuditLogger;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 class LoginController
@@ -17,7 +20,14 @@ class LoginController
      */
     public function __invoke(LoginRequest $request): JsonResponse
     {
-        if (! Auth::guard('web')->attempt($request->validated())) {
+        $credentials = $request->validated();
+
+        if (! User::query()->where('nip', $credentials['nip'])->exists()) {
+            // Equalize response timing with the bcrypt path for unknown NIPs.
+            Hash::make(Str::random(12));
+        }
+
+        if (! Auth::guard('web')->attempt($credentials)) {
             AuditLogger::log('login_failed', 'auth');
 
             throw ValidationException::withMessages([

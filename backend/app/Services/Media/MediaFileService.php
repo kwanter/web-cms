@@ -7,6 +7,7 @@ namespace App\Services\Media;
 use App\Models\MediaFile;
 use App\Support\LikePattern;
 use App\Support\Media\MediaUsageResolver;
+use App\Support\SafeFilename;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
@@ -342,7 +343,7 @@ class MediaFileService
         foreach ($files as $file) {
             $filePath = Storage::disk($file->disk)->path($file->path);
             if (file_exists($filePath)) {
-                $zip->addFile($filePath, $file->original_name);
+                $zip->addFile($filePath, SafeFilename::normalize($file->original_name));
                 $added++;
             }
         }
