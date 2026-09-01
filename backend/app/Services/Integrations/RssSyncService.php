@@ -4,6 +4,7 @@ namespace App\Services\Integrations;
 
 use App\Models\RssItem;
 use App\Services\Cache\PublicCacheInvalidator;
+use App\Support\ExternalLink;
 use App\Support\Net\SafeOutboundUrl;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Http;
@@ -69,8 +70,13 @@ class RssSyncService
                     'source_name' => (string) $label,
                     'source_url' => (string) $url,
                     'title' => $title,
-                    'link_url' => trim((string) ($item->link ?? $url)),
-                    'summary' => trim((string) ($item->description ?? '')),
+                    // Feed-supplied links are attacker-influenced (S1): keep
+                    // only absolute http(s) URLs, falling back to the
+                    // configured feed URL (already validated via
+                    // SafeOutboundUrl). Stored summaries are stripped to
+                    // plain text.
+                    'link_url' => ExternalLink::normalizeHttpUrl($item->link ?? null, $url),
+                    'summary' => strip_tags(trim((string) ($item->description ?? ''))),
                     'published_at' => $this->normalizeDate((string) ($item->pubDate ?? null)),
                     'is_active' => true,
                 ]

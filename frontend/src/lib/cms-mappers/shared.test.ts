@@ -1,12 +1,19 @@
 import { describe, expect, it } from "vitest";
 
+import { mapContactScreenData } from "@/lib/cms-mappers/contact";
 import {
   getBooleanSetting,
   getNumberSetting,
   getRecordSetting,
   getStringSetting,
+  isEmbedHost,
+  mapApplicationListItem,
+  mapApplicationSlide,
+  mapMenu,
   safeRemoteUrl,
 } from "@/lib/cms-mappers/shared";
+
+import type { ApiApplication, ApiMenu, SiteSettingsView } from "@/lib/cms-types";
 
 describe("safeRemoteUrl", () => {
   it("returns null for empty/relative/unsafe schemes", () => {
@@ -27,6 +34,123 @@ describe("safeRemoteUrl", () => {
     expect(safeRemoteUrl("https://player.vimeo.com/video/1", { embed: true }))
       .toBe("https://player.vimeo.com/video/1");
     expect(safeRemoteUrl("https://evil.com/embed", { embed: true })).toBeNull();
+  });
+
+  it("allowRelative keeps internal paths for nav mappers", () => {
+    expect(safeRemoteUrl("/berita?x=1", { allowRelative: true })).toBe("/berita?x=1");
+  });
+
+  it("allowRelative never passes unsafe schemes", () => {
+    expect(safeRemoteUrl("javascript:alert(1)", { allowRelative: true })).toBeNull();
+    expect(safeRemoteUrl("data:text/html,x", { allowRelative: true })).toBeNull();
+  });
+
+  it("relative URLs stay dropped when the option is omitted", () => {
+    expect(safeRemoteUrl("/berita?x=1")).toBeNull();
+  });
+
+  it("keeps protocol-relative URLs (they resolve to real absolute https URLs)", () => {
+    // "//evil.com" is not a relative path: parsed against the sentinel base it
+    // becomes an absolute https URL, so it is accepted by design.
+    expect(safeRemoteUrl("//evil.com")).toBe("https://evil.com/");
+  });
+});
+
+describe("isEmbedHost", () => {
+  it("matches known embed providers exactly (no substring matching)", () => {
+    expect(isEmbedHost("https://www.youtube.com/embed/x")).toBe(true);
+    expect(isEmbedHost("https://youtube.com/embed/x")).toBe(true);
+    expect(isEmbedHost("https://www.youtube-nocookie.com/embed/x")).toBe(true);
+    expect(isEmbedHost("https://player.vimeo.com/video/1")).toBe(true);
+    // Off-host URL with a trusted hostname smuggled into the query string.
+    expect(isEmbedHost("https://evil.com/?x=www.youtube.com")).toBe(false);
+    expect(isEmbedHost("https://evil.com/www.youtube.com")).toBe(false);
+  });
+
+  it("rejects non-URL and bare-path inputs", () => {
+    expect(isEmbedHost("/storage/videos/upload.mp4")).toBe(false);
+    expect(isEmbedHost("not a url")).toBe(false);
+  });
+});
+
+describe("mapper URL validation", () => {
+  const menu = (url: string, children?: ApiMenu[]): ApiMenu => ({
+    label: "Menu",
+    url,
+    children,
+  });
+
+  it("mapMenu falls back to / for unsafe URLs and keeps internal paths", () => {
+    expect(mapMenu(menu("javascript:alert(1)")).href).toBe("/");
+    expect(mapMenu(menu("/berita")).href).toBe("/berita");
+  });
+
+  it("mapMenu validates nested children through the recursion", () => {
+    const mapped = mapMenu(menu("/beranda", [menu("javascript:alert(1)"), menu("/profil")]));
+    expect(mapped.children?.map((child) => child.href)).toEqual(["/", "/profil"]);
+  });
+
+  const application = (url_link: string): ApiApplication => ({
+    name: "Aplikasi",
+    slug: "aplikasi",
+    description: null,
+    url_link,
+    icon_path: null,
+    banner_path: null,
+    category: "layanan",
+    location: "homepage",
+    is_active: true,
+  });
+
+  it("mapApplicationListItem falls back to / for unsafe URLs", () => {
+    expect(mapApplicationListItem(application("javascript:alert(1)")).href).toBe("/");
+    expect(mapApplicationListItem(application("https://app.example/id")).href).toBe(
+      "https://app.example/id",
+    );
+  });
+
+  it("mapApplicationSlide derives target from the validated URL", () => {
+    const external = mapApplicationSlide(application("https://app.example/id"), 0);
+    expect(external.href).toBe("https://app.example/id");
+    expect(external.target).toBe("_blank");
+
+    const internal = mapApplicationSlide(application("/layanan/aduan"), 0);
+    expect(internal.href).toBe("/layanan/aduan");
+    expect(internal.target).toBe("_self");
+
+    const unsafe = mapApplicationSlide(application("javascript:alert(1)"), 0);
+    expect(unsafe.href).toBe("/");
+    expect(unsafe.target).toBe("_self");
+  });
+
+  // mapContactScreenData only reads the fields listed below; the rest of
+  // SiteSettingsView is irrelevant to this mapper, hence the partial fixture.
+  const settings = {
+    address: "Jl. Test 1",
+    phone: "0551-123",
+    email: "info@example.go.id",
+    officeHoursText: "",
+    serviceHours: "08:00-14:00",
+    footerContactItems: {},
+    socialLinks: {
+      "Instagram": "javascript:alert(1)",
+      "YouTube": "https://youtube.com/@pntanahgrogot",
+    },
+    footerMapEmbed: "",
+    footerAphLinks: {
+      "Peraturan": "javascript:alert(1)",
+      "Beranda": "/beranda",
+    },
+  } as unknown as SiteSettingsView;
+
+  it("mapContactScreenData filters invalid entries out of social/aph arrays", () => {
+    const data = mapContactScreenData(settings);
+
+    expect(data.socialItems.map((item) => item.title)).toEqual(["YouTube"]);
+    expect(data.socialItems[0].href).toBe("https://youtube.com/@pntanahgrogot");
+    expect(data.aphLinks.map((item) => item.title)).toEqual(["Beranda"]);
+    expect(data.aphLinks[0].href).toBe("/beranda");
+    expect(data.aphLinks[0].meta).toBe("/beranda");
   });
 });
 
