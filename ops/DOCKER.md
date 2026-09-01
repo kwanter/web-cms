@@ -13,7 +13,7 @@ cp .env.docker.example .env.docker      # gitignored
 docker compose --env-file .env.docker up --build
 ```
 
-First boot: Composer install (~2-3 min), MySQL initializes, backend entrypoint generates `backend/.env`, runs `migrate --seed`, `storage:link`, `filament:assets`, then serves. Frontend runs `bun install` then `next dev`.
+First boot: Composer install (~2-3 min), MySQL initializes, backend entrypoint generates `backend/.env`, runs `migrate`, seeds only when the database is fresh (users table empty), `storage:link`, `filament:assets`, then serves. Frontend runs `bun install` then `next dev`.
 
 ## URLs and credentials
 
@@ -41,7 +41,7 @@ docker compose down -v                             # ⚠ also wipes MySQL data +
 
 - Code edits are live (bind mounts): PHP reloads per request, Next hot-reloads.
 - Uploaded files land in host `backend/storage/app/public/`.
-- MySQL data lives in the `db_data` named volume — `down -v` deletes it; the next boot re-seeds automatically.
+- MySQL data lives in the `db_data` named volume — `down -v` deletes it; the next boot re-seeds automatically because the fresh database has no users.
 - Tests still run SQLite via phpunit.xml — the dev MySQL has no effect on them.
 
 ## Troubleshooting
@@ -49,8 +49,8 @@ docker compose down -v                             # ⚠ also wipes MySQL data +
 - **"Cannot find module 'postcss-<hash>'" / "Switched to client rendering"**: Turbopack hash-externalizes sanitize-html's postcss dependency and the SSR loader can't resolve the id inside the container. Fixed for `sanitize-html` via `serverExternalPackages` in `next.config.ts`. If a new package shows the same pattern, add it to that list, then `docker compose --env-file .env.docker restart frontend`.
 - **Stale `.next` after a crashed first boot**: wipe the cache volume — `docker compose --env-file .env.docker stop frontend && docker volume rm web-cms_frontend_next && docker compose --env-file .env.docker up -d frontend` (the container must be removed first, or the volume is "in use").
 - **Port 3306 busy** (local MySQL installed): set `DB_HOST_PORT=3307` in `.env.docker` — only host tooling uses it; containers talk over the internal network.
-- **HMR sluggish on macOS**: uncomment `WATCHPACK_POLLING=true` in `.env.docker`, restart frontend.
-- **Wrong credentials on first seed**: fix `.env.docker`, then delete `backend/.env` and `docker compose down -v && up` (seeder only creates accounts when absent; the `.env` cache would keep the old empty-password state otherwise).
+- **HMR sluggish on macOS**: `WATCHPACK_POLLING=true` in `.env.docker` is a webpack-era knob that likely has no effect under Turbopack (the Next 16 default); it is kept only as a passthrough. If HMR is sluggish, investigate Turbopack-native options rather than relying on it.
+- **Wrong credentials on first seed**: fix `.env.docker`, then delete `backend/.env` and `docker compose down -v && up` — the wiped volume comes back as a fresh database with no users, so the seeder runs again with the new credentials (deleting `backend/.env` is what makes the container pick up the new env values; the seeder itself only creates accounts when absent).
 - **`docker/.env` drift**: the entrypoint never overwrites an existing `backend/.env` — delete it to regenerate from the compose environment.
-- **`composer.lock` changed on host**: `docker compose build backend` is unnecessary — the entrypoint reinstalls only when `vendor/composer/installed.json` is missing. To force: `docker compose run --rm backend composer install`.
+- **`composer.lock` changed on host**: `docker compose build backend` is unnecessary — the entrypoint reinstalls only when `vendor/composer/installed.json` is missing. To force: `docker compose run --rm backend composer install` (runs via the entrypoint's `composer` pass-through mode, so no migrate/serve side effects).
 - **APP_KEY**: generated once, reused every boot (guard: only generated when `APP_KEY=base64...` is absent — regeneration would invalidate all sessions).
