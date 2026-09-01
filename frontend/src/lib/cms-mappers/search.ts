@@ -12,7 +12,7 @@ export function mapSearchScreenData(response: ApiSearchResponse): SearchScreenDa
   const hasQuery = response.query.trim().length > 0;
 
   return {
-    breadcrumb: "Beranda / Pencarian",
+    breadcrumb: "Pencarian",
     title: hasQuery
       ? `Ringkasan hasil: ${response.results.length} item ditemukan`
       : "Pencarian lintas konten publik",

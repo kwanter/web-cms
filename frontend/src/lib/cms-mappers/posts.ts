@@ -97,7 +97,7 @@ export function mapPostDetailScreenData(
   const media = post.media ?? [];
 
   return {
-    breadcrumb: `${categoryLabel(post.type_category)}`,
+    breadcrumb: categoryLabel(post.type_category),
     crumbs: [
       { label: categoryLabel(post.type_category), href: categoryRoute(post.type_category) },
       { label: post.title },
@@ -132,6 +132,10 @@ export function mapPostDetailScreenData(
         if (!src) return null;
         if (item.media_type === "attachment" && item.mime_type === "application/pdf") {
           return { type: "pdf_viewer" as const, src, alt: item.title ?? item.caption ?? "Dokumen PDF", title: item.title ?? undefined };
+        }
+        if (item.media_type === "attachment") {
+          // Non-PDF attachments have no gallery rendering; PDFs returned above.
+          return null;
         }
         if (item.media_type === "video_upload") {
           return { type: "video_upload" as const, src, alt: item.title ?? item.caption ?? "Video" };

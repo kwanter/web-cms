@@ -1,0 +1,91 @@
+import { describe, expect, it, vi } from "vitest";
+
+import { mapPostDetailScreenData } from "@/lib/cms-mappers/posts";
+
+import type { ApiPostDetailResponse } from "@/lib/cms-types";
+
+// resolveBrowserMediaUrl depends on browser env config; pin it to a fixed
+// origin so the test asserts on the mapper's mapping, not env resolution.
+vi.mock("@/lib/api-config", () => ({
+  resolveBrowserMediaUrl: (path: string | null | undefined) =>
+    path ? `https://media.test${path}` : null,
+}));
+
+const DOCX_MIME =
+  "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
+
+const payload: ApiPostDetailResponse = {
+  post: {
+    id: 1,
+    title: "Berita dengan lampiran",
+    slug: "berita-lampiran",
+    excerpt: "Ringkasan berita",
+    content: "<p>Isi berita</p>",
+    post_type: "post",
+    type_category: "berita",
+    status: "published",
+    featured_image_path: null,
+    video_url: null,
+    seo_title: null,
+    seo_description: null,
+    published_at: "2026-01-15T00:00:00.000Z",
+    author_id: 1,
+    updated_at: "2026-01-15T00:00:00.000Z",
+    deleted_at: null,
+    media: [
+      {
+        title: "Dokumen PDF",
+        file_path: "/storage/berita/sk.pdf",
+        embed_url: null,
+        caption: null,
+        media_type: "attachment",
+        mime_type: "application/pdf",
+      },
+      {
+        title: "Dokumen Word",
+        file_path: "/storage/berita/sk.docx",
+        embed_url: null,
+        caption: null,
+        media_type: "attachment",
+        mime_type: DOCX_MIME,
+      },
+      {
+        title: "Lampiran tanpa mime",
+        file_path: "/storage/berita/lampiran",
+        embed_url: null,
+        caption: null,
+        media_type: "attachment",
+        mime_type: null,
+      },
+    ],
+  },
+  related: [],
+};
+
+describe("mapPostDetailScreenData media mapping", () => {
+  it("maps PDF attachments to pdf_viewer gallery items", () => {
+    const data = mapPostDetailScreenData(payload);
+
+    expect(data.mediaItems).toEqual([
+      {
+        type: "pdf_viewer",
+        src: "https://media.test/storage/berita/sk.pdf",
+        alt: "Dokumen PDF",
+        title: "Dokumen PDF",
+      },
+    ]);
+  });
+
+  it("excludes non-PDF and null-mime attachments from mediaItems", () => {
+    const data = mapPostDetailScreenData(payload);
+
+    const types = data.mediaItems.map((item) => item.type);
+    expect(types).not.toContain("image");
+    expect(data.mediaItems.some((item) => "src" in item && item.src.includes(".docx"))).toBe(
+      false,
+    );
+    expect(data.mediaItems.some((item) => "src" in item && item.src.includes("lampiran"))).toBe(
+      false,
+    );
+  });
+});

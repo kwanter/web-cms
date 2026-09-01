@@ -11,7 +11,7 @@ export function mapStaticPageScreenData(
 
   return {
     variant: isKetuaPage ? "ketua" : "default",
-    breadcrumb: isKetuaPage ? "Beranda / Pengantar Ketua" : "Beranda / Halaman",
+    breadcrumb: isKetuaPage ? "Pengantar Ketua" : "Halaman",
     title: page.title,
     description: toPlainExcerpt(page.excerpt, page.content, 160),
     metaItems: isKetuaPage

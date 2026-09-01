@@ -2,7 +2,7 @@ import type { ContactScreenData, SiteSettingsView } from "@/lib/cms-types";
 
 export function mapContactScreenData(settings: SiteSettingsView): ContactScreenData {
   return {
-    breadcrumb: "Beranda / Hubungi Kami",
+    breadcrumb: "Hubungi Kami",
     title: "Hubungi Kami",
     description: "Informasi kontak kantor dan kanal sosial resmi.",
     details: [

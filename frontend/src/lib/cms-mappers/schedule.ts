@@ -9,7 +9,7 @@ export function mapScheduleScreenData(
   const keyword = filters.keyword ?? "";
 
   return {
-    breadcrumb: "Beranda / Jadwal Sidang",
+    breadcrumb: "Jadwal Sidang",
     title: "Pencarian jadwal sidang",
     description: "Data jadwal sidang terbaru yang disinkronkan dari SIPP PN Tanah Grogot.",
     date,
