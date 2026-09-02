@@ -31,6 +31,7 @@ export function CaseStatisticsChart({
           <XAxis
             dataKey="label"
             tick={{ fill: "#6f5648", fontSize: 12 }}
+            interval={0}
             axisLine={false}
             tickLine={false}
           />
