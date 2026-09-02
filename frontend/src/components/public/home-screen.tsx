@@ -84,7 +84,7 @@ function StatSection({ groups }: { groups: GroupedStats }) {
   // Primary ledger: the five numbers a citizen reads at a glance. The
   // bookkeeping term renders behind a disclosure — same data, ≤4 chunk.
   const primary: StatItem[] = [
-    { label: "Sisa Bulan Lalu", value: String(totals.sisa_bulan_lalu), helper: "dibawa dari bulan lalu" },
+    { label: "Sisa Bulan Lalu", value: String(totals.sisa_bulan_lalu), helper: "" },
     { label: "Masuk", value: String(totals.perkara_masuk), helper: "" },
     { label: "Putus", value: String(totals.putus), helper: "" },
     { label: "Minutasi", value: String(totals.minutasi), helper: "" },
