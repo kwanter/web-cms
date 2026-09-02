@@ -35,7 +35,6 @@ export function InnovationBannerSlider({ items }: { items: QuickLink[] }) {
   return (
     <div className="innovation-slider">
       <div className="innovation-slider__header">
-        <h3>Inovasi Sidebar</h3>
         <div className="carousel-actions">
           <button type="button" className="carousel-arrow" onClick={goPrevious} aria-label="Banner sebelumnya">
             Sebelumnya

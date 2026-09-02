@@ -3411,6 +3411,10 @@ body[data-contrast="yellow_black"] .ketua-page__profile-copy p:not(.ketua-page__
 .tabbed-module__tabs,
 .carousel-actions,
 .spotlight-carousel__header,
+.innovation-slider__header {
+  justify-content: flex-end;
+}
+
 .innovation-slider__header,
 .video-carousel__summary,
 
