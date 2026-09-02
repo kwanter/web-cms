@@ -3548,7 +3548,7 @@ body[data-contrast="yellow_black"] .ketua-page__profile-copy p:not(.ketua-page__
 }
 
 .spotlight-carousel__content span,
-.video-carousel__summary span {
+.video-carousel__summary .video-carousel__meta {
   color: var(--muted);
 }
 
@@ -3776,7 +3776,9 @@ body[data-contrast="yellow_black"] .ketua-page__profile-copy p:not(.ketua-page__
   gap: 6px;
   padding: 4px 12px 4px 8px;
   border-radius: 999px;
-  background: #ff0000;
+  /* YouTube's dark brand red — pure #ff0000 gave only ~4.0:1 contrast for
+     this small white text (AA needs 4.5:1); #cc0000 reaches ~5.9:1. */
+  background: #cc0000;
   color: #fff;
   font-size: 0.72rem;
   font-weight: 800;
