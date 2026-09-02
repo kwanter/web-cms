@@ -11,7 +11,7 @@ export function mapScheduleScreenData(
   return {
     breadcrumb: "Jadwal Sidang",
     title: "Jadwal Sidang",
-    description: "Data jadwal sidang terbaru yang disinkronkan dari SIPP PN Tanah Grogot.",
+    description: "",
     date,
     keyword,
     hasFilters: date.trim().length > 0 || keyword.trim().length > 0,

@@ -13,7 +13,12 @@ export function mapStaticPageScreenData(
     variant: isKetuaPage ? "ketua" : "default",
     breadcrumb: isKetuaPage ? "Pengantar Ketua" : "Halaman",
     title: page.title,
-    description: isKetuaPage ? "" : toPlainExcerpt(page.excerpt, page.content, 160),
+    // Operator preference: these pages read without the auto-generated intro
+    // summary line (it repeated the body / source info).
+    description:
+      isKetuaPage || page.slug === "profil-layanan"
+        ? ""
+        : toPlainExcerpt(page.excerpt, page.content, 160),
     metaItems: isKetuaPage
       ? [{ label: "Diperbarui", value: formatDate(page.published_at) }]
       : [
