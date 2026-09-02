@@ -81,19 +81,16 @@ function StatSection({ groups }: { groups: GroupedStats }) {
 
   const items = groups.stats[selected] ?? [];
   const totals = sumMetrics(items);
-  // Primary ledger: the five numbers a citizen reads at a glance. The
-  // bookkeeping term renders behind a disclosure — same data, ≤4 chunk.
+  // Primary ledger: the numbers a citizen reads at a glance. Zero-valued
+  // entries are hidden except Sisa, which is always meaningful.
   const primary: StatItem[] = [
     { label: "Sisa Bulan Lalu", value: String(totals.sisa_bulan_lalu), helper: "" },
     { label: "Masuk", value: String(totals.perkara_masuk), helper: "" },
     { label: "Putus", value: String(totals.putus), helper: "" },
     { label: "Minutasi", value: String(totals.minutasi), helper: "" },
+    { label: "Belum Diminutasi", value: String(totals.belum_minutasi), helper: "" },
     { label: "Sisa", value: String(totals.sisa), helper: "" },
-  ].filter((k) => k.value !== "0" || k.label === "Sisa");
-
-  const extras = [
-    { label: "Belum Diminutasi", value: String(totals.belum_minutasi), helper: "putusan belum dicatat" },
-  ].filter((k) => k.value !== "0");
+  ].filter((k) => k.value !== "0" || k.label === "Sisa" || k.label === "Belum Diminutasi");
 
   const chartData = items.map((s) => ({
     label: s.classification,
@@ -133,20 +130,6 @@ function StatSection({ groups }: { groups: GroupedStats }) {
         aria-labelledby={groups.keys.length > 1 ? `stat-tab-${selected}` : undefined}
       >
         <StatGrid items={primary} />
-        {extras.length > 0 && (
-          <details className="stat-extra">
-            <summary>Rincian lainnya</summary>
-            <ul>
-              {extras.map((e) => (
-                <li key={e.label}>
-                  <span>{e.label}</span>
-                  <strong>{e.value}</strong>
-                  <em>{e.helper}</em>
-                </li>
-              ))}
-            </ul>
-          </details>
-        )}
         <CaseStatisticsChart data={chartData} />
       </div>
     </>
