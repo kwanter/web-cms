@@ -368,6 +368,7 @@ export function HomeScreen({
                 <p className="home-sidebar-stack__label">Inovasi &amp; Program</p>
                 <InnovationBannerSlider items={data.innovationBanners} />
               </div>
+              <AchievementWidget items={data.achievementItems} />
             </div>
           </SurfaceCard>
         </aside>
@@ -379,9 +380,6 @@ export function HomeScreen({
             <YoutubeCarousel items={data.youtubeItems} />
           </SurfaceCard>
         </div>
-        <aside className="sidebar-column">
-          <AchievementWidget items={data.achievementItems} />
-        </aside>
       </section>
     </div>
   );
