@@ -4250,12 +4250,6 @@ body[data-contrast="yellow_black"] .ketua-page__profile-copy p:not(.ketua-page__
   margin-top: 1rem;
 }
 
-.home-sidebar-stack {
-  display: flex;
-  flex-direction: column;
-  gap: 20px;
-}
-
 .home-sidebar-stack__label {
   margin: 0 0 8px;
   font-size: 0.68rem;

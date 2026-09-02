@@ -293,6 +293,10 @@ export function HomeScreen({
           <SurfaceCard title="Galeri Foto/Video">
             <MediaGrid items={data.galleryItems} />
           </SurfaceCard>
+
+          <SurfaceCard title="Video terbaru kanal resmi">
+            <YoutubeCarousel items={data.youtubeItems} />
+          </SurfaceCard>
         </div>
 
         <aside className="sidebar-column">
@@ -360,26 +364,18 @@ export function HomeScreen({
           <SurfaceCard title="Pengumuman MA & Badilum" compact>
             <RssSidebarWidget />
           </SurfaceCard>
-          <SurfaceCard title="Informasi & Program" compact>
-            <div className="home-sidebar-stack">
-              <SurveySidebarWidget items={data.surveyItems} formUrl={data.surveyFormUrl} />
-              <UcapanWidget items={data.pengumumanItems} />
-              <div>
-                <p className="home-sidebar-stack__label">Inovasi &amp; Program</p>
-                <InnovationBannerSlider items={data.innovationBanners} />
-              </div>
-              <AchievementWidget items={data.achievementItems} />
-            </div>
+          <SurveySidebarWidget items={data.surveyItems} formUrl={data.surveyFormUrl} />
+          <SurfaceCard compact>
+            <UcapanWidget items={data.pengumumanItems} />
+          </SurfaceCard>
+          <SurfaceCard compact>
+            <p className="home-sidebar-stack__label">Inovasi &amp; Program</p>
+            <InnovationBannerSlider items={data.innovationBanners} />
+          </SurfaceCard>
+          <SurfaceCard compact>
+            <AchievementWidget items={data.achievementItems} />
           </SurfaceCard>
         </aside>
-      </section>
-
-      <section className="shell-inner two-column-grid two-column-grid--home">
-        <div className="content-column">
-          <SurfaceCard title="Video terbaru kanal resmi">
-            <YoutubeCarousel items={data.youtubeItems} />
-          </SurfaceCard>
-        </div>
       </section>
     </div>
   );
