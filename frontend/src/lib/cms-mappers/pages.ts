@@ -15,10 +15,7 @@ export function mapStaticPageScreenData(
     title: page.title,
     description: toPlainExcerpt(page.excerpt, page.content, 160),
     metaItems: isKetuaPage
-      ? [
-          { label: "Diperbarui", value: formatDate(page.published_at) },
-          { label: "Halaman", value: "Resmi" },
-        ]
+      ? [{ label: "Diperbarui", value: formatDate(page.published_at) }]
       : [
           { label: "Tanggal", value: formatDate(page.published_at) },
           { label: "Penulis", value: page.author?.name ?? "Admin PN Tanah Grogot" },
