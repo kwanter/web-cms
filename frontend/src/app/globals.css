@@ -4980,15 +4980,13 @@ body[data-contrast="yellow_black"] .ketua-page__profile-copy p:not(.ketua-page__
   gap: 10px;
 }
 
-.contact-social__pill {
+.contact-social__icon {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  padding: 8px 18px;
-  border-radius: 100px;
-  font-family: var(--font-meta);
-  font-size: 0.85rem;
-  font-weight: 500;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
   color: var(--brand-main);
   background: rgba(141, 31, 22, 0.05);
   border: 1px solid rgba(141, 31, 22, 0.12);
@@ -4996,10 +4994,15 @@ body[data-contrast="yellow_black"] .ketua-page__profile-copy p:not(.ketua-page__
   transition: all 0.2s ease;
 }
 
-.contact-social__pill:hover {
+.contact-social__icon:hover {
   background: rgba(214, 118, 16, 0.08);
   border-color: var(--brand-gold);
   color: var(--brand-deep);
+}
+
+.contact-social__icon:focus-visible {
+  outline: 3px solid var(--focus-ring);
+  outline-offset: 2px;
 }
 
 .contact-section-title {
@@ -5064,14 +5067,6 @@ body[data-contrast="yellow_black"] .ketua-page__profile-copy p:not(.ketua-page__
 
   .contact-map__embed iframe {
     height: 260px;
-  }
-
-  .contact-social__row {
-    flex-direction: column;
-  }
-
-  .contact-social__pill {
-    justify-content: center;
   }
 
   .contact-related-links {

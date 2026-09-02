@@ -1,6 +1,7 @@
 "use client";
 
 import { LinkList, ScreenIntro } from "@/components/public/shared";
+import { SocialIcon } from "@/components/public/social-icon";
 import { sanitizeHtml } from "@/lib/sanitize-html";
 
 import type { ContactScreenData } from "@/lib/cms-types";
@@ -53,9 +54,11 @@ export function ContactScreen({ data }: { data: ContactScreenData }) {
                 href={s.href}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="contact-social__pill"
+                className="contact-social__icon"
+                aria-label={s.title}
+                title={s.title}
               >
-                {s.title}
+                <SocialIcon label={s.title} />
               </a>
             ))}
           </div>
