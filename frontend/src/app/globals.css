@@ -4093,48 +4093,6 @@ body[data-contrast="yellow_black"] .ketua-page__profile-copy p:not(.ketua-page__
   font-size: 0.85rem;
 }
 
-.stat-extra {
-  margin-top: 14px;
-  border-top: 1px solid var(--line);
-  padding-top: 10px;
-}
-
-.stat-extra summary {
-  cursor: pointer;
-  font-size: 0.85rem;
-  font-weight: 600;
-  color: var(--muted);
-}
-
-.stat-extra summary:hover {
-  color: var(--text);
-}
-
-.stat-extra ul {
-  list-style: none;
-  margin: 10px 0 0;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-
-.stat-extra li {
-  display: flex;
-  align-items: baseline;
-  gap: 8px;
-  font-size: 0.875rem;
-}
-
-.stat-extra li strong {
-  color: var(--text);
-}
-
-.stat-extra li em {
-  font-style: normal;
-  font-size: 0.75rem;
-  color: var(--muted);
-}
 .schedule-results-count {
   font-size: 0.8125rem;
   font-weight: 600;
