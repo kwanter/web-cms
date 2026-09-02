@@ -13,7 +13,7 @@ export function mapStaticPageScreenData(
     variant: isKetuaPage ? "ketua" : "default",
     breadcrumb: isKetuaPage ? "Pengantar Ketua" : "Halaman",
     title: page.title,
-    description: toPlainExcerpt(page.excerpt, page.content, 160),
+    description: isKetuaPage ? "" : toPlainExcerpt(page.excerpt, page.content, 160),
     metaItems: isKetuaPage
       ? [{ label: "Diperbarui", value: formatDate(page.published_at) }]
       : [
