@@ -92,11 +92,15 @@ function StatSection({ groups }: { groups: GroupedStats }) {
     { label: "Sisa", value: String(totals.sisa), helper: "" },
   ].filter((k) => k.value !== "0" || k.label === "Sisa" || k.label === "Belum Diminutasi");
 
-  const chartData = items.map((s) => ({
-    label: s.classification,
-    value: s.perkara_masuk,
-    helper: `${s.period}`,
-  }));
+  // Aggregate ledger bars — one per case-stage metric, mirroring the tiles.
+  const chartData = [
+    { label: "Sisa Bulan Lalu", value: totals.sisa_bulan_lalu, helper: "" },
+    { label: "Masuk", value: totals.perkara_masuk, helper: "" },
+    { label: "Putus", value: totals.putus, helper: "" },
+    { label: "Minutasi", value: totals.minutasi, helper: "" },
+    { label: "Belum Diminutasi", value: totals.belum_minutasi, helper: "" },
+    { label: "Sisa", value: totals.sisa, helper: "" },
+  ];
 
   return (
     <>
