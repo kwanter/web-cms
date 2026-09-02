@@ -33,10 +33,6 @@ export function StaticPageScreen({ data }: { data: StaticPageScreenData }) {
               <div className="ketua-page__profile-copy">
                 <p className="ketua-page__eyebrow">Sambutan Pimpinan</p>
                 <h2>Ketua Pengadilan Negeri Tanah Grogot</h2>
-                <p>
-                  Komitmen pelayanan peradilan yang terbuka, akuntabel, profesional,
-                  dan mudah diakses masyarakat.
-                </p>
               </div>
             </section>
           ) : null}
