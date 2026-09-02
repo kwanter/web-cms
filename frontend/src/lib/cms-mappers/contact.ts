@@ -20,7 +20,7 @@ export function mapContactScreenData(settings: SiteSettingsView): ContactScreenD
   return {
     breadcrumb: "Hubungi Kami",
     title: "Hubungi Kami",
-    description: "Informasi kontak kantor dan kanal sosial resmi.",
+    description: "",
     details: [
       { label: "Alamat", value: settings.address },
       { label: "Telepon", value: settings.phone },
