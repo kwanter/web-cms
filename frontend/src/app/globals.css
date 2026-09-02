@@ -5007,6 +5007,46 @@ body[data-contrast="yellow_black"] .ketua-page__profile-copy p:not(.ketua-page__
   outline-offset: 2px;
 }
 
+/* ── APH & related-institution links ─────────────────────────────── */
+.aph-link-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 12px;
+  width: 100%;
+}
+
+.aph-link {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 14px 18px;
+  border: 1px solid rgba(122, 87, 64, 0.14);
+  border-radius: 14px;
+  background: var(--surface-strong, #fffaf5);
+  color: var(--text);
+  font-weight: 600;
+  font-size: 0.92rem;
+  text-decoration: none;
+  transition: border-color 160ms ease, box-shadow 160ms ease, transform 160ms ease;
+}
+
+.aph-link svg {
+  flex-shrink: 0;
+  color: var(--brand-main);
+}
+
+.aph-link:hover {
+  border-color: rgba(141, 31, 22, 0.35);
+  box-shadow: 0 6px 16px rgba(78, 30, 16, 0.1);
+  transform: translateY(-2px);
+}
+
+.aph-link:focus-visible {
+  outline: 3px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
 .contact-section-title {
   font-family: var(--font-display);
   font-size: 1.3rem;

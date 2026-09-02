@@ -1,6 +1,8 @@
 "use client";
 
-import { LinkList, ScreenIntro } from "@/components/public/shared";
+import { ExternalLink } from "lucide-react";
+
+import { ScreenIntro } from "@/components/public/shared";
 import { SocialIcon } from "@/components/public/social-icon";
 import { sanitizeHtml } from "@/lib/sanitize-html";
 
@@ -68,7 +70,22 @@ export function ContactScreen({ data }: { data: ContactScreenData }) {
       {data.aphLinks.length > 0 && (
         <section className="shell-inner contact-related-links">
           <h2 className="contact-section-title">Link APH &amp; Instansi Terkait</h2>
-          <LinkList items={data.aphLinks} />
+          <div className="aph-link-grid">
+            {data.aphLinks.map((l) => (
+              <a
+                key={l.href}
+                href={l.href}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="aph-link"
+                aria-label={`${l.title} (terbuka di tab baru)`}
+                title={l.href}
+              >
+                <span className="aph-link__title">{l.title}</span>
+                <ExternalLink size={16} aria-hidden="true" />
+              </a>
+            ))}
+          </div>
         </section>
       )}
     </div>
