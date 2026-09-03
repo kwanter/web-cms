@@ -44,8 +44,12 @@ jobs:
   # spec-drift, coverage threshold all run here too (plan 4.2). No duplicated
   # steps to drift apart.
   backend-test:
+    # backend.yml requests pull-requests:read (gitleaks PR-mode scan); a
+    # called workflow cannot exceed the caller's grant, so omitting it here
+    # startup-fails the whole release run.
     permissions:
       contents: read
+      pull-requests: read
     uses: ./.github/workflows/backend.yml
     secrets: inherit
 
