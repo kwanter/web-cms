@@ -109,7 +109,12 @@ jobs:
           cp .env.example .env
           php artisan key:generate --force
 
+      # Dependabot security PRs fix one advisory at a time, so during a
+      # multi-package advisory window every partial-fix PR is red here.
+      # Advisory on pull_request only; still blocking on master pushes and on
+      # the release pipeline (release.yml reuses this workflow with event=push).
       - name: Composer audit
+        continue-on-error: ${{ github.event_name == 'pull_request' }}
         run: composer audit --no-interaction
 
       - name: Gitleaks secret scan
