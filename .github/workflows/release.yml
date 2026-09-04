@@ -225,10 +225,6 @@ jobs:
         working-directory: frontend
         run: bun install --frozen-lockfile
 
-      - name: Reset build ledger
-        working-directory: frontend
-        run: node scripts/build-ledger.mjs --reset
-
       - name: Build frontend standalone
         working-directory: frontend
         env:
@@ -244,10 +240,27 @@ jobs:
           # Budget enforcement
           BUILD_BUDGET_TOTAL: "200"
           BUILD_BUDGET_PER_MINUTE: "240"
+        # Prod prerender reads flaked 3 of the last 4 releases (hosting-WAF 403
+        # or backend stall from runner IPs); cms-transport does not retry 403,
+        # so the build retries instead. plan-ci-resilience-2026-09-04.md
         run: |
           set -euo pipefail
-          rm -rf .next
-          bun run build
+          for ATTEMPT in 1 2 3; do
+            echo "::group::Frontend build attempt ${ATTEMPT}/3"
+            rm -rf .next
+            node scripts/build-ledger.mjs --reset
+            if bun run build; then
+              echo "::endgroup::"
+              exit 0
+            fi
+            echo "::endgroup::"
+            if [ "$ATTEMPT" -lt 3 ]; then
+              echo "::warning::Frontend build attempt ${ATTEMPT} failed (likely prod prerender flake); retrying."
+              sleep 45
+            fi
+          done
+          echo "::error::Frontend build failed 3 attempts."
+          exit 1
 
       - name: Check build budget status
         working-directory: frontend
