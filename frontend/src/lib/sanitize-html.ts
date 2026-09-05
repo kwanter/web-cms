@@ -1,5 +1,7 @@
 import sanitize from 'sanitize-html';
 
+import { EMBED_HOSTS } from './embed-hosts';
+
 const ALLOWED_TAGS = [
     "a", "abbr", "address", "article", "aside", "b", "blockquote", "br", "button",
     "caption", "cite", "code", "col", "dd", "details", "div", "dl", "dt", "em",
@@ -12,20 +14,14 @@ const ALLOWED_TAGS = [
     "table", "tbody", "td", "tfoot", "th", "thead", "time", "tr", "ul", "video",
 ];
 
-const ALLOWED_IFRAME_HOSTS = new Set([
-    "www.youtube.com",
-    "youtube.com",
-    "www.youtube-nocookie.com",
-    "youtube-nocookie.com",
-    "player.vimeo.com",
-]);
-
+// The host LIST is shared (lib/embed-hosts.ts); the https-only scheme policy
+// stays local — iframes are held to a stricter bar than mapper hrefs.
 function isAllowedIframeSrc(src: string | undefined): boolean {
-    if (!src) return false;
+  if (!src) return false;
 
-    try {
-        const url = new URL(src);
-        return url.protocol === "https:" && ALLOWED_IFRAME_HOSTS.has(url.hostname.toLowerCase());
+  try {
+    const url = new URL(src);
+    return url.protocol === "https:" && EMBED_HOSTS.has(url.hostname.toLowerCase());
     } catch {
         return false;
     }

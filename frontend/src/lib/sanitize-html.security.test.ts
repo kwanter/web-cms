@@ -27,4 +27,10 @@ describe("sanitizeHtml security regression", () => {
     expect(output).not.toContain("allow-same-origin");
     expect(output).toContain('referrerpolicy="no-referrer"');
   });
+
+  it("passes player.vimeo.com iframes (shared embed list)", () => {
+    const output = sanitizeHtml('<iframe src="https://player.vimeo.com/video/123"></iframe>');
+
+    expect(output).toContain('src="https://player.vimeo.com/video/123"');
+  });
 });
