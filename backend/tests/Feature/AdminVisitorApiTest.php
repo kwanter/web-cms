@@ -22,6 +22,20 @@ class AdminVisitorApiTest extends TestCase
         ]);
     }
 
+    public function test_staff_humas_can_view_visitor_overview(): void
+    {
+        // routes/api.php opens visitors reads to any authenticated admin
+        // (both roles can view); pin that against future role-tightening.
+        $staff = User::factory()->create([
+            'role' => 'staff_humas',
+            'is_active' => true,
+        ]);
+
+        $this->actingAs($staff, 'sanctum')
+            ->getJson('/api/v1/admin/visitors/overview')
+            ->assertOk();
+    }
+
     public function test_overview_returns_all_five_periods(): void
     {
         VisitorEvent::query()->create([
