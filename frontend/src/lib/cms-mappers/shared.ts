@@ -7,6 +7,7 @@
  * directly by components for render-side validation of remote-derived links.
  */
 import { resolveBrowserMediaUrl } from "@/lib/api-config";
+import { EMBED_HOSTS } from "@/lib/embed-hosts";
 
 import { decodeBasicHtmlEntities, stripHtml } from "./text-utils";
 
@@ -27,22 +28,10 @@ import type {
   TopicTab,
 } from "@/lib/cms-types";
 
-/**
- * AUD-36: remote data feeds (YouTube sync, gallery, settings) can carry
- * attacker-influenced URLs. React does not block `javascript:` in href and
- * iframes are not covered by CSP navigation rules, so validate every
- * remote-derived URL before it reaches a component.
- *
- * - Non-http(s) schemes (javascript:, data:, vbscript:) are dropped.
- * - `embed` mode additionally restricts the host to known media providers.
- */
-const EMBED_HOSTS = new Set([
-  "www.youtube.com",
-  "youtube.com",
-  "youtube-nocookie.com",
-  "www.youtube-nocookie.com",
-  "player.vimeo.com",
-]);
+// AUD-36: remote data feeds can carry attacker-influenced URLs — validate
+// every remote-derived URL before it reaches a component. Non-http(s)
+// schemes are dropped; `embed` mode restricts the host to the shared list
+// in lib/embed-hosts.ts (single source for mappers, sanitizer, CSP frame-src).
 
 export function safeRemoteUrl(
   value: string | null | undefined,

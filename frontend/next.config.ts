@@ -1,57 +1,10 @@
 import path from "node:path";
 
-import { getBrowserApiBase } from "./src/lib/api-config";
+import { contentSecurityPolicy } from "./src/lib/csp-headers";
 
 import type { NextConfig } from "next";
 
 const IS_PRODUCTION = process.env.NODE_ENV === "production";
-
-/**
- * Origin the browser actually connects to (admin/auth/Sanctum). CSP connect-src
- * only needs to whitelist the browser-visible backend origin — server-only
- * bases are never reached by the browser. Routed through the canonical browser
- * resolver; wrapped so a misconfigured value never aborts the build.
- */
-function backendOrigin(): string | null {
-  try {
-    return new URL(getBrowserApiBase()).origin;
-  } catch {
-    return null;
-  }
-}
-
-function contentSecurityPolicy(): string {
-  // Dev-only backend origins must never appear in a production CSP (AUD-07).
-  // connect-src only needs the browser-visible backend origin; server-only
-  // bases are never reached by the browser.
-  const connectSrc = IS_PRODUCTION
-    ? ["'self'"]
-    : ["'self'", "http://localhost:8000", "http://127.0.0.1:8000"];
-  const backend = backendOrigin();
-
-  if (backend && !connectSrc.includes(backend)) {
-    connectSrc.push(backend);
-  }
-
-  return [
-    "default-src 'self'",
-    // 'unsafe-inline' re-accepted per docs/adr-003-csp-unsafe-inline.md
-    // (re-open trigger: stored-XSS finding or first-class nonce support).
-    // Status 2026-09-01: the trigger was met; the stored-XSS injection paths
-    // are closed (URL validation per plan-security-remediation-2026-09-01),
-    // but 'unsafe-inline' stays load-bearing until nonce CSP lands (ADR-004).
-    `script-src 'self' 'unsafe-inline'${IS_PRODUCTION ? "" : " 'unsafe-eval'"}`,
-    "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
-    "font-src 'self' https://fonts.gstatic.com",
-    "img-src 'self' data: https:",
-    `connect-src ${connectSrc.join(" ")}`,
-    "frame-src 'self' https://www.youtube.com https://www.youtube-nocookie.com",
-    "frame-ancestors 'self'",
-    "base-uri 'self'",
-    "form-action 'self'",
-    "object-src 'none'",
-  ].join("; ") + ";";
-}
 
 const nextConfig: NextConfig = {
   output: "standalone",
@@ -68,7 +21,7 @@ const nextConfig: NextConfig = {
   allowedDevOrigins: process.env.NEXT_ALLOWED_DEV_ORIGIN ? [process.env.NEXT_ALLOWED_DEV_ORIGIN] : [],
   async headers() {
     const securityHeaders = [
-      { key: "Content-Security-Policy", value: contentSecurityPolicy() },
+      { key: "Content-Security-Policy", value: contentSecurityPolicy(IS_PRODUCTION) },
       { key: "X-Frame-Options", value: "SAMEORIGIN" },
       { key: "X-Content-Type-Options", value: "nosniff" },
       { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
