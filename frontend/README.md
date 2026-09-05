@@ -58,7 +58,7 @@ rather than shipping an empty page.
 > default Turbopack standalone output externalizes the PostCSS config as a virtual module
 > that fails to resolve at runtime, making on-demand `[slug]` detail pages return 500. Webpack
 > inlines the CSS pipeline at build time and yields a working standalone tree. `build:validation`
-> (CI-only fixtures, never run as a server) keeps Turbopack for speed.
+> (CI-only fixtures, never run as a server) also uses `--webpack`.
 
 ## Scripts
 
@@ -85,7 +85,7 @@ src/
       galeri/          # Gallery
       jadwal-sidang/   # Court schedule (SIPP)
       ...              # Other public routes
-    dashboard/         # Admin dashboard (if client-side)
+    cms/               # Admin SPA (content management at /cms)
   components/          # Shared React components
   lib/
     cms-client.ts      # API client (fetches from Laravel backend)

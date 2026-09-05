@@ -1,8 +1,9 @@
 # Ops Assets
 
-This directory contains the production cutover assets for the single-VPS Apache deployment described in `prd.md`.
+This directory contains the production deployment assets: the single-VPS Apache templates described in `prd.md`, the cPanel first-run bootstrap, and the ops runbooks.
 
 - `apache/` contains the reverse-proxy vhost template.
+- `bootstrap/` contains the cPanel first-run bootstrap runner (`migrate.php`) plus htaccess/index stubs.
 - `cron/` contains the Laravel scheduler entry for `/etc/cron.d`.
 - `supervisor/` contains the queue worker template.
 - `systemd/` contains the Next.js standalone service template.

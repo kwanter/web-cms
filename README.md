@@ -1,4 +1,4 @@
-# PN Tanah Grogot Web CMS — v1.4.0
+# PN Tanah Grogot Web CMS — v1.8.1
 
 [![Backend CI](https://github.com/kwanter/web-cms/actions/workflows/backend.yml/badge.svg)](https://github.com/kwanter/web-cms/actions/workflows/backend.yml)
 [![Frontend CI](https://github.com/kwanter/web-cms/actions/workflows/frontend.yml/badge.svg)](https://github.com/kwanter/web-cms/actions/workflows/frontend.yml)
@@ -11,7 +11,7 @@ This repository contains the production web stack for the PN Tanah Grogot CMS:
 
 ## Local Development
 
-- Backend: `cd backend && composer install && php artisan migrate --seed && php artisan serve`
+- Backend: `cd backend && composer setup && composer dev`
 - Frontend: `cd frontend && bun install && bun run dev`
 
 The frontend defaults to `http://localhost:8000/api/v1/public` unless `BACKEND_API_BASE_URL` is set.

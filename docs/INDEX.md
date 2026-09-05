@@ -19,17 +19,21 @@ Add your topic files in `docs/learnings/` and list them here with token estimate
 ## Current Reference
 
 - `docs/api.md` — API surface notes
-- Architecture decision records: `docs/adr-*.md` (updater scope)
+- Architecture decision records: `docs/adr-*.md` (updater scope, wire-contract types, CSP)
 
 ## Archives
 
 - `docs/archive/2026-08-15/` — architecture rounds 1-9 plans (completed).
 - `docs/archive/2026-08-16/` — round 10 plan (completed; codegen deferred with
   evidence — see plan header for the round-11 spec-repair prerequisite).
+- `docs/archive/2026-08-21/` — architecture, audit-follow-up, and cleanup plans (completed).
+- `docs/archive/2026-08-25/` — architecture review follow-up plan (completed).
+- `docs/audit-2026-09-05/` — security & tech-debt delta audit (verdict: no new exploitable
+  findings; the P2 dependency bumps shipped in v1.8.1 via plan-hardening-2026-09-05).
 - Active plans live at repo root as `plan-*.md` while executing; archive via
   `ops/scripts/archive-plan.sh`.
 - Dated audit outputs (`docs/audit-*/`) remain as historical evidence.
 
 ---
 
-**Last Updated**: 2026-08-16
+**Last Updated**: 2026-09-05
