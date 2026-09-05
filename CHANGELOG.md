@@ -7,6 +7,96 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.8.1] - 2026-09-05
+
+### Fixed
+
+- **Vimeo embeds render again:** the embed host allowlist existed three times by hand (CMS
+  mappers, sanitizer iframe check, CSP `frame-src`) and had drifted — `player.vimeo.com` passed
+  validation but was silently frame-blocked. All three now generate from one shared list
+  (`frontend/src/lib/embed-hosts.ts`); the https-only iframe scheme policy stays local to the
+  sanitizer; a drift tripwire test fails on forward, reverse, or sanitizer-list divergence.
+  CSP builder extracted to `src/lib/csp-headers.ts` as a pure function (build output unchanged
+  except the vimeo addition).
+- `docs/api.md` refreshed to the current wire: `public-read` limiter (300 req/min prod), new
+  `GET /chrome` aggregate endpoint, ledger-shaped case statistics, `LIKE` search semantics,
+  SIPP `per_page`.
+
+### Security
+
+- Frontend dependencies bumped past published advisories: `sanitize-html` 2.17.7 (SMIL URI-list
+  XSS bypass — **not exploitable at our config**, which permits no SMIL animation tags) and the
+  `@tiptap/*` set to 3.31.3 (mergeAttributes prototype pollution, fixed 3.30.4); dev-chain
+  resolutions refreshed via `bun audit fix` (48 → 1 remaining: esbuild low, Windows
+  dev-server-only, transitively pinned by vite).
+- Backend authz pins added: unsigned `POST /api/v1/public/visitors` → 401 (fail-closed path
+  previously unexercised by tests) and staff_humas can view admin visitor endpoints.
+
+### CI
+
+- Release frontend build retries up to 3× on prod-prerender flakes (per-attempt `.next`/ledger
+  reset, fails closed after the final attempt). `composer audit` stays release-blocking; on
+  pull_request events it is advisory so multi-package dependabot windows don't strand partial
+  fix PRs.
+
+## [1.8.0] - 2026-09-03
+
+### Added
+
+- Docker dev stack (MySQL 8) with seed-gate on fresh databases, literal `.env` generation,
+  loopback-only published ports, and `chmod 600` generated env.
+- Off-site backup push: optional encrypted HTTPS upload for `database:backup` with
+  `remote_status` markers, plus `Heartbeat` success/fail pings and a queue-failure heartbeat
+  (`QUEUE_FAIL_HEARTBEAT_URL`); ops runbooks document the cron lines and monthly restore drill.
+- `GET /api/v1/public/chrome` — site settings + navigation + visitor stats in one cached request.
+- `IntegrationRunCoordinator` — RSS, YouTube, and SIPP syncs now run through one
+  start/succeed/partial/fail coordinator with run tracking.
+- Gitleaks secret scan in CI (runs inside `backend.yml`).
+
+### Changed
+
+- Filament panel declared **ops-console-only** (`/admin`: settings, cutover, health); all content
+  CRUD lives in the Next.js admin SPA at `/cms`.
+- Public case statistics are ledger-shaped: one row per period + case type + classification
+  (`sisa_bulan_lalu`, `perkara_masuk`, `putus`, `minutasi`, `belum_minutasi`, `sisa`).
+- Homepage rework: hero panel removed, sidebar widgets separated into own cards, "Sisa Bulan
+  Lalu" surfaced first, "Belum Diminutasi" always visible, chart moved to the six case-stage
+  metrics; contact page social pills became brand-icon buttons, APH links became compact cards.
+- Screen-by-screen copy trims on jadwal-sidang, pengantar-ketua, profil-layanan, and hubungi-kami
+  (intro/summary boilerplate removed via mappers, pinned by mapper tests).
+- Design-audit remediation (8 critique runs): nav dropdown hugs content, single Beranda crumb on
+  listings, paginated canonical URLs via `metadataBase`, non-PDF attachments excluded, shared
+  pagination control.
+- Architecture rounds 10–11: dead API-codegen layer removed (~6.5k LOC), `PageController` merged
+  into `PostController` behind route-group `postType`, media controllers call upload/replace/
+  trash actions directly, wire-contract type strategy pinned (ADR-002, codegen rejected),
+  updater re-evaluation triggers pinned (ADR-001) with a LOC ratchet test, CSP unsafe-inline
+  re-accepted with re-open trigger (ADR-003).
+
+### Fixed
+
+- Security fix queue (see Security below) executed same-day after the 2026-09-01 audit — no P1s.
+- Docker entrypoint: seed only fresh databases, literal printf `.env` (password-safe `$`
+  escaping), composer pass-through, fail loudly on seed-gate probe errors.
+- YouTube badge contrast (`.video-carousel__meta` scoping), duplicate "Inovasi Sidebar" heading
+  removed, nav dropdown width.
+
+### Security
+
+- External and staff-authored URLs are validated before render (`safeRemoteUrl` in the mappers,
+  `App\Support\ExternalLink` at RSS ingest) — blocks `javascript:`-scheme stored XSS from
+  compromised feeds or staff settings.
+- Post/page preview minting enforces update ownership (`PostPolicy::preview`) — signed preview
+  URLs are bearer capabilities.
+- Login timing equalized with a dummy hash on unknown NIPs; `App\Support\SafeFilename` sanitizes
+  client filenames at upload and zip entry (path traversal).
+- CSP tightened: `base-uri 'self'`, `form-action 'self'`, `object-src 'none'`; embed URLs
+  validated by exact host.
+- Docker: MySQL/HTTP ports bound to 127.0.0.1, generated `.env` is 0600.
+- TRUSTED_PROXIES documented (throttle buckets collapse behind proxies without it) with
+  preflight checks.
+- Dependencies bumped past security advisories: filament, livewire, league/commonmark.
+
 ## [1.7.0] - 2026-08-15
 
 ### Changed

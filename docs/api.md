@@ -2,7 +2,7 @@
 
 **Base URL**: `/api/v1/public`
 **Auth**: None (public endpoints). Preview routes require signed URLs.
-**Rate Limiting**: All endpoints are throttled (default 60 req/min per IP). Stricter limits apply to `/search` (30/min) and `/visitors` (10/min).
+**Rate Limiting**: All endpoints share the `public-read` limiter (300 req/min per IP in production, 600 in local development). Stricter limits apply to `/search` (30/min) and `/visitors` (10/min).
 
 ---
 
@@ -35,6 +35,26 @@ Returns the header and footer navigation menus as hierarchical trees.
 
 ---
 
+### GET /chrome
+
+Returns the site chrome (public settings, navigation trees, and visitor stats) in one cached request.
+
+**Parameters**: None
+
+**Response** `200` (cached 55s server-side):
+```json
+{
+  "settings": { "site_title": "...", ... },
+  "navigation": {
+    "header": [ ... ],
+    "footer": [ ... ]
+  },
+  "visitor_stats": { "total": 1000, "today": 50, "week": 300, "month": 900 }
+}
+```
+
+---
+
 ### GET /homepage
 
 Returns the full homepage payload in a single request.
@@ -60,17 +80,18 @@ Returns the full homepage payload in a single request.
     "office_panels": [ { "title": "Jam Pelayanan", "description": "...", "meta": "..." } ],
     "innovation_banners": [ ... ],
     "survey_links": [ { "survey_type": "skm", "period": "2026-Q1", "score": 91.2, ... } ],
-    "announcements": [ ... ],
+    "ucapan": [ ... ],
     "achievements": [ ... ]
   },
-  "statistics": { "highlights": [ { "period": "2026-03", "case_type": "pidana", "classification": "...", "count": 148 } ] },
+  "statistics": { "highlights": [ { "period": "2026-03", "case_type": "pidana", "classification": "Pidana Biasa", "sisa_bulan_lalu": 10, "perkara_masuk": 3, "putus": 9, "minutasi": 7, "belum_minutasi": 2, "sisa": 4, ... } ] },
   "gallery": [ { "title": "...", "file_path": "...", "media_type": "image" } ],
   "surveys": [ ... ],
   "visitor_stats": { "total": 1000, "today": 50, "week": 300, "month": 900 },
   "integrations": {
     "rss_items": [ { "title": "...", "link_url": "...", "summary": "...", ... } ],
     "youtube_items": [ { "title": "...", "watch_url": "...", "embed_url": "...", ... } ],
-    "sipp_items": [ { "hearing_date": "2026-03-29", "case_number": "...", "agenda": "...", ... } ]
+    "sipp_items": [ { "hearing_date": "2026-03-29", "case_number": "...", "agenda": "...", ... } ],
+    "health": { "rss": { ... }, "youtube": { ... }, "sipp": { ... } }
   }
 }
 ```
@@ -84,7 +105,7 @@ Lists published posts with optional category filter.
 **Parameters**:
 | Name | In | Type | Required | Description |
 |------|-----|------|----------|-------------|
-| `category` | query | string | No | Filter by `type_category` (e.g. `berita`, `pengumuman`, `relaas`) |
+| `category` | query | string | No | Filter by `type_category` (e.g. `berita`, `pengumuman`, `relaas`) or `Category` name |
 | `page` | query | integer | No | Page number (default 1) |
 
 **Response** `200`: Laravel paginated JSON. Each post includes `media` and `author` relations. 9 per page.
@@ -189,11 +210,11 @@ Returns case statistics with optional filters.
 | `period` | query | string | No | Period filter (e.g. `2026-03`) |
 | `case_type` | query | string | No | Case type filter (`pidana`, `perdata`) |
 
-**Response** `200`: JSON array of CaseStatistic objects.
+**Response** `200`: JSON array of CaseStatistic objects (one row per period + case type + classification).
 
 ```json
 [
-  { "id": 1, "period": "2026-03", "case_type": "pidana", "classification": "Perkara Masuk", "count": 148 }
+  { "id": 1, "period": "2026-03", "case_type": "pidana", "classification": "Pidana Biasa", "sisa_bulan_lalu": 10, "perkara_masuk": 3, "putus": 9, "minutasi": 7, "belum_minutasi": 2, "sisa": 4, "created_at": "...", "updated_at": "..." }
 ]
 ```
 
@@ -218,12 +239,12 @@ Returns the latest survey result per survey type.
 
 ### GET /search
 
-Full-text search across posts, pages, and applications.
+Substring (`LIKE`) search across posts, pages, and applications (max 10 posts + 5 applications per query).
 
 **Parameters**:
 | Name | In | Type | Required | Description |
 |------|-----|------|----------|-------------|
-| `q` | query | string | Yes | Search query |
+| `q` | query | string | No | Search query (max 255 chars; an empty query returns empty results) |
 
 **Rate Limit**: 30 requests per minute.
 
@@ -248,11 +269,35 @@ Lists court hearing schedules from SIPP integration.
 **Parameters**:
 | Name | In | Type | Required | Description |
 |------|-----|------|----------|-------------|
-| `keyword` | query | string | No | Fuzzy search on case number, agenda, parties, courtroom |
+| `keyword` | query | string | No | Substring (`LIKE`) search on case number, agenda, parties, courtroom |
 | `date` | query | string | No | Filter by hearing date (YYYY-MM-DD) |
 | `page` | query | integer | No | Page number (default 1) |
+| `per_page` | query | integer | No | Items per page (default 12, max 50) |
 
-**Response** `200`: Laravel paginated JSON of SippSchedule records. 12 per page.
+**Response** `200`: Laravel paginated JSON of SippSchedule records. Default 12 per page.
+
+---
+
+### GET /rss
+
+Lists public RSS feed items (news pulled from Mahkamah Agung / Badilum).
+
+**Parameters**:
+| Name | In | Type | Required | Description |
+|------|-----|------|----------|-------------|
+| `source` | query | string | No | Filter by `source_name` |
+| `page` | query | integer | No | Page number (default 1) |
+| `per_page` | query | integer | No | Items per page (default 10, max 50) |
+
+**Response** `200` (`Cache-Control: public, max-age=300`; items cached 5 minutes server-side):
+```json
+{
+  "data": [
+    { "id": 1, "source_name": "Mahkamah Agung", "title": "...", "link_url": "...", "summary": "...", "published_at": "2026-03-29T08:00:00+00:00" }
+  ],
+  "meta": { "total": 12, "per_page": 10, "current_page": 1, "last_page": 2, "has_more": true }
+}
+```
 
 ---
 
@@ -306,7 +351,12 @@ Records a visitor page view event.
 { "status": "recorded" }
 ```
 
-**Notes**: IP address, user agent, and timestamp are captured server-side. Session hash is derived from `SHA-256(IP + User-Agent + path)`.
+Known bot/crawler user agents are filtered and answered with `202`:
+```json
+{ "status": "ignored" }
+```
+
+**Notes**: Timestamps are captured server-side. The IP address is stored as a keyed-HMAC pseudonym, the user agent as a coarse family, and the session hash is likewise a keyed HMAC (not plain SHA-256). Referer query strings are stripped before storage.
 
 ---
 
