@@ -235,4 +235,13 @@ class PublicApiTest extends TestCase
             'path' => '/',
         ])->assertTooManyRequests();
     }
+
+    public function test_public_visitors_rejects_unsigned_post(): void
+    {
+        // Every other beacon test goes through signedPostJson, so this pins
+        // the fail-closed path itself: no signature headers -> 401 before any
+        // controller work (ValidateApiSignature, phpunit forces a real secret).
+        $this->postJson('/api/v1/public/visitors', ['path' => '/'])
+            ->assertUnauthorized();
+    }
 }
