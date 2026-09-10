@@ -85,11 +85,15 @@ export default function MaintenancePage() {
   );
 }
 
+type RetryState = "idle" | "unreachable" | "error" | "maintenance";
+
 function RetryButton() {
   const [loading, setLoading] = useState(false);
+  const [retryState, setRetryState] = useState<RetryState>("idle");
 
   async function handleRetry() {
     setLoading(true);
+    setRetryState("idle");
     try {
       const response = await fetch(`${BACKEND_ORIGIN}/api/v1/health`, {
         signal: AbortSignal.timeout(5_000),
@@ -104,28 +108,46 @@ function RetryButton() {
           window.location.href = "/";
           return;
         }
+        setRetryState("maintenance");
+      } else {
+        setRetryState("error");
       }
     } catch {
-      // Health check failed, stay on page
+      // Network failure or timeout — the health endpoint never answered.
+      setRetryState("unreachable");
     } finally {
       setLoading(false);
     }
   }
 
+  const retryHint =
+    retryState === "unreachable"
+      ? "Tidak dapat menghubungi server."
+      : retryState === "error"
+        ? "Server merespons dengan galat."
+        : retryState === "maintenance"
+          ? "Sistem masih dalam pemeliharaan."
+          : "";
+
   return (
-    <button
-      onClick={handleRetry}
-      disabled={loading}
-      className="rounded-lg px-8 py-3 text-base font-semibold text-white transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-[#fca311] focus:ring-offset-2 focus:ring-offset-[#1a0a06] disabled:cursor-not-allowed disabled:opacity-60"
-      style={{ backgroundColor: "#7a1e09" }}
-      onMouseEnter={(e) => {
-        if (!loading) e.currentTarget.style.backgroundColor = "#991f0a";
-      }}
-      onMouseLeave={(e) => {
-        e.currentTarget.style.backgroundColor = "#7a1e09";
-      }}
-    >
-      {loading ? "Memeriksa..." : "Coba Lagi"}
-    </button>
+    <div className="flex flex-col items-center">
+      <button
+        onClick={handleRetry}
+        disabled={loading}
+        className="rounded-lg px-8 py-3 text-base font-semibold text-white transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-[#fca311] focus:ring-offset-2 focus:ring-offset-[#1a0a06] disabled:cursor-not-allowed disabled:opacity-60"
+        style={{ backgroundColor: "#7a1e09" }}
+        onMouseEnter={(e) => {
+          if (!loading) e.currentTarget.style.backgroundColor = "#991f0a";
+        }}
+        onMouseLeave={(e) => {
+          e.currentTarget.style.backgroundColor = "#7a1e09";
+        }}
+      >
+        {loading ? "Memeriksa..." : "Coba Lagi"}
+      </button>
+      <p className="mt-3 h-5 text-sm text-gray-400" aria-live="polite">
+        {retryHint}
+      </p>
+    </div>
   );
 }
