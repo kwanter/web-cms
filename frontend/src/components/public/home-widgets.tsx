@@ -4,62 +4,70 @@ import Link from "next/link";
 
 import type { ListItem } from "@/lib/cms-types";
 
+const SURVEY_NAMES: Record<string, string> = {
+  "SKM": "Survei Kepuasan Masyarakat",
+  "IPK": "Indeks Persepsi Korupsi",
+  "SPKP": "Survei Persepsi Kualitas Pelayanan",
+};
+
+type SurveyTone = "skm" | "ipk" | "spkp" | "default";
+
+function surveyTone(title: string): SurveyTone {
+  const lower = title.toLowerCase();
+  if (lower.includes("skm")) return "skm";
+  if (lower.includes("ipk")) return "ipk";
+  if (lower.includes("spkp")) return "spkp";
+  return "default";
+}
+
+/**
+ * Survey items arrive as `"<TYPE> <score>"` titles (mapSidebarSlide in
+ * cms-mappers/home.ts), e.g. "SKM 89.50" or "SPKP -". Returns null when the
+ * last token is not a numeric score.
+ */
+function surveyScore(title: string): string | null {
+  const parts = title.trim().split(/\s+/);
+  const token = parts.length > 1 ? parts[parts.length - 1] : "";
+  return /^\d+([.,]\d+)?$/.test(token) ? token.replace(",", ".") : null;
+}
+
 export function SurveySidebarWidget({ items, formUrl }: { items: ListItem[]; formUrl?: string }) {
   const href = formUrl || "/survei";
-  const SURVEY_NAMES: Record<string, string> = {
-    "SKM": "Survei Kepuasan Masyarakat",
-    "IPK": "Indeks Persepsi Korupsi",
-    "SPKP": "Survei Persepsi Kualitas Pelayanan",
-  };
-
-  function getSurveyKey(title: string): string | null {
-    const lower = title.toLowerCase();
-    if (lower.includes("skm")) return "SKM";
-    if (lower.includes("ipk")) return "IPK";
-    if (lower.includes("spkp")) return "SPKP";
-    return null;
-  }
-
-  function getStripClass(title: string): string {
-    const lower = title.toLowerCase();
-    if (lower.includes("skm")) return "survey-widget__strip--skm";
-    if (lower.includes("ipk")) return "survey-widget__strip--ipk";
-    if (lower.includes("spkp")) return "survey-widget__strip--spkp";
-    return "survey-widget__strip--default";
-  }
-
-  function getScore(title: string): string | null {
-    const match = title.match(/\d+[.,]\d+/);
-    return match ? match[0].replace(",", ".") : null;
-  }
 
   return (
     <div className="survey-widget">
       <p className="survey-widget__title">Survei</p>
       {items.map((item, i) => {
-        const score = getScore(item.title);
-        const key = getSurveyKey(item.title);
+        const tone = surveyTone(item.title);
+        const score = surveyScore(item.title);
+        const name = tone === "default" ? item.title.slice(0, 32) : SURVEY_NAMES[tone.toUpperCase()];
+        const pct = score === null ? 0 : Math.min(100, Math.max(0, parseFloat(score)));
         return (
-          <div key={`survey-${i}`} className="survey-widget__card">
-            <div className={`survey-widget__strip ${getStripClass(item.title)}`} />
-            <div className="survey-widget__body">
-              {key ? (
-                <>
-                  <span className="survey-widget__acronym">{key}</span>
-                  <span className="survey-widget__acronym-full">{SURVEY_NAMES[key]}</span>
-                </>
-              ) : (
-                <span className="survey-widget__acronym">{item.title.slice(0, 24)}</span>
-              )}
-              {score && <span className="survey-widget__score">{score}</span>}
-              {item.description && (
-                <p className="survey-widget__desc">{item.description}</p>
-              )}
-              {item.meta && (
-                <span className="survey-widget__period">{item.meta}</span>
-              )}
-            </div>
-          </div>
+          <a
+            key={`survey-${i}`}
+            href={item.href ?? "/survei"}
+            className={`survey-widget__card survey-widget__card--${tone}`}
+          >
+            <span className="survey-widget__head">
+              <span className="survey-widget__badge">
+                {tone === "default" ? item.title.slice(0, 6) : tone.toUpperCase()}
+              </span>
+              <span className="survey-widget__name">{name}</span>
+              <span className="survey-widget__score">
+                {score ?? "–"}
+                <span className="survey-widget__score-out-of">/100</span>
+              </span>
+            </span>
+            <span className="survey-widget__bar" aria-hidden="true">
+              <span className="survey-widget__bar-fill" style={{ width: `${pct}%` }} />
+            </span>
+            {(item.meta || item.description) && (
+              <span className="survey-widget__meta">
+                {item.meta && <span className="survey-widget__period">{item.meta}</span>}
+                {item.description && <span className="survey-widget__desc">{item.description}</span>}
+              </span>
+            )}
+          </a>
         );
       })}
       <a
