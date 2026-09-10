@@ -30,6 +30,7 @@ const payload: ApiPostDetailResponse = {
     seo_description: null,
     published_at: "2026-01-15T00:00:00.000Z",
     author_id: 1,
+    created_at: "2026-01-15T00:00:00.000Z",
     updated_at: "2026-01-15T00:00:00.000Z",
     deleted_at: null,
     media: [

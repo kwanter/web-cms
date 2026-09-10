@@ -44,6 +44,7 @@ const post: AdminPost = {
   seo_title: null,
   seo_description: null,
   published_at: "2026-08-01T00:00:00.000Z",
+  author_id: 1,
   author: { id: 1, name: "Admin" },
   deleted_at: null,
   created_at: "2026-08-01T00:00:00.000Z",

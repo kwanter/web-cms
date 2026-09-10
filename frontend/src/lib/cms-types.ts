@@ -328,8 +328,17 @@ export type MaklumatScreenData = {
   assets: MaklumatAsset[];
 };
 
+// Full public author embed (PublicUserResource), pinned by
+// PublicPostContractTest — not just the { name } the mappers read today.
 export type ApiAuthor = {
+  id: number;
+  nip: string;
   name: string;
+  role: string;
+  is_active: boolean;
+  last_login_at: string | null;
+  created_at: string;
+  updated_at: string;
 };
 
 export type ApiPostMedia = {
@@ -355,12 +364,12 @@ export type ApiPost = {
   seo_title: string | null;
   seo_description: string | null;
   published_at: string | null;
-  author_id: number;
+  author_id: number | null;
   author?: ApiAuthor | null;
   media?: ApiPostMedia[];
   categories?: string[];
   tags?: string[];
-  created_at?: string | null;
+  created_at: string;
   updated_at: string;
   deleted_at: string | null;
 };
