@@ -9,14 +9,15 @@ migrations — the filename carries the version it matches.
 - `schema-v1.10.0.sql` — full structure (35 tables) + the `migrations` table rows
   as of v1.10.0 (newest migration `2026_08_21_000001`). v1.9.0 and v1.10.0 added
   **no** schema changes; this is the current shape.
-- `delta-2026-09-10-audit-logs.sql` — one-table fix for the production DB found
-  on 2026-09-10: `audit_logs` was missing while recorded as applied in
-  `migrations` (so artisan will never create it). Uses SIGNED `user_id` because
-  the production `users.id` is signed (phpMyAdmin-import legacy) — matching the
-  repo's UNSIGNED file here is what caused MySQL #3780 on the full-schema
-  import. The production DB is otherwise schema-current (55/55 migrations) but
-  carries signed ids throughout and two foreign `scan_*` tables not from this
-  app; a full-schema import into it is neither needed nor safe.
+- `delta-2026-09-10-audit-logs.sql` — one-table fix (SUPERSEDED by the
+  prod-sync pack below, kept for reference).
+- `delta-2026-09-10-prod-sync.sql` — **the full production delta** built from
+  the operator's 2026-09-10 16:13 dump: creates the missing `audit_logs`
+  table, applies the six index/cleanup migrations (51–55) whose rows had been
+  deleted from `migrations`, and re-inserts rows 50–55. Types matched to this
+  database's SIGNED ids (UNSIGNED repo shapes caused MySQL #3780). Run once.
+  After running: migrations count = 55, tables = 35 app tables (+2 foreign
+  `scan_*` tables, left alone).
 
 ## Which case are you in?
 
