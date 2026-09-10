@@ -93,7 +93,7 @@ class UserController extends Controller
             ], 422);
         }
 
-        $demotingAdmin = $user->role === 'admin_it' && $user->is_active
+        $demotingAdmin = $user->isAdminIt() && $user->is_active
             && (($validated['role'] ?? $user->role) !== 'admin_it'
                 || (isset($validated['is_active']) && ! $validated['is_active']));
 
@@ -122,7 +122,7 @@ class UserController extends Controller
             ], 422);
         }
 
-        if ($user->role === 'admin_it' && $user->is_active && ! static::hasOtherActiveAdminIt($user)) {
+        if ($user->isAdminIt() && $user->is_active && ! static::hasOtherActiveAdminIt($user)) {
             return response()->json([
                 'message' => 'Harus ada minimal satu admin_it aktif.',
                 'errors' => ['id' => ['Harus ada minimal satu admin_it aktif.']],
