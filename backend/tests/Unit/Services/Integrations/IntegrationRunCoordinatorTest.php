@@ -5,6 +5,7 @@ namespace Tests\Unit\Services\Integrations;
 use App\Models\IntegrationRun;
 use App\Services\Integrations\IntegrationRunCoordinator;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Log;
 use Tests\TestCase;
 
 final class IntegrationRunCoordinatorTest extends TestCase
@@ -48,6 +49,21 @@ final class IntegrationRunCoordinatorTest extends TestCase
         $this->assertSame('failed', $run->status);
         $this->assertSame('feed exploded', $run->error_message);
         $this->assertNotNull($run->finished_at);
+    }
+
+    public function test_fail_logs_a_warning_with_run_context(): void
+    {
+        Log::spy();
+
+        $run = $this->coordinator->start('rss', 'https://example.com/feed.xml');
+        $this->coordinator->fail($run, 'feed exploded');
+
+        Log::shouldHaveReceived('warning')->once()->withArgs(
+            fn (string $message, array $context): bool => $message === 'Integration sync failed.'
+                && $context['integration'] === 'rss'
+                && $context['run_id'] === $run->getKey()
+                && $context['error'] === 'feed exploded'
+        );
     }
 
     public function test_start_writes_running_row_with_optional_meta(): void

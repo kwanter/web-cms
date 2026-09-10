@@ -5,7 +5,9 @@ namespace App\Console\Commands;
 use App\Services\Cache\PublicCacheInvalidator;
 use App\Services\Integrations\IntegrationSettings;
 use App\Services\Integrations\YoutubeSyncService;
+use App\Support\Heartbeat;
 use Illuminate\Console\Command;
+use Throwable;
 
 class SyncYoutubeItems extends Command
 {
@@ -21,9 +23,17 @@ class SyncYoutubeItems extends Command
             return self::SUCCESS;
         }
 
-        $count = $service->sync();
-        app(PublicCacheInvalidator::class)->invalidate();
-        $this->info("Synced {$count} YouTube videos.");
+        try {
+            $count = $service->sync();
+            app(PublicCacheInvalidator::class)->invalidate();
+            $this->info("Synced {$count} YouTube videos.");
+        } catch (Throwable $exception) {
+            Heartbeat::ping(config('backup.integration_sync_heartbeat_url'), ok: false);
+
+            throw $exception;
+        }
+
+        Heartbeat::ping(config('backup.integration_sync_heartbeat_url'));
 
         return self::SUCCESS;
     }

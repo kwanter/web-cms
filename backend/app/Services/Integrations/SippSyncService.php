@@ -14,6 +14,7 @@ use App\Support\Net\SafeOutboundUrl;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use Throwable;
 
@@ -211,6 +212,14 @@ class SippSyncService
                 'meta_json' => $this->runMeta($isRolling, $dates, $successful, $failed, $warnings, $rowsUpserted, $rowsDeactivated),
             ]);
 
+            if ($status !== self::STATUS_SUCCESS) {
+                Log::warning('SIPP schedule sync finished with failures.', [
+                    'status' => $status,
+                    'run_id' => $run->getKey(),
+                    'failed_dates' => $failed,
+                ]);
+            }
+
             $this->invalidatePublicCaches();
 
             return new SippSyncSummary(
@@ -237,6 +246,11 @@ class SippSyncService
                     'meta_json' => $this->runMeta($isRolling, $dates, $successful, $failed, $warnings, $rowsUpserted, $rowsDeactivated, ['fatal_error' => $e->getMessage()]),
                 ]);
             }
+
+            Log::error('SIPP schedule sync crashed.', [
+                'error' => $e->getMessage(),
+                'run_id' => $run?->getKey(),
+            ]);
 
             $this->invalidatePublicCaches();
 

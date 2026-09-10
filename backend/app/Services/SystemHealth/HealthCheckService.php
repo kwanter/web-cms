@@ -62,6 +62,8 @@ class HealthCheckService
         try {
             $payload = json_decode((string) file_get_contents($marker), true, 8, JSON_THROW_ON_ERROR);
         } catch (Throwable $e) {
+            Log::warning('Status: deploy marker unreadable', ['path' => $marker, 'error' => $e->getMessage()]);
+
             return [
                 'at' => null,
                 'sha' => null,
@@ -146,12 +148,16 @@ class HealthCheckService
                 $size = Queue::connection($connection)->size();
                 $pending = is_numeric($size) ? (int) $size : null;
             } catch (Throwable $e) {
+                Log::warning('Status: queue size check failed', ['error' => $e->getMessage()]);
+
                 $pending = null;
             }
 
             try {
                 $failed = DB::table('failed_jobs')->count();
             } catch (Throwable $e) {
+                Log::warning('Status: failed_jobs count failed', ['error' => $e->getMessage()]);
+
                 $failed = null;
             }
 

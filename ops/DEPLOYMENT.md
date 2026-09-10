@@ -260,6 +260,12 @@ each optional and public HTTPS only):
   so stuck or repeated job failures alert even while the worker stays alive.
 - `BACKUP_HEARTBEAT_URL` — pinged on `database:backup` success and
   `{url}/fail` on backup failure.
+- `INTEGRATION_SYNC_HEARTBEAT_URL` — pinged when `integrations:sync-rss`,
+  `integrations:sync-youtube`, or `integrations:sync-sipp` completes;
+  `{url}/fail` when the command crashes or the SIPP window fully fails.
+  A sync disabled by settings does not ping — remove its check from the
+  ping service when disabling. Per-date SIPP failures (partial window) and
+  RSS/YouTube item-level degradation log warnings instead of paging.
 - An external uptime monitor on `https://api.<domain>/api/v1/health` covers
   "the whole site is down", which cron heartbeats cannot see.
 

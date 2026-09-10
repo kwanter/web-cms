@@ -4,6 +4,7 @@ namespace App\Services\Integrations;
 
 use App\Models\IntegrationRun;
 use Closure;
+use Illuminate\Support\Facades\Log;
 use Throwable;
 
 /**
@@ -84,6 +85,13 @@ class IntegrationRunCoordinator
     /** @param array<string, mixed> $meta */
     public function fail(IntegrationRun $run, string $errorMessage, int $itemsSynced = 0, array $meta = []): void
     {
+        Log::warning('Integration sync failed.', [
+            'integration' => $run->integration_name,
+            'source' => $run->source,
+            'run_id' => $run->getKey(),
+            'error' => $errorMessage,
+        ]);
+
         $this->finalize($run, self::STATUS_FAILED, $itemsSynced, $errorMessage, $meta);
     }
 
