@@ -1,0 +1,59 @@
+# ops/sql — Database snapshots for phpMyAdmin
+
+Generated from the real Laravel migrations executed against MySQL 8 in the docker
+dev stack (never hand-written, never from SQLite). Regenerate after merging new
+migrations — the filename carries the version it matches.
+
+## Files
+
+- `schema-v1.10.0.sql` — full structure (35 tables) + the `migrations` table rows
+  as of v1.10.0 (newest migration `2026_08_21_000001`). v1.9.0 and v1.10.0 added
+  **no** schema changes; this is the current shape.
+
+## Which case are you in?
+
+### 1. Fresh / empty database (new install)
+
+Import `schema-v1.10.0.sql` via phpMyAdmin → Import. It creates every table and
+inserts the `migrations` rows so a later `php artisan migrate` (the updater runs
+`migrate --force` best-effort on every cutover) knows everything is applied and
+skips instead of failing on existing tables.
+
+The file is structure-only — it does NOT create the initial admin users, settings,
+or content. Those come from the app (seeder on first boot) or the Filament/admin
+UI. A schema-only import will boot to an empty site, not a broken one.
+
+### 2. Existing production database — DO NOT import this file
+
+`CREATE TABLE` on an existing table errors out mid-import. To check whether your
+production DB is current, run this in phpMyAdmin (SQL tab) against the CMS
+database:
+
+```sql
+SELECT COUNT(*) AS applied FROM migrations;
+```
+
+- **55** → your database matches v1.10.0 exactly. Nothing to do.
+- **Fewer than 55** → run
+  `SELECT migration FROM migrations ORDER BY batch, id;`, paste the output to the
+  assistant, and you'll get an exact per-migration delta pack in MySQL dialect.
+
+Warning for the delta case: migrations 45–49 of that list
+(`2026_06_21_084235` … `2026_08_12_000003_drop_taxonomy_json_columns`) are not
+pure DDL — `backfill_taxonomy_from_post_json` **moves data** from the old
+`categories_json`/`tags_json` columns into `categories`/`tags`/`post_category`/
+`post_tag` before the columns are dropped. Applying those as hand-run DDL alone
+would lose existing post taxonomy. Ask for the generated delta instead of
+hand-writing it.
+
+## Regenerating
+
+```bash
+# from repo root; requires the docker stack running
+set -a && source .env.docker && set +a
+docker compose exec -T db sh -c "mysql -uroot -p\"$MYSQL_ROOT_PASSWORD\" -e \"CREATE DATABASE web_cms_schema_probe; GRANT ALL PRIVILEGES ON web_cms_schema_probe.* TO '$MYSQL_USER'@'%'; FLUSH PRIVILEGES;\""
+docker compose --env-file .env.docker run --rm --entrypoint "" -e DB_DATABASE=web_cms_schema_probe backend sh -c "cd /app/backend && php artisan migrate --force"
+docker compose --env-file .env.docker exec -T db sh -c "mysqldump -uroot -p\"$MYSQL_ROOT_PASSWORD\" --no-data --skip-comments --set-gtid-purged=OFF web_cms_schema_probe" > ops/sql/schema-<VERSION>.sql
+docker compose --env-file .env.docker exec -T db sh -c "mysqldump -uroot -p\"$MYSQL_ROOT_PASSWORD\" --no-create-info --skip-comments --set-gtid-purged=OFF web_cms_schema_probe migrations" >> ops/sql/schema-<VERSION>.sql
+docker compose --env-file .env.docker exec -T db sh -c "mysql -uroot -p\"$MYSQL_ROOT_PASSWORD\" -e \"DROP DATABASE web_cms_schema_probe;\""
+```
