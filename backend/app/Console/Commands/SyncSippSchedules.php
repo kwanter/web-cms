@@ -7,7 +7,9 @@ namespace App\Console\Commands;
 use App\Services\Integrations\IntegrationSettings;
 use App\Services\Integrations\SippSyncService;
 use App\Services\Integrations\SippSyncSummary;
+use App\Support\Heartbeat;
 use Illuminate\Console\Command;
+use Throwable;
 
 class SyncSippSchedules extends Command
 {
@@ -23,12 +25,24 @@ class SyncSippSchedules extends Command
             return self::SUCCESS;
         }
 
-        $summary = $service->syncRollingWindow();
+        try {
+            $summary = $service->syncRollingWindow();
 
-        $this->renderSummary($summary);
+            $this->renderSummary($summary);
+        } catch (Throwable $exception) {
+            Heartbeat::ping(config('backup.integration_sync_heartbeat_url'), ok: false);
 
-        // Locked/skipped entrances return a RUNNING status without writing a row.
-        // Treat as success at the CLI level (the active run is the source of truth).
+            throw $exception;
+        }
+
+        // Locked/skipped entrances report RUNNING — the pipeline is alive.
+        // Only a fully failed window pings {url}/fail; partial outcomes
+        // surface via the run row and the sync-failure log warning.
+        Heartbeat::ping(
+            config('backup.integration_sync_heartbeat_url'),
+            ok: $summary->status !== SippSyncService::STATUS_FAILED,
+        );
+
         return self::SUCCESS;
     }
 

@@ -5,7 +5,9 @@ namespace App\Console\Commands;
 use App\Services\Cache\PublicCacheInvalidator;
 use App\Services\Integrations\IntegrationSettings;
 use App\Services\Integrations\RssSyncService;
+use App\Support\Heartbeat;
 use Illuminate\Console\Command;
+use Throwable;
 
 class SyncRssFeeds extends Command
 {
@@ -21,9 +23,17 @@ class SyncRssFeeds extends Command
             return self::SUCCESS;
         }
 
-        $count = $service->sync();
-        app(PublicCacheInvalidator::class)->invalidate();
-        $this->info("Synced {$count} RSS items.");
+        try {
+            $count = $service->sync();
+            app(PublicCacheInvalidator::class)->invalidate();
+            $this->info("Synced {$count} RSS items.");
+        } catch (Throwable $exception) {
+            Heartbeat::ping(config('backup.integration_sync_heartbeat_url'), ok: false);
+
+            throw $exception;
+        }
+
+        Heartbeat::ping(config('backup.integration_sync_heartbeat_url'));
 
         return self::SUCCESS;
     }

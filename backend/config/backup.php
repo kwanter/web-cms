@@ -27,5 +27,9 @@ return [
     // Pinged when a queue job fails permanently ("{url}/fail").
     'queue_fail_heartbeat_url' => env('QUEUE_FAIL_HEARTBEAT_URL'),
 
+    // Pinged when an integration sync command completes (rss/youtube/sipp):
+    // "{url}/fail" when the command crashes or the SIPP window fully fails.
+    'integration_sync_heartbeat_url' => env('INTEGRATION_SYNC_HEARTBEAT_URL'),
+
     'openssl_binary' => env('OPENSSL_BINARY', 'openssl'),
 ];
