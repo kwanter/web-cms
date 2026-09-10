@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Api\V1\Admin;
 
+use App\Http\Middleware\RequireAdminRole;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -115,5 +116,48 @@ class UserApiTest extends TestCase
             ->postJson('/api/v1/admin/users', $payload);
 
         $response->assertStatus(422);
+    }
+
+    public function test_update_rejects_demoting_the_last_active_admin_it(): void
+    {
+        $user = User::factory()->create(['role' => 'admin_it', 'is_active' => true]);
+
+        // The route middleware demands an active admin_it actor, who then
+        // always counts as "another active admin_it" — so this controller
+        // guard is defense in depth reachable only past the middleware.
+        $this->adminUser->update(['is_active' => false]);
+
+        $response = $this->actingAs($this->adminUser, 'sanctum')
+            ->withoutMiddleware(RequireAdminRole::class)
+            ->putJson("/api/v1/admin/users/{$user->id}", ['role' => 'staff_humas']);
+
+        $response->assertStatus(422);
+        $this->assertDatabaseHas('users', ['id' => $user->id, 'role' => 'admin_it']);
+    }
+
+    public function test_update_allows_demoting_admin_it_when_another_is_active(): void
+    {
+        User::factory()->create(['role' => 'admin_it', 'is_active' => true]);
+        $user = User::factory()->create(['role' => 'admin_it', 'is_active' => true]);
+
+        $response = $this->actingAs($this->adminUser, 'sanctum')
+            ->putJson("/api/v1/admin/users/{$user->id}", ['role' => 'staff_humas']);
+
+        $response->assertOk();
+        $this->assertDatabaseHas('users', ['id' => $user->id, 'role' => 'staff_humas']);
+    }
+
+    public function test_destroy_rejects_removing_the_last_active_admin_it(): void
+    {
+        $user = User::factory()->create(['role' => 'admin_it', 'is_active' => true]);
+
+        $this->adminUser->update(['is_active' => false]);
+
+        $response = $this->actingAs($this->adminUser, 'sanctum')
+            ->withoutMiddleware(RequireAdminRole::class)
+            ->deleteJson("/api/v1/admin/users/{$user->id}");
+
+        $response->assertStatus(422);
+        $this->assertDatabaseHas('users', ['id' => $user->id]);
     }
 }
