@@ -19,7 +19,8 @@ Add your topic files in `docs/learnings/` and list them here with token estimate
 ## Current Reference
 
 - `docs/api.md` — API surface notes
-- Architecture decision records: `docs/adr-*.md` (updater scope, wire-contract types, CSP)
+- Architecture decision records: `docs/adr-*.md` (updater scope, wire-contract types, CSP,
+  nonce CSP deferred — adr-004)
 
 ## Archives
 
