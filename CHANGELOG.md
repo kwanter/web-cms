@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.10.0] - 2026-09-10
+
+### Changed
+
+- **Homepage survey widget redesigned as score cards.** Each survey (SKM / IPK / SPKP) is now
+  a whole-card link to its detail page showing a tinted acronym badge, the full survey name,
+  the score against a visible `/100` scale, and a rounded progress bar whose fill matches the
+  badge — participation ("Isi Survei") is the widget's single filled pill button. Replaces the
+  old non-clickable rows with colored edge stripes, off-palette blue/purple accents, a bare
+  unscaled score, and a pure-black hover shadow — all four patterns barred by `DESIGN.md`.
+  Card grammar per the Duolingo survey-card reference (getdesign.md set), tokens fully from
+  the court system; no copy or API changes.
+
 ## [1.9.0] - 2026-09-10
 
 ### Added
