@@ -7,6 +7,44 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.9.0] - 2026-09-10
+
+### Added
+
+- **Integration sync observability:** a silently-dead sync cron rendered `/jadwal-sidang`
+  empty-but-healthy. `IntegrationRunCoordinator::fail()`, SIPP rolling-window terminal states,
+  and `HealthCheckService` degradation paths now log with run context, and the sync commands
+  ping the new optional `INTEGRATION_SYNC_HEARTBEAT_URL` (healthchecks-style: success hits the
+  URL, crash or fully-failed SIPP window hits `{url}/fail`; partial windows log only; unset =
+  no-op). Documented in `ops/DEPLOYMENT.md` and `.env.example`.
+- **Route authorization matrix test:** every route in `routes/api.php` (124) is pinned to its
+  middleware tier, plus prefix sweeps that fail if the admin group loses
+  `web`/`auth:sanctum`/`admin.role`/`throttle:api` or the public group loses `api.signature`.
+  A forgotten `admin.role:admin_it` tier is now unmergeable.
+- ADR-004 (nonce CSP): parked with concrete re-open triggers and cost inventory — resolves the
+  "pending ADR-004" reference ADR-003 has carried since 2026-09-01.
+- `release.yml`: dispatch releases that override `draft=false` now require an explicit
+  `allow_untagged_publish=true`, closing the path where a workflow_dispatch build (which skips
+  the tag-vs-VERSION guard) publishes an untagged version.
+
+### Fixed
+
+- **Status and maintenance pages classify failures:** the status page previously rendered
+  identical copy whether the backend host was down or answering with an error; the maintenance
+  retry button gave no feedback. Both now distinguish unreachable / HTTP error / still-in-
+  maintenance (new tested `lib/status-fetch.ts` classifier; aria-live hint on retry).
+- **Post wire-type mirrors reconciled with the backend contract:** `author_id` is nullable
+  (`number | null`) in both mirrors, `created_at`/`updated_at` are required, and `ApiAuthor`
+  now reflects the full public author embed instead of `{ name }`. Fixture literals updated;
+  the API did not change. Post-media mirrors remain documented key-subsets.
+- One spelling for the admin_it role check (`UserController` now uses `User::isAdminIt()`);
+  the AUD-26 last-active-admin_it guard is tested for the first time.
+
+### Tests
+
+- Backend suite at 1008 passed; frontend at 413. Local phpstan clean against the 349-error
+  baseline (run with `--memory-limit=1G`).
+
 ## [1.8.1] - 2026-09-05
 
 ### Fixed
