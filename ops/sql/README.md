@@ -9,6 +9,14 @@ migrations — the filename carries the version it matches.
 - `schema-v1.10.0.sql` — full structure (35 tables) + the `migrations` table rows
   as of v1.10.0 (newest migration `2026_08_21_000001`). v1.9.0 and v1.10.0 added
   **no** schema changes; this is the current shape.
+- `delta-2026-09-10-audit-logs.sql` — one-table fix for the production DB found
+  on 2026-09-10: `audit_logs` was missing while recorded as applied in
+  `migrations` (so artisan will never create it). Uses SIGNED `user_id` because
+  the production `users.id` is signed (phpMyAdmin-import legacy) — matching the
+  repo's UNSIGNED file here is what caused MySQL #3780 on the full-schema
+  import. The production DB is otherwise schema-current (55/55 migrations) but
+  carries signed ids throughout and two foreign `scan_*` tables not from this
+  app; a full-schema import into it is neither needed nor safe.
 
 ## Which case are you in?
 
@@ -37,6 +45,18 @@ SELECT COUNT(*) AS applied FROM migrations;
 - **Fewer than 55** → run
   `SELECT migration FROM migrations ORDER BY batch, id;`, paste the output to the
   assistant, and you'll get an exact per-migration delta pack in MySQL dialect.
+
+The count alone can still hide a missing table (a table dropped out-of-band
+while its migrations row stays). To fully verify, compare the table list too:
+
+```sql
+SELECT table_name FROM information_schema.tables
+WHERE table_schema = DATABASE() ORDER BY table_name;
+```
+
+35 tables expected (excluding any foreign `scan_*` tables). On 2026-09-10 the
+production DB failed exactly this check: 55/55 migrations but no `audit_logs`
+table — fixed by `delta-2026-09-10-audit-logs.sql`.
 
 Warning for the delta case: migrations 45–49 of that list
 (`2026_06_21_084235` … `2026_08_12_000003_drop_taxonomy_json_columns`) are not
