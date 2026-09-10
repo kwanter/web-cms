@@ -5,73 +5,16 @@ import {
   HardDrive,
   Radio,
   Server,
+  ServerCrash,
   Wifi,
   WifiOff,
 } from "lucide-react";
 
 import StatusTile from "@/components/status-tile";
-import { getBackendOrigin } from "@/lib/api-config";
+import { fetchStatusState } from "@/lib/status-fetch";
 
 /** Status is allowed an intentional 30-second ISR interval (below the public 60s default). */
 export const revalidate = 30;
-
-
-interface StatusResponse {
-  app: {
-    name: string;
-    version: string;
-    environment: string;
-    maintenance: boolean;
-  };
-  deploy: {
-    at: string | null;
-    sha: string | null;
-    by: string | null;
-  };
-  db: {
-    status: string;
-    latency_ms?: number;
-    driver?: string;
-    error?: string;
-  };
-  cache: {
-    status: string;
-    driver?: string;
-    error?: string;
-  };
-  queue: {
-    connection: string;
-    pending: number | null;
-    failed: number;
-  };
-  disk: {
-    status: string;
-    path?: string;
-    free_gb?: number;
-    total_gb?: number;
-    percent_used?: number;
-    error?: string;
-  };
-}
-
-async function fetchStatus(): Promise<StatusResponse | null> {
-  // Status is a separate token-authenticated endpoint (not a signed CMS read),
-  // so it derives the backend origin and keeps its 30s ISR revalidation. The
-  // deprecated NEXT_PUBLIC_BACKEND_URL fallback is removed per the URL contract.
-  const token = process.env.STATUS_PAGE_TOKEN ?? "";
-
-  try {
-    const res = await fetch(`${getBackendOrigin()}/api/v1/status`, {
-      headers: token ? { "X-Status-Token": token } : {},
-      next: { revalidate: 30 },
-    });
-    if (!res.ok) return null;
-
-    return res.json();
-  } catch {
-    return null;
-  }
-}
 
 function formatRelative(iso: string | null): string {
   if (!iso) return "Tidak tersedia";
@@ -96,23 +39,29 @@ function formatRelative(iso: string | null): string {
 }
 
 export default async function StatusPage() {
-  const data = await fetchStatus();
+  const result = await fetchStatusState();
 
-  if (!data) {
+  if (result.state !== "ok") {
     return (
       <div className="mx-auto max-w-2xl px-4 py-16 text-center">
-        <WifiOff className="mx-auto mb-4 h-12 w-12 text-site-muted" />
+        {result.state === "unreachable" ? (
+          <WifiOff className="mx-auto mb-4 h-12 w-12 text-site-muted" />
+        ) : (
+          <ServerCrash className="mx-auto mb-4 h-12 w-12 text-site-muted" />
+        )}
         <h1 className="mb-2 text-xl font-semibold text-site-text">
           Tidak dapat memuat status
         </h1>
         <p className="text-sm text-site-muted">
-          Halaman status tidak tersedia saat ini. Hubungi pengelola situs.
+          {result.state === "unreachable"
+            ? "Layanan status tidak dapat dihubungi. Hubungi pengelola situs."
+            : `Server status merespons dengan galat (HTTP ${result.status}). Hubungi pengelola situs.`}
         </p>
       </div>
     );
   }
 
-  const { app, deploy, db, cache, queue, disk } = data;
+  const { app, deploy, db, cache, queue, disk } = result.data;
 
   const dbStatus = db.status === "healthy" ? "healthy" : "unhealthy";
   const cacheStatus = cache.status === "healthy" ? "healthy" : "unhealthy";
