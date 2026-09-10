@@ -4,6 +4,17 @@ import { mapChromeViewModel, mapHomeScreenData, mapMaklumatScreenData } from "@/
 
 import type { ApiHomepageResponse, ApiPost } from "@/lib/cms-types";
 
+const authorFixture = {
+  id: 1,
+  nip: "19850101001",
+  name: "Humas",
+  role: "admin_it",
+  is_active: true,
+  last_login_at: null,
+  created_at: "2026-05-13T00:00:00.000000Z",
+  updated_at: "2026-05-13T00:00:00.000000Z",
+};
+
 function makePost(overrides: Partial<ApiPost>): ApiPost {
   return {
     id: 1,
@@ -20,7 +31,7 @@ function makePost(overrides: Partial<ApiPost>): ApiPost {
     seo_description: null,
     published_at: "2026-05-13T00:00:00.000000Z",
     author_id: 1,
-    author: { name: "Humas" },
+    author: authorFixture,
     media: [],
     created_at: "2026-05-13T00:00:00.000000Z",
     updated_at: "2026-05-13T00:00:00.000000Z",

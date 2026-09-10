@@ -9,6 +9,17 @@ import {
 
 import type { ApiHomepageResponse, ApiNavigationResponse, ApiPageDetailResponse, ApiPostDetailResponse } from "@/lib/cms-types";
 
+const authorFixture = (name: string) => ({
+  id: 1,
+  nip: "19850101001",
+  name,
+  role: "admin_it",
+  is_active: true,
+  last_login_at: null,
+  created_at: "2026-01-01 00:00:00",
+  updated_at: "2026-01-01 00:00:00",
+});
+
 describe("cms mappers", () => {
   it("maps homepage and navigation data into chrome props", () => {
     const homepage: ApiHomepageResponse = {
@@ -145,8 +156,9 @@ describe("cms mappers", () => {
             seo_description: null,
             published_at: "2026-03-13 00:00:00",
             author_id: 1,
-            author: { name: "Humas" },
+            author: authorFixture("Humas"),
             media: [],
+            created_at: "2026-03-13 00:00:00",
             updated_at: "2026-03-13 00:00:00",
             deleted_at: null,
           },
@@ -281,7 +293,7 @@ describe("cms mappers", () => {
         seo_description: null,
         published_at: "2026-03-12 00:00:00",
         author_id: 1,
-        author: { name: "Tim Humas" },
+        author: authorFixture("Tim Humas"),
         media: [
           {
             title: "Dokumentasi",
@@ -292,6 +304,7 @@ describe("cms mappers", () => {
             mime_type: "image/jpeg",
           },
         ],
+        created_at: "2026-03-12 00:00:00",
         updated_at: "2026-03-12 00:00:00",
         deleted_at: null,
       },
@@ -324,8 +337,9 @@ describe("cms mappers", () => {
         seo_description: null,
         published_at: "2026-07-17 00:00:00",
         author_id: 2,
-        author: { name: "Admin PN Tanah Grogot" },
+        author: authorFixture("Admin PN Tanah Grogot"),
         media: [],
+        created_at: "2026-07-17 00:00:00",
         updated_at: "2026-07-17 00:00:00",
         deleted_at: null,
       },

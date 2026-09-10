@@ -232,7 +232,7 @@ export type AdminPost = {
   seo_title: string | null;
   seo_description: string | null;
   published_at: string | null;
-  author_id?: number;
+  author_id: number | null;
   author: { id: number; name: string } | null;
   media?: Array<{
     id: number;
@@ -245,8 +245,8 @@ export type AdminPost = {
   }>;
   categories?: string[];
   tags?: string[];
-  created_at?: string;
-  updated_at?: string;
+  created_at: string;
+  updated_at: string;
   deleted_at: string | null;
 };
 
