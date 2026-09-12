@@ -264,7 +264,7 @@ export function HomeScreen({
           </SurfaceCard>
 
           {data.maklumatCards.length > 0 && (
-            <SurfaceCard title="Maklumat Pelayanan">
+            <SurfaceCard>
               <MaklumatCards cards={data.maklumatCards} />
             </SurfaceCard>
           )}
