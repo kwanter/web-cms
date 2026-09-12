@@ -56,44 +56,31 @@ jobs:
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: ${{ matrix.node-version }}
-
-      - name: Setup Bun
-        uses: oven-sh/setup-bun@735343b667d3e6f658f44d0eca948eb6282f2b76 # v2.0.2
-        with:
-          bun-version: latest
-
-      - name: Cache Bun dependencies
-        uses: actions/cache@5a3ec84eff668545956fd18022155c47e93e2684 # v4.2.3
-        with:
-          path: |
-            ~/.bun/install/cache
-            frontend/node_modules
-          key: node-${{ matrix.node-version }}-bun-${{ hashFiles('frontend/bun.lock') }}
-          restore-keys: |
-            node-${{ matrix.node-version }}-bun-
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
 
       - name: Install dependencies
-        # --frozen-lockfile fails fast if frontend/package.json was edited
-        # without regenerating frontend/bun.lock. If this fails:
-        #   cd frontend && bun install && git add bun.lock
-        run: bun install --frozen-lockfile
+        # npm ci fails fast if frontend/package.json and package-lock.json
+        # disagree. If this fails:
+        #   cd frontend && npm install && git add package-lock.json
+        run: npm ci
 
       - name: Dependency audit (production deps only)
         # E2: gate high+ advisories before lint/test/build so dep vulns fail
         # fast. Also gates releases via release.yml workflow_call reuse.
-        run: bun audit --production --audit-level=high
+        run: npm audit --omit=dev --audit-level=high
 
       - name: ESLint
-        run: bun run lint
+        run: npm run lint
 
       - name: TypeScript
         run: npx tsc --noEmit
 
       - name: Vitest
         # C5-CI: --coverage emits a V8/text report; the lines gate in
-        # vitest.config.ts fails the step below threshold. `bun run test` is
+        # vitest.config.ts fails the step below threshold. `npm run test` is
         # `vitest run`, and `--` forwards the flag to vitest.
-        run: bun run test -- --coverage
+        run: npm run test -- --coverage
 
       - name: Build Next.js (validation only)
         # Validation CI build uses the empty-CMS fixture gate. This is the
@@ -104,15 +91,15 @@ jobs:
           BACKEND_API_SHARED_SECRET: ci-build-placeholder-not-a-real-secret
           NEXT_PUBLIC_BACKEND_API_BASE_URL: http://localhost:8000/api/v1
           CI_ALLOW_EMPTY_CMS_PRERENDER: '1'
-        run: bun run build:validation
+        run: npm run build:validation
 
       - name: ISR manifest check
         # C2: validates prerender-manifest TTLs/dynamic routes from the build
         # above; exits 2 without .next/, so must run after the build.
-        run: bun run check:isr-manifest
+        run: npm run check:isr-manifest
 
       - name: Client boundary check (no secrets in browser bundle)
-        run: bun run check:client-boundary
+        run: npm run check:client-boundary
 
       # ── NO artifact upload ─────────────────────────────────────────────
       # T04: Validation CI deliberately does NOT upload the build output.

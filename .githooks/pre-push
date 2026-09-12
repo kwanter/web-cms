@@ -29,8 +29,8 @@ echo "── Frontend tests ─────────────────�
 if [ -d "$REPO_ROOT/frontend/node_modules" ]; then
     (
         cd "$REPO_ROOT/frontend"
-        bun run typecheck 2>&1
-        bun run test 2>&1
+        npm run typecheck 2>&1
+        npm run test 2>&1
     ) || FAILED=1
 else
     echo "[pre-push] frontend/node_modules not installed — skipping frontend tests"

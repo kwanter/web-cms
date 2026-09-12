@@ -70,8 +70,7 @@ backend/web-cms
 # Release manifest is extracted from the tarball by the release workflow
 # (.github/workflows/release.yml) and is not source.
 manifest.json
-frontend/package-lock.json
-backend/package-lock.json
+# Backend is Composer-managed; an npm lockfile there would be a stray.
 backend/package-lock.json
 # Stray 173MB binary committed by mistake; purged from history.
 ziVRvbfU
