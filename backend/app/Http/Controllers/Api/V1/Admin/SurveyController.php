@@ -117,11 +117,13 @@ class SurveyController extends Controller
             return null;
         }
 
-        $filtered = collect($education)
-            ->only(self::EDUCATION_KEYS)
-            ->filter(fn ($value) => $value !== null)
-            ->map(fn ($value) => (int) $value)
-            ->all();
+        $filtered = [];
+
+        foreach (self::EDUCATION_KEYS as $key) {
+            if (array_key_exists($key, $education) && $education[$key] !== null) {
+                $filtered[$key] = (int) $education[$key];
+            }
+        }
 
         return $filtered === [] ? null : $filtered;
     }
@@ -140,13 +142,11 @@ class SurveyController extends Controller
         $education = $validated['education'] ?? null;
 
         if ($education !== null) {
-            $unknown = collect($education)
-                ->keys()
-                ->reject(fn ($key): bool => in_array($key, self::EDUCATION_KEYS, true));
+            $unknown = array_keys(array_diff_key($education, array_flip(self::EDUCATION_KEYS)));
 
-            if ($unknown->isNotEmpty()) {
+            if ($unknown !== []) {
                 throw ValidationException::withMessages([
-                    'education' => 'Unknown education keys: '.$unknown->implode(', '),
+                    'education' => 'Unknown education keys: '.implode(', ', $unknown),
                 ]);
             }
         }
