@@ -161,6 +161,10 @@ class RouteMiddlewareMatrixTest extends TestCase
             ['GET', 'v1/admin/rss-feeds/status', $adminBase, $adminForbidden],
             ['POST', 'v1/admin/rss-feeds/sync', $adminIt, $adminForbidden],
 
+            ['GET', 'v1/admin/youtube-feed', $adminBase, $adminForbidden],
+            ['GET', 'v1/admin/youtube-feed/status', $adminBase, $adminForbidden],
+            ['POST', 'v1/admin/youtube-feed/sync', $adminIt, $adminForbidden],
+
             ['GET', 'v1/admin/visitors/overview', $adminBase, $adminForbidden],
             ['GET', 'v1/admin/visitors/breakdown', $adminBase, $adminForbidden],
             ['GET', 'v1/admin/visitors', $adminBase, $adminForbidden],

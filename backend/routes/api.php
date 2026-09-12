@@ -3,6 +3,7 @@
 use App\Http\Controllers\Api\V1\Admin\AdminRssController;
 use App\Http\Controllers\Api\V1\Admin\AdminSippScheduleController;
 use App\Http\Controllers\Api\V1\Admin\AdminVisitorController;
+use App\Http\Controllers\Api\V1\Admin\AdminYoutubeFeedController;
 use App\Http\Controllers\Api\V1\Admin\AuditLogController;
 use App\Http\Controllers\Api\V1\Admin\CollectionController;
 use App\Http\Controllers\Api\V1\Admin\DashboardController;
@@ -181,6 +182,14 @@ Route::prefix('v1/admin')->middleware(['web', 'auth:sanctum', 'admin.role', 'thr
         Route::get('/', [AdminRssController::class, 'index']);
         Route::get('/status', [AdminRssController::class, 'status']);
         Route::post('/sync', [AdminRssController::class, 'sync'])
+            ->middleware('admin.role:admin_it');
+    });
+
+    // YouTube Feed — view (both roles), sync (admin_it only — outbound HTTP to third party)
+    Route::prefix('youtube-feed')->group(function (): void {
+        Route::get('/', [AdminYoutubeFeedController::class, 'index']);
+        Route::get('/status', [AdminYoutubeFeedController::class, 'status']);
+        Route::post('/sync', [AdminYoutubeFeedController::class, 'sync'])
             ->middleware('admin.role:admin_it');
     });
 
