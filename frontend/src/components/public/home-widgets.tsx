@@ -48,18 +48,6 @@ function surveyScore(title: string): string | null {
 export function SurveySidebarWidget({ items, formUrl }: { items: ListItem[]; formUrl?: string }) {
   const href = formUrl || "/survei";
 
-  // One combined education section for the whole widget: totals are summed
-  // across surveys that publish a breakdown (SKM/IPK/SPKP sample different
-  // respondent groups, so the sum reads as total participation).
-  const educationRows = EDU_LABELS.map(([key, label]) => {
-    let count = 0;
-    for (const item of items) {
-      const value = item.respondents?.education?.[key];
-      if (typeof value === "number") count += value;
-    }
-    return [label, count] as const;
-  }).filter(([, count]) => count > 0);
-
   return (
     <div className="survey-widget">
       <p className="survey-widget__title">Survei</p>
@@ -111,23 +99,21 @@ export function SurveySidebarWidget({ items, formUrl }: { items: ListItem[]; for
                 )}
               </span>
             )}
+            {item.respondents?.education && Object.keys(item.respondents.education).length > 0 && (
+              <span className="survey-widget__education-grid">
+                {EDU_LABELS.map(([key, label]) => (
+                  <span key={key} className="survey-widget__education-item">
+                    <span className="survey-widget__education-label">{label}</span>
+                    <span className="survey-widget__education-count">
+                      {item.respondents?.education?.[key] ?? 0}
+                    </span>
+                  </span>
+                ))}
+              </span>
+            )}
           </a>
         );
       })}
-      {educationRows.length > 0 && (
-        <details className="survey-widget__education">
-          <summary className="survey-widget__education-summary">Pendidikan Responden</summary>
-          <dl className="survey-widget__education-list">
-            {educationRows.map(([label, count]) => (
-              <div key={label} className="survey-widget__education-row">
-                <dt>{label}</dt>
-                <dd>{count}</dd>
-              </div>
-            ))}
-          </dl>
-        </details>
-      )}
-
       <a
         href={href}
         target="_blank"
