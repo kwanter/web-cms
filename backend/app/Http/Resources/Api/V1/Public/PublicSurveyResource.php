@@ -23,6 +23,7 @@ class PublicSurveyResource extends JsonResource
             'survey_type' => $this->survey_type,
             'period' => $this->period,
             'score' => $this->score,
+            'max_score' => $this->max_score,
             'link_detail' => $this->link_detail,
             'summary' => $this->summary,
             'respondents_total' => $this->respondents_total,

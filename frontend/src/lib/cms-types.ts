@@ -27,6 +27,7 @@ export type ListItem = {
   href?: string;
   badge?: string;
   image?: string;
+  scoreMax?: number | null;
   respondents?: SurveyRespondents | null;
 };
 
@@ -413,9 +414,9 @@ export type GroupedStats = {
 };
 
 export type SurveyRespondents = {
-  total: number;
-  male: number;
-  female: number;
+  total: number | null;
+  male: number | null;
+  female: number | null;
   education: Record<string, number>;
 };
 
@@ -423,6 +424,7 @@ export type ApiSurvey = {
   survey_type: string;
   period: string;
   score: number | string | null;
+  max_score: number | string | null;
   link_detail: string | null;
   summary: string | null;
   respondents_total: number | null;

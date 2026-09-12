@@ -190,6 +190,7 @@ describe("cms mappers", () => {
             survey_type: "skm",
             period: "2026-Q1",
             score: 91.2,
+            max_score: 100,
             link_detail: "/survei",
             summary: "Kepuasan publik meningkat.",
             respondents_total: 120,

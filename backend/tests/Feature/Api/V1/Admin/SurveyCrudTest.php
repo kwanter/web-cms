@@ -128,6 +128,34 @@ class SurveyCrudTest extends TestCase
         $this->assertDatabaseHas('surveys', ['survey_type' => 'skm', 'period' => '2026-Q2', 'respondents_total' => 123]);
     }
 
+    public function test_store_accepts_custom_max_score(): void
+    {
+        $response = $this->actingAs($this->adminIt(), 'sanctum')->postJson('/api/v1/admin/surveys', [
+            'survey_type' => 'ipk',
+            'period' => '2026-Q2',
+            'score' => 3.4,
+            'max_score' => 4.0,
+        ]);
+
+        $response->assertCreated();
+
+        $this->assertSame(4.0, (float) $response->json('data.max_score'));
+        $this->assertDatabaseHas('surveys', ['survey_type' => 'ipk', 'period' => '2026-Q2', 'max_score' => 4.0]);
+    }
+
+    public function test_store_rejects_zero_max_score(): void
+    {
+        $response = $this->actingAs($this->adminIt(), 'sanctum')->postJson('/api/v1/admin/surveys', [
+            'survey_type' => 'ipk',
+            'period' => '2026-Q3',
+            'score' => 80.0,
+            'max_score' => 0,
+        ]);
+
+        $response->assertUnprocessable()
+            ->assertJsonValidationErrors('max_score');
+    }
+
     public function test_store_rejects_gender_split_exceeding_total(): void
     {
         $response = $this->actingAs($this->adminIt(), 'sanctum')->postJson('/api/v1/admin/surveys', [

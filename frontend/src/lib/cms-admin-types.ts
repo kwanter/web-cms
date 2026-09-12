@@ -361,6 +361,7 @@ export type AdminSurvey = {
   survey_type: string;
   period: string;
   score: number | string | null;
+  max_score: number | string | null;
   link_detail: string | null;
   summary: string | null;
   respondents_total: number | null;
@@ -376,6 +377,7 @@ export type AdminSurveyFormData = {
   survey_type: string;
   period: string;
   score?: number | string | null;
+  max_score?: number | string | null;
   link_detail?: string | null;
   summary?: string | null;
   respondents_total?: number | null;

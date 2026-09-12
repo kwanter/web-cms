@@ -98,13 +98,20 @@ export function mapHomeScreenData(
       description: survey.summary ?? undefined,
       meta: survey.period,
       href: safeRemoteUrl(survey.link_detail, { allowRelative: true }) ?? "/survei",
+      scoreMax:
+        survey.max_score === null
+          ? null
+          : Number(survey.max_score) || null,
       respondents:
-        survey.respondents_total === null
+        survey.respondents_total === null &&
+        survey.respondents_male === null &&
+        survey.respondents_female === null &&
+        (survey.education === null || Object.keys(survey.education).length === 0)
           ? null
           : {
               total: survey.respondents_total,
-              male: survey.respondents_male ?? 0,
-              female: survey.respondents_female ?? 0,
+              male: survey.respondents_male,
+              female: survey.respondents_female,
               education: survey.education ?? {},
             },
     })),
