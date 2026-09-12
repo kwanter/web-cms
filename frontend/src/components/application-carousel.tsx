@@ -46,9 +46,6 @@ export function ApplicationCarousel({ items }: { items: QuickLink[] }) {
   return (
     <div className="spotlight-carousel">
       <div className="spotlight-carousel__header">
-        <div>
-          <p className="eyebrow">Aplikasi Publik</p>
-        </div>
         <div className="carousel-actions">
           <button type="button" className="carousel-arrow" onClick={goPrevious} aria-label="Slide sebelumnya">
             Sebelumnya
@@ -64,7 +61,6 @@ export function ApplicationCarousel({ items }: { items: QuickLink[] }) {
           <Image src={active.image} alt={active.title} fill sizes="(max-width: 900px) 100vw, 50vw" />
         </div>
         <div className="spotlight-carousel__content">
-          {active.badge ? <span className="pill pill--soft">{active.badge}</span> : null}
           <h3>{active.title}</h3>
           <p>{active.description}</p>
           {active.meta ? <span>{active.meta}</span> : null}
