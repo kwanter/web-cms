@@ -202,8 +202,8 @@ function KetuaGreetingCard({ data }: { data: HomeScreenData["ketuaGreeting"] }) 
           )}
         </div>
         <div className="ketua-greeting-card__content">
-          <span className="ketua-greeting-card__eyebrow">{data.subtitle}</span>
           <h2>{data.title}</h2>
+          <span className="ketua-greeting-card__eyebrow">{data.subtitle}</span>
           <p>{data.excerpt}</p>
           <div className="ketua-greeting-card__footer">
             <div className="ketua-greeting-card__footer-row">
