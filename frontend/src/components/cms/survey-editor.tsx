@@ -180,21 +180,40 @@ export default function SurveyEditor({ surveyId }: SurveyEditorProps) {
             </div>
           </div>
 
-          <div className="space-y-2">
-            <Label htmlFor="score">Skor</Label>
-            <Input
-              id="score"
-              value={form.score ?? ""}
-              onChange={(e) =>
-                setForm((prev) => ({
-                  ...prev,
-                  score: e.target.value ? Number(e.target.value) : null,
-                }))
-              }
-              placeholder="Contoh: 85.5"
-              type="number"
-              step="0.1"
-            />
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div className="space-y-2">
+              <Label htmlFor="score">Skor</Label>
+              <Input
+                id="score"
+                value={form.score ?? ""}
+                onChange={(e) =>
+                  setForm((prev) => ({
+                    ...prev,
+                    score: e.target.value ? Number(e.target.value) : null,
+                  }))
+                }
+                placeholder="Contoh: 85.5"
+                type="number"
+                step="0.1"
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="max_score">Skor Maksimal</Label>
+              <Input
+                id="max_score"
+                value={form.max_score ?? ""}
+                onChange={(e) =>
+                  setForm((prev) => ({
+                    ...prev,
+                    max_score: e.target.value ? Number(e.target.value) : null,
+                  }))
+                }
+                placeholder="Kosongkan untuk 100"
+                type="number"
+                step="0.1"
+                min={0.1}
+              />
+            </div>
           </div>
 
           <div className="space-y-2">

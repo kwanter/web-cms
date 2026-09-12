@@ -12,6 +12,7 @@ use Illuminate\Support\Carbon;
  * @property string $survey_type
  * @property string $period
  * @property string|float|null $score
+ * @property string|float|null $max_score
  * @property string|null $link_detail
  * @property string|null $summary
  * @property int|null $respondents_total
@@ -29,6 +30,7 @@ class Survey extends Model
         'survey_type',
         'period',
         'score',
+        'max_score',
         'link_detail',
         'summary',
         'respondents_total',

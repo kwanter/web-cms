@@ -55,7 +55,11 @@ export function SurveySidebarWidget({ items, formUrl }: { items: ListItem[]; for
         const tone = surveyTone(item.title);
         const score = surveyScore(item.title);
         const name = tone === "default" ? item.title.slice(0, 32) : SURVEY_NAMES[tone.toUpperCase()];
-        const pct = score === null ? 0 : Math.min(100, Math.max(0, parseFloat(score)));
+        const max = item.scoreMax ?? 100;
+        const pct =
+          score === null || max <= 0
+            ? 0
+            : Math.min(100, Math.max(0, (parseFloat(score) / max) * 100));
         return (
           <a
             key={`survey-${i}`}
@@ -69,7 +73,7 @@ export function SurveySidebarWidget({ items, formUrl }: { items: ListItem[]; for
               <span className="survey-widget__name">{name}</span>
               <span className="survey-widget__score">
                 {score ?? "–"}
-                <span className="survey-widget__score-out-of">/100</span>
+                <span className="survey-widget__score-out-of">/{max}</span>
               </span>
             </span>
             <span className="survey-widget__bar" aria-hidden="true">
@@ -88,13 +92,13 @@ export function SurveySidebarWidget({ items, formUrl }: { items: ListItem[]; for
                   <circle cx="9" cy="7" r="4" />
                   <path d="M23 21v-2a4 4 0 00-3-3.87M16 3.13a4 4 0 010 7.75" />
                 </svg>
-                {item.respondents.total} mengisi
-                {(item.respondents.male > 0 || item.respondents.female > 0) && (
+                {item.respondents.total !== null && `${item.respondents.total} mengisi`}
+                {(item.respondents.male !== null || item.respondents.female !== null) && (
                   <>
-                    {" · L "}
-                    {item.respondents.male}
+                    {item.respondents.total !== null && " · "}
+                    L {item.respondents.male ?? "–"}
                     {" · P "}
-                    {item.respondents.female}
+                    {item.respondents.female ?? "–"}
                   </>
                 )}
               </span>
