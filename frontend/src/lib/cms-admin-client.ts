@@ -30,6 +30,7 @@ export * from "./cms-admin/crud";
 export * from "./cms-admin/uploads";
 export * from "./cms-admin/sipp";
 export * from "./cms-admin/rss";
+export * from "./cms-admin/youtube";
 export * from "./cms-admin/statistics";
 export * from "./cms-admin/media";
 export * from "./cms-admin/collections";

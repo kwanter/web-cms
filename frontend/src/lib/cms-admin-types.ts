@@ -544,6 +544,18 @@ export type AdminRssItem = {
   published_at: string | null;
 };
 
+export type AdminYoutubeItem = {
+  id: number;
+  video_id: string;
+  source_name: string;
+  title: string;
+  watch_url: string;
+  thumbnail_url: string | null;
+  summary: string | null;
+  published_at: string | null;
+  is_active: boolean;
+};
+
 // ── Admin Collection ────────────────────────────────────────
 
 export type AdminCollection = {

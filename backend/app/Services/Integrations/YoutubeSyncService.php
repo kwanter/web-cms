@@ -54,6 +54,7 @@ class YoutubeSyncService
         $entries = $xml->entry ?? [];
         $channelTitle = trim((string) ($xml->title ?? 'YouTube'));
         $count = 0;
+        $syncedIds = [];
 
         foreach ($entries as $entry) {
             $media = isset($namespaces['media']) ? $entry->children($namespaces['media']) : null;
@@ -81,8 +82,19 @@ class YoutubeSyncService
                 ]
             );
 
+            $syncedIds[] = $videoId;
             $count++;
         }
+
+        // The homepage shows whatever is active in youtube_items, so videos the
+        // current feed no longer lists (e.g. after the feed URL changes in
+        // settings) must be deactivated — otherwise stale entries linger on
+        // the homepage indefinitely.
+        $stale = YoutubeItem::query()->where('is_active', true);
+        if ($syncedIds !== []) {
+            $stale->whereNotIn('video_id', $syncedIds);
+        }
+        $stale->update(['is_active' => false]);
 
         return $count;
     }
