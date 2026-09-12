@@ -453,9 +453,8 @@ cd ..
 # Frontend build
 cd frontend
 rm -rf .next
-# Use bun if available, npm as cPanel fallback
-bun install   || npm install --legacy-peer-deps
-bun run build || npm run build
+npm install
+npm run build
 cd ..
 ```
 
@@ -775,9 +774,9 @@ No SSH required. Build the frontend on your local machine, then upload the outpu
 ```bash
 # local machine
 cd /Users/macbook/Developer/php/web-cms/frontend
-bun install --frozen-lockfile || npm install --legacy-peer-deps
+npm ci
 rm -rf .next
-bun run build || npm run build
+npm run build
 ```
 
 Ensure these files/dirs exist after build:
@@ -807,8 +806,7 @@ server.js
 .next/
 public/
 package.json
-bun.lock          # keep if built with bun; delete if built with npm
-package-lock.json # generated if npm was used
+package-lock.json # required by npm ci on the server
 ```
 
 Then in cPanel app root, make sure startup file still points to:
@@ -960,7 +958,7 @@ shasum -a 256 -c web-cms-{version}.sha256
 8. In cPanel Terminal, if available, run the required Artisan deploy commands for the release. If Terminal is unavailable, use the in-app updater for DB migrations/caches; pure File Manager upload cannot safely run migrations.
 9. Restart the Node.js App from cPanel UI.
 
-If cPanel memory is low, build frontend locally, upload `.next/standalone`, `.next/static`, `public`, `package.json`, and `bun.lock` or `package-lock.json`, then restart Node app.
+If cPanel memory is low, build frontend locally, upload `.next/standalone`, `.next/static`, `public`, `package.json`, and `package-lock.json`, then restart Node app.
 
 ---
 
@@ -1197,7 +1195,7 @@ macOS/local cleanup:
 ```bash
 cd frontend
 rm -rf .next
-bun run build || npm run build
+npm run build
 ```
 
 Usually caused by hidden files like `.DS_Store` inside `.next`.
@@ -1266,7 +1264,7 @@ Frontend upload if building on server:
 frontend/src
 frontend/public
 frontend/package.json
-frontend/bun.lock
+frontend/package-lock.json
 frontend/next.config.ts
 frontend/tsconfig.json
 frontend/postcss.config.*
@@ -1280,7 +1278,7 @@ frontend/.next/standalone
 frontend/.next/static
 frontend/public
 frontend/package.json
-frontend/bun.lock
+frontend/package-lock.json
 ```
 
 Do not upload:

@@ -5,7 +5,7 @@ Headless CMS for **PN Tanah Grogot** (Indonesian district court). Two apps in on
 ## Stack (versions verified from manifests)
 
 - **Backend**: PHP **8.3+**, Laravel **12.60+**, Filament **v4**, Sanctum **v4**, Livewire 3, PHPUnit **11**, Laravel Pint, Larastan 3. `mews/purifier` for HTML sanitization.
-- **Frontend**: Next.js **16**, React **19**, TypeScript 5, Tailwind **v4**, shadcn/ui 4, TipTap 3, Vitest 3, Bun 1.3+. No Vite — Next.js only.
+- **Frontend**: Next.js **16**, React **19**, TypeScript 5, Tailwind **v4**, shadcn/ui 4, TipTap 3, Vitest 3, npm (lockfile: `package-lock.json`). No Vite — Next.js only.
 - **DB**: SQLite (local + tests) / MySQL 8 (prod).
 - **Auth**: Sanctum stateful SPA cookie sessions for admin API (`web` middleware + CSRF via `/sanctum/csrf-cookie`); **HMAC-signed** server-to-server reads on public API.
 
@@ -29,28 +29,28 @@ php artisan test --filter=PostTest      # one test class
 ### Frontend (`cd frontend`)
 
 ```bash
-bun install
-bun run dev                             # next dev on :3000
-bun run build                           # default build
-bun run build:cpanel                    # webpack mode for cPanel target
-bun run build:validation                # CI=1 + CI_ALLOW_EMPTY_CMS_PRERENDER=1 (no live backend)
-bun run build:release                   # build-ledger reset + webpack build + secret scan
-bun run test                            # vitest run (no watch by default)
-bun run typecheck                       # tsc --noEmit
-bun run lint
-bun run check:client-boundary           # verify 'use client' directives are correct
-bun run check:isr-manifest              # verify ISR revalidation config
-bun run scan:secrets                    # scan for leaked secrets in build output
-bun run budget:status                   # inspect build size ledger
+npm install
+npm run dev                             # next dev on :3000
+npm run build                           # default build
+npm run build:cpanel                    # webpack mode for cPanel target
+npm run build:validation                # CI=1 + CI_ALLOW_EMPTY_CMS_PRERENDER=1 (no live backend)
+npm run build:release                   # build-ledger reset + webpack build + secret scan
+npm run test                            # vitest run (no watch by default)
+npm run typecheck                       # tsc --noEmit
+npm run lint
+npm run check:client-boundary           # verify 'use client' directives are correct
+npm run check:isr-manifest              # verify ISR revalidation config
+npm run scan:secrets                    # scan for leaked secrets in build output
+npm run budget:status                   # inspect build size ledger
 ```
 
 ### Repo-root pre-commit hook (opt-in)
 
 ```bash
-git config core.hooksPath .githooks     # catches package.json edits without bun.lock regen
+git config core.hooksPath .githooks     # catches package.json edits without package-lock.json regen
 ```
 
-CI enforces `bun install --frozen-lockfile`; the hook mirrors that locally.
+CI enforces `npm ci`; the hook mirrors that locally.
 
 ## Architecture — the non-obvious parts
 
