@@ -97,6 +97,80 @@ class SurveyCrudTest extends TestCase
         $response->assertUnprocessable();
     }
 
+    public function test_store_accepts_respondent_data(): void
+    {
+        $response = $this->actingAs($this->adminIt(), 'sanctum')->postJson('/api/v1/admin/surveys', [
+            'survey_type' => 'skm',
+            'period' => '2026-Q2',
+            'score' => 88.5,
+            'respondents_total' => 123,
+            'respondents_male' => 54,
+            'respondents_female' => 69,
+            'education' => [
+                'tidak_sekolah' => 0,
+                'sd' => 18,
+                'smp' => 27,
+                'sma_smk' => 41,
+                'd1' => 3,
+                'd2' => 2,
+                'd3' => 6,
+                'd4' => 4,
+                's1' => 18,
+                's2' => 3,
+                's3' => 1,
+            ],
+        ]);
+
+        $response->assertCreated()
+            ->assertJsonPath('data.respondents_total', 123)
+            ->assertJsonPath('data.education.sma_smk', 41);
+
+        $this->assertDatabaseHas('surveys', ['survey_type' => 'skm', 'period' => '2026-Q2', 'respondents_total' => 123]);
+    }
+
+    public function test_store_rejects_gender_split_exceeding_total(): void
+    {
+        $response = $this->actingAs($this->adminIt(), 'sanctum')->postJson('/api/v1/admin/surveys', [
+            'survey_type' => 'skm',
+            'period' => '2026-Q3',
+            'score' => 80.0,
+            'respondents_total' => 100,
+            'respondents_male' => 70,
+            'respondents_female' => 70,
+        ]);
+
+        $response->assertUnprocessable()
+            ->assertJsonValidationErrors('respondents_male');
+    }
+
+    public function test_store_rejects_education_sum_exceeding_total(): void
+    {
+        $response = $this->actingAs($this->adminIt(), 'sanctum')->postJson('/api/v1/admin/surveys', [
+            'survey_type' => 'ipk',
+            'period' => '2026-Q3',
+            'score' => 70.0,
+            'respondents_total' => 50,
+            'education' => ['sd' => 40, 'smp' => 40],
+        ]);
+
+        $response->assertUnprocessable()
+            ->assertJsonValidationErrors('education');
+    }
+
+    public function test_store_rejects_unknown_education_keys(): void
+    {
+        $response = $this->actingAs($this->adminIt(), 'sanctum')->postJson('/api/v1/admin/surveys', [
+            'survey_type' => 'ipk',
+            'period' => '2026-Q4',
+            'score' => 70.0,
+            'respondents_total' => 50,
+            'education' => ['sma' => 10, 'sd' => 5],
+        ]);
+
+        $response->assertUnprocessable()
+            ->assertJsonValidationErrors('education');
+    }
+
     public function test_staff_humas_can_crud_surveys(): void
     {
         $staff = $this->staffHumas();

@@ -98,6 +98,15 @@ export function mapHomeScreenData(
       description: survey.summary ?? undefined,
       meta: survey.period,
       href: safeRemoteUrl(survey.link_detail, { allowRelative: true }) ?? "/survei",
+      respondents:
+        survey.respondents_total === null
+          ? null
+          : {
+              total: survey.respondents_total,
+              male: survey.respondents_male ?? 0,
+              female: survey.respondents_female ?? 0,
+              education: survey.education ?? {},
+            },
     })),
     "Indikator mutu layanan dan integritas terbaru dari CMS.",
   );

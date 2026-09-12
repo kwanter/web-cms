@@ -21,6 +21,27 @@ import type {
   AdminResourceResponse,
 } from "@/lib/cms-admin-types";
 
+const EDUCATION_FIELDS: Array<[key: string, label: string]> = [
+  ["tidak_sekolah", "Tidak Sekolah"],
+  ["sd", "SD"],
+  ["smp", "SMP"],
+  ["sma_smk", "SMA/SMK"],
+  ["d1", "D1"],
+  ["d2", "D2"],
+  ["d3", "D3"],
+  ["d4", "D4"],
+  ["s1", "S1"],
+  ["s2", "S2"],
+  ["s3", "S3"],
+];
+
+type SurveyFormState = AdminSurveyFormData & {
+  respondents_total: number | null;
+  respondents_male: number | null;
+  respondents_female: number | null;
+  education: Record<string, number> | null;
+};
+
 
 type SurveyEditorProps = {
   surveyId?: number;
@@ -34,12 +55,16 @@ export default function SurveyEditor({ surveyId }: SurveyEditorProps) {
   const [loading, setLoading] = useState(isEditing);
   const [error, setError] = useState<string | null>(null);
 
-  const [form, setForm] = useState<AdminSurveyFormData>({
+  const [form, setForm] = useState<SurveyFormState>({
     survey_type: "",
     period: "",
     score: null,
     link_detail: null,
     summary: null,
+    respondents_total: null,
+    respondents_male: null,
+    respondents_female: null,
+    education: null,
   });
 
   useFormDirty(form, isEditing ? !loading : true);
@@ -57,6 +82,10 @@ export default function SurveyEditor({ surveyId }: SurveyEditorProps) {
           score: survey.score,
           link_detail: survey.link_detail,
           summary: survey.summary,
+          respondents_total: survey.respondents_total,
+          respondents_male: survey.respondents_male,
+          respondents_female: survey.respondents_female,
+          education: survey.education,
         });
       })
       .catch(() => setError("Gagal memuat survei"))
@@ -194,6 +223,74 @@ export default function SurveyEditor({ surveyId }: SurveyEditorProps) {
               rows={4}
               placeholder="Ringkasan hasil survei"
             />
+          </div>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-base">Responden Survei</CardTitle>
+          <p className="text-sm text-muted-foreground">
+            Opsional — jumlah peserta dan demografi dari laporan survei.
+            Ditampilkan di halaman depan.
+          </p>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <div className="grid gap-4 sm:grid-cols-3">
+            {(
+              [
+                ["respondents_total", "Total Responden"],
+                ["respondents_male", "Laki-laki"],
+                ["respondents_female", "Perempuan"],
+              ] as const
+            ).map(([field, label]) => (
+              <div key={field} className="space-y-2">
+                <Label htmlFor={field}>{label}</Label>
+                <Input
+                  id={field}
+                  type="number"
+                  min={0}
+                  value={form[field] ?? ""}
+                  onChange={(e) =>
+                    setForm((prev) => ({
+                      ...prev,
+                      [field]: e.target.value === "" ? null : Math.max(0, Number(e.target.value)),
+                    }))
+                  }
+                />
+              </div>
+            ))}
+          </div>
+
+          <div>
+            <Label>Pendidikan Terakhir</Label>
+            <div className="mt-2 grid gap-3 sm:grid-cols-4">
+              {EDUCATION_FIELDS.map(([key, label]) => (
+                <div key={key} className="space-y-1">
+                  <Label htmlFor={`edu-${key}`} className="text-xs">
+                    {label}
+                  </Label>
+                  <Input
+                    id={`edu-${key}`}
+                    type="number"
+                    min={0}
+                    value={form.education?.[key] ?? ""}
+                    onChange={(e) =>
+                      setForm((prev) => {
+                        const raw = e.target.value === "" ? null : Math.max(0, Number(e.target.value));
+                        const education = { ...(prev.education ?? {}) };
+                        if (raw === null) {
+                          delete education[key];
+                        } else {
+                          education[key] = raw;
+                        }
+                        return { ...prev, education };
+                      })
+                    }
+                  />
+                </div>
+              ))}
+            </div>
           </div>
         </CardContent>
       </Card>

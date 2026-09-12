@@ -78,7 +78,7 @@ class AdminListEndpointsContractTest extends TestCase
         $this->assertEnvelope($payload);
 
         $this->assertSame(
-            ['created_at', 'id', 'link_detail', 'period', 'score', 'summary', 'survey_type', 'updated_at'],
+            ['created_at', 'education', 'id', 'link_detail', 'period', 'respondents_female', 'respondents_male', 'respondents_total', 'score', 'summary', 'survey_type', 'updated_at'],
             $this->sortedKeys($payload['data'][0]),
         );
     }

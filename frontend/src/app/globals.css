@@ -2349,6 +2349,79 @@ body[data-motion="reduce"] .accessibility-reading-guide {
   overflow: hidden;
 }
 
+/* Respondent line + combined education disclosure */
+.survey-widget__respondents {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: 8px;
+  font-size: 0.7rem;
+  font-weight: 600;
+  color: var(--brand-deep);
+}
+
+.survey-widget__respondents svg {
+  flex-shrink: 0;
+}
+
+.survey-widget__education {
+  border-top: 1px solid rgba(122, 87, 64, 0.15);
+  padding-top: 10px;
+  margin-top: 2px;
+}
+
+.survey-widget__education-summary {
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  color: var(--brand-deep);
+  cursor: pointer;
+  list-style: none;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 28px;
+}
+
+.survey-widget__education-summary::-webkit-details-marker {
+  display: none;
+}
+
+.survey-widget__education-summary::after {
+  content: "";
+  width: 0;
+  height: 0;
+  border-left: 4px solid transparent;
+  border-right: 4px solid transparent;
+  border-top: 5px solid var(--muted);
+  transition: transform 0.16s ease;
+}
+
+.survey-widget__education[open] .survey-widget__education-summary::after {
+  transform: rotate(180deg);
+}
+
+.survey-widget__education-list {
+  margin: 8px 0 0;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 3px 12px;
+}
+
+.survey-widget__education-row dt {
+  font-size: 0.7rem;
+  color: var(--muted);
+}
+
+.survey-widget__education-row dd {
+  margin: 0;
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: var(--brand-deep);
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
 .survey-widget__cta {
   display: flex;
   align-items: center;

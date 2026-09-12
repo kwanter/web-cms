@@ -27,6 +27,7 @@ export type ListItem = {
   href?: string;
   badge?: string;
   image?: string;
+  respondents?: SurveyRespondents | null;
 };
 
 export type StatItem = {
@@ -411,12 +412,23 @@ export type GroupedStats = {
   stats: Record<string, ApiCaseStatistic[]>;
 };
 
+export type SurveyRespondents = {
+  total: number;
+  male: number;
+  female: number;
+  education: Record<string, number>;
+};
+
 export type ApiSurvey = {
   survey_type: string;
   period: string;
   score: number | string | null;
   link_detail: string | null;
   summary: string | null;
+  respondents_total: number | null;
+  respondents_male: number | null;
+  respondents_female: number | null;
+  education: Record<string, number> | null;
 };
 
 export type ApiSearchResult = {
