@@ -17,6 +17,12 @@ const nextConfig: NextConfig = {
     // cPanel's backend handles runtime traffic but stalls under Next's default
     // cross-worker prerender fan-out. Keep deploy builds within its capacity.
     staticGenerationMaxConcurrency: 2,
+    // next 16.3.4's app-server reads experimental.instantInsights.validation
+    // Level unguarded at render time, but the config snapshot serialized into
+    // server.js only carries it if it is set explicitly — without this, every
+    // app-route render crashes with "Cannot read properties of undefined
+    // (reading 'validationLevel')" on the cPanel server.js startup path.
+    instantInsights: { validationLevel: "warning" },
   },
   allowedDevOrigins: process.env.NEXT_ALLOWED_DEV_ORIGIN ? [process.env.NEXT_ALLOWED_DEV_ORIGIN] : [],
   async headers() {
