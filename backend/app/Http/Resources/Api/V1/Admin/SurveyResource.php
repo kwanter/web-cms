@@ -21,6 +21,10 @@ class SurveyResource extends JsonResource
             'score' => $this->score,
             'link_detail' => $this->link_detail,
             'summary' => $this->summary,
+            'respondents_total' => $this->respondents_total,
+            'respondents_male' => $this->respondents_male,
+            'respondents_female' => $this->respondents_female,
+            'education' => $this->education,
             'created_at' => $this->created_at,
             'updated_at' => $this->updated_at,
         ];

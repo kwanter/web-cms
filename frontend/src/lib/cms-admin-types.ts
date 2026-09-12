@@ -363,9 +363,14 @@ export type AdminSurvey = {
   score: number | string | null;
   link_detail: string | null;
   summary: string | null;
+  respondents_total: number | null;
+  respondents_male: number | null;
+  respondents_female: number | null;
+  education: Record<string, number> | null;
   created_at: string;
   updated_at: string;
 };
+
 
 export type AdminSurveyFormData = {
   survey_type: string;
@@ -373,6 +378,10 @@ export type AdminSurveyFormData = {
   score?: number | string | null;
   link_detail?: string | null;
   summary?: string | null;
+  respondents_total?: number | null;
+  respondents_male?: number | null;
+  respondents_female?: number | null;
+  education?: Record<string, number> | null;
 };
 
 // ── Admin Case Statistic ───────────────────────────────────

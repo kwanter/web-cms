@@ -11,10 +11,16 @@ use App\Support\LikePattern;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Illuminate\Support\Collection;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 
 class SurveyController extends Controller
 {
+    private const EDUCATION_KEYS = [
+        'tidak_sekolah', 'sd', 'smp', 'sma_smk', 'd1', 'd2', 'd3', 'd4', 's1', 's2', 's3',
+    ];
+
     public function index(Request $request): JsonResponse
     {
         $query = Survey::query()->orderByDesc('period');
@@ -46,7 +52,15 @@ class SurveyController extends Controller
             'score' => ['required', 'numeric'],
             'link_detail' => ['nullable', 'string', 'max:2048'],
             'summary' => ['nullable', 'string'],
+            'respondents_total' => ['nullable', 'integer', 'min:0'],
+            'respondents_male' => ['nullable', 'integer', 'min:0'],
+            'respondents_female' => ['nullable', 'integer', 'min:0'],
+            'education' => ['nullable', 'array'],
+            'education.*' => ['nullable', 'integer', 'min:0'],
         ]);
+
+        $this->validateRespondents($validated);
+        $validated['education'] = $this->normalizeEducation($validated['education'] ?? null);
 
         $survey = Survey::query()->create($validated);
 
@@ -66,7 +80,17 @@ class SurveyController extends Controller
             'score' => ['sometimes', 'required', 'numeric'],
             'link_detail' => ['nullable', 'string', 'max:2048'],
             'summary' => ['nullable', 'string'],
+            'respondents_total' => ['nullable', 'integer', 'min:0'],
+            'respondents_male' => ['nullable', 'integer', 'min:0'],
+            'respondents_female' => ['nullable', 'integer', 'min:0'],
+            'education' => ['nullable', 'array'],
+            'education.*' => ['nullable', 'integer', 'min:0'],
         ]);
+
+        $this->validateRespondents($validated);
+        if (array_key_exists('education', $validated)) {
+            $validated['education'] = $this->normalizeEducation($validated['education']);
+        }
 
         $survey->update($validated);
 
@@ -78,5 +102,66 @@ class SurveyController extends Controller
         $survey->delete();
 
         return response()->noContent();
+    }
+
+    /**
+     * Drop null entries and unknown keys from the education breakdown; an
+     * empty result normalizes to null so the column stays a clean signal of
+     * "no education data recorded".
+     *
+     * @param  array<string, mixed>|null  $education
+     * @return array<string, int>|null
+     */
+    private function normalizeEducation(?array $education): ?array
+    {
+        if ($education === null) {
+            return null;
+        }
+
+        $filtered = collect($education)
+            ->only(self::EDUCATION_KEYS)
+            ->filter(fn ($value) => $value !== null)
+            ->map(fn ($value) => (int) $value)
+            ->all();
+
+        return $filtered === [] ? null : $filtered;
+    }
+
+    /**
+     * VR2/VR3: the gender split and the education breakdown can never claim
+     * more respondents than the recorded total.
+     *
+     * @param  array<string, mixed>  $validated
+     */
+    private function validateRespondents(array $validated): void
+    {
+        $total = $validated['respondents_total'] ?? null;
+        $male = $validated['respondents_male'] ?? null;
+        $female = $validated['respondents_female'] ?? null;
+        $education = $validated['education'] ?? null;
+
+        if ($education !== null) {
+            $unknown = collect($education)
+                ->keys()
+                ->reject(fn ($key): bool => in_array($key, self::EDUCATION_KEYS, true));
+
+            if ($unknown->isNotEmpty()) {
+                throw ValidationException::withMessages([
+                    'education' => 'Unknown education keys: '.$unknown->implode(', '),
+                ]);
+            }
+        }
+
+        if ($total !== null && $male !== null && $female !== null && $male + $female > $total) {
+            throw ValidationException::withMessages([
+                'respondents_male' => 'Jumlah laki-laki + perempuan melebihi total responden.',
+            ]);
+        }
+
+        if ($education !== null && $total !== null && array_sum(array_map('intval', $education)) > $total) {
+            throw ValidationException::withMessages([
+                'education' => 'Jumlah pendidikan melebihi total responden.',
+            ]);
+        }
     }
 }

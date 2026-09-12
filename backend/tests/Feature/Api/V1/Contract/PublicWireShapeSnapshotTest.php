@@ -484,6 +484,8 @@ class PublicWireShapeSnapshotTest extends TestCase
             '*' => [
                 'id', 'survey_type', 'period', 'score',
                 'link_detail', 'summary',
+                'respondents_total', 'respondents_male', 'respondents_female',
+                'education',
                 'created_at', 'updated_at',
             ],
         ]);

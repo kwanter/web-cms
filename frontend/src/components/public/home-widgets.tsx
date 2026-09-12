@@ -4,6 +4,20 @@ import Link from "next/link";
 
 import type { ListItem } from "@/lib/cms-types";
 
+const EDU_LABELS: Array<[key: string, label: string]> = [
+  ["tidak_sekolah", "Tidak Sekolah"],
+  ["sd", "SD"],
+  ["smp", "SMP"],
+  ["sma_smk", "SMA/SMK"],
+  ["d1", "D1"],
+  ["d2", "D2"],
+  ["d3", "D3"],
+  ["d4", "D4"],
+  ["s1", "S1"],
+  ["s2", "S2"],
+  ["s3", "S3"],
+];
+
 const SURVEY_NAMES: Record<string, string> = {
   "SKM": "Survei Kepuasan Masyarakat",
   "IPK": "Indeks Persepsi Korupsi",
@@ -33,6 +47,18 @@ function surveyScore(title: string): string | null {
 
 export function SurveySidebarWidget({ items, formUrl }: { items: ListItem[]; formUrl?: string }) {
   const href = formUrl || "/survei";
+
+  // One combined education section for the whole widget: totals are summed
+  // across surveys that publish a breakdown (SKM/IPK/SPKP sample different
+  // respondent groups, so the sum reads as total participation).
+  const educationRows = EDU_LABELS.map(([key, label]) => {
+    let count = 0;
+    for (const item of items) {
+      const value = item.respondents?.education?.[key];
+      if (typeof value === "number") count += value;
+    }
+    return [label, count] as const;
+  }).filter(([, count]) => count > 0);
 
   return (
     <div className="survey-widget">
@@ -67,9 +93,41 @@ export function SurveySidebarWidget({ items, formUrl }: { items: ListItem[]; for
                 {item.description && <span className="survey-widget__desc">{item.description}</span>}
               </span>
             )}
+            {item.respondents && (
+              <span className="survey-widget__respondents">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2" />
+                  <circle cx="9" cy="7" r="4" />
+                  <path d="M23 21v-2a4 4 0 00-3-3.87M16 3.13a4 4 0 010 7.75" />
+                </svg>
+                {item.respondents.total} mengisi
+                {(item.respondents.male > 0 || item.respondents.female > 0) && (
+                  <>
+                    {" · L "}
+                    {item.respondents.male}
+                    {" · P "}
+                    {item.respondents.female}
+                  </>
+                )}
+              </span>
+            )}
           </a>
         );
       })}
+      {educationRows.length > 0 && (
+        <details className="survey-widget__education">
+          <summary className="survey-widget__education-summary">Pendidikan Responden</summary>
+          <dl className="survey-widget__education-list">
+            {educationRows.map(([label, count]) => (
+              <div key={label} className="survey-widget__education-row">
+                <dt>{label}</dt>
+                <dd>{count}</dd>
+              </div>
+            ))}
+          </dl>
+        </details>
+      )}
+
       <a
         href={href}
         target="_blank"
