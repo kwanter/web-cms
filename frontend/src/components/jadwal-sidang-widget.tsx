@@ -72,13 +72,10 @@ export function JadwalSidangWidget({ phone }: { phone?: string }) {
   const [items, setItems] = useState<ScheduleScreenData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
-  const [dateFilter, setDateFilter] = useState(() => {
-    const today = new Date();
-    const y = today.getFullYear();
-    const m = String(today.getMonth() + 1).padStart(2, "0");
-    const d = String(today.getDate()).padStart(2, "0");
-    return `${y}-${m}-${d}`;
-  });
+  // Empty filter = the backend's default upcoming window (today..+14d), so
+  // the widget still shows hearings on hearing-free days (e.g. weekends)
+  // instead of an empty list pinned to today's date.
+  const [dateFilter, setDateFilter] = useState("");
   const [currentPage, setCurrentPage] = useState(1);
   const [lastPage, setLastPage] = useState(1);
   const widgetRef = useRef<HTMLDivElement>(null);
@@ -87,17 +84,17 @@ export function JadwalSidangWidget({ phone }: { phone?: string }) {
   const requestSeq = useRef(0);
 
   const fetchSchedules = useCallback(
-    async (date: string, page: number) => {
+    async (date: string | undefined, page: number) => {
       const seq = ++requestSeq.current;
       setLoading(true);
       setError(false);
       try {
-        const res = await getJadwalSidang({ date, page });
+        const res = await getJadwalSidang({ date: date || undefined, page });
         if (seq !== requestSeq.current) return;
         const pagination = "current_page" in res
           ? { currentPage: res.current_page, lastPage: res.last_page, perPage: res.per_page, total: res.total }
           : null;
-        const mapped = mapScheduleScreenData(res.data, { date }, pagination);
+        const mapped = mapScheduleScreenData(res.data, { date: date || undefined }, pagination);
         setItems(mapped);
         setLastPage(res.last_page);
       } catch {
@@ -113,17 +110,17 @@ export function JadwalSidangWidget({ phone }: { phone?: string }) {
 
   useEffect(() => {
     setCurrentPage(1);
-    void fetchSchedules(dateFilter, 1);
+    void fetchSchedules(dateFilter || undefined, 1);
   }, [dateFilter, fetchSchedules]);
 
   function handlePageChange(page: number) {
     setCurrentPage(page);
-    void fetchSchedules(dateFilter, page);
+    void fetchSchedules(dateFilter || undefined, page);
     widgetRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
   }
 
   function handleRetry() {
-    void fetchSchedules(dateFilter, currentPage);
+    void fetchSchedules(dateFilter || undefined, currentPage);
   }
 
   return (
@@ -173,7 +170,7 @@ export function JadwalSidangWidget({ phone }: { phone?: string }) {
               />
             )}
             <Link
-              href={`/jadwal-sidang?date=${dateFilter}`}
+              href={dateFilter ? `/jadwal-sidang?date=${dateFilter}` : "/jadwal-sidang"}
               className="button button--ghost jadwal-widget__more"
             >
               Cari dengan nomor perkara atau nama pihak →
@@ -182,11 +179,12 @@ export function JadwalSidangWidget({ phone }: { phone?: string }) {
         ) : (
           <div className="jadwal-widget__empty-block" role="status">
             <p className="jadwal-widget__empty">
-              Tidak ada jadwal sidang pada tanggal ini. Coba tanggal lain, atau
-              cari dengan nomor perkara / nama pihak.
+              {dateFilter
+                ? "Tidak ada jadwal sidang pada tanggal ini. Coba tanggal lain, atau cari dengan nomor perkara / nama pihak."
+                : "Tidak ada jadwal sidang dalam 14 hari ke depan. Coba cari dengan nomor perkara / nama pihak."}
             </p>
             <Link
-              href={`/jadwal-sidang?date=${dateFilter}`}
+              href={dateFilter ? `/jadwal-sidang?date=${dateFilter}` : "/jadwal-sidang"}
               className="button button--ghost"
             >
               Cari dengan nomor perkara atau nama pihak →
