@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands;
 
+use App\Models\Setting;
 use App\Services\Cache\PublicCacheInvalidator;
 use App\Services\Integrations\IntegrationSettings;
 use App\Services\Integrations\SippSyncService;
@@ -12,7 +13,8 @@ class SyncSippStatistics extends Command
     protected $signature = 'sync:sipp-statistics
         {--month= : Month (01-12). Defaults to current month}
         {--year= : Year (e.g. 2026). Defaults to current year}
-        {--previous : Also sync the previous month}';
+        {--previous : Also sync the previous month}
+        {--auto : Scheduled mode: sync the current month and advance the public display period forward}';
 
     protected $description = 'Scrape statistik perkara from SIPP and upsert into case_statistics.';
 
@@ -23,6 +25,8 @@ class SyncSippStatistics extends Command
 
             return self::SUCCESS;
         }
+
+        $auto = (bool) $this->option('auto');
 
         $now = now();
         $year = (string) $this->option('year') ?: $now->year;
@@ -45,9 +49,41 @@ class SyncSippStatistics extends Command
             $total += $count;
         }
 
+        if ($auto) {
+            // The homepage widget is pinned to active_case_period. Without
+            // this advance, an automated sync would fill the database while
+            // the public site keeps showing whatever period was seeded.
+            // Forward-only: an operator who deliberately pins an older (or a
+            // not-yet-current) period is never dragged back or pushed ahead
+            // by the scheduler within the same month.
+            $this->advanceActivePeriod($months[0][0]);
+        }
+
         app(PublicCacheInvalidator::class)->invalidate();
         $this->info("Done. Total: {$total} rows.");
 
         return self::SUCCESS;
+    }
+
+    /**
+     * Move the public display period forward to $period when it is newer.
+     * Zero-padded YYYY-MM strings compare correctly as strings.
+     */
+    private function advanceActivePeriod(string $period): void
+    {
+        $setting = Setting::query()->where('key', 'active_case_period')->first();
+
+        if (! $setting) {
+            return;
+        }
+
+        if ((string) $setting->value >= $period) {
+            return;
+        }
+
+        $setting->value = $period;
+        $setting->save();
+
+        $this->info("Active case period advanced to {$period}.");
     }
 }

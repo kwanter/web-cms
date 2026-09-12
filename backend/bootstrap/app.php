@@ -42,6 +42,10 @@ return Application::configure(basePath: dirname(__DIR__))
         $register('integrations:sync-rss')->hourly()->withoutOverlapping(60);
         $register('integrations:sync-sipp')->everyThirtyMinutes()->withoutOverlapping(60);
         $register('integrations:sync-youtube')->everySixHours()->withoutOverlapping(60);
+        // Statistik perkara was manual-only and drifted months behind SIPP;
+        // --auto syncs the current month nightly and advances the public
+        // display period (active_case_period) forward, never backward.
+        $register('sync:sipp-statistics --auto')->dailyAt('02:30')->withoutOverlapping(60);
 
         // Registered unconditionally: on proc_open-disabled hosts the
         // in-process fallback still runs it. MySQL dumps shell out to
