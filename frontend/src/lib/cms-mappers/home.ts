@@ -95,7 +95,6 @@ export function mapHomeScreenData(
     "Ringkasan Survei",
     (homepage?.sidebar?.survey_links ?? []).map((survey) => ({
       title: `${survey.survey_type.toUpperCase()} ${survey.score ?? "-"}`,
-      description: survey.summary ?? undefined,
       meta: survey.period,
       href: safeRemoteUrl(survey.link_detail, { allowRelative: true }) ?? "/survei",
       scoreMax:
