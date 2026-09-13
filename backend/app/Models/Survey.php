@@ -18,7 +18,17 @@ use Illuminate\Support\Carbon;
  * @property int|null $respondents_total
  * @property int|null $respondents_male
  * @property int|null $respondents_female
- * @property array<string, int>|null $education
+ * @property int|null $edu_tidak_sekolah
+ * @property int|null $edu_sd
+ * @property int|null $edu_smp
+ * @property int|null $edu_sma_smk
+ * @property int|null $edu_d1
+ * @property int|null $edu_d2
+ * @property int|null $edu_d3
+ * @property int|null $edu_d4
+ * @property int|null $edu_s1
+ * @property int|null $edu_s2
+ * @property int|null $edu_s3
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  */
@@ -36,7 +46,17 @@ class Survey extends Model
         'respondents_total',
         'respondents_male',
         'respondents_female',
-        'education',
+        'edu_tidak_sekolah',
+        'edu_sd',
+        'edu_smp',
+        'edu_sma_smk',
+        'edu_d1',
+        'edu_d2',
+        'edu_d3',
+        'edu_d4',
+        'edu_s1',
+        'edu_s2',
+        'edu_s3',
     ];
 
     protected function casts(): array
@@ -45,7 +65,17 @@ class Survey extends Model
             'respondents_total' => 'integer',
             'respondents_male' => 'integer',
             'respondents_female' => 'integer',
-            'education' => 'array',
+            'edu_tidak_sekolah' => 'integer',
+            'edu_sd' => 'integer',
+            'edu_smp' => 'integer',
+            'edu_sma_smk' => 'integer',
+            'edu_d1' => 'integer',
+            'edu_d2' => 'integer',
+            'edu_d3' => 'integer',
+            'edu_d4' => 'integer',
+            'edu_s1' => 'integer',
+            'edu_s2' => 'integer',
+            'edu_s3' => 'integer',
         ];
     }
 

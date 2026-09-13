@@ -485,7 +485,8 @@ class PublicWireShapeSnapshotTest extends TestCase
                 'id', 'survey_type', 'period', 'score',
                 'link_detail', 'summary',
                 'respondents_total', 'respondents_male', 'respondents_female',
-                'education',
+                'edu_tidak_sekolah', 'edu_sd', 'edu_smp', 'edu_sma_smk',
+                'edu_d1', 'edu_d2', 'edu_d3', 'edu_d4', 'edu_s1', 'edu_s2', 'edu_s3',
                 'created_at', 'updated_at',
             ],
         ]);

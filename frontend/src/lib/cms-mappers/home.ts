@@ -105,13 +105,35 @@ export function mapHomeScreenData(
         survey.respondents_total === null &&
         survey.respondents_male === null &&
         survey.respondents_female === null &&
-        (survey.education === null || Object.keys(survey.education).length === 0)
+        survey.edu_tidak_sekolah === null &&
+        survey.edu_sd === null &&
+        survey.edu_smp === null &&
+        survey.edu_sma_smk === null &&
+        survey.edu_d1 === null &&
+        survey.edu_d2 === null &&
+        survey.edu_d3 === null &&
+        survey.edu_d4 === null &&
+        survey.edu_s1 === null &&
+        survey.edu_s2 === null &&
+        survey.edu_s3 === null
           ? null
           : {
               total: survey.respondents_total,
               male: survey.respondents_male,
               female: survey.respondents_female,
-              education: survey.education ?? {},
+              education: {
+                tidak_sekolah: survey.edu_tidak_sekolah ?? 0,
+                sd: survey.edu_sd ?? 0,
+                smp: survey.edu_smp ?? 0,
+                sma_smk: survey.edu_sma_smk ?? 0,
+                d1: survey.edu_d1 ?? 0,
+                d2: survey.edu_d2 ?? 0,
+                d3: survey.edu_d3 ?? 0,
+                d4: survey.edu_d4 ?? 0,
+                s1: survey.edu_s1 ?? 0,
+                s2: survey.edu_s2 ?? 0,
+                s3: survey.edu_s3 ?? 0,
+              },
             },
     })),
     "Indikator mutu layanan dan integritas terbaru dari CMS.",

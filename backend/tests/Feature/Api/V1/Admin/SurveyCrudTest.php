@@ -106,26 +106,29 @@ class SurveyCrudTest extends TestCase
             'respondents_total' => 123,
             'respondents_male' => 54,
             'respondents_female' => 69,
-            'education' => [
-                'tidak_sekolah' => 0,
-                'sd' => 18,
-                'smp' => 27,
-                'sma_smk' => 41,
-                'd1' => 3,
-                'd2' => 2,
-                'd3' => 6,
-                'd4' => 4,
-                's1' => 18,
-                's2' => 3,
-                's3' => 1,
-            ],
+            'edu_tidak_sekolah' => 0,
+            'edu_sd' => 18,
+            'edu_smp' => 27,
+            'edu_sma_smk' => 41,
+            'edu_d1' => 3,
+            'edu_d2' => 2,
+            'edu_d3' => 6,
+            'edu_d4' => 4,
+            'edu_s1' => 18,
+            'edu_s2' => 3,
+            'edu_s3' => 1,
         ]);
 
         $response->assertCreated()
             ->assertJsonPath('data.respondents_total', 123)
-            ->assertJsonPath('data.education.sma_smk', 41);
+            ->assertJsonPath('data.edu_sma_smk', 41);
 
-        $this->assertDatabaseHas('surveys', ['survey_type' => 'skm', 'period' => '2026-Q2', 'respondents_total' => 123]);
+        $this->assertDatabaseHas('surveys', [
+            'survey_type' => 'skm',
+            'period' => '2026-Q2',
+            'respondents_total' => 123,
+            'edu_sma_smk' => 41,
+        ]);
     }
 
     public function test_store_accepts_custom_max_score(): void
@@ -178,25 +181,36 @@ class SurveyCrudTest extends TestCase
             'period' => '2026-Q3',
             'score' => 70.0,
             'respondents_total' => 50,
-            'education' => ['sd' => 40, 'smp' => 40],
+            'edu_sd' => 40,
+            'edu_smp' => 40,
         ]);
 
         $response->assertUnprocessable()
-            ->assertJsonValidationErrors('education');
+            ->assertJsonValidationErrors(['education']);
     }
 
-    public function test_store_rejects_unknown_education_keys(): void
+    public function test_store_persists_each_education_column_separately(): void
     {
         $response = $this->actingAs($this->adminIt(), 'sanctum')->postJson('/api/v1/admin/surveys', [
             'survey_type' => 'ipk',
             'period' => '2026-Q4',
             'score' => 70.0,
             'respondents_total' => 50,
-            'education' => ['sma' => 10, 'sd' => 5],
+            'edu_tidak_sekolah' => 1,
+            'edu_sd' => 5,
+            'edu_s3' => 2,
         ]);
 
-        $response->assertUnprocessable()
-            ->assertJsonValidationErrors('education');
+        $response->assertCreated();
+
+        $this->assertDatabaseHas('surveys', [
+            'survey_type' => 'ipk',
+            'period' => '2026-Q4',
+            'edu_tidak_sekolah' => 1,
+            'edu_sd' => 5,
+            'edu_s3' => 2,
+        ]);
+        $this->assertDatabaseHas('surveys', ['id' => $response->json('data.id'), 'edu_smp' => null]);
     }
 
     public function test_staff_humas_can_crud_surveys(): void

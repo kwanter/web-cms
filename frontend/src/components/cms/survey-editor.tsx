@@ -36,10 +36,17 @@ const EDUCATION_FIELDS: Array<[key: string, label: string]> = [
 ];
 
 type SurveyFormState = AdminSurveyFormData & {
-  respondents_total: number | null;
-  respondents_male: number | null;
-  respondents_female: number | null;
-  education: Record<string, number> | null;
+  edu_tidak_sekolah: number | null;
+  edu_sd: number | null;
+  edu_smp: number | null;
+  edu_sma_smk: number | null;
+  edu_d1: number | null;
+  edu_d2: number | null;
+  edu_d3: number | null;
+  edu_d4: number | null;
+  edu_s1: number | null;
+  edu_s2: number | null;
+  edu_s3: number | null;
 };
 
 
@@ -64,7 +71,17 @@ export default function SurveyEditor({ surveyId }: SurveyEditorProps) {
     respondents_total: null,
     respondents_male: null,
     respondents_female: null,
-    education: null,
+    edu_tidak_sekolah: null,
+    edu_sd: null,
+    edu_smp: null,
+    edu_sma_smk: null,
+    edu_d1: null,
+    edu_d2: null,
+    edu_d3: null,
+    edu_d4: null,
+    edu_s1: null,
+    edu_s2: null,
+    edu_s3: null,
   });
 
   useFormDirty(form, isEditing ? !loading : true);
@@ -80,12 +97,23 @@ export default function SurveyEditor({ surveyId }: SurveyEditorProps) {
           survey_type: survey.survey_type,
           period: survey.period,
           score: survey.score,
+          max_score: survey.max_score,
           link_detail: survey.link_detail,
           summary: survey.summary,
           respondents_total: survey.respondents_total,
           respondents_male: survey.respondents_male,
           respondents_female: survey.respondents_female,
-          education: survey.education,
+          edu_tidak_sekolah: survey.edu_tidak_sekolah,
+          edu_sd: survey.edu_sd,
+          edu_smp: survey.edu_smp,
+          edu_sma_smk: survey.edu_sma_smk,
+          edu_d1: survey.edu_d1,
+          edu_d2: survey.edu_d2,
+          edu_d3: survey.edu_d3,
+          edu_d4: survey.edu_d4,
+          edu_s1: survey.edu_s1,
+          edu_s2: survey.edu_s2,
+          edu_s3: survey.edu_s3,
         });
       })
       .catch(() => setError("Gagal memuat survei"))
@@ -293,18 +321,12 @@ export default function SurveyEditor({ surveyId }: SurveyEditorProps) {
                     id={`edu-${key}`}
                     type="number"
                     min={0}
-                    value={form.education?.[key] ?? ""}
+                    value={form[key as keyof SurveyFormState] ?? ""}
                     onChange={(e) =>
-                      setForm((prev) => {
-                        const raw = e.target.value === "" ? null : Math.max(0, Number(e.target.value));
-                        const education = { ...(prev.education ?? {}) };
-                        if (raw === null) {
-                          delete education[key];
-                        } else {
-                          education[key] = raw;
-                        }
-                        return { ...prev, education };
-                      })
+                      setForm((prev) => ({
+                        ...prev,
+                        [key]: e.target.value === "" ? null : Math.max(0, Number(e.target.value)),
+                      }))
                     }
                   />
                 </div>
