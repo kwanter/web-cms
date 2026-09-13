@@ -110,4 +110,33 @@ class IntegrationSyncTest extends TestCase
             ->assertOk()
             ->assertJsonStructure(['data', 'total', 'per_page']);
     }
+
+    public function test_jadwal_endpoint_serves_past_dates_when_explicitly_requested(): void
+    {
+        $yesterday = now(config('app.timezone'))->subDay()->toDateString();
+
+        SippSchedule::query()->create([
+            'external_id' => 'past-1',
+            'hearing_date' => $yesterday,
+            'hearing_time' => '09:00',
+            'case_number' => '1/Pdt.G/2026/PN.Tgt',
+            'agenda' => 'Uji tanggal lampau',
+            'courtroom' => 'Ruang Sidang 1',
+            'parties_summary' => 'Pihak A vs Pihak B',
+            'source_url' => 'https://sipp.example.com',
+            'is_active' => true,
+        ]);
+
+        // Explicit date: the exact day is queried without the rolling-window
+        // clamp, so recorded past hearings stay reachable.
+        $this->signedGetJson("/api/v1/public/jadwal-sidang?date={$yesterday}")
+            ->assertOk()
+            ->assertJsonPath('total', 1)
+            ->assertJsonPath('data.0.case_number', '1/Pdt.G/2026/PN.Tgt');
+
+        // Default (no date) stays on the upcoming window: the past row is excluded.
+        $this->signedGetJson('/api/v1/public/jadwal-sidang')
+            ->assertOk()
+            ->assertJsonPath('total', 0);
+    }
 }
