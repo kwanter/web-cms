@@ -40,7 +40,6 @@ class PublicSurveyResource extends JsonResource
             'edu_s1' => $this->edu_s1,
             'edu_s2' => $this->edu_s2,
             'edu_s3' => $this->edu_s3,
-            'education' => $this->education,
             'created_at' => $this->created_at,
             'updated_at' => $this->updated_at,
         ];
