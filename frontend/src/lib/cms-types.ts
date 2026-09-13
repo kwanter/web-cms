@@ -430,7 +430,17 @@ export type ApiSurvey = {
   respondents_total: number | null;
   respondents_male: number | null;
   respondents_female: number | null;
-  education: Record<string, number> | null;
+  edu_tidak_sekolah: number | null;
+  edu_sd: number | null;
+  edu_smp: number | null;
+  edu_sma_smk: number | null;
+  edu_d1: number | null;
+  edu_d2: number | null;
+  edu_d3: number | null;
+  edu_d4: number | null;
+  edu_s1: number | null;
+  edu_s2: number | null;
+  edu_s3: number | null;
 };
 
 export type ApiSearchResult = {

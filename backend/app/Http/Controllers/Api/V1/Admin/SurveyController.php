@@ -55,12 +55,20 @@ class SurveyController extends Controller
             'respondents_total' => ['nullable', 'integer', 'min:0'],
             'respondents_male' => ['nullable', 'integer', 'min:0'],
             'respondents_female' => ['nullable', 'integer', 'min:0'],
-            'education' => ['nullable', 'array'],
-            'education.*' => ['nullable', 'integer', 'min:0'],
+            'edu_tidak_sekolah' => ['nullable', 'integer', 'min:0'],
+            'edu_sd' => ['nullable', 'integer', 'min:0'],
+            'edu_smp' => ['nullable', 'integer', 'min:0'],
+            'edu_sma_smk' => ['nullable', 'integer', 'min:0'],
+            'edu_d1' => ['nullable', 'integer', 'min:0'],
+            'edu_d2' => ['nullable', 'integer', 'min:0'],
+            'edu_d3' => ['nullable', 'integer', 'min:0'],
+            'edu_d4' => ['nullable', 'integer', 'min:0'],
+            'edu_s1' => ['nullable', 'integer', 'min:0'],
+            'edu_s2' => ['nullable', 'integer', 'min:0'],
+            'edu_s3' => ['nullable', 'integer', 'min:0'],
         ]);
 
         $this->validateRespondents($validated);
-        $validated['education'] = $this->normalizeEducation($validated['education'] ?? null);
 
         $survey = Survey::query()->create($validated);
 
@@ -84,14 +92,20 @@ class SurveyController extends Controller
             'respondents_total' => ['nullable', 'integer', 'min:0'],
             'respondents_male' => ['nullable', 'integer', 'min:0'],
             'respondents_female' => ['nullable', 'integer', 'min:0'],
-            'education' => ['nullable', 'array'],
-            'education.*' => ['nullable', 'integer', 'min:0'],
+            'edu_tidak_sekolah' => ['nullable', 'integer', 'min:0'],
+            'edu_sd' => ['nullable', 'integer', 'min:0'],
+            'edu_smp' => ['nullable', 'integer', 'min:0'],
+            'edu_sma_smk' => ['nullable', 'integer', 'min:0'],
+            'edu_d1' => ['nullable', 'integer', 'min:0'],
+            'edu_d2' => ['nullable', 'integer', 'min:0'],
+            'edu_d3' => ['nullable', 'integer', 'min:0'],
+            'edu_d4' => ['nullable', 'integer', 'min:0'],
+            'edu_s1' => ['nullable', 'integer', 'min:0'],
+            'edu_s2' => ['nullable', 'integer', 'min:0'],
+            'edu_s3' => ['nullable', 'integer', 'min:0'],
         ]);
 
         $this->validateRespondents($validated);
-        if (array_key_exists('education', $validated)) {
-            $validated['education'] = $this->normalizeEducation($validated['education']);
-        }
 
         $survey->update($validated);
 
@@ -106,31 +120,6 @@ class SurveyController extends Controller
     }
 
     /**
-     * Drop null entries and unknown keys from the education breakdown; an
-     * empty result normalizes to null so the column stays a clean signal of
-     * "no education data recorded".
-     *
-     * @param  array<string, mixed>|null  $education
-     * @return array<string, int>|null
-     */
-    private function normalizeEducation(?array $education): ?array
-    {
-        if ($education === null) {
-            return null;
-        }
-
-        $filtered = [];
-
-        foreach (self::EDUCATION_KEYS as $key) {
-            if (array_key_exists($key, $education) && $education[$key] !== null) {
-                $filtered[$key] = (int) $education[$key];
-            }
-        }
-
-        return $filtered === [] ? null : $filtered;
-    }
-
-    /**
      * VR2/VR3: the gender split and the education breakdown can never claim
      * more respondents than the recorded total.
      *
@@ -141,17 +130,6 @@ class SurveyController extends Controller
         $total = $validated['respondents_total'] ?? null;
         $male = $validated['respondents_male'] ?? null;
         $female = $validated['respondents_female'] ?? null;
-        $education = $validated['education'] ?? null;
-
-        if ($education !== null) {
-            $unknown = array_keys(array_diff_key($education, array_flip(self::EDUCATION_KEYS)));
-
-            if ($unknown !== []) {
-                throw ValidationException::withMessages([
-                    'education' => 'Unknown education keys: '.implode(', ', $unknown),
-                ]);
-            }
-        }
 
         if ($total !== null && $male !== null && $female !== null && $male + $female > $total) {
             throw ValidationException::withMessages([
@@ -159,7 +137,12 @@ class SurveyController extends Controller
             ]);
         }
 
-        if ($education !== null && $total !== null && array_sum(array_map('intval', $education)) > $total) {
+        $educationSum = 0;
+        foreach (self::EDUCATION_KEYS as $key) {
+            $educationSum += (int) ($validated['edu_'.$key] ?? 0);
+        }
+
+        if ($total !== null && $educationSum > $total) {
             throw ValidationException::withMessages([
                 'education' => 'Jumlah pendidikan melebihi total responden.',
             ]);
