@@ -42,20 +42,33 @@ class SippSchedule extends Model
     }
 
     /**
-     * Public visibility scope: active rows inside the backend-local rolling window
-     * (today through today + 14 days). Used by both the public API and homepage
-     * payload assembly; admin listings go through {@see static::query()} and are
-     * unaffected by the date filter.
+     * Public visibility scope: active rows. Without an explicit date the query
+     * returns the backend-local rolling window (today through today + 14 days)
+     * — the homepage "Terkini" view. An explicit $date (the /jadwal-sidang
+     * date filter) queries that exact day WITHOUT the window clamp, so past
+     * hearings recorded in the database stay reachable; the clamp is a
+     * freshness default, not a data boundary. Admin listings go through
+     * {@see static::query()} and are unaffected by the date filter.
      */
-    public function scopePublic(Builder $query): Builder
+    public function scopePublic(Builder $query, ?string $date = null): Builder
     {
-        $today = now(config('app.timezone'))->startOfDay();
-        $horizon = $today->copy()->addDays(14)->endOfDay();
-
         return $query
             ->where('is_active', true)
-            ->whereDate('hearing_date', '>=', $today->toDateString())
-            ->whereDate('hearing_date', '<=', $horizon->toDateString())
+            ->when(
+                $date !== null && $date !== '',
+                fn (Builder $q): Builder => $q->whereDate('hearing_date', $date),
+                fn (Builder $q): Builder => $q
+                    ->whereDate(
+                        'hearing_date',
+                        '>=',
+                        now(config('app.timezone'))->startOfDay()->toDateString(),
+                    )
+                    ->whereDate(
+                        'hearing_date',
+                        '<=',
+                        now(config('app.timezone'))->startOfDay()->addDays(14)->endOfDay()->toDateString(),
+                    ),
+            )
             ->orderBy('hearing_date')
             ->orderBy('hearing_time');
     }

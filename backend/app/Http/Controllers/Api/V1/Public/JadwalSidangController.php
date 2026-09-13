@@ -36,9 +36,10 @@ class JadwalSidangController extends Controller
         $data = $this->cachePublicly('jadwal-sidang', function () use ($keyword, $date, $perPage) {
             $likeKeyword = LikePattern::contains($keyword);
 
+            // Explicit date bypasses the rolling-window clamp (scopePublic's
+            // second parameter) so past hearing days remain queryable.
             $paginator = SippSchedule::query()
-                ->public()
-                ->when($date, fn ($builder) => $builder->whereDate('hearing_date', $date))
+                ->public($date)
                 ->when($keyword !== '', function ($builder) use ($likeKeyword): void {
                     $builder->where(function ($nested) use ($likeKeyword): void {
                         $nested
