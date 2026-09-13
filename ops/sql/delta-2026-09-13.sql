@@ -66,9 +66,79 @@ SET @sql := IF(@col = 0,
 PREPARE st FROM @sql; EXECUTE st; DEALLOCATE PREPARE st;
 
 SET @col := (SELECT COUNT(*) FROM information_schema.COLUMNS
-  WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'surveys' AND COLUMN_NAME = 'education');
+  WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'surveys' AND COLUMN_NAME = 'edu_tidak_sekolah');
 SET @sql := IF(@col = 0,
-  'ALTER TABLE `surveys` ADD COLUMN `education` json NULL AFTER `respondents_female`',
+  'ALTER TABLE `surveys` ADD COLUMN `edu_tidak_sekolah` int UNSIGNED NULL AFTER `respondents_female`',
+  'SELECT 1');
+PREPARE st FROM @sql; EXECUTE st; DEALLOCATE PREPARE st;
+
+SET @col := (SELECT COUNT(*) FROM information_schema.COLUMNS
+  WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'surveys' AND COLUMN_NAME = 'edu_sd');
+SET @sql := IF(@col = 0,
+  'ALTER TABLE `surveys` ADD COLUMN `edu_sd` int UNSIGNED NULL AFTER `edu_tidak_sekolah`',
+  'SELECT 1');
+PREPARE st FROM @sql; EXECUTE st; DEALLOCATE PREPARE st;
+
+SET @col := (SELECT COUNT(*) FROM information_schema.COLUMNS
+  WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'surveys' AND COLUMN_NAME = 'edu_smp');
+SET @sql := IF(@col = 0,
+  'ALTER TABLE `surveys` ADD COLUMN `edu_smp` int UNSIGNED NULL AFTER `edu_sd`',
+  'SELECT 1');
+PREPARE st FROM @sql; EXECUTE st; DEALLOCATE PREPARE st;
+
+SET @col := (SELECT COUNT(*) FROM information_schema.COLUMNS
+  WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'surveys' AND COLUMN_NAME = 'edu_sma_smk');
+SET @sql := IF(@col = 0,
+  'ALTER TABLE `surveys` ADD COLUMN `edu_sma_smk` int UNSIGNED NULL AFTER `edu_smp`',
+  'SELECT 1');
+PREPARE st FROM @sql; EXECUTE st; DEALLOCATE PREPARE st;
+
+SET @col := (SELECT COUNT(*) FROM information_schema.COLUMNS
+  WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'surveys' AND COLUMN_NAME = 'edu_d1');
+SET @sql := IF(@col = 0,
+  'ALTER TABLE `surveys` ADD COLUMN `edu_d1` int UNSIGNED NULL AFTER `edu_sma_smk`',
+  'SELECT 1');
+PREPARE st FROM @sql; EXECUTE st; DEALLOCATE PREPARE st;
+
+SET @col := (SELECT COUNT(*) FROM information_schema.COLUMNS
+  WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'surveys' AND COLUMN_NAME = 'edu_d2');
+SET @sql := IF(@col = 0,
+  'ALTER TABLE `surveys` ADD COLUMN `edu_d2` int UNSIGNED NULL AFTER `edu_d1`',
+  'SELECT 1');
+PREPARE st FROM @sql; EXECUTE st; DEALLOCATE PREPARE st;
+
+SET @col := (SELECT COUNT(*) FROM information_schema.COLUMNS
+  WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'surveys' AND COLUMN_NAME = 'edu_d3');
+SET @sql := IF(@col = 0,
+  'ALTER TABLE `surveys` ADD COLUMN `edu_d3` int UNSIGNED NULL AFTER `edu_d2`',
+  'SELECT 1');
+PREPARE st FROM @sql; EXECUTE st; DEALLOCATE PREPARE st;
+
+SET @col := (SELECT COUNT(*) FROM information_schema.COLUMNS
+  WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'surveys' AND COLUMN_NAME = 'edu_d4');
+SET @sql := IF(@col = 0,
+  'ALTER TABLE `surveys` ADD COLUMN `edu_d4` int UNSIGNED NULL AFTER `edu_d3`',
+  'SELECT 1');
+PREPARE st FROM @sql; EXECUTE st; DEALLOCATE PREPARE st;
+
+SET @col := (SELECT COUNT(*) FROM information_schema.COLUMNS
+  WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'surveys' AND COLUMN_NAME = 'edu_s1');
+SET @sql := IF(@col = 0,
+  'ALTER TABLE `surveys` ADD COLUMN `edu_s1` int UNSIGNED NULL AFTER `edu_d4`',
+  'SELECT 1');
+PREPARE st FROM @sql; EXECUTE st; DEALLOCATE PREPARE st;
+
+SET @col := (SELECT COUNT(*) FROM information_schema.COLUMNS
+  WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'surveys' AND COLUMN_NAME = 'edu_s2');
+SET @sql := IF(@col = 0,
+  'ALTER TABLE `surveys` ADD COLUMN `edu_s2` int UNSIGNED NULL AFTER `edu_s1`',
+  'SELECT 1');
+PREPARE st FROM @sql; EXECUTE st; DEALLOCATE PREPARE st;
+
+SET @col := (SELECT COUNT(*) FROM information_schema.COLUMNS
+  WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'surveys' AND COLUMN_NAME = 'edu_s3');
+SET @sql := IF(@col = 0,
+  'ALTER TABLE `surveys` ADD COLUMN `edu_s3` int UNSIGNED NULL AFTER `edu_s2`',
   'SELECT 1');
 PREPARE st FROM @sql; EXECUTE st; DEALLOCATE PREPARE st;
 
