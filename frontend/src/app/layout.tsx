@@ -1,4 +1,4 @@
-import { Lora, Marcellus, Source_Sans_3 } from "next/font/google";
+import localFont from "next/font/local";
 
 import { Toaster } from "@/components/ui/sonner";
 import { getFrontendOrigin } from "@/lib/api-config";
@@ -8,20 +8,29 @@ import type { Metadata } from "next";
 
 import "./globals.css";
 
-const sourceSans = Source_Sans_3({
-  subsets: ["latin"],
+// Self-hosted latin subsets (next/font/local): builds no longer depend on
+// Google Fonts being reachable, and the browser never contacts Google for
+// font binaries. Files downloaded from the previously served google-font
+// woff2s (identical latin subsets).
+const sourceSans = localFont({
+  src: "../fonts/SourceSans3-latin-variable.woff2",
+  weight: "200 900",
   variable: "--font-body",
+  display: "swap",
 });
 
-const marcellus = Marcellus({
-  subsets: ["latin"],
+const marcellus = localFont({
+  src: "../fonts/Marcellus-latin-400.woff2",
   weight: "400",
   variable: "--font-display",
+  display: "swap",
 });
 
-const lora = Lora({
-  subsets: ["latin"],
+const lora = localFont({
+  src: "../fonts/Lora-latin-variable.woff2",
+  weight: "400 700",
   variable: "--font-reading",
+  display: "swap",
 });
 
 const frontendOrigin = getFrontendOrigin();
