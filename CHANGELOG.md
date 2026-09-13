@@ -7,6 +7,60 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.11.0] - 2026-09-13
+
+### Added
+
+- **YouTube Feed admin menu** — dedicated dashboard page for the feed URL with
+  edit + "Simpan & Sinkronkan" (save persists via settings then syncs
+  immediately), sync status card (last run, error message, active/total
+  counts), and the synced video list. Backend mirrors the RSS admin surface:
+  `/admin/youtube-feed` (index/status/sync; sync is admin_it-only).
+- **Survey respondent demographics** — surveys now record total respondents,
+  gender split (L/P), and an 11-category education breakdown (Tidak Sekolah
+  through S3), entered in the Survei editor and displayed per survey card on
+  the homepage sidebar (respondent line + per-card education grid). Entries
+  without respondent data render unchanged. Validation: non-negative counts,
+  L+P ≤ total, education sum ≤ total, fixed education keys.
+- **Flexible survey score scale** — optional `max_score` per survey; the
+  sidebar progress bar and score denominator use the survey's own scale
+  (default 100) instead of a hardcoded /100.
+- **Statistik perkara auto-sync** — nightly `sync:sipp-statistics --auto`
+  (02:30) syncs the current month and advances the public display period
+  forward-only; previously statistics only synced when an admin pushed a
+  month manually, so the DB sat on the March 2026 seed data.
+
+### Fixed
+
+- **Jadwal Sidang Terkini empty on hearing-free days** — the homepage widget
+  pinned its date filter to today (zero hearings on weekends/holidays). It
+  now defaults to the backend's upcoming 14-day window; picking a date still
+  filters to that exact day.
+- **Homepage desync after changing the YouTube feed URL** — sync left videos
+  from the previous feed active forever; sync now deactivates items the
+  current feed no longer lists, so the homepage converges to the configured
+  feed within the ISR window.
+- Greeting card order: "Pengantar Ketua" heading now leads, with the
+  court-name line beneath it as plain small-caps text (was a pill bubble
+  above the heading).
+- App carousel: removed the "Aplikasi Publik" eyebrow and the category badge
+  (Mahkamah Agung / Pengadilan Negeri / Layanan); Maklumat widget: removed
+  the duplicated "Maklumat Pelayanan" surface heading.
+- Survey sidebar: removed the identical summary line repeated on every card
+  (admin-editable summary field itself stays in use on /survei).
+
+### Changed
+
+- **Frontend package manager migrated from Bun to npm** — package-lock.json
+  committed; CI, release build, git hooks, Docker dev stack, and composer
+  scripts converted. Dependency versions pinned so behavior is identical
+  (notable: eslint-plugin-react-hooks 7.0.1, nwsapi 2.2.23 — 2.2.27 regresses
+  jsdom role-query performance).
+- **Fonts self-hosted via next/font/local** — Marcellus/Lora/Source Sans 3
+  latin woff2s committed; builds no longer download from Google Fonts.
+- Schema snapshot + guarded delta packs for the phpMyAdmin deploy workflow
+  (`ops/sql/`), including the production `audit_logs` fix.
+
 ## [1.10.0] - 2026-09-10
 
 ### Changed
