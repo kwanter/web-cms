@@ -68,14 +68,20 @@ function LoadingSkeleton() {
   );
 }
 
-export function JadwalSidangWidget({ phone }: { phone?: string }) {
+export function JadwalSidangWidget({
+  phone,
+  defaultDate,
+}: {
+  phone?: string;
+  defaultDate?: string;
+}) {
   const [items, setItems] = useState<ScheduleScreenData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
-  // Empty filter = the backend's default upcoming window (today..+14d), so
-  // the widget still shows hearings on hearing-free days (e.g. weekends)
-  // instead of an empty list pinned to today's date.
-  const [dateFilter, setDateFilter] = useState("");
+  // Default view is today's hearings only. The court-local date comes from
+  // the server (WITA) so SSR and hydration agree. Clearing the input switches
+  // to the backend's default upcoming window (today..+14d) for browsing.
+  const [dateFilter, setDateFilter] = useState(defaultDate ?? "");
   const [currentPage, setCurrentPage] = useState(1);
   const [lastPage, setLastPage] = useState(1);
   const widgetRef = useRef<HTMLDivElement>(null);
@@ -180,7 +186,9 @@ export function JadwalSidangWidget({ phone }: { phone?: string }) {
           <div className="jadwal-widget__empty-block" role="status">
             <p className="jadwal-widget__empty">
               {dateFilter
-                ? "Tidak ada jadwal sidang pada tanggal ini. Coba tanggal lain, atau cari dengan nomor perkara / nama pihak."
+                ? dateFilter === defaultDate
+                  ? "Tidak ada jadwal sidang hari ini. Pilih tanggal lain, atau cari dengan nomor perkara / nama pihak."
+                  : "Tidak ada jadwal sidang pada tanggal ini. Coba tanggal lain, atau cari dengan nomor perkara / nama pihak."
                 : "Tidak ada jadwal sidang dalam 14 hari ke depan. Coba cari dengan nomor perkara / nama pihak."}
             </p>
             <Link
