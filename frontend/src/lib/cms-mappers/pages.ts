@@ -4,6 +4,7 @@ import type { ApiPageDetailResponse, StaticPageScreenData } from "@/lib/cms-type
 
 export function mapStaticPageScreenData(
   payload: ApiPageDetailResponse,
+  options: { introDescription?: boolean } = {},
 ): StaticPageScreenData {
   const { page } = payload;
 
@@ -14,9 +15,13 @@ export function mapStaticPageScreenData(
     breadcrumb: isKetuaPage ? "Pengantar Ketua" : "Halaman",
     title: page.title,
     // Operator preference: these pages read without the auto-generated intro
-    // summary line (it repeated the body / source info).
+    // summary line (it repeated the body / source info). Preview surfaces pass
+    // introDescription: false for the same reason — the full body renders
+    // right below.
     description:
-      isKetuaPage || page.slug === "profil-layanan"
+      options.introDescription === false ||
+      isKetuaPage ||
+      page.slug === "profil-layanan"
         ? ""
         : toPlainExcerpt(page.excerpt, page.content, 160),
     metaItems: isKetuaPage

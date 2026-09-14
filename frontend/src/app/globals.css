@@ -7068,6 +7068,41 @@ body[data-contrast="yellow_black"] .ketua-page__profile-copy p:not(.ketua-page__
   margin-top: 0.85rem;
 }
 
+/* Tailwind preflight strips list styling globally; without these, bullet and
+   numbered lists render as plain paragraphs inside the editor (the published
+   .article-body rules already restore them for the public view). */
+.wp-editor-canvas .ProseMirror ul,
+.wp-editor-canvas .ProseMirror ol {
+  margin: 0.85rem 0;
+  padding-left: 1.6rem;
+}
+
+.wp-editor-canvas .ProseMirror ul {
+  list-style: disc;
+}
+
+.wp-editor-canvas .ProseMirror ol {
+  list-style: decimal;
+}
+
+.wp-editor-canvas .ProseMirror li {
+  margin: 0.3rem 0;
+}
+
+.wp-editor-canvas .ProseMirror li > p {
+  margin: 0;
+}
+
+.wp-editor-canvas .ProseMirror ul ul {
+  list-style: circle;
+  margin-top: 0.3rem;
+}
+
+.wp-editor-canvas .ProseMirror ol ol {
+  list-style: lower-alpha;
+  margin-top: 0.3rem;
+}
+
 .wp-editor-canvas .ProseMirror-selectednode,
 .ProseMirror-selectednode {
   outline: 2px solid rgb(59 130 246);

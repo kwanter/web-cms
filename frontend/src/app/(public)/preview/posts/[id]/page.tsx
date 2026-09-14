@@ -27,5 +27,5 @@ export default async function PreviewPostPage({
     notFound();
   }
 
-  return <NewsDetailScreen data={mapPostDetailScreenData(payload)} />;
+  return <NewsDetailScreen data={mapPostDetailScreenData(payload, { introDescription: false })} />;
 }

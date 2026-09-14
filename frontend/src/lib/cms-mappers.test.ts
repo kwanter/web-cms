@@ -366,4 +366,34 @@ describe("cms mappers", () => {
     expect(detail.description).not.toContain("<");
     expect(detail.metaItems.map((item) => item.label)).not.toContain("Slug");
   });
+  it("preview mode drops the page intro description", () => {
+    const payload: ApiPageDetailResponse = {
+      page: {
+        id: 2,
+        title: "Tugas dan Fungsi",
+        slug: "tugas-dan-fungsi",
+        excerpt: "<p>Tugas dan Fungsi Pengadilan</p>",
+        content: "<p>Isi halaman</p>",
+        post_type: "page",
+        type_category: null,
+        status: "published",
+        featured_image_path: null,
+        video_url: null,
+        seo_title: null,
+        seo_description: null,
+        published_at: "2026-07-17 00:00:00",
+        author_id: 2,
+        author: authorFixture("Admin PN Tanah Grogot"),
+        media: [],
+        created_at: "2026-07-17 00:00:00",
+        updated_at: "2026-07-17 00:00:00",
+        deleted_at: null,
+      },
+    };
+
+    const detail = mapStaticPageScreenData(payload, { introDescription: false });
+
+    expect(detail.description).toBe("");
+    expect(detail.bodyHtml).toContain("Isi halaman");
+  });
 });
