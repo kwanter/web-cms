@@ -5,9 +5,9 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build && node scripts/patch-server-config.mjs",
-    "build:cpanel": "next build --webpack && node scripts/patch-server-config.mjs",
+    "build:cpanel": "node scripts/check-browser-base.mjs && next build --webpack && node scripts/patch-server-config.mjs",
     "build:validation": "CI=true CI_ALLOW_EMPTY_CMS_PRERENDER=1 next build --webpack && node scripts/patch-server-config.mjs",
-    "build:release": "node scripts/build-ledger.mjs --reset && BUILD_LEDGER_PATH=.next/build-ledger.ndjson next build --webpack && node scripts/patch-server-config.mjs && node scripts/scan-secrets.mjs",
+    "build:release": "node scripts/check-browser-base.mjs && node scripts/build-ledger.mjs --reset && BUILD_LEDGER_PATH=.next/build-ledger.ndjson next build --webpack && node scripts/patch-server-config.mjs && node scripts/scan-secrets.mjs",
     "start:standalone": "node .next/standalone/server.js",
     "lint": "eslint .",
     "test": "vitest run",
