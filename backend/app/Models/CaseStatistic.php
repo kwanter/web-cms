@@ -39,4 +39,17 @@ class CaseStatistic extends Model
             ->orderByDesc('period')
             ->orderBy('classification');
     }
+
+    /**
+     * Homepage highlights only: traffic criminal cases dominate the monthly
+     * volume, so the court reports them outside the homepage statistics. The
+     * full /statistik-perkara page keeps every row.
+     *
+     * @param  Builder<CaseStatistic>  $query
+     * @return Builder<CaseStatistic>
+     */
+    public function scopeWithoutTrafficCases(Builder $query): Builder
+    {
+        return $query->where('classification', 'not like', '%lalu%lintas%');
+    }
 }
