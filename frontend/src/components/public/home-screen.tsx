@@ -228,6 +228,12 @@ export function HomeScreen({
 }: {
   data: HomeScreenData;
 }) {
+  // Computed per request on the server in the court's timezone (WITA) so the
+  // schedule widget's SSR output and client hydration agree on "today".
+  const witaToday = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Makassar",
+  }).format(new Date());
+
   return (
     <div className="page-stack">
       <section className="home-hero-wrapper">
@@ -256,6 +262,7 @@ export function HomeScreen({
           <SurfaceCard title="Jadwal Sidang Terkini" compact emphasis>
             <JadwalSidangWidget
               phone={typeof data.settings.phone === "string" && data.settings.phone ? data.settings.phone : undefined}
+              defaultDate={witaToday}
             />
           </SurfaceCard>
 
