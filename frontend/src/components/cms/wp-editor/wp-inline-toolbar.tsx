@@ -172,7 +172,7 @@ export function WpInlineToolbar({ editor, onImage }: { editor: Editor | null; on
   const inTable = editor.isActive("table");
 
   return (
-    <div className="sticky top-[4.25rem] z-20 mb-3 flex max-w-full justify-center overflow-visible">
+    <div className="mb-3 flex max-w-full justify-center overflow-visible">
       <div className="inline-flex max-w-full items-center gap-1 overflow-x-auto rounded-xl border border-slate-200 bg-white/95 p-1 shadow-md shadow-slate-900/5 backdrop-blur">
       <select
         aria-label="Block type"

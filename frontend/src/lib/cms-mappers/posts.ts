@@ -76,6 +76,7 @@ export function mapListingScreenData(
  */
 export function mapPostDetailScreenData(
   payload: ApiPostDetailResponse | null,
+  options: { introDescription?: boolean } = {},
 ): PostDetailScreenData {
   if (!payload) {
     return {
@@ -104,7 +105,12 @@ export function mapPostDetailScreenData(
       { label: post.title },
     ],
     title: post.title,
-    description: toPlainExcerpt(post.excerpt, post.content, 160),
+    // Preview surfaces pass introDescription: false — the excerpt line under
+    // the title would duplicate the full body rendered right below it.
+    description:
+      options.introDescription === false
+        ? ""
+        : toPlainExcerpt(post.excerpt, post.content, 160),
     metaItems: [
       { label: "Tanggal", value: formatDate(post.published_at) },
       { label: "Penulis", value: post.author?.name ?? "Admin PN Tanah Grogot" },

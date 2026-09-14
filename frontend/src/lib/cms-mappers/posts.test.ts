@@ -129,3 +129,17 @@ describe("mapPostDetailScreenData embed_url validation (S7)", () => {
     expect(data.mediaItems).toEqual([]);
   });
 });
+
+describe("mapPostDetailScreenData intro description", () => {
+  it("keeps the excerpt line by default", () => {
+    const data = mapPostDetailScreenData(payload);
+
+    expect(data.description).toBe("Ringkasan berita");
+  });
+
+  it("preview mode drops the excerpt line (full body renders below)", () => {
+    const data = mapPostDetailScreenData(payload, { introDescription: false });
+
+    expect(data.description).toBe("");
+  });
+});
