@@ -50,6 +50,12 @@ if (!parsed || parsed.protocol !== "http:" && parsed.protocol !== "https:") {
   process.exit(1);
 }
 
+if (!parsed.pathname.replace(/\/+$/, "").endsWith("/api/v1")) {
+  console.error(`[browser-base] FAIL: ${KEY} must end with "/api/v1" (got ${parsed.origin}${parsed.pathname}).`);
+  console.error("[browser-base] The browser/admin base and the server signed-read base (/api/v1/public) are different contracts.");
+  process.exit(1);
+}
+
 if (LOOPBACK.test(host)) {
   console.error(`[browser-base] FAIL: ${KEY} resolves to ${parsed.origin} (key present in: ${keyFile ?? "environment only"}).`);
   console.error("[browser-base] A production artifact must not bake a loopback admin API base — browser calls would hit localhost and fail CORS.");
