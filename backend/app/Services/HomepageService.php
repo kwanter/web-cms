@@ -75,6 +75,7 @@ class HomepageService
                 'statistics' => [
                     'highlights' => CaseStatistic::query()
                         ->forFilters($settings->get('active_case_period'), null)
+                        ->withoutTrafficCases()
                         ->limit(40)
                         ->get(),
                 ],
