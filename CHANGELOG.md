@@ -7,6 +7,34 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.12.0] - 2026-09-14
+
+### Added
+
+- **Homepage statistics filter** — perkara pidana lalu lintas (any
+  classification matching "lalu lintas", e.g. "Perkara Lalu-Lintas") is
+  excluded from the homepage statistics highlights, so group totals no longer
+  dwarf perdata work. The full `/statistik-perkara` feed is unchanged.
+
+### Fixed
+
+- **Jadwal sidang past dates** — picking an explicit date now queries that
+  exact day instead of intersecting with the today..+14d window, which made
+  past-date filters return nothing.
+- **Homepage schedule widget default** — the widget now opens on today's
+  hearings using the court-local (WITA) date computed server-side; clearing
+  the date browses the upcoming 14-day window.
+- **Release artifacts bake a real admin API base** — the release workflow
+  derives `NEXT_PUBLIC_BACKEND_API_BASE_URL` from `PRODUCTION_API_URL` and
+  fails fast when the browser base is missing, loopback, or lacks the
+  `/api/v1` suffix. v1.9.0–v1.11.0 release artifacts shipped the admin SPA
+  pointing at the inert localhost default.
+
+### Changed
+
+- Frontend dev-dependency bumps (Dependabot): vitest, @vitest/mocker,
+  @vitest/coverage-v8.
+
 ## [1.11.0] - 2026-09-13
 
 ### Added
