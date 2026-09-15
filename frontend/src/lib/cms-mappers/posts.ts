@@ -13,6 +13,7 @@ import type {
   ApiPost,
   ApiPostDetailResponse,
   ListingScreenData,
+  ListItem,
   MediaGalleryItem,
   PostDetailScreenData,
 } from "@/lib/cms-types";
@@ -76,7 +77,15 @@ export function mapListingScreenData(
  */
 export function mapPostDetailScreenData(
   payload: ApiPostDetailResponse | null,
-  options: { introDescription?: boolean } = {},
+  options: {
+    introDescription?: boolean;
+    /** Sidebar extras (desktop-only column). Omitted → empty sidebar lists. */
+    sidebar?: {
+      latestPosts?: ApiPost[];
+      surveyItems?: ListItem[];
+      surveyFormUrl?: string;
+    };
+  } = {},
 ): PostDetailScreenData {
   if (!payload) {
     return {
@@ -91,6 +100,9 @@ export function mapPostDetailScreenData(
       heroImage: null,
       mediaItems: [],
       relatedItems: [],
+      sidebarLatestItems: [],
+      sidebarSurveyItems: [],
+      sidebarSurveyFormUrl: "",
     };
   }
 
@@ -158,5 +170,11 @@ export function mapPostDetailScreenData(
       const firstImage = media.find((m) => m.media_type === "image" && m.file_path);
       return firstImage ? resolveBrowserMediaUrl(firstImage.file_path) ?? null : null;
     })(),
+    sidebarLatestItems: (options.sidebar?.latestPosts ?? [])
+      .filter((item) => item.slug !== post.slug)
+      .slice(0, 5)
+      .map((item) => mapPostListItem(item, categoryRoute(item.type_category))),
+    sidebarSurveyItems: options.sidebar?.surveyItems ?? [],
+    sidebarSurveyFormUrl: options.sidebar?.surveyFormUrl ?? "",
   };
 }

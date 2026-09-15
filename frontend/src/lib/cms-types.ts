@@ -213,6 +213,10 @@ export type PostDetailScreenData = {
   mediaItems: MediaGalleryItem[];
   relatedItems: ListItem[];
   heroImage: string | null;
+  /** Sidebar (desktop-only, hidden <1024px): latest posts excl. the current one. */
+  sidebarLatestItems: ListItem[];
+  sidebarSurveyItems: ListItem[];
+  sidebarSurveyFormUrl: string;
 };
 
 export type StaticPageScreenData = {

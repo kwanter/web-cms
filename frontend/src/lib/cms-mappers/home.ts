@@ -21,12 +21,71 @@ import type {
   ApiPost,
   ApiSippSchedule,
   HomeScreenData,
+  ListItem,
   MediaCard,
   SidebarSlide,
   SippScheduleItem,
   TopicTab,
   VideoCard,
 } from "@/lib/cms-types";
+
+/**
+ * Survey sidebar widget payload (badge/score cards + external form URL),
+ * shared by the home sidebar and the post-detail sidebar.
+ *
+ * @param homepage - Homepage API response carrying `sidebar.survey_links`
+ */
+export function mapSurveySidebar(homepage: ApiHomepageResponse | null): {
+  items: ListItem[];
+  formUrl: string;
+} {
+  return {
+    items: (homepage?.sidebar?.survey_links ?? []).map((survey) => ({
+      title: `${survey.survey_type.toUpperCase()} ${survey.score ?? "-"}`,
+      meta: survey.period,
+      href: safeRemoteUrl(survey.link_detail, { allowRelative: true }) ?? "/survei",
+      scoreMax:
+        survey.max_score === null
+          ? null
+          : Number(survey.max_score) || null,
+      respondents:
+        survey.respondents_total === null &&
+        survey.respondents_male === null &&
+        survey.respondents_female === null &&
+        survey.edu_tidak_sekolah === null &&
+        survey.edu_sd === null &&
+        survey.edu_smp === null &&
+        survey.edu_sma_smk === null &&
+        survey.edu_d1 === null &&
+        survey.edu_d2 === null &&
+        survey.edu_d3 === null &&
+        survey.edu_d4 === null &&
+        survey.edu_s1 === null &&
+        survey.edu_s2 === null &&
+        survey.edu_s3 === null
+          ? null
+          : {
+              total: survey.respondents_total,
+              male: survey.respondents_male,
+              female: survey.respondents_female,
+              education: {
+                tidak_sekolah: survey.edu_tidak_sekolah ?? 0,
+                sd: survey.edu_sd ?? 0,
+                smp: survey.edu_smp ?? 0,
+                sma_smk: survey.edu_sma_smk ?? 0,
+                d1: survey.edu_d1 ?? 0,
+                d2: survey.edu_d2 ?? 0,
+                d3: survey.edu_d3 ?? 0,
+                d4: survey.edu_d4 ?? 0,
+                s1: survey.edu_s1 ?? 0,
+                s2: survey.edu_s2 ?? 0,
+                s3: survey.edu_s3 ?? 0,
+              },
+            },
+    })),
+    formUrl: getStringSetting(homepage?.settings, "survey_form_url", ""),
+  };
+}
 
 /**
  * Maps homepage API response to the Home screen view model.
@@ -90,52 +149,11 @@ export function mapHomeScreenData(
       ),
     ) ?? [];
 
+  const surveySidebar = mapSurveySidebar(homepage);
   const surveySlide = mapSidebarSlide(
     "survei",
     "Ringkasan Survei",
-    (homepage?.sidebar?.survey_links ?? []).map((survey) => ({
-      title: `${survey.survey_type.toUpperCase()} ${survey.score ?? "-"}`,
-      meta: survey.period,
-      href: safeRemoteUrl(survey.link_detail, { allowRelative: true }) ?? "/survei",
-      scoreMax:
-        survey.max_score === null
-          ? null
-          : Number(survey.max_score) || null,
-      respondents:
-        survey.respondents_total === null &&
-        survey.respondents_male === null &&
-        survey.respondents_female === null &&
-        survey.edu_tidak_sekolah === null &&
-        survey.edu_sd === null &&
-        survey.edu_smp === null &&
-        survey.edu_sma_smk === null &&
-        survey.edu_d1 === null &&
-        survey.edu_d2 === null &&
-        survey.edu_d3 === null &&
-        survey.edu_d4 === null &&
-        survey.edu_s1 === null &&
-        survey.edu_s2 === null &&
-        survey.edu_s3 === null
-          ? null
-          : {
-              total: survey.respondents_total,
-              male: survey.respondents_male,
-              female: survey.respondents_female,
-              education: {
-                tidak_sekolah: survey.edu_tidak_sekolah ?? 0,
-                sd: survey.edu_sd ?? 0,
-                smp: survey.edu_smp ?? 0,
-                sma_smk: survey.edu_sma_smk ?? 0,
-                d1: survey.edu_d1 ?? 0,
-                d2: survey.edu_d2 ?? 0,
-                d3: survey.edu_d3 ?? 0,
-                d4: survey.edu_d4 ?? 0,
-                s1: survey.edu_s1 ?? 0,
-                s2: survey.edu_s2 ?? 0,
-                s3: survey.edu_s3 ?? 0,
-              },
-            },
-    })),
+    surveySidebar.items,
     "Indikator mutu layanan dan integritas terbaru dari CMS.",
   );
 
@@ -217,7 +235,7 @@ export function mapHomeScreenData(
     ),
     pengumumanItems: ucapanSlide?.items ?? [],
     surveyItems: surveySlide?.items ?? [],
-    surveyFormUrl: getStringSetting(settings, "survey_form_url", ""),
+    surveyFormUrl: surveySidebar.formUrl,
     settings: settings ?? {},
     maklumatCards: mapHomepageMaklumatCards(settings, maklumatPosts),
     ketuaGreeting: mapHomepageKetuaGreeting(settings),
