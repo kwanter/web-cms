@@ -1,0 +1,326 @@
+import { describe, expect, it, vi } from "vitest";
+
+import {
+  mapGallerySection,
+  mapHeroSection,
+  mapIntegrationsSection,
+  mapSidebarSection,
+  mapStatisticsSection,
+  mapSurveySidebar,
+  mapTopicTabsSection,
+} from "@/lib/cms-mappers/home-sections";
+import { mapHomeScreenData } from "@/lib/cms-mappers/home";
+
+import type {
+  ApiApplication,
+  ApiCaseStatistic,
+  ApiHomepageResponse,
+  ApiPost,
+} from "@/lib/cms-types";
+
+// resolveBrowserMediaUrl depends on browser env config; pin it so tests
+// assert on the section mapping, not env resolution.
+vi.mock("@/lib/api-config", () => ({
+  resolveBrowserMediaUrl: (path: string | null | undefined) =>
+    path ? `https://media.test${path}` : null,
+}));
+
+function emptyHomepage(overrides: Partial<ApiHomepageResponse> = {}): ApiHomepageResponse {
+  return {
+    settings: {},
+    navigation: [],
+    hero: { title: "", tagline: null, image: null, quick_links: [] },
+    latest_topics: {},
+    sidebar: {
+      office_panels: [],
+      innovation_banners: [],
+      survey_links: [],
+      ucapan: [],
+      achievements: [],
+    },
+    statistics: { highlights: [] },
+    gallery: [],
+    surveys: [],
+    visitor_stats: { total: 0, today: 0, week: 0, month: 0, year: 0 },
+    integrations: { rss_items: [], youtube_items: [], sipp_items: [] },
+    ...overrides,
+  };
+}
+
+function application(name: string): ApiApplication {
+  return {
+    name,
+    slug: name,
+    description: null,
+    url_link: "https://app.example.com",
+    icon_path: null,
+    banner_path: null,
+    category: "layanan",
+    location: "homepage",
+    is_active: true,
+  };
+}
+
+function post(slug: string, typeCategory: string): ApiPost {
+  return {
+    id: slug.length,
+    title: `Post ${slug}`,
+    slug,
+    excerpt: null,
+    content: null,
+    post_type: "post",
+    type_category: typeCategory,
+    status: "published",
+    featured_image_path: null,
+    video_url: null,
+    seo_title: null,
+    seo_description: null,
+    published_at: "2026-09-01T00:00:00.000Z",
+    author_id: null,
+    created_at: "2026-09-01T00:00:00.000Z",
+    updated_at: "2026-09-01T00:00:00.000Z",
+    deleted_at: null,
+  };
+}
+
+function highlight(caseType: string): ApiCaseStatistic {
+  return {
+    period: "2026-09",
+    case_type: caseType,
+    classification: "Umum",
+    sisa_bulan_lalu: 1,
+    perkara_masuk: 2,
+    putus: 1,
+    minutasi: 1,
+    belum_minutasi: 0,
+    sisa: 2,
+  };
+}
+
+describe("mapHeroSection", () => {
+  it("falls back to defaults for a null payload", () => {
+    const hero = mapHeroSection(null);
+
+    expect(hero.heroTitle).toBe("Melayani Transparan, Akuntabel, dan Responsif");
+    expect(hero.heroImage).toBe("/assets/hero-cleaner.jpg");
+    expect(hero.applicationSlides).toEqual([]);
+  });
+
+  it("caps quick links at six and passes innovation banners through", () => {
+    const hero = mapHeroSection(
+      emptyHomepage({
+        hero: {
+          title: "Judul",
+          tagline: "Tagline",
+          image: "/storage/hero.jpg",
+          quick_links: ["a", "b", "c", "d", "e", "f", "g"].map((n) => application(n)),
+        },
+        sidebar: {
+          office_panels: [],
+          innovation_banners: [application("inov")],
+          survey_links: [],
+          ucapan: [],
+          achievements: [],
+        },
+      }),
+    );
+
+    expect(hero.applicationSlides).toHaveLength(6);
+    expect(hero.heroImage).toBe("https://media.test/storage/hero.jpg");
+    expect(hero.innovationBanners).toHaveLength(1);
+  });
+});
+
+describe("mapTopicTabsSection", () => {
+  it("keeps tabs only for categories with posts", () => {
+    const section = mapTopicTabsSection(
+      emptyHomepage({ latest_topics: { berita: [post("b-1", "berita")] } }),
+    );
+
+    expect(section.latestTopicTabs.map((tab) => tab.label)).toEqual(["Berita"]);
+  });
+});
+
+describe("mapStatisticsSection", () => {
+  it("derives all three shapes from the highlights", () => {
+    const section = mapStatisticsSection(
+      emptyHomepage({
+        statistics: {
+          highlights: [highlight("Pidana"), highlight("Pidana"), highlight("Perdata"), highlight("Hukum")],
+        },
+      }),
+    );
+
+    expect(section.caseStatisticsHighlights).toHaveLength(3);
+    expect(section.caseStatisticsChart).toHaveLength(4);
+    expect(section.caseStatisticGroups.keys.sort()).toEqual(["Hukum", "Perdata", "Pidana"]);
+  });
+});
+
+describe("mapGallerySection", () => {
+  it("caps at four cards and falls back to a stock image", () => {
+    const section = mapGallerySection(
+      emptyHomepage({
+        gallery: [1, 2, 3, 4, 5].map((i) => ({
+          title: `Item ${i}`,
+          file_path: null,
+          thumbnail_path: null,
+          embed_url: null,
+          media_type: "image",
+        })),
+      }),
+    );
+
+    expect(section.galleryItems).toHaveLength(4);
+    expect(section.galleryItems[0].image).toContain("/assets/");
+    expect(section.galleryItems.every((card) => card.href === "/galeri")).toBe(true);
+  });
+});
+
+describe("mapIntegrationsSection", () => {
+  it("drops RSS items with unsafe links", () => {
+    const section = mapIntegrationsSection(
+      emptyHomepage({
+        integrations: {
+          rss_items: [
+            { title: "Aman", link_url: "https://ma.example.com/x", summary: null, published_at: "2026-09-01", source_name: "MA RI" },
+            { title: "Jahat", link_url: "javascript:alert(1)", summary: null, published_at: null, source_name: "X" },
+          ],
+          youtube_items: [],
+          sipp_items: [],
+        },
+      }),
+    );
+
+    expect(section.rssItems.map((item) => item.title)).toEqual(["Aman"]);
+    expect(section.rssItems[0].meta).toBe("MA RI • 1 September 2026");
+  });
+
+  it("neutralizes unsafe youtube URLs (AUD-36)", () => {
+    const section = mapIntegrationsSection(
+      emptyHomepage({
+        integrations: {
+          rss_items: [],
+          youtube_items: [
+            {
+              title: "Video",
+              watch_url: "javascript:alert(1)",
+              embed_url: "https://evil.example.com/embed",
+              thumbnail_url: null,
+              summary: null,
+              published_at: null,
+            },
+          ],
+          sipp_items: [],
+        },
+      }),
+    );
+
+    expect(section.youtubeItems[0].href).toBe("");
+    expect(section.youtubeItems[0].embedUrl).toBe("about:blank");
+  });
+
+  it("sorts SIPP schedules newest hearing first", () => {
+    const section = mapIntegrationsSection(
+      emptyHomepage({
+        integrations: {
+          rss_items: [],
+          youtube_items: [],
+          sipp_items: [
+            { hearing_date: "2026-09-01", hearing_time: null, case_number: "1", agenda: null, courtroom: null, parties_summary: null },
+            { hearing_date: "2026-09-10", hearing_time: null, case_number: "2", agenda: "Sidang", courtroom: null, parties_summary: null },
+          ],
+        },
+      }),
+    );
+
+    expect(section.scheduleItems.map((item) => item.case_number)).toEqual(["2", "1"]);
+    expect(section.scheduleItems[1].agenda).toBe("-");
+  });
+});
+
+describe("mapSurveySidebar (surveys section)", () => {
+  it("formats titles, coerces max_score, and keeps all-null demographics absent", () => {
+    const surveys = mapSurveySidebar(
+      emptyHomepage({
+        sidebar: {
+          office_panels: [],
+          innovation_banners: [],
+          survey_links: [
+            {
+              survey_type: "ikm",
+              period: "2026",
+              score: "4.70",
+              max_score: "5",
+              link_detail: "/survei",
+              summary: null,
+              respondents_total: null,
+              respondents_male: null,
+              respondents_female: null,
+              edu_tidak_sekolah: null,
+              edu_sd: null,
+              edu_smp: null,
+              edu_sma_smk: null,
+              edu_d1: null,
+              edu_d2: null,
+              edu_d3: null,
+              edu_d4: null,
+              edu_s1: null,
+              edu_s2: null,
+              edu_s3: null,
+            },
+          ],
+          ucapan: [],
+          achievements: [],
+        },
+        settings: { survey_form_url: "https://forms.example.com/s" },
+      }),
+    );
+
+    expect(surveys.items[0].title).toBe("IKM 4.70");
+    expect(surveys.items[0].scoreMax).toBe(5);
+    expect(surveys.items[0].respondents).toBeNull();
+    expect(surveys.formUrl).toBe("https://forms.example.com/s");
+  });
+});
+
+describe("mapSidebarSection", () => {
+  it("always renders the three constant slides even on an empty payload", () => {
+    // survei/ucapan/prestasi slides carry non-empty descriptions, so they
+    // exist with zero items; the office-hours fallback below is unreachable
+    // in practice (pre-existing behavior, moved verbatim).
+    const section = mapSidebarSection(emptyHomepage(), undefined, { items: [], formUrl: "" });
+
+    expect(section.sidebarSlides.map((slide) => slide.id)).toEqual(["survei", "ucapan", "prestasi"]);
+  });
+
+  it("routes ucapan posts into the sidebar and pengumumanItems", () => {
+    const homepage = emptyHomepage({
+      sidebar: {
+        office_panels: [{ title: "Kosong", description: null, meta: null }],
+        innovation_banners: [],
+        survey_links: [],
+        ucapan: [post("selamat", "ucapan")],
+        achievements: [post("piala", "prestasi")],
+      },
+    });
+
+    const section = mapSidebarSection(homepage, homepage.settings, { items: [], formUrl: "" });
+
+    // Blank office panel dropped; survei/ucapan/prestasi slides present.
+    expect(section.sidebarSlides.map((slide) => slide.id)).toEqual(["survei", "ucapan", "prestasi"]);
+    expect(section.pengumumanItems.map((item) => item.href)).toEqual(["/ucapan/selamat"]);
+    expect(section.achievementItems.map((item) => item.href)).toEqual(["/prestasi/piala"]);
+  });
+});
+
+describe("mapHomeScreenData composition", () => {
+  it("still produces every section field from an empty payload", () => {
+    const data = mapHomeScreenData(emptyHomepage());
+
+    expect(Object.keys(data).sort()).toContain("sidebarSlides");
+    expect(Object.keys(data).sort()).toContain("maklumatCards");
+    expect(data.settings).toEqual({});
+    expect(data.sidebarSlides.map((slide) => slide.id)).toEqual(["survei", "ucapan", "prestasi"]);
+  });
+});

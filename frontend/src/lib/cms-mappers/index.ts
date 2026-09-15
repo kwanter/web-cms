@@ -9,6 +9,7 @@
 export * from "./text-utils";
 export * from "./chrome";
 export * from "./home";
+export * from "./home-sections";
 export * from "./posts";
 export * from "./pages";
 export * from "./applications";
