@@ -14,6 +14,7 @@ use App\Models\SippSchedule;
 use App\Models\Survey;
 use App\Models\YoutubeItem;
 use App\Services\Visitors\VisitorStatsService;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
 
 class HomepageService
@@ -30,73 +31,137 @@ class HomepageService
     {
         $payload = Cache::remember(self::PAYLOAD_CACHE_KEY, self::PAYLOAD_CACHE_TTL, function (): array {
             $settings = Setting::publicMap();
-            $sidebarApplications = Application::query()
-                ->active()
-                ->where('location', 'sidebar')
-                ->limit(5)
-                ->get();
 
             return [
                 'settings' => $settings,
                 'navigation' => $this->navigation('header'),
-                'hero' => [
-                    'title' => $settings->get('hero_title', 'Melayani Transparan, Akuntabel, dan Responsif'),
-                    'tagline' => $settings->get('tagline'),
-                    'image' => $settings->get('hero_image'),
-                    'quick_links' => Application::query()
-                        ->active()
-                        ->where('location', 'homepage')
-                        ->limit(8)
-                        ->get(),
-                ],
-                'latest_topics' => [
-                    'berita' => $this->latestPosts('berita'),
-                    'pengumuman' => $this->latestPosts('pengumuman'),
-                    'relaas' => $this->latestPosts('relaas'),
-                ],
-                'sidebar' => [
-                    'office_panels' => array_values(array_filter([
-                        $this->makeSidebarPanel(
-                            'Jam Pelayanan',
-                            $settings->get('office_hours_text', $settings->get('service_hours')),
-                            $settings->get('service_hours')
-                        ),
-                        $this->makeSidebarPanel(
-                            'Catatan Layanan',
-                            $settings->get('sidebar_notes'),
-                            $settings->get('wa_number') ? 'WhatsApp Humas: +'.ltrim((string) $settings->get('wa_number'), '+') : null
-                        ),
-                    ])),
-                    'innovation_banners' => $sidebarApplications,
-                    'survey_links' => Survey::query()->latestByType()->limit(3)->get(),
-                    'ucapan' => $this->latestPosts('ucapan', 3),
-                    'achievements' => $this->latestPosts('prestasi', 3),
-                ],
-                'statistics' => [
-                    'highlights' => CaseStatistic::query()
-                        ->forFilters($settings->get('active_case_period'), null)
-                        ->withoutTrafficCases()
-                        ->limit(40)
-                        ->get(),
-                ],
-                'gallery' => GalleryItem::query()->public()->limit(8)->get(),
-                'surveys' => Survey::query()->latestByType()->limit(3)->get(),
-                'integrations' => [
-                    'rss_items' => RssItem::query()->public()->limit(5)->get(),
-                    'youtube_items' => YoutubeItem::query()->public()->limit(15)->get(),
-                    'sipp_items' => SippSchedule::query()->public()->limit(5)->get(),
-                    'health' => [
-                        'rss' => IntegrationRun::query()->latestFor('rss')->first(),
-                        'youtube' => IntegrationRun::query()->latestFor('youtube')->first(),
-                        'sipp' => IntegrationRun::query()->latestFor('sipp')->first(),
-                    ],
-                ],
+                'hero' => $this->heroSection($settings),
+                'latest_topics' => $this->latestTopicsSection(),
+                'sidebar' => $this->sidebarSection($settings),
+                'statistics' => $this->statisticsSection($settings),
+                'gallery' => $this->gallerySection(),
+                'surveys' => $this->surveysSection(),
+                'integrations' => $this->integrationsSection(),
             ];
         });
 
         $payload['visitor_stats'] = $this->visitorStatsService->snapshot();
 
         return $payload;
+    }
+
+    /**
+     * Section builders: each returns one Homepage Payload section
+     * (see CONTEXT.md). Public so each section is testable in isolation;
+     * make() composes them under a single cache entry.
+     */
+
+    /**
+     * @param  Collection<string, mixed>  $settings
+     * @return array{title: string, tagline: mixed, image: mixed, quick_links: Collection<int, Application>}
+     */
+    public function heroSection(Collection $settings): array
+    {
+        return [
+            'title' => $settings->get('hero_title', 'Melayani Transparan, Akuntabel, dan Responsif'),
+            'tagline' => $settings->get('tagline'),
+            'image' => $settings->get('hero_image'),
+            'quick_links' => Application::query()
+                ->active()
+                ->where('location', 'homepage')
+                ->limit(8)
+                ->get(),
+        ];
+    }
+
+    /**
+     * @return array<string, array<int, array<string, mixed>>>
+     */
+    public function latestTopicsSection(): array
+    {
+        return [
+            'berita' => $this->latestPosts('berita'),
+            'pengumuman' => $this->latestPosts('pengumuman'),
+            'relaas' => $this->latestPosts('relaas'),
+        ];
+    }
+
+    /**
+     * @param  Collection<string, mixed>  $settings
+     * @return array{office_panels: array<int, array{title: string, description: ?string, meta: ?string}>, innovation_banners: Collection<int, Application>, survey_links: Collection<int, Survey>, ucapan: array<int, array<string, mixed>>, achievements: array<int, array<string, mixed>>}
+     */
+    public function sidebarSection(Collection $settings): array
+    {
+        return [
+            'office_panels' => array_values(array_filter([
+                $this->makeSidebarPanel(
+                    'Jam Pelayanan',
+                    $settings->get('office_hours_text', $settings->get('service_hours')),
+                    $settings->get('service_hours')
+                ),
+                $this->makeSidebarPanel(
+                    'Catatan Layanan',
+                    $settings->get('sidebar_notes'),
+                    $settings->get('wa_number') ? 'WhatsApp Humas: +'.ltrim((string) $settings->get('wa_number'), '+') : null
+                ),
+            ])),
+            'innovation_banners' => Application::query()
+                ->active()
+                ->where('location', 'sidebar')
+                ->limit(5)
+                ->get(),
+            'survey_links' => Survey::query()->latestByType()->limit(3)->get(),
+            'ucapan' => $this->latestPosts('ucapan', 3),
+            'achievements' => $this->latestPosts('prestasi', 3),
+        ];
+    }
+
+    /**
+     * @param  Collection<string, mixed>  $settings
+     * @return array{highlights: Collection<int, CaseStatistic>}
+     */
+    public function statisticsSection(Collection $settings): array
+    {
+        return [
+            'highlights' => CaseStatistic::query()
+                ->forFilters($settings->get('active_case_period'), null)
+                ->withoutTrafficCases()
+                ->limit(40)
+                ->get(),
+        ];
+    }
+
+    /**
+     * @return Collection<int, GalleryItem>
+     */
+    public function gallerySection(): Collection
+    {
+        return GalleryItem::query()->public()->limit(8)->get();
+    }
+
+    /**
+     * @return Collection<int, Survey>
+     */
+    public function surveysSection(): Collection
+    {
+        return Survey::query()->latestByType()->limit(3)->get();
+    }
+
+    /**
+     * @return array{rss_items: Collection<int, RssItem>, youtube_items: Collection<int, YoutubeItem>, sipp_items: Collection<int, SippSchedule>, health: array{rss: ?IntegrationRun, youtube: ?IntegrationRun, sipp: ?IntegrationRun}}
+     */
+    public function integrationsSection(): array
+    {
+        return [
+            'rss_items' => RssItem::query()->public()->limit(5)->get(),
+            'youtube_items' => YoutubeItem::query()->public()->limit(15)->get(),
+            'sipp_items' => SippSchedule::query()->public()->limit(5)->get(),
+            'health' => [
+                'rss' => IntegrationRun::query()->latestFor('rss')->first(),
+                'youtube' => IntegrationRun::query()->latestFor('youtube')->first(),
+                'sipp' => IntegrationRun::query()->latestFor('sipp')->first(),
+            ],
+        ];
     }
 
     public function navigation(string $location): array
