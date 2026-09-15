@@ -61,6 +61,7 @@ spacing:
   gap-standard: "16px"
   gap-editorial: "24px"
   article-measure: "72ch"
+  article-measure-wide: "100% (halaman static pages only)"
 components:
   button-primary:
     backgroundColor: "{colors.brand-main}"
@@ -166,7 +167,7 @@ All three fonts load via `next/font` with `latin` subset, exposed as CSS custom 
 - **Headline** (Marcellus 400, ~2.2rem): Card titles, widget headers, listing section titles.
 - **Title** (Source Sans 3 700, ~1.1-1.25rem): Sub-section headers, card group labels, nav items.
 - **Body** (Source Sans 3 400, 16px × user font scale, line-height 1.6): Navigation, UI elements, metadata, footer.
-- **Reading** (Lora 400, clamp(1.05rem → 1.15rem), max-width 72ch): Article body copy on detail screens.
+- **Reading** (Lora 400, clamp(1.05rem → 1.15rem), max-width 72ch): Article body copy on prose detail screens. Halaman (static pages) are the exception — they run the full content column via `.article-body--wide` (`--measure-wide`), because page content (tables, structured sections) suffers inside a 72ch column.
 - **Label** (Source Sans 3 600-700, 0.75rem): Utility bar text, badges, small metadata.
 
 ### Named Rules
@@ -183,7 +184,7 @@ The public site uses a single-shell model: a sticky maroon header (utility bar +
 - **Single-column pages** (articles, contact, search): full-width content within the shell.
 - **Breakpoints** (mobile-first): sm 640px, md 768px, lg 1024px, xl 1280px.
 - **Touch targets:** minimum 44×44px on all interactive elements at mobile breakpoints; 28px social icons scale up via media query on touch contexts.
-- **Reading measure:** 72ch maximum line length for article body copy (`--measure`).
+- **Reading measure:** 72ch maximum line length for article body copy (`--measure`). Exception: halaman (static pages) run the full content column (`--measure-wide`) since they carry tables and structured content; berita/ketua prose keeps 72ch.
 
 Spacing rhythm uses Tailwind default steps with editorial gaps at 16px (standard) and 24px (section-level).
 
@@ -250,7 +251,7 @@ The system's most distinctive component. A floating trigger opens a 320px cream 
 ### Do:
 - **Do** use Warm Paper (#ece7e0) as the page background — never pure white on public screens.
 - **Do** use Verdict Amber (#b45309) for focus outlines on all light and dark-mode surfaces. It passes 3:1 everywhere.
-- **Do** keep article body copy in Lora with a 72ch maximum measure.
+- **Do** keep article body copy in Lora with a 72ch maximum measure (halaman static pages excepted — full column via `.article-body--wide`).
 - **Do** tint all shadows warm brown or maroon, never pure black.
 - **Do** respect `prefers-reduced-motion` — transitions must resolve instantly (0.01ms) without losing their end state.
 - **Do** maintain 44px minimum touch targets on all interactive elements at mobile breakpoints.
