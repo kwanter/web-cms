@@ -5487,6 +5487,24 @@ body[data-contrast="yellow_black"] .ketua-page__profile-copy p:not(.ketua-page__
   border-color: #2563eb;
 }
 
+/* Position variants shrink the table to its content so the alignment is
+   visible; "full" is the default width: 100% behaviour. */
+.article-body table.wp-table--left,
+.article-body table.wp-table--center,
+.article-body table.wp-table--right {
+  width: auto;
+  max-width: 100%;
+}
+
+.article-body table.wp-table--center {
+  margin-left: auto;
+  margin-right: auto;
+}
+
+.article-body table.wp-table--right {
+  margin-left: auto;
+}
+
 .article-body blockquote p { margin: 0; }
 
 .article-body img {
@@ -7280,6 +7298,30 @@ body[data-contrast="yellow_black"] .ketua-page__profile-copy p:not(.ketua-page__
 .wp-editor-canvas table.wp-table--border-blue td,
 .wp-editor-canvas table.wp-table--border-blue th {
   border-color: #2563eb;
+}
+
+/* Position variants: shrink to content so the alignment is visible in the
+   canvas; auto layout overrides the editor's fixed layout for these tables. */
+.ProseMirror table.wp-table--left,
+.ProseMirror table.wp-table--center,
+.ProseMirror table.wp-table--right,
+.wp-editor-canvas table.wp-table--left,
+.wp-editor-canvas table.wp-table--center,
+.wp-editor-canvas table.wp-table--right {
+  width: fit-content;
+  max-width: 100%;
+  table-layout: auto;
+}
+
+.ProseMirror table.wp-table--center,
+.wp-editor-canvas table.wp-table--center {
+  margin-left: auto;
+  margin-right: auto;
+}
+
+.ProseMirror table.wp-table--right,
+.wp-editor-canvas table.wp-table--right {
+  margin-left: auto;
 }
 
 .wp-editor-canvas figure.wp-block-image {

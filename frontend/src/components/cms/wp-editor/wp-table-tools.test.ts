@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 
-import { buildTableClass, getTableCommandAvailability, getWpTableBorderState, getWpTableCommands, insertWpTable, isWpTableBorderCommandActive, parseTableClass, runWpTableCommand, sanitizeTableSize } from "./wp-table-tools";
+import { buildTableClass, getTableCommandAvailability, getWpTableBorderState, getWpTableCommands, insertWpTable, isWpTableBorderCommandActive, isWpTablePositionCommandActive, parseTableClass, runWpTableCommand, sanitizeTableSize } from "./wp-table-tools";
 
 import type { Editor } from "@tiptap/react";
 
@@ -42,6 +42,10 @@ describe("wp table tools", () => {
       "border-color-amber",
       "border-color-green",
       "border-color-blue",
+      "pos-full",
+      "pos-left",
+      "pos-center",
+      "pos-right",
       "fix-tables",
       "delete-table",
     ]);
@@ -79,20 +83,21 @@ describe("wp table tools", () => {
 
 describe("wp table border state", () => {
   it("parses the bordered+striped default when no variant classes exist", () => {
-    expect(parseTableClass(null)).toEqual({ bordered: true, stripes: true, borderColor: "default" });
-    expect(parseTableClass("")).toEqual({ bordered: true, stripes: true, borderColor: "default" });
+    expect(parseTableClass(null)).toEqual({ bordered: true, stripes: true, borderColor: "default", position: "full" });
+    expect(parseTableClass("")).toEqual({ bordered: true, stripes: true, borderColor: "default", position: "full" });
     expect(getWpTableBorderState(fakeEditor({ inTable: true }))).toEqual({
       bordered: true,
       stripes: true,
       borderColor: "default",
+      position: "full",
     });
   });
 
   it("round-trips variant classes through build/parse", () => {
-    const state = { bordered: false, stripes: false, borderColor: "red" as const };
+    const state = { bordered: false, stripes: false, borderColor: "red" as const, position: "center" as const };
 
     expect(parseTableClass(buildTableClass(state))).toEqual(state);
-    expect(buildTableClass({ bordered: true, stripes: true, borderColor: "default" })).toBeNull();
+    expect(buildTableClass({ bordered: true, stripes: true, borderColor: "default", position: "full" })).toBeNull();
   });
 
   it("falls back to the default color for unknown color classes", () => {
@@ -147,6 +152,47 @@ describe("isWpTableBorderCommandActive", () => {
     expect(isWpTableBorderCommandActive("border-color-red", state)).toBe(false);
     expect(isWpTableBorderCommandActive("border-color-default", state)).toBe(false);
     expect(isWpTableBorderCommandActive("cell-gray", state)).toBe(false);
+  });
+});
+
+describe("wp table position commands", () => {
+  it("writes position classes via updateAttributes on the table node", () => {
+    const editor = fakeEditor({ inTable: true });
+
+    runWpTableCommand(editor, "pos-center");
+
+    expect(editor.__chain.updateAttributes).toHaveBeenCalledWith("table", { tableClass: "wp-table--center" });
+  });
+
+  it("keeps other variants when changing position", () => {
+    const editor = fakeEditor({ inTable: true, tableClass: "wp-table--borderless wp-table--border-red" });
+
+    runWpTableCommand(editor, "pos-right");
+
+    expect(editor.__chain.updateAttributes).toHaveBeenCalledWith("table", {
+      tableClass: "wp-table--borderless wp-table--border-red wp-table--right",
+    });
+  });
+
+  it("clears the class attribute when returning to full width", () => {
+    const editor = fakeEditor({ inTable: true, tableClass: "wp-table--left" });
+
+    runWpTableCommand(editor, "pos-full");
+
+    expect(editor.__chain.updateAttributes).toHaveBeenCalledWith("table", { tableClass: null });
+  });
+
+  it("marks position buttons active from the parsed state", () => {
+    const state = parseTableClass("wp-table--center");
+
+    expect(isWpTablePositionCommandActive("pos-center", state)).toBe(true);
+    expect(isWpTablePositionCommandActive("pos-full", state)).toBe(false);
+    expect(isWpTablePositionCommandActive("pos-left", state)).toBe(false);
+    expect(isWpTablePositionCommandActive("pos-right", state)).toBe(false);
+    expect(isWpTablePositionCommandActive("border-on", state)).toBe(false);
+
+    const full = parseTableClass(null);
+    expect(isWpTablePositionCommandActive("pos-full", full)).toBe(true);
   });
 });
 

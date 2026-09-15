@@ -29,7 +29,7 @@ import {
 import { useEffect, useState } from "react";
 
 import { getWpToolbarBlockType, type WpToolbarBlockType } from "@/components/cms/wp-editor/wp-inline-toolbar-state";
-import { getTableCommandAvailability, getWpTableBorderState, getWpTableCommands, insertWpTable, isWpTableBorderCommandActive, runWpTableCommand, WP_TABLE_PRESETS } from "@/components/cms/wp-editor/wp-table-tools";
+import { getTableCommandAvailability, getWpTableBorderState, getWpTableCommands, insertWpTable, isWpTableBorderCommandActive, isWpTablePositionCommandActive, runWpTableCommand, WP_TABLE_PRESETS } from "@/components/cms/wp-editor/wp-table-tools";
 import { Button } from "@/components/ui/button";
 
 import type { WpTableCommand } from "@/components/cms/wp-editor/wp-table-tools";
@@ -84,9 +84,10 @@ function TableToolbar({ editor }: { editor: Editor }) {
     { label: "Columns", id: "columns" },
     { label: "Headers", id: "headers" },
     { label: "Cells", id: "cells" },
-    { label: "Align", id: "align" },
+    { label: "Text align", id: "align" },
     { label: "Color", id: "color" },
     { label: "Border", id: "border" },
+    { label: "Position", id: "position" },
     { label: "Table", id: "danger" },
   ];
 
@@ -101,7 +102,7 @@ function TableToolbar({ editor }: { editor: Editor }) {
               key={command.id}
               command={command}
               disabled={!availability[command.id]}
-              active={isWpTableBorderCommandActive(command.id, borderState)}
+              active={isWpTableBorderCommandActive(command.id, borderState) || isWpTablePositionCommandActive(command.id, borderState)}
               editor={editor}
             />
           ))}

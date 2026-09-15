@@ -29,13 +29,17 @@ export type WpTableCommandId =
   | "border-color-amber"
   | "border-color-green"
   | "border-color-blue"
+  | "pos-full"
+  | "pos-left"
+  | "pos-center"
+  | "pos-right"
   | "fix-tables"
   | "delete-table";
 
 export type WpTableCommand = {
   id: WpTableCommandId;
   label: string;
-  group: "rows" | "columns" | "headers" | "cells" | "align" | "color" | "border" | "danger";
+  group: "rows" | "columns" | "headers" | "cells" | "align" | "color" | "border" | "position" | "danger";
 };
 
 export type WpTableSize = {
@@ -45,18 +49,22 @@ export type WpTableSize = {
 
 export type WpTableBorderColor = "default" | "gray" | "red" | "amber" | "green" | "blue";
 
-/** Border/stripes state of one table, derived from its wp-table--* classes. */
-export type WpTableBorderState = {
+export type WpTablePosition = "full" | "left" | "center" | "right";
+
+/** Border/stripes/position state of one table, from its wp-table--* classes. */
+export type WpTableStyleState = {
   bordered: boolean;
   stripes: boolean;
   borderColor: WpTableBorderColor;
+  position: WpTablePosition;
 };
 
 /** Default look matches the published .article-body table styles. */
-export const WP_TABLE_DEFAULT_BORDER_STATE: WpTableBorderState = {
+export const WP_TABLE_DEFAULT_STYLE_STATE: WpTableStyleState = {
   bordered: true,
   stripes: true,
   borderColor: "default",
+  position: "full",
 };
 
 export const WP_TABLE_BORDER_COLORS: Array<{ id: WpTableBorderColor; label: string }> = [
@@ -70,11 +78,21 @@ export const WP_TABLE_BORDER_COLORS: Array<{ id: WpTableBorderColor; label: stri
 
 const BORDER_COLOR_CLASS_PREFIX = "wp-table--border-";
 
-export function parseTableClass(tableClass: string | null | undefined): WpTableBorderState {
+const POSITION_CLASSES: Record<Exclude<WpTablePosition, "full">, string> = {
+  left: "wp-table--left",
+  center: "wp-table--center",
+  right: "wp-table--right",
+};
+
+export function parseTableClass(tableClass: string | null | undefined): WpTableStyleState {
   const classes = (tableClass ?? "").split(/\s+/).filter(Boolean);
 
   const colorClass = classes.find((cls) => cls.startsWith(BORDER_COLOR_CLASS_PREFIX));
   const borderColor = (colorClass?.slice(BORDER_COLOR_CLASS_PREFIX.length) ?? "default") as WpTableBorderColor;
+
+  const position = (Object.keys(POSITION_CLASSES) as Array<Exclude<WpTablePosition, "full">>).find(
+    (candidate) => classes.includes(POSITION_CLASSES[candidate]),
+  );
 
   return {
     bordered: !classes.includes("wp-table--borderless"),
@@ -82,14 +100,16 @@ export function parseTableClass(tableClass: string | null | undefined): WpTableB
     borderColor: WP_TABLE_BORDER_COLORS.some((color) => color.id === borderColor)
       ? borderColor
       : "default",
+    position: position ?? "full",
   };
 }
 
-export function buildTableClass(state: WpTableBorderState): string | null {
+export function buildTableClass(state: WpTableStyleState): string | null {
   const classes: string[] = [];
   if (!state.bordered) classes.push("wp-table--borderless");
   if (!state.stripes) classes.push("wp-table--stripes-none");
   if (state.borderColor !== "default") classes.push(`${BORDER_COLOR_CLASS_PREFIX}${state.borderColor}`);
+  if (state.position !== "full") classes.push(POSITION_CLASSES[state.position]);
   return classes.length > 0 ? classes.join(" ") : null;
 }
 
@@ -128,6 +148,10 @@ const TABLE_COMMANDS: WpTableCommand[] = [
     label: color.label,
     group: "border" as const,
   })),
+  { id: "pos-full", label: "Full width", group: "position" },
+  { id: "pos-left", label: "Left", group: "position" },
+  { id: "pos-center", label: "Center", group: "position" },
+  { id: "pos-right", label: "Right", group: "position" },
   { id: "fix-tables", label: "Repair", group: "danger" },
   { id: "delete-table", label: "Delete table", group: "danger" },
 ];
@@ -148,8 +172,8 @@ export function getWpTableCommands(): WpTableCommand[] {
   return TABLE_COMMANDS;
 }
 
-/** Border/stripes state of the table the caret is currently in. */
-export function getWpTableBorderState(editor: Editor): WpTableBorderState {
+/** Style state of the table the caret is currently in. */
+export function getWpTableBorderState(editor: Editor): WpTableStyleState {
   const attributes = editor.getAttributes("table") as { tableClass?: string | null };
   return parseTableClass(attributes.tableClass);
 }
@@ -157,7 +181,7 @@ export function getWpTableBorderState(editor: Editor): WpTableBorderState {
 /** Whether a border-group toolbar button should render active for this state. */
 export function isWpTableBorderCommandActive(
   commandId: WpTableCommandId,
-  state: WpTableBorderState,
+  state: WpTableStyleState,
 ): boolean {
   if (commandId === "border-on") return state.bordered;
   if (commandId === "border-off") return !state.bordered;
@@ -169,7 +193,18 @@ export function isWpTableBorderCommandActive(
   return false;
 }
 
-function applyWpTableBorderPatch(editor: Editor, patch: Partial<WpTableBorderState>): boolean {
+/** Whether a position-group toolbar button should render active for this state. */
+export function isWpTablePositionCommandActive(
+  commandId: WpTableCommandId,
+  state: WpTableStyleState,
+): boolean {
+  if (commandId.startsWith("pos-")) {
+    return state.position === (commandId.slice("pos-".length) as WpTablePosition);
+  }
+  return false;
+}
+
+function applyWpTableStylePatch(editor: Editor, patch: Partial<WpTableStyleState>): boolean {
   const next = { ...getWpTableBorderState(editor), ...patch };
   return tableChain(editor).updateAttributes("table", { tableClass: buildTableClass(next) }).run();
 }
@@ -212,13 +247,18 @@ export function runWpTableCommand(editor: Editor, command: WpTableCommandId): bo
   if (command === "cell-yellow") return chain.setCellAttribute("backgroundColor", "#fef9c3").run();
   if (command === "cell-blue") return chain.setCellAttribute("backgroundColor", "#dbeafe").run();
   if (command === "cell-clear") return chain.setCellAttribute("backgroundColor", null).run();
-  if (command === "border-on") return applyWpTableBorderPatch(editor, { bordered: true });
-  if (command === "border-off") return applyWpTableBorderPatch(editor, { bordered: false });
-  if (command === "stripes-on") return applyWpTableBorderPatch(editor, { stripes: true });
-  if (command === "stripes-off") return applyWpTableBorderPatch(editor, { stripes: false });
+  if (command === "border-on") return applyWpTableStylePatch(editor, { bordered: true });
+  if (command === "border-off") return applyWpTableStylePatch(editor, { bordered: false });
+  if (command === "stripes-on") return applyWpTableStylePatch(editor, { stripes: true });
+  if (command === "stripes-off") return applyWpTableStylePatch(editor, { stripes: false });
   if (command.startsWith("border-color-")) {
-    return applyWpTableBorderPatch(editor, {
+    return applyWpTableStylePatch(editor, {
       borderColor: command.slice("border-color-".length) as WpTableBorderColor,
+    });
+  }
+  if (command.startsWith("pos-")) {
+    return applyWpTableStylePatch(editor, {
+      position: command.slice("pos-".length) as WpTablePosition,
     });
   }
   if (command === "fix-tables") return chain.fixTables().run();
