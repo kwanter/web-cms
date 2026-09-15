@@ -81,22 +81,23 @@ describe("pageHref", () => {
 });
 
 describe("buildPagePickerOptions", () => {
-  it("keeps only published pages and sorts by title", () => {
+  it("lists every page, suffixing non-published status, sorted by title", () => {
     const options = buildPagePickerOptions([
       page({ id: 3, title: "Sejarah" }),
       page({ id: 1, title: "Alur Layanan", status: "draft" }),
+      page({ id: 4, title: "Berita Bupati", status: "scheduled" }),
       page({ id: 2, title: "Profil" }),
     ]);
 
     expect(options).toEqual([
+      { value: "1", label: "Alur Layanan (draft)" },
+      { value: "4", label: "Berita Bupati (terjadwal)" },
       { value: "2", label: "Profil" },
       { value: "3", label: "Sejarah" },
     ]);
   });
 
-  it("returns empty array when no pages are published", () => {
-    expect(
-      buildPagePickerOptions([page({ id: 1, status: "draft" })]),
-    ).toEqual([]);
+  it("returns empty array for empty input", () => {
+    expect(buildPagePickerOptions([])).toEqual([]);
   });
 });

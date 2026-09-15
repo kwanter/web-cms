@@ -2,7 +2,7 @@
 
 import { DndContext, closestCenter, KeyboardSensor, PointerSensor, useSensor, useSensors, type DragEndEvent } from "@dnd-kit/core";
 import { SortableContext, sortableKeyboardCoordinates, verticalListSortingStrategy } from "@dnd-kit/sortable";
-import { useState, useCallback, useEffect, useMemo } from "react";
+import { useState, useCallback, useEffect, useMemo, useRef } from "react";
 import { toast } from "sonner";
 
 import { SortableMenuItem } from "@/components/cms/menu-sortable-item";
@@ -30,9 +30,10 @@ export default function MenusPage() {
   const [formError, setFormError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
-  // Halaman picker state (loaded lazily when the dialog first opens)
+  // Halaman picker state (warmed on mount; retryable after a failure)
   const [linkedPages, setLinkedPages] = useState<AdminPost[]>([]);
   const [pagesLoading, setPagesLoading] = useState(false);
+  const [pagesError, setPagesError] = useState(false);
 
   // Delete dialog state
   const [deleteTarget, setDeleteTarget] = useState<AdminMenu | null>(null);
@@ -49,28 +50,31 @@ export default function MenusPage() {
   );
   const menus = useMemo(() => menuData ?? [], [menuData]);
 
-  // Load published halaman once, the first time the form dialog opens.
-  useEffect(() => {
-    if (!dialogOpen || pagesLoading || linkedPages.length > 0) return;
-    let cancelled = false;
+  // Halaman list for the picker: warmed on page mount so it is usually
+  // loaded before the admin opens the dialog. Seq guard drops stale
+  // responses when a retry supersedes an in-flight request.
+  const fetchSeq = useRef(0);
+  const fetchLinkedPages = useCallback(() => {
+    const seq = ++fetchSeq.current;
     setPagesLoading(true);
+    setPagesError(false);
     adminList<AdminPaginatedResponse<AdminPost>>("admin/pages", {
-      status: "published",
       per_page: 100,
     })
       .then((res) => {
-        if (!cancelled) setLinkedPages(res.data ?? []);
+        if (fetchSeq.current === seq) setLinkedPages(res.data ?? []);
       })
       .catch(() => {
-        // Picker stays empty; manual URL entry remains available.
+        if (fetchSeq.current === seq) setPagesError(true);
       })
       .finally(() => {
-        if (!cancelled) setPagesLoading(false);
+        if (fetchSeq.current === seq) setPagesLoading(false);
       });
-    return () => {
-      cancelled = true;
-    };
-  }, [dialogOpen, pagesLoading, linkedPages.length]);
+  }, []);
+
+  useEffect(() => {
+    fetchLinkedPages();
+  }, [fetchLinkedPages]);
 
   const pagePickerOptions = useMemo(() => {
     const options = buildPagePickerOptions(linkedPages);
@@ -393,25 +397,46 @@ export default function MenusPage() {
               <Select
                 value={form.linked_post_id ? String(form.linked_post_id) : "none"}
                 onValueChange={handleSelectLinkedPage}
-                disabled={pagesLoading && linkedPages.length === 0}
               >
                 <SelectTrigger id="menu-linked-page">
-                  <SelectValue
-                    placeholder={pagesLoading && linkedPages.length === 0 ? "Memuat halaman..." : "Pilih halaman (opsional)"}
-                  />
+                  <SelectValue placeholder="Pilih halaman (opsional)" />
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="none">URL manual</SelectItem>
-                  {pagePickerOptions.map((opt) => (
-                    <SelectItem key={opt.value} value={opt.value}>
-                      {opt.label}
+                  {pagesLoading && linkedPages.length === 0 ? (
+                    <SelectItem value="loading" disabled>
+                      Memuat halaman…
                     </SelectItem>
-                  ))}
+                  ) : pagesError && pagePickerOptions.length === 0 ? (
+                    <SelectItem value="error" disabled>
+                      Gagal memuat daftar halaman.
+                    </SelectItem>
+                  ) : (
+                    pagePickerOptions.map((opt) => (
+                      <SelectItem key={opt.value} value={opt.value}>
+                        {opt.label}
+                      </SelectItem>
+                    ))
+                  )}
                 </SelectContent>
               </Select>
-              <p className="text-xs text-muted-foreground">
-                Pilih halaman yang sudah ada — URL terisi otomatis.
-              </p>
+              {pagesError ? (
+                <p className="text-xs text-destructive">
+                  Gagal memuat daftar halaman.{" "}
+                  <button
+                    type="button"
+                    className="underline underline-offset-2 disabled:opacity-50"
+                    disabled={pagesLoading}
+                    onClick={fetchLinkedPages}
+                  >
+                    Coba lagi
+                  </button>
+                </p>
+              ) : (
+                <p className="text-xs text-muted-foreground">
+                  Pilih halaman yang sudah ada — URL terisi otomatis.
+                </p>
+              )}
             </div>
 
             <div className="space-y-2">
