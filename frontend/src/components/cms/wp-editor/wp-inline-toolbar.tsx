@@ -2,10 +2,16 @@
 
 import {
   AlignCenter,
+  AlignHorizontalJustifyCenter,
+  AlignHorizontalJustifyEnd,
+  AlignHorizontalJustifyStart,
   AlignLeft,
   AlignRight,
+  Ban,
   Bold,
+  CircleDashed,
   Columns3,
+  Frame,
   Grid2X2Plus,
   Heading2,
   Heading3,
@@ -22,7 +28,10 @@ import {
   Rows3,
   SeparatorHorizontal,
   Split,
+  SquareDashed,
+  StretchHorizontal,
   Table2,
+  TextAlignJustify,
   Trash2,
   Undo2,
 } from "lucide-react";
@@ -92,7 +101,7 @@ function TableToolbar({ editor }: { editor: Editor }) {
   ];
 
   return (
-    <div className="mt-1 flex max-w-full min-w-0 items-stretch gap-2 overflow-x-auto rounded-xl border border-blue-100 bg-blue-50/60 p-1 text-xs">
+    <div className="mt-1 flex max-w-full min-w-0 flex-wrap items-center gap-2 rounded-xl border border-blue-100 bg-blue-50/60 p-1 text-xs">
       <span className="sticky left-0 z-10 flex shrink-0 items-center rounded-lg bg-blue-100 px-2 font-semibold text-blue-700">Table tools</span>
       {groups.map((group) => (
         <div key={group.id} className="flex shrink-0 items-center gap-1 rounded-lg bg-white/80 px-1 py-1">
@@ -113,13 +122,23 @@ function TableToolbar({ editor }: { editor: Editor }) {
 }
 
 function TableCommandButton({ command, disabled, active, editor }: { command: WpTableCommand; disabled: boolean; active?: boolean; editor: Editor }) {
-  const icon = commandIcon(command.id);
-
   return (
     <ToolButton label={command.label} disabled={disabled} active={active} onClick={() => runWpTableCommand(editor, command.id)}>
-      {icon ?? <span className="text-xs">{command.label}</span>}
+      <IconOr label={command.label}>{commandIcon(command.id)}</IconOr>
     </ToolButton>
   );
+}
+
+const BORDER_SWATCH_COLORS: Record<string, string> = {
+  gray: "#64748b",
+  red: "#8d1f16",
+  amber: "#d97706",
+  green: "#15803d",
+  blue: "#2563eb",
+};
+
+function IconOr({ children, label }: { children: React.ReactNode; label: string }) {
+  return children ?? <span className="text-[11px] font-medium leading-none">{label}</span>;
 }
 
 function commandIcon(id: WpTableCommand["id"]) {
@@ -141,8 +160,24 @@ function commandIcon(id: WpTableCommand["id"]) {
   if (id === "cell-yellow") return <span className="size-4 rounded bg-yellow-200" />;
   if (id === "cell-blue") return <span className="size-4 rounded bg-blue-200" />;
   if (id === "cell-clear") return <span className="text-xs">Clear</span>;
+  if (id === "border-on") return <Frame className="size-4" />;
+  if (id === "border-off") return <SquareDashed className="size-4" />;
+  if (id === "stripes-on") return <TextAlignJustify className="size-4" />;
+  if (id === "stripes-off") return <Ban className="size-4" />;
+  if (id === "border-color-default") return <CircleDashed className="size-4" />;
+  if (id.startsWith("border-color-")) {
+    const swatch = BORDER_SWATCH_COLORS[id.slice("border-color-".length)];
+    return swatch ? (
+      <span className="size-4 rounded-full" style={{ backgroundColor: swatch }} />
+    ) : null;
+  }
+  if (id === "pos-full") return <StretchHorizontal className="size-4" />;
+  if (id === "pos-left") return <AlignHorizontalJustifyStart className="size-4" />;
+  if (id === "pos-center") return <AlignHorizontalJustifyCenter className="size-4" />;
+  if (id === "pos-right") return <AlignHorizontalJustifyEnd className="size-4" />;
   if (id === "fix-tables") return <Grid2X2Plus className="size-4" />;
-  return <Trash2 className="size-4" />;
+  if (id === "delete-table") return <Trash2 className="size-4" />;
+  return null;
 }
 
 function TableInsertPicker({ editor }: { editor: Editor }) {
@@ -181,7 +216,10 @@ export function WpInlineToolbar({ editor, onImage }: { editor: Editor | null; on
   const inTable = editor.isActive("table");
 
   return (
-    <div className="mb-3 flex max-w-full justify-center overflow-visible">
+    // Stacked rows: text toolbar keeps full width always; the Table tools
+    // strip (when in-table) drops below and wraps to a second line instead
+    // of squeezing the text toolbar.
+    <div className="mb-3 flex max-w-full flex-col items-center gap-2 overflow-visible">
       <div className="inline-flex max-w-full items-center gap-1 overflow-x-auto rounded-xl border border-slate-200 bg-white/95 p-1 shadow-md shadow-slate-900/5 backdrop-blur">
       <select
         aria-label="Block type"
