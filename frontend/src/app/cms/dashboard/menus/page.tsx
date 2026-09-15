@@ -157,9 +157,6 @@ export default function MenusPage() {
 
   // Flatten for display
   const flatMenus = flattenMenuTree(filteredMenus);
-  // flattenMenuTree depths are 0-based: depth 2 = third nesting level.
-  const deepestLevel = flatMenus.reduce((max, { depth }) => Math.max(max, depth), 0);
-  const showDepthHint = deepestLevel >= 2;
 
   const openAddDialog = (menuLocation: "header" | "footer" = "header") => {
     setEditingMenu(null);
@@ -297,13 +294,6 @@ export default function MenusPage() {
             <CardTitle className="text-base">Struktur Menu</CardTitle>
           </CardHeader>
           <CardContent className="p-0">
-            {showDepthHint && (
-              <p className="mx-4 mt-4 rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-xs text-amber-900">
-                Ada sub-menu hingga level {deepestLevel + 1}. Navigasi situs hanya menampilkan
-                2 level — level lebih dalam diratakan ke panel induknya. Pertimbangkan
-                memindahkan item ke level 2.
-              </p>
-            )}
             {loading ? (
               <div className="p-6 space-y-2">
                 {Array.from({ length: 4 }).map((_, i) => (

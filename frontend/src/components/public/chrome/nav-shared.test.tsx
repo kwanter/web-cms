@@ -1,4 +1,5 @@
 import { cleanup, render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { NavBarItem } from "@/components/public/chrome/nav-shared";
@@ -25,7 +26,7 @@ describe("NavBarItem self-link (#)", () => {
     expect(document.querySelector("a[href='#']")).toBeNull();
   });
 
-  it("renders a # parent as a dropdown button without a Kunjungi link", () => {
+  it("renders a # top-level parent as a fly-down toggle without a Kunjungi link", () => {
     render(
       <NavBarItem
         item={item({
@@ -34,21 +35,24 @@ describe("NavBarItem self-link (#)", () => {
           children: [item({ label: "Skema", href: "/layanan/skema" })],
         })}
         pathname="/"
-      />
+      />,
     );
 
-    // The parent toggle is a button, not a link.
     const toggle = screen.getByRole("button", { name: /Layanan/ });
     expect(toggle.tagName).toBe("BUTTON");
-
-    // The "Kunjungi Layanan →" direct link must not exist for a # parent.
     expect(screen.queryByText(/Kunjungi Layanan/)).toBeNull();
-
-    // The child still renders as a normal link.
     expect(document.querySelector("a[href='/layanan/skema']")).not.toBeNull();
   });
 
-  it("keeps the Kunjungi row for non-# parents with a real destination", () => {
+  it("renders regular items as links", () => {
+    render(<NavBarItem item={item({ label: "Berita", href: "/berita" })} pathname="/" />);
+
+    expect(document.querySelector("a[href='/berita']")).not.toBeNull();
+  });
+});
+
+describe("NavBarItem collapsible submenus", () => {
+  it("keeps the Kunjungi row for parents with a real destination", () => {
     render(
       <NavBarItem
         item={item({
@@ -57,18 +61,44 @@ describe("NavBarItem self-link (#)", () => {
           children: [item({ label: "Sejarah", href: "/profil/sejarah" })],
         })}
         pathname="/"
-      />);
+      />,
+    );
 
     expect(screen.getByText(/Kunjungi Profil/).tagName).toBe("A");
   });
 
-  it("renders regular items as links", () => {
-    render(<NavBarItem item={item({ label: "Berita", href: "/berita" })} pathname="/" />);
+  it("collapses a nested submenu until its toggle is clicked", async () => {
+    const user = userEvent.setup();
+    render(
+      <NavBarItem
+        item={item({
+          label: "Profil",
+          href: "#",
+          children: [item({ label: "Sejarah", href: "/profil/sejarah" })],
+        })}
+        pathname="/"
+        depth={2}
+      />,
+    );
 
-    expect(document.querySelector("a[href='/berita']")).not.toBeNull();
+    const toggle = screen.getByRole("button", { name: /Profil/ });
+    expect(toggle.getAttribute("aria-expanded")).toBe("false");
+    const childLink = document.querySelector("a[href='/profil/sejarah']");
+    expect(childLink).not.toBeVisible();
+
+    await user.click(toggle);
+
+    expect(toggle.getAttribute("aria-expanded")).toBe("true");
+    expect(childLink).toBeVisible();
+
+    await user.click(toggle);
+
+    expect(toggle.getAttribute("aria-expanded")).toBe("false");
+    expect(childLink).not.toBeVisible();
   });
 
-  it("flattens level-3 subtrees into the level-2 panel", () => {
+  it("collapses sub-submenus at any depth", async () => {
+    const user = userEvent.setup();
     render(
       <NavBarItem
         item={item({
@@ -80,23 +110,25 @@ describe("NavBarItem self-link (#)", () => {
               href: "#",
               children: [item({ label: "Sejarah", href: "/profil/sejarah" })],
             }),
-            item({ label: "Skema", href: "/layanan/skema" }),
           ],
         })}
         pathname="/"
       />,
     );
 
-    // Level 2: "Profil" cannot open another dropdown — it renders as a
-    // grouped section: a group title span plus its child inlined beneath it.
-    expect(screen.queryByRole("button", { name: /Profil/ })).toBeNull();
-    const title = screen.getByText("Profil");
-    expect(title.tagName).toBe("SPAN");
-    expect(title.className).toContain("nav-subgroup__title");
-    expect(document.querySelector(".nav-subgroup__items")).not.toBeNull();
+    // Expand the top-level fly-down; the nested group is still collapsed,
+    // so the leaf is in the DOM but hidden.
+    await user.click(screen.getByRole("button", { name: /Layanan/ }));
 
-    // Level 3: flattened into the same panel as a plain link.
-    expect(document.querySelector("a[href='/profil/sejarah']")).not.toBeNull();
-    expect(document.querySelector("a[href='/layanan/skema']")).not.toBeNull();
+    const groupToggle = screen.getByRole("button", { name: /Profil/ });
+    expect(groupToggle.getAttribute("aria-expanded")).toBe("false");
+    const leaf = document.querySelector("a[href='/profil/sejarah']");
+    expect(leaf).not.toBeNull();
+    expect(leaf).not.toBeVisible();
+
+    // Expand the nested group → leaf visible.
+    await user.click(groupToggle);
+    expect(groupToggle.getAttribute("aria-expanded")).toBe("true");
+    expect(leaf).toBeVisible();
   });
 });

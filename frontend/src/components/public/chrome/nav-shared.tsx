@@ -77,9 +77,6 @@ function MenuAnchor({
   );
 }
 
-/** Maximum dropdown levels the header renders: top bar + one panel. */
-export const NAV_MAX_DROPDOWN_DEPTH = 2;
-
 export function NavBarItem({
   item,
   pathname,
@@ -92,10 +89,11 @@ export function NavBarItem({
   depth?: number;
 }) {
   const hasChildren = (item.children?.length ?? 0) > 0;
-  // Depth cap: at the deepest rendered level an item with children is shown
-  // as its own link and its subtree is flattened into the same panel, so an
-  // over-nested menu in the admin can never produce a 3rd fly-out.
-  const opensDropdown = hasChildren && depth < NAV_MAX_DROPDOWN_DEPTH;
+  // Top-level parents open a fly-down dropdown (hover intent + click);
+  // deeper parents render as collapsible accordion groups, so every
+  // nesting level can be collapsed.
+  const flyDown = depth === 1 && hasChildren;
+  const accordion = depth > 1 && hasChildren;
   const active = isMenuItemActive(item, pathname);
   const [open, setOpen] = useState(false);
   const navItemRef = useRef<HTMLDivElement>(null);
@@ -103,9 +101,10 @@ export function NavBarItem({
 
   // Hover intent opens through the same setState the click-toggle uses, so
   // aria-expanded stays truthful for every pointer type. Close-on-leave is
-  // cancelled while keyboard focus remains inside the item.
+  // cancelled while keyboard focus remains inside the item. Hover applies
+  // only to the top-level fly-down; deeper accordions are click-to-toggle.
   useEffect(() => {
-    if (!hasChildren) return;
+    if (!flyDown) return;
     const el = navItemRef.current;
     if (!el) return;
 
@@ -132,11 +131,11 @@ export function NavBarItem({
       el.removeEventListener("mouseenter", enter);
       el.removeEventListener("mouseleave", leave);
     };
-  }, [hasChildren]);
+  }, [flyDown]);
 
   // Close when pointer or focus moves entirely outside the item.
   useEffect(() => {
-    if (!open || !hasChildren) return;
+    if (!open || (!flyDown && !accordion)) return;
     const handleOutside = (e: Event) => {
       if (navItemRef.current && !navItemRef.current.contains(e.target as Node)) {
         setOpen(false);
@@ -148,11 +147,11 @@ export function NavBarItem({
       document.removeEventListener("click", handleOutside);
       document.removeEventListener("focusin", handleOutside);
     };
-  }, [open, hasChildren]);
+  }, [open, flyDown, accordion]);
 
   // Handle arrow key navigation in dropdowns
   const handleKeyDown = (e: KeyboardEvent) => {
-    if (!hasChildren) return;
+    if (!flyDown) return;
 
     const navItem = navItemRef.current;
     if (!navItem) return;
@@ -194,6 +193,14 @@ export function NavBarItem({
     }
   };
 
+  // Close an accordion group with Escape.
+  const handleAccordionKeyDown = (e: KeyboardEvent) => {
+    if (accordion && e.key === "Escape" && open) {
+      e.preventDefault();
+      setOpen(false);
+    }
+  };
+
   // One tab stop per parent: the label itself is the disclosure control.
   // A parent whose own URL is not covered by a child keeps a visible
   // "Kunjungi" row inside the panel so top-level destinations survive.
@@ -204,9 +211,9 @@ export function NavBarItem({
     <div
       className={`nav-item${open ? " nav-item--open" : ""}`}
       ref={navItemRef}
-      onKeyDown={handleKeyDown}
+      onKeyDown={accordion ? handleAccordionKeyDown : handleKeyDown}
     >
-      {opensDropdown ? (
+      {flyDown ? (
         <>
           <button
             type="button"
@@ -249,19 +256,34 @@ export function NavBarItem({
             ))}
           </div>
         </>
-      ) : hasChildren ? (
-        // Depth cap reached: render as a grouped section — the item is the
-        // group title (a link when it has a real destination, a plain header
-        // for # self-links) and its subtree inlines as indented items.
-        <div className="nav-subgroup">
-          <MenuAnchor
-            item={item}
-            className={`nav-subgroup__title${active ? " nav-subgroup__title--active" : ""}`}
-            onClick={onClick}
+      ) : accordion ? (
+        <div className={`nav-subgroup${open ? " nav-subgroup--open" : ""}`}>
+          <button
+            type="button"
+            className={`nav-subgroup__toggle${active ? " nav-subgroup__toggle--active" : ""}`}
+            aria-expanded={open}
+            aria-controls={panelId}
+            onClick={() => setOpen((prev) => !prev)}
           >
             {item.label}
-          </MenuAnchor>
-          <div className="nav-subgroup__items">
+            <ChevronDown
+              size={14}
+              aria-hidden="true"
+              className={open ? "nav-toggle__icon nav-toggle__icon--open" : "nav-toggle__icon"}
+            />
+          </button>
+          <div className="nav-subgroup__items" id={panelId} hidden={!open}>
+            {!childrenCoverHref && item.href !== "/" && item.href !== "#" ? (
+              <Link
+                href={item.href}
+                className="nav-link nav-link--direct"
+                onClick={() => {
+                  onClick?.();
+                }}
+              >
+                Kunjungi {item.label} →
+              </Link>
+            ) : null}
             {(item.children ?? []).map((child) => (
               <NavBarItem
                 key={`${item.href}-${child.href}-${child.label}`}
