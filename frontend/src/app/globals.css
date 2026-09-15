@@ -1189,6 +1189,43 @@ textarea {
   outline-offset: 2px;
 }
 
+/* ── Depth-capped subgroups (nav-shared flatten) ─────────────
+   Level-3+ subtrees render as grouped sections inside the level-2
+   panel: a Label-voice group title plus indented child links,
+   separated from sibling rows by a Gavel Amber tint rule. */
+.nav-subgroup {
+  padding: 6px 0 2px;
+  border-top: 1px solid rgba(252, 163, 17, 0.2);
+}
+
+.nav-subgroup:first-child {
+  border-top: none;
+  padding-top: 2px;
+}
+
+.nav-subgroup__title {
+  display: block;
+  padding: 6px 12px 4px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #fca311;
+}
+
+a.nav-subgroup__title:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.nav-subgroup__items {
+  display: flex;
+  flex-direction: column;
+  margin-left: 10px;
+  padding-left: 8px;
+  border-left: 2px solid rgba(252, 163, 17, 0.25);
+}
+
 /* ── Header action buttons ──────────── */
 .site-header__actions {
   display: flex;

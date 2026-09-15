@@ -87,10 +87,13 @@ describe("NavBarItem self-link (#)", () => {
       />,
     );
 
-    // Level 2: "Profil" cannot open another dropdown — it renders as its
-    // own self-link span (href "#"), not a toggle button.
+    // Level 2: "Profil" cannot open another dropdown — it renders as a
+    // grouped section: a group title span plus its child inlined beneath it.
     expect(screen.queryByRole("button", { name: /Profil/ })).toBeNull();
-    expect(screen.getByText("Profil").tagName).toBe("SPAN");
+    const title = screen.getByText("Profil");
+    expect(title.tagName).toBe("SPAN");
+    expect(title.className).toContain("nav-subgroup__title");
+    expect(document.querySelector(".nav-subgroup__items")).not.toBeNull();
 
     // Level 3: flattened into the same panel as a plain link.
     expect(document.querySelector("a[href='/profil/sejarah']")).not.toBeNull();
