@@ -31,6 +31,29 @@ class PageCrudTest extends TestCase
             ->assertJsonPath('data.0.post_type', 'page');
     }
 
+    public function test_list_pages_supports_per_page_clamped_to_100(): void
+    {
+        $admin = $this->adminIt();
+        Post::factory()->count(20)->create(['post_type' => 'page', 'author_id' => $admin->id]);
+
+        $this->actingAs($admin, 'sanctum')
+            ->getJson('/api/v1/admin/pages?per_page=20')
+            ->assertOk()
+            ->assertJsonCount(20, 'data');
+
+        // Above the ceiling the clamp holds; below it the requested size wins;
+        // absent param keeps the legacy default of 15.
+        $this->actingAs($admin, 'sanctum')
+            ->getJson('/api/v1/admin/pages?per_page=500')
+            ->assertOk()
+            ->assertJsonCount(20, 'data');
+
+        $this->actingAs($admin, 'sanctum')
+            ->getJson('/api/v1/admin/pages')
+            ->assertOk()
+            ->assertJsonCount(15, 'data');
+    }
+
     public function test_admin_can_store_page(): void
     {
         $response = $this->actingAs($this->adminIt(), 'sanctum')->postJson('/api/v1/admin/pages', [

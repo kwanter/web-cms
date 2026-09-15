@@ -36,6 +36,9 @@ class PostController extends Controller
     public function index(Request $request): JsonResponse
     {
         $type = $this->postType($request);
+        $perPage = $request->filled('per_page')
+            ? min(max($request->integer('per_page'), 1), 100)
+            : 15;
 
         $posts = Post::query()
             ->where('post_type', $type)
@@ -58,7 +61,7 @@ class PostController extends Controller
             ->with($type === 'post' ? ['author', 'categories', 'tags'] : ['author'])
             ->latest('published_at')
             ->latest('created_at')
-            ->paginate(15);
+            ->paginate($perPage);
 
         if ($type !== 'post') {
             return PostResource::collection($posts)->response();

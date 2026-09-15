@@ -306,6 +306,8 @@ export type AdminMenu = {
   url: string;
   target: string | null;
   icon: string | null;
+  link_type: "post" | "page" | "route" | "external";
+  linked_post_id: number | null;
   menu_location: "header" | "footer";  // Note: API returns menu_location, not location
   parent_id: number | null;
   sort_order: number;
@@ -320,6 +322,8 @@ export type AdminMenuFormData = {
   url: string;
   target?: string;
   icon?: string | null;
+  link_type?: string | null;
+  linked_post_id?: number | null;
   menu_location: "header" | "footer";  // Note: API expects menu_location
   parent_id?: number | null;
   sort_order?: number;
