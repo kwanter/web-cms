@@ -177,6 +177,28 @@ class MenuCrudTest extends TestCase
             ->assertJsonFragment(['url' => '/halaman/kontak']);
     }
 
+    public function test_accepts_hash_self_link_url(): void
+    {
+        $this->actingAs($this->admin, 'sanctum');
+
+        $response = $this->postJson('/api/v1/admin/menus', [
+            'label' => 'Layanan',
+            'menu_location' => 'header',
+            'url' => '#',
+        ]);
+
+        $response->assertCreated()
+            ->assertJsonFragment(['url' => '#']);
+
+        $menu = Menu::query()->where('label', 'Layanan')->firstOrFail();
+
+        $this->putJson('/api/v1/admin/menus/'.$menu->id, [
+            'label' => 'Layanan',
+            'url' => '#layanan',
+        ])->assertOk()
+            ->assertJsonFragment(['url' => '#layanan']);
+    }
+
     public function test_can_delete_menu_with_children(): void
     {
         $this->actingAs($this->admin, 'sanctum');

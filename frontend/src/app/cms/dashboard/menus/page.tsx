@@ -208,10 +208,14 @@ export default function MenusPage() {
       return;
     }
 
-    // Normalize: prepend / if user omitted protocol or leading slash
-    const normalizedUrl = /^(https?:\/\/|\/)/.test(form.url.trim())
-      ? form.url.trim()
-      : `/${form.url.trim()}`;
+    // Normalize: prepend / if user omitted protocol or leading slash.
+    // Fragment self-links (#, #section) pass through verbatim.
+    const trimmed = form.url.trim();
+    const normalizedUrl = trimmed.startsWith("#")
+      ? trimmed
+      : /^(https?:\/\/|\/)/.test(trimmed)
+        ? trimmed
+        : `/${trimmed}`;
 
     const payload = { ...form, url: normalizedUrl };
 

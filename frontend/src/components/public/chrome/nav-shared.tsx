@@ -47,6 +47,16 @@ function MenuAnchor({
     onClick?.();
   };
 
+  // "#" is the admin's self-link placeholder: a menu item that opens a
+  // dropdown (or stands alone) but navigates nowhere.
+  if (item.href === "#") {
+    return (
+      <span className={className} onClick={handleClick}>
+        {children}
+      </span>
+    );
+  }
+
   if (isExternalHref(item.href) || item.target === "_blank") {
     return (
       <a
@@ -204,7 +214,7 @@ export function NavBarItem({
             />
           </button>
           <div className="nav-dropdown" id={panelId}>
-            {!childrenCoverHref && item.href !== "/" ? (
+            {!childrenCoverHref && item.href !== "/" && item.href !== "#" ? (
               <Link
                 href={item.href}
                 className="nav-link nav-link--direct"
