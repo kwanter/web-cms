@@ -250,26 +250,29 @@ export function NavBarItem({
           </div>
         </>
       ) : hasChildren ? (
-        // Depth cap reached: flatten — the item renders as its own link and
-        // its subtree is inlined into the same panel.
-        <>
+        // Depth cap reached: render as a grouped section — the item is the
+        // group title (a link when it has a real destination, a plain header
+        // for # self-links) and its subtree inlines as indented items.
+        <div className="nav-subgroup">
           <MenuAnchor
             item={item}
-            className={active ? "nav-link nav-link--active" : "nav-link"}
+            className={`nav-subgroup__title${active ? " nav-subgroup__title--active" : ""}`}
             onClick={onClick}
           >
             {item.label}
           </MenuAnchor>
-          {(item.children ?? []).map((child) => (
-            <NavBarItem
-              key={`${item.href}-${child.href}-${child.label}`}
-              item={child}
-              pathname={pathname}
-              depth={depth + 1}
-              onClick={() => onClick?.()}
-            />
-          ))}
-        </>
+          <div className="nav-subgroup__items">
+            {(item.children ?? []).map((child) => (
+              <NavBarItem
+                key={`${item.href}-${child.href}-${child.label}`}
+                item={child}
+                pathname={pathname}
+                depth={depth + 1}
+                onClick={() => onClick?.()}
+              />
+            ))}
+          </div>
+        </div>
       ) : (
         <MenuAnchor
           item={item}
