@@ -40,7 +40,7 @@ class MenuController extends Controller
         $validated = $request->validate([
             'label' => ['required', 'string', 'max:255'],
             'menu_location' => ['required', 'string', 'in:header,footer'],
-            'url' => ['nullable', 'string', 'max:2048', 'starts_with:http://,https://,/'],
+            'url' => ['nullable', 'string', 'max:2048', 'starts_with:http://,https://,/,#'],
             'target' => ['nullable', 'string', 'in:_self,_blank'],
             'link_type' => ['nullable', 'string', 'in:post,page,route,external'],
             'route_name' => ['nullable', 'string', 'max:255'],
@@ -95,7 +95,7 @@ class MenuController extends Controller
         $validated = $request->validate([
             'label' => ['sometimes', 'required', 'string', 'max:255'],
             'menu_location' => ['sometimes', 'required', 'string', 'in:header,footer'],
-            'url' => ['nullable', 'string', 'max:2048', 'starts_with:http://,https://,/'],
+            'url' => ['nullable', 'string', 'max:2048', 'starts_with:http://,https://,/,#'],
             'target' => ['nullable', 'string', 'in:_self,_blank'],
             'link_type' => ['nullable', 'string', 'in:post,page,route,external'],
             'route_name' => ['nullable', 'string', 'max:255'],
