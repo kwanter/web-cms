@@ -136,6 +136,8 @@
   --font-meta: system-ui, -apple-system, 'Segoe UI', sans-serif;
   --text-article: clamp(1.05rem, 0.95rem + 0.3vw, 1.15rem);
   --measure: 72ch;
+  /* Halaman (static pages) run full content width; prose screens keep 72ch. */
+  --measure-wide: 100%;
 }
 
 * {
@@ -7747,6 +7749,12 @@ body[data-contrast="yellow_black"] .maklumat-lightbox-header h2 {
   line-height: 1.8;
   color: var(--text);
   max-width: var(--measure);
+}
+
+/* Halaman (static pages) drop the 72ch reading measure — DESIGN.md carves
+   this out so tables and structured page content use the full column. */
+.article-body--wide {
+  max-width: var(--measure-wide);
 }
 
 .article-body p {

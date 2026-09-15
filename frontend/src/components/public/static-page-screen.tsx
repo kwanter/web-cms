@@ -39,7 +39,9 @@ export function StaticPageScreen({ data }: { data: StaticPageScreenData }) {
 
           <MetaList items={data.metaItems} />
           <article
-            className={isKetuaPage ? "article-body ketua-page__article" : "article-body"}
+            className={
+              isKetuaPage ? "article-body ketua-page__article" : "article-body article-body--wide"
+            }
             dangerouslySetInnerHTML={{ __html: sanitizeHtml(data.bodyHtml) }}
           />
 
