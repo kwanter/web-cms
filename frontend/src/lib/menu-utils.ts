@@ -1,4 +1,4 @@
-import type { AdminMenu, AdminMenuFormData } from "@/lib/cms-admin-types";
+import type { AdminMenu, AdminMenuFormData, AdminPost } from "@/lib/cms-admin-types";
 
 export type LocationFilter = "all" | "header" | "footer";
 
@@ -12,6 +12,8 @@ export const EMPTY_MENU_FORM: AdminMenuFormData = {
   url: "",
   target: "_self",
   icon: null,
+  link_type: null,
+  linked_post_id: null,
   menu_location: "header",
   parent_id: null,
   sort_order: 0,
@@ -44,4 +46,19 @@ export function buildParentOptions(
     }
   }
   return options;
+}
+
+/** Public URL of a halaman, matching the (public)/halaman/[slug] route. */
+export function pageHref(slug: string): string {
+  return `/halaman/${slug}`;
+}
+
+/** Dropdown options for the menu page picker: published pages only, title order. */
+export function buildPagePickerOptions(
+  pages: Pick<AdminPost, "id" | "title" | "status">[],
+): { value: string; label: string }[] {
+  return pages
+    .filter((page) => page.status === "published")
+    .sort((a, b) => a.title.localeCompare(b.title))
+    .map((page) => ({ value: String(page.id), label: page.title }));
 }

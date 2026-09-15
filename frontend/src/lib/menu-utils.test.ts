@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 
-import { buildParentOptions, flattenMenuTree } from "@/lib/menu-utils";
+import { buildPagePickerOptions, buildParentOptions, flattenMenuTree, pageHref } from "@/lib/menu-utils";
 
-import type { AdminMenu } from "@/lib/cms-admin-types";
+import type { AdminMenu, AdminPost } from "@/lib/cms-admin-types";
 
 function menu(overrides: Partial<AdminMenu> & { id: number }): AdminMenu {
   return {
@@ -11,6 +11,8 @@ function menu(overrides: Partial<AdminMenu> & { id: number }): AdminMenu {
     url: overrides.url ?? "/",
     target: "_self",
     icon: null,
+    link_type: "route",
+    linked_post_id: null,
     menu_location: "header",
     parent_id: overrides.parent_id ?? null,
     sort_order: overrides.sort_order ?? 0,
@@ -19,6 +21,15 @@ function menu(overrides: Partial<AdminMenu> & { id: number }): AdminMenu {
     updated_at: "2026-01-01T00:00:00.000Z",
     children: overrides.children ?? [],
   };
+}
+
+function page(overrides: Partial<AdminPost> & { id: number }): AdminPost {
+  return {
+    id: overrides.id,
+    title: overrides.title ?? `Halaman ${overrides.id}`,
+    slug: overrides.slug ?? `halaman-${overrides.id}`,
+    status: overrides.status ?? "published",
+  } as AdminPost;
 }
 
 describe("flattenMenuTree", () => {
@@ -60,5 +71,32 @@ describe("buildParentOptions", () => {
       { value: "1", label: "Beranda" },
       { value: "2", label: "— Profil" },
     ]);
+  });
+});
+
+describe("pageHref", () => {
+  it("builds the public halaman URL from a slug", () => {
+    expect(pageHref("tentang-kami")).toBe("/halaman/tentang-kami");
+  });
+});
+
+describe("buildPagePickerOptions", () => {
+  it("keeps only published pages and sorts by title", () => {
+    const options = buildPagePickerOptions([
+      page({ id: 3, title: "Sejarah" }),
+      page({ id: 1, title: "Alur Layanan", status: "draft" }),
+      page({ id: 2, title: "Profil" }),
+    ]);
+
+    expect(options).toEqual([
+      { value: "2", label: "Profil" },
+      { value: "3", label: "Sejarah" },
+    ]);
+  });
+
+  it("returns empty array when no pages are published", () => {
+    expect(
+      buildPagePickerOptions([page({ id: 1, status: "draft" })]),
+    ).toEqual([]);
   });
 });

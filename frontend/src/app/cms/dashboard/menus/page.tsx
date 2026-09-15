@@ -2,7 +2,7 @@
 
 import { DndContext, closestCenter, KeyboardSensor, PointerSensor, useSensor, useSensors, type DragEndEvent } from "@dnd-kit/core";
 import { SortableContext, sortableKeyboardCoordinates, verticalListSortingStrategy } from "@dnd-kit/sortable";
-import { useState, useCallback, useMemo } from "react";
+import { useState, useCallback, useEffect, useMemo } from "react";
 import { toast } from "sonner";
 
 import { SortableMenuItem } from "@/components/cms/menu-sortable-item";
@@ -17,10 +17,10 @@ import { Separator } from "@/components/ui/separator";
 import { useAdminResource } from "@/hooks/use-admin-resource";
 import { adminList, adminCreate, adminUpdate, adminDelete, adminReorder } from "@/lib/cms-admin-client";
 import { normalizeMenuTree, findMenuInTree, getSiblings } from "@/lib/menu-reorder";
-import { buildParentOptions, EMPTY_MENU_FORM, flattenMenuTree, type LocationFilter, type MenuWithDepth } from "@/lib/menu-utils";
+import { buildPagePickerOptions, buildParentOptions, EMPTY_MENU_FORM, flattenMenuTree, pageHref, type LocationFilter, type MenuWithDepth } from "@/lib/menu-utils";
 import { cn } from "@/lib/utils";
 
-import type { AdminMenu, AdminMenuFormData, AdminResourceResponse } from "@/lib/cms-admin-types";
+import type { AdminMenu, AdminMenuFormData, AdminPaginatedResponse, AdminPost, AdminResourceResponse } from "@/lib/cms-admin-types";
 
 export default function MenusPage() {
   // Form dialog state
@@ -29,6 +29,10 @@ export default function MenusPage() {
   const [form, setForm] = useState<AdminMenuFormData>(EMPTY_MENU_FORM);
   const [formError, setFormError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+
+  // Halaman picker state (loaded lazily when the dialog first opens)
+  const [linkedPages, setLinkedPages] = useState<AdminPost[]>([]);
+  const [pagesLoading, setPagesLoading] = useState(false);
 
   // Delete dialog state
   const [deleteTarget, setDeleteTarget] = useState<AdminMenu | null>(null);
@@ -44,6 +48,44 @@ export default function MenusPage() {
     [],
   );
   const menus = useMemo(() => menuData ?? [], [menuData]);
+
+  // Load published halaman once, the first time the form dialog opens.
+  useEffect(() => {
+    if (!dialogOpen || pagesLoading || linkedPages.length > 0) return;
+    let cancelled = false;
+    setPagesLoading(true);
+    adminList<AdminPaginatedResponse<AdminPost>>("admin/pages", {
+      status: "published",
+      per_page: 100,
+    })
+      .then((res) => {
+        if (!cancelled) setLinkedPages(res.data ?? []);
+      })
+      .catch(() => {
+        // Picker stays empty; manual URL entry remains available.
+      })
+      .finally(() => {
+        if (!cancelled) setPagesLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [dialogOpen, pagesLoading, linkedPages.length]);
+
+  const pagePickerOptions = useMemo(() => {
+    const options = buildPagePickerOptions(linkedPages);
+    const linked = form.linked_post_id;
+    if (linked && !options.some((opt) => opt.value === String(linked))) {
+      // Linked page is unpublished/deleted but still referenced — keep it visible.
+      options.unshift({ value: String(linked), label: `Halaman #${linked}` });
+    }
+    return options;
+  }, [linkedPages, form.linked_post_id]);
+
+  const linkedPage = useMemo(
+    () => linkedPages.find((p) => p.id === form.linked_post_id) ?? null,
+    [linkedPages, form.linked_post_id],
+  );
 
   // DnD sensors
   const sensors = useSensors(
@@ -126,6 +168,8 @@ export default function MenusPage() {
       url: menu.url,
       target: menu.target ?? "_self",
       icon: menu.icon,
+      link_type: menu.link_type,
+      linked_post_id: menu.linked_post_id,
       menu_location: menu.menu_location,
       parent_id: menu.parent_id,
       sort_order: menu.sort_order,
@@ -133,6 +177,21 @@ export default function MenusPage() {
     });
     setFormError(null);
     setDialogOpen(true);
+  };
+
+  const handleSelectLinkedPage = (value: string) => {
+    if (value === "none") {
+      setForm((prev) => ({ ...prev, link_type: null, linked_post_id: null }));
+      return;
+    }
+    const page = linkedPages.find((p) => String(p.id) === value);
+    if (!page) return;
+    setForm((prev) => ({
+      ...prev,
+      url: pageHref(page.slug),
+      link_type: "page",
+      linked_post_id: page.id,
+    }));
   };
 
   const handleSave = async () => {
@@ -330,13 +389,52 @@ export default function MenusPage() {
             </div>
 
             <div className="space-y-2">
+              <Label htmlFor="menu-linked-page">Tautan dari Halaman</Label>
+              <Select
+                value={form.linked_post_id ? String(form.linked_post_id) : "none"}
+                onValueChange={handleSelectLinkedPage}
+                disabled={pagesLoading && linkedPages.length === 0}
+              >
+                <SelectTrigger id="menu-linked-page">
+                  <SelectValue
+                    placeholder={pagesLoading && linkedPages.length === 0 ? "Memuat halaman..." : "Pilih halaman (opsional)"}
+                  />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="none">URL manual</SelectItem>
+                  {pagePickerOptions.map((opt) => (
+                    <SelectItem key={opt.value} value={opt.value}>
+                      {opt.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              <p className="text-xs text-muted-foreground">
+                Pilih halaman yang sudah ada — URL terisi otomatis.
+              </p>
+            </div>
+
+            <div className="space-y-2">
               <Label htmlFor="menu-url">URL *</Label>
               <Input
                 id="menu-url"
                 value={form.url}
-                onChange={(e) => setForm((prev) => ({ ...prev, url: e.target.value }))}
+                onChange={(e) =>
+                  setForm((prev) => ({
+                    ...prev,
+                    url: e.target.value,
+                    // Manual URL edit wins over the linked halaman.
+                    link_type: null,
+                    linked_post_id: null,
+                  }))
+                }
                 placeholder="/halaman atau https://example.com"
               />
+              {linkedPage && (
+                <p className="text-xs text-muted-foreground">
+                  Terhubung ke halaman &ldquo;{linkedPage.title}&rdquo;. Mengubah URL akan melepas tautan.
+                </p>
+              )}
             </div>
 
             <div className="grid grid-cols-2 gap-4">
