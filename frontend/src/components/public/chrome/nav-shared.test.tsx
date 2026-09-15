@@ -67,4 +67,33 @@ describe("NavBarItem self-link (#)", () => {
 
     expect(document.querySelector("a[href='/berita']")).not.toBeNull();
   });
+
+  it("flattens level-3 subtrees into the level-2 panel", () => {
+    render(
+      <NavBarItem
+        item={item({
+          label: "Layanan",
+          href: "#",
+          children: [
+            item({
+              label: "Profil",
+              href: "#",
+              children: [item({ label: "Sejarah", href: "/profil/sejarah" })],
+            }),
+            item({ label: "Skema", href: "/layanan/skema" }),
+          ],
+        })}
+        pathname="/"
+      />,
+    );
+
+    // Level 2: "Profil" cannot open another dropdown — it renders as its
+    // own self-link span (href "#"), not a toggle button.
+    expect(screen.queryByRole("button", { name: /Profil/ })).toBeNull();
+    expect(screen.getByText("Profil").tagName).toBe("SPAN");
+
+    // Level 3: flattened into the same panel as a plain link.
+    expect(document.querySelector("a[href='/profil/sejarah']")).not.toBeNull();
+    expect(document.querySelector("a[href='/layanan/skema']")).not.toBeNull();
+  });
 });

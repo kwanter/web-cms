@@ -77,16 +77,25 @@ function MenuAnchor({
   );
 }
 
+/** Maximum dropdown levels the header renders: top bar + one panel. */
+export const NAV_MAX_DROPDOWN_DEPTH = 2;
+
 export function NavBarItem({
   item,
   pathname,
   onClick,
+  depth = 1,
 }: {
   item: MenuItem;
   pathname: string;
   onClick?: () => void;
+  depth?: number;
 }) {
   const hasChildren = (item.children?.length ?? 0) > 0;
+  // Depth cap: at the deepest rendered level an item with children is shown
+  // as its own link and its subtree is flattened into the same panel, so an
+  // over-nested menu in the admin can never produce a 3rd fly-out.
+  const opensDropdown = hasChildren && depth < NAV_MAX_DROPDOWN_DEPTH;
   const active = isMenuItemActive(item, pathname);
   const [open, setOpen] = useState(false);
   const navItemRef = useRef<HTMLDivElement>(null);
@@ -197,7 +206,7 @@ export function NavBarItem({
       ref={navItemRef}
       onKeyDown={handleKeyDown}
     >
-      {hasChildren ? (
+      {opensDropdown ? (
         <>
           <button
             type="button"
@@ -231,6 +240,7 @@ export function NavBarItem({
                 key={`${item.href}-${child.href}-${child.label}`}
                 item={child}
                 pathname={pathname}
+                depth={depth + 1}
                 onClick={() => {
                   setOpen(false);
                   onClick?.();
@@ -238,6 +248,27 @@ export function NavBarItem({
               />
             ))}
           </div>
+        </>
+      ) : hasChildren ? (
+        // Depth cap reached: flatten — the item renders as its own link and
+        // its subtree is inlined into the same panel.
+        <>
+          <MenuAnchor
+            item={item}
+            className={active ? "nav-link nav-link--active" : "nav-link"}
+            onClick={onClick}
+          >
+            {item.label}
+          </MenuAnchor>
+          {(item.children ?? []).map((child) => (
+            <NavBarItem
+              key={`${item.href}-${child.href}-${child.label}`}
+              item={child}
+              pathname={pathname}
+              depth={depth + 1}
+              onClick={() => onClick?.()}
+            />
+          ))}
         </>
       ) : (
         <MenuAnchor
