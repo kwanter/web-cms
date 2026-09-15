@@ -5444,6 +5444,48 @@ body[data-contrast="yellow_black"] .ketua-page__profile-copy p:not(.ketua-page__
   background: rgba(122, 87, 64, 0.035);
 }
 
+/* ── Editor table variants (wp-table-tools) ────────────────────────────
+   wp-table--* classes survive sanitize-html (class is allowed on table).
+   Borderless keeps borders but transparent so cell geometry is unchanged. */
+.article-body table.wp-table--borderless,
+.article-body table.wp-table--borderless th,
+.article-body table.wp-table--borderless td {
+  border-color: transparent;
+}
+
+.article-body table.wp-table--stripes-none tr:nth-child(even) td {
+  background: transparent;
+}
+
+.article-body table.wp-table--border-gray,
+.article-body table.wp-table--border-gray th,
+.article-body table.wp-table--border-gray td {
+  border-color: #64748b;
+}
+
+.article-body table.wp-table--border-red,
+.article-body table.wp-table--border-red th,
+.article-body table.wp-table--border-red td {
+  border-color: #8d1f16;
+}
+
+.article-body table.wp-table--border-amber,
+.article-body table.wp-table--border-amber th,
+.article-body table.wp-table--border-amber td {
+  border-color: #d97706;
+}
+
+.article-body table.wp-table--border-green,
+.article-body table.wp-table--border-green th,
+.article-body table.wp-table--border-green td {
+  border-color: #15803d;
+}
+
+.article-body table.wp-table--border-blue,
+.article-body table.wp-table--border-blue th,
+.article-body table.wp-table--border-blue td {
+  border-color: #2563eb;
+}
 
 .article-body blockquote p { margin: 0; }
 
@@ -7192,6 +7234,52 @@ body[data-contrast="yellow_black"] .ketua-page__profile-copy p:not(.ketua-page__
 
 .wp-editor-canvas.resize-cursor {
   cursor: col-resize;
+}
+
+/* wp-table--* variants: mirror the published .article-body table styles so
+   what the editor shows matches what renders on the site. */
+.ProseMirror table.wp-table--borderless,
+.wp-editor-canvas table.wp-table--borderless,
+.ProseMirror table.wp-table--borderless td,
+.ProseMirror table.wp-table--borderless th,
+.wp-editor-canvas table.wp-table--borderless td,
+.wp-editor-canvas table.wp-table--borderless th {
+  border-color: transparent;
+}
+
+.ProseMirror table.wp-table--border-gray td,
+.ProseMirror table.wp-table--border-gray th,
+.wp-editor-canvas table.wp-table--border-gray td,
+.wp-editor-canvas table.wp-table--border-gray th {
+  border-color: #64748b;
+}
+
+.ProseMirror table.wp-table--border-red td,
+.ProseMirror table.wp-table--border-red th,
+.wp-editor-canvas table.wp-table--border-red td,
+.wp-editor-canvas table.wp-table--border-red th {
+  border-color: #8d1f16;
+}
+
+.ProseMirror table.wp-table--border-amber td,
+.ProseMirror table.wp-table--border-amber th,
+.wp-editor-canvas table.wp-table--border-amber td,
+.wp-editor-canvas table.wp-table--border-amber th {
+  border-color: #d97706;
+}
+
+.ProseMirror table.wp-table--border-green td,
+.ProseMirror table.wp-table--border-green th,
+.wp-editor-canvas table.wp-table--border-green td,
+.wp-editor-canvas table.wp-table--border-green th {
+  border-color: #15803d;
+}
+
+.ProseMirror table.wp-table--border-blue td,
+.ProseMirror table.wp-table--border-blue th,
+.wp-editor-canvas table.wp-table--border-blue td,
+.wp-editor-canvas table.wp-table--border-blue th {
+  border-color: #2563eb;
 }
 
 .wp-editor-canvas figure.wp-block-image {

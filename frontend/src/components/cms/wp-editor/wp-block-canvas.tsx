@@ -66,6 +66,22 @@ const WpTableHeader = TableHeader.extend({
   },
 });
 
+// Carries the wp-table--* border/stripes variant classes (wp-table-tools);
+// class survives sanitize-html on publish, so styles round-trip.
+const WpTable = Table.extend({
+  addAttributes() {
+    return {
+      ...this.parent?.(),
+      tableClass: {
+        default: null,
+        parseHTML: (element) => element.getAttribute("class"),
+        renderHTML: (attributes: { tableClass?: string | null }) =>
+          attributes.tableClass ? { class: attributes.tableClass } : {},
+      },
+    };
+  },
+});
+
 const WpImage = BaseImage.extend({
   addAttributes() {
     return {
@@ -166,7 +182,7 @@ export function WpBlockCanvas({ value, onChange, onEditorStateChange, ref }: { v
     extensions: [
       StarterKit,
       WpImage.configure({ inline: false, allowBase64: false }),
-      Table.configure({ resizable: true, handleWidth: 5, cellMinWidth: 80 }),
+      WpTable.configure({ resizable: true, handleWidth: 5, cellMinWidth: 80 }),
       TableRow,
       WpTableHeader,
       WpTableCell,

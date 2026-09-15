@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 
-import { getTableCommandAvailability, getWpTableCommands, insertWpTable, runWpTableCommand, sanitizeTableSize } from "./wp-table-tools";
+import { buildTableClass, getTableCommandAvailability, getWpTableBorderState, getWpTableCommands, insertWpTable, isWpTableBorderCommandActive, parseTableClass, runWpTableCommand, sanitizeTableSize } from "./wp-table-tools";
 
 import type { Editor } from "@tiptap/react";
 
@@ -32,6 +32,16 @@ describe("wp table tools", () => {
       "cell-yellow",
       "cell-blue",
       "cell-clear",
+      "border-on",
+      "border-off",
+      "stripes-on",
+      "stripes-off",
+      "border-color-default",
+      "border-color-gray",
+      "border-color-red",
+      "border-color-amber",
+      "border-color-green",
+      "border-color-blue",
       "fix-tables",
       "delete-table",
     ]);
@@ -67,9 +77,82 @@ describe("wp table tools", () => {
   });
 });
 
+describe("wp table border state", () => {
+  it("parses the bordered+striped default when no variant classes exist", () => {
+    expect(parseTableClass(null)).toEqual({ bordered: true, stripes: true, borderColor: "default" });
+    expect(parseTableClass("")).toEqual({ bordered: true, stripes: true, borderColor: "default" });
+    expect(getWpTableBorderState(fakeEditor({ inTable: true }))).toEqual({
+      bordered: true,
+      stripes: true,
+      borderColor: "default",
+    });
+  });
+
+  it("round-trips variant classes through build/parse", () => {
+    const state = { bordered: false, stripes: false, borderColor: "red" as const };
+
+    expect(parseTableClass(buildTableClass(state))).toEqual(state);
+    expect(buildTableClass({ bordered: true, stripes: true, borderColor: "default" })).toBeNull();
+  });
+
+  it("falls back to the default color for unknown color classes", () => {
+    expect(parseTableClass("wp-table--border-pink").borderColor).toBe("default");
+  });
+});
+
+describe("wp table border commands", () => {
+  it("writes variant classes via updateAttributes on the table node", () => {
+    const editor = fakeEditor({ inTable: true });
+
+    runWpTableCommand(editor, "border-off");
+
+    expect(editor.__chain.updateAttributes).toHaveBeenCalledWith("table", { tableClass: "wp-table--borderless" });
+    expect(editor.__chain.run).toHaveBeenCalled();
+  });
+
+  it("merges border patches onto the table's current state", () => {
+    const editor = fakeEditor({ inTable: true, tableClass: "wp-table--borderless" });
+
+    runWpTableCommand(editor, "stripes-off");
+
+    expect(editor.__chain.updateAttributes).toHaveBeenCalledWith("table", {
+      tableClass: "wp-table--borderless wp-table--stripes-none",
+    });
+  });
+
+  it("clears the class attribute when the state returns to default", () => {
+    const editor = fakeEditor({ inTable: true, tableClass: "wp-table--borderless" });
+
+    runWpTableCommand(editor, "border-on");
+
+    expect(editor.__chain.updateAttributes).toHaveBeenCalledWith("table", { tableClass: null });
+
+    const colorEditor = fakeEditor({ inTable: true, tableClass: "wp-table--border-red" });
+
+    runWpTableCommand(colorEditor, "border-color-default");
+
+    expect(colorEditor.__chain.updateAttributes).toHaveBeenCalledWith("table", { tableClass: null });
+  });
+});
+
+describe("isWpTableBorderCommandActive", () => {
+  it("reflects the parsed table state on border buttons", () => {
+    const state = parseTableClass("wp-table--stripes-none wp-table--border-amber");
+
+    expect(isWpTableBorderCommandActive("border-on", state)).toBe(true);
+    expect(isWpTableBorderCommandActive("border-off", state)).toBe(false);
+    expect(isWpTableBorderCommandActive("stripes-off", state)).toBe(true);
+    expect(isWpTableBorderCommandActive("stripes-on", state)).toBe(false);
+    expect(isWpTableBorderCommandActive("border-color-amber", state)).toBe(true);
+    expect(isWpTableBorderCommandActive("border-color-red", state)).toBe(false);
+    expect(isWpTableBorderCommandActive("border-color-default", state)).toBe(false);
+    expect(isWpTableBorderCommandActive("cell-gray", state)).toBe(false);
+  });
+});
+
 type FakeEditor = Editor & { __chain: Record<string, ReturnType<typeof vi.fn>> };
 
-function fakeEditor({ inTable }: { inTable: boolean }): FakeEditor {
+function fakeEditor({ inTable, tableClass }: { inTable: boolean; tableClass?: string | null }): FakeEditor {
   const chain = {
     focus: vi.fn(() => chain),
     insertTable: vi.fn(() => chain),
@@ -86,6 +169,7 @@ function fakeEditor({ inTable }: { inTable: boolean }): FakeEditor {
     splitCell: vi.fn(() => chain),
     setTextAlign: vi.fn(() => chain),
     setCellAttribute: vi.fn(() => chain),
+    updateAttributes: vi.fn(() => chain),
     fixTables: vi.fn(() => chain),
     deleteTable: vi.fn(() => chain),
     run: vi.fn(() => true),
@@ -95,5 +179,6 @@ function fakeEditor({ inTable }: { inTable: boolean }): FakeEditor {
     __chain: chain,
     chain: vi.fn(() => chain),
     isActive: vi.fn((name: string) => name === "table" && inTable),
+    getAttributes: vi.fn(() => ({ tableClass: tableClass ?? null })),
   } as unknown as FakeEditor;
 }
