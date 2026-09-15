@@ -29,7 +29,7 @@ import {
 import { useEffect, useState } from "react";
 
 import { getWpToolbarBlockType, type WpToolbarBlockType } from "@/components/cms/wp-editor/wp-inline-toolbar-state";
-import { getTableCommandAvailability, getWpTableCommands, insertWpTable, runWpTableCommand, WP_TABLE_PRESETS } from "@/components/cms/wp-editor/wp-table-tools";
+import { getTableCommandAvailability, getWpTableBorderState, getWpTableCommands, insertWpTable, isWpTableBorderCommandActive, runWpTableCommand, WP_TABLE_PRESETS } from "@/components/cms/wp-editor/wp-table-tools";
 import { Button } from "@/components/ui/button";
 
 import type { WpTableCommand } from "@/components/cms/wp-editor/wp-table-tools";
@@ -78,6 +78,7 @@ function setBlockType(editor: Editor, value: WpToolbarBlockType) {
 
 function TableToolbar({ editor }: { editor: Editor }) {
   const availability = getTableCommandAvailability(editor);
+  const borderState = getWpTableBorderState(editor);
   const groups: Array<{ label: string; id: WpTableCommand["group"] }> = [
     { label: "Rows", id: "rows" },
     { label: "Columns", id: "columns" },
@@ -85,6 +86,7 @@ function TableToolbar({ editor }: { editor: Editor }) {
     { label: "Cells", id: "cells" },
     { label: "Align", id: "align" },
     { label: "Color", id: "color" },
+    { label: "Border", id: "border" },
     { label: "Table", id: "danger" },
   ];
 
@@ -95,7 +97,13 @@ function TableToolbar({ editor }: { editor: Editor }) {
         <div key={group.id} className="flex shrink-0 items-center gap-1 rounded-lg bg-white/80 px-1 py-1">
           <span className="px-1 text-[10px] font-semibold uppercase tracking-wide text-slate-400">{group.label}</span>
           {getWpTableCommands().filter((command) => command.group === group.id).map((command) => (
-            <TableCommandButton key={command.id} command={command} disabled={!availability[command.id]} editor={editor} />
+            <TableCommandButton
+              key={command.id}
+              command={command}
+              disabled={!availability[command.id]}
+              active={isWpTableBorderCommandActive(command.id, borderState)}
+              editor={editor}
+            />
           ))}
         </div>
       ))}
@@ -103,11 +111,11 @@ function TableToolbar({ editor }: { editor: Editor }) {
   );
 }
 
-function TableCommandButton({ command, disabled, editor }: { command: WpTableCommand; disabled: boolean; editor: Editor }) {
+function TableCommandButton({ command, disabled, active, editor }: { command: WpTableCommand; disabled: boolean; active?: boolean; editor: Editor }) {
   const icon = commandIcon(command.id);
 
   return (
-    <ToolButton label={command.label} disabled={disabled} onClick={() => runWpTableCommand(editor, command.id)}>
+    <ToolButton label={command.label} disabled={disabled} active={active} onClick={() => runWpTableCommand(editor, command.id)}>
       {icon ?? <span className="text-xs">{command.label}</span>}
     </ToolButton>
   );

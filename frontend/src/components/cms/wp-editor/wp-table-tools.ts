@@ -19,19 +19,79 @@ export type WpTableCommandId =
   | "cell-yellow"
   | "cell-blue"
   | "cell-clear"
+  | "border-on"
+  | "border-off"
+  | "stripes-on"
+  | "stripes-off"
+  | "border-color-default"
+  | "border-color-gray"
+  | "border-color-red"
+  | "border-color-amber"
+  | "border-color-green"
+  | "border-color-blue"
   | "fix-tables"
   | "delete-table";
 
 export type WpTableCommand = {
   id: WpTableCommandId;
   label: string;
-  group: "rows" | "columns" | "headers" | "cells" | "align" | "color" | "danger";
+  group: "rows" | "columns" | "headers" | "cells" | "align" | "color" | "border" | "danger";
 };
 
 export type WpTableSize = {
   rows: number;
   cols: number;
 };
+
+export type WpTableBorderColor = "default" | "gray" | "red" | "amber" | "green" | "blue";
+
+/** Border/stripes state of one table, derived from its wp-table--* classes. */
+export type WpTableBorderState = {
+  bordered: boolean;
+  stripes: boolean;
+  borderColor: WpTableBorderColor;
+};
+
+/** Default look matches the published .article-body table styles. */
+export const WP_TABLE_DEFAULT_BORDER_STATE: WpTableBorderState = {
+  bordered: true,
+  stripes: true,
+  borderColor: "default",
+};
+
+export const WP_TABLE_BORDER_COLORS: Array<{ id: WpTableBorderColor; label: string }> = [
+  { id: "default", label: "Auto" },
+  { id: "gray", label: "Gray" },
+  { id: "red", label: "Red" },
+  { id: "amber", label: "Amber" },
+  { id: "green", label: "Green" },
+  { id: "blue", label: "Blue" },
+];
+
+const BORDER_COLOR_CLASS_PREFIX = "wp-table--border-";
+
+export function parseTableClass(tableClass: string | null | undefined): WpTableBorderState {
+  const classes = (tableClass ?? "").split(/\s+/).filter(Boolean);
+
+  const colorClass = classes.find((cls) => cls.startsWith(BORDER_COLOR_CLASS_PREFIX));
+  const borderColor = (colorClass?.slice(BORDER_COLOR_CLASS_PREFIX.length) ?? "default") as WpTableBorderColor;
+
+  return {
+    bordered: !classes.includes("wp-table--borderless"),
+    stripes: !classes.includes("wp-table--stripes-none"),
+    borderColor: WP_TABLE_BORDER_COLORS.some((color) => color.id === borderColor)
+      ? borderColor
+      : "default",
+  };
+}
+
+export function buildTableClass(state: WpTableBorderState): string | null {
+  const classes: string[] = [];
+  if (!state.bordered) classes.push("wp-table--borderless");
+  if (!state.stripes) classes.push("wp-table--stripes-none");
+  if (state.borderColor !== "default") classes.push(`${BORDER_COLOR_CLASS_PREFIX}${state.borderColor}`);
+  return classes.length > 0 ? classes.join(" ") : null;
+}
 
 export const WP_TABLE_PRESETS: WpTableSize[] = [
   { rows: 2, cols: 2 },
@@ -59,6 +119,15 @@ const TABLE_COMMANDS: WpTableCommand[] = [
   { id: "cell-yellow", label: "Yellow", group: "color" },
   { id: "cell-blue", label: "Blue", group: "color" },
   { id: "cell-clear", label: "Clear", group: "color" },
+  { id: "border-on", label: "Borders on", group: "border" },
+  { id: "border-off", label: "No borders", group: "border" },
+  { id: "stripes-on", label: "Stripes on", group: "border" },
+  { id: "stripes-off", label: "Stripes off", group: "border" },
+  ...WP_TABLE_BORDER_COLORS.map((color) => ({
+    id: `border-color-${color.id}` as WpTableCommandId,
+    label: color.label,
+    group: "border" as const,
+  })),
   { id: "fix-tables", label: "Repair", group: "danger" },
   { id: "delete-table", label: "Delete table", group: "danger" },
 ];
@@ -77,6 +146,32 @@ export function sanitizeTableSize(rows: number, cols: number): WpTableSize {
 
 export function getWpTableCommands(): WpTableCommand[] {
   return TABLE_COMMANDS;
+}
+
+/** Border/stripes state of the table the caret is currently in. */
+export function getWpTableBorderState(editor: Editor): WpTableBorderState {
+  const attributes = editor.getAttributes("table") as { tableClass?: string | null };
+  return parseTableClass(attributes.tableClass);
+}
+
+/** Whether a border-group toolbar button should render active for this state. */
+export function isWpTableBorderCommandActive(
+  commandId: WpTableCommandId,
+  state: WpTableBorderState,
+): boolean {
+  if (commandId === "border-on") return state.bordered;
+  if (commandId === "border-off") return !state.bordered;
+  if (commandId === "stripes-on") return state.stripes;
+  if (commandId === "stripes-off") return !state.stripes;
+  if (commandId.startsWith("border-color-")) {
+    return state.borderColor === (commandId.slice("border-color-".length) as WpTableBorderColor);
+  }
+  return false;
+}
+
+function applyWpTableBorderPatch(editor: Editor, patch: Partial<WpTableBorderState>): boolean {
+  const next = { ...getWpTableBorderState(editor), ...patch };
+  return tableChain(editor).updateAttributes("table", { tableClass: buildTableClass(next) }).run();
 }
 
 export function getTableCommandAvailability(editor: Editor): Record<WpTableCommandId, boolean> {
@@ -117,6 +212,15 @@ export function runWpTableCommand(editor: Editor, command: WpTableCommandId): bo
   if (command === "cell-yellow") return chain.setCellAttribute("backgroundColor", "#fef9c3").run();
   if (command === "cell-blue") return chain.setCellAttribute("backgroundColor", "#dbeafe").run();
   if (command === "cell-clear") return chain.setCellAttribute("backgroundColor", null).run();
+  if (command === "border-on") return applyWpTableBorderPatch(editor, { bordered: true });
+  if (command === "border-off") return applyWpTableBorderPatch(editor, { bordered: false });
+  if (command === "stripes-on") return applyWpTableBorderPatch(editor, { stripes: true });
+  if (command === "stripes-off") return applyWpTableBorderPatch(editor, { stripes: false });
+  if (command.startsWith("border-color-")) {
+    return applyWpTableBorderPatch(editor, {
+      borderColor: command.slice("border-color-".length) as WpTableBorderColor,
+    });
+  }
   if (command === "fix-tables") return chain.fixTables().run();
   return chain.deleteTable().run();
 }
