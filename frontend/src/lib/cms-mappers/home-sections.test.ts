@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 
+import { mapHomeScreenData } from "@/lib/cms-mappers/home";
 import {
   mapGallerySection,
   mapHeroSection,
@@ -9,7 +10,6 @@ import {
   mapSurveySidebar,
   mapTopicTabsSection,
 } from "@/lib/cms-mappers/home-sections";
-import { mapHomeScreenData } from "@/lib/cms-mappers/home";
 
 import type {
   ApiApplication,

@@ -1,5 +1,3 @@
-import { mapHomepageKetuaGreeting } from "./shared";
-
 import {
   mapGallerySection,
   mapHeroSection,
@@ -10,6 +8,8 @@ import {
   mapSurveySidebar,
   mapTopicTabsSection,
 } from "./home-sections";
+import { mapHomepageKetuaGreeting } from "./shared";
+
 
 import type { ApiHomepageResponse, ApiPost, HomeScreenData } from "@/lib/cms-types";
 
