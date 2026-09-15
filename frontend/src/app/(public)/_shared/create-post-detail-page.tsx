@@ -1,8 +1,8 @@
 import { notFound } from "next/navigation";
 
 import { NewsDetailScreen } from "@/components/public-pages";
-import { getPost } from "@/lib/cms-client";
-import { mapPostDetailScreenData } from "@/lib/cms-mappers";
+import { getHomepage, getPost, getPosts } from "@/lib/cms-client";
+import { mapPostDetailScreenData, mapSurveySidebar } from "@/lib/cms-mappers";
 import { buildPostMetadata } from "@/lib/seo";
 
 import type { Metadata } from "next";
@@ -30,13 +30,32 @@ export function createPostDetailPage(pathPrefix: string) {
     params: Promise<{ slug: string }>;
   }) {
     const { slug } = await params;
-    const post = await getPost(slug);
+    // getPost is request-cached (generateMetadata + body share one fetch);
+    // homepage/posts feed the detail sidebar (Pengumuman/Survei/Berita
+    // Terbaru) and reuse the 60s backend + ISR cache like every public read.
+    const [post, postsFeed, homepage] = await Promise.all([
+      getPost(slug),
+      getPosts(),
+      getHomepage(),
+    ]);
 
     if (!post) {
       notFound();
     }
 
-    return <NewsDetailScreen data={mapPostDetailScreenData(post)} />;
+    const surveySidebar = mapSurveySidebar(homepage);
+
+    return (
+      <NewsDetailScreen
+        data={mapPostDetailScreenData(post, {
+          sidebar: {
+            latestPosts: postsFeed.data,
+            surveyItems: surveySidebar.items,
+            surveyFormUrl: surveySidebar.formUrl,
+          },
+        })}
+      />
+    );
   }
 
   return {

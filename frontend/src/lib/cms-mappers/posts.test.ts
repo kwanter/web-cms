@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import { mapPostDetailScreenData } from "@/lib/cms-mappers/posts";
 
-import type { ApiPostDetailResponse } from "@/lib/cms-types";
+import type { ApiPost, ApiPostDetailResponse } from "@/lib/cms-types";
 
 // resolveBrowserMediaUrl depends on browser env config; pin it to a fixed
 // origin so the test asserts on the mapper's mapping, not env resolution.
@@ -141,5 +141,73 @@ describe("mapPostDetailScreenData intro description", () => {
     const data = mapPostDetailScreenData(payload, { introDescription: false });
 
     expect(data.description).toBe("");
+  });
+});
+
+describe("mapPostDetailScreenData sidebar", () => {
+  function sidebarPost(slug: string, typeCategory: string | null = "berita"): ApiPost {
+    return {
+      id: slug.length,
+      title: `Berita ${slug}`,
+      slug,
+      excerpt: null,
+      content: null,
+      post_type: "post",
+      type_category: typeCategory,
+      status: "published",
+      featured_image_path: null,
+      video_url: null,
+      seo_title: null,
+      seo_description: null,
+      published_at: "2026-01-10T00:00:00.000Z",
+      author_id: null,
+      created_at: "2026-01-10T00:00:00.000Z",
+      updated_at: "2026-01-10T00:00:00.000Z",
+      deleted_at: null,
+    };
+  }
+
+  const surveyItems = [{ title: "IKM 4.70", href: "/survei" }];
+
+  it("defaults to empty sidebar fields when no sidebar option is passed", () => {
+    const data = mapPostDetailScreenData(payload);
+
+    expect(data.sidebarLatestItems).toEqual([]);
+    expect(data.sidebarSurveyItems).toEqual([]);
+    expect(data.sidebarSurveyFormUrl).toBe("");
+  });
+
+  it("excludes the current post and routes items to their category", () => {
+    const data = mapPostDetailScreenData(payload, {
+      sidebar: {
+        latestPosts: [
+          sidebarPost("berita-lampiran"), // current slug — must be dropped
+          sidebarPost("berita-lain", "pengumuman"),
+        ],
+      },
+    });
+
+    expect(data.sidebarLatestItems.map((item) => item.href)).toEqual([
+      "/pengumuman/berita-lain",
+    ]);
+  });
+
+  it("caps the latest list at five items", () => {
+    const data = mapPostDetailScreenData(payload, {
+      sidebar: {
+        latestPosts: ["a", "b", "c", "d", "e", "f", "g"].map((s) => sidebarPost(`slug-${s}`)),
+      },
+    });
+
+    expect(data.sidebarLatestItems).toHaveLength(5);
+  });
+
+  it("passes survey items and form URL through", () => {
+    const data = mapPostDetailScreenData(payload, {
+      sidebar: { surveyItems, surveyFormUrl: "https://forms.example.com/s" },
+    });
+
+    expect(data.sidebarSurveyItems).toEqual(surveyItems);
+    expect(data.sidebarSurveyFormUrl).toBe("https://forms.example.com/s");
   });
 });

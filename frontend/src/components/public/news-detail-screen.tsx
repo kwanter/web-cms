@@ -4,8 +4,10 @@ import { FileText, Play } from "lucide-react";
 import Image from "next/image";
 import { useState } from "react";
 
+import { SurveySidebarWidget } from "@/components/public/home-widgets";
 import { LinkList, MetaList, ScreenIntro, SurfaceCard } from "@/components/public/shared";
 import { ReadingProgress } from "@/components/reading-progress";
+import { RssSidebarWidget } from "@/components/rss-sidebar-widget";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { isEmbedHost } from "@/lib/cms-mappers/shared";
 import { sanitizeHtml } from "@/lib/sanitize-html";
@@ -144,6 +146,25 @@ export function NewsDetailScreen({ data }: { data: PostDetailScreenData }) {
             </SurfaceCard>
           ) : null}
         </div>
+
+        {/* Desktop-only: .sidebar-column is display:none below 1024px on
+            detail screens, so the article keeps full width on mobile. */}
+        <aside className="sidebar-column">
+          {data.sidebarLatestItems.length > 0 ? (
+            <SurfaceCard title="Berita Terbaru" compact>
+              <LinkList items={data.sidebarLatestItems} />
+            </SurfaceCard>
+          ) : null}
+          <SurfaceCard title="Pengumuman MA & Badilum" compact>
+            <RssSidebarWidget />
+          </SurfaceCard>
+          {data.sidebarSurveyItems.length > 0 ? (
+            <SurveySidebarWidget
+              items={data.sidebarSurveyItems}
+              formUrl={data.sidebarSurveyFormUrl}
+            />
+          ) : null}
+        </aside>
       </section>
     </div>
   );
