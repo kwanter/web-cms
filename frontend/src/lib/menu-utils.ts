@@ -53,12 +53,22 @@ export function pageHref(slug: string): string {
   return `/halaman/${slug}`;
 }
 
-/** Dropdown options for the menu page picker: published pages only, title order. */
+/**
+ * Dropdown options for the menu page picker: every existing page (drafts and
+ * scheduled get a status suffix so the admin can tell them apart), title order.
+ */
 export function buildPagePickerOptions(
   pages: Pick<AdminPost, "id" | "title" | "status">[],
 ): { value: string; label: string }[] {
   return pages
-    .filter((page) => page.status === "published")
     .sort((a, b) => a.title.localeCompare(b.title))
-    .map((page) => ({ value: String(page.id), label: page.title }));
+    .map((page) => ({
+      value: String(page.id),
+      label:
+        page.status === "published"
+          ? page.title
+          : page.status === "scheduled"
+            ? `${page.title} (terjadwal)`
+            : `${page.title} (draft)`,
+    }));
 }
