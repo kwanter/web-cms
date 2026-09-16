@@ -1,11 +1,8 @@
-import { formatDate, toPlainExcerpt } from "./shared";
+import { formatDate } from "./shared";
 
 import type { ApiPageDetailResponse, StaticPageScreenData } from "@/lib/cms-types";
 
-export function mapStaticPageScreenData(
-  payload: ApiPageDetailResponse,
-  options: { introDescription?: boolean } = {},
-): StaticPageScreenData {
+export function mapStaticPageScreenData(payload: ApiPageDetailResponse): StaticPageScreenData {
   const { page } = payload;
 
   const isKetuaPage = page.slug === "pengantar-ketua";
@@ -14,16 +11,9 @@ export function mapStaticPageScreenData(
     variant: isKetuaPage ? "ketua" : "default",
     breadcrumb: isKetuaPage ? "Pengantar Ketua" : "Halaman",
     title: page.title,
-    // Operator preference: these pages read without the auto-generated intro
-    // summary line (it repeated the body / source info). Preview surfaces pass
-    // introDescription: false for the same reason — the full body renders
-    // right below.
-    description:
-      options.introDescription === false ||
-      isKetuaPage ||
-      page.slug === "profil-layanan"
-        ? ""
-        : toPlainExcerpt(page.excerpt, page.content, 160),
+    // Static pages render their full body directly below the heading, so an
+    // auto-truncated excerpt here only repeats the content.
+    description: "",
     metaItems: isKetuaPage
       ? [{ label: "Diperbarui", value: formatDate(page.published_at) }]
       : [

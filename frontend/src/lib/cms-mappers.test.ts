@@ -335,7 +335,7 @@ describe("cms mappers", () => {
     expect(detail.bodyHtml).toContain("Isi artikel");
     expect(detail.mediaItems[0]?.alt).toBe("Dokumentasi");
   });
-  it("strips html from page intro and omits slug from meta", () => {
+  it("omits the intro description on every static page and drops slug from meta", () => {
     const payload: ApiPageDetailResponse = {
       page: {
         id: 2,
@@ -362,38 +362,10 @@ describe("cms mappers", () => {
 
     const detail = mapStaticPageScreenData(payload);
 
-    expect(detail.description).toBe("Tugas dan Fungsi Pengadilan");
-    expect(detail.description).not.toContain("<");
-    expect(detail.metaItems.map((item) => item.label)).not.toContain("Slug");
-  });
-  it("preview mode drops the page intro description", () => {
-    const payload: ApiPageDetailResponse = {
-      page: {
-        id: 2,
-        title: "Tugas dan Fungsi",
-        slug: "tugas-dan-fungsi",
-        excerpt: "<p>Tugas dan Fungsi Pengadilan</p>",
-        content: "<p>Isi halaman</p>",
-        post_type: "page",
-        type_category: null,
-        status: "published",
-        featured_image_path: null,
-        video_url: null,
-        seo_title: null,
-        seo_description: null,
-        published_at: "2026-07-17 00:00:00",
-        author_id: 2,
-        author: authorFixture("Admin PN Tanah Grogot"),
-        media: [],
-        created_at: "2026-07-17 00:00:00",
-        updated_at: "2026-07-17 00:00:00",
-        deleted_at: null,
-      },
-    };
-
-    const detail = mapStaticPageScreenData(payload, { introDescription: false });
-
+    // Regression pin: the body renders directly below the heading, so a
+    // non-empty excerpt must never surface as an intro line.
     expect(detail.description).toBe("");
     expect(detail.bodyHtml).toContain("Isi halaman");
+    expect(detail.metaItems.map((item) => item.label)).not.toContain("Slug");
   });
 });
