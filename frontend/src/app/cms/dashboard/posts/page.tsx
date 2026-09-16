@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  Copy,
   FileText,
   MoreHorizontal,
   PenLine,
@@ -40,7 +41,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { usePaginatedList } from "@/hooks/use-paginated-list";
-import { adminList, adminDelete } from "@/lib/cms-admin-client";
+import { adminList, adminDelete, adminDuplicate } from "@/lib/cms-admin-client";
 
 import type { AdminPaginatedResponse, AdminPost } from "@/lib/cms-admin-types";
 
@@ -67,6 +68,7 @@ export default function PostsPage() {
 function PostsContent() {
   const [deleteTarget, setDeleteTarget] = useState<AdminPost | null>(null);
   const [deleting, setDeleting] = useState(false);
+  const [duplicatingId, setDuplicatingId] = useState<number | null>(null);
 
   const {
     data: posts,
@@ -102,6 +104,18 @@ function PostsContent() {
       // Error handled by admin client
     } finally {
       setDeleting(false);
+    }
+  };
+
+  const handleDuplicate = async (id: number) => {
+    setDuplicatingId(id);
+    try {
+      await adminDuplicate("admin/posts", id);
+      refetch();
+    } catch {
+      // Error handled by admin client
+    } finally {
+      setDuplicatingId(null);
     }
   };
 
@@ -255,6 +269,9 @@ function PostsContent() {
                           <DropdownMenuItem asChild>
                             <Link href={`/cms/dashboard/posts/${post.id}/edit`}><PenLine className="mr-2 h-4 w-4" />Edit</Link>
                           </DropdownMenuItem>
+                          <DropdownMenuItem disabled={duplicatingId === post.id} onClick={() => handleDuplicate(post.id)}>
+                            <Copy className="mr-2 h-4 w-4" />{duplicatingId === post.id ? "Menyalin..." : "Duplikat"}
+                          </DropdownMenuItem>
                           <DropdownMenuItem className="text-destructive focus:text-destructive" onClick={() => setDeleteTarget(post)}>
                             <Trash2 className="mr-2 h-4 w-4" />Hapus
                           </DropdownMenuItem>
@@ -307,6 +324,9 @@ function PostsContent() {
                     <DropdownMenuContent align="end">
                       <DropdownMenuItem asChild>
                         <Link href={`/cms/dashboard/posts/${post.id}/edit`}><PenLine className="mr-2 h-4 w-4" />Edit</Link>
+                      </DropdownMenuItem>
+                      <DropdownMenuItem disabled={duplicatingId === post.id} onClick={() => handleDuplicate(post.id)}>
+                        <Copy className="mr-2 h-4 w-4" />{duplicatingId === post.id ? "Menyalin..." : "Duplikat"}
                       </DropdownMenuItem>
                       <DropdownMenuItem className="text-destructive focus:text-destructive" onClick={() => setDeleteTarget(post)}>
                         <Trash2 className="mr-2 h-4 w-4" />Hapus

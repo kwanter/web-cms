@@ -1,5 +1,6 @@
 "use client";
 
+import { Copy } from "lucide-react";
 import Link from "next/link";
 import { Suspense, useState } from "react";
 
@@ -30,7 +31,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { usePaginatedList } from "@/hooks/use-paginated-list";
-import { adminList, adminDelete } from "@/lib/cms-admin-client";
+import { adminList, adminDelete, adminDuplicate } from "@/lib/cms-admin-client";
 
 import type { AdminPaginatedResponse, AdminPost } from "@/lib/cms-admin-types";
 
@@ -51,6 +52,7 @@ export default function PagesPage() {
 function PagesContent() {
   const [deleteTarget, setDeleteTarget] = useState<AdminPost | null>(null);
   const [deleting, setDeleting] = useState(false);
+  const [duplicatingId, setDuplicatingId] = useState<number | null>(null);
 
   const {
     data: pages,
@@ -86,6 +88,18 @@ function PagesContent() {
       // Error handled by admin client
     } finally {
       setDeleting(false);
+    }
+  };
+
+  const handleDuplicate = async (id: number) => {
+    setDuplicatingId(id);
+    try {
+      await adminDuplicate("admin/pages", id);
+      refetch();
+    } catch {
+      // Error handled by admin client
+    } finally {
+      setDuplicatingId(null);
     }
   };
 
@@ -186,6 +200,9 @@ function PagesContent() {
                           <DropdownMenuItem asChild>
                             <Link href={`/cms/dashboard/pages/${p.id}/edit`}>Edit</Link>
                           </DropdownMenuItem>
+                          <DropdownMenuItem disabled={duplicatingId === p.id} onClick={() => handleDuplicate(p.id)}>
+                            <Copy className="mr-2 h-4 w-4" />{duplicatingId === p.id ? "Menyalin..." : "Duplikat"}
+                          </DropdownMenuItem>
                           <DropdownMenuItem className="text-destructive" onClick={() => setDeleteTarget(p)}>Hapus</DropdownMenuItem>
                         </DropdownMenuContent>
                       </DropdownMenu>
@@ -233,6 +250,9 @@ function PagesContent() {
                     <DropdownMenuContent align="end">
                       <DropdownMenuItem asChild>
                         <Link href={`/cms/dashboard/pages/${p.id}/edit`}>Edit</Link>
+                      </DropdownMenuItem>
+                      <DropdownMenuItem disabled={duplicatingId === p.id} onClick={() => handleDuplicate(p.id)}>
+                        <Copy className="mr-2 h-4 w-4" />{duplicatingId === p.id ? "Menyalin..." : "Duplikat"}
                       </DropdownMenuItem>
                       <DropdownMenuItem className="text-destructive" onClick={() => setDeleteTarget(p)}>Hapus</DropdownMenuItem>
                     </DropdownMenuContent>

@@ -105,6 +105,78 @@ class PostController extends Controller
             ->setStatusCode(Response::HTTP_CREATED);
     }
 
+    /**
+     * Clone a post or page as a fresh draft owned by the acting user. The
+     * copy inherits content, excerpt, SEO and featured image, but never the
+     * published state, featured flag, or gallery sync — those are
+     * publishing side effects the operator should opt into again.
+     */
+    public function duplicate(Request $request, Post $post): JsonResponse
+    {
+        $type = $this->postType($request);
+        abort_unless($post->post_type === $type, Response::HTTP_NOT_FOUND);
+        // Duplicating redistributes content, so it follows update ownership
+        // (staff may only duplicate their own posts), like preview does.
+        $this->authorize('update', $post);
+
+        $duplicate = Post::query()->create([
+            'title' => mb_substr($post->title.' (Salinan)', 0, 255),
+            'slug' => $this->uniqueDuplicateSlug($post->slug.'-salinan'),
+            'author_id' => (int) $request->user()->id,
+            'excerpt' => $post->excerpt,
+            'content' => $post->content,
+            'post_type' => $type,
+            'type_category' => $post->type_category,
+            'status' => 'draft',
+            'featured_image_path' => $post->featured_image_path,
+            'featured_image_disk' => $post->featured_image_disk,
+            'video_url' => $post->video_url,
+            'sync_to_gallery' => false,
+            'is_featured' => false,
+            'seo_title' => $post->seo_title,
+            'seo_description' => $post->seo_description,
+            'published_at' => null,
+            'is_temporary' => $post->is_temporary,
+            'temp_expires_at' => $post->temp_expires_at,
+            'media_items' => $post->media_items,
+        ]);
+
+        // Content media tracking must follow the copy. Without these rows the
+        // orphan-cleanup pass treats the copy's embedded files as untracked
+        // and would delete uploads the original still renders.
+        foreach ($post->media as $media) {
+            $duplicate->media()->create($media->only([
+                'media_type', 'file_path', 'original_name', 'title', 'disk',
+                'embed_url', 'caption', 'alt_text', 'mime_type', 'size',
+                'sync_to_gallery', 'sort_order',
+            ]));
+        }
+
+        if ($type === 'post') {
+            $duplicate->syncTaxonomy(
+                $post->categories->pluck('name')->all(),
+                $post->tags->pluck('name')->all(),
+            );
+        }
+
+        return PostResource::make($duplicate->load($type === 'post' ? ['author', 'categories', 'tags'] : ['author']))
+            ->response()
+            ->setStatusCode(Response::HTTP_CREATED);
+    }
+
+    /** First free "-salinan" variant of the base slug, soft-deleted rows included. */
+    private function uniqueDuplicateSlug(string $base): string
+    {
+        $slug = $base;
+        $suffix = 2;
+        while (Post::withTrashed()->where('slug', $slug)->exists()) {
+            $slug = $base.'-'.$suffix;
+            $suffix++;
+        }
+
+        return $slug;
+    }
+
     public function show(Request $request, Post $post): PostResource
     {
         $type = $this->postType($request);

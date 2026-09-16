@@ -45,6 +45,12 @@ export async function adminDelete(resource: string, id: number): Promise<void> {
   });
 }
 
+export async function adminDuplicate<T>(resource: string, id: number): Promise<T> {
+  return adminRequest<T>(`${resource}/${id}/duplicate`, {
+    method: "POST",
+  });
+}
+
 export async function adminPreview(
   resource: string,
   id: number
