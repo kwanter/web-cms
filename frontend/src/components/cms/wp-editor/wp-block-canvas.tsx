@@ -1,7 +1,7 @@
 "use client";
 
-import BaseImage from "@tiptap/extension-image";
 import FontFamily from "@tiptap/extension-font-family";
+import BaseImage from "@tiptap/extension-image";
 import Placeholder from "@tiptap/extension-placeholder";
 import { Table } from "@tiptap/extension-table";
 import { TableCell } from "@tiptap/extension-table-cell";
