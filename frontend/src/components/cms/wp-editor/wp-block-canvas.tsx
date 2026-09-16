@@ -8,7 +8,7 @@ import { TableCell } from "@tiptap/extension-table-cell";
 import { TableHeader } from "@tiptap/extension-table-header";
 import { TableRow } from "@tiptap/extension-table-row";
 import TextAlign from "@tiptap/extension-text-align";
-import { TextStyle } from "@tiptap/extension-text-style";
+import { FontSize, TextStyle } from "@tiptap/extension-text-style";
 import Youtube from "@tiptap/extension-youtube";
 import { EditorContent, useEditor } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
@@ -190,6 +190,7 @@ export function WpBlockCanvas({ value, onChange, onEditorStateChange, ref }: { v
       WpTableCell,
       TextStyle,
       FontFamily,
+      FontSize,
       TextAlign.configure({ types: ["heading", "paragraph", "tableCell", "tableHeader"] }),
       Youtube.configure({ controls: true, nocookie: true }),
       Placeholder.configure({ placeholder: "Type / to choose a block" }),
