@@ -8,6 +8,7 @@ import {
   useRef,
   useState,
   type KeyboardEvent,
+  type MouseEvent as ReactMouseEvent,
   type ReactNode,
 } from "react";
 
@@ -98,44 +99,86 @@ export function NavBarItem({
   const [open, setOpen] = useState(false);
   const navItemRef = useRef<HTMLDivElement>(null);
   const panelId = useId();
+  const closeTimerRef = useRef<number | undefined>(undefined);
+  // True when the panel was opened with a pointer click — a later
+  // mouse-leave must close it even though the toggle keeps focus.
+  const pointerOpenedRef = useRef(false);
+
+  const clearCloseTimer = () => {
+    window.clearTimeout(closeTimerRef.current);
+  };
+
+  const scheduleClose = () => {
+    clearCloseTimer();
+    closeTimerRef.current = window.setTimeout(() => {
+      // Keyboard users keep the panel while focus stays inside; a pointer
+      // click-open always closes on hover-out (the reported bug).
+      if (
+        navItemRef.current?.contains(document.activeElement) &&
+        !pointerOpenedRef.current
+      ) {
+        return;
+      }
+      setOpen(false);
+    }, HOVER_CLOSE_DELAY);
+  };
 
   // Hover intent opens through the same setState the click-toggle uses, so
-  // aria-expanded stays truthful for every pointer type. Close-on-leave is
-  // cancelled while keyboard focus remains inside the item. Hover applies
-  // only to the top-level fly-down; deeper accordions are click-to-toggle.
+  // aria-expanded stays truthful for every pointer type. Hover applies only
+  // to the top-level fly-down; deeper accordions are click-to-toggle.
   useEffect(() => {
     if (!flyDown) return;
     const el = navItemRef.current;
     if (!el) return;
 
     let openTimer: number | undefined;
-    let closeTimer: number | undefined;
 
     const enter = () => {
-      window.clearTimeout(closeTimer);
+      clearCloseTimer();
       openTimer = window.setTimeout(() => setOpen(true), HOVER_OPEN_DELAY);
     };
     const leave = () => {
       window.clearTimeout(openTimer);
-      closeTimer = window.setTimeout(() => {
-        if (el.contains(document.activeElement)) return;
-        setOpen(false);
-      }, HOVER_CLOSE_DELAY);
+      scheduleClose();
     };
 
     el.addEventListener("mouseenter", enter);
     el.addEventListener("mouseleave", leave);
     return () => {
       window.clearTimeout(openTimer);
-      window.clearTimeout(closeTimer);
+      window.clearTimeout(closeTimerRef.current);
       el.removeEventListener("mouseenter", enter);
       el.removeEventListener("mouseleave", leave);
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [flyDown]);
+
+  // While any panel is open, pointer movement anywhere outside this item
+  // (another menu, a leaf, the page) closes it — after the same grace
+  // delay, so crossing gaps inside the header doesn't flicker. Keyboard
+  // navigation never fires mouseover, so focus flows stay safe.
+  useEffect(() => {
+    if (!open) return;
+
+    const onOver = (e: MouseEvent) => {
+      if (navItemRef.current?.contains(e.target as Node)) {
+        clearCloseTimer();
+        return;
+      }
+      scheduleClose();
+    };
+
+    document.addEventListener("mouseover", onOver);
+    return () => {
+      document.removeEventListener("mouseover", onOver);
+      clearCloseTimer();
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open]);
 
   // Close when pointer or focus moves entirely outside the item.
   useEffect(() => {
-    if (!open || (!flyDown && !accordion)) return;
+    if (!open) return;
     const handleOutside = (e: Event) => {
       if (navItemRef.current && !navItemRef.current.contains(e.target as Node)) {
         setOpen(false);
@@ -147,7 +190,7 @@ export function NavBarItem({
       document.removeEventListener("click", handleOutside);
       document.removeEventListener("focusin", handleOutside);
     };
-  }, [open, flyDown, accordion]);
+  }, [open]);
 
   // Handle arrow key navigation in dropdowns
   const handleKeyDown = (e: KeyboardEvent) => {
@@ -201,6 +244,13 @@ export function NavBarItem({
     }
   };
 
+  const handleToggleClick = (e: ReactMouseEvent<HTMLButtonElement>) => {
+    // detail > 0 = real pointer click; keyboard-activated clicks report 0
+    // and keep the keyboard close behavior intact.
+    pointerOpenedRef.current = e.nativeEvent.detail > 0;
+    setOpen((prev) => !prev);
+  };
+
   // One tab stop per parent: the label itself is the disclosure control.
   // A parent whose own URL is not covered by a child keeps a visible
   // "Kunjungi" row inside the panel so top-level destinations survive.
@@ -220,7 +270,7 @@ export function NavBarItem({
             className={`nav-toggle-full${active ? " nav-toggle-full--active" : ""}`}
             aria-expanded={open}
             aria-controls={panelId}
-            onClick={() => setOpen((prev) => !prev)}
+            onClick={handleToggleClick}
           >
             {item.label}
             <ChevronDown
@@ -263,7 +313,7 @@ export function NavBarItem({
             className={`nav-subgroup__toggle${active ? " nav-subgroup__toggle--active" : ""}`}
             aria-expanded={open}
             aria-controls={panelId}
-            onClick={() => setOpen((prev) => !prev)}
+            onClick={handleToggleClick}
           >
             {item.label}
             <ChevronDown
