@@ -21,19 +21,22 @@ import type {
   AdminResourceResponse,
 } from "@/lib/cms-admin-types";
 
-const EDUCATION_FIELDS: Array<[key: string, label: string]> = [
-  ["tidak_sekolah", "Tidak Sekolah"],
-  ["sd", "SD"],
-  ["smp", "SMP"],
-  ["sma_smk", "SMA/SMK"],
-  ["d1", "D1"],
-  ["d2", "D2"],
-  ["d3", "D3"],
-  ["d4", "D4"],
-  ["s1", "S1"],
-  ["s2", "S2"],
-  ["s3", "S3"],
-];
+// Keys MUST be the survey's edu_* form/API fields — the grid writes straight
+// into the form, and unprefixed keys here once sent data the backend silently
+// dropped (every edu_* saved as null).
+const EDUCATION_FIELDS = [
+  ["edu_tidak_sekolah", "Tidak Sekolah"],
+  ["edu_sd", "SD"],
+  ["edu_smp", "SMP"],
+  ["edu_sma_smk", "SMA/SMK"],
+  ["edu_d1", "D1"],
+  ["edu_d2", "D2"],
+  ["edu_d3", "D3"],
+  ["edu_d4", "D4"],
+  ["edu_s1", "S1"],
+  ["edu_s2", "S2"],
+  ["edu_s3", "S3"],
+] as const;
 
 type SurveyFormState = AdminSurveyFormData & {
   edu_tidak_sekolah: number | null;
@@ -314,14 +317,14 @@ export default function SurveyEditor({ surveyId }: SurveyEditorProps) {
             <div className="mt-2 grid gap-3 sm:grid-cols-4">
               {EDUCATION_FIELDS.map(([key, label]) => (
                 <div key={key} className="space-y-1">
-                  <Label htmlFor={`edu-${key}`} className="text-xs">
+                  <Label htmlFor={key} className="text-xs">
                     {label}
                   </Label>
                   <Input
-                    id={`edu-${key}`}
+                    id={key}
                     type="number"
                     min={0}
-                    value={form[key as keyof SurveyFormState] ?? ""}
+                    value={form[key] ?? ""}
                     onChange={(e) =>
                       setForm((prev) => ({
                         ...prev,
