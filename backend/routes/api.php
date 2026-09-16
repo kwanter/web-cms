@@ -75,6 +75,9 @@ Route::prefix('v1/admin')->middleware(['web', 'auth:sanctum', 'admin.role', 'thr
     Route::get('pages/{post}', [AdminPostController::class, 'show'])->name('pages.show')->defaults('postType', 'page');
     Route::match(['put', 'patch'], 'pages/{post}', [AdminPostController::class, 'update'])->name('pages.update')->defaults('postType', 'page');
     Route::delete('pages/{post}', [AdminPostController::class, 'destroy'])->defaults('postType', 'page');
+    Route::post('pages/{post}/restore', [AdminPostController::class, 'restore'])
+        ->withTrashed()
+        ->defaults('postType', 'page');
     Route::post('pages/{post}/duplicate', [AdminPostController::class, 'duplicate'])->name('pages.duplicate')->defaults('postType', 'page');
     Route::get('pages/{post}/preview', [AdminPostController::class, 'preview'])->defaults('postType', 'page');
 

@@ -43,6 +43,10 @@ class PostController extends Controller
         $posts = Post::query()
             ->where('post_type', $type)
             ->when(
+                $request->boolean('trashed'),
+                fn ($query) => $query->onlyTrashed(),
+            )
+            ->when(
                 $request->filled('status'),
                 fn ($query) => $query->where('status', $request->string('status')->value())
             )
@@ -63,7 +67,7 @@ class PostController extends Controller
             ->latest('created_at')
             ->paginate($perPage);
 
-        if ($type !== 'post') {
+        if ($type !== 'post' || $request->boolean('trashed')) {
             return PostResource::collection($posts)->response();
         }
 

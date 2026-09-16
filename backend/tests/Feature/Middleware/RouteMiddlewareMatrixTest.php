@@ -115,6 +115,7 @@ class RouteMiddlewareMatrixTest extends TestCase
             ['GET', 'v1/admin/pages/{post}', $adminBase, $adminForbidden],
             ['PUT', 'v1/admin/pages/{post}', $adminBase, $adminForbidden],
             ['DELETE', 'v1/admin/pages/{post}', $adminBase, $adminForbidden],
+            ['POST', 'v1/admin/pages/{post}/restore', $adminBase, $adminForbidden],
             ['POST', 'v1/admin/pages/{post}/duplicate', $adminBase, $adminForbidden],
             ['GET', 'v1/admin/pages/{post}/preview', $adminBase, $adminForbidden],
 
