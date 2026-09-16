@@ -9,6 +9,7 @@ import {
   AlignRight,
   Ban,
   Bold,
+  Copy,
   CircleDashed,
   Columns3,
   Frame,
@@ -37,8 +38,23 @@ import {
 } from "lucide-react";
 import { useEffect, useState } from "react";
 
-import { getWpToolbarBlockType, type WpToolbarBlockType } from "@/components/cms/wp-editor/wp-inline-toolbar-state";
-import { getTableCommandAvailability, getWpTableBorderState, getWpTableCommands, insertWpTable, isWpTableBorderCommandActive, isWpTablePositionCommandActive, runWpTableCommand, WP_TABLE_PRESETS } from "@/components/cms/wp-editor/wp-table-tools";
+import {
+  duplicateWpBlock,
+  getWpToolbarBlockType,
+  getWpToolbarFontFamily,
+  type WpToolbarBlockType,
+  WP_FONT_FAMILIES,
+} from "@/components/cms/wp-editor/wp-inline-toolbar-state";
+import {
+  getTableCommandAvailability,
+  getWpTableBorderState,
+  getWpTableCommands,
+  insertWpTable,
+  isWpTableBorderCommandActive,
+  isWpTablePositionCommandActive,
+  runWpTableCommand,
+  WP_TABLE_PRESETS,
+} from "@/components/cms/wp-editor/wp-table-tools";
 import { Button } from "@/components/ui/button";
 
 import type { WpTableCommand } from "@/components/cms/wp-editor/wp-table-tools";
@@ -231,6 +247,27 @@ export function WpInlineToolbar({ editor, onImage }: { editor: Editor | null; on
         <option value="heading-2">Heading 2</option>
         <option value="heading-3">Heading 3</option>
       </select>
+      <select
+        aria-label="Jenis huruf"
+        className="h-8 max-w-36 shrink-0 rounded-lg border border-slate-200 bg-white px-2 text-sm font-medium text-slate-700 outline-none hover:border-slate-300 focus:border-slate-900"
+        value={getWpToolbarFontFamily(editor)}
+        onChange={(event) => {
+          const value = event.target.value;
+          if (value === "default") {
+            editor.chain().focus().unsetFontFamily().run();
+            return;
+          }
+          editor.chain().focus().setFontFamily(value).run();
+        }}
+      >
+        {WP_FONT_FAMILIES.map((font) => (
+          <option key={font.value} value={font.value}>
+            {font.label}
+          </option>
+        ))}
+      </select>
+      <span className="mx-1 h-6 w-px shrink-0 bg-slate-100" />
+      <ToolButton label="Duplikat blok" onClick={() => duplicateWpBlock(editor)}><Copy className="size-4" /></ToolButton>
       <span className="mx-1 h-6 w-px shrink-0 bg-slate-100" />
       <ToolButton label="Undo" disabled={!editor.can().undo()} onClick={() => editor.chain().focus().undo().run()}><Undo2 className="size-4" /></ToolButton>
       <ToolButton label="Redo" disabled={!editor.can().redo()} onClick={() => editor.chain().focus().redo().run()}><Redo2 className="size-4" /></ToolButton>
