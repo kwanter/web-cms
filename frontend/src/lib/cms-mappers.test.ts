@@ -289,6 +289,7 @@ describe("cms mappers", () => {
     expect(home.youtubeItems[0]?.embedUrl).toContain("/embed/1");
     expect(home.scheduleItems[0]?.case_number).toBe("12/Pdt.G/2026/PN.Tgt");
     expect(home.innovationBanners[0]?.title).toBe("Jadwal Sidang");
+    expect(home.surveyItems[0]?.description).toBe("Kepuasan publik meningkat.");
   });
 
   it("maps post detail payload into article props", () => {
