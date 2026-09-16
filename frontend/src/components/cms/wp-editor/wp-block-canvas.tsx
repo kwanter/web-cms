@@ -1,12 +1,14 @@
 "use client";
 
 import BaseImage from "@tiptap/extension-image";
+import FontFamily from "@tiptap/extension-font-family";
 import Placeholder from "@tiptap/extension-placeholder";
 import { Table } from "@tiptap/extension-table";
 import { TableCell } from "@tiptap/extension-table-cell";
 import { TableHeader } from "@tiptap/extension-table-header";
 import { TableRow } from "@tiptap/extension-table-row";
 import TextAlign from "@tiptap/extension-text-align";
+import { TextStyle } from "@tiptap/extension-text-style";
 import Youtube from "@tiptap/extension-youtube";
 import { EditorContent, useEditor } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
@@ -186,6 +188,8 @@ export function WpBlockCanvas({ value, onChange, onEditorStateChange, ref }: { v
       TableRow,
       WpTableHeader,
       WpTableCell,
+      TextStyle,
+      FontFamily,
       TextAlign.configure({ types: ["heading", "paragraph", "tableCell", "tableHeader"] }),
       Youtube.configure({ controls: true, nocookie: true }),
       Placeholder.configure({ placeholder: "Type / to choose a block" }),
