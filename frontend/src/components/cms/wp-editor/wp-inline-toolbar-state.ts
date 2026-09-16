@@ -34,6 +34,30 @@ export function getWpToolbarFontFamily(editor: FontReadableEditor): string {
   return fontFamily ?? "default";
 }
 
+// ── Font size chooser ───────────────────────────────────────
+// Pixel sizes only: both the frontend sanitizer and the backend HTML purifier
+// allowlist `font-size: Npx`, so anything else would be stripped on save.
+
+export const WP_FONT_SIZES: Array<{ value: string; label: string }> = [
+  { value: "12px", label: "12" },
+  { value: "14px", label: "14" },
+  { value: "16px", label: "16" },
+  { value: "18px", label: "18" },
+  { value: "20px", label: "20" },
+  { value: "24px", label: "24" },
+  { value: "32px", label: "32" },
+  { value: "40px", label: "40" },
+];
+
+type FontSizeReadableEditor = {
+  getAttributes: (name: string) => { fontSize?: string | null };
+};
+
+export function getWpToolbarFontSize(editor: FontSizeReadableEditor): string {
+  const fontSize = editor.getAttributes("textStyle").fontSize;
+  return fontSize ?? "default";
+}
+
 // ── Duplicate current block ─────────────────────────────────
 
 /**

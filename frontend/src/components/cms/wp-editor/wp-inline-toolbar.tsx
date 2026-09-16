@@ -42,8 +42,10 @@ import {
   duplicateWpBlock,
   getWpToolbarBlockType,
   getWpToolbarFontFamily,
+  getWpToolbarFontSize,
   type WpToolbarBlockType,
   WP_FONT_FAMILIES,
+  WP_FONT_SIZES,
 } from "@/components/cms/wp-editor/wp-inline-toolbar-state";
 import {
   getTableCommandAvailability,
@@ -55,6 +57,11 @@ import {
   runWpTableCommand,
   WP_TABLE_PRESETS,
 } from "@/components/cms/wp-editor/wp-table-tools";
+import {
+  applyWpTextCase,
+  type WpTextCaseMode,
+  WP_TEXT_CASE_MODES,
+} from "@/components/cms/wp-editor/wp-text-case";
 import { Button } from "@/components/ui/button";
 
 import type { WpTableCommand } from "@/components/cms/wp-editor/wp-table-tools";
@@ -289,6 +296,43 @@ export function WpInlineToolbar({ editor, onImage }: { editor: Editor | null; on
         {WP_FONT_FAMILIES.map((font) => (
           <option key={font.value} value={font.value}>
             {font.label}
+          </option>
+        ))}
+      </select>
+      <select
+        aria-label="Ukuran huruf"
+        className="h-8 w-20 shrink-0 rounded-lg border border-slate-200 bg-white px-2 text-sm font-medium text-slate-700 outline-none hover:border-slate-300 focus:border-slate-900"
+        value={getWpToolbarFontSize(editor)}
+        onChange={(event) => {
+          const value = event.target.value;
+          if (value === "default") {
+            editor.chain().focus().unsetFontSize().run();
+            return;
+          }
+          editor.chain().focus().setFontSize(value).run();
+        }}
+      >
+        <option value="default">Ukuran</option>
+        {WP_FONT_SIZES.map((size) => (
+          <option key={size.value} value={size.value}>
+            {size.label}
+          </option>
+        ))}
+      </select>
+      <select
+        aria-label="Kapitalisasi"
+        className="h-8 w-28 shrink-0 rounded-lg border border-slate-200 bg-white px-2 text-sm font-medium text-slate-700 outline-none hover:border-slate-300 focus:border-slate-900 disabled:cursor-not-allowed disabled:text-slate-400"
+        disabled={editor.state.selection.empty}
+        title="Ubah kapitalisasi teks terpilih"
+        value=""
+        onChange={(event) => {
+          applyWpTextCase(editor, event.target.value as WpTextCaseMode);
+        }}
+      >
+        <option value="">Kapital…</option>
+        {WP_TEXT_CASE_MODES.map((mode) => (
+          <option key={mode.value} value={mode.value}>
+            {mode.label}
           </option>
         ))}
       </select>
