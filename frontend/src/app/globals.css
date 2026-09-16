@@ -1033,14 +1033,15 @@ textarea {
   display: flex;
   align-items: center;
   gap: 0;
-  flex-shrink: 0;
+  min-width: 0;
 }
 
 .site-nav {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 2px;
+  gap: 0;
+  min-width: 0;
 }
 
 /* ── Nav items & links ─────────────── */
@@ -1119,7 +1120,7 @@ textarea {
   display: inline-flex;
   align-items: center;
   min-height: 78px;
-  padding: 0 12px;
+  padding: 0 8px;
   color: rgba(255, 255, 255, 0.82);
   font-size: 0.9rem;
   font-weight: 600;
@@ -1237,8 +1238,8 @@ textarea {
   display: flex;
   align-items: center;
   gap: 8px;
-  margin-left: 12px;
-  padding-left: 16px;
+  margin-left: 8px;
+  padding-left: 8px;
   border-left: 1px solid rgba(252, 163, 17, 0.25);
   flex-shrink: 0;
 }
@@ -1385,6 +1386,32 @@ textarea {
 }
 
 /* ── Responsive: Header ────────────── */
+/* ── Header: compact desktop (901–1279px) ──
+   With 8+ menus the full nav cannot fit under ~1280px — switch to the
+   hamburger drawer instead of clipping the action buttons. */
+@media (min-width: 901px) and (max-width: 1279px) {
+  .site-nav {
+    display: none;
+  }
+
+  .site-header__hamburger {
+    display: flex;
+    width: 44px;
+    height: 44px;
+    margin-left: 2px;
+    flex-shrink: 0;
+  }
+
+  .site-header__org,
+  .site-header__court {
+    font-size: 0.66rem;
+  }
+
+  .site-header__brand {
+    gap: 8px;
+  }
+}
+
 /* ── Header: tablet landscape (≤1024px) ─────────────────────── */
 @media (max-width: 1024px) {
   .site-header__org {
