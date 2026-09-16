@@ -18,6 +18,8 @@ import {
   Heading3,
   ImageIcon,
   Italic,
+  Link2,
+  Link2Off,
   List,
   ListOrdered,
   Merge,
@@ -47,6 +49,7 @@ import {
   WP_FONT_FAMILIES,
   WP_FONT_SIZES,
 } from "@/components/cms/wp-editor/wp-inline-toolbar-state";
+import { normalizeEditorLinkHref } from "@/components/cms/wp-editor/wp-link-tools";
 import {
   getTableCommandAvailability,
   getWpTableBorderState,
@@ -64,6 +67,7 @@ import {
   WP_TEXT_CASE_MODES,
 } from "@/components/cms/wp-editor/wp-text-case";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 
 import type { WpTableCommand } from "@/components/cms/wp-editor/wp-table-tools";
 import type { Editor } from "@tiptap/react";
@@ -209,6 +213,79 @@ function commandIcon(id: WpTableCommand["id"]) {
   return null;
 }
 
+function LinkInsertPicker({ editor }: { editor: Editor }) {
+  const [open, setOpen] = useState(false);
+  const [href, setHref] = useState("");
+  const [newTab, setNewTab] = useState(false);
+  const normalized = normalizeEditorLinkHref(href);
+
+  const toggle = () => {
+    if (!open) {
+      const attrs = editor.getAttributes("link");
+      setHref(typeof attrs.href === "string" ? attrs.href : "");
+      setNewTab(attrs.target === "_blank");
+    }
+    setOpen((current) => !current);
+  };
+
+  const apply = () => {
+    if (!normalized) return;
+    editor
+      .chain()
+      .focus()
+      .setLink({
+        href: normalized,
+        ...(newTab ? { target: "_blank", rel: "noopener" } : {}),
+      })
+      .run();
+    setOpen(false);
+  };
+
+  return (
+    <div className="relative shrink-0">
+      <ToolButton label="Tautan" active={open || editor.isActive("link")} onClick={toggle}>
+        <Link2 className="size-4" />
+      </ToolButton>
+      {open ? (
+        <div className="absolute left-0 top-10 z-30 w-72 rounded-xl border border-slate-200 bg-white p-3 shadow-xl shadow-slate-900/10">
+          <p className="mb-2 text-xs font-semibold text-slate-500">Tautan</p>
+          <Input
+            value={href}
+            placeholder="https://contoh.id atau /halaman"
+            onChange={(event) => setHref(event.target.value)}
+            onKeyDown={(event) => {
+              if (event.key === "Enter") {
+                event.preventDefault();
+                apply();
+              }
+            }}
+          />
+          {href.trim() !== "" && !normalized ? (
+            <p className="mt-1 text-xs text-red-600">
+              URL tidak valid. Gunakan https://…, /halaman, atau mailto:…
+            </p>
+          ) : null}
+          <label className="mt-2 flex items-center gap-2 text-xs text-slate-600">
+            <input type="checkbox" checked={newTab} onChange={(event) => setNewTab(event.target.checked)} />
+            Buka di tab baru
+          </label>
+          <div className="mt-3 flex justify-end gap-1">
+            <Button size="sm" type="button" variant="outline" disabled={!editor.isActive("link")} onClick={() => {
+              editor.chain().focus().unsetLink().run();
+              setOpen(false);
+            }}>
+              Lepas tautan
+            </Button>
+            <Button size="sm" type="button" disabled={!normalized} onClick={apply}>
+              Terapkan
+            </Button>
+          </div>
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
 function TableInsertPicker({ editor }: { editor: Editor }) {
   const [open, setOpen] = useState(false);
 
@@ -352,6 +429,8 @@ export function WpInlineToolbar({ editor, onImage }: { editor: Editor | null; on
       <ToolButton label="Heading 3" active={blockType === "heading-3"} onClick={() => editor.chain().focus().toggleHeading({ level: 3 }).run()}><Heading3 className="size-4" /></ToolButton>
       <ToolButton label="Bold" active={editor.isActive("bold")} onClick={() => editor.chain().focus().toggleBold().run()}><Bold className="size-4" /></ToolButton>
       <ToolButton label="Italic" active={editor.isActive("italic")} onClick={() => editor.chain().focus().toggleItalic().run()}><Italic className="size-4" /></ToolButton>
+      <LinkInsertPicker editor={editor} />
+      <ToolButton label="Lepas tautan" disabled={!editor.isActive("link")} onClick={() => editor.chain().focus().unsetLink().run()}><Link2Off className="size-4" /></ToolButton>
       <ToolButton label="Bullet list" active={editor.isActive("bulletList")} onClick={() => editor.chain().focus().toggleBulletList().run()}><List className="size-4" /></ToolButton>
       <ToolButton label="Numbered list" active={editor.isActive("orderedList")} onClick={() => editor.chain().focus().toggleOrderedList().run()}><ListOrdered className="size-4" /></ToolButton>
       <ToolButton label="Quote" active={editor.isActive("blockquote")} onClick={() => editor.chain().focus().toggleBlockquote().run()}><Quote className="size-4" /></ToolButton>
