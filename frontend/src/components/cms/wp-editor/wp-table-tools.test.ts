@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 
-import { buildTableClass, getTableCommandAvailability, getWpTableBorderState, getWpTableCommands, insertWpTable, isWpTableBorderCommandActive, isWpTablePositionCommandActive, parseTableClass, runWpTableCommand, sanitizeTableSize } from "./wp-table-tools";
+import { buildTableClass, getTableCommandAvailability, getWpTableBorderState, getWpTableCommands, insertWpTable, isWpTableBorderCommandActive, isWpTablePositionCommandActive, isWpTableRadiusCommandActive, parseTableClass, runWpTableCommand, sanitizeTableSize } from "./wp-table-tools";
 
 import type { Editor } from "@tiptap/react";
 
@@ -42,6 +42,10 @@ describe("wp table tools", () => {
       "border-color-amber",
       "border-color-green",
       "border-color-blue",
+      "radius-none",
+      "radius-sm",
+      "radius-md",
+      "radius-lg",
       "pos-full",
       "pos-left",
       "pos-center",
@@ -83,21 +87,44 @@ describe("wp table tools", () => {
 
 describe("wp table border state", () => {
   it("parses the bordered+striped default when no variant classes exist", () => {
-    expect(parseTableClass(null)).toEqual({ bordered: true, stripes: true, borderColor: "default", position: "full" });
-    expect(parseTableClass("")).toEqual({ bordered: true, stripes: true, borderColor: "default", position: "full" });
+    expect(parseTableClass(null)).toEqual({ bordered: true, stripes: true, borderColor: "default", position: "full", radius: "none" });
+    expect(parseTableClass("")).toEqual({ bordered: true, stripes: true, borderColor: "default", position: "full", radius: "none" });
     expect(getWpTableBorderState(fakeEditor({ inTable: true }))).toEqual({
       bordered: true,
       stripes: true,
       borderColor: "default",
       position: "full",
+      radius: "none",
     });
   });
 
   it("round-trips variant classes through build/parse", () => {
-    const state = { bordered: false, stripes: false, borderColor: "red" as const, position: "center" as const };
+    const state = { bordered: false, stripes: false, borderColor: "red" as const, position: "center" as const, radius: "lg" as const };
 
     expect(parseTableClass(buildTableClass(state))).toEqual(state);
-    expect(buildTableClass({ bordered: true, stripes: true, borderColor: "default", position: "full" })).toBeNull();
+    expect(buildTableClass({ bordered: true, stripes: true, borderColor: "default", position: "full", radius: "none" })).toBeNull();
+  });
+
+  it("round-trips every radius preset through build/parse", () => {
+    for (const radius of ["sm", "md", "lg"] as const) {
+      const state = { bordered: true, stripes: true, borderColor: "default" as const, position: "full" as const, radius };
+
+      expect(parseTableClass(buildTableClass(state))).toEqual(state);
+    }
+    expect(parseTableClass("wp-table--radius-md").radius).toBe("md");
+  });
+
+  it("falls back to square corners for unknown radius classes", () => {
+    expect(parseTableClass("wp-table--radius-xl").radius).toBe("none");
+  });
+
+  it("activates exactly one radius command per state", () => {
+    const state = { bordered: true, stripes: true, borderColor: "default" as const, position: "full" as const, radius: "md" as const };
+    const commands = getWpTableCommands().filter((command) => command.group === "radius");
+    const active = commands.filter((command) => isWpTableRadiusCommandActive(command.id, state));
+
+    expect(active.map((command) => command.id)).toEqual(["radius-md"]);
+    expect(isWpTableRadiusCommandActive("pos-full", state)).toBe(false);
   });
 
   it("falls back to the default color for unknown color classes", () => {

@@ -54,6 +54,7 @@ import {
   insertWpTable,
   isWpTableBorderCommandActive,
   isWpTablePositionCommandActive,
+  isWpTableRadiusCommandActive,
   runWpTableCommand,
   WP_TABLE_PRESETS,
 } from "@/components/cms/wp-editor/wp-table-tools";
@@ -119,6 +120,7 @@ function TableToolbar({ editor }: { editor: Editor }) {
     { label: "Text align", id: "align" },
     { label: "Color", id: "color" },
     { label: "Border", id: "border" },
+    { label: "Roundness", id: "radius" },
     { label: "Position", id: "position" },
     { label: "Table", id: "danger" },
   ];
@@ -134,7 +136,7 @@ function TableToolbar({ editor }: { editor: Editor }) {
               key={command.id}
               command={command}
               disabled={!availability[command.id]}
-              active={isWpTableBorderCommandActive(command.id, borderState) || isWpTablePositionCommandActive(command.id, borderState)}
+              active={isWpTableBorderCommandActive(command.id, borderState) || isWpTableRadiusCommandActive(command.id, borderState) || isWpTablePositionCommandActive(command.id, borderState)}
               editor={editor}
             />
           ))}
@@ -194,6 +196,10 @@ function commandIcon(id: WpTableCommand["id"]) {
       <span className="size-4 rounded-full" style={{ backgroundColor: swatch }} />
     ) : null;
   }
+  if (id === "radius-none") return <span className="size-4 rounded-none border-2 border-slate-500" />;
+  if (id === "radius-sm") return <span className="size-4 rounded-[4px] border-2 border-slate-500" />;
+  if (id === "radius-md") return <span className="size-4 rounded-lg border-2 border-slate-500" />;
+  if (id === "radius-lg") return <span className="size-4 rounded-full border-2 border-slate-500" />;
   if (id === "pos-full") return <StretchHorizontal className="size-4" />;
   if (id === "pos-left") return <AlignHorizontalJustifyStart className="size-4" />;
   if (id === "pos-center") return <AlignHorizontalJustifyCenter className="size-4" />;

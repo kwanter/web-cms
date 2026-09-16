@@ -29,6 +29,10 @@ export type WpTableCommandId =
   | "border-color-amber"
   | "border-color-green"
   | "border-color-blue"
+  | "radius-none"
+  | "radius-sm"
+  | "radius-md"
+  | "radius-lg"
   | "pos-full"
   | "pos-left"
   | "pos-center"
@@ -39,7 +43,7 @@ export type WpTableCommandId =
 export type WpTableCommand = {
   id: WpTableCommandId;
   label: string;
-  group: "rows" | "columns" | "headers" | "cells" | "align" | "color" | "border" | "position" | "danger";
+  group: "rows" | "columns" | "headers" | "cells" | "align" | "color" | "border" | "radius" | "position" | "danger";
 };
 
 export type WpTableSize = {
@@ -51,12 +55,15 @@ export type WpTableBorderColor = "default" | "gray" | "red" | "amber" | "green" 
 
 export type WpTablePosition = "full" | "left" | "center" | "right";
 
-/** Border/stripes/position state of one table, from its wp-table--* classes. */
+export type WpTableRadius = "none" | "sm" | "md" | "lg";
+
+/** Border/stripes/radius/position state of one table, from its wp-table--* classes. */
 export type WpTableStyleState = {
   bordered: boolean;
   stripes: boolean;
   borderColor: WpTableBorderColor;
   position: WpTablePosition;
+  radius: WpTableRadius;
 };
 
 /** Default look matches the published .article-body table styles. */
@@ -65,6 +72,7 @@ export const WP_TABLE_DEFAULT_STYLE_STATE: WpTableStyleState = {
   stripes: true,
   borderColor: "default",
   position: "full",
+  radius: "none",
 };
 
 export const WP_TABLE_BORDER_COLORS: Array<{ id: WpTableBorderColor; label: string }> = [
@@ -84,6 +92,12 @@ const POSITION_CLASSES: Record<Exclude<WpTablePosition, "full">, string> = {
   right: "wp-table--right",
 };
 
+const RADIUS_CLASSES: Record<Exclude<WpTableRadius, "none">, string> = {
+  sm: "wp-table--radius-sm",
+  md: "wp-table--radius-md",
+  lg: "wp-table--radius-lg",
+};
+
 export function parseTableClass(tableClass: string | null | undefined): WpTableStyleState {
   const classes = (tableClass ?? "").split(/\s+/).filter(Boolean);
 
@@ -94,6 +108,10 @@ export function parseTableClass(tableClass: string | null | undefined): WpTableS
     (candidate) => classes.includes(POSITION_CLASSES[candidate]),
   );
 
+  const radius = (Object.keys(RADIUS_CLASSES) as Array<Exclude<WpTableRadius, "none">>).find(
+    (candidate) => classes.includes(RADIUS_CLASSES[candidate]),
+  );
+
   return {
     bordered: !classes.includes("wp-table--borderless"),
     stripes: !classes.includes("wp-table--stripes-none"),
@@ -101,6 +119,7 @@ export function parseTableClass(tableClass: string | null | undefined): WpTableS
       ? borderColor
       : "default",
     position: position ?? "full",
+    radius: radius ?? "none",
   };
 }
 
@@ -110,6 +129,7 @@ export function buildTableClass(state: WpTableStyleState): string | null {
   if (!state.stripes) classes.push("wp-table--stripes-none");
   if (state.borderColor !== "default") classes.push(`${BORDER_COLOR_CLASS_PREFIX}${state.borderColor}`);
   if (state.position !== "full") classes.push(POSITION_CLASSES[state.position]);
+  if (state.radius !== "none") classes.push(RADIUS_CLASSES[state.radius]);
   return classes.length > 0 ? classes.join(" ") : null;
 }
 
@@ -148,6 +168,10 @@ const TABLE_COMMANDS: WpTableCommand[] = [
     label: color.label,
     group: "border" as const,
   })),
+  { id: "radius-none", label: "Square", group: "radius" },
+  { id: "radius-sm", label: "Small", group: "radius" },
+  { id: "radius-md", label: "Medium", group: "radius" },
+  { id: "radius-lg", label: "Large", group: "radius" },
   { id: "pos-full", label: "Full width", group: "position" },
   { id: "pos-left", label: "Left", group: "position" },
   { id: "pos-center", label: "Center", group: "position" },
@@ -204,6 +228,17 @@ export function isWpTablePositionCommandActive(
   return false;
 }
 
+/** Whether a radius-group toolbar button should render active for this state. */
+export function isWpTableRadiusCommandActive(
+  commandId: WpTableCommandId,
+  state: WpTableStyleState,
+): boolean {
+  if (commandId.startsWith("radius-")) {
+    return state.radius === (commandId.slice("radius-".length) as WpTableRadius);
+  }
+  return false;
+}
+
 function applyWpTableStylePatch(editor: Editor, patch: Partial<WpTableStyleState>): boolean {
   const next = { ...getWpTableBorderState(editor), ...patch };
   return tableChain(editor).updateAttributes("table", { tableClass: buildTableClass(next) }).run();
@@ -254,6 +289,11 @@ export function runWpTableCommand(editor: Editor, command: WpTableCommandId): bo
   if (command.startsWith("border-color-")) {
     return applyWpTableStylePatch(editor, {
       borderColor: command.slice("border-color-".length) as WpTableBorderColor,
+    });
+  }
+  if (command.startsWith("radius-")) {
+    return applyWpTableStylePatch(editor, {
+      radius: command.slice("radius-".length) as WpTableRadius,
     });
   }
   if (command.startsWith("pos-")) {
