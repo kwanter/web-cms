@@ -1236,6 +1236,14 @@ textarea {
   display: none;
 }
 
+/* ── Editor sticky toolbars: caret guard ─────────────────
+   While the editor is mounted, scroll-padding keeps the caret from
+   typing itself underneath the sticky toolbars (offset is set
+   dynamically by WpInlineToolbar: topbar + toolbar height). */
+.wp-editor-scroll-guard {
+  scroll-padding-top: var(--wp-toolbar-offset, 168px);
+}
+
 /* ── Header action buttons ──────────── */
 .site-header__actions {
   display: flex;

@@ -55,7 +55,9 @@ export function WpEditorSidebar({ document, open, tab, selectedBlock, canvasRef,
 
   return (
     <>
-      <aside className="hidden h-[calc(100dvh-6rem)] w-80 shrink-0 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm xl:flex 2xl:w-96">{content}</aside>
+      {/* Sticky inspector: stays beside the document while it scrolls;
+          the form scrolls internally (height fits under the topbar). */}
+      <aside className="sticky top-24 hidden h-[calc(100dvh-6rem)] w-80 shrink-0 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm xl:flex 2xl:w-96">{content}</aside>
       <div className="fixed inset-0 z-40 bg-slate-950/40 xl:hidden" onClick={onClose} />
       <aside className="fixed right-0 top-0 z-50 h-dvh w-[min(92vw,420px)] overflow-hidden border-l border-slate-200 bg-white shadow-xl xl:hidden" {...dialogProps} ref={panelRef}>{content}</aside>
     </>

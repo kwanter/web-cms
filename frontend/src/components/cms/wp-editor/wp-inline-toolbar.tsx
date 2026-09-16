@@ -36,7 +36,7 @@ import {
   Trash2,
   Undo2,
 } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import {
   duplicateWpBlock,
@@ -225,6 +225,27 @@ function TableInsertPicker({ editor }: { editor: Editor }) {
 
 export function WpInlineToolbar({ editor, onImage }: { editor: Editor | null; onImage: () => void }) {
   useToolbarTick(editor);
+  const toolbarRef = useRef<HTMLDivElement>(null);
+
+  // Pin the caret guard: while the editor is open the page keeps
+  // scroll-padding-top at (topbar + toolbar) so the caret never types
+  // itself underneath the sticky toolbars — the old sticky-toolbar bug.
+  useEffect(() => {
+    const el = toolbarRef.current;
+    const root = document.documentElement;
+    root.classList.add("wp-editor-scroll-guard");
+    const apply = () => {
+      root.style.setProperty("--wp-toolbar-offset", `${64 + (el?.offsetHeight ?? 0) + 8}px`);
+    };
+    apply();
+    const observer = new ResizeObserver(apply);
+    if (el) observer.observe(el);
+    return () => {
+      observer.disconnect();
+      root.classList.remove("wp-editor-scroll-guard");
+      root.style.removeProperty("--wp-toolbar-offset");
+    };
+  }, []);
 
   if (!editor) return null;
 
@@ -235,7 +256,12 @@ export function WpInlineToolbar({ editor, onImage }: { editor: Editor | null; on
     // Stacked rows: text toolbar keeps full width always; the Table tools
     // strip (when in-table) drops below and wraps to a second line instead
     // of squeezing the text toolbar.
-    <div className="mb-3 flex max-w-full flex-col items-center gap-2 overflow-visible">
+    // Sticky under the admin topbar while scrolling; the slate backdrop
+    // keeps scrolled content from showing through the gaps between rows.
+    <div
+      ref={toolbarRef}
+      className="sticky top-16 z-30 mb-3 flex max-w-full flex-col items-center gap-2 overflow-visible rounded-b-xl bg-slate-100/95 py-1 backdrop-blur-sm"
+    >
       <div className="inline-flex max-w-full items-center gap-1 overflow-x-auto rounded-xl border border-slate-200 bg-white/95 p-1 shadow-md shadow-slate-900/5 backdrop-blur">
       <select
         aria-label="Block type"

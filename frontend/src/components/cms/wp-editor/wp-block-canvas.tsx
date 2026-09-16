@@ -293,10 +293,14 @@ export function WpBlockCanvas({ value, onChange, onEditorStateChange, ref }: { v
   };
 
   return (
-    <div className="wp-editor-shell min-w-0 max-w-full overflow-x-auto rounded-2xl bg-white p-1 sm:p-2">
+    <div className="min-w-0 max-w-full">
+      {/* The toolbar lives outside the overflow-x shell: a sticky element
+          inside a scroll container only sticks to that container. */}
       <WpInlineToolbar editor={editor} onImage={openInsertImageDialog} />
-      <EditorContent editor={editor} />
-      <WpSlashInserter editor={editor} onGallery={() => setGalleryDialogOpen(true)} onImage={openInsertImageDialog} />
+      <div className="wp-editor-shell min-w-0 max-w-full overflow-x-auto rounded-2xl bg-white p-1 sm:p-2">
+        <EditorContent editor={editor} />
+        <WpSlashInserter editor={editor} onGallery={() => setGalleryDialogOpen(true)} onImage={openInsertImageDialog} />
+      </div>
       <WpMediaInsertDialog open={imageDialogOpen} onOpenChange={setImageDialogOpen} onInsert={insertImage} title={imageDialogMode === "replace" ? "Replace image" : "Insert image"} />
       <WpGalleryInsertDialog open={galleryDialogOpen} onOpenChange={setGalleryDialogOpen} onInsert={insertGallery} />
     </div>

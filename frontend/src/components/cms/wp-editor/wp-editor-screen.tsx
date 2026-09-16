@@ -39,7 +39,7 @@ export function WpEditorScreen({ type, id }: WpEditorScreenProps) {
   };
 
   return (
-    <div className="min-h-screen w-full overflow-x-hidden bg-slate-100 text-slate-950">
+    <div className="min-h-screen w-full overflow-x-clip bg-slate-100 text-slate-950">
       <WpEditorTopbar
         document={editor.document}
         listViewOpen={listViewOpen}
@@ -55,9 +55,9 @@ export function WpEditorScreen({ type, id }: WpEditorScreenProps) {
           <AlertCircle className="size-4" />{editor.error}
         </div>
       ) : null}
-      <div className="mx-auto flex w-full max-w-[1800px] min-w-0 gap-4 overflow-hidden px-3 py-4 lg:px-4 xl:gap-5">
+      <div className="mx-auto flex w-full max-w-[1800px] min-w-0 gap-4 overflow-x-clip px-3 py-4 lg:px-4 xl:gap-5">
         <WpListViewPanel items={liveState.outline} open={listViewOpen} selectedBlock={liveState.selectedBlock} onClose={() => setListViewOpen(false)} onSelect={selectOutlineItem} />
-        <main className="min-w-0 flex-1 overflow-hidden">
+        <main className="min-w-0 flex-1 overflow-x-clip">
           <WpEditorCanvas
             canvasRef={canvasRef}
             document={editor.document}
