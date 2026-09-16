@@ -6977,7 +6977,12 @@ body[data-contrast="yellow_black"] .ketua-page__profile-copy p:not(.ketua-page__
 .dashboard-content {
   flex: 1;
   padding: 24px;
-  overflow-y: auto;
+  /* No overflow container here: the shell grows with its content
+     (min-height, not height), so this box never actually scrolls — but an
+     overflow value would still make it the nearest scroll container for
+     position:sticky, pinning the editor's sticky toolbars/sidebar to an
+     inert scrollport instead of the page. Wide tables scroll inside their
+     own overflow-x wrappers. */
 }
 
 .dashboard-loading {
