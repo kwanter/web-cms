@@ -1163,8 +1163,11 @@ textarea {
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
 }
 
+/* Keyboard note: panels open via the toggle's aria-expanded state
+   (.nav-item--open) — :focus-within must NOT force them open, or a
+   clicked-open panel stays visible after the pointer moves away
+   (the toggle keeps focus). Escape/focusout close via state. */
 .nav-item:hover > .nav-dropdown,
-.nav-item:focus-within > .nav-dropdown,
 .nav-item--open > .nav-dropdown {
   display: block;
 }
