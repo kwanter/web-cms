@@ -182,7 +182,12 @@ export function WpBlockCanvas({ value, onChange, onEditorStateChange, ref }: { v
   const editor = useEditor({
     immediatelyRender: false,
     extensions: [
-      StarterKit,
+      // No auto-linking: linkifyjs turns file-ish text like "A.md" into
+      // http://a.md (md = Moldova TLD) while typing, and that anchor is then
+      // saved into the content. Links are added via the toolbar button.
+      StarterKit.configure({
+        link: { autolink: false, linkOnPaste: false },
+      }),
       WpImage.configure({ inline: false, allowBase64: false }),
       WpTable.configure({ resizable: true, handleWidth: 5, cellMinWidth: 80 }),
       TableRow,
