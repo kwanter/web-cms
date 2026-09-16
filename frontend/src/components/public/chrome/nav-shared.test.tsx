@@ -1,4 +1,4 @@
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -48,6 +48,30 @@ describe("NavBarItem self-link (#)", () => {
     render(<NavBarItem item={item({ label: "Berita", href: "/berita" })} pathname="/" />);
 
     expect(document.querySelector("a[href='/berita']")).not.toBeNull();
+  });
+
+  it("closes a clicked-open fly-down when the pointer moves elsewhere", async () => {
+    const user = userEvent.setup();
+    render(
+      <NavBarItem
+        item={item({
+          label: "Tentang",
+          href: "#",
+          children: [item({ label: "Sejarah", href: "/tentang/sejarah" })],
+        })}
+        pathname="/"
+      />,
+    );
+
+    const toggle = screen.getByRole("button", { name: /Tentang/ });
+    await user.click(toggle);
+    expect(toggle.getAttribute("aria-expanded")).toBe("true");
+
+    // Pointer is now somewhere else entirely (HOVER_CLOSE_DELAY = 180ms).
+    fireEvent.mouseOver(document.body);
+    await new Promise((resolve) => setTimeout(resolve, 250));
+
+    expect(toggle.getAttribute("aria-expanded")).toBe("false");
   });
 });
 
