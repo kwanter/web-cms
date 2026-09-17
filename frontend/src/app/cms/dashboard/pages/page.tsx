@@ -69,7 +69,7 @@ function PagesContent() {
     filters,
     setPage,
     setSearch,
-    setFilter,
+    setParams,
   } = usePaginatedList<AdminPost>({
     fetcher: (params, signal) =>
       adminList<AdminPaginatedResponse<AdminPost>>("admin/pages", {
@@ -144,21 +144,20 @@ function PagesContent() {
           className="sm:max-w-xs"
         />
         <div className="flex gap-1 flex-wrap">
-          {!isTrash &&
-            ["", "draft", "published", "scheduled"].map((s) => (
-              <Button
-                key={s}
-                variant={statusFilter === s ? "default" : "outline"}
-                size="sm"
-                onClick={() => setFilter("status", s || undefined)}
-              >
-                {s || "Semua"}
-              </Button>
-            ))}
+          {["", "draft", "published", "scheduled"].map((s) => (
+            <Button
+              key={s}
+              variant={!isTrash && statusFilter === s ? "default" : "outline"}
+              size="sm"
+              onClick={() => setParams({ trashed: undefined, status: s || undefined, page: undefined })}
+            >
+              {s || "Semua"}
+            </Button>
+          ))}
           <Button
             variant={isTrash ? "default" : "outline"}
             size="sm"
-            onClick={() => setFilter("trashed", isTrash ? undefined : "1")}
+            onClick={() => setParams({ trashed: isTrash ? undefined : "1", status: undefined, page: undefined })}
           >
             <Trash2 className="mr-2 h-4 w-4" />
             Sampah
