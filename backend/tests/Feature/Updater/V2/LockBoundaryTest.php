@@ -8,7 +8,6 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
 use Tests\Feature\Updater\V2\Concerns\HasV2FrontendSandbox;
 use Tests\TestCase;
-use WebCms\Updater\UpdaterException;
 use WebCms\Updater\V2\ControlPlaneException;
 
 /**
