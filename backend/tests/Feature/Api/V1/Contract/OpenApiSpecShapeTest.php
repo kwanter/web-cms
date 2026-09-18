@@ -79,7 +79,9 @@ class OpenApiSpecShapeTest extends TestCase
         $schema = $this->schemaFor('/public/gallery');
         $props = $schema['properties'] ?? [];
         $this->assertArrayHasKey('data', $props);
-        $this->assertSame('integer', $props['data']['items']['properties']['id']['type'] ?? null);
+        // The public gallery item is the TICKET-01 trimmed shape (no internal
+        // id/disk/timestamps). `title` is the typed-item inference canary.
+        $this->assertSame('string', $props['data']['items']['properties']['title']['type'] ?? null);
     }
 
     #[Test]

@@ -53,16 +53,11 @@ class PostController extends Controller
      */
     public function show(Post $post): JsonResponse
     {
-        abort_unless(
-            $post->post_type === 'post'
-            && $post->status === 'published'
-            && ($post->published_at === null || $post->published_at <= now()),
-            404
-        );
+        abort_unless($post->post_type === 'post' && $post->isPublished(), 404);
 
         $data = $this->cachePublicly('posts:show:'.$post->slug, function () use ($post) {
             return [
-                'post' => PublicPostResource::make($post->load(['media', 'author', 'categories', 'tags']))->resolve(),
+                'post' => PublicPostResource::make($post->load(Post::relationsFor('post', withMedia: true)))->resolve(),
                 'related' => PublicPostResource::collection(
                     Post::query()
                         ->published()
