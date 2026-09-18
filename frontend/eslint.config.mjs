@@ -2,9 +2,9 @@ import nextVitals from "eslint-config-next/core-web-vitals";
 
 /** @type {import('eslint').Linter.Config[]} */
 const config = [
-  // Generated build output — never lint (was the source of 3 phantom
-  // "unused eslint-disable" warnings from coverage/*.js).
-  { ignores: ["coverage/**"] },
+  // Generated output — never lint (coverage; the openapi-typescript schema is
+  // generated and drift-checked by check:api-types, not hand-edited).
+  { ignores: ["coverage/**", "src/lib/generated/api-schema.ts"] },
   ...nextVitals,
   {
     rules: {

@@ -12,6 +12,9 @@
     "lint": "eslint .",
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
+    "sync:api-spec": "node scripts/sync-api-spec.mjs",
+    "gen:api-types": "openapi-typescript ./openapi.json -o ./src/lib/generated/api-schema.ts",
+    "check:api-types": "node scripts/check-api-types.mjs",
     "check:client-boundary": "node scripts/check-client-boundary.mjs",
     "check:isr-manifest": "node scripts/check-isr-manifest.mjs",
     "scan:secrets": "node scripts/scan-secrets.mjs",
@@ -66,6 +69,7 @@
     "eslint": "^9.39.5",
     "eslint-config-next": "^16.3.0",
     "jsdom": "^26.1.0",
+    "openapi-typescript": "^7.13.0",
     "shadcn": "^4.17.0",
     "typescript": "^5.9.3",
     "vitest": "^5.0.0"

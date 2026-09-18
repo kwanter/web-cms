@@ -3452,9 +3452,6 @@
                                             "items": {
                                                 "type": "object",
                                                 "properties": {
-                                                    "id": {
-                                                        "type": "integer"
-                                                    },
                                                     "title": {
                                                         "type": "string"
                                                     },
@@ -3466,9 +3463,6 @@
                                                             "string",
                                                             "null"
                                                         ]
-                                                    },
-                                                    "disk": {
-                                                        "type": "string"
                                                     },
                                                     "thumbnail_path": {
                                                         "type": [
@@ -3482,22 +3476,7 @@
                                                             "null"
                                                         ]
                                                     },
-                                                    "source_post_id": {
-                                                        "type": [
-                                                            "integer",
-                                                            "null"
-                                                        ]
-                                                    },
-                                                    "media_file_id": {
-                                                        "type": [
-                                                            "integer",
-                                                            "null"
-                                                        ]
-                                                    },
                                                     "is_featured": {
-                                                        "type": "boolean"
-                                                    },
-                                                    "is_active": {
                                                         "type": "boolean"
                                                     },
                                                     "published_at": {
@@ -3505,53 +3484,16 @@
                                                             "string",
                                                             "null"
                                                         ]
-                                                    },
-                                                    "sort_order": {
-                                                        "type": "integer"
-                                                    },
-                                                    "created_at": {
-                                                        "type": [
-                                                            "string",
-                                                            "null"
-                                                        ]
-                                                    },
-                                                    "updated_at": {
-                                                        "type": [
-                                                            "string",
-                                                            "null"
-                                                        ]
-                                                    },
-                                                    "deleted_at": {
-                                                        "type": [
-                                                            "string",
-                                                            "null"
-                                                        ]
-                                                    },
-                                                    "trash_expires_at": {
-                                                        "type": [
-                                                            "string",
-                                                            "null"
-                                                        ]
                                                     }
                                                 },
                                                 "required": [
-                                                    "id",
                                                     "title",
                                                     "media_type",
                                                     "file_path",
-                                                    "disk",
                                                     "thumbnail_path",
                                                     "embed_url",
-                                                    "source_post_id",
-                                                    "media_file_id",
                                                     "is_featured",
-                                                    "is_active",
-                                                    "published_at",
-                                                    "sort_order",
-                                                    "created_at",
-                                                    "updated_at",
-                                                    "deleted_at",
-                                                    "trash_expires_at"
+                                                    "published_at"
                                                 ]
                                             }
                                         },
@@ -6767,16 +6709,10 @@
                                                     "items": {
                                                         "type": "object",
                                                         "properties": {
-                                                            "id": {
-                                                                "type": "integer"
-                                                            },
-                                                            "post_id": {
-                                                                "type": "integer"
-                                                            },
                                                             "media_type": {
                                                                 "type": "string"
                                                             },
-                                                            "original_name": {
+                                                            "file_path": {
                                                                 "type": [
                                                                     "string",
                                                                     "null"
@@ -6788,16 +6724,7 @@
                                                                     "null"
                                                                 ]
                                                             },
-                                                            "file_path": {
-                                                                "type": [
-                                                                    "string",
-                                                                    "null"
-                                                                ]
-                                                            },
-                                                            "disk": {
-                                                                "type": "string"
-                                                            },
-                                                            "embed_url": {
+                                                            "mime_type": {
                                                                 "type": [
                                                                     "string",
                                                                     "null"
@@ -6815,41 +6742,7 @@
                                                                     "null"
                                                                 ]
                                                             },
-                                                            "mime_type": {
-                                                                "type": [
-                                                                    "string",
-                                                                    "null"
-                                                                ]
-                                                            },
-                                                            "size": {
-                                                                "type": [
-                                                                    "integer",
-                                                                    "null"
-                                                                ]
-                                                            },
-                                                            "is_active": {
-                                                                "type": "boolean"
-                                                            },
-                                                            "sort_order": {
-                                                                "type": "integer"
-                                                            },
-                                                            "sync_to_gallery": {
-                                                                "type": "boolean"
-                                                            },
-                                                            "metadata": {
-                                                                "type": [
-                                                                    "array",
-                                                                    "null"
-                                                                ],
-                                                                "items": {}
-                                                            },
-                                                            "created_at": {
-                                                                "type": [
-                                                                    "string",
-                                                                    "null"
-                                                                ]
-                                                            },
-                                                            "updated_at": {
+                                                            "embed_url": {
                                                                 "type": [
                                                                     "string",
                                                                     "null"
@@ -6857,24 +6750,13 @@
                                                             }
                                                         },
                                                         "required": [
-                                                            "id",
-                                                            "post_id",
                                                             "media_type",
-                                                            "original_name",
-                                                            "title",
                                                             "file_path",
-                                                            "disk",
-                                                            "embed_url",
+                                                            "title",
+                                                            "mime_type",
                                                             "caption",
                                                             "alt_text",
-                                                            "mime_type",
-                                                            "size",
-                                                            "is_active",
-                                                            "sort_order",
-                                                            "sync_to_gallery",
-                                                            "metadata",
-                                                            "created_at",
-                                                            "updated_at"
+                                                            "embed_url"
                                                         ]
                                                     }
                                                 }
@@ -7946,16 +7828,10 @@
                                                         "items": {
                                                             "type": "object",
                                                             "properties": {
-                                                                "id": {
-                                                                    "type": "integer"
-                                                                },
-                                                                "post_id": {
-                                                                    "type": "integer"
-                                                                },
                                                                 "media_type": {
                                                                     "type": "string"
                                                                 },
-                                                                "original_name": {
+                                                                "file_path": {
                                                                     "type": [
                                                                         "string",
                                                                         "null"
@@ -7967,16 +7843,7 @@
                                                                         "null"
                                                                     ]
                                                                 },
-                                                                "file_path": {
-                                                                    "type": [
-                                                                        "string",
-                                                                        "null"
-                                                                    ]
-                                                                },
-                                                                "disk": {
-                                                                    "type": "string"
-                                                                },
-                                                                "embed_url": {
+                                                                "mime_type": {
                                                                     "type": [
                                                                         "string",
                                                                         "null"
@@ -7994,41 +7861,7 @@
                                                                         "null"
                                                                     ]
                                                                 },
-                                                                "mime_type": {
-                                                                    "type": [
-                                                                        "string",
-                                                                        "null"
-                                                                    ]
-                                                                },
-                                                                "size": {
-                                                                    "type": [
-                                                                        "integer",
-                                                                        "null"
-                                                                    ]
-                                                                },
-                                                                "is_active": {
-                                                                    "type": "boolean"
-                                                                },
-                                                                "sort_order": {
-                                                                    "type": "integer"
-                                                                },
-                                                                "sync_to_gallery": {
-                                                                    "type": "boolean"
-                                                                },
-                                                                "metadata": {
-                                                                    "type": [
-                                                                        "array",
-                                                                        "null"
-                                                                    ],
-                                                                    "items": {}
-                                                                },
-                                                                "created_at": {
-                                                                    "type": [
-                                                                        "string",
-                                                                        "null"
-                                                                    ]
-                                                                },
-                                                                "updated_at": {
+                                                                "embed_url": {
                                                                     "type": [
                                                                         "string",
                                                                         "null"
@@ -8036,24 +7869,13 @@
                                                                 }
                                                             },
                                                             "required": [
-                                                                "id",
-                                                                "post_id",
                                                                 "media_type",
-                                                                "original_name",
-                                                                "title",
                                                                 "file_path",
-                                                                "disk",
-                                                                "embed_url",
+                                                                "title",
+                                                                "mime_type",
                                                                 "caption",
                                                                 "alt_text",
-                                                                "mime_type",
-                                                                "size",
-                                                                "is_active",
-                                                                "sort_order",
-                                                                "sync_to_gallery",
-                                                                "metadata",
-                                                                "created_at",
-                                                                "updated_at"
+                                                                "embed_url"
                                                             ]
                                                         }
                                                     }
@@ -8350,16 +8172,10 @@
                                                     "items": {
                                                         "type": "object",
                                                         "properties": {
-                                                            "id": {
-                                                                "type": "integer"
-                                                            },
-                                                            "post_id": {
-                                                                "type": "integer"
-                                                            },
                                                             "media_type": {
                                                                 "type": "string"
                                                             },
-                                                            "original_name": {
+                                                            "file_path": {
                                                                 "type": [
                                                                     "string",
                                                                     "null"
@@ -8371,16 +8187,7 @@
                                                                     "null"
                                                                 ]
                                                             },
-                                                            "file_path": {
-                                                                "type": [
-                                                                    "string",
-                                                                    "null"
-                                                                ]
-                                                            },
-                                                            "disk": {
-                                                                "type": "string"
-                                                            },
-                                                            "embed_url": {
+                                                            "mime_type": {
                                                                 "type": [
                                                                     "string",
                                                                     "null"
@@ -8398,41 +8205,7 @@
                                                                     "null"
                                                                 ]
                                                             },
-                                                            "mime_type": {
-                                                                "type": [
-                                                                    "string",
-                                                                    "null"
-                                                                ]
-                                                            },
-                                                            "size": {
-                                                                "type": [
-                                                                    "integer",
-                                                                    "null"
-                                                                ]
-                                                            },
-                                                            "is_active": {
-                                                                "type": "boolean"
-                                                            },
-                                                            "sort_order": {
-                                                                "type": "integer"
-                                                            },
-                                                            "sync_to_gallery": {
-                                                                "type": "boolean"
-                                                            },
-                                                            "metadata": {
-                                                                "type": [
-                                                                    "array",
-                                                                    "null"
-                                                                ],
-                                                                "items": {}
-                                                            },
-                                                            "created_at": {
-                                                                "type": [
-                                                                    "string",
-                                                                    "null"
-                                                                ]
-                                                            },
-                                                            "updated_at": {
+                                                            "embed_url": {
                                                                 "type": [
                                                                     "string",
                                                                     "null"
@@ -8440,24 +8213,13 @@
                                                             }
                                                         },
                                                         "required": [
-                                                            "id",
-                                                            "post_id",
                                                             "media_type",
-                                                            "original_name",
-                                                            "title",
                                                             "file_path",
-                                                            "disk",
-                                                            "embed_url",
+                                                            "title",
+                                                            "mime_type",
                                                             "caption",
                                                             "alt_text",
-                                                            "mime_type",
-                                                            "size",
-                                                            "is_active",
-                                                            "sort_order",
-                                                            "sync_to_gallery",
-                                                            "metadata",
-                                                            "created_at",
-                                                            "updated_at"
+                                                            "embed_url"
                                                         ]
                                                     }
                                                 },
@@ -8595,16 +8357,10 @@
                                                         "items": {
                                                             "type": "object",
                                                             "properties": {
-                                                                "id": {
-                                                                    "type": "integer"
-                                                                },
-                                                                "post_id": {
-                                                                    "type": "integer"
-                                                                },
                                                                 "media_type": {
                                                                     "type": "string"
                                                                 },
-                                                                "original_name": {
+                                                                "file_path": {
                                                                     "type": [
                                                                         "string",
                                                                         "null"
@@ -8616,16 +8372,7 @@
                                                                         "null"
                                                                     ]
                                                                 },
-                                                                "file_path": {
-                                                                    "type": [
-                                                                        "string",
-                                                                        "null"
-                                                                    ]
-                                                                },
-                                                                "disk": {
-                                                                    "type": "string"
-                                                                },
-                                                                "embed_url": {
+                                                                "mime_type": {
                                                                     "type": [
                                                                         "string",
                                                                         "null"
@@ -8643,41 +8390,7 @@
                                                                         "null"
                                                                     ]
                                                                 },
-                                                                "mime_type": {
-                                                                    "type": [
-                                                                        "string",
-                                                                        "null"
-                                                                    ]
-                                                                },
-                                                                "size": {
-                                                                    "type": [
-                                                                        "integer",
-                                                                        "null"
-                                                                    ]
-                                                                },
-                                                                "is_active": {
-                                                                    "type": "boolean"
-                                                                },
-                                                                "sort_order": {
-                                                                    "type": "integer"
-                                                                },
-                                                                "sync_to_gallery": {
-                                                                    "type": "boolean"
-                                                                },
-                                                                "metadata": {
-                                                                    "type": [
-                                                                        "array",
-                                                                        "null"
-                                                                    ],
-                                                                    "items": {}
-                                                                },
-                                                                "created_at": {
-                                                                    "type": [
-                                                                        "string",
-                                                                        "null"
-                                                                    ]
-                                                                },
-                                                                "updated_at": {
+                                                                "embed_url": {
                                                                     "type": [
                                                                         "string",
                                                                         "null"
@@ -8685,24 +8398,13 @@
                                                                 }
                                                             },
                                                             "required": [
-                                                                "id",
-                                                                "post_id",
                                                                 "media_type",
-                                                                "original_name",
-                                                                "title",
                                                                 "file_path",
-                                                                "disk",
-                                                                "embed_url",
+                                                                "title",
+                                                                "mime_type",
                                                                 "caption",
                                                                 "alt_text",
-                                                                "mime_type",
-                                                                "size",
-                                                                "is_active",
-                                                                "sort_order",
-                                                                "sync_to_gallery",
-                                                                "metadata",
-                                                                "created_at",
-                                                                "updated_at"
+                                                                "embed_url"
                                                             ]
                                                         }
                                                     }
