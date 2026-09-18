@@ -24,6 +24,7 @@ use App\Observers\PublicCacheObserver;
 use App\Support\AdminRole;
 use App\Support\AuditLogger;
 use App\Support\AuthOriginConfig;
+use App\Support\UpdaterConfig;
 use App\Support\QueueFailureHeartbeat;
 use Illuminate\Auth\Events\Login;
 use Illuminate\Cache\RateLimiting\Limit;
@@ -51,6 +52,7 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         $this->assertAuthOriginAlignment();
+        $this->assertUpdaterConfigCoherent();
 
         Post::observe(PostObserver::class);
         Application::observe(AuditObserver::class);
@@ -137,6 +139,35 @@ class AppServiceProvider extends ServiceProvider
             throw new \RuntimeException(
                 'Cross-origin auth configuration is invalid (TICKET-03). '
                 .'See ops/ENVIRONMENT.md → Cross-origin auth alignment. Problems: '
+                .implode(' | ', $errors),
+            );
+        }
+    }
+
+    /**
+     * TICKET-12: fail loudly when the self-updater is enabled but misconfigured
+     * (no working install path, or missing/invalid signing or nonce keys),
+     * instead of letting an install attempt fail closed in production. Only
+     * enforced in production and only when the updater is enabled; console is
+     * exempt so a deploy-time artisan step is never bricked (the check still
+     * fires on the first web request). Run `php artisan updater:doctor` to
+     * validate ahead of a deploy.
+     */
+    private function assertUpdaterConfigCoherent(): void
+    {
+        if (! $this->app->environment('production') || $this->app->runningInConsole()) {
+            return;
+        }
+
+        if (! UpdaterConfig::enabled()) {
+            return;
+        }
+
+        $errors = UpdaterConfig::validate(isProduction: true);
+        if ($errors !== []) {
+            throw new \RuntimeException(
+                'Self-updater is enabled but misconfigured (TICKET-12). '
+                .'Run `php artisan updater:doctor` and see ADR-005. Problems: '
                 .implode(' | ', $errors),
             );
         }
