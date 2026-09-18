@@ -237,4 +237,59 @@ class SurveyCrudTest extends TestCase
     {
         $this->getJson('/api/v1/admin/surveys')->assertUnauthorized();
     }
+
+    public function test_update_partial_male_exceeding_total_returns_422(): void
+    {
+        $survey = Survey::factory()->create([
+            'survey_type' => 'skm',
+            'period' => '2026-P1',
+            'respondents_total' => 100,
+            'respondents_male' => 40,
+            'respondents_female' => 60,
+        ]);
+
+        $this->actingAs($this->adminIt(), 'sanctum')
+            ->putJson("/api/v1/admin/surveys/{$survey->id}", ['respondents_male' => 90])
+            ->assertUnprocessable();
+    }
+
+    public function test_update_score_above_max_score_returns_422(): void
+    {
+        $survey = Survey::factory()->create([
+            'survey_type' => 'ipk',
+            'period' => '2026-P2',
+            'score' => 80.0,
+            'max_score' => 100.0,
+        ]);
+
+        $this->actingAs($this->adminIt(), 'sanctum')
+            ->putJson("/api/v1/admin/surveys/{$survey->id}", ['score' => 120.0])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['score']);
+    }
+
+    public function test_store_duplicate_type_period_returns_422(): void
+    {
+        Survey::factory()->create(['survey_type' => 'spkp', 'period' => '2026-D1']);
+
+        $this->actingAs($this->adminIt(), 'sanctum')
+            ->postJson('/api/v1/admin/surveys', [
+                'survey_type' => 'spkp',
+                'period' => '2026-D1',
+                'score' => 4.0,
+            ])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['period']);
+    }
+
+    public function test_update_duplicate_type_period_returns_422(): void
+    {
+        Survey::factory()->create(['survey_type' => 'skm', 'period' => '2026-U1']);
+        $other = Survey::factory()->create(['survey_type' => 'skm', 'period' => '2026-U2']);
+
+        $this->actingAs($this->adminIt(), 'sanctum')
+            ->putJson("/api/v1/admin/surveys/{$other->id}", ['period' => '2026-U1'])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['period']);
+    }
 }

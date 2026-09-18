@@ -11,6 +11,7 @@ use App\Support\LikePattern;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Illuminate\Database\QueryException;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
@@ -70,7 +71,15 @@ class SurveyController extends Controller
 
         $this->validateRespondents($validated);
 
-        $survey = Survey::query()->create($validated);
+        $this->assertUniquePeriod($validated['survey_type'], $validated['period']);
+
+        try {
+            $survey = Survey::query()->create($validated);
+        } catch (QueryException $e) {
+            $this->throwIfDuplicatePeriod($e);
+
+            throw $e;
+        }
 
         return response()->json(['data' => new SurveyResource($survey)], 201);
     }
@@ -105,9 +114,26 @@ class SurveyController extends Controller
             'edu_s3' => ['nullable', 'integer', 'min:0'],
         ]);
 
-        $this->validateRespondents($validated);
+        $merged = array_merge($survey->only(array_merge(
+            ['respondents_total', 'respondents_male', 'respondents_female', 'score', 'max_score'],
+            array_map(fn (string $key): string => 'edu_'.$key, self::EDUCATION_KEYS)
+        )), $validated);
 
-        $survey->update($validated);
+        $this->validateRespondents($merged);
+
+        $this->assertUniquePeriod(
+            (string) ($merged['survey_type'] ?? $survey->survey_type),
+            (string) ($merged['period'] ?? $survey->period),
+            $survey->id
+        );
+
+        try {
+            $survey->update($validated);
+        } catch (QueryException $e) {
+            $this->throwIfDuplicatePeriod($e);
+
+            throw $e;
+        }
 
         return response()->json(['data' => new SurveyResource($survey)]);
     }
@@ -145,6 +171,41 @@ class SurveyController extends Controller
         if ($total !== null && $educationSum > $total) {
             throw ValidationException::withMessages([
                 'education' => 'Jumlah pendidikan melebihi total responden.',
+            ]);
+        }
+
+        $score = $validated['score'] ?? null;
+        $maxScore = $validated['max_score'] ?? null;
+
+        if ($score !== null && $maxScore !== null && (float) $score > (float) $maxScore) {
+            throw ValidationException::withMessages([
+                'score' => 'Skor melebihi skor maksimum.',
+            ]);
+        }
+    }
+
+    private function assertUniquePeriod(string $type, string $period, ?int $ignoreId = null): void
+    {
+        $exists = Survey::query()
+            ->where('survey_type', $type)
+            ->where('period', $period)
+            ->when($ignoreId !== null, fn ($query) => $query->where('id', '!=', $ignoreId))
+            ->exists();
+
+        if ($exists) {
+            throw ValidationException::withMessages([
+                'period' => 'Periode ini sudah ada untuk tipe survei tersebut.',
+            ]);
+        }
+    }
+
+    private function throwIfDuplicatePeriod(QueryException $e): void
+    {
+        $message = strtolower($e->getMessage());
+
+        if (str_contains($message, 'surveys') && (str_contains($message, 'duplicate') || str_contains($message, 'unique'))) {
+            throw ValidationException::withMessages([
+                'period' => 'Periode ini sudah ada untuk tipe survei tersebut.',
             ]);
         }
     }

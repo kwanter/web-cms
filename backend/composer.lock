@@ -9101,7 +9101,7 @@
         },
         {
             "name": "web-cms/updater",
-            "version": "dev-master",
+            "version": "dev-codex/fix-findings-2026-09-18",
             "dist": {
                 "type": "path",
                 "url": "../packages/updater",
