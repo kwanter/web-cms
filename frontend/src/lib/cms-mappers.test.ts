@@ -316,6 +316,7 @@ describe("cms mappers", () => {
             file_path: "/storage/media/doc.jpg",
             embed_url: null,
             caption: "Foto kegiatan",
+            alt_text: null,
             media_type: "image",
             mime_type: "image/jpeg",
           },

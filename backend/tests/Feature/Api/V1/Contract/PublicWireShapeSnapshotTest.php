@@ -216,11 +216,8 @@ class PublicWireShapeSnapshotTest extends TestCase
                     'deleted_at', 'video_url', 'author_id', 'seo_title', 'seo_description',
                     'media' => [
                         '*' => [
-                            'id', 'post_id', 'media_type', 'file_path',
-                            'original_name', 'title', 'disk', 'mime_type', 'size',
-                            'caption', 'alt_text', 'is_active', 'sort_order',
-                            'sync_to_gallery', 'created_at', 'updated_at',
-                            'metadata', 'embed_url',
+                            'media_type', 'file_path', 'title', 'mime_type',
+                            'caption', 'alt_text', 'embed_url',
                         ],
                     ],
                     'author' => [
@@ -240,6 +237,11 @@ class PublicWireShapeSnapshotTest extends TestCase
         // Two published posts — the primary + the "related" seed
         $this->assertCount(2, $response->json('data'));
         $this->assertEquals(1, $response->json('current_page'));
+        // TICKET-01: trimmed public media shape — internal columns absent.
+        $this->assertSame(
+            ['alt_text', 'caption', 'embed_url', 'file_path', 'media_type', 'mime_type', 'title'],
+            $this->sortedKeys($response->json('data.0.media.0')),
+        );
     }
 
     public function test_post_show_shape(): void
@@ -255,11 +257,8 @@ class PublicWireShapeSnapshotTest extends TestCase
                 'deleted_at', 'video_url', 'author_id', 'seo_title', 'seo_description',
                 'media' => [
                     '*' => [
-                        'id', 'post_id', 'media_type', 'file_path',
-                        'original_name', 'title', 'disk', 'mime_type', 'size',
-                        'caption', 'alt_text', 'is_active', 'sort_order',
-                        'sync_to_gallery', 'created_at', 'updated_at',
-                        'metadata', 'embed_url',
+                        'media_type', 'file_path', 'title', 'mime_type',
+                        'caption', 'alt_text', 'embed_url',
                     ],
                 ],
                 'author' => [
@@ -275,11 +274,8 @@ class PublicWireShapeSnapshotTest extends TestCase
                     'deleted_at', 'video_url', 'author_id', 'seo_title', 'seo_description',
                     'media' => [
                         '*' => [
-                            'id', 'post_id', 'media_type', 'file_path',
-                            'original_name', 'title', 'disk', 'mime_type', 'size',
-                            'caption', 'alt_text', 'is_active', 'sort_order',
-                            'sync_to_gallery', 'created_at', 'updated_at',
-                            'metadata', 'embed_url',
+                            'media_type', 'file_path', 'title', 'mime_type',
+                            'caption', 'alt_text', 'embed_url',
                         ],
                     ],
                 ],
@@ -303,11 +299,8 @@ class PublicWireShapeSnapshotTest extends TestCase
                 'deleted_at', 'video_url', 'author_id', 'seo_title', 'seo_description',
                 'media' => [
                     '*' => [
-                        'id', 'post_id', 'media_type', 'file_path',
-                        'original_name', 'title', 'disk', 'mime_type', 'size',
-                        'caption', 'alt_text', 'is_active', 'sort_order',
-                        'sync_to_gallery', 'created_at', 'updated_at',
-                        'metadata', 'embed_url',
+                        'media_type', 'file_path', 'title', 'mime_type',
+                        'caption', 'alt_text', 'embed_url',
                     ],
                 ],
                 'author' => [
@@ -405,11 +398,9 @@ class PublicWireShapeSnapshotTest extends TestCase
         $response->assertJsonStructure([
             'data' => [
                 '*' => [
-                    'id', 'title', 'media_type', 'file_path', 'disk',
-                    'thumbnail_path', 'embed_url', 'source_post_id',
-                    'is_featured', 'is_active', 'published_at',
-                    'sort_order', 'created_at', 'updated_at',
-                    'media_file_id', 'deleted_at', 'trash_expires_at',
+                    'title', 'media_type', 'file_path',
+                    'thumbnail_path', 'embed_url',
+                    'is_featured', 'published_at',
                 ],
             ],
             'current_page',
@@ -419,6 +410,14 @@ class PublicWireShapeSnapshotTest extends TestCase
             'to',
             'last_page',
         ]);
+
+        // TICKET-01: trimmed public gallery shape — internal columns (disk,
+        // source_post_id, media_file_id, is_active, sort_order, deleted_at,
+        // trash_expires_at, timestamps) are absent.
+        $this->assertSame(
+            ['embed_url', 'file_path', 'is_featured', 'media_type', 'published_at', 'thumbnail_path', 'title'],
+            $this->sortedKeys($response->json('data.0')),
+        );
     }
 
     public function test_search_shape(): void

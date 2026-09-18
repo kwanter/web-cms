@@ -1,0 +1,59 @@
+# ADR-005: Updater V2 Activation and Legacy Retirement
+
+**Date:** 2026-09-18
+**Status:** Accepted — Option A selected (commit to V2, retire legacy, fix production config).
+**Supersedes operative parts of:** the "V2 is the only supported path" claim in `config/updater.php` comments, which was true in code defaults but contradicted by deployed `.env`.
+**Related:** ADR-001 (updater scope → extracted to `packages/updater`), architecture remediation plan `plan-architecture-remediation-2026-09-18.md` (TICKET-02, 04, 05, 10, 11, 12).
+
+## Context
+
+The 2026-09-18 architecture audit (TICKET-02 decision gate) found a contradiction between the updater's code defaults and its deployed configuration:
+
+| Setting | `config/updater.php` default | `backend/.env.production` (deployed) |
+|---------|------------------------------|--------------------------------------|
+| `enabled` | `false` | **`true`** |
+| `v2_enabled` | `true` ("only supported path") | **`false`** |
+| `legacy_enabled` | `false` (retired) | unset → `false` |
+| `release_signing_public_key` | required when enabled | **empty** |
+| `v2.nonce.session_hmac_key` | required for nonce auth | **empty** |
+
+**Consequence:** production had the updater `enabled=true` but **both install paths disabled and no signing key**. Any real install attempt would fail closed twice — at `ArtifactVerifier` (enabled + empty key ⇒ refuse checksum-only) and at `ReleaseInstaller` ("Legacy in-place installation is retired"). The updater was effectively non-functional.
+
+Two adjacent findings from the same investigation:
+1. **Leaked secret:** `backend/.env.production` (untracked, gitignored — confirmed absent from git history) contained a live GitHub PAT. Flagged for rotation; out of scope for this ADR but tracked as a P0 incident.
+2. Per ADR-001, the updater already lives in `packages/updater` and the legacy in-place path was declared retired in code but never removed.
+
+## Decision
+
+**Option A — Commit to V2 as the single supported install path; retire legacy; correct the production configuration so V2 actually works.**
+
+Rationale: the code has already invested in V2 as the sole path (ADR-001, the `legacy_enabled=false` default, the "V2 is the only supported deployment path" comment). The deployed config simply never caught up and the required secrets were never provisioned. Committing to V2 removes the contradiction, deletes dormant legacy code (reducing the reasoning surface per the audit), and makes the one path we keep actually operational.
+
+We explicitly did **not** choose:
+- **Option B (retire V2, keep legacy):** legacy is already declared retired and depends on shell capabilities the cPanel host lacks (ADR-001).
+- **Option C (leave updater alone / disable):** defers the contradiction rather than resolving it.
+
+## Consequences
+
+### Required configuration changes (production)
+- Set `UPDATER_V2_ENABLED=true` in `backend/.env.production` (and `.env.example`/templates).
+- Provision `UPDATER_RELEASE_SIGNING_PUBLIC_KEY` (Ed25519, base64) — mandatory while `UPDATER_ENABLED=true`.
+- Provision `UPDATER_V2_NONCE_SESSION_HMAC_KEY` (32 random bytes hex) — no APP_KEY fallback exists.
+- Confirm `UPDATER_V2_NONCE_CACHE_STORE=database` (already set).
+- Provision the V2 control-plane values the cutover path needs (`UPDATER_CONTROL_ROOT`, `UPDATER_V2_RELEASE_ROOT`, `UPDATER_V2_NODE_UID`/`GID`, liveness/backend-probe URLs, homepage content marker) per `ops/UPDATE-SYSTEM.md`.
+- Rotate the leaked GitHub PAT and store the replacement.
+
+### Code changes (re-scoped tickets)
+- **TICKET-11** — delete the legacy in-place install path (`ReleaseInstaller::installForCpanel`/`installForVps`, `legacy_enabled` gating, legacy-only config keys) once V2 config is validated in a staging drill.
+- **TICKET-12** — collapse the updater config surface after legacy removal; add a boot/CLI `updater:doctor` validation that fails loudly when `enabled=true` but signing/nonce keys are missing or no path is active (this exact production state must become un-deployable).
+- **TICKET-04** — sign the manifest (still required under V2).
+- **TICKET-05** — reworked: the legacy `migrate --force` concern is mooted by legacy removal, but the V2 backend window's schema handling (`SchemaLifecycle`) must be verified to have equivalent pre-migration safety.
+- **TICKET-10** — publish the V2 lifecycle state diagram + recovery runbook (now that V2 is the committed path).
+
+### Guardrail
+The audit's core lesson applies: `enabled=true` with no working path and no keys must be impossible to deploy. TICKET-12's `updater:doctor` check is the mechanism.
+
+## Follow-up
+
+- Staging drill (per `ops/UPDATE-SYSTEM.md` Appendix A) to validate a full V2 cutover before deleting legacy (TICKET-11).
+- Track the PAT rotation to completion.
