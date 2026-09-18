@@ -7,6 +7,32 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.14.0] - 2026-09-18
+### Security
+- Public API responses now go through tight, positive-whitelist resources so
+  internal columns can never leak to the public wire (fail-closed).
+- Enforce cross-origin auth alignment (FRONTEND_URL / Sanctum stateful domains
+  / session cookie); the hardcoded CORS default is removed and a misaligned
+  production config now fails loudly at boot. New `php artisan auth:doctor`.
+- The self-updater now authenticates the release manifest against the signed
+  artifact before making any install decision, and refuses to run in a bricked
+  configuration (new `php artisan updater:doctor` + boot guard).
+### Changed
+- The updater's legacy in-place install/rollback path is retired; the V2
+  two-phase cutover is the only supported path (see ADR-005 and
+  `ops/UPDATER-V2-LIFECYCLE.md`).
+- Survey `(survey_type, period)` now carries a UNIQUE constraint; duplicate
+  periods are rejected. Post `duplicate` runs in a transaction and `author_id`
+  can no longer be transferred on update.
+### Added
+- Frontend wire types are generated from the backend OpenAPI spec with a CI
+  drift check, so the API contract stays in lock-step.
+- Editor and navigation improvements: sticky toolbars, table controls, font
+  controls, collapsible multi-level submenus, and header layout fixes.
+### Fixed
+- Numerous CMS/editor fixes (survey education grid, homepage survey summary,
+  dropdown behavior, static-page intro line).
+
 ## [1.12.0] - 2026-09-14
 
 ### Added
