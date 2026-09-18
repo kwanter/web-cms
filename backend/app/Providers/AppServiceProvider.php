@@ -23,6 +23,7 @@ use App\Observers\PostObserver;
 use App\Observers\PublicCacheObserver;
 use App\Support\AdminRole;
 use App\Support\AuditLogger;
+use App\Support\AuthOriginConfig;
 use App\Support\QueueFailureHeartbeat;
 use Illuminate\Auth\Events\Login;
 use Illuminate\Cache\RateLimiting\Limit;
@@ -49,6 +50,8 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        $this->assertAuthOriginAlignment();
+
         Post::observe(PostObserver::class);
         Application::observe(AuditObserver::class);
         Menu::observe(AuditObserver::class);
@@ -109,5 +112,33 @@ class AppServiceProvider extends ServiceProvider
         // Filament pages since route middleware cannot guard panel pages.
         Gate::define('manage-system', fn (?User $user): bool => AdminRole::isAdminIt($user));
         Gate::define('manage-content', fn (?User $user): bool => AdminRole::isContentRole($user));
+    }
+
+    /**
+     * TICKET-03: fail loudly when the cross-origin auth config is misaligned in
+     * production, instead of surfacing as silent 401/419 errors at runtime.
+     *
+     * Only enforced in production. Local and testing environments run with
+     * looser config (and no FRONTEND_URL in the test env). Console is exempt so
+     * a deploy-time `artisan config:cache` cannot be bricked by a not-yet-set
+     * env value; the check still fires on the first web request.
+     *
+     * The `updater:doctor`-style CLI equivalent lives in the auth:doctor command
+     * so operators can validate before deploying.
+     */
+    private function assertAuthOriginAlignment(): void
+    {
+        if (! $this->app->environment('production') || $this->app->runningInConsole()) {
+            return;
+        }
+
+        $errors = AuthOriginConfig::validate(requireHttps: true);
+        if ($errors !== []) {
+            throw new \RuntimeException(
+                'Cross-origin auth configuration is invalid (TICKET-03). '
+                .'See ops/ENVIRONMENT.md → Cross-origin auth alignment. Problems: '
+                .implode(' | ', $errors),
+            );
+        }
     }
 }
