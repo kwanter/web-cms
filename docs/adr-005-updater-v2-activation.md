@@ -57,3 +57,8 @@ The audit's core lesson applies: `enabled=true` with no working path and no keys
 
 - Staging drill (per `ops/UPDATE-SYSTEM.md` Appendix A) to validate a full V2 cutover before deleting legacy (TICKET-11).
 - Track the PAT rotation to completion.
+
+## Implementation log
+
+- **2026-09-18 — TICKET-12 done:** `App\Support\UpdaterConfig` + `updater:doctor` + production boot assertion; `.env.example` updated so V2 is the default path with required-when-enabled keys.
+- **2026-09-18 — TICKET-04 done:** the routing manifest (fetched as a separate, unsigned release asset) is now cross-checked against the authenticated copy embedded in the signed tarball via `ArtifactVerifier::verifyManifestMatchesArtifact`, called in `RunSystemUpdate` after signature + tar-safety verification and before any install/mutation. The release pipeline already embeds and re-extracts the same `manifest.json`, so legitimate releases match by construction; no workflow change was needed. The `UpdaterLocRatchetTest` baseline was raised 12955 → 13036 to admit this security-motivated addition (per the ADR-001 sealed-updater policy).

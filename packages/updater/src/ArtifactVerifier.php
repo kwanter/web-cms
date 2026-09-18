@@ -103,6 +103,87 @@ class ArtifactVerifier
     }
 
     /**
+     * TICKET-04: prove the routing manifest is authentic.
+     *
+     * The updater fetches manifest.json as a SEPARATE (unsigned) release asset
+     * and uses it to decide eligibility and the install path. The tarball also
+     * embeds manifest.json, and the tarball's SHA-256 is Ed25519-signed — so the
+     * embedded copy is authenticated once verifyChecksum + verifySignature have
+     * passed. This method extracts the embedded manifest.json from the verified
+     * artifact and asserts it matches (canonically) the manifest that drove
+     * routing. A mismatch means the separate asset was tampered with; abort
+     * before any install/mutation.
+     *
+     * Must be called ONLY after verifyChecksum + verifySignature have passed for
+     * $path, so the bytes read here are trusted.
+     *
+     * @param  array<string, mixed>  $routingManifest  The manifest the updater
+     *                                                  decoded from the release asset.
+     *
+     * @throws UpdaterException When the artifact has no manifest, it is invalid
+     *                          JSON, or it differs from the routing manifest.
+     */
+    public function verifyManifestMatchesArtifact(string $path, array $routingManifest): void
+    {
+        try {
+            $tar = new PharData($path);
+        } catch (\Throwable $e) {
+            throw new UpdaterException('Invalid tar archive: '.$e->getMessage());
+        }
+
+        if (! isset($tar['manifest.json'])) {
+            throw new UpdaterException(
+                'Signed artifact does not contain manifest.json; cannot authenticate the routing manifest. Refusing to install.'
+            );
+        }
+
+        $embeddedRaw = $tar['manifest.json']->getContent();
+        try {
+            $embedded = json_decode($embeddedRaw, true, 512, JSON_THROW_ON_ERROR);
+        } catch (\JsonException $e) {
+            throw new UpdaterException('Embedded manifest.json is not valid JSON: '.$e->getMessage());
+        }
+
+        if (! is_array($embedded)) {
+            throw new UpdaterException('Embedded manifest.json is not a JSON object; refusing to install.');
+        }
+
+        if ($this->canonicalize($embedded) !== $this->canonicalize($routingManifest)) {
+            throw new UpdaterException(
+                'Release manifest does not match the signed artifact manifest; the manifest asset may be compromised. Refusing to install.'
+            );
+        }
+    }
+
+    /**
+     * Recursively key-sort a decoded JSON structure so two manifests that
+     * differ only in key order compare equal. Values (including numeric types)
+     * are preserved exactly for a strict semantic comparison.
+     *
+     * @param  mixed  $value
+     * @return mixed
+     */
+    private function canonicalize(mixed $value): mixed
+    {
+        if (! is_array($value)) {
+            return $value;
+        }
+
+        $out = [];
+        foreach ($value as $k => $v) {
+            $out[$k] = $this->canonicalize($v);
+        }
+
+        // Sort associative keys; preserve list order (lists are semantically
+        // ordered, e.g. migration_inventory).
+        if (! array_is_list($out)) {
+            ksort($out);
+        }
+
+        return $out;
+    }
+
+    /**
      * Uses exec('tar -tvf') when available (most thorough). Falls back to
      * a pure-PHP tar-header scan when exec() is disabled — common on
      * cPanel shared hosting, which is the production target.
