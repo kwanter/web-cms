@@ -91,9 +91,11 @@ class RunSystemUpdate implements ShouldQueue
             $manifestHeaders = $release['manifest']
                 ? array_merge($authHeaders, $release['manifest']['accept'] ? ['Accept' => $release['manifest']['accept']] : [])
                 : $authHeaders;
+            $manifestFromAsset = false;
             if ($manifestUrl) {
                 $raw = $downloader->downloadText($manifestUrl, $manifestHeaders);
                 $manifest = json_decode($raw, true, 512, JSON_THROW_ON_ERROR);
+                $manifestFromAsset = true;
             } else {
                 $manifest = ['version' => $release['version']];
             }
@@ -137,6 +139,16 @@ class RunSystemUpdate implements ShouldQueue
             $verifier->verifySignature($actual, $signature);
 
             $verifier->assertTarSafe($artifact);
+
+            // TICKET-04: when routing used a separate, UNSIGNED manifest.json
+            // release asset, prove it matches the authenticated copy embedded
+            // in the now-signature-verified tarball. A mismatch means the
+            // separate asset was tampered with — abort before any install or
+            // mutation. Pure legacy packages (no manifest asset) carry only a
+            // synthesized {version} and have nothing to cross-check.
+            if ($manifestFromAsset) {
+                $verifier->verifyManifestMatchesArtifact($artifact, $manifest);
+            }
 
             // Combined protocol-2 packages never use legacy install/smoke/complete.
             // Dispatch lock is HELD THROUGH the facade's Phase-A claim (it is not
