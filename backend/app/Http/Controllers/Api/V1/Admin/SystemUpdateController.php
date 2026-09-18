@@ -10,7 +10,6 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 use WebCms\Updater\GitHubReleaseClient;
-use WebCms\Updater\RollbackManager;
 use WebCms\Updater\UpdaterException;
 use WebCms\Updater\VersionChecker;
 
@@ -70,20 +69,7 @@ class SystemUpdateController extends Controller
         return response()->json(['data' => $systemUpdate]);
     }
 
-    public function rollback(Request $request, RollbackManager $rollback): JsonResponse
-    {
-        abort_unless((bool) config('updater.enabled'), 403, 'Updater disabled.');
-        $rollback->rollback($request->string('version')->toString() ?: null);
-        $row = SystemUpdate::create([
-            'version' => $request->string('version')->toString() ?: null,
-            'from_version' => config('updater.current_version'),
-            'status' => 'rolled_back',
-            'channel' => config('updater.channel'),
-            'started_by' => $request->user()?->id,
-            'started_at' => now(),
-            'finished_at' => now(),
-        ]);
-
-        return response()->json(['message' => 'Rollback completed.', 'data' => $row]);
-    }
+    // TICKET-11 (ADR-005): the legacy in-place rollback API was removed. V2
+    // rollback runs through the Filament cutover UI
+    // (FrontendOperationService::rollbackWithNonce), not this route.
 }

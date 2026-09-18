@@ -16,10 +16,13 @@ use PHPUnit\Framework\TestCase;
  *  - 13036 (2026-09-18): +81 for ArtifactVerifier::verifyManifestMatchesArtifact
  *    (TICKET-04 / ADR-005) — authenticate the routing manifest against the
  *    signed in-tarball copy. A deliberate, security-motivated addition.
+ *  - 12340 (2026-09-18): −696 for TICKET-11 (ADR-005) — removed the legacy
+ *    in-place install/rollback path (ReleaseInstaller legacy methods,
+ *    RollbackManager, BackupManager, SmokeTester). Baseline ratcheted down.
  */
 final class UpdaterLocRatchetTest extends TestCase
 {
-    private const BASELINE = 13036;
+    private const BASELINE = 12340;
 
     public function test_updater_source_does_not_grow(): void
     {

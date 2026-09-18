@@ -119,7 +119,8 @@ Route::prefix('v1/admin')->middleware(['web', 'auth:sanctum', 'admin.role', 'thr
         Route::get('/', [SystemUpdateController::class, 'index']);
         Route::post('/check', [SystemUpdateController::class, 'check']);
         Route::post('/install', [SystemUpdateController::class, 'install']);
-        Route::post('/rollback', [SystemUpdateController::class, 'rollback']);
+        // Legacy in-place rollback route removed in TICKET-11 (ADR-005); V2
+        // rollback is handled via the Filament cutover UI.
         Route::get('/{systemUpdate}', [SystemUpdateController::class, 'show']);
     });
 

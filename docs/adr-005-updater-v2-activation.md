@@ -55,8 +55,28 @@ The audit's core lesson applies: `enabled=true` with no working path and no keys
 
 ## Follow-up
 
-- Staging drill (per `ops/UPDATE-SYSTEM.md` Appendix A) to validate a full V2 cutover before deleting legacy (TICKET-11).
+- ~~Staging drill (per `ops/UPDATE-SYSTEM.md` Appendix A) to validate a full V2 cutover before deleting legacy (TICKET-11).~~ **Superseded by the 2026-09-18 decision below.**
 - Track the PAT rotation to completion.
+
+## Amendment (2026-09-18): legacy removed ahead of the drill (TICKET-11)
+
+The original plan gated legacy deletion on the staging drill. The operator
+elected to **remove the legacy path now** (before the drill) rather than carry
+two paths any longer. This is recorded as a deliberate, accepted tradeoff:
+
+- **What was removed:** the entire legacy in-place install path
+  (`ReleaseInstaller::installForCpanel`/`installForVps` + helpers),
+  `RollbackManager`, `BackupManager`, `SmokeTester`, the `updater:rollback`
+  artisan command, the `POST /v1/admin/system-updates/rollback` API route +
+  `SystemUpdateController::rollback`, and the `legacy_enabled` config/gate.
+- **Accepted risk:** until the V2 cutover is exercised on real cPanel staging,
+  there is no in-app fallback install path. If a V2 cutover fails mid-flight,
+  recovery is manual via `ops/UPDATER-V2-LIFECYCLE.md` §6 and the bootstrap
+  recovery runner (`ops/UPDATE-SYSTEM.md`), not an automated legacy rollback.
+- **Mitigation:** V2 rollback (`FrontendOperationService::rollbackWithNonce`,
+  via the Filament cutover UI) and the recovery runbook remain the supported
+  recovery paths. The staging drill is still strongly recommended before the
+  next production release, now as validation rather than a deletion gate.
 
 ## Implementation log
 
