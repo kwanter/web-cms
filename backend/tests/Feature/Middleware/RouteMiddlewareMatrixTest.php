@@ -202,7 +202,7 @@ class RouteMiddlewareMatrixTest extends TestCase
             ['GET', 'v1/admin/system-updates', $adminIt, $adminForbidden],
             ['POST', 'v1/admin/system-updates/check', $adminIt, $adminForbidden],
             ['POST', 'v1/admin/system-updates/install', $adminIt, $adminForbidden],
-            ['POST', 'v1/admin/system-updates/rollback', $adminIt, $adminForbidden],
+            // system-updates/rollback route removed in TICKET-11 (ADR-005).
             ['GET', 'v1/admin/system-updates/{systemUpdate}', $adminIt, $adminForbidden],
 
             ['GET', 'v1/admin/wordpress-import/status', $wpImport, $adminForbidden],
