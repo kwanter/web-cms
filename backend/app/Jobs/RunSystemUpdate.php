@@ -162,17 +162,13 @@ class RunSystemUpdate implements ShouldQueue
                 return;
             }
 
-            if (isset($manifest['package_kind']) || isset($manifest['requires_updater_protocol'])) {
-                throw new \RuntimeException('Package kind/protocol is not eligible for legacy in-place installation.');
-            }
-
-            // Legacy mutation: ReleaseInstaller owns the shared mutation lock for
-            // the complete backup/install/smoke/finalization section. Pass the
-            // already-verified artifact; the installer runs the full section
-            // under one lock. Release the dispatch lock first so the two never nest.
-            $update->forceFill(['checksum' => $actual])->save();
-            $this->quietRelease($lock);
-            $installer->install($update, $artifact);
+            // TICKET-11 (ADR-005): the legacy in-place installer is retired. V2
+            // two-phase is the only install path, so a package that is not an
+            // eligible protocol-2 combined package has nowhere to go — refuse
+            // before any mutation. ReleaseInstaller::install enforces the same.
+            throw new \RuntimeException(
+                'Package is not an eligible protocol-2 combined package; the legacy in-place installer is retired (ADR-005).',
+            );
         } catch (\Throwable $e) {
             $update = SystemUpdate::find($this->updateId);
             if ($update !== null) {

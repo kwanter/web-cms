@@ -36,11 +36,6 @@ final class UpdaterConfig
         return (bool) config('updater.v2_enabled', true);
     }
 
-    public static function legacyEnabled(): bool
-    {
-        return (bool) config('updater.legacy_enabled', false);
-    }
-
     public static function signingPublicKey(): string
     {
         return (string) config('updater.release_signing_public_key', '');
@@ -96,15 +91,10 @@ final class UpdaterConfig
 
         $errors = [];
 
-        // 1. A working install path must exist. Per ADR-005 legacy is retired,
-        //    so V2 must be enabled. enabled + no v2 + no legacy = bricked: an
-        //    install fails closed at ReleaseInstaller.
+        // 1. V2 is the only install path (ADR-005; legacy removed in TICKET-11).
+        //    enabled + v2 off = no install path at all: fail closed.
         if (! self::v2Enabled()) {
-            if (self::legacyEnabled()) {
-                $errors[] = 'UPDATER_LEGACY_ENABLED=true but the legacy in-place path is retired (ADR-005). Set UPDATER_V2_ENABLED=true and remove the legacy override.';
-            } else {
-                $errors[] = 'Updater is enabled but no install path is active: UPDATER_V2_ENABLED is false and legacy is retired. Any install would fail closed. Set UPDATER_V2_ENABLED=true.';
-            }
+            $errors[] = 'Updater is enabled but UPDATER_V2_ENABLED is false. V2 is the only install path (ADR-005); any install would fail closed. Set UPDATER_V2_ENABLED=true.';
         }
 
         // 2. Release signing key required + well-formed while enabled.

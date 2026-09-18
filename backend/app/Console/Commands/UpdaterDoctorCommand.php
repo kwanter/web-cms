@@ -33,7 +33,6 @@ class UpdaterDoctorCommand extends Command
             [
                 ['UPDATER_ENABLED', UpdaterConfig::enabled() ? 'true' : 'false'],
                 ['UPDATER_V2_ENABLED', UpdaterConfig::v2Enabled() ? 'true' : 'false'],
-                ['UPDATER_LEGACY_ENABLED', UpdaterConfig::legacyEnabled() ? 'true' : 'false'],
                 ['release signing key', $this->secretStatus(UpdaterConfig::signingPublicKey(), UpdaterConfig::signingKeyIsValid())],
                 ['nonce session HMAC key', $this->secretStatus(UpdaterConfig::nonceHmacKey(), UpdaterConfig::nonceHmacKey() !== '')],
                 ['nonce cache store', UpdaterConfig::nonceCacheStore() ?: '(unset)'],
