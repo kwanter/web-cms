@@ -311,4 +311,47 @@ class PostCrudTest extends TestCase
 
         $response->assertUnauthorized();
     }
+
+    public function test_update_ignores_author_id_transfer(): void
+    {
+        $this->actingAs($this->admin, 'sanctum');
+
+        $other = User::factory()->create(['role' => 'staff_humas']);
+        $post = Post::factory()->create([
+            'post_type' => 'post',
+            'author_id' => $this->admin->id,
+        ]);
+
+        $this->putJson('/api/v1/admin/posts/'.$post->id, [
+            'title' => 'Ownership stays put',
+            'author_id' => $other->id,
+        ])->assertOk();
+
+        $this->assertDatabaseHas('posts', [
+            'id' => $post->id,
+            'author_id' => $this->admin->id,
+        ]);
+    }
+
+    public function test_duplicate_creates_draft_copy_owned_by_actor(): void
+    {
+        $this->actingAs($this->admin, 'sanctum');
+
+        $post = Post::factory()->create([
+            'post_type' => 'post',
+            'status' => 'published',
+            'author_id' => $this->admin->id,
+        ]);
+
+        $response = $this->postJson('/api/v1/admin/posts/'.$post->id.'/duplicate');
+
+        $response->assertCreated()
+            ->assertJsonPath('data.status', 'draft')
+            ->assertJsonPath('data.author_id', $this->admin->id);
+
+        $this->assertDatabaseHas('posts', [
+            'id' => $response->json('data.id'),
+            'status' => 'draft',
+        ]);
+    }
 }
