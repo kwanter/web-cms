@@ -94,13 +94,14 @@ class PublicPostContractTest extends TestCase
             $this->sortedKeys($post['author']),
         );
 
-        // media: raw PostMedia serialization.
+        // media: trimmed public PostMedia shape (TICKET-01). Only the fields the
+        // public frontend consumes are exposed; internal columns (post_id, disk,
+        // is_active, sort_order, sync_to_gallery, metadata, size, original_name,
+        // timestamps) are intentionally absent.
         $this->assertCount(1, $post['media']);
         $this->assertSame(
             [
-                'alt_text', 'caption', 'created_at', 'disk', 'embed_url', 'file_path', 'id',
-                'is_active', 'media_type', 'metadata', 'mime_type', 'original_name', 'post_id',
-                'size', 'sort_order', 'sync_to_gallery', 'title', 'updated_at',
+                'alt_text', 'caption', 'embed_url', 'file_path', 'media_type', 'mime_type', 'title',
             ],
             $this->sortedKeys($post['media'][0]),
         );

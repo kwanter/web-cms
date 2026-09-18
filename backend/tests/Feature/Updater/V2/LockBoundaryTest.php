@@ -8,8 +8,6 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
 use Tests\Feature\Updater\V2\Concerns\HasV2FrontendSandbox;
 use Tests\TestCase;
-use WebCms\Updater\RollbackManager;
-use WebCms\Updater\UpdaterException;
 use WebCms\Updater\V2\ControlPlaneException;
 
 /**
@@ -56,18 +54,6 @@ class LockBoundaryTest extends TestCase
             $update = $this->makeUpdate();
             $artifact = $this->buildArtifact('lock-block');
             $this->makeOps()->stage($update->id, $artifact);
-        } finally {
-            $held->release();
-        }
-    }
-
-    public function test_held_mutation_lock_blocks_legacy_rollback(): void
-    {
-        $held = Cache::lock('system-update', 30);
-        $this->assertTrue($held->get());
-        try {
-            $this->expectException(UpdaterException::class);
-            app(RollbackManager::class)->rollback(null);
         } finally {
             $held->release();
         }

@@ -145,11 +145,10 @@ class DispatchLegacyLockTest extends TestCase
         $this->assertNotSame('', (string) $update->status);
     }
 
-    public function test_held_mutation_lock_blocks_legacy_installer(): void
+    public function test_non_protocol2_package_is_refused_by_installer(): void
     {
-        $held = Cache::lock('system-update', 30);
-        $this->assertTrue($held->get());
-
+        // TICKET-11: with the legacy installer removed, a non-two-phase package
+        // has no install path and ReleaseInstaller::install refuses it.
         $update = SystemUpdate::create([
             'version' => '6.0.0',
             'status' => 'installing',
@@ -158,12 +157,9 @@ class DispatchLegacyLockTest extends TestCase
             'started_at' => now(),
         ]);
 
-        try {
-            $this->expectException(UpdaterException::class);
-            app(ReleaseInstaller::class)->install($update, '/tmp/nonexistent.tar.gz');
-        } finally {
-            $held->release();
-        }
+        $this->expectException(UpdaterException::class);
+        $this->expectExceptionMessage('not an eligible protocol-2 combined package');
+        app(ReleaseInstaller::class)->install($update, '/tmp/nonexistent.tar.gz');
     }
 
     public function test_held_legacy_lock_blocks_v2_facade(): void

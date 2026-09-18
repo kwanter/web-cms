@@ -5568,6 +5568,82 @@ body[data-contrast="yellow_black"] .ketua-page__profile-copy p:not(.ketua-page__
   border-color: #2563eb;
 }
 
+/* ── Table corner roundness (wp-table--radius-*) ──────────────────────
+   Collapsed borders ignore border-radius, so rounded tables switch to
+   separated borders (spacing 0) and draw every line exactly once: cells
+   keep their top/left edges, the last row and column draw the bottom and
+   right frame, and corner cells follow the curve. Only border-width is
+   overridden (never the shorthand) so the cascaded border-color — base or
+   wp-table--border-* — still applies. */
+.article-body table.wp-table--radius-sm,
+.article-body table.wp-table--radius-md,
+.article-body table.wp-table--radius-lg {
+  border-collapse: separate;
+  border-spacing: 0;
+  border-width: 0;
+  border-radius: var(--wp-table-radius);
+}
+.article-body table.wp-table--radius-sm { --wp-table-radius: 8px; }
+.article-body table.wp-table--radius-md { --wp-table-radius: 16px; }
+.article-body table.wp-table--radius-lg { --wp-table-radius: 24px; }
+.article-body table.wp-table--radius-sm th,
+.article-body table.wp-table--radius-sm td,
+.article-body table.wp-table--radius-md th,
+.article-body table.wp-table--radius-md td,
+.article-body table.wp-table--radius-lg th,
+.article-body table.wp-table--radius-lg td {
+  border-right-width: 0;
+  border-bottom-width: 0;
+}
+.article-body table.wp-table--radius-sm tr:last-child th,
+.article-body table.wp-table--radius-sm tr:last-child td,
+.article-body table.wp-table--radius-md tr:last-child th,
+.article-body table.wp-table--radius-md tr:last-child td,
+.article-body table.wp-table--radius-lg tr:last-child th,
+.article-body table.wp-table--radius-lg tr:last-child td {
+  border-bottom-width: 1px;
+}
+.article-body table.wp-table--radius-sm th:last-child,
+.article-body table.wp-table--radius-sm td:last-child,
+.article-body table.wp-table--radius-md th:last-child,
+.article-body table.wp-table--radius-md td:last-child,
+.article-body table.wp-table--radius-lg th:last-child,
+.article-body table.wp-table--radius-lg td:last-child {
+  border-right-width: 1px;
+}
+.article-body table.wp-table--radius-sm tr:first-child th:first-child,
+.article-body table.wp-table--radius-sm tr:first-child td:first-child,
+.article-body table.wp-table--radius-md tr:first-child th:first-child,
+.article-body table.wp-table--radius-md tr:first-child td:first-child,
+.article-body table.wp-table--radius-lg tr:first-child th:first-child,
+.article-body table.wp-table--radius-lg tr:first-child td:first-child {
+  border-top-left-radius: var(--wp-table-radius);
+}
+.article-body table.wp-table--radius-sm tr:first-child th:last-child,
+.article-body table.wp-table--radius-sm tr:first-child td:last-child,
+.article-body table.wp-table--radius-md tr:first-child th:last-child,
+.article-body table.wp-table--radius-md tr:first-child td:last-child,
+.article-body table.wp-table--radius-lg tr:first-child th:last-child,
+.article-body table.wp-table--radius-lg tr:first-child td:last-child {
+  border-top-right-radius: var(--wp-table-radius);
+}
+.article-body table.wp-table--radius-sm tr:last-child th:first-child,
+.article-body table.wp-table--radius-sm tr:last-child td:first-child,
+.article-body table.wp-table--radius-md tr:last-child th:first-child,
+.article-body table.wp-table--radius-md tr:last-child td:first-child,
+.article-body table.wp-table--radius-lg tr:last-child th:first-child,
+.article-body table.wp-table--radius-lg tr:last-child td:first-child {
+  border-bottom-left-radius: var(--wp-table-radius);
+}
+.article-body table.wp-table--radius-sm tr:last-child th:last-child,
+.article-body table.wp-table--radius-sm tr:last-child td:last-child,
+.article-body table.wp-table--radius-md tr:last-child th:last-child,
+.article-body table.wp-table--radius-md tr:last-child td:last-child,
+.article-body table.wp-table--radius-lg tr:last-child th:last-child,
+.article-body table.wp-table--radius-lg tr:last-child td:last-child {
+  border-bottom-right-radius: var(--wp-table-radius);
+}
+
 /* Position variants shrink the table to its content so the alignment is
    visible; "full" is the default width: 100% behaviour. */
 .article-body table.wp-table--left,
@@ -6977,7 +7053,12 @@ body[data-contrast="yellow_black"] .ketua-page__profile-copy p:not(.ketua-page__
 .dashboard-content {
   flex: 1;
   padding: 24px;
-  overflow-y: auto;
+  /* No overflow container here: the shell grows with its content
+     (min-height, not height), so this box never actually scrolls — but an
+     overflow value would still make it the nearest scroll container for
+     position:sticky, pinning the editor's sticky toolbars/sidebar to an
+     inert scrollport instead of the page. Wide tables scroll inside their
+     own overflow-x wrappers. */
 }
 
 .dashboard-loading {
@@ -7379,6 +7460,125 @@ body[data-contrast="yellow_black"] .ketua-page__profile-copy p:not(.ketua-page__
 .wp-editor-canvas table.wp-table--border-blue td,
 .wp-editor-canvas table.wp-table--border-blue th {
   border-color: #2563eb;
+}
+
+/* Corner roundness: same draw-once scheme as the published styles so the
+   canvas matches the site (collapsed borders ignore border-radius). Only
+   border-width changes here, so border-color variants keep applying. */
+.ProseMirror table.wp-table--radius-sm,
+.wp-editor-canvas table.wp-table--radius-sm,
+.ProseMirror table.wp-table--radius-md,
+.wp-editor-canvas table.wp-table--radius-md,
+.ProseMirror table.wp-table--radius-lg,
+.wp-editor-canvas table.wp-table--radius-lg {
+  border-collapse: separate;
+  border-spacing: 0;
+  border-radius: var(--wp-table-radius);
+}
+.ProseMirror table.wp-table--radius-sm,
+.wp-editor-canvas table.wp-table--radius-sm { --wp-table-radius: 8px; }
+.ProseMirror table.wp-table--radius-md,
+.wp-editor-canvas table.wp-table--radius-md { --wp-table-radius: 16px; }
+.ProseMirror table.wp-table--radius-lg,
+.wp-editor-canvas table.wp-table--radius-lg { --wp-table-radius: 24px; }
+.ProseMirror table.wp-table--radius-sm td,
+.ProseMirror table.wp-table--radius-sm th,
+.ProseMirror table.wp-table--radius-md td,
+.ProseMirror table.wp-table--radius-md th,
+.ProseMirror table.wp-table--radius-lg td,
+.ProseMirror table.wp-table--radius-lg th,
+.wp-editor-canvas table.wp-table--radius-sm td,
+.wp-editor-canvas table.wp-table--radius-sm th,
+.wp-editor-canvas table.wp-table--radius-md td,
+.wp-editor-canvas table.wp-table--radius-md th,
+.wp-editor-canvas table.wp-table--radius-lg td,
+.wp-editor-canvas table.wp-table--radius-lg th {
+  border-right-width: 0;
+  border-bottom-width: 0;
+}
+.ProseMirror table.wp-table--radius-sm tr:last-child td,
+.ProseMirror table.wp-table--radius-sm tr:last-child th,
+.ProseMirror table.wp-table--radius-md tr:last-child td,
+.ProseMirror table.wp-table--radius-md tr:last-child th,
+.ProseMirror table.wp-table--radius-lg tr:last-child td,
+.ProseMirror table.wp-table--radius-lg tr:last-child th,
+.wp-editor-canvas table.wp-table--radius-sm tr:last-child td,
+.wp-editor-canvas table.wp-table--radius-sm tr:last-child th,
+.wp-editor-canvas table.wp-table--radius-md tr:last-child td,
+.wp-editor-canvas table.wp-table--radius-md tr:last-child th,
+.wp-editor-canvas table.wp-table--radius-lg tr:last-child td,
+.wp-editor-canvas table.wp-table--radius-lg tr:last-child th {
+  border-bottom-width: 1px;
+}
+.ProseMirror table.wp-table--radius-sm td:last-child,
+.ProseMirror table.wp-table--radius-sm th:last-child,
+.ProseMirror table.wp-table--radius-md td:last-child,
+.ProseMirror table.wp-table--radius-md th:last-child,
+.ProseMirror table.wp-table--radius-lg td:last-child,
+.ProseMirror table.wp-table--radius-lg th:last-child,
+.wp-editor-canvas table.wp-table--radius-sm td:last-child,
+.wp-editor-canvas table.wp-table--radius-sm th:last-child,
+.wp-editor-canvas table.wp-table--radius-md td:last-child,
+.wp-editor-canvas table.wp-table--radius-md th:last-child,
+.wp-editor-canvas table.wp-table--radius-lg td:last-child,
+.wp-editor-canvas table.wp-table--radius-lg th:last-child {
+  border-right-width: 1px;
+}
+.ProseMirror table.wp-table--radius-sm tr:first-child td:first-child,
+.ProseMirror table.wp-table--radius-sm tr:first-child th:first-child,
+.ProseMirror table.wp-table--radius-md tr:first-child td:first-child,
+.ProseMirror table.wp-table--radius-md tr:first-child th:first-child,
+.ProseMirror table.wp-table--radius-lg tr:first-child td:first-child,
+.ProseMirror table.wp-table--radius-lg tr:first-child th:first-child,
+.wp-editor-canvas table.wp-table--radius-sm tr:first-child td:first-child,
+.wp-editor-canvas table.wp-table--radius-sm tr:first-child th:first-child,
+.wp-editor-canvas table.wp-table--radius-md tr:first-child td:first-child,
+.wp-editor-canvas table.wp-table--radius-md tr:first-child th:first-child,
+.wp-editor-canvas table.wp-table--radius-lg tr:first-child td:first-child,
+.wp-editor-canvas table.wp-table--radius-lg tr:first-child th:first-child {
+  border-top-left-radius: var(--wp-table-radius);
+}
+.ProseMirror table.wp-table--radius-sm tr:first-child td:last-child,
+.ProseMirror table.wp-table--radius-sm tr:first-child th:last-child,
+.ProseMirror table.wp-table--radius-md tr:first-child td:last-child,
+.ProseMirror table.wp-table--radius-md tr:first-child th:last-child,
+.ProseMirror table.wp-table--radius-lg tr:first-child td:last-child,
+.ProseMirror table.wp-table--radius-lg tr:first-child th:last-child,
+.wp-editor-canvas table.wp-table--radius-sm tr:first-child td:last-child,
+.wp-editor-canvas table.wp-table--radius-sm tr:first-child th:last-child,
+.wp-editor-canvas table.wp-table--radius-md tr:first-child td:last-child,
+.wp-editor-canvas table.wp-table--radius-md tr:first-child th:last-child,
+.wp-editor-canvas table.wp-table--radius-lg tr:first-child td:last-child,
+.wp-editor-canvas table.wp-table--radius-lg tr:first-child th:last-child {
+  border-top-right-radius: var(--wp-table-radius);
+}
+.ProseMirror table.wp-table--radius-sm tr:last-child td:first-child,
+.ProseMirror table.wp-table--radius-sm tr:last-child th:first-child,
+.ProseMirror table.wp-table--radius-md tr:last-child td:first-child,
+.ProseMirror table.wp-table--radius-md tr:last-child th:first-child,
+.ProseMirror table.wp-table--radius-lg tr:last-child td:first-child,
+.ProseMirror table.wp-table--radius-lg tr:last-child th:first-child,
+.wp-editor-canvas table.wp-table--radius-sm tr:last-child td:first-child,
+.wp-editor-canvas table.wp-table--radius-sm tr:last-child th:first-child,
+.wp-editor-canvas table.wp-table--radius-md tr:last-child td:first-child,
+.wp-editor-canvas table.wp-table--radius-md tr:last-child th:first-child,
+.wp-editor-canvas table.wp-table--radius-lg tr:last-child td:first-child,
+.wp-editor-canvas table.wp-table--radius-lg tr:last-child th:first-child {
+  border-bottom-left-radius: var(--wp-table-radius);
+}
+.ProseMirror table.wp-table--radius-sm tr:last-child td:last-child,
+.ProseMirror table.wp-table--radius-sm tr:last-child th:last-child,
+.ProseMirror table.wp-table--radius-md tr:last-child td:last-child,
+.ProseMirror table.wp-table--radius-md tr:last-child th:last-child,
+.ProseMirror table.wp-table--radius-lg tr:last-child td:last-child,
+.ProseMirror table.wp-table--radius-lg tr:last-child th:last-child,
+.wp-editor-canvas table.wp-table--radius-sm tr:last-child td:last-child,
+.wp-editor-canvas table.wp-table--radius-sm tr:last-child th:last-child,
+.wp-editor-canvas table.wp-table--radius-md tr:last-child td:last-child,
+.wp-editor-canvas table.wp-table--radius-md tr:last-child th:last-child,
+.wp-editor-canvas table.wp-table--radius-lg tr:last-child td:last-child,
+.wp-editor-canvas table.wp-table--radius-lg tr:last-child th:last-child {
+  border-bottom-right-radius: var(--wp-table-radius);
 }
 
 /* Position variants: shrink to content so the alignment is visible in the

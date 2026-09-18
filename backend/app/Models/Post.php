@@ -147,4 +147,42 @@ class Post extends Model
                     ->orWhere('published_at', '<=', now());
             });
     }
+
+    /**
+     * The single definition of "publicly visible", mirroring scopePublished()
+     * as an in-memory predicate. Public controllers use this instead of
+     * re-inlining the status + published_at window check (TICKET-08).
+     */
+    public function isPublished(): bool
+    {
+        return $this->status === 'published'
+            && ($this->published_at === null || $this->published_at <= now());
+    }
+
+    /**
+     * Canonical eager-load relation set for a post/page, so the load lists are
+     * defined once instead of being repeated inline across the admin and public
+     * controllers (TICKET-08).
+     *
+     * - `author` always loaded.
+     * - `media` loaded when the caller renders media (detail views, public).
+     * - `categories`/`tags` only apply to type=post; pages have no taxonomy.
+     *
+     * @return list<string>
+     */
+    public static function relationsFor(string $type, bool $withMedia = false): array
+    {
+        $relations = ['author'];
+
+        if ($withMedia) {
+            $relations[] = 'media';
+        }
+
+        if ($type === 'post') {
+            $relations[] = 'categories';
+            $relations[] = 'tags';
+        }
+
+        return $relations;
+    }
 }

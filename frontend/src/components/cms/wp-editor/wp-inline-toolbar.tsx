@@ -18,6 +18,8 @@ import {
   Heading3,
   ImageIcon,
   Italic,
+  Link2,
+  Link2Off,
   List,
   ListOrdered,
   Merge,
@@ -42,9 +44,12 @@ import {
   duplicateWpBlock,
   getWpToolbarBlockType,
   getWpToolbarFontFamily,
+  getWpToolbarFontSize,
   type WpToolbarBlockType,
   WP_FONT_FAMILIES,
+  WP_FONT_SIZES,
 } from "@/components/cms/wp-editor/wp-inline-toolbar-state";
+import { normalizeEditorLinkHref } from "@/components/cms/wp-editor/wp-link-tools";
 import {
   getTableCommandAvailability,
   getWpTableBorderState,
@@ -52,10 +57,17 @@ import {
   insertWpTable,
   isWpTableBorderCommandActive,
   isWpTablePositionCommandActive,
+  isWpTableRadiusCommandActive,
   runWpTableCommand,
   WP_TABLE_PRESETS,
 } from "@/components/cms/wp-editor/wp-table-tools";
+import {
+  applyWpTextCase,
+  type WpTextCaseMode,
+  WP_TEXT_CASE_MODES,
+} from "@/components/cms/wp-editor/wp-text-case";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 
 import type { WpTableCommand } from "@/components/cms/wp-editor/wp-table-tools";
 import type { Editor } from "@tiptap/react";
@@ -112,6 +124,7 @@ function TableToolbar({ editor }: { editor: Editor }) {
     { label: "Text align", id: "align" },
     { label: "Color", id: "color" },
     { label: "Border", id: "border" },
+    { label: "Roundness", id: "radius" },
     { label: "Position", id: "position" },
     { label: "Table", id: "danger" },
   ];
@@ -127,7 +140,7 @@ function TableToolbar({ editor }: { editor: Editor }) {
               key={command.id}
               command={command}
               disabled={!availability[command.id]}
-              active={isWpTableBorderCommandActive(command.id, borderState) || isWpTablePositionCommandActive(command.id, borderState)}
+              active={isWpTableBorderCommandActive(command.id, borderState) || isWpTableRadiusCommandActive(command.id, borderState) || isWpTablePositionCommandActive(command.id, borderState)}
               editor={editor}
             />
           ))}
@@ -187,6 +200,10 @@ function commandIcon(id: WpTableCommand["id"]) {
       <span className="size-4 rounded-full" style={{ backgroundColor: swatch }} />
     ) : null;
   }
+  if (id === "radius-none") return <span className="size-4 rounded-none border-2 border-slate-500" />;
+  if (id === "radius-sm") return <span className="size-4 rounded-[4px] border-2 border-slate-500" />;
+  if (id === "radius-md") return <span className="size-4 rounded-lg border-2 border-slate-500" />;
+  if (id === "radius-lg") return <span className="size-4 rounded-full border-2 border-slate-500" />;
   if (id === "pos-full") return <StretchHorizontal className="size-4" />;
   if (id === "pos-left") return <AlignHorizontalJustifyStart className="size-4" />;
   if (id === "pos-center") return <AlignHorizontalJustifyCenter className="size-4" />;
@@ -194,6 +211,79 @@ function commandIcon(id: WpTableCommand["id"]) {
   if (id === "fix-tables") return <Grid2X2Plus className="size-4" />;
   if (id === "delete-table") return <Trash2 className="size-4" />;
   return null;
+}
+
+function LinkInsertPicker({ editor }: { editor: Editor }) {
+  const [open, setOpen] = useState(false);
+  const [href, setHref] = useState("");
+  const [newTab, setNewTab] = useState(false);
+  const normalized = normalizeEditorLinkHref(href);
+
+  const toggle = () => {
+    if (!open) {
+      const attrs = editor.getAttributes("link");
+      setHref(typeof attrs.href === "string" ? attrs.href : "");
+      setNewTab(attrs.target === "_blank");
+    }
+    setOpen((current) => !current);
+  };
+
+  const apply = () => {
+    if (!normalized) return;
+    editor
+      .chain()
+      .focus()
+      .setLink({
+        href: normalized,
+        ...(newTab ? { target: "_blank", rel: "noopener" } : {}),
+      })
+      .run();
+    setOpen(false);
+  };
+
+  return (
+    <div className="relative shrink-0">
+      <ToolButton label="Tautan" active={open || editor.isActive("link")} onClick={toggle}>
+        <Link2 className="size-4" />
+      </ToolButton>
+      {open ? (
+        <div className="absolute left-0 top-10 z-30 w-72 rounded-xl border border-slate-200 bg-white p-3 shadow-xl shadow-slate-900/10">
+          <p className="mb-2 text-xs font-semibold text-slate-500">Tautan</p>
+          <Input
+            value={href}
+            placeholder="https://contoh.id atau /halaman"
+            onChange={(event) => setHref(event.target.value)}
+            onKeyDown={(event) => {
+              if (event.key === "Enter") {
+                event.preventDefault();
+                apply();
+              }
+            }}
+          />
+          {href.trim() !== "" && !normalized ? (
+            <p className="mt-1 text-xs text-red-600">
+              URL tidak valid. Gunakan https://…, /halaman, atau mailto:…
+            </p>
+          ) : null}
+          <label className="mt-2 flex items-center gap-2 text-xs text-slate-600">
+            <input type="checkbox" checked={newTab} onChange={(event) => setNewTab(event.target.checked)} />
+            Buka di tab baru
+          </label>
+          <div className="mt-3 flex justify-end gap-1">
+            <Button size="sm" type="button" variant="outline" disabled={!editor.isActive("link")} onClick={() => {
+              editor.chain().focus().unsetLink().run();
+              setOpen(false);
+            }}>
+              Lepas tautan
+            </Button>
+            <Button size="sm" type="button" disabled={!normalized} onClick={apply}>
+              Terapkan
+            </Button>
+          </div>
+        </div>
+      ) : null}
+    </div>
+  );
 }
 
 function TableInsertPicker({ editor }: { editor: Editor }) {
@@ -292,6 +382,43 @@ export function WpInlineToolbar({ editor, onImage }: { editor: Editor | null; on
           </option>
         ))}
       </select>
+      <select
+        aria-label="Ukuran huruf"
+        className="h-8 w-20 shrink-0 rounded-lg border border-slate-200 bg-white px-2 text-sm font-medium text-slate-700 outline-none hover:border-slate-300 focus:border-slate-900"
+        value={getWpToolbarFontSize(editor)}
+        onChange={(event) => {
+          const value = event.target.value;
+          if (value === "default") {
+            editor.chain().focus().unsetFontSize().run();
+            return;
+          }
+          editor.chain().focus().setFontSize(value).run();
+        }}
+      >
+        <option value="default">Ukuran</option>
+        {WP_FONT_SIZES.map((size) => (
+          <option key={size.value} value={size.value}>
+            {size.label}
+          </option>
+        ))}
+      </select>
+      <select
+        aria-label="Kapitalisasi"
+        className="h-8 w-28 shrink-0 rounded-lg border border-slate-200 bg-white px-2 text-sm font-medium text-slate-700 outline-none hover:border-slate-300 focus:border-slate-900 disabled:cursor-not-allowed disabled:text-slate-400"
+        disabled={editor.state.selection.empty}
+        title="Ubah kapitalisasi teks terpilih"
+        value=""
+        onChange={(event) => {
+          applyWpTextCase(editor, event.target.value as WpTextCaseMode);
+        }}
+      >
+        <option value="">Kapital…</option>
+        {WP_TEXT_CASE_MODES.map((mode) => (
+          <option key={mode.value} value={mode.value}>
+            {mode.label}
+          </option>
+        ))}
+      </select>
       <span className="mx-1 h-6 w-px shrink-0 bg-slate-100" />
       <ToolButton label="Duplikat blok" onClick={() => duplicateWpBlock(editor)}><Copy className="size-4" /></ToolButton>
       <span className="mx-1 h-6 w-px shrink-0 bg-slate-100" />
@@ -302,6 +429,8 @@ export function WpInlineToolbar({ editor, onImage }: { editor: Editor | null; on
       <ToolButton label="Heading 3" active={blockType === "heading-3"} onClick={() => editor.chain().focus().toggleHeading({ level: 3 }).run()}><Heading3 className="size-4" /></ToolButton>
       <ToolButton label="Bold" active={editor.isActive("bold")} onClick={() => editor.chain().focus().toggleBold().run()}><Bold className="size-4" /></ToolButton>
       <ToolButton label="Italic" active={editor.isActive("italic")} onClick={() => editor.chain().focus().toggleItalic().run()}><Italic className="size-4" /></ToolButton>
+      <LinkInsertPicker editor={editor} />
+      <ToolButton label="Lepas tautan" disabled={!editor.isActive("link")} onClick={() => editor.chain().focus().unsetLink().run()}><Link2Off className="size-4" /></ToolButton>
       <ToolButton label="Bullet list" active={editor.isActive("bulletList")} onClick={() => editor.chain().focus().toggleBulletList().run()}><List className="size-4" /></ToolButton>
       <ToolButton label="Numbered list" active={editor.isActive("orderedList")} onClick={() => editor.chain().focus().toggleOrderedList().run()}><ListOrdered className="size-4" /></ToolButton>
       <ToolButton label="Quote" active={editor.isActive("blockquote")} onClick={() => editor.chain().focus().toggleBlockquote().run()}><Quote className="size-4" /></ToolButton>

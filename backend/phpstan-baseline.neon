@@ -175,7 +175,7 @@ parameters:
 			path: app/Http/Controllers/Api/V1/Public/PageController.php
 
 		-
-			message: '#^PHPDoc tag @return with type array\<string, array\<string, array\<int\|string, array\<string, array\<mixed\>\|bool\|int\|string\|null\>\|bool\|int\|string\|null\>\|int\|string\|null\>\> is incompatible with native type Illuminate\\Http\\JsonResponse\.$#'
+			message: '#^PHPDoc tag @return with type array\<string, array\<string, array\<int\|string, array\<string, string\|null\>\|bool\|int\|string\|null\>\|int\|string\|null\>\> is incompatible with native type Illuminate\\Http\\JsonResponse\.$#'
 			identifier: return.phpDocType
 			count: 1
 			path: app/Http/Controllers/Api/V1/Public/PageController.php
@@ -187,13 +187,13 @@ parameters:
 			path: app/Http/Controllers/Api/V1/Public/PostController.php
 
 		-
-			message: '#^PHPDoc tag @return with type array\<string, array\<int, array\<string, array\<int\|string, array\<string, array\<mixed\>\|bool\|int\|string\|null\>\|bool\|int\|string\|null\>\|bool\|int\|string\|null\>\>\|int\|string\|null\> is incompatible with native type Illuminate\\Http\\JsonResponse\.$#'
+			message: '#^PHPDoc tag @return with type array\<string, array\<int, array\<string, array\<int\|string, array\<string, string\|null\>\|bool\|int\|string\|null\>\|bool\|int\|string\|null\>\>\|int\|string\|null\> is incompatible with native type Illuminate\\Http\\JsonResponse\.$#'
 			identifier: return.phpDocType
 			count: 1
 			path: app/Http/Controllers/Api/V1/Public/PostController.php
 
 		-
-			message: '#^PHPDoc tag @return with type array\<string, array\<int\|string, array\<int\|string, array\<int\|string, array\<mixed\>\|bool\|int\|string\|null\>\|bool\|int\|string\|null\>\|int\|string\|null\>\> is incompatible with native type Illuminate\\Http\\JsonResponse\.$#'
+			message: '#^PHPDoc tag @return with type array\<string, array\<int\|string, array\<int\|string, array\<int\|string, array\<string, string\|null\>\|string\|null\>\|bool\|int\|string\|null\>\|int\|string\|null\>\> is incompatible with native type Illuminate\\Http\\JsonResponse\.$#'
 			identifier: return.phpDocType
 			count: 1
 			path: app/Http/Controllers/Api/V1/Public/PostController.php

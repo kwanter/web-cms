@@ -27,7 +27,6 @@ class UpdatePostRequest extends FormRequest
             'content' => ['sometimes', 'nullable', 'string'],
             'type_category' => ['sometimes', 'nullable', 'string', 'max:100', Rule::in(['berita', 'pengumuman', 'artikel', 'kegiatan', 'relaas', 'lelang', 'maklumat', 'liputan', 'prestasi', 'ucapan'])],
             'status' => ['sometimes', 'string', 'in:draft,published,scheduled'],
-            'author_id' => ['sometimes', 'integer', 'exists:users,id'],
             'featured_image_path' => ['sometimes', 'nullable', 'string', 'max:500'],
             'featured_image_disk' => ['sometimes', 'nullable', 'string', 'max:50'],
             'video_url' => ['sometimes', 'nullable', 'string', 'max:500'],

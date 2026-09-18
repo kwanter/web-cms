@@ -3,11 +3,16 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const replaceMock = vi.fn();
+let searchParams = new URLSearchParams("");
 
 vi.mock("next/navigation", () => ({
-  useSearchParams: () => new URLSearchParams(""),
+  useSearchParams: () => searchParams,
   usePathname: () => "/cms/dashboard/posts",
   useRouter: () => ({ replace: replaceMock, push: vi.fn() }),
+}));
+
+vi.mock("@/hooks/use-auth", () => ({
+  useAuth: () => ({ hasRole: (role: string) => role === "admin_it" }),
 }));
 
 vi.mock("@/lib/cms-admin-client", async () => {
@@ -18,10 +23,11 @@ vi.mock("@/lib/cms-admin-client", async () => {
     ...actual,
     adminList: vi.fn(),
     adminDelete: vi.fn(),
+    adminRestore: vi.fn(),
   };
 });
 
-import { adminList, adminDelete } from "@/lib/cms-admin-client";
+import { adminList, adminDelete, adminRestore } from "@/lib/cms-admin-client";
 
 import PostsPage from "./page";
 
@@ -59,8 +65,10 @@ const paginated = (data: AdminPost[], lastPage = 1) => ({
 describe("PostsPage", () => {
   beforeEach(() => {
     replaceMock.mockClear();
+    searchParams = new URLSearchParams("");
     vi.mocked(adminList).mockReset();
     vi.mocked(adminDelete).mockReset();
+    vi.mocked(adminRestore).mockReset();
   });
   afterEach(cleanup);
 
@@ -120,5 +128,33 @@ describe("PostsPage", () => {
     expect(replaceMock).toHaveBeenCalledWith("/cms/dashboard/posts?page=2", {
       scroll: false,
     });
+  });
+
+  it("lists trashed posts and restores them through the right endpoint", async () => {
+    searchParams = new URLSearchParams("trashed=1");
+    vi.mocked(adminList).mockResolvedValue(
+      paginated([{ ...post, deleted_at: "2026-09-16T00:00:00.000Z" }]),
+    );
+    vi.mocked(adminRestore).mockResolvedValue({ ...post, deleted_at: null });
+
+    const user = userEvent.setup();
+    render(<PostsPage />);
+
+    await waitFor(() =>
+      expect(adminList).toHaveBeenCalledWith(
+        "admin/posts",
+        expect.objectContaining({ page: 1, trashed: "1" }),
+        expect.any(AbortSignal),
+      ),
+    );
+
+    const table = await screen.findByRole("table");
+    const row = within(table).getByText(post.title).closest("tr");
+    expect(row).not.toBeNull();
+    await user.click(within(row as HTMLElement).getByRole("button", { name: /pulihkan/i }));
+
+    await waitFor(() =>
+      expect(adminRestore).toHaveBeenCalledWith("admin/posts", post.id),
+    );
   });
 });

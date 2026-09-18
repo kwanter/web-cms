@@ -76,6 +76,13 @@ jobs:
       - name: TypeScript
         run: npx tsc --noEmit
 
+      - name: API types drift check
+        # TICKET-06: regenerate TS types from the committed openapi.json and
+        # fail if src/lib/generated/api-schema.ts is stale. Keeps the frontend
+        # wire types bound to the backend OpenAPI contract (mirrors the backend
+        # Scramble spec-drift gate). Run `npm run sync:api-spec` to refresh.
+        run: npm run check:api-types
+
       - name: Vitest
         # C5-CI: --coverage emits a V8/text report; the lines gate in
         # vitest.config.ts fails the step below threshold. `npm run test` is

@@ -104,6 +104,7 @@ class RouteMiddlewareMatrixTest extends TestCase
             ['PUT', 'v1/admin/posts/{post}', $adminBase, $adminForbidden],
             ['DELETE', 'v1/admin/posts/{post}', $adminBase, $adminForbidden],
             ['POST', 'v1/admin/posts/{post}/restore', $adminBase, $adminForbidden],
+            ['POST', 'v1/admin/posts/{post}/duplicate', $adminBase, $adminForbidden],
             ['GET', 'v1/admin/posts/{post}/preview', $adminBase, $adminForbidden],
 
             ['POST', 'v1/admin/uploads/image', $adminBase, $adminForbidden],
@@ -114,6 +115,8 @@ class RouteMiddlewareMatrixTest extends TestCase
             ['GET', 'v1/admin/pages/{post}', $adminBase, $adminForbidden],
             ['PUT', 'v1/admin/pages/{post}', $adminBase, $adminForbidden],
             ['DELETE', 'v1/admin/pages/{post}', $adminBase, $adminForbidden],
+            ['POST', 'v1/admin/pages/{post}/restore', $adminBase, $adminForbidden],
+            ['POST', 'v1/admin/pages/{post}/duplicate', $adminBase, $adminForbidden],
             ['GET', 'v1/admin/pages/{post}/preview', $adminBase, $adminForbidden],
 
             ['GET', 'v1/admin/gallery/trash', $adminBase, $adminForbidden],
@@ -199,7 +202,7 @@ class RouteMiddlewareMatrixTest extends TestCase
             ['GET', 'v1/admin/system-updates', $adminIt, $adminForbidden],
             ['POST', 'v1/admin/system-updates/check', $adminIt, $adminForbidden],
             ['POST', 'v1/admin/system-updates/install', $adminIt, $adminForbidden],
-            ['POST', 'v1/admin/system-updates/rollback', $adminIt, $adminForbidden],
+            // system-updates/rollback route removed in TICKET-11 (ADR-005).
             ['GET', 'v1/admin/system-updates/{systemUpdate}', $adminIt, $adminForbidden],
 
             ['GET', 'v1/admin/wordpress-import/status', $wpImport, $adminForbidden],

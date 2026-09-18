@@ -352,6 +352,7 @@ export type ApiPostMedia = {
   file_path: string | null;
   embed_url: string | null;
   caption: string | null;
+  alt_text: string | null;
   media_type: "image" | "video_upload" | "video_embed" | "attachment";
   mime_type: string | null;
 };
