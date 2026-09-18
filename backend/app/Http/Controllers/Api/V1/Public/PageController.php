@@ -17,16 +17,11 @@ class PageController extends Controller
      */
     public function __invoke(Post $post): JsonResponse
     {
-        abort_unless(
-            $post->post_type === 'page'
-            && $post->status === 'published'
-            && ($post->published_at === null || $post->published_at <= now()),
-            404
-        );
+        abort_unless($post->post_type === 'page' && $post->isPublished(), 404);
 
         $data = $this->cachePublicly('pages:show:'.$post->slug, function () use ($post) {
             return [
-                'page' => PublicPostResource::make($post->load('media', 'author'))->resolve(),
+                'page' => PublicPostResource::make($post->load(Post::relationsFor('page', withMedia: true)))->resolve(),
             ];
         });
 
