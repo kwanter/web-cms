@@ -19,6 +19,10 @@ Maintenance rules:
 
 The updater is designed for cPanel hosting. It installs GitHub Release packages from the admin dashboard without SSH/manual file replacement.
 
+> **V2 two-phase cutover lifecycle & recovery:** see [UPDATER-V2-LIFECYCLE.md](UPDATER-V2-LIFECYCLE.md)
+> for the full state diagram, operator gates, and the recovery runbook for the
+> `cutover_recovery_required` state.
+
 Flow:
 
 1. Admin IT opens `/cms/dashboard/system-updates`.
