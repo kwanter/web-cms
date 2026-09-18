@@ -193,4 +193,89 @@ class ArtifactVerifierSecurityTest extends TestCase
         $verifier = new ArtifactVerifier;
         $verifier->verifySignature(hash('sha256', 'x'), '');
     }
+
+    // ── TICKET-04: manifest-vs-artifact authenticity ──────────────────────
+
+    /**
+     * Build a .tar.gz containing manifest.json (+ a payload) and return its path.
+     *
+     * @param  array<string, mixed>  $manifest
+     */
+    private function buildArtifactWithManifest(array $manifest): string
+    {
+        if (! function_exists('exec')) {
+            $this->markTestSkipped('exec/tar unavailable');
+        }
+
+        file_put_contents($this->dir.'/payload.txt', 'hello');
+        file_put_contents(
+            $this->dir.'/manifest.json',
+            json_encode($manifest, JSON_THROW_ON_ERROR),
+        );
+
+        exec(
+            'cd '.escapeshellarg($this->dir).' && tar -czf artifact.tar.gz payload.txt manifest.json 2>&1',
+            $out,
+            $code,
+        );
+        if ($code !== 0) {
+            $this->markTestSkipped('tar unavailable');
+        }
+
+        return $this->dir.'/artifact.tar.gz';
+    }
+
+    public function test_manifest_match_accepts_identical_manifest(): void
+    {
+        $manifest = ['version' => '2.0.0', 'package_kind' => 'combined', 'requires_updater_protocol' => 2];
+        $artifact = $this->buildArtifactWithManifest($manifest);
+
+        (new ArtifactVerifier)->verifyManifestMatchesArtifact($artifact, $manifest);
+        $this->addToAssertionCount(1);
+    }
+
+    public function test_manifest_match_accepts_key_order_differences(): void
+    {
+        $embedded = ['version' => '2.0.0', 'package_kind' => 'combined', 'requires_updater_protocol' => 2];
+        $artifact = $this->buildArtifactWithManifest($embedded);
+
+        // Same data, different key order — canonicalization must treat as equal.
+        $routing = ['requires_updater_protocol' => 2, 'package_kind' => 'combined', 'version' => '2.0.0'];
+
+        (new ArtifactVerifier)->verifyManifestMatchesArtifact($artifact, $routing);
+        $this->addToAssertionCount(1);
+    }
+
+    public function test_manifest_match_rejects_tampered_routing_manifest(): void
+    {
+        // The signed artifact ships a legacy manifest; the (unsigned) routing
+        // manifest was swapped to steer into the two-phase path.
+        $embedded = ['version' => '2.0.0'];
+        $artifact = $this->buildArtifactWithManifest($embedded);
+
+        $tampered = ['version' => '2.0.0', 'package_kind' => 'combined', 'requires_updater_protocol' => 2];
+
+        $this->expectException(UpdaterException::class);
+        $this->expectExceptionMessage('does not match the signed artifact manifest');
+
+        (new ArtifactVerifier)->verifyManifestMatchesArtifact($artifact, $tampered);
+    }
+
+    public function test_manifest_match_rejects_missing_embedded_manifest(): void
+    {
+        if (! function_exists('exec')) {
+            $this->markTestSkipped('exec/tar unavailable');
+        }
+
+        file_put_contents($this->dir.'/payload.txt', 'hello');
+        exec('cd '.escapeshellarg($this->dir).' && tar -czf no-manifest.tar.gz payload.txt 2>&1', $out, $code);
+        if ($code !== 0) {
+            $this->markTestSkipped('tar unavailable');
+        }
+
+        $this->expectException(UpdaterException::class);
+        $this->expectExceptionMessage('does not contain manifest.json');
+
+        (new ArtifactVerifier)->verifyManifestMatchesArtifact($this->dir.'/no-manifest.tar.gz', ['version' => '2.0.0']);
+    }
 }

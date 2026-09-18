@@ -43,6 +43,10 @@ class PostController extends Controller
         $posts = Post::query()
             ->where('post_type', $type)
             ->when(
+                $request->boolean('trashed'),
+                fn ($query) => $query->onlyTrashed(),
+            )
+            ->when(
                 $request->filled('status'),
                 fn ($query) => $query->where('status', $request->string('status')->value())
             )
@@ -58,12 +62,12 @@ class PostController extends Controller
                 $request->filled('author_id'),
                 fn ($query) => $query->where('author_id', $request->integer('author_id'))
             )
-            ->with($type === 'post' ? ['author', 'categories', 'tags'] : ['author'])
+            ->with(Post::relationsFor($type))
             ->latest('published_at')
             ->latest('created_at')
             ->paginate($perPage);
 
-        if ($type !== 'post') {
+        if ($type !== 'post' || $request->boolean('trashed')) {
             return PostResource::collection($posts)->response();
         }
 
@@ -100,9 +104,85 @@ class PostController extends Controller
             $post->syncTaxonomy($validated['categories'] ?? [], $validated['tags'] ?? []);
         }
 
-        return PostResource::make($post->load($type === 'post' ? ['author', 'categories', 'tags'] : ['author']))
+        return PostResource::make($post->load(Post::relationsFor($type)))
             ->response()
             ->setStatusCode(Response::HTTP_CREATED);
+    }
+
+    /**
+     * Clone a post or page as a fresh draft owned by the acting user. The
+     * copy inherits content, excerpt, SEO and featured image, but never the
+     * published state, featured flag, or gallery sync — those are
+     * publishing side effects the operator should opt into again.
+     */
+    public function duplicate(Request $request, Post $post): JsonResponse
+    {
+        $type = $this->postType($request);
+        abort_unless($post->post_type === $type, Response::HTTP_NOT_FOUND);
+        // Duplicating redistributes content, so it follows update ownership
+        // (staff may only duplicate their own posts), like preview does.
+        $this->authorize('update', $post);
+
+        $duplicate = DB::transaction(function () use ($post, $request, $type) {
+            $copy = Post::query()->create([
+                'title' => mb_substr($post->title.' (Salinan)', 0, 255),
+                'slug' => $this->uniqueDuplicateSlug($post->slug.'-salinan'),
+                'author_id' => (int) $request->user()->id,
+                'excerpt' => $post->excerpt,
+                'content' => $post->content,
+                'post_type' => $type,
+                'type_category' => $post->type_category,
+                'status' => 'draft',
+                'featured_image_path' => $post->featured_image_path,
+                'featured_image_disk' => $post->featured_image_disk,
+                'video_url' => $post->video_url,
+                'sync_to_gallery' => false,
+                'is_featured' => false,
+                'seo_title' => $post->seo_title,
+                'seo_description' => $post->seo_description,
+                'published_at' => null,
+                'is_temporary' => $post->is_temporary,
+                'temp_expires_at' => $post->temp_expires_at,
+                'media_items' => $post->media_items,
+            ]);
+
+            // Content media tracking must follow the copy. Without these rows the
+            // orphan-cleanup pass treats the copy's embedded files as untracked
+            // and would delete uploads the original still renders.
+            foreach ($post->media as $media) {
+                $copy->media()->create($media->only([
+                    'media_type', 'file_path', 'original_name', 'title', 'disk',
+                    'embed_url', 'caption', 'alt_text', 'mime_type', 'size',
+                    'sync_to_gallery', 'sort_order',
+                ]));
+            }
+
+            if ($type === 'post') {
+                $copy->syncTaxonomy(
+                    $post->categories->pluck('name')->all(),
+                    $post->tags->pluck('name')->all(),
+                );
+            }
+
+            return $copy;
+        });
+
+        return PostResource::make($duplicate->load(Post::relationsFor($type)))
+            ->response()
+            ->setStatusCode(Response::HTTP_CREATED);
+    }
+
+    /** First free "-salinan" variant of the base slug, soft-deleted rows included. */
+    private function uniqueDuplicateSlug(string $base): string
+    {
+        $slug = $base;
+        $suffix = 2;
+        while (Post::withTrashed()->where('slug', $slug)->exists()) {
+            $slug = $base.'-'.$suffix;
+            $suffix++;
+        }
+
+        return $slug;
     }
 
     public function show(Request $request, Post $post): PostResource
@@ -110,7 +190,7 @@ class PostController extends Controller
         $type = $this->postType($request);
         abort_unless($post->post_type === $type, Response::HTTP_NOT_FOUND);
 
-        return PostResource::make($post->load($type === 'post' ? ['author', 'media', 'categories', 'tags'] : ['author']));
+        return PostResource::make($post->load(Post::relationsFor($type, withMedia: true)));
     }
 
     public function update(UpdatePostRequest $request, Post $post): JsonResponse
@@ -137,7 +217,7 @@ class PostController extends Controller
             $post->syncTaxonomy($validated['categories'] ?? [], $validated['tags'] ?? []);
         }
 
-        return PostResource::make($post->load($type === 'post' ? ['author', 'categories', 'tags'] : ['author']))->response();
+        return PostResource::make($post->load(Post::relationsFor($type)))->response();
     }
 
     public function destroy(Request $request, Post $post): JsonResponse
@@ -163,7 +243,9 @@ class PostController extends Controller
 
         $post->restore();
 
-        return PostResource::make($post->load(['author', 'categories', 'tags']))->response();
+        // Type-aware relations: a restored page has no taxonomy to load. The
+        // wire is unchanged (PostResource omits categories/tags for pages).
+        return PostResource::make($post->load(Post::relationsFor($post->post_type)))->response();
     }
 
     public function preview(Request $request, Post $post): JsonResponse

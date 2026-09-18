@@ -173,6 +173,9 @@ export function mapSurveySidebar(homepage: ApiHomepageResponse | null): SurveysS
   return {
     items: (homepage?.sidebar?.survey_links ?? []).map((survey) => ({
       title: `${survey.survey_type.toUpperCase()} ${survey.score ?? "-"}`,
+      // Per-survey summary from the admin editor; renders under the score
+      // badge. Only surfaces when the operator has written a real summary.
+      description: survey.summary ?? undefined,
       meta: survey.period,
       href: safeRemoteUrl(survey.link_detail, { allowRelative: true }) ?? "/survei",
       scoreMax:

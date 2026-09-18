@@ -8,7 +8,7 @@ import { TableCell } from "@tiptap/extension-table-cell";
 import { TableHeader } from "@tiptap/extension-table-header";
 import { TableRow } from "@tiptap/extension-table-row";
 import TextAlign from "@tiptap/extension-text-align";
-import { TextStyle } from "@tiptap/extension-text-style";
+import { FontSize, TextStyle } from "@tiptap/extension-text-style";
 import Youtube from "@tiptap/extension-youtube";
 import { EditorContent, useEditor } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
@@ -182,7 +182,12 @@ export function WpBlockCanvas({ value, onChange, onEditorStateChange, ref }: { v
   const editor = useEditor({
     immediatelyRender: false,
     extensions: [
-      StarterKit,
+      // No auto-linking: linkifyjs turns file-ish text like "A.md" into
+      // http://a.md (md = Moldova TLD) while typing, and that anchor is then
+      // saved into the content. Links are added via the toolbar button.
+      StarterKit.configure({
+        link: { autolink: false, linkOnPaste: false },
+      }),
       WpImage.configure({ inline: false, allowBase64: false }),
       WpTable.configure({ resizable: true, handleWidth: 5, cellMinWidth: 80 }),
       TableRow,
@@ -190,6 +195,7 @@ export function WpBlockCanvas({ value, onChange, onEditorStateChange, ref }: { v
       WpTableCell,
       TextStyle,
       FontFamily,
+      FontSize,
       TextAlign.configure({ types: ["heading", "paragraph", "tableCell", "tableHeader"] }),
       Youtube.configure({ controls: true, nocookie: true }),
       Placeholder.configure({ placeholder: "Type / to choose a block" }),

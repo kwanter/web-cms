@@ -91,9 +91,11 @@ class RunSystemUpdate implements ShouldQueue
             $manifestHeaders = $release['manifest']
                 ? array_merge($authHeaders, $release['manifest']['accept'] ? ['Accept' => $release['manifest']['accept']] : [])
                 : $authHeaders;
+            $manifestFromAsset = false;
             if ($manifestUrl) {
                 $raw = $downloader->downloadText($manifestUrl, $manifestHeaders);
                 $manifest = json_decode($raw, true, 512, JSON_THROW_ON_ERROR);
+                $manifestFromAsset = true;
             } else {
                 $manifest = ['version' => $release['version']];
             }
@@ -138,6 +140,16 @@ class RunSystemUpdate implements ShouldQueue
 
             $verifier->assertTarSafe($artifact);
 
+            // TICKET-04: when routing used a separate, UNSIGNED manifest.json
+            // release asset, prove it matches the authenticated copy embedded
+            // in the now-signature-verified tarball. A mismatch means the
+            // separate asset was tampered with — abort before any install or
+            // mutation. Pure legacy packages (no manifest asset) carry only a
+            // synthesized {version} and have nothing to cross-check.
+            if ($manifestFromAsset) {
+                $verifier->verifyManifestMatchesArtifact($artifact, $manifest);
+            }
+
             // Combined protocol-2 packages never use legacy install/smoke/complete.
             // Dispatch lock is HELD THROUGH the facade's Phase-A claim (it is not
             // a mutation-order lock). Never persist staging_frontend without an
@@ -150,17 +162,13 @@ class RunSystemUpdate implements ShouldQueue
                 return;
             }
 
-            if (isset($manifest['package_kind']) || isset($manifest['requires_updater_protocol'])) {
-                throw new \RuntimeException('Package kind/protocol is not eligible for legacy in-place installation.');
-            }
-
-            // Legacy mutation: ReleaseInstaller owns the shared mutation lock for
-            // the complete backup/install/smoke/finalization section. Pass the
-            // already-verified artifact; the installer runs the full section
-            // under one lock. Release the dispatch lock first so the two never nest.
-            $update->forceFill(['checksum' => $actual])->save();
-            $this->quietRelease($lock);
-            $installer->install($update, $artifact);
+            // TICKET-11 (ADR-005): the legacy in-place installer is retired. V2
+            // two-phase is the only install path, so a package that is not an
+            // eligible protocol-2 combined package has nowhere to go — refuse
+            // before any mutation. ReleaseInstaller::install enforces the same.
+            throw new \RuntimeException(
+                'Package is not an eligible protocol-2 combined package; the legacy in-place installer is retired (ADR-005).',
+            );
         } catch (\Throwable $e) {
             $update = SystemUpdate::find($this->updateId);
             if ($update !== null) {

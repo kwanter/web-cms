@@ -23,7 +23,9 @@ use App\Observers\PostObserver;
 use App\Observers\PublicCacheObserver;
 use App\Support\AdminRole;
 use App\Support\AuditLogger;
+use App\Support\AuthOriginConfig;
 use App\Support\QueueFailureHeartbeat;
+use App\Support\UpdaterConfig;
 use Illuminate\Auth\Events\Login;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
@@ -49,6 +51,9 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        $this->assertAuthOriginAlignment();
+        $this->assertUpdaterConfigCoherent();
+
         Post::observe(PostObserver::class);
         Application::observe(AuditObserver::class);
         Menu::observe(AuditObserver::class);
@@ -109,5 +114,62 @@ class AppServiceProvider extends ServiceProvider
         // Filament pages since route middleware cannot guard panel pages.
         Gate::define('manage-system', fn (?User $user): bool => AdminRole::isAdminIt($user));
         Gate::define('manage-content', fn (?User $user): bool => AdminRole::isContentRole($user));
+    }
+
+    /**
+     * TICKET-03: fail loudly when the cross-origin auth config is misaligned in
+     * production, instead of surfacing as silent 401/419 errors at runtime.
+     *
+     * Only enforced in production. Local and testing environments run with
+     * looser config (and no FRONTEND_URL in the test env). Console is exempt so
+     * a deploy-time `artisan config:cache` cannot be bricked by a not-yet-set
+     * env value; the check still fires on the first web request.
+     *
+     * The `updater:doctor`-style CLI equivalent lives in the auth:doctor command
+     * so operators can validate before deploying.
+     */
+    private function assertAuthOriginAlignment(): void
+    {
+        if (! $this->app->environment('production') || $this->app->runningInConsole()) {
+            return;
+        }
+
+        $errors = AuthOriginConfig::validate(requireHttps: true);
+        if ($errors !== []) {
+            throw new \RuntimeException(
+                'Cross-origin auth configuration is invalid (TICKET-03). '
+                .'See ops/ENVIRONMENT.md → Cross-origin auth alignment. Problems: '
+                .implode(' | ', $errors),
+            );
+        }
+    }
+
+    /**
+     * TICKET-12: fail loudly when the self-updater is enabled but misconfigured
+     * (no working install path, or missing/invalid signing or nonce keys),
+     * instead of letting an install attempt fail closed in production. Only
+     * enforced in production and only when the updater is enabled; console is
+     * exempt so a deploy-time artisan step is never bricked (the check still
+     * fires on the first web request). Run `php artisan updater:doctor` to
+     * validate ahead of a deploy.
+     */
+    private function assertUpdaterConfigCoherent(): void
+    {
+        if (! $this->app->environment('production') || $this->app->runningInConsole()) {
+            return;
+        }
+
+        if (! UpdaterConfig::enabled()) {
+            return;
+        }
+
+        $errors = UpdaterConfig::validate(isProduction: true);
+        if ($errors !== []) {
+            throw new \RuntimeException(
+                'Self-updater is enabled but misconfigured (TICKET-12). '
+                .'Run `php artisan updater:doctor` and see ADR-005. Problems: '
+                .implode(' | ', $errors),
+            );
+        }
     }
 }

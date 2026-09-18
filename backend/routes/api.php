@@ -63,6 +63,7 @@ Route::prefix('v1/admin')->middleware(['web', 'auth:sanctum', 'admin.role', 'thr
     Route::post('posts/{post}/restore', [AdminPostController::class, 'restore'])
         ->withTrashed()
         ->defaults('postType', 'post');
+    Route::post('posts/{post}/duplicate', [AdminPostController::class, 'duplicate'])->name('posts.duplicate')->defaults('postType', 'post');
     Route::get('posts/{post}/preview', [AdminPostController::class, 'preview'])->defaults('postType', 'post');
     Route::post('uploads/image', [UploadController::class, 'uploadImage']);
     Route::post('uploads/attachment', [UploadController::class, 'uploadAttachment']);
@@ -74,6 +75,10 @@ Route::prefix('v1/admin')->middleware(['web', 'auth:sanctum', 'admin.role', 'thr
     Route::get('pages/{post}', [AdminPostController::class, 'show'])->name('pages.show')->defaults('postType', 'page');
     Route::match(['put', 'patch'], 'pages/{post}', [AdminPostController::class, 'update'])->name('pages.update')->defaults('postType', 'page');
     Route::delete('pages/{post}', [AdminPostController::class, 'destroy'])->defaults('postType', 'page');
+    Route::post('pages/{post}/restore', [AdminPostController::class, 'restore'])
+        ->withTrashed()
+        ->defaults('postType', 'page');
+    Route::post('pages/{post}/duplicate', [AdminPostController::class, 'duplicate'])->name('pages.duplicate')->defaults('postType', 'page');
     Route::get('pages/{post}/preview', [AdminPostController::class, 'preview'])->defaults('postType', 'page');
 
     // Gallery CRUD
@@ -114,7 +119,8 @@ Route::prefix('v1/admin')->middleware(['web', 'auth:sanctum', 'admin.role', 'thr
         Route::get('/', [SystemUpdateController::class, 'index']);
         Route::post('/check', [SystemUpdateController::class, 'check']);
         Route::post('/install', [SystemUpdateController::class, 'install']);
-        Route::post('/rollback', [SystemUpdateController::class, 'rollback']);
+        // Legacy in-place rollback route removed in TICKET-11 (ADR-005); V2
+        // rollback is handled via the Filament cutover UI.
         Route::get('/{systemUpdate}', [SystemUpdateController::class, 'show']);
     });
 

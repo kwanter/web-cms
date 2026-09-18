@@ -9,6 +9,17 @@ use Illuminate\Http\Resources\Json\JsonResource;
 /**
  * Public-API wire shape for PostMedia (media embedded on posts).
  *
+ * TICKET-01 (plan-architecture-remediation-2026-09-18): trimmed to the fields
+ * the public frontend actually consumes (see frontend cms-types.ts ApiPostMedia:
+ * title, file_path, embed_url, caption, media_type, mime_type). Internal columns
+ * (post_id, disk, is_active, sort_order, sync_to_gallery, metadata, size,
+ * original_name, timestamps) are NOT exposed on the public wire. Keeping the
+ * whitelist tight is the fail-closed default: a new internal column added to the
+ * PostMedia model is never public unless explicitly added here.
+ *
+ * Shape pinned by tests/Feature/Api/V1/Contract/PublicWireShapeSnapshotTest.php
+ * and PublicPostContractTest.php.
+ *
  * @mixin PostMedia
  */
 class PublicPostMediaResource extends JsonResource
@@ -19,24 +30,13 @@ class PublicPostMediaResource extends JsonResource
     public function toArray(Request $request): array
     {
         return [
-            'id' => $this->id,
-            'post_id' => $this->post_id,
             'media_type' => $this->media_type,
             'file_path' => $this->file_path,
-            'original_name' => $this->original_name,
             'title' => $this->title,
-            'disk' => $this->disk,
             'mime_type' => $this->mime_type,
-            'size' => $this->size,
             'caption' => $this->caption,
             'alt_text' => $this->alt_text,
-            'is_active' => (bool) $this->is_active,
-            'sort_order' => $this->sort_order,
-            'sync_to_gallery' => (bool) $this->sync_to_gallery,
-            'metadata' => $this->metadata,
             'embed_url' => $this->embed_url,
-            'created_at' => $this->created_at,
-            'updated_at' => $this->updated_at,
         ];
     }
 }

@@ -1,5 +1,6 @@
 "use client";
 
+import { Copy, RotateCcw, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { Suspense, useState } from "react";
 
@@ -29,8 +30,9 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { useAuth } from "@/hooks/use-auth";
 import { usePaginatedList } from "@/hooks/use-paginated-list";
-import { adminList, adminDelete } from "@/lib/cms-admin-client";
+import { adminList, adminDelete, adminDuplicate, adminRestore } from "@/lib/cms-admin-client";
 
 import type { AdminPaginatedResponse, AdminPost } from "@/lib/cms-admin-types";
 
@@ -51,6 +53,10 @@ export default function PagesPage() {
 function PagesContent() {
   const [deleteTarget, setDeleteTarget] = useState<AdminPost | null>(null);
   const [deleting, setDeleting] = useState(false);
+  const [duplicatingId, setDuplicatingId] = useState<number | null>(null);
+  const [restoringId, setRestoringId] = useState<number | null>(null);
+  const { hasRole } = useAuth();
+  const canRestore = hasRole("admin_it");
 
   const {
     data: pages,
@@ -63,16 +69,18 @@ function PagesContent() {
     filters,
     setPage,
     setSearch,
-    setFilter,
+    setParams,
   } = usePaginatedList<AdminPost>({
     fetcher: (params, signal) =>
       adminList<AdminPaginatedResponse<AdminPost>>("admin/pages", {
         page: params.page,
         search: params.search || undefined,
         status: params.status || undefined,
+        trashed: params.trashed || undefined,
       }, signal),
   });
   const statusFilter = filters.status ?? "";
+  const isTrash = filters.trashed === "1";
   const total = meta.total;
 
   const handleDelete = async () => {
@@ -86,6 +94,30 @@ function PagesContent() {
       // Error handled by admin client
     } finally {
       setDeleting(false);
+    }
+  };
+
+  const handleDuplicate = async (id: number) => {
+    setDuplicatingId(id);
+    try {
+      await adminDuplicate("admin/pages", id);
+      refetch();
+    } catch {
+      // Error handled by admin client
+    } finally {
+      setDuplicatingId(null);
+    }
+  };
+
+  const handleRestore = async (id: number) => {
+    setRestoringId(id);
+    try {
+      await adminRestore("admin/pages", id);
+      refetch();
+    } catch {
+      // Error handled by admin client
+    } finally {
+      setRestoringId(null);
     }
   };
 
@@ -115,13 +147,21 @@ function PagesContent() {
           {["", "draft", "published", "scheduled"].map((s) => (
             <Button
               key={s}
-              variant={statusFilter === s ? "default" : "outline"}
+              variant={!isTrash && statusFilter === s ? "default" : "outline"}
               size="sm"
-              onClick={() => setFilter("status", s || undefined)}
+              onClick={() => setParams({ trashed: undefined, status: s || undefined, page: undefined })}
             >
               {s || "Semua"}
             </Button>
           ))}
+          <Button
+            variant={isTrash ? "default" : "outline"}
+            size="sm"
+            onClick={() => setParams({ trashed: isTrash ? undefined : "1", status: undefined, page: undefined })}
+          >
+            <Trash2 className="mr-2 h-4 w-4" />
+            Sampah
+          </Button>
         </div>
       </div>
 
@@ -162,9 +202,13 @@ function PagesContent() {
                 pages.map((p) => (
                   <TableRow key={p.id}>
                     <TableCell>
-                      <Link href={`/cms/dashboard/pages/${p.id}/edit`} className="font-medium hover:underline">
-                        {p.title}
-                      </Link>
+                      {isTrash ? (
+                        <span className="font-medium">{p.title}</span>
+                      ) : (
+                        <Link href={`/cms/dashboard/pages/${p.id}/edit`} className="font-medium hover:underline">
+                          {p.title}
+                        </Link>
+                      )}
                       {p.excerpt && (
                         <p className="text-xs text-muted-foreground mt-0.5 line-clamp-1">{p.excerpt}</p>
                       )}
@@ -173,22 +217,34 @@ function PagesContent() {
                       <Badge variant={STATUS_VARIANT[p.status] ?? "secondary"}>{p.status}</Badge>
                     </TableCell>
                     <TableCell className="text-sm text-muted-foreground">
-                      {p.published_at
-                        ? new Date(p.published_at).toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric" })
-                        : "—"}
+                      {new Date((isTrash ? p.deleted_at : p.published_at ?? p.created_at) ?? "").toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric" })}
                     </TableCell>
                     <TableCell>
-                      <DropdownMenu>
-                        <DropdownMenuTrigger asChild>
-                          <Button variant="ghost" size="sm">...</Button>
-                        </DropdownMenuTrigger>
-                        <DropdownMenuContent align="end">
-                          <DropdownMenuItem asChild>
-                            <Link href={`/cms/dashboard/pages/${p.id}/edit`}>Edit</Link>
-                          </DropdownMenuItem>
-                          <DropdownMenuItem className="text-destructive" onClick={() => setDeleteTarget(p)}>Hapus</DropdownMenuItem>
-                        </DropdownMenuContent>
-                      </DropdownMenu>
+                      {isTrash ? (
+                        canRestore ? (
+                          <Button size="sm" variant="outline" disabled={restoringId === p.id} onClick={() => handleRestore(p.id)}>
+                            <RotateCcw className="mr-2 h-4 w-4" />
+                            {restoringId === p.id ? "Memulihkan..." : "Pulihkan"}
+                          </Button>
+                        ) : (
+                          <span className="text-xs text-muted-foreground">—</span>
+                        )
+                      ) : (
+                        <DropdownMenu>
+                          <DropdownMenuTrigger asChild>
+                            <Button variant="ghost" size="sm">...</Button>
+                          </DropdownMenuTrigger>
+                          <DropdownMenuContent align="end">
+                            <DropdownMenuItem asChild>
+                              <Link href={`/cms/dashboard/pages/${p.id}/edit`}>Edit</Link>
+                            </DropdownMenuItem>
+                            <DropdownMenuItem disabled={duplicatingId === p.id} onClick={() => handleDuplicate(p.id)}>
+                              <Copy className="mr-2 h-4 w-4" />{duplicatingId === p.id ? "Menyalin..." : "Duplikat"}
+                            </DropdownMenuItem>
+                            <DropdownMenuItem className="text-destructive" onClick={() => setDeleteTarget(p)}>Hapus</DropdownMenuItem>
+                          </DropdownMenuContent>
+                        </DropdownMenu>
+                      )}
                     </TableCell>
                   </TableRow>
                 ))
@@ -215,28 +271,52 @@ function PagesContent() {
           pages.map((p) => (
             <div key={p.id} className="border rounded-lg p-4 hover:bg-muted/30 transition-colors">
               <div className="flex items-start justify-between gap-2">
-                <Link href={`/cms/dashboard/pages/${p.id}/edit`} className="flex-1 min-w-0">
-                  <p className="font-medium truncate">{p.title}</p>
-                  {p.excerpt && <p className="text-xs text-muted-foreground mt-0.5 line-clamp-1">{p.excerpt}</p>}
-                  <p className="text-xs text-muted-foreground mt-1">
-                    {p.published_at
-                      ? new Date(p.published_at).toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric" })
-                      : "Tanpa tanggal"}
-                  </p>
-                </Link>
+                {isTrash ? (
+                  <div className="flex-1 min-w-0">
+                    <p className="font-medium truncate">{p.title}</p>
+                    {p.excerpt && <p className="text-xs text-muted-foreground mt-0.5 line-clamp-1">{p.excerpt}</p>}
+                    <p className="text-xs text-muted-foreground mt-1">
+                      {p.published_at
+                        ? new Date(p.published_at).toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric" })
+                        : "Tanpa tanggal"}
+                    </p>
+                  </div>
+                ) : (
+                  <Link href={`/cms/dashboard/pages/${p.id}/edit`} className="flex-1 min-w-0">
+                    <p className="font-medium truncate">{p.title}</p>
+                    {p.excerpt && <p className="text-xs text-muted-foreground mt-0.5 line-clamp-1">{p.excerpt}</p>}
+                    <p className="text-xs text-muted-foreground mt-1">
+                      {p.published_at
+                        ? new Date(p.published_at).toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric" })
+                        : "Tanpa tanggal"}
+                    </p>
+                  </Link>
+                )}
                 <div className="flex items-center gap-2 shrink-0">
                   <Badge variant={STATUS_VARIANT[p.status] ?? "secondary"} className="text-xs">{p.status}</Badge>
-                  <DropdownMenu>
-                    <DropdownMenuTrigger asChild>
-                      <Button variant="ghost" size="sm" className="px-2">···</Button>
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent align="end">
-                      <DropdownMenuItem asChild>
-                        <Link href={`/cms/dashboard/pages/${p.id}/edit`}>Edit</Link>
-                      </DropdownMenuItem>
-                      <DropdownMenuItem className="text-destructive" onClick={() => setDeleteTarget(p)}>Hapus</DropdownMenuItem>
-                    </DropdownMenuContent>
-                  </DropdownMenu>
+                  {isTrash ? (
+                    canRestore ? (
+                      <Button size="sm" variant="outline" disabled={restoringId === p.id} onClick={() => handleRestore(p.id)}>
+                        <RotateCcw className="mr-2 h-4 w-4" />
+                        {restoringId === p.id ? "Memulihkan..." : "Pulihkan"}
+                      </Button>
+                    ) : null
+                  ) : (
+                    <DropdownMenu>
+                      <DropdownMenuTrigger asChild>
+                        <Button variant="ghost" size="sm" className="px-2">···</Button>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent align="end">
+                        <DropdownMenuItem asChild>
+                          <Link href={`/cms/dashboard/pages/${p.id}/edit`}>Edit</Link>
+                        </DropdownMenuItem>
+                        <DropdownMenuItem disabled={duplicatingId === p.id} onClick={() => handleDuplicate(p.id)}>
+                          <Copy className="mr-2 h-4 w-4" />{duplicatingId === p.id ? "Menyalin..." : "Duplikat"}
+                        </DropdownMenuItem>
+                        <DropdownMenuItem className="text-destructive" onClick={() => setDeleteTarget(p)}>Hapus</DropdownMenuItem>
+                      </DropdownMenuContent>
+                    </DropdownMenu>
+                  )}
                 </div>
               </div>
             </div>
@@ -260,8 +340,7 @@ function PagesContent() {
           <DialogHeader>
             <DialogTitle>Hapus Halaman</DialogTitle>
             <DialogDescription>
-              Apakah Anda yakin ingin menghapus &ldquo;{deleteTarget?.title}&rdquo;?
-              Tindakan ini tidak dapat dibatalkan.
+              Apakah Anda yakin ingin menghapus &ldquo;{deleteTarget?.title}&rdquo;? Konten dipindahkan ke Sampah dan dapat dipulihkan oleh Admin IT.
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>

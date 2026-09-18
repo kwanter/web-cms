@@ -2,12 +2,9 @@
 
 return [
     'enabled' => env('UPDATER_ENABLED', false),
-    // Legacy in-place (V1) install/rollback gate. Default false since
-    // 2026-08-14 (B2): V2 is the only supported deployment path; V1 deletion
-    // (B3) is gated on the staging drill in ops/UPDATE-SYSTEM.md Appendix A.
-    // Re-enable temporarily with UPDATER_LEGACY_ENABLED=true only per that
-    // drill's failure procedure.
-    'legacy_enabled' => env('UPDATER_LEGACY_ENABLED', false),
+    // The legacy in-place (V1) install/rollback path was removed in TICKET-11
+    // (ADR-005). V2 two-phase is the only supported path; there is no
+    // legacy_enabled gate any more.
     'github_repo' => env('UPDATER_GITHUB_REPO', 'kwanter/web-cms'),
     'github_token' => env('UPDATER_GITHUB_TOKEN'),
     'channel' => env('UPDATER_CHANNEL', 'stable'),

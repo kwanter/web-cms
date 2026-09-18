@@ -10,7 +10,6 @@ use ReflectionMethod;
 use Tests\Feature\Updater\V2\Concerns\HasV2FrontendSandbox;
 use Tests\TestCase;
 use WebCms\Updater\ReleaseInstaller;
-use WebCms\Updater\RollbackManager;
 use WebCms\Updater\V2\FaultInjection;
 use WebCms\Updater\V2\FrontendOperationService;
 use WebCms\Updater\V2\LifecycleStatus;
@@ -47,18 +46,14 @@ class VisibilityBoundaryTest extends TestCase
         $this->assertTrue((new ReflectionClass(ReleaseInstaller::class))->isFinal());
     }
 
-    public function test_rollback_manager_is_final_and_has_no_depth_bypass(): void
+    public function test_legacy_installer_and_rollback_manager_are_gone(): void
     {
-        $ref = new ReflectionClass(RollbackManager::class);
-        $this->assertTrue($ref->isFinal());
-
-        $public = array_map(
-            static fn (ReflectionMethod $m): string => $m->getName(),
-            $ref->getMethods(ReflectionMethod::IS_PUBLIC),
-        );
-        foreach (['enterLegacyLockScope', 'leaveLegacyLockScope', 'legacyLockDepth', 'resetLegacyLockScopeForTesting', 'withLegacyUpdateLock'] as $forbidden) {
-            $this->assertNotContains($forbidden, $public, "{$forbidden} must not be public on RollbackManager");
-        }
+        // TICKET-11 (ADR-005): the legacy in-place install/rollback classes
+        // were removed. V2 is the only path.
+        $base = dirname(base_path()).'/packages/updater/src';
+        $this->assertFileDoesNotExist($base.'/RollbackManager.php');
+        $this->assertFileDoesNotExist($base.'/BackupManager.php');
+        $this->assertFileDoesNotExist($base.'/SmokeTester.php');
     }
 
     public function test_deleted_mutation_abstractions_no_longer_exist(): void

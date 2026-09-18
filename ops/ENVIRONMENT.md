@@ -151,3 +151,42 @@ each listening on a single queue — but every queue must be covered.
 The cPanel cron fallback now drains all three queues:
 `queue:work --queue=default,updates,imports`. Set `DB_QUEUE_RETRY_AFTER=1200`
 and `--timeout=900` so long updater jobs are not prematurely re-released.
+
+## Cross-origin auth alignment (TICKET-03)
+
+The Filament/CMS admin uses **stateful Sanctum cookie auth across two origins**
+(the Next.js frontend and the Laravel API). Credentialed auth only works when
+these values line up. A mismatch does not error clearly — it surfaces as silent
+`401` (unauthenticated) or `419` (CSRF token mismatch) responses that are hard
+to diagnose.
+
+| Value | Where | Must satisfy |
+| --- | --- | --- |
+| `FRONTEND_URL` | backend | The exact browser origin of the SPA. Used as the **only** CORS allowed origin. Must be `https` in production. There is no hardcoded default — if unset, the CORS allowlist is empty and all cross-origin credentialed requests are denied (fail closed). |
+| `SANCTUM_STATEFUL_DOMAINS` | backend | Comma-separated host list that **must include the `FRONTEND_URL` host** (with port if any). If the frontend host is absent, Sanctum treats the request as stateless and the session cookie is never honored → `401`. |
+| `SESSION_COOKIE` | backend + frontend | The backend session cookie name **must match** the frontend proxy's `SESSION_COOKIE` (fallback `web-cms-session`). The Next.js `proxy.ts` gate checks for this exact cookie name. |
+| `SESSION_DOMAIN` | backend | A registrable parent domain of both origins (e.g. `.pn-tanahgrogot.go.id`) so the cookie is readable across the frontend and API subdomains. |
+
+### Example (split-domain production)
+
+```
+APP_URL=https://api.pn-tanahgrogot.go.id
+FRONTEND_URL=https://pn-tanahgrogot.go.id
+SANCTUM_STATEFUL_DOMAINS=pn-tanahgrogot.go.id,api.pn-tanahgrogot.go.id
+SESSION_COOKIE=web-cms-session          # frontend SESSION_COOKIE must equal this
+SESSION_DOMAIN=.pn-tanahgrogot.go.id
+```
+
+### Enforcement
+
+- **Boot-time:** in production, `AppServiceProvider::boot()` throws if
+  `FRONTEND_URL` is unset/non-https or its host is missing from
+  `SANCTUM_STATEFUL_DOMAINS`. The app refuses to serve web requests with a
+  broken auth config rather than failing silently at login. Console commands
+  (e.g. `config:cache` during deploy) are exempt so a not-yet-set value cannot
+  brick a deploy step.
+- **Pre-deploy:** run `php artisan auth:doctor` to print the resolved values and
+  validate the alignment before deploying. Exits non-zero on any mismatch.
+- The resolution and validation logic lives in one place:
+  `app/Support/AuthOriginConfig.php` (consumed by both `config/cors.php` and the
+  boot check), so the CORS origin and the validated invariant can never diverge.
