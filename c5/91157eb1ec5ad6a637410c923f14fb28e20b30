@@ -1,0 +1,28 @@
+frontend/src/hooks/use-statistics.ts
+  s_a480b9b889a475::t_a15fb44ffed75a 7-8
+  s_a480b9b889a475::t_6f28701b9f31a4 85
+  s_a480b9b889a475::t_2fcdc59745d236 49-52,54
+frontend/src/app/cms/dashboard/statistics/page.tsx
+  s_a480b9b889a475::t_4207f9c9f63247 172
+  s_a480b9b889a475::t_9ea821873e3b46 7
+  s_a480b9b889a475::t_9b5bd6bec46871 53
+  s_a480b9b889a475::t_8e6d607a18ad00 229-240
+frontend/src/app/cms/dashboard/statistics/page.test.tsx
+  s_a480b9b889a475::t_7a30d8ca4a306f 1-97
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "c591157eb1ec5ad6a637410c923f14fb28e20b30",
+  "prompts": {},
+  "sessions": {
+    "s_a480b9b889a475": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_f46100941ffeeo631V8Dp8TVNy",
+        "model": "unknown"
+      },
+      "human_author": "ragrin <kwanterpepen@gmail.com>"
+    }
+  }
+}
