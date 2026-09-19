@@ -1,0 +1,21 @@
+frontend/src/hooks/use-settings-form.ts
+  s_148181cbfaf066::t_75dc7be7803797 1-126
+frontend/src/hooks/use-settings-form.test.ts
+  s_148181cbfaf066::t_e8faa87f718f1c 1-137
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "9bcdb00be50d09c344a826e4b3ecc14130cd918d",
+  "prompts": {},
+  "sessions": {
+    "s_148181cbfaf066": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_f463d5a15ffeq5BL5ZUiYOO74x",
+        "model": "unknown"
+      },
+      "human_author": "ragrin <kwanterpepen@gmail.com>"
+    }
+  }
+}
