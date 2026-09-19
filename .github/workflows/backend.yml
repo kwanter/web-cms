@@ -164,11 +164,21 @@ jobs:
 
       - name: API spec drift check
         # Fails when Scramble spec was not regenerated after API changes.
-        # The spec is committed — this ensures it stays in sync.
+        # The spec is committed — this ensures it stays in sync. Use a
+        # file-backed SQLite database because migrate and scramble:export run
+        # in separate PHP processes; :memory: would give export an empty DB.
         run: |
-          DB_CONNECTION=sqlite DB_DATABASE=":memory:" php artisan migrate --force
-          DB_CONNECTION=sqlite DB_DATABASE=":memory:" php artisan scramble:export --path=storage/api-specs/openapi.json --no-interaction
-          git diff --exit-code -- backend/storage/api-specs/openapi.json
+          set -euo pipefail
+          SPEC_DB="$RUNNER_TEMP/web-cms-api-spec.sqlite"
+          rm -f "$SPEC_DB"
+          trap 'rm -f "$SPEC_DB"' EXIT
+
+          # config:cache ran earlier in the job and baked the matrix DB value;
+          # clear it so these commands read the file-backed override.
+          DB_CONNECTION=sqlite DB_DATABASE="$SPEC_DB" php artisan config:clear
+          DB_CONNECTION=sqlite DB_DATABASE="$SPEC_DB" php artisan migrate --force
+          DB_CONNECTION=sqlite DB_DATABASE="$SPEC_DB" php artisan scramble:export --path=storage/api-specs/openapi.json --no-interaction
+          git diff --exit-code -- storage/api-specs/openapi.json
 
       - name: Summary
         if: always()
