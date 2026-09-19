@@ -26,10 +26,17 @@ use PHPUnit\Framework\TestCase;
  *  - 12427 (2026-09-19): +1 for Task 2 pattern proof — OperationPersistence
  *    migrated to the contract ports (SystemUpdateRepository lookup + record
  *    interface replace the App\Models import). No behavior change.
+ *  - 12477 (2026-09-19): +86 for NonceProvenance move in-package (T3) — the
+ *    cutover provenance class leaves App\Support\Updater for
+ *    WebCms\Updater\V2 (same static API; sign/validate bytes unchanged; lands
+ *    at 85 lines after dropping a redundant same-namespace import), while
+ *    BackendProbe's hand-rolled header builders (−27) move behind the injected
+ *    RequestSigner port and NonceAuthority drops its App\ import (−1).
+ *    Net +57 over pre-task source.
  */
 final class UpdaterLocRatchetTest extends TestCase
 {
-    private const BASELINE = 12427;
+    private const BASELINE = 12477;
 
     public function test_updater_source_does_not_grow(): void
     {

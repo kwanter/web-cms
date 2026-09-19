@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace App\Http\Middleware;
 
-use App\Support\Updater\NonceProvenance;
 use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
+use WebCms\Updater\V2\NonceProvenance;
 
 /**
  * Cutover nonce route-specific CSRF provenance middleware.

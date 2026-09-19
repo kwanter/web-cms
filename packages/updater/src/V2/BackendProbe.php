@@ -4,14 +4,15 @@ declare(strict_types=1);
 
 namespace WebCms\Updater\V2;
 
-use App\Http\Middleware\ValidateApiSignature;
-use App\Support\ApiSignature\CanonicalQuery;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\Http;
+use WebCms\Updater\Contracts\RequestSigner;
 
 final class BackendProbe
 {
+    public function __construct(private readonly RequestSigner $signer) {}
+
     /**
      * @return array{legacy_read: bool, build_v1_read: bool, skipped: bool}
      */
@@ -37,15 +38,18 @@ final class BackendProbe
         }
 
         $timestamp = Date::now()->getTimestamp();
+        $path = $this->path($url);
+        $rawQuery = $this->rawQuery($url);
+
         $legacy = $this->request()->withHeaders(
-            $this->legacyHeaders($url, $timestamp, $runtimeSecret),
+            $this->signer->headers('legacy', 'GET', $path, $rawQuery, '', $timestamp, $runtimeSecret),
         )->get($url);
         if (! $legacy->successful()) {
             throw new ControlPlaneException('Legacy signed backend read probe failed.');
         }
 
         $build = $this->request()->withHeaders(
-            $this->buildHeaders($url, $timestamp, $buildSecret),
+            $this->signer->headers($this->signer->keyId(), 'GET', $path, $rawQuery, '', $timestamp, $buildSecret),
         )->get($url);
         if (! $build->successful()) {
             throw new ControlPlaneException('build-v1 signed backend read probe failed.');
@@ -61,42 +65,11 @@ final class BackendProbe
         );
     }
 
-    /** @return array<string, string> */
-    private function legacyHeaders(string $url, int $timestamp, string $secret): array
-    {
-        $path = $this->path($url);
-        $signature = hash_hmac('sha256', implode('.', [
-            (string) $timestamp,
-            'GET',
-            $path,
-            hash('sha256', ''),
-        ]), $secret);
-
-        return [
-            'X-API-Timestamp' => (string) $timestamp,
-            'X-API-Signature' => $signature,
-        ];
-    }
-
-    /** @return array<string, string> */
-    private function buildHeaders(string $url, int $timestamp, string $secret): array
+    private function rawQuery(string $url): string
     {
         $parts = parse_url($url);
-        $query = CanonicalQuery::canonicalize(is_array($parts) ? (string) ($parts['query'] ?? '') : '');
-        $signature = hash_hmac('sha256', implode('.', [
-            (string) $timestamp,
-            ValidateApiSignature::KEY_ID_BUILD_V1,
-            'GET',
-            $this->path($url),
-            $query,
-            hash('sha256', ''),
-        ]), $secret);
 
-        return [
-            'X-API-Key-Id' => ValidateApiSignature::KEY_ID_BUILD_V1,
-            'X-API-Timestamp' => (string) $timestamp,
-            'X-API-Signature' => $signature,
-        ];
+        return is_array($parts) ? (string) ($parts['query'] ?? '') : '';
     }
 
     private function path(string $url): string

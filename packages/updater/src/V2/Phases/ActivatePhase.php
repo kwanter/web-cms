@@ -98,7 +98,7 @@ final class ActivatePhase
             // Production BackendProbe bypass restrictions are NOT weakened;
             // this hook only throws when armed in the testing environment.
             FaultInjection::maybeThrow('before_backend_probe');
-            $probeResults = (new BackendProbe)->probe();
+            $probeResults = app(BackendProbe::class)->probe();
             $this->journal->append($operationId, JournalPhase::BACKEND_PROBED, $probeResults);
             $this->persistence->persistBackendProbeResults($updateId, $probeResults);
         }

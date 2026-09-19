@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace WebCms\Updater\V2;
 
-use App\Support\Updater\NonceProvenance;
 use Illuminate\Contracts\Cache\Repository;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;

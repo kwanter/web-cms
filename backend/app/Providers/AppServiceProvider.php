@@ -26,6 +26,7 @@ use App\Support\AdminRole;
 use App\Support\AuditLogger;
 use App\Support\AuthOriginConfig;
 use App\Support\QueueFailureHeartbeat;
+use App\Support\Updater\AppRequestSigner;
 use App\Support\Updater\UserOperatorResolver;
 use App\Support\UpdaterConfig;
 use Illuminate\Auth\Events\Login;
@@ -38,6 +39,7 @@ use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 use WebCms\Updater\Contracts\OperatorResolver;
+use WebCms\Updater\Contracts\RequestSigner;
 use WebCms\Updater\Contracts\SystemUpdateRepository;
 
 class AppServiceProvider extends ServiceProvider
@@ -49,6 +51,7 @@ class AppServiceProvider extends ServiceProvider
     {
         $this->app->bind(SystemUpdateRepository::class, EloquentSystemUpdateRepository::class);
         $this->app->bind(OperatorResolver::class, UserOperatorResolver::class);
+        $this->app->bind(RequestSigner::class, AppRequestSigner::class);
     }
 
     /**
