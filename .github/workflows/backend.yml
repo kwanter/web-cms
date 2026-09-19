@@ -173,7 +173,7 @@ jobs:
         run: |
           DB_CONNECTION=sqlite DB_DATABASE=":memory:" php artisan migrate --force
           DB_CONNECTION=sqlite DB_DATABASE=":memory:" php artisan scramble:export --path=storage/api-specs/openapi.json --no-interaction
-          git diff --exit-code -- backend/storage/api-specs/openapi.json
+          git diff --exit-code -- storage/api-specs/openapi.json
 
       - name: Summary
         if: always()
