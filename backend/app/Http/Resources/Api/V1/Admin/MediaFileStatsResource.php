@@ -19,17 +19,20 @@ final class MediaFileStatsResource extends JsonResource
      */
     public static $wrap = null;
 
+    /**
+     * @return array{total:int,total_size:int|null,images:int,videos:int,pdfs:int,documents:int,trash_count:int,expiring_soon:int}
+     */
     public function toArray(Request $request): array
     {
         return [
-            'total' => (int) ($this->resource['total'] ?? 0),
+            'total' => (int) $this->resource['total'],
             'total_size' => $this->resource['total_size'] !== null ? (int) $this->resource['total_size'] : null,
-            'images' => (int) ($this->resource['images'] ?? 0),
-            'videos' => (int) ($this->resource['videos'] ?? 0),
-            'pdfs' => (int) ($this->resource['pdfs'] ?? 0),
-            'documents' => (int) ($this->resource['documents'] ?? 0),
-            'trash_count' => (int) ($this->resource['trash_count'] ?? 0),
-            'expiring_soon' => (int) ($this->resource['expiring_soon'] ?? 0),
+            'images' => (int) $this->resource['images'],
+            'videos' => (int) $this->resource['videos'],
+            'pdfs' => (int) $this->resource['pdfs'],
+            'documents' => (int) $this->resource['documents'],
+            'trash_count' => (int) $this->resource['trash_count'],
+            'expiring_soon' => (int) $this->resource['expiring_soon'],
         ];
     }
 }
