@@ -114,8 +114,14 @@ class MediaFile extends Model
                 // Force delete — cascade hard delete
                 $items->each(fn (GalleryItem $item) => $item->forceDelete());
             } else {
-                // Soft delete — cascade soft delete to linked GalleryItems
-                $items->each(fn (GalleryItem $item) => $item->delete());
+                // Soft delete — cascade soft delete to linked GalleryItems,
+                // with the same 30-day expiry bookkeeping as PostObserver so
+                // the gallery purge can reap them (audit P4 / S5).
+                $items->each(function (GalleryItem $item): void {
+                    $item->trash_expires_at = now()->addDays(30);
+                    $item->save();
+                    $item->delete();
+                });
             }
         });
 

@@ -4,11 +4,13 @@ declare(strict_types=1);
 
 namespace App\Services\Media;
 
+use App\Models\GalleryItem;
 use App\Models\MediaFile;
 use App\Support\LikePattern;
 use App\Support\Media\MediaUsageResolver;
 use App\Support\SafeFilename;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\SoftDeletingScope;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -75,8 +77,9 @@ class MediaFileService
     }
 
     /**
-     * Permanently remove the file from disk and soft-delete the record.
-     * Caller is responsible for the usage safety check.
+     * Permanently remove the file content from disk and soft-delete the record
+     * with an expiry so the media purge can reap it. Caller is responsible for
+     * the usage safety check.
      */
     public function destroy(MediaFile $mediaFile): void
     {
@@ -84,6 +87,11 @@ class MediaFileService
             if (Storage::disk($mediaFile->disk)->exists($mediaFile->path)) {
                 Storage::disk($mediaFile->disk)->delete($mediaFile->path);
             }
+
+            // Bookkeeping: an expiry makes the soft-deleted row reapable by
+            // emptyTrash(); without it the row is immortal (audit P4 / S4).
+            $mediaFile->trash_expires_at = now()->addDays(30);
+            $mediaFile->save();
             $mediaFile->delete();
         });
     }
@@ -113,6 +121,50 @@ class MediaFileService
             }
 
             return $count;
+        });
+
+        return ['deleted' => $deleted, 'protected' => $protected];
+    }
+
+    /**
+     * Permanently delete trashed gallery items. Referenced backing files are
+     * preserved (item detached, file kept) — parity with the media-side
+     * empty-trash protection. Unreferenced files lose disk + row.
+     *
+     * @return array{deleted: int, protected: int}
+     */
+    public function purgeGalleryTrash(bool $onlyExpired): array
+    {
+        $query = GalleryItem::onlyTrashed();
+        if ($onlyExpired) {
+            $query->where('trash_expires_at', '<', now());
+        }
+
+        $items = $query
+            ->with(['mediaFile' => fn ($q) => $q->withoutGlobalScope(SoftDeletingScope::class)])
+            ->get();
+
+        $deleted = 0;
+        $protected = 0;
+
+        DB::transaction(function () use ($items, &$deleted, &$protected): void {
+            foreach ($items as $item) {
+                $mediaFile = $item->mediaFile;
+
+                if ($mediaFile !== null) {
+                    if ($this->usageResolver->isUsed($mediaFile)) {
+                        $protected++;
+                    } else {
+                        if (Storage::disk($mediaFile->disk)->exists($mediaFile->path)) {
+                            Storage::disk($mediaFile->disk)->delete($mediaFile->path);
+                        }
+                        $mediaFile->forceDelete();
+                    }
+                }
+
+                $item->forceDelete();
+                $deleted++;
+            }
         });
 
         return ['deleted' => $deleted, 'protected' => $protected];
