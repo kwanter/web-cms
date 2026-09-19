@@ -56,7 +56,7 @@ git branch --show-current   # expected: feature/admin-ui-extraction-2026-09-19
 ```bash
 cd frontend
 npm run typecheck        # expected: clean
-npm run test             # expected: 480 passing — record the count
+npm run test             # expected: 478 passing — record the count
 ```
 
 ---
@@ -938,7 +938,7 @@ git commit -m "refactor(cms): migrate posts list onto AdminListShell + useResour
 ```bash
 cd frontend
 npm run typecheck    # clean
-npm run test         # expected: baseline 480 + 9 new (3+3+3) = 489
+npm run test         # expected: baseline 478 + 9 new (3+3+3) = 487
 npm run lint         # clean
 ```
 
