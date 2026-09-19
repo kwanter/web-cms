@@ -1,0 +1,34 @@
+ops/scripts/cpanel-package.sh
+  s_ab073b4c44a009::t_4954007fdce9bd 318
+  s_ab073b4c44a009::t_bacd23d29ba2fb 297-303,308
+ops/scripts/run-full-scan.sh
+  s_ab073b4c44a009::t_d7b35a315d932a 35-40
+ops/scripts/secrets-scanner.sh
+  s_ab073b4c44a009::t_0556abaa80a8aa 33-38
+ops/scripts/config-audit.sh
+  s_ab073b4c44a009::t_74d415c34aa718 35-36,38-39
+.github/workflows/backend.yml
+  s_ab073b4c44a009::t_705c3c7af0f30f 149-158
+ops/scripts/mysql-health-check.sh
+  s_ab073b4c44a009::t_ae6bd24452e71c 35-36
+ops/scripts/env-validator.sh
+  s_ab073b4c44a009::t_36c07d479cdf0d 29-34
+ops/scripts/setup-github-mcp.sh
+  s_ab073b4c44a009::t_0ef4f92fb10635 70-71,73-74
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "1feee666ff215a2870e95a1778f4ca68acde9cc0",
+  "prompts": {},
+  "sessions": {
+    "s_ab073b4c44a009": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_f4722549bffeO0sUtSHe37NdXk",
+        "model": "unknown"
+      },
+      "human_author": "ragrin <kwanterpepen@gmail.com>"
+    }
+  }
+}
