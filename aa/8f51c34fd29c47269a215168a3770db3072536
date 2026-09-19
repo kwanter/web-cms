@@ -1,0 +1,22 @@
+frontend/src/components/cms/admin-list-shell.test.tsx
+  s_bd71382ce7d1c5::t_735a3c3234e259 1-60
+frontend/src/components/cms/admin-list-shell.tsx
+  s_bd71382ce7d1c5::t_1251ef34bbbef8 1-15,18-163
+  s_bd71382ce7d1c5::t_2f2aa07adeda19 16-17
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "aa8f51c34fd29c47269a215168a3770db3072536",
+  "prompts": {},
+  "sessions": {
+    "s_bd71382ce7d1c5": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_f46dba3deffeQQLJAog0blhOoH",
+        "model": "unknown"
+      },
+      "human_author": "ragrin <kwanterpepen@gmail.com>"
+    }
+  }
+}
