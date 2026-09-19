@@ -1,0 +1,29 @@
+backend/app/Http/Middleware/CutoverNonceProvenance.php
+  s_f05141a5342ce8::t_395b374c36aaf3 10
+packages/updater/src/V2/Phases/ActivatePhase.php
+  s_f05141a5342ce8::t_31ed570573ec0a 101
+packages/updater/src/V2/NonceProvenance.php
+  s_f05141a5342ce8::t_2ee9bad9cab132 5
+backend/tests/Unit/Updater/UpdaterLocRatchetTest.php
+  s_f05141a5342ce8::t_f69d4ed1d2a644 29-35,39
+backend/app/Providers/AppServiceProvider.php
+  s_f05141a5342ce8::t_7480975e50518c 29,42,54
+packages/updater/src/V2/BackendProbe.php
+  s_f05141a5342ce8::t_662b83d0f312c0 10,14-15,41-43,45,52,68,71-72
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "92f2de536d7f77f691b7b767edf8be2dfff4aae6",
+  "prompts": {},
+  "sessions": {
+    "s_f05141a5342ce8": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_f46a7fe8dffeh7ezvdN4ZR25za",
+        "model": "unknown"
+      },
+      "human_author": "ragrin <kwanterpepen@gmail.com>"
+    }
+  }
+}
