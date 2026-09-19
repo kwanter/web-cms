@@ -1,0 +1,21 @@
+frontend/src/hooks/use-resource-actions.test.ts
+  s_661254483bee65::t_4bbc3f1679831c 1-71
+frontend/src/hooks/use-resource-actions.ts
+  s_661254483bee65::t_f99d41f14d1b32 1-101
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "5102ae6d34a9269806e0c63da4e1b97915b18f75",
+  "prompts": {},
+  "sessions": {
+    "s_661254483bee65": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_f46de5753ffeNKqrNPWYt6A82j",
+        "model": "unknown"
+      },
+      "human_author": "ragrin <kwanterpepen@gmail.com>"
+    }
+  }
+}
