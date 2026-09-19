@@ -1,0 +1,31 @@
+frontend/src/app/cms/dashboard/applications/page.test.tsx
+  s_1d6f77ba3605d1::t_fb920cb1c1402d 1-103
+frontend/src/app/cms/dashboard/applications/page.tsx
+  s_1d6f77ba3605d1::t_dca9222130eb31 57
+  s_1d6f77ba3605d1::t_c7ad9b4c5eeba6 4,7,26-27
+  s_1d6f77ba3605d1::t_ee67bb771daa78 167
+  s_1d6f77ba3605d1::t_76fcf864393cbe 189-201
+frontend/src/app/cms/dashboard/surveys/page.test.tsx
+  s_1d6f77ba3605d1::t_21a8802fc7a0e3 1-114
+frontend/src/app/cms/dashboard/surveys/page.tsx
+  s_1d6f77ba3605d1::t_e8fd253aa7a884 183-195
+  s_1d6f77ba3605d1::t_0572f25cf83d87 4,7,25-26
+  s_1d6f77ba3605d1::t_c36e431f0f5cfc 56
+  s_1d6f77ba3605d1::t_4ca77fdfc8e5fc 161
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "b223ec9de9061439df5c0e82d9c38a45656e0f8d",
+  "prompts": {},
+  "sessions": {
+    "s_1d6f77ba3605d1": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_f465065bdffeUy759wTW1pX3wU",
+        "model": "unknown"
+      },
+      "human_author": "ragrin <kwanterpepen@gmail.com>"
+    }
+  }
+}
