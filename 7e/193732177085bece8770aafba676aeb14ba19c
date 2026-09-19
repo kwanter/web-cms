@@ -1,0 +1,19 @@
+frontend/src/app/cms/dashboard/posts/page.tsx
+  s_28905f322e05df::t_e1c102cae415bd 14,16,18,29,32-33,82-83,93-137,139,141,143-144,146,148-192,194-226,228-261,263-283,285
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "7e193732177085bece8770aafba676aeb14ba19c",
+  "prompts": {},
+  "sessions": {
+    "s_28905f322e05df": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_f46d8669cffepVcbzcj2L1XVvW",
+        "model": "unknown"
+      },
+      "human_author": "ragrin <kwanterpepen@gmail.com>"
+    }
+  }
+}
