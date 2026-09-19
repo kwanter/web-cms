@@ -3,6 +3,7 @@
 import { Suspense, useState } from "react";
 
 import { Pagination } from "@/components/cms/pagination";
+import { SyncStatusCard } from "@/components/cms/sync-status-card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -25,69 +26,7 @@ import {
   type AdminYoutubeStatusResponse,
 } from "@/lib/cms-admin-client";
 
-import type { AdminIntegrationRun, AdminYoutubeItem } from "@/lib/cms-admin-types";
-
-function formatDateTime(dt: string | null | undefined): string {
-  if (!dt) return "-";
-  const d = new Date(dt);
-  return d.toLocaleString("id-ID", {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-  });
-}
-
-function SyncStatusCard({
-  run,
-  total,
-  active,
-  syncing,
-  onSync,
-}: {
-  run: AdminIntegrationRun | null;
-  total: number;
-  active: number;
-  syncing: boolean;
-  onSync: () => void;
-}) {
-  const statusVariant =
-    run?.status === "success"
-      ? "default"
-      : run?.status === "failed"
-        ? "destructive"
-        : run?.status === "partial"
-          ? "secondary"
-          : "outline";
-
-  return (
-    <Card>
-      <CardHeader>
-        <CardTitle className="text-base">Status Sinkronisasi YouTube</CardTitle>
-      </CardHeader>
-      <CardContent className="space-y-3">
-        <div className="flex items-center gap-3">
-          <Badge variant={statusVariant}>{run?.status ?? "Belum pernah"}</Badge>
-          <span className="text-sm text-muted-foreground">
-            {active} aktif / {total} item tersimpan
-          </span>
-        </div>
-        {run?.error_message && (
-          <p className="text-sm text-destructive">{run.error_message}</p>
-        )}
-        {run?.finished_at && (
-          <p className="text-xs text-muted-foreground">
-            Terakhir: {formatDateTime(run.finished_at)}
-          </p>
-        )}
-        <Button onClick={onSync} disabled={syncing}>
-          {syncing ? "Menyinkronkan..." : "Sinkronisasi Sekarang"}
-        </Button>
-      </CardContent>
-    </Card>
-  );
-}
+import type { AdminYoutubeItem } from "@/lib/cms-admin-types";
 
 export default function YoutubeFeedPage() {
   return (
@@ -218,10 +157,11 @@ function YoutubeFeedContent() {
 
       <SyncStatusCard
         run={status}
-        total={total}
-        active={active}
+        title="Status Sinkronisasi YouTube"
+        summary={`${active} aktif / ${total} item tersimpan`}
         syncing={syncing}
         onSync={handleSync}
+        fallbackVariant="outline"
       />
 
       <Card>

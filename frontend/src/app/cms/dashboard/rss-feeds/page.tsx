@@ -3,8 +3,7 @@
 import { Suspense, useState } from "react";
 
 import { Pagination } from "@/components/cms/pagination";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { SyncStatusCard } from "@/components/cms/sync-status-card";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import {
@@ -24,67 +23,7 @@ import {
   type AdminRssStatusResponse,
 } from "@/lib/cms-admin-client";
 
-import type { AdminIntegrationRun, AdminRssItem } from "@/lib/cms-admin-types";
-
-function formatDateTime(dt: string | null | undefined): string {
-  if (!dt) return "-";
-  const d = new Date(dt);
-  return d.toLocaleString("id-ID", {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-  });
-}
-
-function SyncStatusCard({
-  run,
-  total,
-  syncing,
-  onSync,
-}: {
-  run: AdminIntegrationRun | null;
-  total: number;
-  syncing: boolean;
-  onSync: () => void;
-}) {
-  const statusVariant =
-    run?.status === "success"
-      ? "default"
-      : run?.status === "failed"
-        ? "destructive"
-        : "secondary";
-
-  return (
-    <Card>
-      <CardHeader>
-        <CardTitle className="text-base">Status Sinkronisasi RSS</CardTitle>
-      </CardHeader>
-      <CardContent className="space-y-3">
-        <div className="flex items-center gap-3">
-          <Badge variant={statusVariant}>
-            {run?.status ?? "Belum pernah"}
-          </Badge>
-          <span className="text-sm text-muted-foreground">
-            {total} item tersimpan
-          </span>
-        </div>
-        {run?.error_message && (
-          <p className="text-sm text-destructive">{run.error_message}</p>
-        )}
-        {run?.finished_at && (
-          <p className="text-xs text-muted-foreground">
-            Terakhir: {formatDateTime(run.finished_at)}
-          </p>
-        )}
-        <Button onClick={onSync} disabled={syncing}>
-          {syncing ? "Menyinkronkan..." : "Sinkronisasi Sekarang"}
-        </Button>
-      </CardContent>
-    </Card>
-  );
-}
+import type { AdminRssItem } from "@/lib/cms-admin-types";
 
 export default function RssFeedsPage() {
   return (
@@ -146,7 +85,13 @@ function RssFeedsContent() {
         </div>
       </div>
 
-      <SyncStatusCard run={status} total={total} syncing={syncing} onSync={handleSync} />
+      <SyncStatusCard
+        run={status}
+        title="Status Sinkronisasi RSS"
+        summary={`${total} item tersimpan`}
+        syncing={syncing}
+        onSync={handleSync}
+      />
 
       <Card>
         <CardHeader>
