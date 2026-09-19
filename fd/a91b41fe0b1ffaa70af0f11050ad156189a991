@@ -1,0 +1,32 @@
+backend/app/Http/Controllers/Api/V1/Admin/GalleryController.php
+  s_9ace33f3e6af5b::t_c6b2f143b1e49e 158
+  s_9ace33f3e6af5b::t_74878f8f055952 226,228
+  s_9ace33f3e6af5b::t_2f9ab5d933d3d1 173
+  s_9ace33f3e6af5b::t_904765f56bd191 14
+  s_9ace33f3e6af5b::t_eb7f2bf16c643a 27
+backend/app/Services/Media/MediaFileService.php
+  s_9ace33f3e6af5b::t_87c9f93a04ed3a 7,13
+  s_9ace33f3e6af5b::t_a9659abb4bbe38 80-82,90-94
+  s_9ace33f3e6af5b::t_f231a2f4c65455 130-172
+  s_9ace33f3e6af5b::t_7dfd0e02b37acf 129
+backend/app/Console/Commands/PurgeExpiredTrash.php
+  s_9ace33f3e6af5b::t_87b33e91b35163 26-28,30-31,34-35
+backend/app/Models/MediaFile.php
+  s_9ace33f3e6af5b::t_2ee1673cc6b51f 117-124
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "fda91b41fe0b1ffaa70af0f11050ad156189a991",
+  "prompts": {},
+  "sessions": {
+    "s_9ace33f3e6af5b": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_f46d2ffbcffecm3jHZxFT9K4Ap",
+        "model": "unknown"
+      },
+      "human_author": "ragrin <kwanterpepen@gmail.com>"
+    }
+  }
+}
