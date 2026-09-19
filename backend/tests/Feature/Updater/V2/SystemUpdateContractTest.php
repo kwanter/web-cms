@@ -14,8 +14,11 @@ use App\Support\Updater\UserOperatorResolver;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 use WebCms\Updater\Contracts\OperatorIdentity;
+use WebCms\Updater\Contracts\OperatorResolver;
+use WebCms\Updater\Contracts\RequestSigner;
 use WebCms\Updater\Contracts\SystemUpdateRecord;
 use WebCms\Updater\Contracts\SystemUpdateRepository;
+use WebCms\Updater\UpdaterServiceProvider;
 use WebCms\Updater\V2\ControlPlaneException;
 use WebCms\Updater\V2\LifecycleStatus;
 
@@ -284,5 +287,20 @@ final class SystemUpdateContractTest extends TestCase
         $this->expectException(ControlPlaneException::class);
 
         (new AppRequestSigner)->canonicalizeQuery('a=%ZZ');
+    }
+
+    /**
+     * Task 4 wiring: the package provider must be discovered via composer
+     * extra.laravel.providers, and the app's bindings must win over the
+     * provider's fail-fast defaults (which would throw UpdaterException on
+     * resolution).
+     */
+    public function test_updater_service_provider_is_discovered_and_app_bindings_win(): void
+    {
+        $this->assertNotNull(app()->getProvider(UpdaterServiceProvider::class));
+
+        $this->assertInstanceOf(EloquentSystemUpdateRepository::class, app(SystemUpdateRepository::class));
+        $this->assertInstanceOf(UserOperatorResolver::class, app(OperatorResolver::class));
+        $this->assertInstanceOf(AppRequestSigner::class, app(RequestSigner::class));
     }
 }

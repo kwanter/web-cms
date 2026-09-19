@@ -120,3 +120,8 @@ Re-evaluate Option B (git-pull deploy, deletes the whole subsystem) when either:
 
 Until then the package stays sealed: no features, no file-splitting refactors
 (see `packages/updater/src/README.md` dependency map).
+
+---
+
+**2026-09-19 — next-step #1 complete** (updater internals depend only on
+`Contracts` ports; App implements them; package ships fail-fast defaults).

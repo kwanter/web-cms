@@ -33,10 +33,14 @@ use PHPUnit\Framework\TestCase;
  *    BackendProbe's hand-rolled header builders (−27) move behind the injected
  *    RequestSigner port and NonceAuthority drops its App\ import (−1).
  *    Net +57 over pre-task source.
+ *  - 12513 (2026-09-19): +36 for UpdaterServiceProvider (T4) — the package
+ *    ships fail-fast defaults for the three contract ports and registers via
+ *    composer extra.laravel.providers; the host app overrides all three
+ *    (ADR-001 next-step #1). Behavior-preserving.
  */
 final class UpdaterLocRatchetTest extends TestCase
 {
-    private const BASELINE = 12477;
+    private const BASELINE = 12513;
 
     public function test_updater_source_does_not_grow(): void
     {
