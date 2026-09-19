@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useMemo } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -8,8 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { useAdminResource } from "@/hooks/use-admin-resource";
-import { adminRequest, adminUpdateSettings } from "@/lib/cms-admin-client";
+import { useSettingsForm } from "@/hooks/use-settings-form";
 
 import type { AdminSettingGroup } from "@/lib/cms-admin-types";
 
@@ -28,48 +27,28 @@ const GROUP_LABELS: Record<string, string> = {
 };
 
 export default function SettingsPage() {
-  const [saving, setSaving] = useState(false);
-  const [values, setValues] = useState<Record<string, string>>({});
-  const [message, setMessage] = useState<string | null>(null);
+  const { values, setValue, loading, saving, message, save, raw } = useSettingsForm({
+    successMessage: "Pengaturan berhasil disimpan.",
+    errorMessage: "Gagal menyimpan pengaturan.",
+  });
 
-  const { data: raw, loading } = useAdminResource<Record<string, Array<{ group: string; key: string; value: string; is_public: boolean }>>>(
-    () => adminRequest<Record<string, Array<{ group: string; key: string; value: string; is_public: boolean }>>>("admin/settings"),
-    [],
+  // Settings API returns a grouped object, not a paginated array.
+  const groups = useMemo<AdminSettingGroup[]>(
+    () =>
+      Object.entries(raw ?? {}).map(([group, settings]) => ({
+        group,
+        label:
+          GROUP_LABELS[group] ??
+          group.charAt(0).toUpperCase() + group.slice(1).replace(/_/g, " "),
+        settings: settings.map((setting) => ({
+          group: setting.group ?? group,
+          key: setting.key,
+          value: setting.value,
+          is_public: setting.is_public ?? false,
+        })),
+      })),
+    [raw],
   );
-
-  const [groups, setGroups] = useState<AdminSettingGroup[]>([]);
-
-  // Sync loaded settings into grouped form state.
-  useEffect(() => {
-    if (!raw) return;
-    // Settings API returns grouped object, not paginated array
-    const grouped: AdminSettingGroup[] = Object.entries(raw).map(([group, settings]) => ({
-      group,
-      label: GROUP_LABELS[group] ?? group.charAt(0).toUpperCase() + group.slice(1).replace(/_/g, " "),
-      settings,
-    }));
-    setGroups(grouped);
-    const initial: Record<string, string> = {};
-    grouped.forEach((g) => {
-      g.settings.forEach((s) => {
-        initial[s.key] = s.value;
-      });
-    });
-    setValues(initial);
-  }, [raw]);
-
-  const handleSave = async () => {
-    setSaving(true);
-    setMessage(null);
-    try {
-      await adminUpdateSettings(values);
-      setMessage("Pengaturan berhasil disimpan.");
-    } catch {
-      setMessage("Gagal menyimpan pengaturan.");
-    } finally {
-      setSaving(false);
-    }
-  };
 
   if (loading) return <div className="h-64 w-full bg-muted animate-pulse rounded" />;
 
@@ -80,7 +59,7 @@ export default function SettingsPage() {
           <h1 className="text-2xl font-bold tracking-tight">Pengaturan</h1>
           <p className="text-sm text-muted-foreground">Kelola pengaturan situs.</p>
         </div>
-        <Button onClick={handleSave} disabled={saving}>
+        <Button onClick={save} disabled={saving}>
           {saving ? "Menyimpan..." : "Simpan Semua"}
         </Button>
       </div>
@@ -125,7 +104,7 @@ export default function SettingsPage() {
                         <Input
                           id={s.key}
                           value={values[s.key] ?? ""}
-                          onChange={(e) => setValues((prev) => ({ ...prev, [s.key]: e.target.value }))}
+                          onChange={(e) => setValue(s.key, e.target.value)}
                         />
                       </div>
                       {i < g.settings.length - 1 && <Separator className="mt-4" />}
