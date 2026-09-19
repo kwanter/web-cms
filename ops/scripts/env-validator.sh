@@ -26,9 +26,12 @@
 
 set -euo pipefail
 
-readonly SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-readonly PROJECT_ROOT="$(cd "${SCRIPT_DIR}/../.." && pwd)"
-readonly SCRIPT_NAME="$(basename "${BASH_SOURCE[0]}")"
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+readonly SCRIPT_DIR
+PROJECT_ROOT="$(cd "${SCRIPT_DIR}/../.." && pwd)"
+readonly PROJECT_ROOT
+SCRIPT_NAME="$(basename "${BASH_SOURCE[0]}")"
+readonly SCRIPT_NAME
 readonly VERSION="1.0.0"
 
 # Default options
@@ -269,7 +272,6 @@ validate_app_url() {
 
 validate_debug_settings() {
     local debug="${APP_DEBUG:-}"
-    local debug_levels="${APP_DEBUG_LEVEL:-}"
     
     # Check APP_DEBUG
     if [[ -z "${debug}" ]]; then
@@ -285,7 +287,6 @@ validate_mysql_config() {
     local host="${DB_HOST:-}"
     local port="${DB_PORT:-}"
     local database="${DB_DATABASE:-}"
-    local username="${DB_USERNAME:-}"
     local password="${DB_PASSWORD:-}"
     
     # Validate host
@@ -335,7 +336,6 @@ validate_cache_config() {
     # Laravel 11+ renamed CACHE_DRIVER → CACHE_STORE. Prefer the new name and
     # accept the legacy alias so older deployments still validate.
     local cache_store="${CACHE_STORE:-${CACHE_DRIVER:-}}"
-    local cache_prefix="${CACHE_PREFIX:-}"
     local redis_host="${REDIS_HOST:-}"
 
     if [[ -n "${cache_store}" ]]; then

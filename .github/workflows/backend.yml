@@ -146,6 +146,16 @@ jobs:
           echo "baseline entries: $COUNT (cap 349)"
           test "$COUNT" -le 349
 
+      - name: Ops scripts — shellcheck + regression tests
+        # ops/ runs against production during deploys and ships in release
+        # packages; lint it like code and run its test scripts.
+        # Job default cwd is backend/; ops/ lives at the repo root.
+        working-directory: .
+        run: |
+          shellcheck -S warning ops/scripts/*.sh
+          bash ops/scripts/env-validator-injection.test.sh
+          bash ops/scripts/check-artifact-forbidden.test.sh
+
       - name: Cache Laravel config/routes/views/events
         run: |
           php artisan route:cache
