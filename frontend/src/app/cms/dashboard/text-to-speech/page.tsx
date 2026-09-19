@@ -38,7 +38,7 @@ export default function TextToSpeechSettingsPage() {
     transform: (key, value) => (key === "tts_ignore_selectors" ? prettySelectors(value) : value),
     validate: (payload) => {
       try {
-        JSON.parse(payload.tts_ignore_selectors);
+        JSON.parse(payload.tts_ignore_selectors || "[]");
         return null;
       } catch {
         return "Gagal menyimpan. Pastikan daftar selector berbentuk JSON array.";
