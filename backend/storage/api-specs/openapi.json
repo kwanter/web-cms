@@ -2,7 +2,7 @@
     "openapi": "3.1.0",
     "info": {
         "title": "Web-CMS",
-        "version": "1.13.0",
+        "version": "1.14.0",
         "description": "PN Tanah Grogot CMS \u2014 public + admin API. Public reads use HMAC-signed requests; admin endpoints use Sanctum bearer tokens."
     },
     "servers": [
@@ -6843,7 +6843,17 @@
                                                 "data": {
                                                     "type": "array",
                                                     "items": {
-                                                        "$ref": "#/components/schemas/PostResource"
+                                                        "allOf": [
+                                                            {
+                                                                "$ref": "#/components/schemas/PostResource"
+                                                            },
+                                                            {
+                                                                "type": "object",
+                                                                "required": [
+                                                                    "tags"
+                                                                ]
+                                                            }
+                                                        ]
                                                     }
                                                 },
                                                 "meta": {
@@ -6885,7 +6895,17 @@
                                                 "data": {
                                                     "type": "array",
                                                     "items": {
-                                                        "$ref": "#/components/schemas/PostResource"
+                                                        "allOf": [
+                                                            {
+                                                                "$ref": "#/components/schemas/PostResource"
+                                                            },
+                                                            {
+                                                                "type": "object",
+                                                                "required": [
+                                                                    "tags"
+                                                                ]
+                                                            }
+                                                        ]
                                                     }
                                                 }
                                             },
@@ -6927,7 +6947,17 @@
                                     "type": "object",
                                     "properties": {
                                         "data": {
-                                            "$ref": "#/components/schemas/PostResource"
+                                            "allOf": [
+                                                {
+                                                    "$ref": "#/components/schemas/PostResource"
+                                                },
+                                                {
+                                                    "type": "object",
+                                                    "required": [
+                                                        "tags"
+                                                    ]
+                                                }
+                                            ]
                                         }
                                     },
                                     "required": [
@@ -6972,7 +7002,17 @@
                                     "type": "object",
                                     "properties": {
                                         "data": {
-                                            "$ref": "#/components/schemas/PostResource"
+                                            "allOf": [
+                                                {
+                                                    "$ref": "#/components/schemas/PostResource"
+                                                },
+                                                {
+                                                    "type": "object",
+                                                    "required": [
+                                                        "tags"
+                                                    ]
+                                                }
+                                            ]
                                         }
                                     },
                                     "required": [
@@ -7024,7 +7064,17 @@
                                     "type": "object",
                                     "properties": {
                                         "data": {
-                                            "$ref": "#/components/schemas/PostResource"
+                                            "allOf": [
+                                                {
+                                                    "$ref": "#/components/schemas/PostResource"
+                                                },
+                                                {
+                                                    "type": "object",
+                                                    "required": [
+                                                        "tags"
+                                                    ]
+                                                }
+                                            ]
                                         }
                                     },
                                     "required": [
@@ -7100,7 +7150,7 @@
                 ],
                 "responses": {
                     "200": {
-                        "description": "`PostResource`",
+                        "description": "Type-aware relations: a restored page has no taxonomy to load. The\nwire is unchanged (PostResource omits categories/tags for pages).\n\n\n\n`PostResource`",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -7114,8 +7164,6 @@
                                                 {
                                                     "type": "object",
                                                     "required": [
-                                                        "author",
-                                                        "categories",
                                                         "tags"
                                                     ]
                                                 }
@@ -7168,7 +7216,17 @@
                                     "type": "object",
                                     "properties": {
                                         "data": {
-                                            "$ref": "#/components/schemas/PostResource"
+                                            "allOf": [
+                                                {
+                                                    "$ref": "#/components/schemas/PostResource"
+                                                },
+                                                {
+                                                    "type": "object",
+                                                    "required": [
+                                                        "tags"
+                                                    ]
+                                                }
+                                            ]
                                         }
                                     },
                                     "required": [
@@ -7257,7 +7315,17 @@
                                                 "data": {
                                                     "type": "array",
                                                     "items": {
-                                                        "$ref": "#/components/schemas/PostResource"
+                                                        "allOf": [
+                                                            {
+                                                                "$ref": "#/components/schemas/PostResource"
+                                                            },
+                                                            {
+                                                                "type": "object",
+                                                                "required": [
+                                                                    "tags"
+                                                                ]
+                                                            }
+                                                        ]
                                                     }
                                                 },
                                                 "meta": {
@@ -7299,7 +7367,17 @@
                                                 "data": {
                                                     "type": "array",
                                                     "items": {
-                                                        "$ref": "#/components/schemas/PostResource"
+                                                        "allOf": [
+                                                            {
+                                                                "$ref": "#/components/schemas/PostResource"
+                                                            },
+                                                            {
+                                                                "type": "object",
+                                                                "required": [
+                                                                    "tags"
+                                                                ]
+                                                            }
+                                                        ]
                                                     }
                                                 }
                                             },
@@ -7341,7 +7419,17 @@
                                     "type": "object",
                                     "properties": {
                                         "data": {
-                                            "$ref": "#/components/schemas/PostResource"
+                                            "allOf": [
+                                                {
+                                                    "$ref": "#/components/schemas/PostResource"
+                                                },
+                                                {
+                                                    "type": "object",
+                                                    "required": [
+                                                        "tags"
+                                                    ]
+                                                }
+                                            ]
                                         }
                                     },
                                     "required": [
@@ -7386,7 +7474,17 @@
                                     "type": "object",
                                     "properties": {
                                         "data": {
-                                            "$ref": "#/components/schemas/PostResource"
+                                            "allOf": [
+                                                {
+                                                    "$ref": "#/components/schemas/PostResource"
+                                                },
+                                                {
+                                                    "type": "object",
+                                                    "required": [
+                                                        "tags"
+                                                    ]
+                                                }
+                                            ]
                                         }
                                     },
                                     "required": [
@@ -7438,7 +7536,17 @@
                                     "type": "object",
                                     "properties": {
                                         "data": {
-                                            "$ref": "#/components/schemas/PostResource"
+                                            "allOf": [
+                                                {
+                                                    "$ref": "#/components/schemas/PostResource"
+                                                },
+                                                {
+                                                    "type": "object",
+                                                    "required": [
+                                                        "tags"
+                                                    ]
+                                                }
+                                            ]
                                         }
                                     },
                                     "required": [
@@ -7514,7 +7622,7 @@
                 ],
                 "responses": {
                     "200": {
-                        "description": "`PostResource`",
+                        "description": "Type-aware relations: a restored page has no taxonomy to load. The\nwire is unchanged (PostResource omits categories/tags for pages).\n\n\n\n`PostResource`",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -7528,8 +7636,6 @@
                                                 {
                                                     "type": "object",
                                                     "required": [
-                                                        "author",
-                                                        "categories",
                                                         "tags"
                                                     ]
                                                 }
@@ -7582,7 +7688,17 @@
                                     "type": "object",
                                     "properties": {
                                         "data": {
-                                            "$ref": "#/components/schemas/PostResource"
+                                            "allOf": [
+                                                {
+                                                    "$ref": "#/components/schemas/PostResource"
+                                                },
+                                                {
+                                                    "type": "object",
+                                                    "required": [
+                                                        "tags"
+                                                    ]
+                                                }
+                                            ]
                                         }
                                     },
                                     "required": [
@@ -9304,6 +9420,9 @@
                             }
                         }
                     },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    },
                     "401": {
                         "$ref": "#/components/responses/AuthenticationException"
                     }
@@ -9487,6 +9606,9 @@
                     "422": {
                         "$ref": "#/components/responses/ValidationException"
                     },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    },
                     "401": {
                         "$ref": "#/components/responses/AuthenticationException"
                     }
@@ -9531,6 +9653,9 @@
                     },
                     "404": {
                         "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
                     },
                     "401": {
                         "$ref": "#/components/responses/AuthenticationException"
@@ -9723,6 +9848,9 @@
                     "404": {
                         "$ref": "#/components/responses/ModelNotFoundException"
                     },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    },
                     "401": {
                         "$ref": "#/components/responses/AuthenticationException"
                     }
@@ -9750,6 +9878,9 @@
                     },
                     "404": {
                         "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
                     },
                     "401": {
                         "$ref": "#/components/responses/AuthenticationException"
@@ -9909,64 +10040,6 @@
                                         "message": {
                                             "type": "string",
                                             "const": "Update queued."
-                                        },
-                                        "data": {
-                                            "$ref": "#/components/schemas/SystemUpdate"
-                                        }
-                                    },
-                                    "required": [
-                                        "message",
-                                        "data"
-                                    ]
-                                }
-                            }
-                        }
-                    },
-                    "403": {
-                        "description": "An error",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "type": "object",
-                                    "properties": {
-                                        "message": {
-                                            "type": "string",
-                                            "description": "Error overview.",
-                                            "examples": [
-                                                "Updater disabled."
-                                            ]
-                                        }
-                                    },
-                                    "required": [
-                                        "message"
-                                    ]
-                                }
-                            }
-                        }
-                    },
-                    "401": {
-                        "$ref": "#/components/responses/AuthenticationException"
-                    }
-                }
-            }
-        },
-        "/admin/system-updates/rollback": {
-            "post": {
-                "operationId": "systemUpdate.rollback",
-                "tags": [
-                    "SystemUpdate"
-                ],
-                "responses": {
-                    "200": {
-                        "description": "",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "type": "object",
-                                    "properties": {
-                                        "message": {
-                                            "type": "string",
-                                            "const": "Rollback completed."
                                         },
                                         "data": {
                                             "$ref": "#/components/schemas/SystemUpdate"
@@ -13383,9 +13456,69 @@
                             "null"
                         ]
                     },
-                    "education": {
+                    "edu_tidak_sekolah": {
                         "type": [
-                            "string",
+                            "integer",
+                            "null"
+                        ]
+                    },
+                    "edu_sd": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ]
+                    },
+                    "edu_smp": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ]
+                    },
+                    "edu_sma_smk": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ]
+                    },
+                    "edu_d1": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ]
+                    },
+                    "edu_d2": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ]
+                    },
+                    "edu_d3": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ]
+                    },
+                    "edu_d4": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ]
+                    },
+                    "edu_s1": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ]
+                    },
+                    "edu_s2": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ]
+                    },
+                    "edu_s3": {
+                        "type": [
+                            "integer",
                             "null"
                         ]
                     },
@@ -13415,7 +13548,17 @@
                     "respondents_total",
                     "respondents_male",
                     "respondents_female",
-                    "education",
+                    "edu_tidak_sekolah",
+                    "edu_sd",
+                    "edu_smp",
+                    "edu_sma_smk",
+                    "edu_d1",
+                    "edu_d2",
+                    "edu_d3",
+                    "edu_d4",
+                    "edu_s1",
+                    "edu_s2",
+                    "edu_s3",
                     "max_score"
                 ],
                 "title": "Survey"
