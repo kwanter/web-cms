@@ -107,7 +107,7 @@ class ReleaseSignerScriptTest extends TestCase
         $raw = base64_decode($signature, true);
         $this->assertNotFalse($raw);
         $this->assertSame(SODIUM_CRYPTO_SIGN_BYTES, strlen($raw));
-        $this->assertTrue(sodium_crypto_sign_verify_detached($raw, hex2bin($digest), hex2bin(base64_decode($public))));
+        $this->assertTrue(sodium_crypto_sign_verify_detached($raw, hex2bin($digest), base64_decode($public)));
     }
 
     public function test_it_rejects_invalid_digests(): void
