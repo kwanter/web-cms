@@ -2,7 +2,7 @@
 
 namespace WebCms\Updater;
 
-use App\Models\SystemUpdate;
+use WebCms\Updater\Contracts\SystemUpdateRecord;
 use WebCms\Updater\V2\FrontendOperationService;
 use WebCms\Updater\V2\PackageManifestValidator;
 
@@ -16,13 +16,13 @@ use WebCms\Updater\V2\PackageManifestValidator;
  */
 final class ReleaseInstaller
 {
-    public function install(SystemUpdate $update, string $artifactPath): void
+    public function install(SystemUpdateRecord $update, string $artifactPath): void
     {
         if (! config('updater.enabled')) {
             throw new UpdaterException('Updater disabled. Set UPDATER_ENABLED=true.');
         }
 
-        $manifest = is_array($update->getAttribute('manifest')) ? $update->getAttribute('manifest') : [];
+        $manifest = $update->manifest();
         $packages = new PackageManifestValidator;
         // Re-check at install time so a queued job cannot bypass the gate.
         $packages->assertEligible($manifest);
@@ -49,7 +49,7 @@ final class ReleaseInstaller
      * fixed lock order. Never mutates live. Backend half of combined packages is
      * intentionally out of scope (normal combined-backend ownership gap).
      */
-    private function installTwoPhaseFrontend(SystemUpdate $update, string $artifactPath): void
+    private function installTwoPhaseFrontend(SystemUpdateRecord $update, string $artifactPath): void
     {
         if (! (bool) config('updater.v2_enabled', false)) {
             throw new UpdaterException(
@@ -57,6 +57,6 @@ final class ReleaseInstaller
             );
         }
 
-        FrontendOperationService::fromConfig()->stage((int) $update->id, $artifactPath);
+        FrontendOperationService::fromConfig()->stage($update->id(), $artifactPath);
     }
 }

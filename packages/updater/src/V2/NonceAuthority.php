@@ -4,12 +4,13 @@ declare(strict_types=1);
 
 namespace WebCms\Updater\V2;
 
-use App\Models\User;
 use App\Support\Updater\NonceProvenance;
 use Illuminate\Contracts\Cache\Repository;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use WebCms\Updater\Contracts\OperatorIdentity;
+use WebCms\Updater\Contracts\OperatorResolver;
 use WebCms\Updater\Contracts\SystemUpdateRecord;
 
 /**
@@ -82,7 +83,7 @@ final class NonceAuthority
         $this->assertAction($action);
         $this->assertActiveAdminIt($operator);
         $this->assertIssuableState($update, $action);
-        $this->assertIssueRateLimit((int) $operator->id, $update->id(), $action);
+        $this->assertIssueRateLimit($operator->id(), $update->id(), $action);
 
         $manifest = $this->manifestArray($update);
         $operationId = (string) ($manifest['operation_id'] ?? '');
@@ -111,7 +112,7 @@ final class NonceAuthority
             'action' => $action,
             'generation' => $generation,
             'digest' => $digest,
-            'operator_id' => (int) $operator->id,
+            'operator_id' => $operator->id(),
             'session_hmac' => $sessionHmac,
             'update_id' => $update->id(),
             'bindings' => $bindings,
@@ -125,14 +126,14 @@ final class NonceAuthority
 
         $this->storeChallenge($update, $action, $challenge);
         $this->appendHistory($update, $action, 'issued', $challenge);
-        $this->hitIssueRateLimit((int) $operator->id, $update->id(), $action);
+        $this->hitIssueRateLimit($operator->id(), $update->id(), $action);
 
         $update->appendLog('Cutover nonce issued (digest only).', [
             'action' => $action,
             'attestation_id' => $attestationId,
             'operation_id' => $operationId,
             'generation' => $generation,
-            'operator_id' => $operator->id,
+            'operator_id' => $operator->id(),
             'session_hmac' => $sessionHmac,
             'expires_at' => $challenge['expires_at'],
             'nonce_digest' => $digest,
@@ -168,7 +169,7 @@ final class NonceAuthority
         $this->assertNotRecovery($update);
 
         $sessionHmac = $this->sessionHmac($sessionId);
-        $rateKey = $this->failedSubmitKey((int) $operator->id, $update->id(), $action, $sessionHmac);
+        $rateKey = $this->failedSubmitKey($operator->id(), $update->id(), $action, $sessionHmac);
 
         $this->assertFailedSubmitLimit($rateKey);
 
@@ -178,7 +179,7 @@ final class NonceAuthority
         }
 
         // Validate exact operator.
-        if ((int) ($challenge['operator_id'] ?? 0) !== (int) $operator->id) {
+        if ((int) ($challenge['operator_id'] ?? 0) !== $operator->id()) {
             throw new ControlPlaneException('Cutover challenge operator mismatch.', 0, null, $rateKey);
         }
 
@@ -260,7 +261,7 @@ final class NonceAuthority
             'operation_id' => $operationId,
             'action' => $action,
             'generation' => $challenge['generation'],
-            'operator_id' => (int) $operator->id,
+            'operator_id' => $operator->id(),
             'session_hmac' => $sessionHmac,
             'nonce_digest' => $challenge['digest'],
             'consumed_at' => $challenge['consumed_at'],
@@ -275,7 +276,7 @@ final class NonceAuthority
             'attestation_id' => $challenge['attestation_id'],
             'operation_id' => $operationId,
             'generation' => $challenge['generation'],
-            'operator_id' => $operator->id,
+            'operator_id' => $operator->id(),
             'session_hmac' => $sessionHmac,
             'nonce_digest' => $challenge['digest'],
         ]);
@@ -295,7 +296,7 @@ final class NonceAuthority
      * back the claim transaction, so rate-limit counters and challenge
      * invalidation survive the rollback.
      *
-     * @param  array{rate_key: string, invalidation: ?array{update: SystemUpdateRecord, action: string, reason: string, operator: User}}  $context
+     * @param  array{rate_key: string, invalidation: ?array{update: SystemUpdateRecord, action: string, reason: string, operator: OperatorIdentity}}  $context
      */
     public function applyRejection(array $context): void
     {
@@ -373,7 +374,7 @@ final class NonceAuthority
         }
 
         // Verify operator matches the claim.
-        if ((int) ($claim['operator_id'] ?? 0) !== (int) $operator->id) {
+        if ((int) ($claim['operator_id'] ?? 0) !== $operator->id()) {
             throw new ControlPlaneException('Resume rejected: operator does not match the claimed operation.');
         }
 
@@ -472,7 +473,7 @@ final class NonceAuthority
             'attestation_id' => $attestationId,
             'operation_id' => $operationId,
             'generation' => $claim['generation'] ?? null,
-            'operator_id' => (int) $operator->id,
+            'operator_id' => $operator->id(),
             'session_hmac' => $sessionHmac,
             'digest' => $claim['nonce_digest'] ?? null,
         ]);
@@ -482,7 +483,7 @@ final class NonceAuthority
             'attestation_id' => $attestationId,
             'operation_id' => $operationId,
             'generation' => $claim['generation'] ?? null,
-            'operator_id' => $operator->id,
+            'operator_id' => $operator->id(),
         ]);
 
         return [
@@ -514,7 +515,7 @@ final class NonceAuthority
      * middleware path.
      *
      * @param  string|null  $expectedAction  The action the caller expects from the route provenance.
-     * @return array{0: User, 1: string}
+     * @return array{0: OperatorIdentity, 1: string}
      */
     private function requireFilamentContext(?string $expectedAction = null): array
     {
@@ -534,12 +535,12 @@ final class NonceAuthority
             throw new ControlPlaneException('Nonce authority requires a POST request through Filament.');
         }
 
-        $user = auth()->user();
-        if (! $user instanceof User) {
+        $operator = app(OperatorResolver::class)->current();
+        if (! $operator instanceof OperatorIdentity) {
             throw new ControlPlaneException('Nonce authority requires an authenticated Filament user.');
         }
 
-        if (! $user->is_active) {
+        if (! $operator->isActive()) {
             throw new ControlPlaneException('Inactive admin_it user cannot access cutover nonce authority.');
         }
 
@@ -550,7 +551,7 @@ final class NonceAuthority
             throw new ControlPlaneException('Nonce authority requires a valid Filament session.');
         }
 
-        return [$user, $sessionId];
+        return [$operator, $sessionId];
     }
 
     // ---------------------------------------------------------------- validation
@@ -562,12 +563,12 @@ final class NonceAuthority
         }
     }
 
-    private function assertActiveAdminIt(User $operator): void
+    private function assertActiveAdminIt(OperatorIdentity $operator): void
     {
         if (! $operator->isAdminIt()) {
             throw new ControlPlaneException('Only admin_it may issue or submit cutover nonces.');
         }
-        if (! $operator->is_active) {
+        if (! $operator->isActive()) {
             throw new ControlPlaneException('Inactive admin_it user cannot issue or submit cutover nonces.');
         }
     }
@@ -817,7 +818,7 @@ final class NonceAuthority
 
     // ---------------------------------------------------------------- challenge storage
 
-    private function invalidateLive(SystemUpdateRecord $update, string $action, string $reason, User $operator): void
+    private function invalidateLive(SystemUpdateRecord $update, string $action, string $reason, OperatorIdentity $operator): void
     {
         $challenge = $this->liveChallenge($update, $action);
         if ($challenge === null) {
@@ -834,7 +835,7 @@ final class NonceAuthority
             'action' => $action,
             'generation' => $challenge['generation'] ?? null,
             'reason' => $reason,
-            'operator_id' => $operator->id,
+            'operator_id' => $operator->id(),
         ]);
     }
 

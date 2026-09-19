@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace WebCms\Updater\V2;
 
-use App\Models\SystemUpdate;
 use Symfony\Component\Process\Process;
+use WebCms\Updater\Contracts\SystemUpdateRepository;
 use WebCms\Updater\V2\Support\TreeOps;
 
 /**
@@ -960,9 +960,8 @@ final class BootstrapService
             return;
         }
 
-        $hasActive = SystemUpdate::query()
-            ->whereIn('status', $activeStatuses)
-            ->exists();
+        $hasActive = app(SystemUpdateRepository::class)
+            ->existsWithStatusIn($activeStatuses);
 
         if ($hasActive) {
             throw new ControlPlaneException(
