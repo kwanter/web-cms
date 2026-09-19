@@ -1,0 +1,25 @@
+ops/scripts/check-artifact-forbidden.test.sh
+  s_dec7dd50944ac4::t_31469b66398bfe 1-25
+.github/workflows/release.yml
+  s_dec7dd50944ac4::t_7d4fcec775aa89 327-328
+ops/scripts/check-artifact-forbidden.sh
+  s_dec7dd50944ac4::t_8bca39d58afb61 1-21
+.github/workflows/build-bootstrap.yml
+  s_dec7dd50944ac4::t_a685e2555ba387 201-202
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "cfc3092c3c05285b92648b395294d35d93efb060",
+  "prompts": {},
+  "sessions": {
+    "s_dec7dd50944ac4": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_f4724262bffeqDwUdZz1Nt5i4h",
+        "model": "unknown"
+      },
+      "human_author": "ragrin <kwanterpepen@gmail.com>"
+    }
+  }
+}
