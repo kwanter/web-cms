@@ -23,10 +23,13 @@ use PHPUnit\Framework\TestCase;
  *    SystemUpdateRepository, OperatorIdentity, OperatorResolver,
  *    RequestSigner) — ADR-001 next-step #1 (sever App\ coupling).
  *    Interface-only additions; no behavior change.
+ *  - 12427 (2026-09-19): +1 for Task 2 pattern proof — OperationPersistence
+ *    migrated to the contract ports (SystemUpdateRepository lookup + record
+ *    interface replace the App\Models import). No behavior change.
  */
 final class UpdaterLocRatchetTest extends TestCase
 {
-    private const BASELINE = 12426;
+    private const BASELINE = 12427;
 
     public function test_updater_source_does_not_grow(): void
     {

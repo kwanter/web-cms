@@ -4,8 +4,9 @@ declare(strict_types=1);
 
 namespace WebCms\Updater\V2\Phases;
 
-use App\Models\SystemUpdate;
 use Illuminate\Support\Facades\DB;
+use WebCms\Updater\Contracts\SystemUpdateRecord;
+use WebCms\Updater\Contracts\SystemUpdateRepository;
 use WebCms\Updater\V2\AtomicFile;
 use WebCms\Updater\V2\ControlPlaneException;
 use WebCms\Updater\V2\ControlRoot;
@@ -41,9 +42,9 @@ final class OperationPersistence
         private readonly ManifestReader $reader = new ManifestReader,
     ) {}
 
-    public function loadRow(int $updateId): SystemUpdate
+    public function loadRow(int $updateId): SystemUpdateRecord
     {
-        $row = SystemUpdate::query()->find($updateId);
+        $row = app(SystemUpdateRepository::class)->find($updateId);
         if ($row === null) {
             throw new ControlPlaneException("SystemUpdate row {$updateId} not found.");
         }
@@ -60,7 +61,7 @@ final class OperationPersistence
      * @param  array<string, mixed>  $manifest
      * @return array<string, mixed>
      */
-    public function requireIdentity(array $manifest, string $key, SystemUpdate $update, string $operationId): array
+    public function requireIdentity(array $manifest, string $key, SystemUpdateRecord $update, string $operationId): array
     {
         $identity = $manifest[$key] ?? null;
         if (! is_array($identity) || $identity === []) {
@@ -72,7 +73,7 @@ final class OperationPersistence
         return $identity;
     }
 
-    public function enterRecoveryForMissingIdentity(SystemUpdate $update, string $operationId, string $key): void
+    public function enterRecoveryForMissingIdentity(SystemUpdateRecord $update, string $operationId, string $key): void
     {
         $this->markRecoveryRow($update, $operationId, 'missing_identity', $key.' is mandatory at this lifecycle point');
     }
@@ -84,7 +85,7 @@ final class OperationPersistence
      * @param  array<string, mixed>|null  $manifest
      */
     public function finalizeAwaitingStart(
-        SystemUpdate $update,
+        SystemUpdateRecord $update,
         string $operationId,
         string $status,
         string $phase,
@@ -96,7 +97,7 @@ final class OperationPersistence
         if ($manifest !== null) {
             $fill['manifest'] = $manifest;
         }
-        $update->forceFill($fill)->save();
+        $update->persist($fill);
         FaultInjection::maybeThrow('after_final_row:'.$status);
 
         if (! $this->journal->hasPhase($operationId, $phase)) {
@@ -108,9 +109,9 @@ final class OperationPersistence
         ]);
     }
 
-    public function lockRow(int $updateId): SystemUpdate
+    public function lockRow(int $updateId): SystemUpdateRecord
     {
-        $row = SystemUpdate::query()->whereKey($updateId)->lockForUpdate()->first();
+        $row = app(SystemUpdateRepository::class)->lockForUpdate($updateId);
         if ($row === null) {
             throw new ControlPlaneException("SystemUpdate row {$updateId} not found.");
         }
@@ -121,7 +122,7 @@ final class OperationPersistence
     /**
      * @param  array<string, mixed>  $context
      */
-    public function markRecoveryRow(SystemUpdate $update, string $operationId, string $reason, string $detail, array $context = []): void
+    public function markRecoveryRow(SystemUpdateRecord $update, string $operationId, string $reason, string $detail, array $context = []): void
     {
         $this->journal->append($operationId, JournalPhase::RECOVERY_REQUIRED, ['reason' => $reason, 'detail' => $detail, 'context' => $context]);
 
@@ -132,10 +133,10 @@ final class OperationPersistence
             // Marker write failed; the DB row below is the surviving durable channel.
         }
 
-        $update->forceFill([
+        $update->persist([
             'status' => LifecycleStatus::CUTOVER_RECOVERY_REQUIRED,
             'error' => $reason.': '.$detail,
-        ])->save();
+        ]);
     }
 
     /** @return array<string, mixed>|null */
@@ -158,7 +159,7 @@ final class OperationPersistence
             $update = $this->lockRow($updateId);
             $manifest = $this->reader->manifest($update);
             $manifest['backend_probe_results'] = $results;
-            $update->forceFill(['manifest' => $manifest])->save();
+            $update->persist(['manifest' => $manifest]);
         });
     }
 
@@ -168,7 +169,7 @@ final class OperationPersistence
             $update = $this->lockRow($updateId);
             $manifest = $this->reader->manifest($update);
             $manifest['schema_migration_state'] = $state->toArray();
-            $update->forceFill(['manifest' => $manifest])->save();
+            $update->persist(['manifest' => $manifest]);
         });
         // L2: The journal append runs OUTSIDE the row transaction. A crash
         // between the row commit and this append leaves schema_migration_state
@@ -186,7 +187,7 @@ final class OperationPersistence
 
     /** @param array<string, mixed> $backend */
     public function persistPreCutoverSchemaState(
-        SystemUpdate $update,
+        SystemUpdateRecord $update,
         SchemaLifecycle $schema,
         array $backend,
     ): SchemaMigrationState {
@@ -201,7 +202,7 @@ final class OperationPersistence
             is_array($backend['migration_inventory'] ?? null) ? $backend['migration_inventory'] : [],
         );
         $manifest['schema_migration_state'] = $state->toArray();
-        $update->forceFill(['manifest' => $manifest])->save();
+        $update->persist(['manifest' => $manifest]);
 
         return $state;
     }
@@ -224,10 +225,10 @@ final class OperationPersistence
     {
         return DB::transaction(function () use ($updateId, $error): string {
             $update = $this->lockRow($updateId);
-            $update->forceFill([
+            $update->persist([
                 'status' => LifecycleStatus::AWAITING_ROLLBACK_STOP,
                 'error' => $error,
-            ])->save();
+            ]);
 
             return $this->reader->operationId($update);
         });
@@ -250,7 +251,7 @@ final class OperationPersistence
         $update = $this->loadRow($updateId);
         $operationId = $this->reader->operationId($update);
         $hasPhase = $this->journal->hasPhase($operationId, JournalPhase::AWAITING_ROLLBACK_STOP);
-        $isRollbackWait = (string) $update->status === LifecycleStatus::AWAITING_ROLLBACK_STOP;
+        $isRollbackWait = $update->status() === LifecycleStatus::AWAITING_ROLLBACK_STOP;
 
         if ($isRollbackWait && ! $hasPhase) {
             $this->journal->append($operationId, JournalPhase::AWAITING_ROLLBACK_STOP, [
@@ -260,22 +261,22 @@ final class OperationPersistence
             return;
         }
 
-        if ($hasPhase && in_array((string) $update->status, [
+        if ($hasPhase && in_array($update->status(), [
             LifecycleStatus::AWAITING_NODE_RESTART,
             LifecycleStatus::AWAITING_FRONTEND_START,
             LifecycleStatus::SMOKE_TESTING,
         ], true)) {
             DB::transaction(function () use ($updateId): void {
                 $row = $this->lockRow($updateId);
-                $row->forceFill([
+                $row->persist([
                     'status' => LifecycleStatus::AWAITING_ROLLBACK_STOP,
                     'error' => 'rollback_wait_reconciled_from_journal',
-                ])->save();
+                ]);
             });
         }
     }
 
-    public function writeCombinedReceipt(SystemUpdate $update, SchemaMigrationState $state): void
+    public function writeCombinedReceipt(SystemUpdateRecord $update, SchemaMigrationState $state): void
     {
         $manifest = $this->reader->manifest($update);
         $operationId = $this->reader->operationId($update);
@@ -324,6 +325,6 @@ final class OperationPersistence
         (new AtomicFile)->writeJson($receiptPath, $receipt, 0600);
         $manifest['provisional_receipt'] = $receipt;
         $manifest['provisional_receipt_path'] = $receiptPath;
-        $update->forceFill(['manifest' => $manifest])->save();
+        $update->persist(['manifest' => $manifest]);
     }
 }

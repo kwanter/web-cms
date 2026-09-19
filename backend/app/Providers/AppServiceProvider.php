@@ -21,6 +21,7 @@ use App\Models\YoutubeItem;
 use App\Observers\AuditObserver;
 use App\Observers\PostObserver;
 use App\Observers\PublicCacheObserver;
+use App\Repositories\EloquentSystemUpdateRepository;
 use App\Support\AdminRole;
 use App\Support\AuditLogger;
 use App\Support\AuthOriginConfig;
@@ -35,6 +36,7 @@ use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
+use WebCms\Updater\Contracts\SystemUpdateRepository;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -43,7 +45,7 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        $this->app->bind(SystemUpdateRepository::class, EloquentSystemUpdateRepository::class);
     }
 
     /**
