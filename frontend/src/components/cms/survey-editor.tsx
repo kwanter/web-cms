@@ -1,7 +1,6 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState, useEffect } from "react";
 
 import { useFormDirty } from "@/components/cms/editor-dirty";
 import { Button } from "@/components/ui/button";
@@ -9,6 +8,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { useResourceForm } from "@/hooks/use-resource-form";
 import {
   adminCreate,
   adminShow,
@@ -57,87 +57,80 @@ type SurveyEditorProps = {
   surveyId?: number;
 };
 
+const EMPTY_FORM: SurveyFormState = {
+  survey_type: "",
+  period: "",
+  score: null,
+  link_detail: null,
+  summary: null,
+  respondents_total: null,
+  respondents_male: null,
+  respondents_female: null,
+  edu_tidak_sekolah: null,
+  edu_sd: null,
+  edu_smp: null,
+  edu_sma_smk: null,
+  edu_d1: null,
+  edu_d2: null,
+  edu_d3: null,
+  edu_d4: null,
+  edu_s1: null,
+  edu_s2: null,
+  edu_s3: null,
+};
+
 export default function SurveyEditor({ surveyId }: SurveyEditorProps) {
   const router = useRouter();
   const isEditing = !!surveyId;
 
-  const [saving, setSaving] = useState(false);
-  const [loading, setLoading] = useState(isEditing);
-  const [error, setError] = useState<string | null>(null);
-
-  const [form, setForm] = useState<SurveyFormState>({
-    survey_type: "",
-    period: "",
-    score: null,
-    link_detail: null,
-    summary: null,
-    respondents_total: null,
-    respondents_male: null,
-    respondents_female: null,
-    edu_tidak_sekolah: null,
-    edu_sd: null,
-    edu_smp: null,
-    edu_sma_smk: null,
-    edu_d1: null,
-    edu_d2: null,
-    edu_d3: null,
-    edu_d4: null,
-    edu_s1: null,
-    edu_s2: null,
-    edu_s3: null,
-  });
+  const { form, setForm, loading, saving, error, submit } =
+    useResourceForm<SurveyFormState>({
+      initial: EMPTY_FORM,
+      load: surveyId
+        ? () =>
+            adminShow<AdminResourceResponse<AdminSurvey>>(
+              "admin/surveys",
+              surveyId,
+            ).then((res) => {
+              const survey = res.data;
+              return {
+                survey_type: survey.survey_type,
+                period: survey.period,
+                score: survey.score,
+                max_score: survey.max_score,
+                link_detail: survey.link_detail,
+                summary: survey.summary,
+                respondents_total: survey.respondents_total,
+                respondents_male: survey.respondents_male,
+                respondents_female: survey.respondents_female,
+                edu_tidak_sekolah: survey.edu_tidak_sekolah,
+                edu_sd: survey.edu_sd,
+                edu_smp: survey.edu_smp,
+                edu_sma_smk: survey.edu_sma_smk,
+                edu_d1: survey.edu_d1,
+                edu_d2: survey.edu_d2,
+                edu_d3: survey.edu_d3,
+                edu_d4: survey.edu_d4,
+                edu_s1: survey.edu_s1,
+                edu_s2: survey.edu_s2,
+                edu_s3: survey.edu_s3,
+              };
+            })
+        : undefined,
+      loadErrorMessage: "Gagal memuat survei",
+      successPath: "/cms/dashboard/surveys",
+    });
 
   useFormDirty(form, isEditing ? !loading : true);
 
-  // Load existing survey for editing
-  useEffect(() => {
-    if (!surveyId) return;
-    setLoading(true);
-    adminShow<AdminResourceResponse<AdminSurvey>>("admin/surveys", surveyId)
-      .then((res) => {
-        const survey = res.data;
-        setForm({
-          survey_type: survey.survey_type,
-          period: survey.period,
-          score: survey.score,
-          max_score: survey.max_score,
-          link_detail: survey.link_detail,
-          summary: survey.summary,
-          respondents_total: survey.respondents_total,
-          respondents_male: survey.respondents_male,
-          respondents_female: survey.respondents_female,
-          edu_tidak_sekolah: survey.edu_tidak_sekolah,
-          edu_sd: survey.edu_sd,
-          edu_smp: survey.edu_smp,
-          edu_sma_smk: survey.edu_sma_smk,
-          edu_d1: survey.edu_d1,
-          edu_d2: survey.edu_d2,
-          edu_d3: survey.edu_d3,
-          edu_d4: survey.edu_d4,
-          edu_s1: survey.edu_s1,
-          edu_s2: survey.edu_s2,
-          edu_s3: survey.edu_s3,
-        });
-      })
-      .catch(() => setError("Gagal memuat survei"))
-      .finally(() => setLoading(false));
-  }, [surveyId]);
-
   const handleSave = async () => {
-    setSaving(true);
-    setError(null);
-    try {
+    await submit(async () => {
       if (isEditing) {
         await adminUpdate("admin/surveys", surveyId!, form);
       } else {
         await adminCreate("admin/surveys", form);
       }
-      router.push("/cms/dashboard/surveys");
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Gagal menyimpan");
-    } finally {
-      setSaving(false);
-    }
+    });
   };
 
   if (loading) {
