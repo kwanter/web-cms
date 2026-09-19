@@ -162,6 +162,15 @@ jobs:
         # measured - 10 for headroom against xdebug/pcov driver variance (A4).
         run: php artisan test --coverage --min=71
 
+      - name: Updater coverage (visibility, no floor yet)
+        # Report-only: prints line coverage for packages/updater/src, the
+        # subsystem with the largest trust surface and no coverage gate.
+        # Once the first CI run reports the baseline number, a follow-up
+        # pins it with --min as a ratchet. Runs once (sqlite leg only) —
+        # coverage is driver-costly and does not vary by DB.
+        if: matrix.db == 'sqlite'
+        run: vendor/bin/phpunit -c phpunit-updater.xml --coverage-text
+
       - name: API spec drift check
         # Fails when Scramble spec was not regenerated after API changes.
         # The spec is committed — this ensures it stays in sync.
