@@ -19,6 +19,7 @@
  * schema (via `npm run sync:api-spec`), the hand type no longer matches and
  * this file fails — the intended drift signal.
  */
+import type { AdminRssItem } from "@/lib/cms-admin-types";
 import type {
   ApiApplication,
   ApiCaseStatistic,
@@ -29,7 +30,6 @@ import type {
   ApiSippSchedule,
   ApiYoutubeItem,
 } from "@/lib/cms-types";
-import type { AdminRssItem } from "@/lib/cms-admin-types";
 import type { components, paths } from "@/lib/generated/api-schema";
 
 /** Extract the JSON body of a GET 200 response for a given path. */
