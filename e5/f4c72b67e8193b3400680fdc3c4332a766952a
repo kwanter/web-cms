@@ -1,0 +1,43 @@
+backend/app/Repositories/EloquentSystemUpdateRepository.php
+  s_00d23dacc41b75::t_c9373f7220b439 1-47
+packages/updater/src/Contracts/OperatorResolver.php
+  s_00d23dacc41b75::t_9f8c5cbf86c9b0 1-10
+backend/tests/Feature/Updater/V2/SystemUpdateContractTest.php
+  s_00d23dacc41b75::t_116d2578bda7a3 1-288
+backend/app/Support/Updater/UserOperatorResolver.php
+  s_00d23dacc41b75::t_a04dc460d783b1 1-45
+backend/tests/Unit/Updater/UpdaterLocRatchetTest.php
+  s_00d23dacc41b75::t_60ef9f9b7ce2f9 23-25
+  s_00d23dacc41b75::t_627ee4c1953760 22,29
+backend/app/Support/Updater/AppRequestSigner.php
+  s_00d23dacc41b75::t_48fd695f6e9b74 1-81
+packages/updater/src/Contracts/OperatorIdentity.php
+  s_00d23dacc41b75::t_759ca84a446e83 1-14
+packages/updater/src/Contracts/RequestSigner.php
+  s_00d23dacc41b75::t_5dac0d9db63d9a 1-15
+packages/updater/src/Contracts/SystemUpdateRepository.php
+  s_00d23dacc41b75::t_87515773e815f7 13
+  s_00d23dacc41b75::t_659ce8f19a7f3b 1-12,14-18
+packages/updater/src/Contracts/SystemUpdateRecord.php
+  s_00d23dacc41b75::t_8efd0491339d77 21,24,27
+  s_00d23dacc41b75::t_3f5dcf97b1ea36 1-20,22-23,25-26,28-29
+backend/app/Models/SystemUpdate.php
+  s_00d23dacc41b75::t_e018ed97de2478 30-73
+  s_00d23dacc41b75::t_2eada096a32daa 8,10
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "e5f4c72b67e8193b3400680fdc3c4332a766952a",
+  "prompts": {},
+  "sessions": {
+    "s_00d23dacc41b75": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_f46c5a841ffetQ654d0f7UzfOs",
+        "model": "unknown"
+      },
+      "human_author": "ragrin <kwanterpepen@gmail.com>"
+    }
+  }
+}
