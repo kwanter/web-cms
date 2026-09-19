@@ -19,7 +19,7 @@
  * schema (via `npm run sync:api-spec`), the hand type no longer matches and
  * this file fails — the intended drift signal.
  */
-import type { AdminRssItem } from "@/lib/cms-admin-types";
+import type { AdminMediaFileStats, AdminRssItem } from "@/lib/cms-admin-types";
 import type {
   ApiApplication,
   ApiCaseStatistic,
@@ -88,6 +88,11 @@ type _SippSchedule = AssertAssignable<Schema<"SippSchedule">, ApiSippSchedule>;
 // ── Admin: integration feeds ────────────────────────────────────────────────
 type _AdminRssItem = AssertAssignable<Schema<"RssItemResource">, AdminRssItem>;
 
+// ── Admin: media stats ──────────────────────────────────────────────────────
+// /admin/media-files/stats returns the bare stats object (per-resource $wrap
+// disabled); the component is the direct response schema, no `data` envelope.
+type _AdminMediaFileStats = AssertAssignable<Schema<"MediaFileStatsResource">, AdminMediaFileStats>;
+
 // ── Known inference gaps (not asserted) ─────────────────────────────────────
 // /public/surveys/latest is also not asserted: the hand type models the
 // denormalized survey education columns (edu_*) that the public spec collapses
@@ -107,4 +112,5 @@ export type __ConformanceProof = [
   _IntegrationRun,
   _SippSchedule,
   _AdminRssItem,
+  _AdminMediaFileStats,
 ];

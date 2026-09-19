@@ -1917,6 +1917,17 @@ export interface components {
             updated_at: string | null;
             deleted_at?: string | null;
         };
+        /** MediaFileStatsResource */
+        MediaFileStatsResource: {
+            total: number;
+            total_size: number | null;
+            images: number;
+            videos: number;
+            pdfs: number;
+            documents: number;
+            trash_count: number;
+            expiring_soon: number;
+        };
         /** MenuResource */
         MenuResource: {
             id: number;
@@ -4268,32 +4279,13 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
+            /** @description `MediaFileStatsResource` */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        id: number;
-                        filename: string;
-                        original_name: string;
-                        mime_type: string;
-                        size: number;
-                        disk: string;
-                        path: string;
-                        uploaded_by: number | null;
-                        /** Format: date-time */
-                        created_at: string | null;
-                        /** Format: date-time */
-                        updated_at: string | null;
-                        alt_text: string | null;
-                        description: string | null;
-                        is_favorite: boolean;
-                        /** Format: date-time */
-                        deleted_at: string | null;
-                        /** Format: date-time */
-                        trash_expires_at: string | null;
-                    };
+                    "application/json": components["schemas"]["MediaFileStatsResource"];
                 };
             };
             401: components["responses"]["AuthenticationException"];

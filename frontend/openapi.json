@@ -4526,100 +4526,11 @@
                 ],
                 "responses": {
                     "200": {
-                        "description": "",
+                        "description": "`MediaFileStatsResource`",
                         "content": {
                             "application/json": {
                                 "schema": {
-                                    "type": "object",
-                                    "properties": {
-                                        "id": {
-                                            "type": "integer"
-                                        },
-                                        "filename": {
-                                            "type": "string"
-                                        },
-                                        "original_name": {
-                                            "type": "string"
-                                        },
-                                        "mime_type": {
-                                            "type": "string"
-                                        },
-                                        "size": {
-                                            "type": "integer"
-                                        },
-                                        "disk": {
-                                            "type": "string"
-                                        },
-                                        "path": {
-                                            "type": "string"
-                                        },
-                                        "uploaded_by": {
-                                            "type": [
-                                                "integer",
-                                                "null"
-                                            ]
-                                        },
-                                        "created_at": {
-                                            "type": [
-                                                "string",
-                                                "null"
-                                            ],
-                                            "format": "date-time"
-                                        },
-                                        "updated_at": {
-                                            "type": [
-                                                "string",
-                                                "null"
-                                            ],
-                                            "format": "date-time"
-                                        },
-                                        "alt_text": {
-                                            "type": [
-                                                "string",
-                                                "null"
-                                            ]
-                                        },
-                                        "description": {
-                                            "type": [
-                                                "string",
-                                                "null"
-                                            ]
-                                        },
-                                        "is_favorite": {
-                                            "type": "boolean"
-                                        },
-                                        "deleted_at": {
-                                            "type": [
-                                                "string",
-                                                "null"
-                                            ],
-                                            "format": "date-time"
-                                        },
-                                        "trash_expires_at": {
-                                            "type": [
-                                                "string",
-                                                "null"
-                                            ],
-                                            "format": "date-time"
-                                        }
-                                    },
-                                    "required": [
-                                        "id",
-                                        "filename",
-                                        "original_name",
-                                        "mime_type",
-                                        "size",
-                                        "disk",
-                                        "path",
-                                        "uploaded_by",
-                                        "created_at",
-                                        "updated_at",
-                                        "alt_text",
-                                        "description",
-                                        "is_favorite",
-                                        "deleted_at",
-                                        "trash_expires_at"
-                                    ]
+                                    "$ref": "#/components/schemas/MediaFileStatsResource"
                                 }
                             }
                         }
@@ -12515,6 +12426,49 @@
                     "updated_at"
                 ],
                 "title": "MediaFileResource"
+            },
+            "MediaFileStatsResource": {
+                "type": "object",
+                "properties": {
+                    "total": {
+                        "type": "integer"
+                    },
+                    "total_size": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ]
+                    },
+                    "images": {
+                        "type": "integer"
+                    },
+                    "videos": {
+                        "type": "integer"
+                    },
+                    "pdfs": {
+                        "type": "integer"
+                    },
+                    "documents": {
+                        "type": "integer"
+                    },
+                    "trash_count": {
+                        "type": "integer"
+                    },
+                    "expiring_soon": {
+                        "type": "integer"
+                    }
+                },
+                "required": [
+                    "total",
+                    "total_size",
+                    "images",
+                    "videos",
+                    "pdfs",
+                    "documents",
+                    "trash_count",
+                    "expiring_soon"
+                ],
+                "title": "MediaFileStatsResource"
             },
             "MenuResource": {
                 "type": "object",

@@ -45,4 +45,26 @@ class MediaFileStatsSqliteTest extends TestCase
         $response->assertSuccessful();
         $response->assertJsonStructure(['trash_count']);
     }
+
+    public function test_media_stats_endpoint_pins_the_exact_wire_keys(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin_it']);
+        MediaFile::factory()->create();
+
+        $response = $this->actingAs($admin, 'sanctum')
+            ->getJson('/api/v1/admin/media-files/stats');
+
+        $response->assertSuccessful();
+
+        // The endpoint returns the bare stats object (no `data` envelope);
+        // MediaFileStatsResource::$wrap is disabled to keep that contract.
+        // This pins the eight-key wire shape the admin SPA consumes.
+        $keys = array_keys($response->json());
+        sort($keys);
+
+        $this->assertSame(
+            ['documents', 'expiring_soon', 'images', 'pdfs', 'total', 'total_size', 'trash_count', 'videos'],
+            $keys,
+        );
+    }
 }
