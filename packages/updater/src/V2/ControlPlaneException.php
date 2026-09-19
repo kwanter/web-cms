@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace WebCms\Updater\V2;
 
-use App\Models\SystemUpdate;
 use App\Models\User;
+use WebCms\Updater\Contracts\SystemUpdateRecord;
 use WebCms\Updater\UpdaterException;
 
 /**
@@ -17,11 +17,11 @@ use WebCms\Updater\UpdaterException;
  */
 class ControlPlaneException extends UpdaterException
 {
-    /** @var array{rate_key: string, invalidation: ?array{update: SystemUpdate, action: string, reason: string, operator: User}}|null */
+    /** @var array{rate_key: string, invalidation: ?array{update: SystemUpdateRecord, action: string, reason: string, operator: User}}|null */
     private ?array $rejectionContext = null;
 
     /**
-     * @param  ?array{update: SystemUpdate, action: string, reason: string, operator: User}  $invalidation
+     * @param  ?array{update: SystemUpdateRecord, action: string, reason: string, operator: User}  $invalidation
      */
     public function __construct(
         string $message = '',
@@ -41,7 +41,7 @@ class ControlPlaneException extends UpdaterException
     }
 
     /**
-     * @return array{rate_key: string, invalidation: ?array{update: SystemUpdate, action: string, reason: string, operator: User}}|null
+     * @return array{rate_key: string, invalidation: ?array{update: SystemUpdateRecord, action: string, reason: string, operator: User}}|null
      */
     public function rejectionContext(): ?array
     {

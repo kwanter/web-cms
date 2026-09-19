@@ -4,8 +4,9 @@ declare(strict_types=1);
 
 namespace WebCms\Updater\V2\Phases;
 
-use App\Models\SystemUpdate;
 use Illuminate\Support\Facades\DB;
+use WebCms\Updater\Contracts\SystemUpdateRecord;
+use WebCms\Updater\Contracts\SystemUpdateRepository;
 use WebCms\Updater\V2\BackendOperationPurpose;
 use WebCms\Updater\V2\ControlPlaneException;
 use WebCms\Updater\V2\DirectoryIdentity;
@@ -77,10 +78,10 @@ final class ReconcilePhase
                 FaultInjection::maybeThrow('before_recovery_row_write');
                 DB::transaction(function () use ($updateId, $e, $op): void {
                     $row = $this->persistence->lockRow($updateId);
-                    $row->forceFill([
+                    $row->persist([
                         'status' => LifecycleStatus::CUTOVER_RECOVERY_REQUIRED,
                         'error' => 'convergence_failed: '.$e->getMessage(),
-                    ])->save();
+                    ]);
                     $this->journal->append($op, JournalPhase::RECOVERY_REQUIRED, [
                         'reason' => 'convergence_failed',
                         'detail' => $e->getMessage(),
@@ -125,20 +126,20 @@ final class ReconcilePhase
     /**
      * @return array{operation_id: string, status: string, action: string}
      */
-    public function reconcileRow(SystemUpdate $update): array
+    public function reconcileRow(SystemUpdateRecord $update): array
     {
         $operationId = $this->context->operationIdLoose($update);
 
         if ($operationId !== null && $this->recovery->isRequired($operationId)) {
-            if ((string) $update->status !== LifecycleStatus::CUTOVER_RECOVERY_REQUIRED) {
-                $update->forceFill(['status' => LifecycleStatus::CUTOVER_RECOVERY_REQUIRED])->save();
+            if ($update->status() !== LifecycleStatus::CUTOVER_RECOVERY_REQUIRED) {
+                $update->persist(['status' => LifecycleStatus::CUTOVER_RECOVERY_REQUIRED]);
             }
 
             return ['operation_id' => $operationId, 'status' => LifecycleStatus::CUTOVER_RECOVERY_REQUIRED, 'action' => 'recovery_required'];
         }
 
         if ($operationId === null) {
-            return ['operation_id' => '', 'status' => (string) $update->status, 'action' => 'no_operation'];
+            return ['operation_id' => '', 'status' => $update->status(), 'action' => 'no_operation'];
         }
 
         $manifest = $this->context->manifest($update);
@@ -194,7 +195,7 @@ final class ReconcilePhase
 
                 return ['operation_id' => $operationId, 'status' => LifecycleStatus::CUTOVER_RECOVERY_REQUIRED, 'action' => 'recovery_required'];
             }
-            $update->forceFill(['status' => $awaiting, 'error' => 'compensated_after_failed_second_rename'])->save();
+            $update->persist(['status' => $awaiting, 'error' => 'compensated_after_failed_second_rename']);
             if (! $this->journal->hasPhase($operationId, $phase)) {
                 $this->journal->append($operationId, $phase, ['reason' => 'compensated']);
             }
@@ -207,7 +208,7 @@ final class ReconcilePhase
             && ! $this->journal->hasPhase($operationId, JournalPhase::BEFORE_LIVE_TO_SNAPSHOT)
             && ! $this->journal->hasPhase($operationId, JournalPhase::LIVE_MOVED_TO_SNAPSHOT)
             && ! $this->journal->hasPhase($operationId, JournalPhase::AWAITING_ROLLBACK_STOP)
-            && ! in_array((string) $update->status, [LifecycleStatus::AWAITING_FRONTEND_START, LifecycleStatus::SMOKE_TESTING, LifecycleStatus::AWAITING_ROLLBACK_STOP, LifecycleStatus::COMPLETED], true)) {
+            && ! in_array($update->status(), [LifecycleStatus::AWAITING_FRONTEND_START, LifecycleStatus::SMOKE_TESTING, LifecycleStatus::AWAITING_ROLLBACK_STOP, LifecycleStatus::COMPLETED], true)) {
             if (! $this->liveMatchesActivated($live, $manifest, $operationId)) {
                 $this->persistence->markRecoveryRow($update, $operationId, 'post_activation_identity_mismatch', 'live does not match activated identity');
 
@@ -242,7 +243,7 @@ final class ReconcilePhase
 
         if ($this->journal->hasPhase($operationId, JournalPhase::ROLLBACK_MOVED_TO_LIVE)
             && ! $this->journal->hasPhase($operationId, JournalPhase::ROLLED_BACK)
-            && ! in_array((string) $update->status, [LifecycleStatus::AWAITING_ROLLBACK_START, LifecycleStatus::ROLLBACK_SMOKE_TESTING, LifecycleStatus::ROLLED_BACK], true)) {
+            && ! in_array($update->status(), [LifecycleStatus::AWAITING_ROLLBACK_START, LifecycleStatus::ROLLBACK_SMOKE_TESTING, LifecycleStatus::ROLLED_BACK], true)) {
             if (! $this->identities->matchesRecord($live, $priorLive)) {
                 $this->persistence->markRecoveryRow($update, $operationId, 'post_rollback_identity_mismatch', 'live does not match prior-live identity');
 
@@ -255,8 +256,8 @@ final class ReconcilePhase
 
         if ($this->journal->hasPhase($operationId, JournalPhase::AWAITING_FRONTEND_STOP)
             && ! $this->journal->hasPhase($operationId, JournalPhase::LIVE_MOVED_TO_ROLLBACK)) {
-            if ((string) $update->status !== LifecycleStatus::AWAITING_FRONTEND_STOP) {
-                $update->forceFill(['status' => LifecycleStatus::AWAITING_FRONTEND_STOP])->save();
+            if ($update->status() !== LifecycleStatus::AWAITING_FRONTEND_STOP) {
+                $update->persist(['status' => LifecycleStatus::AWAITING_FRONTEND_STOP]);
             }
 
             return ['operation_id' => $operationId, 'status' => LifecycleStatus::AWAITING_FRONTEND_STOP, 'action' => 'awaiting_frontend_stop'];
@@ -264,25 +265,25 @@ final class ReconcilePhase
 
         if ($this->journal->hasPhase($operationId, LifecycleStatus::AWAITING_CUTOVER_NONCE)
             && ! $this->journal->hasPhase($operationId, JournalPhase::BACKEND_MOVED_TO_LIVE)
-            && in_array((string) $update->status, [
+            && in_array($update->status(), [
                 LifecycleStatus::CLAIM_PENDING_IDENTITY,
                 LifecycleStatus::CLAIMED,
                 LifecycleStatus::STAGING_BACKEND,
                 LifecycleStatus::STAGING_FRONTEND,
                 LifecycleStatus::AWAITING_CUTOVER_NONCE,
             ], true)) {
-            if ((string) $update->status !== LifecycleStatus::AWAITING_CUTOVER_NONCE) {
-                $update->forceFill(['status' => LifecycleStatus::AWAITING_CUTOVER_NONCE])->save();
+            if ($update->status() !== LifecycleStatus::AWAITING_CUTOVER_NONCE) {
+                $update->persist(['status' => LifecycleStatus::AWAITING_CUTOVER_NONCE]);
             }
 
             return ['operation_id' => $operationId, 'status' => LifecycleStatus::AWAITING_CUTOVER_NONCE, 'action' => 'awaiting_cutover_nonce'];
         }
 
-        if (in_array((string) $update->status, [LifecycleStatus::CLAIM_PENDING_IDENTITY, LifecycleStatus::CLAIMED, LifecycleStatus::STAGING_BACKEND, LifecycleStatus::STAGING_FRONTEND], true)) {
-            return ['operation_id' => $operationId, 'status' => (string) $update->status, 'action' => 'resumable_claim'];
+        if (in_array($update->status(), [LifecycleStatus::CLAIM_PENDING_IDENTITY, LifecycleStatus::CLAIMED, LifecycleStatus::STAGING_BACKEND, LifecycleStatus::STAGING_FRONTEND], true)) {
+            return ['operation_id' => $operationId, 'status' => $update->status(), 'action' => 'resumable_claim'];
         }
 
-        return ['operation_id' => $operationId, 'status' => (string) $update->status, 'action' => 'noop'];
+        return ['operation_id' => $operationId, 'status' => $update->status(), 'action' => 'noop'];
     }
 
     /**
@@ -291,7 +292,7 @@ final class ReconcilePhase
      * @return array{operation_id: string, status: string, action: string}
      */
     private function reconcileBeforeFirstRename(
-        SystemUpdate $update,
+        SystemUpdateRecord $update,
         string $operationId,
         string $live,
         string $incomingDir,
@@ -309,7 +310,7 @@ final class ReconcilePhase
             if ($this->treeIsExactIdentity($live, $liveIdentity, $expectedOldBuild)) {
                 $this->journal->append($operationId, JournalPhase::ABORTED_PRE_SWAP, ['reason' => 'reconcile_pre_first_rename']);
                 $awaiting = $activation ? LifecycleStatus::AWAITING_FRONTEND_STOP : LifecycleStatus::AWAITING_ROLLBACK_STOP;
-                $update->forceFill(['status' => $awaiting])->save();
+                $update->persist(['status' => $awaiting]);
 
                 return ['operation_id' => $operationId, 'status' => $awaiting, 'action' => 'aborted_pre_swap'];
             }
@@ -335,7 +336,7 @@ final class ReconcilePhase
      * @return array{operation_id: string, status: string, action: string}
      */
     private function reconcileHalfSwap(
-        SystemUpdate $update,
+        SystemUpdateRecord $update,
         string $operationId,
         string $live,
         string $incomingDir,
@@ -466,7 +467,7 @@ final class ReconcilePhase
      * @return array{operation_id: string, status: string, action: string}
      */
     private function reconcileCompensate(
-        SystemUpdate $update,
+        SystemUpdateRecord $update,
         string $operationId,
         string $live,
         string $holdingDir,
@@ -492,7 +493,7 @@ final class ReconcilePhase
             $this->journal->append($operationId, JournalPhase::COMPENSATION_SUCCEEDED, ['reconciled' => true]);
             $awaiting = $activation ? LifecycleStatus::AWAITING_FRONTEND_STOP : LifecycleStatus::AWAITING_ROLLBACK_STOP;
             $phase = $activation ? JournalPhase::AWAITING_FRONTEND_STOP : JournalPhase::AWAITING_ROLLBACK_STOP;
-            $update->forceFill(['status' => $awaiting, 'error' => 'compensated: '.$cause->getMessage()])->save();
+            $update->persist(['status' => $awaiting, 'error' => 'compensated: '.$cause->getMessage()]);
             if (! $this->journal->hasPhase($operationId, $phase)) {
                 $this->journal->append($operationId, $phase, ['reason' => 'compensated']);
             }
@@ -546,7 +547,7 @@ final class ReconcilePhase
     /**
      * @param  array<string, mixed>  $identity
      */
-    private function findDeploymentReceipt(array $identity): ?SystemUpdate
+    private function findDeploymentReceipt(array $identity): ?SystemUpdateRecord
     {
         $digest = (string) ($identity['digest'] ?? '');
         $build = (string) ($identity['build_id'] ?? '');
@@ -557,39 +558,37 @@ final class ReconcilePhase
         }
 
         // Only COMPLETED is a deployment receipt.
-        return SystemUpdate::query()
-            ->where('status', LifecycleStatus::COMPLETED)
-            ->latest('id')
-            ->get()
-            ->first(function (SystemUpdate $row) use ($digest, $build, $op, $path, $identity): bool {
-                $manifest = is_array($row->getAttribute('manifest')) ? $row->getAttribute('manifest') : [];
-                $activated = $manifest['activated_identity'] ?? null;
-                if (! is_array($activated)) {
-                    return false;
-                }
-                if (! hash_equals($digest, (string) ($activated['digest'] ?? ''))) {
-                    return false;
-                }
-                if (! hash_equals($build, (string) ($activated['build_id'] ?? ''))) {
-                    return false;
-                }
-                if ($op !== '' && ! hash_equals($op, (string) ($activated['operation_id'] ?? ''))) {
-                    return false;
-                }
-                if ($path !== '' && isset($activated['path']) && ! hash_equals($path, (string) $activated['path'])) {
-                    return false;
-                }
-                // Full identity record role semantics.
-                if (isset($identity['role']) && isset($activated['role'])
-                    && ! hash_equals((string) $identity['role'], (string) $activated['role'])) {
-                    return false;
-                }
+        foreach (app(SystemUpdateRepository::class)->completedLatest() as $row) {
+            $manifest = $row->manifest();
+            $activated = $manifest['activated_identity'] ?? null;
+            if (! is_array($activated)) {
+                continue;
+            }
+            if (! hash_equals($digest, (string) ($activated['digest'] ?? ''))) {
+                continue;
+            }
+            if (! hash_equals($build, (string) ($activated['build_id'] ?? ''))) {
+                continue;
+            }
+            if ($op !== '' && ! hash_equals($op, (string) ($activated['operation_id'] ?? ''))) {
+                continue;
+            }
+            if ($path !== '' && isset($activated['path']) && ! hash_equals($path, (string) $activated['path'])) {
+                continue;
+            }
+            // Full identity record role semantics.
+            if (isset($identity['role']) && isset($activated['role'])
+                && ! hash_equals((string) $identity['role'], (string) $activated['role'])) {
+                continue;
+            }
 
-                return true;
-            });
+            return $row;
+        }
+
+        return null;
     }
 
-    public function assertCombinedResumeIdentities(SystemUpdate $update, bool $requireFrontendStage = true): void
+    public function assertCombinedResumeIdentities(SystemUpdateRecord $update, bool $requireFrontendStage = true): void
     {
         $manifest = $this->context->manifest($update);
         $operationId = $this->context->operationId($update);

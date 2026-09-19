@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace WebCms\Updater\V2\Phases;
 
-use App\Models\SystemUpdate;
 use Illuminate\Support\Facades\DB;
+use WebCms\Updater\Contracts\SystemUpdateRecord;
 use WebCms\Updater\V2\BackendOperationPurpose;
 use WebCms\Updater\V2\BackendProbe;
 use WebCms\Updater\V2\BootstrapService;
@@ -33,7 +33,7 @@ use WebCms\Updater\V2\SchemaMigrationState;
  */
 final class ActivatePhase
 {
-    /** @var \Closure(SystemUpdate, bool): void */
+    /** @var \Closure(SystemUpdateRecord, bool): void */
     private readonly \Closure $assertCombinedResumeIdentities;
 
     /** @var \Closure(int): array<string, mixed> */
@@ -111,7 +111,7 @@ final class ActivatePhase
         $schema->enterMaintenance($operationId, $state->targetBatch);
         DB::transaction(function () use ($updateId): void {
             $update = $this->persistence->lockRow($updateId);
-            $update->forceFill(['status' => LifecycleStatus::AWAITING_FRONTEND_STOP])->save();
+            $update->persist(['status' => LifecycleStatus::AWAITING_FRONTEND_STOP]);
             $this->journal->append(
                 $this->context->operationId($update),
                 JournalPhase::AWAITING_FRONTEND_STOP,
@@ -170,7 +170,7 @@ final class ActivatePhase
                 ['prior_live_for' => $operationId],
             );
             $manifest['backend_prior_identity'] = $backendPriorIdentity;
-            $update->forceFill(['manifest' => $manifest])->save();
+            $update->persist(['manifest' => $manifest]);
         }
 
         $observed = $schema->reconcileAppliedState($state);
@@ -242,7 +242,7 @@ final class ActivatePhase
                     }
                     $manifest['backend_snapshot_identity'] = $snapshotIdentity;
                     $manifest['backend_snapshot_dir'] = $snapshotDir;
-                    $update->forceFill(['manifest' => $manifest])->save();
+                    $update->persist(['manifest' => $manifest]);
                 }
 
                 BootstrapService::fromConfig()->reconcileCombinedSwap(
@@ -260,7 +260,7 @@ final class ActivatePhase
                 if (! is_array($manifest['backend_activated_identity'] ?? null)) {
                     $manifest['backend_activated_identity'] = $this->identities->identify($this->layout->backendPath());
                 }
-                $update->forceFill(['manifest' => $manifest])->save();
+                $update->persist(['manifest' => $manifest]);
             } else {
                 if (! $this->identities->matchesRecord($backendStage, $backendIdentity)) {
                     throw new ControlPlaneException('Combined backend stage identity drifted before rename.');
@@ -288,7 +288,7 @@ final class ActivatePhase
                     }
                     $manifest['backend_snapshot_identity'] = $snapshotIdentity;
                     $manifest['backend_snapshot_dir'] = $snapshotDir;
-                    $update->forceFill(['manifest' => $manifest])->save();
+                    $update->persist(['manifest' => $manifest]);
                 }
                 $swap = is_array($snapshotIdentity)
                     ? $bootstrap->reconcileCombinedSwap(
@@ -307,7 +307,7 @@ final class ActivatePhase
                 $manifest['backend_snapshot_dir'] = $swap['snapshot'];
                 $manifest['backend_snapshot_identity'] = $this->identities->identify($swap['snapshot']);
                 $manifest['backend_activated_identity'] = $this->identities->identify($swap['live']);
-                $update->forceFill(['manifest' => $manifest])->save();
+                $update->persist(['manifest' => $manifest]);
             }
         } else {
             $this->assertLiveBackendIdentity($update, $backendIdentity, $backendPriorIdentity);
@@ -358,7 +358,7 @@ final class ActivatePhase
         try {
             DB::transaction(function () use ($updateId): void {
                 $update = $this->persistence->lockRow($updateId);
-                $update->forceFill(['status' => LifecycleStatus::ACTIVATING_FRONTEND])->save();
+                $update->persist(['status' => LifecycleStatus::ACTIVATING_FRONTEND]);
                 $this->performActivation(
                     $updateId,
                     LifecycleStatus::AWAITING_NODE_RESTART,
@@ -443,7 +443,7 @@ final class ActivatePhase
             throw new ControlPlaneException('Stage tree does not match recorded stage_identity; refusing activation.');
         }
 
-        $update->forceFill(['status' => LifecycleStatus::ACTIVATING_FRONTEND])->save();
+        $update->persist(['status' => LifecycleStatus::ACTIVATING_FRONTEND]);
         if (! $this->journal->hasPhase($operationId, JournalPhase::ACTIVATING_FRONTEND)) {
             $this->journal->append($operationId, JournalPhase::ACTIVATING_FRONTEND, ['build_id' => $validated['build_id']]);
         }
@@ -479,7 +479,7 @@ final class ActivatePhase
      * @param  array<string, mixed>  $backendPriorIdentity
      */
     private function assertLiveBackendIdentity(
-        SystemUpdate $update,
+        SystemUpdateRecord $update,
         array $backendIdentity,
         array $backendPriorIdentity,
     ): void {
@@ -501,7 +501,7 @@ final class ActivatePhase
             $manifest['backend_activated_identity'] = $activatedIdentity;
             $manifest['backend_snapshot_dir'] = $snapshotDir;
             $manifest['backend_snapshot_identity'] = $snapshotIdentity;
-            $update->forceFill(['manifest' => $manifest])->save();
+            $update->persist(['manifest' => $manifest]);
         } elseif (! $this->identities->matchesRecord($this->layout->backendPath(), $activatedIdentity)) {
             throw new ControlPlaneException('Live backend identity is missing or drifted on resume.');
         }
