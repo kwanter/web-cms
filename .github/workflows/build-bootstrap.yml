@@ -198,11 +198,8 @@ jobs:
             echo "OK $path"
           done
 
-          # Verify NO secrets leaked
-          if unzip -l "/tmp/${PACKAGE_NAME}.zip" | grep -E '\.env$|id_rsa|\.key$|\.pem$'; then
-            echo "::error::Forbidden secret files found in package"
-            exit 1
-          fi
+          # Verify NO forbidden files (shared guard: same policy as releases)
+          bash ops/scripts/check-artifact-forbidden.sh "/tmp/${PACKAGE_NAME}.zip"
 
       - name: Upload workflow artifact (NOT a GitHub Release)
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
