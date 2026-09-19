@@ -1369,12 +1369,6 @@ parameters:
 			path: app/Models/SystemUpdate.php
 
 		-
-			message: '#^Method App\\Models\\SystemUpdate\:\:appendLog\(\) has parameter \$context with no value type specified in iterable type array\.$#'
-			identifier: missingType.iterableValue
-			count: 1
-			path: app/Models/SystemUpdate.php
-
-		-
 			message: '#^Method App\\Models\\SystemUpdate\:\:user\(\) return type with generic class Illuminate\\Database\\Eloquent\\Relations\\BelongsTo does not specify its types\: TRelatedModel, TDeclaringModel$#'
 			identifier: missingType.generics
 			count: 1

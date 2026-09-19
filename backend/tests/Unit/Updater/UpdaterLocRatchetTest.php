@@ -19,10 +19,14 @@ use PHPUnit\Framework\TestCase;
  *  - 12340 (2026-09-18): −696 for TICKET-11 (ADR-005) — removed the legacy
  *    in-place install/rollback path (ReleaseInstaller legacy methods,
  *    RollbackManager, BackupManager, SmokeTester). Baseline ratcheted down.
+ *  - 12426 (2026-09-19): +86 for Contracts ports (SystemUpdateRecord,
+ *    SystemUpdateRepository, OperatorIdentity, OperatorResolver,
+ *    RequestSigner) — ADR-001 next-step #1 (sever App\ coupling).
+ *    Interface-only additions; no behavior change.
  */
 final class UpdaterLocRatchetTest extends TestCase
 {
-    private const BASELINE = 12340;
+    private const BASELINE = 12426;
 
     public function test_updater_source_does_not_grow(): void
     {
