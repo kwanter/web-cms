@@ -1,0 +1,22 @@
+.github/workflows/backend.yml
+  s_2289eb07b2627e::t_166529dc0f6881 90,149-152
+  s_2289eb07b2627e::t_8964629dfea1d8 153
+.github/workflows/release.yml
+  s_2289eb07b2627e::t_0eed2b84ed4c6c 363,374-379,381
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "b1da658a803c60115dfbd1f441c41d03da8286bb",
+  "prompts": {},
+  "sessions": {
+    "s_2289eb07b2627e": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_f47a2fe32ffeaVHuHT0dK1XC1l",
+        "model": "unknown"
+      },
+      "human_author": "ragrin <kwanterpepen@gmail.com>"
+    }
+  }
+}
