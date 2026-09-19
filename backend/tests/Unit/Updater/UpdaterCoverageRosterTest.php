@@ -48,7 +48,7 @@ final class UpdaterCoverageRosterTest extends TestCase
 
         $this->assertDirectoryExists($srcDir);
 
-        $testCorpus = $this->testCorpus($repoRoot.'/backend/tests');
+        $testCorpus = $this->gatherCorpus($repoRoot.'/backend/tests');
 
         $unlisted = [];
         foreach ($this->phpFiles($srcDir) as $file) {
@@ -101,7 +101,7 @@ final class UpdaterCoverageRosterTest extends TestCase
      * All test sources except this roster itself — otherwise the debt list
      * below would count as references and the test could never fail.
      */
-    private function testCorpus(string $testsDir): string
+    private function gatherCorpus(string $testsDir): string
     {
         $corpus = '';
         foreach ($this->phpFiles($testsDir) as $file) {
