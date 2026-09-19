@@ -1,0 +1,24 @@
+backend/tests/Unit/Ops/ReleaseSignerScriptTest.php
+  s_2289eb07b2627e::t_59761fa66a6dbf 31
+  s_2289eb07b2627e::t_2b4134a5543c93 1-30,32-70
+ops/scripts/sign-release-digest.php
+  s_2289eb07b2627e::t_936453e702352a 1-125
+plan-remediation-2026-09-19.md
+  s_2289eb07b2627e::t_7cb70c34f847e3 110
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "dc764329b3e72ce026b8108a1c31fb6c598dd908",
+  "prompts": {},
+  "sessions": {
+    "s_2289eb07b2627e": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_f47a2fe32ffeaVHuHT0dK1XC1l",
+        "model": "unknown"
+      },
+      "human_author": "ragrin <kwanterpepen@gmail.com>"
+    }
+  }
+}
