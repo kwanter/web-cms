@@ -1,0 +1,19 @@
+.github/workflows/build-bootstrap.yml
+  s_f31e467fea87c6::t_b2b3a00f23ac98 182-190
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "82bc773e3c1a51abf231ce770149518228aaf2ea",
+  "prompts": {},
+  "sessions": {
+    "s_f31e467fea87c6": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_f472316a0ffeGUdTXpst5SpNgA",
+        "model": "unknown"
+      },
+      "human_author": "ragrin <kwanterpepen@gmail.com>"
+    }
+  }
+}
