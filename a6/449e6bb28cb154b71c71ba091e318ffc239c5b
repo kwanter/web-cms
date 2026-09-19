@@ -1,0 +1,19 @@
+frontend/src/app/cms/dashboard/text-to-speech/page.tsx
+  s_2289eb07b2627e::t_43118902936599 41
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "a6449e6bb28cb154b71c71ba091e318ffc239c5b",
+  "prompts": {},
+  "sessions": {
+    "s_2289eb07b2627e": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_f47a2fe32ffeaVHuHT0dK1XC1l",
+        "model": "unknown"
+      },
+      "human_author": "ragrin <kwanterpepen@gmail.com>"
+    }
+  }
+}
