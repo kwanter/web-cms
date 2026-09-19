@@ -1,0 +1,19 @@
+frontend/src/lib/generated/api-conformance.ts
+  s_04ab7747585531::t_5e00372bec3d74 22
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "89e5bf7ed713627e84f60b5b0c8d3ff5c076b425",
+  "prompts": {},
+  "sessions": {
+    "s_04ab7747585531": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_f46e66016ffeRyxaDUyc2P5Jez",
+        "model": "unknown"
+      },
+      "human_author": "ragrin <kwanterpepen@gmail.com>"
+    }
+  }
+}
