@@ -87,7 +87,7 @@ jobs:
         uses: shivammathur/setup-php@9e72090525849c5e82e596468b86eb55e9cc5401 # v2.32.0
         with:
           php-version: ${{ matrix.php-version }}
-          extensions: pdo_sqlite, pdo_mysql, dom, gd, xml, zip, mbstring, intl, fileinfo
+          extensions: pdo_sqlite, pdo_mysql, dom, gd, xml, zip, mbstring, intl, fileinfo, sodium
           # xdebug required for PHPUnit --coverage (plan 4.1). No PCOV —
           # xdebug is the only driver available on ubuntu-latest for PHP 8.3.
           coverage: xdebug
@@ -145,6 +145,11 @@ jobs:
           COUNT=$(grep -c 'message:' phpstan-baseline.neon)
           echo "baseline entries: $COUNT (cap 349)"
           test "$COUNT" -le 349
+
+      - name: Release signer self-test
+        # Guards the release signing path: catches digest-validation and
+        # post-sign verification regressions without touching any secret.
+        run: php ../ops/scripts/sign-release-digest.php --self-test
 
       - name: Cache Laravel config/routes/views/events
         run: |
