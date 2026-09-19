@@ -1,0 +1,54 @@
+packages/updater/src/V2/Phases/OperationContext.php
+  s_ad1e8245be2c9a::t_080b56df52eb00 7,33,38,43,48,54
+packages/updater/src/V2/NonceAuthority.php
+  s_ad1e8245be2c9a::t_cf585b7efa6776 85,116,128,171,696,717,987
+  s_ad1e8245be2c9a::t_00e04b4614aeed 271,298,813,876,901
+  s_ad1e8245be2c9a::t_52d3e1a1b03a5d 578,593,693,695,716,757,759
+  s_ad1e8245be2c9a::t_f5da4e8beb44b3 13,79,162,322,345,362,575,591,683,806,820,844,854,870,884,985
+packages/updater/src/V2/ControlPlaneException.php
+  s_ad1e8245be2c9a::t_c492a3fda271fb 8,20,24,44
+packages/updater/src/V2/Phases/ReconcilePhase.php
+  s_ad1e8245be2c9a::t_eaf936f77b904a 8-9,81,129,295,339,470,591
+  s_ad1e8245be2c9a::t_9b9bb3373f295e 84,134-135,142,198,211,246,259-260,268,275-276,282-283,286,313,496
+  s_ad1e8245be2c9a::t_d290c9a31d2ba9 550,561-586,588
+packages/updater/src/V2/Phases/ManifestReader.php
+  s_ad1e8245be2c9a::t_6cd1ad264a5dca 7,67,70,72
+  s_ad1e8245be2c9a::t_96e1babfa777bd 23,33,44,54
+  s_ad1e8245be2c9a::t_6a4f7e3738bbc7 26
+packages/updater/src/V2/Phases/ActivatePhase.php
+  s_ad1e8245be2c9a::t_62da82228d956a 8,482
+  s_ad1e8245be2c9a::t_a2a3e85b104549 36,114,173,245,263,291,310,361,446,504
+packages/updater/src/V2/FrontendOperationService.php
+  s_ad1e8245be2c9a::t_7f7cfc12ff2e1a 12,110,303,305,388,470,472
+  s_ad1e8245be2c9a::t_d0ca5eb16b7b95 341,507,542,545-546,570,573-574,667,842,864,887,930
+  s_ad1e8245be2c9a::t_dd3158b8c39fb0 928
+  s_ad1e8245be2c9a::t_7fc94810f0ae4d 419,547,575
+packages/updater/src/V2/Phases/VerifyPhase.php
+  s_ad1e8245be2c9a::t_28f951128100e9 52,64,92,118,144,148,193,234,271,310
+  s_ad1e8245be2c9a::t_a57b852338e069 8,87,229,267,308
+packages/updater/src/V2/Phases/StagePhase.php
+  s_ad1e8245be2c9a::t_9ee62d37e399a3 10,169,311,526,550,587,648,700,745,750
+  s_ad1e8245be2c9a::t_53aedfb139a583 82,174,212,316,330,355-356,376,379,407,752
+  s_ad1e8245be2c9a::t_84a0690f897a76 369,386
+  s_ad1e8245be2c9a::t_1858d03289bcb7 123,370,387,531,556-557,597
+packages/updater/src/V2/Phases/RollbackPhase.php
+  s_ad1e8245be2c9a::t_127506898e625f 149,157,162,165,175,184,187,198,260,263,437
+packages/updater/src/V2/Phases/RenameBoundary.php
+  s_ad1e8245be2c9a::t_dadf9273c1344c 7,64,164,193
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "3c41d56268da98a51883df50b8256399fdabdade",
+  "prompts": {},
+  "sessions": {
+    "s_ad1e8245be2c9a": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_f46b74201ffexsMFxs7tU5woa7",
+        "model": "unknown"
+      },
+      "human_author": "ragrin <kwanterpepen@gmail.com>"
+    }
+  }
+}
