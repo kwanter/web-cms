@@ -104,6 +104,14 @@ jobs:
       - name: Install dependencies
         run: composer install --prefer-dist --no-interaction --no-progress
 
+      - name: Refresh path-packaged updater
+        # web-cms/updater is a Composer path repository with symlink:false.
+        # When the vendor/ cache restores cleanly and composer.lock is
+        # unchanged, `composer install` reports "Nothing to install" and keeps
+        # the stale vendored copy — so new package files (e.g. Contracts/)
+        # are missing at analysis/test time. Recopy unconditionally.
+        run: composer reinstall web-cms/updater --no-interaction --no-progress
+
       - name: Prepare Laravel
         run: |
           cp .env.example .env
