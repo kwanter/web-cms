@@ -1,0 +1,28 @@
+packages/updater/composer.json
+  s_f401930777f8b9::t_34851a6523ee63 17-23
+backend/tests/Feature/Updater/V2/SystemUpdateContractTest.php
+  s_f401930777f8b9::t_38a1e733dea334 291-305
+  s_f401930777f8b9::t_6b031cd48c93ec 17-18,21
+docs/adr-001-updater-scope.md
+  s_f401930777f8b9::t_54c40037312be0 123-127
+backend/tests/Unit/Updater/UpdaterLocRatchetTest.php
+  s_f401930777f8b9::t_23b8548183bfca 36-39,43
+packages/updater/src/UpdaterServiceProvider.php
+  s_f401930777f8b9::t_a567f60b3b938c 1-36
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "9a82ad777e80c93537de3ed2eae58ddde5f9bef8",
+  "prompts": {},
+  "sessions": {
+    "s_f401930777f8b9": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_f46a3a9e7ffeAYyH402M3MqQFR",
+        "model": "unknown"
+      },
+      "human_author": "ragrin <kwanterpepen@gmail.com>"
+    }
+  }
+}
