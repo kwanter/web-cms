@@ -1,0 +1,26 @@
+ops/scripts/env-validator-injection.test.sh
+  s_2b4a87cd84da18::t_8ffeb9c4763622 14
+  s_2b4a87cd84da18::t_2e5a4d69c7a85d 1-13,15-35
+ops/scripts/env-validator.sh
+  s_2b4a87cd84da18::t_a09d4fa115b2cb 180-181
+  s_2b4a87cd84da18::t_cf0763d51d09b9 148-155
+  s_2b4a87cd84da18::t_89657512eb6ae9 128
+  s_2b4a87cd84da18::t_1d1faa027fb07e 160-179,182-184
+  s_2b4a87cd84da18::t_7d47deac76a779 605-606
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "6d8e6b7ab1ff8f26886c850323c56fa4e9255937",
+  "prompts": {},
+  "sessions": {
+    "s_2b4a87cd84da18": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_f47281306ffehzG8WMAZLr4j1A",
+        "model": "unknown"
+      },
+      "human_author": "ragrin <kwanterpepen@gmail.com>"
+    }
+  }
+}
