@@ -1,0 +1,19 @@
+plan-updater-seams-2026-09-19.md
+  s_2289eb07b2627e::t_b78b4b74e55eb8 7,16,153,174,184,192
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "2f584689334341373a8594b22ea82b3ba4b46d0f",
+  "prompts": {},
+  "sessions": {
+    "s_2289eb07b2627e": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_f47a2fe32ffeaVHuHT0dK1XC1l",
+        "model": "unknown"
+      },
+      "human_author": "ragrin <kwanterpepen@gmail.com>"
+    }
+  }
+}
