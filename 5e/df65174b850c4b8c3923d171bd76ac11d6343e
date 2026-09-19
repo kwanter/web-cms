@@ -1,0 +1,21 @@
+frontend/src/lib/generated/api-conformance.ts
+  s_0d643c19181727::t_010103aba4c5ef 99-104,107-117
+  s_0d643c19181727::t_b775069e9146e2 23-24,26,28-30,32-33,73-89
+  s_0d643c19181727::t_b705df1abfcc6e 90
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "5edf65174b850c4b8c3923d171bd76ac11d6343e",
+  "prompts": {},
+  "sessions": {
+    "s_0d643c19181727": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_f46e9a7d6ffe8VndNR1CcnsHu9",
+        "model": "unknown"
+      },
+      "human_author": "ragrin <kwanterpepen@gmail.com>"
+    }
+  }
+}
