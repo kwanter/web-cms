@@ -139,10 +139,19 @@ check_env_file() {
         return 1
     fi
     
-    # Check file permissions (should not be world-readable)
-    local perms
-    perms=$(stat -f "%Lp" "${ENV_FILE}" 2>/dev/null || stat -c "%a" "${ENV_FILE}" 2>/dev/null || echo "unknown")
-    if [[ "${perms}" != "unknown" ]] && [[ $((perms & 004)) -ne 0 ]]; then
+    # Check file permissions (should not be world-readable).
+    # NOTE: `stat -f` means different things on BSD (format flag) vs GNU
+    # (filesystem mode), so probe explicitly. A naive `stat -f ... || stat
+    # -c ...` fallback chain can capture multi-line default output (starting
+    # with "  File: ...") into $perms on Linux, which then breaks the
+    # arithmetic test below under `set -u` (CI 2026-09-19).
+    local perms="unknown"
+    if stat --version >/dev/null 2>&1; then
+        perms=$(stat -c "%a" "${ENV_FILE}" 2>/dev/null || echo "unknown")
+    else
+        perms=$(stat -f "%Lp" "${ENV_FILE}" 2>/dev/null || echo "unknown")
+    fi
+    if [[ "$perms" =~ ^[0-7]+$ ]] && (( 8#$perms & 004 )); then
         add_result "warning" "env_permissions" "Environment file is world-readable (permissions: ${perms})"
     else
         add_result "pass" "env_permissions" "Environment file has secure permissions"
