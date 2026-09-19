@@ -125,7 +125,7 @@ escape_json_string() {
 # Environment File Loading
 #------------------------------------------------------------------------------
 
-load_env_file() {
+check_env_file() {
     if [[ ! -f "${ENV_FILE}" ]]; then
         add_result "error" "env_file" "Environment file not found: ${ENV_FILE}"
         return 1
@@ -145,13 +145,41 @@ load_env_file() {
         add_result "pass" "env_permissions" "Environment file has secure permissions"
     fi
     
-    # Source the environment file
-    set -a
-    # shellcheck disable=SC1090
-    source "${ENV_FILE}" 2>/dev/null || true
-    set +a
+    # Load allowlisted variables WITHOUT executing the file (see load_env_file).
+    load_env_file "${ENV_FILE}" \
+        APP_NAME APP_ENV APP_KEY APP_URL APP_DEBUG APP_DEBUG_LEVEL \
+        DB_HOST DB_PORT DB_DATABASE DB_USERNAME DB_PASSWORD \
+        MAIL_MAILER MAIL_HOST MAIL_PORT MAIL_ENCRYPTION \
+        CACHE_DRIVER CACHE_PREFIX CACHE_STORE \
+        SESSION_DRIVER SESSION_LIFETIME QUEUE_CONNECTION \
+        REDIS_HOST CORS_ALLOWED_ORIGINS ADMIN_PATH
     
     return 0
+}
+
+#------------------------------------------------------------------------------
+# Load allowlisted KEY=VALUE pairs from the env file WITHOUT executing it.
+# Quotes are stripped; values are never shell-expanded.
+#------------------------------------------------------------------------------
+load_env_file() {
+    local file="$1"
+    shift
+    local key raw value
+
+    for key in "$@"; do
+        raw="$(grep -E "^[[:space:]]*${key}=" "${file}" 2>/dev/null | tail -n 1 || true)"
+        value="${raw#*=}"
+
+        if [[ "${value}" == \"*\" ]]; then
+            value="${value:1:${#value}-2}"
+        elif [[ "${value}" == \'*\' ]]; then
+            value="${value:1:${#value}-2}"
+        fi
+
+        printf -v "${key}" '%s' "${value}"
+        # Export via name; ${key?} is the shellcheck-safe dynamic form.
+        export "${key?}"
+    done
 }
 
 #------------------------------------------------------------------------------
@@ -574,8 +602,8 @@ main() {
         exit 1
     fi
     
-    # Load environment file
-    load_env_file
+    # Check and load the environment file
+    check_env_file
     
     # Run all validations
     validate_required_vars
