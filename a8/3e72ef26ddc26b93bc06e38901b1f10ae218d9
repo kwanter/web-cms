@@ -1,0 +1,19 @@
+backend/app/Http/Resources/Api/V1/Admin/MediaFileStatsResource.php
+  s_5e0ecf16cd79b8::t_18b645c0b35985 22-24,28,30-35
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "a83e72ef26ddc26b93bc06e38901b1f10ae218d9",
+  "prompts": {},
+  "sessions": {
+    "s_5e0ecf16cd79b8": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_f465960baffeRG4AtBu5B646mN",
+        "model": "unknown"
+      },
+      "human_author": "ragrin <kwanterpepen@gmail.com>"
+    }
+  }
+}
