@@ -1,0 +1,22 @@
+frontend/src/app/cms/dashboard/maklumat-pelayanan/page.tsx
+  s_9a5371edde3dd9::t_098997588a47ab 54-61,68-69,75,79,81,88-89,121-123
+  s_9a5371edde3dd9::t_31b126013e88fd 4,11-12
+frontend/src/app/cms/dashboard/maklumat-pelayanan/page.test.tsx
+  s_9a5371edde3dd9::t_a6946d7560c26a 1-79
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "978ca68f33a944805cd10bd7ddb28624189daca0",
+  "prompts": {},
+  "sessions": {
+    "s_9a5371edde3dd9": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_f46328daeffevFnLMwsir283Bk",
+        "model": "unknown"
+      },
+      "human_author": "ragrin <kwanterpepen@gmail.com>"
+    }
+  }
+}
