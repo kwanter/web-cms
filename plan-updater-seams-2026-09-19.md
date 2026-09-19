@@ -4,7 +4,7 @@
 
 **Goal:** Finish ADR-001's own next-step #1 — sever the updater package's remaining `App\` dependencies behind ports (persistence, operator identity, request signing), so `packages/updater` is installable/testable without the host app, while every existing test stays green throughout.
 
-**Architecture:** Introduce `WebCms\Updater\Contracts\*` interfaces; the app side implements them (`App\Models\SystemUpdate implements SystemUpdateRecord`, `App\Repositories\EloquentSystemUpdateRepository`, `App\Support\Updater\*` adapters). Package internals migrate from static Eloquent calls (`SystemUpdate::query()`) and direct property access to the ports. `NonceProvenance` (today an app class imported *into* the package) moves into the package. A new `UpdaterServiceProvider` binds defaults; `AppServiceProvider` overrides with app implementations. Package edits require `composer update web-cms/updater` before backend tests see them (path repo is `symlink: false`).
+**Architecture:** Introduce `WebCms\Updater\Contracts\*` interfaces; the app side implements them (`App\Models\SystemUpdate implements SystemUpdateRecord`, `App\Repositories\EloquentSystemUpdateRepository`, `App\Support\Updater\*` adapters). Package internals migrate from static Eloquent calls (`SystemUpdate::query()`) and direct property access to the ports. `NonceProvenance` (today an app class imported *into* the package) moves into the package. A new `UpdaterServiceProvider` binds defaults; `AppServiceProvider` overrides with app implementations. Package edits require `composer reinstall web-cms/updater` before backend tests see them (path repo is `symlink: false`).
 
 **Tech Stack:** PHP 8.3, Laravel 12, PHPUnit 11, composer path repository.
 
@@ -13,7 +13,7 @@
 ## Global Constraints
 
 - **Sealed subsystem discipline (ADR-001):** behavior-preserving only — no feature changes, no opportunistic refactors. Every task ends with the updater suites green.
-- Package edits are invisible to tests until `cd backend && composer update web-cms/updater` (path repo `symlink: false`). Run it after ANY `packages/updater` change, before `php artisan test`.
+- Package edits are invisible to tests until `cd backend && composer reinstall web-cms/updater` (path repo, `symlink: false`; plain `composer reinstall web-cms/updater` silently leaves vendor stale when the dev version is unchanged — see Task 1 handoff). Run it after ANY `packages/updater` change, before `php artisan test`. Leave `composer.lock` unstaged (its dev-version string churns with the branch name).
 - Tests: `cd backend && php artisan test --filter=Updater` (plus `tests/Unit/Updater`); full gate `composer test` at the final task. `php` may not be on PATH — use `/opt/homebrew/bin/php`.
 - **LOC ratchet:** `backend/tests/Unit/Updater/UpdaterLocRatchetTest.php` caps `packages/updater/src` at 12,340. This refactor ADDS LOC (contracts/adapters). Raise the baseline in the documented style (baseline history entry with justification), do not delete the ratchet.
 - CI coverage source still excludes the package; do not change that here.
@@ -150,7 +150,7 @@ interface RequestSigner
 
 - [ ] **Step 2: Run RED** — `cd backend && /opt/homebrew/bin/php artisan test --filter=SystemUpdateContractTest` (interfaces missing).
 
-- [ ] **Step 3: Implement contracts + implementations + model methods.** Run `composer update web-cms/updater` (interfaces live in the package) then run the test GREEN.
+- [ ] **Step 3: Implement contracts + implementations + model methods.** Run `composer reinstall web-cms/updater` (interfaces live in the package) then run the test GREEN.
 
 - [ ] **Step 4: Updater suites still green** (`php artisan test --filter=Updater`). **Step 5: Ratchet baseline entry** (only if package LOC grew): add a dated entry to `UpdaterLocRatchetTest`'s baseline history (`+N for Contracts ports (ADR-001 next-step #1)`) and raise `BASELINE` accordingly.
 
@@ -171,7 +171,7 @@ Mechanical patterns (apply per file; keep every behavior identical):
 - `NonceAuthority:9` `use App\Support\Updater\NonceProvenance;` — delete in Task 3 when the class moves.
 - Type-hints and docblocks referencing `SystemUpdate` → `SystemUpdateRecord` (61 sites; `grep -rn "SystemUpdate" packages/updater/src` to enumerate; leave `SchemaLifecycle`/`LifecycleStatus` docblock mentions for last).
 
-- [ ] **Step 1: Migrate one file end-to-end first** — `V2/Phases/OperationPersistence.php` (has both static sites + writes); `composer update web-cms/updater`; run the updater suites; commit only after green.
+- [ ] **Step 1: Migrate one file end-to-end first** — `V2/Phases/OperationPersistence.php` (has both static sites + writes); `composer reinstall web-cms/updater`; run the updater suites; commit only after green.
 - [ ] **Step 2: Migrate the remaining files in small batches** (phases first, then services), running `php artisan test --filter=Updater` after each batch. Reconcile each failure before proceeding — never guess.
 - [ ] **Step 3: Prove the severing** — `grep -rn "use App\\\\" packages/updater/src` returns ONLY `NonceProvenance` (handled next task) or empty.
 - [ ] **Step 4: Commit** per batch or one commit — `refactor(updater): migrate internals to contract ports`.
@@ -181,7 +181,7 @@ Mechanical patterns (apply per file; keep every behavior identical):
 ### Task 3: Move `NonceProvenance` into the package; inject `BackendProbe`
 
 - [ ] **Step 1: Verify callers** — `grep -rn "NonceProvenance" backend/app backend/tests packages/updater/src | grep -v "Support/Updater/NonceProvenance.php"`. Expected: package `NonceAuthority:531` (+ docblocks) only. If any app-side caller exists, STOP and record it in the plan file before proceeding.
-- [ ] **Step 2: `git mv backend/app/Support/Updater/NonceProvenance.php packages/updater/src/V2/NonceProvenance.php`**, update namespace to `WebCms\Updater\V2`, update the import in `NonceAuthority`, `composer update web-cms/updater`, updater suites green.
+- [ ] **Step 2: `git mv backend/app/Support/Updater/NonceProvenance.php packages/updater/src/V2/NonceProvenance.php`**, update namespace to `WebCms\Updater\V2`, update the import in `NonceAuthority`, `composer reinstall web-cms/updater`, updater suites green.
 - [ ] **Step 3: `BackendProbe` injection** — replace the hardcoded `new BackendProbe` (`ActivatePhase:101`) with `app(BackendProbe::class)` or constructor injection; have `BackendProbe` accept `RequestSigner` (constructor param) and delete its `use App\...` imports; replace header-building with `RequestSigner::headers()`; normalize `MalformedQueryException` via the port.
 - [ ] **Step 4: `grep -rn "use App\\\\" packages/updater/src` → expected EMPTY.** Updater suites green. Commit — `refactor(updater): move NonceProvenance in-package, inject probe signer`.
 
@@ -189,7 +189,7 @@ Mechanical patterns (apply per file; keep every behavior identical):
 
 ### Task 4: Provider wiring + final verification
 
-- [ ] **Step 1: `UpdaterServiceProvider`** (package) — binds `SystemUpdateRepository::class` to a fail-fast default that throws `UpdaterException('bind a SystemUpdateRepository implementation')` unless the app overrides. Register via `packages/updater/composer.json` `extra.laravel.providers`, `composer update web-cms/updater`.
+- [ ] **Step 1: `UpdaterServiceProvider`** (package) — binds `SystemUpdateRepository::class` to a fail-fast default that throws `UpdaterException('bind a SystemUpdateRepository implementation')` unless the app overrides. Register via `packages/updater/composer.json` `extra.laravel.providers`, `composer reinstall web-cms/updater`.
 - [ ] **Step 2: App bindings** — `backend/app/Providers/AppServiceProvider.php::register()` binds `SystemUpdateRepository` → `EloquentSystemUpdateRepository`, `OperatorResolver` → `UserOperatorResolver`, `RequestSigner` → `AppRequestSigner`.
 - [ ] **Step 3: Full gates** — `cd backend && composer test` (all green, same pass count as baseline) + `/opt/homebrew/bin/php -d memory_limit=1G vendor/bin/phpstan analyse --no-progress`.
 - [ ] **Step 4: ADR note** — append a dated line to `docs/adr-001-updater-scope.md` recording that next-step #1 (sever `App\Models` coupling) is complete. Commit — `refactor(updater): service provider wiring; App coupling severed`.
