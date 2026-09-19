@@ -1,0 +1,22 @@
+frontend/src/components/cms/resource-delete-dialog.tsx
+  s_f854e8ab268d76::t_fa27a84176933e 1-11,14-50
+  s_f854e8ab268d76::t_c39a86a29e36b1 12-13
+frontend/src/components/cms/resource-delete-dialog.test.tsx
+  s_f854e8ab268d76::t_865da4bad42081 1-61
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "92a91df7cfdb2f1f07c974d97dd2de4cc738ec05",
+  "prompts": {},
+  "sessions": {
+    "s_f854e8ab268d76": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_f46dd0a8affenFqJ3KDOmJ4B5r",
+        "model": "unknown"
+      },
+      "human_author": "ragrin <kwanterpepen@gmail.com>"
+    }
+  }
+}
