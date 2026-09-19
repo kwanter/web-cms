@@ -76,8 +76,8 @@ type _PostMedia = AssertAssignable<WirePostMedia, ApiPostMediaWire>;
 // above (the homepage response nests them under partially `unknown` slices).
 type Schema<K extends keyof components["schemas"]> = components["schemas"][K];
 
-type _Application = AssertAssignable<Schema<"Application">, ApiApplication>;
-type _CaseStatistic = AssertAssignable<Schema<"CaseStatistic">, ApiCaseStatistic>;
+type _Application = AssertAssignable<ItemOf<Get200<"/public/applications">["data"]>, ApiApplication>;
+type _CaseStatistic = AssertAssignable<ItemOf<Get200<"/public/case-statistics">["data"]>, ApiCaseStatistic>;
 type _RssItem = AssertAssignable<Schema<"RssItem">, ApiRssItem>;
 type _YoutubeItem = AssertAssignable<Schema<"YoutubeItem">, ApiYoutubeItem>;
 type _IntegrationRun = AssertAssignable<Schema<"IntegrationRun">, ApiIntegrationRun>;
@@ -89,13 +89,6 @@ type _SippSchedule = AssertAssignable<Schema<"SippSchedule">, ApiSippSchedule>;
 type _AdminRssItem = AssertAssignable<Schema<"RssItemResource">, AdminRssItem>;
 
 // ── Known inference gaps (not asserted) ─────────────────────────────────────
-// /public/applications and /public/case-statistics return a BARE array via
-// Resource::collection(...)->resolve(), which Scramble cannot introspect — the
-// spec types their items as `unknown[]`. There is no field-level contract to
-// assert until those endpoints switch to a typed envelope (the controllers'
-// own "Task 7 codegen" note). Tracked as a follow-up; the runtime shape is
-// still pinned by the backend PublicWireShapeSnapshotTest.
-
 // /public/surveys/latest is also not asserted: the hand type models the
 // denormalized survey education columns (edu_*) that the public spec collapses
 // into a single `education: string | null`, so there is no field-level

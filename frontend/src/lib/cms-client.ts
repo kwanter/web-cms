@@ -167,9 +167,9 @@ export async function getPreviewPage(id: string, signature: string, expires: str
 
 export async function getApplications(location?: string): Promise<ApiApplication[]> {
   return (
-    (await readCms<ApiApplication[]>("applications", {
+    (await readCms<{ data: ApiApplication[] }>("applications", {
       query: { location },
-    })) ?? []
+    }))?.data ?? []
   );
 }
 
@@ -191,9 +191,9 @@ export async function getJadwalSidang(params?: { date?: string; keyword?: string
 
 export async function getCaseStatistics(period?: string, caseType?: string) {
   return (
-    (await readCms<ApiCaseStatistic[]>("case-statistics", {
+    (await readCms<{ data: ApiCaseStatistic[] }>("case-statistics", {
       query: { period, case_type: caseType },
-    })) ?? []
+    }))?.data ?? []
   );
 }
 

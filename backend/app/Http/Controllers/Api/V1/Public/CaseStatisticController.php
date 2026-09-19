@@ -5,12 +5,12 @@ namespace App\Http\Controllers\Api\V1\Public;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\Api\V1\Public\PublicCaseStatisticResource;
 use App\Models\CaseStatistic;
-use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 
 class CaseStatisticController extends Controller
 {
-    public function __invoke(Request $request): JsonResponse
+    public function __invoke(Request $request): AnonymousResourceCollection
     {
         $statistics = CaseStatistic::query()
             ->forFilters(
@@ -19,7 +19,8 @@ class CaseStatisticController extends Controller
             )
             ->get();
 
-        // Keep bare-array shape (existing wire contract).
-        return response()->json(PublicCaseStatisticResource::collection($statistics)->resolve());
+        // Typed envelope: {data: [...]} — Scramble can introspect the
+        // collection, closing the unknown[] spec gap (audit P3 follow-up).
+        return PublicCaseStatisticResource::collection($statistics);
     }
 }

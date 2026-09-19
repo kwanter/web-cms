@@ -93,7 +93,7 @@ class HomepagePayloadShapeTest extends TestCase
         $public = $this->signedGetJson('/api/v1/public/case-statistics')
             ->assertOk();
 
-        $this->assertTrue(collect($public->json())->contains(
+        $this->assertTrue(collect($public->json('data'))->contains(
             fn (array $row) => $row['classification'] === 'Perkara Lalu-Lintas',
         ));
     }
