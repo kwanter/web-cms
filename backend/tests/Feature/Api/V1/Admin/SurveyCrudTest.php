@@ -7,6 +7,7 @@ namespace Tests\Feature\Api\V1\Admin;
 use App\Models\Survey;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Gate;
 use Tests\TestCase;
 
 class SurveyCrudTest extends TestCase
@@ -291,5 +292,18 @@ class SurveyCrudTest extends TestCase
             ->putJson("/api/v1/admin/surveys/{$other->id}", ['period' => '2026-U1'])
             ->assertUnprocessable()
             ->assertJsonValidationErrors(['period']);
+    }
+
+    public function test_policy_denial_returns_403_on_destroy(): void
+    {
+        Gate::before(fn () => false);
+
+        $survey = Survey::factory()->create();
+
+        $this->actingAs($this->adminIt(), 'sanctum')
+            ->deleteJson("/api/v1/admin/surveys/{$survey->id}")
+            ->assertForbidden();
+
+        $this->assertDatabaseHas('surveys', ['id' => $survey->id]);
     }
 }
