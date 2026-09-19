@@ -1,0 +1,14 @@
+.github/workflows/backend.yml
+  h_00672522f4dbdd 167-169,171-181
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "18cc1d1785e7886c3630be13ecf6cd9ffc108a4e",
+  "prompts": {},
+  "humans": {
+    "h_00672522f4dbdd": {
+      "author": "ragrin <kwanterpepen@gmail.com>"
+    }
+  }
+}
