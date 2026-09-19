@@ -1,0 +1,39 @@
+frontend/src/lib/cms-admin-types.ts
+  s_ce0ccbd2db77ac::t_b72d9324fa256a 637-638
+frontend/src/lib/generated/api-conformance.test.ts
+  s_ce0ccbd2db77ac::t_05cd885eeddf29 19
+backend/storage/api-specs/openapi.json
+  s_ce0ccbd2db77ac::t_ec6b8ed44cd175 4529,4533,12430-12471
+  s_ce0ccbd2db77ac::t_cd0be30f670906 12472
+backend/tests/Feature/Api/V1/Admin/MediaFileStatsSqliteTest.php
+  s_ce0ccbd2db77ac::t_f87641b3d6bcb7 48-69
+frontend/openapi.json
+  s_ce0ccbd2db77ac::t_6382ee5fdb895f 4529,4533,12430-12471
+  s_ce0ccbd2db77ac::t_725ed56efb833c 12472
+frontend/src/lib/generated/api-conformance.ts
+  s_ce0ccbd2db77ac::t_883feba29aebbb 91-95,115
+  s_ce0ccbd2db77ac::t_48526d6b7c12f7 22
+frontend/src/lib/generated/api-schema.ts
+  s_ce0ccbd2db77ac::t_6382ee5fdb895f 1920-1930,4282,4288
+backend/app/Http/Controllers/Api/V1/Admin/MediaFileController.php
+  s_ce0ccbd2db77ac::t_63e3430bd45834 16,118,120
+backend/app/Http/Resources/Api/V1/Admin/MediaFileStatsResource.php
+  s_ce0ccbd2db77ac::t_1fd39b323aa5fe 1-12,22-35
+  s_ce0ccbd2db77ac::t_e541ea30807aeb 13-21
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "6117190eedf42411c4b0c4fbf9bd7528ae99c006",
+  "prompts": {},
+  "sessions": {
+    "s_ce0ccbd2db77ac": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_f46644e40ffe1Q4w7YlJHjj5dA",
+        "model": "unknown"
+      },
+      "human_author": "ragrin <kwanterpepen@gmail.com>"
+    }
+  }
+}
