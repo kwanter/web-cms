@@ -179,11 +179,15 @@ jobs:
           unzip -p "/tmp/${PACKAGE_NAME}.zip" backend/bootstrap-manifest.json > /tmp/extracted-manifest.json
           php -r '
             $m = json_decode(file_get_contents("/tmp/extracted-manifest.json"), true, flags: JSON_THROW_ON_ERROR);
-            assert($m["package_kind"] === "backend-bootstrap");
-            assert($m["bootstrap_protocol"] === 1);
-            assert(strlen($m["package_commit"]) === 40);
-            assert(count($m["file_inventory"]) > 0);
-            echo "Manifest verified: " . count($m["file_inventory"]) . " files\n";
+            $fail = static function (string $message): never {
+                fwrite(STDERR, "::error::Manifest invalid: ".$message."\n");
+                exit(1);
+            };
+            if (($m["package_kind"] ?? null) !== "backend-bootstrap") { $fail("wrong package_kind"); }
+            if (($m["bootstrap_protocol"] ?? null) !== 1) { $fail("wrong bootstrap_protocol"); }
+            if (! is_string($m["package_commit"] ?? null) || strlen($m["package_commit"]) !== 40) { $fail("invalid package_commit"); }
+            if (! is_array($m["file_inventory"] ?? null) || count($m["file_inventory"]) === 0) { $fail("empty file_inventory"); }
+            echo "Manifest verified: ".count($m["file_inventory"])." files\n";
           '
 
           # Verify critical files exist in package
