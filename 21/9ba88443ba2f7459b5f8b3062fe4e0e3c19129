@@ -1,0 +1,40 @@
+backend/app/Providers/AppServiceProvider.php
+  s_ee79d5715bd6d9::t_f457cc1c53d4b6 29,40,51
+packages/updater/src/ReleaseInstaller.php
+  s_ee79d5715bd6d9::t_26561cc8134b89 19
+  s_ee79d5715bd6d9::t_1b55f1d0c3e1cd 5
+  s_ee79d5715bd6d9::t_41f5e29a6c62c1 52
+  s_ee79d5715bd6d9::t_af9678d3865309 25
+  s_ee79d5715bd6d9::t_2e3b98365d569c 60
+packages/updater/src/V2/NonceAuthority.php
+  s_ee79d5715bd6d9::t_b0763367bc65ce 136,279,486,838
+  s_ee79d5715bd6d9::t_0c9e5485089796 554
+  s_ee79d5715bd6d9::t_ec321e6f7e2818 566,571
+  s_ee79d5715bd6d9::t_2381949f30f9c8 299,821
+  s_ee79d5715bd6d9::t_e5285aaa22fd8a 12-13
+  s_ee79d5715bd6d9::t_4bd5575e77ced8 538-539,543
+  s_ee79d5715bd6d9::t_085880260dab53 86,115,129,172,182,264,377,476
+  s_ee79d5715bd6d9::t_0196f1f6eb9538 518
+packages/updater/src/V2/BootstrapService.php
+  s_ee79d5715bd6d9::t_b0e2b30598fb29 963-964
+  s_ee79d5715bd6d9::t_8b8956a21e88f9 8
+packages/updater/src/V2/ControlPlaneException.php
+  s_ee79d5715bd6d9::t_6e1fe9110bf922 7
+  s_ee79d5715bd6d9::t_191944450f8bb2 20,24,44
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "219ba88443ba2f7459b5f8b3062fe4e0e3c19129",
+  "prompts": {},
+  "sessions": {
+    "s_ee79d5715bd6d9": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_f46ad4ae2ffe6HTP5sgClYTmyq",
+        "model": "unknown"
+      },
+      "human_author": "ragrin <kwanterpepen@gmail.com>"
+    }
+  }
+}
