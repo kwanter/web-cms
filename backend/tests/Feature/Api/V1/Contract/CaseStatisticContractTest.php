@@ -72,9 +72,9 @@ class CaseStatisticContractTest extends TestCase
         $response->assertOk();
         $envelope = $response->json();
 
-        // Bare array (no data wrapper) — existing wire contract.
-        $this->assertArrayHasKey(0, $envelope);
-        $item = $envelope[0];
+        // Typed single-collection envelope.
+        $this->assertArrayHasKey('data', $envelope);
+        $item = $envelope['data'][0];
 
         $this->assertSame(
             [

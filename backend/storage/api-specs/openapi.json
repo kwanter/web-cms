@@ -1280,12 +1280,22 @@
                 ],
                 "responses": {
                     "200": {
-                        "description": "ponytail: ->resolve() returns the bare array (no {data: ...} wrap) to\nmatch the existing public wire shape \u2014 upgrade path: switch to\nresponse() and document the envelope change in Task 7 codegen.",
+                        "description": "Typed envelope: {data: [...]} \u2014 Scramble can introspect the\ncollection, closing the unknown[] spec gap (audit P3 follow-up).\n\n\n\nArray of `PublicApplicationResource`",
                         "content": {
                             "application/json": {
                                 "schema": {
-                                    "type": "array",
-                                    "items": {}
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/components/schemas/PublicApplicationResource"
+                                            }
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
                                 }
                             }
                         }
@@ -1804,12 +1814,22 @@
                 ],
                 "responses": {
                     "200": {
-                        "description": "Keep bare-array shape (existing wire contract).",
+                        "description": "Typed envelope: {data: [...]} \u2014 Scramble can introspect the\ncollection, closing the unknown[] spec gap (audit P3 follow-up).\n\n\n\nArray of `PublicCaseStatisticResource`",
                         "content": {
                             "application/json": {
                                 "schema": {
-                                    "type": "array",
-                                    "items": {}
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/components/schemas/PublicCaseStatisticResource"
+                                            }
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
                                 }
                             }
                         }
@@ -4512,100 +4532,11 @@
                 ],
                 "responses": {
                     "200": {
-                        "description": "",
+                        "description": "`MediaFileStatsResource`",
                         "content": {
                             "application/json": {
                                 "schema": {
-                                    "type": "object",
-                                    "properties": {
-                                        "id": {
-                                            "type": "integer"
-                                        },
-                                        "filename": {
-                                            "type": "string"
-                                        },
-                                        "original_name": {
-                                            "type": "string"
-                                        },
-                                        "mime_type": {
-                                            "type": "string"
-                                        },
-                                        "size": {
-                                            "type": "integer"
-                                        },
-                                        "disk": {
-                                            "type": "string"
-                                        },
-                                        "path": {
-                                            "type": "string"
-                                        },
-                                        "uploaded_by": {
-                                            "type": [
-                                                "integer",
-                                                "null"
-                                            ]
-                                        },
-                                        "created_at": {
-                                            "type": [
-                                                "string",
-                                                "null"
-                                            ],
-                                            "format": "date-time"
-                                        },
-                                        "updated_at": {
-                                            "type": [
-                                                "string",
-                                                "null"
-                                            ],
-                                            "format": "date-time"
-                                        },
-                                        "alt_text": {
-                                            "type": [
-                                                "string",
-                                                "null"
-                                            ]
-                                        },
-                                        "description": {
-                                            "type": [
-                                                "string",
-                                                "null"
-                                            ]
-                                        },
-                                        "is_favorite": {
-                                            "type": "boolean"
-                                        },
-                                        "deleted_at": {
-                                            "type": [
-                                                "string",
-                                                "null"
-                                            ],
-                                            "format": "date-time"
-                                        },
-                                        "trash_expires_at": {
-                                            "type": [
-                                                "string",
-                                                "null"
-                                            ],
-                                            "format": "date-time"
-                                        }
-                                    },
-                                    "required": [
-                                        "id",
-                                        "filename",
-                                        "original_name",
-                                        "mime_type",
-                                        "size",
-                                        "disk",
-                                        "path",
-                                        "uploaded_by",
-                                        "created_at",
-                                        "updated_at",
-                                        "alt_text",
-                                        "description",
-                                        "is_favorite",
-                                        "deleted_at",
-                                        "trash_expires_at"
-                                    ]
+                                    "$ref": "#/components/schemas/MediaFileStatsResource"
                                 }
                             }
                         }
@@ -12517,6 +12448,49 @@
                 ],
                 "title": "MediaFileResource"
             },
+            "MediaFileStatsResource": {
+                "type": "object",
+                "properties": {
+                    "total": {
+                        "type": "integer"
+                    },
+                    "total_size": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ]
+                    },
+                    "images": {
+                        "type": "integer"
+                    },
+                    "videos": {
+                        "type": "integer"
+                    },
+                    "pdfs": {
+                        "type": "integer"
+                    },
+                    "documents": {
+                        "type": "integer"
+                    },
+                    "trash_count": {
+                        "type": "integer"
+                    },
+                    "expiring_soon": {
+                        "type": "integer"
+                    }
+                },
+                "required": [
+                    "total",
+                    "total_size",
+                    "images",
+                    "videos",
+                    "pdfs",
+                    "documents",
+                    "trash_count",
+                    "expiring_soon"
+                ],
+                "title": "MediaFileStatsResource"
+            },
             "MenuResource": {
                 "type": "object",
                 "properties": {
@@ -12898,6 +12872,151 @@
                     "deleted_at"
                 ],
                 "title": "PostResource"
+            },
+            "PublicApplicationResource": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "integer"
+                    },
+                    "name": {
+                        "type": "string"
+                    },
+                    "slug": {
+                        "type": "string"
+                    },
+                    "description": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "url_link": {
+                        "type": "string"
+                    },
+                    "icon_path": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "banner_path": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "disk": {
+                        "type": "string"
+                    },
+                    "category": {
+                        "type": "string"
+                    },
+                    "location": {
+                        "type": "string"
+                    },
+                    "sort_order": {
+                        "type": "integer"
+                    },
+                    "is_active": {
+                        "type": "boolean"
+                    },
+                    "created_at": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "format": "date-time"
+                    },
+                    "updated_at": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "format": "date-time"
+                    }
+                },
+                "required": [
+                    "id",
+                    "name",
+                    "slug",
+                    "description",
+                    "url_link",
+                    "icon_path",
+                    "banner_path",
+                    "disk",
+                    "category",
+                    "location",
+                    "sort_order",
+                    "is_active",
+                    "created_at",
+                    "updated_at"
+                ],
+                "title": "PublicApplicationResource"
+            },
+            "PublicCaseStatisticResource": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "integer"
+                    },
+                    "period": {
+                        "type": "string"
+                    },
+                    "case_type": {
+                        "type": "string"
+                    },
+                    "classification": {
+                        "type": "string"
+                    },
+                    "sisa_bulan_lalu": {
+                        "type": "integer"
+                    },
+                    "perkara_masuk": {
+                        "type": "integer"
+                    },
+                    "putus": {
+                        "type": "integer"
+                    },
+                    "minutasi": {
+                        "type": "integer"
+                    },
+                    "belum_minutasi": {
+                        "type": "integer"
+                    },
+                    "sisa": {
+                        "type": "integer"
+                    },
+                    "created_at": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "format": "date-time"
+                    },
+                    "updated_at": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "format": "date-time"
+                    }
+                },
+                "required": [
+                    "id",
+                    "period",
+                    "case_type",
+                    "classification",
+                    "sisa_bulan_lalu",
+                    "perkara_masuk",
+                    "putus",
+                    "minutasi",
+                    "belum_minutasi",
+                    "sisa",
+                    "created_at",
+                    "updated_at"
+                ],
+                "title": "PublicCaseStatisticResource"
             },
             "RenameMediaFileRequest": {
                 "type": "object",

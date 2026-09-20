@@ -3,6 +3,8 @@ import http from "node:http";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import {
+  getApplications,
+  getCaseStatistics,
   getHomepage,
   getNavigation,
   getPost,
@@ -25,9 +27,9 @@ interface Stub {
 
 const stubs: Stub[] = [];
 
-function startStub(handler: () => StubResponse): Promise<Stub> {
-  const server = http.createServer((_req, res) => {
-    const r = handler();
+function startStub(handler: (url: string) => StubResponse): Promise<Stub> {
+  const server = http.createServer((req, res) => {
+    const r = handler(req.url ?? "");
     try {
       res.writeHead(r.status, {
         "content-type": "application/json",
@@ -192,5 +194,59 @@ describe("required-resource error propagation", () => {
     const posts = await getPosts();
     expect(posts.data).toEqual([]);
     expect(posts.total).toBe(0);
+  });
+});
+
+describe("shared-cache versioned fetchers", () => {
+  it("getApplications sends v=2 (cache-key version) and unwraps the envelope", async () => {
+    let seenUrl = "";
+    const stub = await startStub((url) => {
+      seenUrl = url;
+      return {
+        status: 200,
+        body: JSON.stringify({ data: [{ id: 1, name: "Aplikasi Contoh" }] }),
+      };
+    });
+    pointAt(stub);
+
+    const applications = await getApplications("homepage");
+
+    // `v` versions the shared-cache key past the bare-array wire shape; the
+    // backend caches publicly for s-maxage=300, so dropping it would let a
+    // pre-deploy array response reach the envelope unwrap.
+    expect(seenUrl).toContain("location=homepage");
+    expect(seenUrl).toContain("v=2");
+    expect(applications).toEqual([{ id: 1, name: "Aplikasi Contoh" }]);
+  });
+
+  it("getCaseStatistics sends v=2 (cache-key version) and unwraps the envelope", async () => {
+    let seenUrl = "";
+    const stub = await startStub((url) => {
+      seenUrl = url;
+      return {
+        status: 200,
+        body: JSON.stringify({ data: [{ id: 1, period: "2026-03" }] }),
+      };
+    });
+    pointAt(stub);
+
+    const statistics = await getCaseStatistics("2026-03", "pidana");
+
+    expect(seenUrl).toContain("period=2026-03");
+    expect(seenUrl).toContain("case_type=pidana");
+    expect(seenUrl).toContain("v=2");
+    expect(statistics).toEqual([{ id: 1, period: "2026-03" }]);
+  });
+
+  it("getApplications surfaces a stale bare-array shape instead of an empty list", async () => {
+    const stub = await startStub(() => ({
+      status: 200,
+      body: JSON.stringify([{ id: 1, name: "Aplikasi Lama" }]),
+    }));
+    pointAt(stub);
+
+    // A pre-v cache entry (bare array) has no `.data`; falling back to []
+    // would silently render "no applications" and hide the wire drift.
+    await expect(getApplications()).resolves.toBeUndefined();
   });
 });

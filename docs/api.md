@@ -183,7 +183,11 @@ Lists active application entries.
 |------|-----|------|----------|-------------|
 | `location` | query | string | No | Filter by location (`homepage`, `sidebar`) |
 
-**Response** `200`: JSON array of Application objects.
+**Response** `200`: typed envelope `{ "data": [...] }` where each item is an Application object.
+
+```json
+{ "data": [ { "id": 1, "name": "Aplikasi Contoh", "slug": "aplikasi-contoh", "location": "homepage", "is_active": true, ... } ] }
+```
 
 ---
 
@@ -210,12 +214,10 @@ Returns case statistics with optional filters.
 | `period` | query | string | No | Period filter (e.g. `2026-03`) |
 | `case_type` | query | string | No | Case type filter (`pidana`, `perdata`) |
 
-**Response** `200`: JSON array of CaseStatistic objects (one row per period + case type + classification).
+**Response** `200`: typed envelope `{ "data": [...] }` with one CaseStatistic object per period + case type + classification.
 
 ```json
-[
-  { "id": 1, "period": "2026-03", "case_type": "pidana", "classification": "Pidana Biasa", "sisa_bulan_lalu": 10, "perkara_masuk": 3, "putus": 9, "minutasi": 7, "belum_minutasi": 2, "sisa": 4, "created_at": "...", "updated_at": "..." }
-]
+{ "data": [ { "id": 1, "period": "2026-03", "case_type": "pidana", "classification": "Pidana Biasa", "sisa_bulan_lalu": 10, "perkara_masuk": 3, "putus": 9, "minutasi": 7, "belum_minutasi": 2, "sisa": 4, "created_at": "...", "updated_at": "..." } ] }
 ```
 
 ---
