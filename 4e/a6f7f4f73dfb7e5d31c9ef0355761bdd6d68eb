@@ -1,0 +1,41 @@
+docs/archive/README.md
+  s_92757d3350486b::t_400c65096c5f9f 7
+  s_92757d3350486b::t_5a8d427e1d15c1 13
+docs/archive/2026-09-19/plan-ops-hygiene-2026-09-19.md
+  s_92757d3350486b::t_d4e45964f5054c 469,474-475
+  s_92757d3350486b::t_2d6fe47bcf6813 479,485-486,493-497
+  s_92757d3350486b::t_338b67d5e4e628 399-402,405-410,417-423,426
+  s_92757d3350486b::t_90f52954e6611d 442
+  s_92757d3350486b::t_fde5e9fa914b77 498
+ops/scripts/env-validator.sh
+  s_92757d3350486b::t_f10f3af41e8866 167-171
+  s_92757d3350486b::t_0a6bf8c4de536c 178-181,189-191,194-215
+ops/scripts/check-artifact-forbidden.test.sh
+  s_92757d3350486b::t_39caee7f587966 21-22
+  s_92757d3350486b::t_4d1c96d52ce750 23-25
+.github/workflows/backend.yml
+  s_92757d3350486b::t_a950d3c04abba7 155-166
+ops/scripts/check-artifact-forbidden.sh
+  s_92757d3350486b::t_8bd322d5d20374 8
+  s_92757d3350486b::t_4b4bcba84bb619 16
+.github/workflows/build-bootstrap.yml
+  s_92757d3350486b::t_a07fc9fc16cf6b 51
+  s_92757d3350486b::t_766c41629ab568 40-50,52-53
+  s_92757d3350486b::t_a7871351aa24a3 219-222
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "4ea6f7f4f73dfb7e5d31c9ef0355761bdd6d68eb",
+  "prompts": {},
+  "sessions": {
+    "s_92757d3350486b": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_f43b50165ffe9NLKZyjsH9kG4i",
+        "model": "unknown"
+      },
+      "human_author": "ragrin <kwanterpepen@gmail.com>"
+    }
+  }
+}
