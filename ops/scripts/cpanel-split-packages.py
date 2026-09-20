@@ -33,7 +33,7 @@ def package_backend():
         "bootstrap/cache", "storage/app/updates", "storage/app/backups",
         "storage/app/testing", "storage/app/public", "storage/app/private",
         "node_modules", "vendor", "check_schema.php", "vite.config.js",
-        "bun.lock", "web-cms", ".DS_Store", ".phpunit.result.cache",
+        "bun.lock", "/web-cms", ".DS_Store", ".phpunit.result.cache",
         "README.md", "package.json",
         # Local dev database must never ship (prod runs MySQL; matches
         # cpanel-package.sh's database/*.sqlite* exclusion).
