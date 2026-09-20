@@ -2,25 +2,18 @@ import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("next/navigation", () => ({
-  useSearchParams: () => new URLSearchParams(""),
-  usePathname: () => "/cms/dashboard/accessibility",
-  useRouter: () => ({ replace: vi.fn(), push: vi.fn() }),
-}));
+vi.mock("next/navigation", async () => {
+  const { nextNavigationMock } = await import("@/test-utils/cms-page-mocks");
+  return nextNavigationMock("/cms/dashboard/accessibility");
+});
 
 vi.mock("@/hooks/use-auth", () => ({
   useAuth: () => ({ hasRole: (role: string) => role === "admin_it" }),
 }));
 
 vi.mock("@/lib/cms-admin-client", async () => {
-  const actual = await vi.importActual<typeof import("@/lib/cms-admin-client")>(
-    "@/lib/cms-admin-client",
-  );
-  return {
-    ...actual,
-    adminRequest: vi.fn(),
-    adminUpdateSettings: vi.fn(),
-  };
+  const { cmsAdminClientMock } = await import("@/test-utils/cms-page-mocks");
+  return cmsAdminClientMock();
 });
 
 import { adminRequest, adminUpdateSettings } from "@/lib/cms-admin-client";
@@ -80,5 +73,16 @@ describe("AccessibilitySettingsPage", () => {
     await waitFor(() =>
       expect(adminUpdateSettings).toHaveBeenCalledWith(EXPECTED_PAYLOAD),
     );
+  });
+
+  it("shows the load-failure message and disables saving when the load fails", async () => {
+    vi.mocked(adminRequest).mockRejectedValue(new Error("HTTP 500"));
+
+    render(<AccessibilitySettingsPage />);
+
+    expect(
+      await screen.findByText("Gagal memuat pengaturan aksesibilitas."),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Simpan" })).toBeDisabled();
   });
 });

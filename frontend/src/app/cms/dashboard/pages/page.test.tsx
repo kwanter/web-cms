@@ -28,7 +28,7 @@ vi.mock("@/lib/cms-admin-client", async () => {
   };
 });
 
-import { adminList, adminDelete } from "@/lib/cms-admin-client";
+import { adminList, adminDelete, adminRestore } from "@/lib/cms-admin-client";
 
 import PagesPage from "./page";
 
@@ -69,6 +69,7 @@ describe("PagesPage", () => {
     searchParams = new URLSearchParams("");
     vi.mocked(adminList).mockReset();
     vi.mocked(adminDelete).mockReset();
+    vi.mocked(adminRestore).mockReset();
   });
   afterEach(cleanup);
 
@@ -116,5 +117,58 @@ describe("PagesPage", () => {
     render(<PagesPage />);
 
     expect(await screen.findByText(/gagal memuat halaman/i)).toBeInTheDocument();
+  });
+
+  it("shows a trash-specific empty hint when the trash result set is empty", async () => {
+    searchParams = new URLSearchParams("trashed=1");
+    vi.mocked(adminList).mockResolvedValue(paginated([]));
+
+    render(<PagesPage />);
+
+    expect(
+      (await screen.findAllByText("Halaman yang dihapus akan muncul di sini")).length,
+    ).toBeGreaterThan(0);
+    expect(screen.queryByText("Tambah halaman baru untuk memulai")).toBeNull();
+  });
+
+  it("paginates through the URL", async () => {
+    vi.mocked(adminList).mockResolvedValue(paginated([pageFixture], 3));
+
+    const user = userEvent.setup();
+    render(<PagesPage />);
+
+    expect(await screen.findByText(/halaman 1 dari 3/i)).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Berikutnya" }));
+    expect(replaceMock).toHaveBeenCalledWith("/cms/dashboard/pages?page=2", {
+      scroll: false,
+    });
+  });
+
+  it("lists trashed pages and restores them through the right endpoint", async () => {
+    searchParams = new URLSearchParams("trashed=1");
+    vi.mocked(adminList).mockResolvedValue(
+      paginated([{ ...pageFixture, deleted_at: "2026-09-16T00:00:00.000Z" }]),
+    );
+    vi.mocked(adminRestore).mockResolvedValue({ ...pageFixture, deleted_at: null });
+
+    const user = userEvent.setup();
+    render(<PagesPage />);
+
+    await waitFor(() =>
+      expect(adminList).toHaveBeenCalledWith(
+        "admin/pages",
+        expect.objectContaining({ page: 1, trashed: "1" }),
+        expect.any(AbortSignal),
+      ),
+    );
+
+    const table = await screen.findByRole("table");
+    const row = within(table).getByText(pageFixture.title).closest("tr");
+    expect(row).not.toBeNull();
+    await user.click(within(row as HTMLElement).getByRole("button", { name: /pulihkan/i }));
+
+    await waitFor(() =>
+      expect(adminRestore).toHaveBeenCalledWith("admin/pages", pageFixture.id),
+    );
   });
 });

@@ -87,7 +87,7 @@ jobs:
         uses: shivammathur/setup-php@9e72090525849c5e82e596468b86eb55e9cc5401 # v2.32.0
         with:
           php-version: ${{ matrix.php-version }}
-          extensions: pdo_sqlite, pdo_mysql, dom, gd, xml, zip, mbstring, intl, fileinfo
+          extensions: pdo_sqlite, pdo_mysql, dom, gd, xml, zip, mbstring, intl, fileinfo, sodium
           # xdebug required for PHPUnit --coverage (plan 4.1). No PCOV —
           # xdebug is the only driver available on ubuntu-latest for PHP 8.3.
           coverage: xdebug
@@ -103,6 +103,19 @@ jobs:
 
       - name: Install dependencies
         run: composer install --prefer-dist --no-interaction --no-progress
+
+      - name: Refresh path-packaged updater
+        # web-cms/updater is a Composer path repository with symlink:false.
+        # When the vendor/ cache restores cleanly and composer.lock is
+        # unchanged, `composer install` reports "Nothing to install" and keeps
+        # the stale vendored copy. A constrained `update` both recopies the
+        # files AND refreshes installed.json metadata (`reinstall` alone
+        # leaves stale metadata, so package:discover still misses new
+        # providers — verified end-to-end 2026-09-19). Lock churn is harmless
+        # on ephemeral runners.
+        run: |
+          composer update web-cms/updater --no-interaction --no-progress
+          php artisan package:discover --ansi
 
       - name: Prepare Laravel
         run: |
@@ -146,6 +159,40 @@ jobs:
           echo "baseline entries: $COUNT (cap 349)"
           test "$COUNT" -le 349
 
+      - name: Release signer self-test
+        # Guards the release signing path: catches digest-validation and
+        # post-sign verification regressions without touching any secret.
+        run: php ../ops/scripts/sign-release-digest.php --self-test
+
+      - name: Ops scripts — shellcheck + regression tests
+        # ops/ runs against production during deploys and ships in release
+        # packages; lint it like code and run its test scripts.
+        # Job default cwd is backend/; ops/ lives at the repo root.
+        working-directory: .
+        run: |
+          SHELLCHECK_VERSION=0.10.0
+          # Pinned SHA-256 of the upstream release asset (computed 2026-09-20
+          # via `shasum -a 256 shellcheck-v${SHELLCHECK_VERSION}.linux.x86_64.tar.xz`).
+          # Re-verify with the same command when bumping SHELLCHECK_VERSION.
+          SHELLCHECK_SHA256=6c881ab0698e4e6ea235245f22832860544f17ba386442fe7e9d629f8cbedf87
+          curl -fsSL -o /tmp/shellcheck.tar.xz "https://github.com/koalaman/shellcheck/releases/download/v${SHELLCHECK_VERSION}/shellcheck-v${SHELLCHECK_VERSION}.linux.x86_64.tar.xz"
+          echo "${SHELLCHECK_SHA256}  /tmp/shellcheck.tar.xz" | sha256sum -c -
+          tar -xJ -C /tmp -f /tmp/shellcheck.tar.xz "shellcheck-v${SHELLCHECK_VERSION}/shellcheck" --strip-components=1
+          rm -f /tmp/shellcheck.tar.xz
+          SHELLCHECK_BIN="/tmp/shellcheck"
+          "${SHELLCHECK_BIN}" --version
+          # Scoped to the scripts this PR actually cleaned up; other ops/
+          # scripts (cpanel-deploy.sh, setup-github-mcp.sh, archive-plan.sh,
+          # etc.) are not shellcheck-clean yet and must not gate every PR.
+          "${SHELLCHECK_BIN}" -S warning \
+            ops/scripts/check-artifact-forbidden.sh \
+            ops/scripts/check-artifact-forbidden.test.sh \
+            ops/scripts/env-validator.sh \
+            ops/scripts/env-validator-injection.test.sh \
+            ops/scripts/mysql-health-check.sh
+          bash ops/scripts/env-validator-injection.test.sh
+          bash ops/scripts/check-artifact-forbidden.test.sh
+
       - name: Cache Laravel config/routes/views/events
         run: |
           php artisan route:cache
@@ -162,13 +209,35 @@ jobs:
         # measured - 10 for headroom against xdebug/pcov driver variance (A4).
         run: php artisan test --coverage --min=71
 
+      - name: Updater coverage (visibility, no floor yet)
+        # Report-only: prints line coverage for packages/updater/src, the
+        # subsystem with the largest trust surface and no coverage gate.
+        # Once the first CI run reports the baseline number, a follow-up
+        # pins it with --min as a ratchet. Runs once (sqlite leg only) —
+        # coverage is driver-costly and does not vary by DB.
+        if: matrix.db == 'sqlite'
+        run: vendor/bin/phpunit -c phpunit-updater.xml --coverage-text
+
       - name: API spec drift check
         # Fails when Scramble spec was not regenerated after API changes.
-        # The spec is committed — this ensures it stays in sync.
+        # The spec is committed — this ensures it stays in sync. Use a
+        # file-backed SQLite database because migrate and scramble:export run
+        # in separate PHP processes; :memory: would give export an empty DB.
         run: |
-          DB_CONNECTION=sqlite DB_DATABASE=":memory:" php artisan migrate --force
-          DB_CONNECTION=sqlite DB_DATABASE=":memory:" php artisan scramble:export --path=storage/api-specs/openapi.json --no-interaction
-          git diff --exit-code -- backend/storage/api-specs/openapi.json
+          set -euo pipefail
+          SPEC_DB="$RUNNER_TEMP/web-cms-api-spec.sqlite"
+          rm -f "$SPEC_DB"
+          trap 'rm -f "$SPEC_DB"' EXIT
+
+          # config:cache ran earlier in the job and baked the matrix DB value;
+          # clear it so these commands read the file-backed override.
+          DB_CONNECTION=sqlite DB_DATABASE="$SPEC_DB" php artisan config:clear
+          DB_CONNECTION=sqlite DB_DATABASE="$SPEC_DB" php artisan migrate --force
+          # Reuse the canonical composer script so the drift check can never
+          # diverge from the documented export invocation (args after -- are
+          # appended to the script's artisan command).
+          DB_CONNECTION=sqlite DB_DATABASE="$SPEC_DB" composer scramble:export -- --no-interaction
+          git diff --exit-code -- storage/api-specs/openapi.json
 
       - name: Summary
         if: always()

@@ -68,6 +68,13 @@ function PagesContent() {
   const statusFilter = filters.status ?? "";
   const isTrash = filters.trashed === "1";
   const total = meta.total;
+  // Trash mode has its own empty reason — new pages never appear there.
+  const emptyHint =
+    search || statusFilter
+      ? "Coba ubah filter pencarian"
+      : isTrash
+        ? "Halaman yang dihapus akan muncul di sini"
+        : "Tambah halaman baru untuk memulai";
 
   return (
     <AdminListShell
@@ -79,7 +86,7 @@ function PagesContent() {
       loading={loading}
       isEmpty={pages.length === 0}
       emptyTitle="Tidak ada halaman ditemukan"
-      emptyHint={search || statusFilter ? "Coba ubah filter pencarian" : "Tambah halaman baru untuk memulai"}
+      emptyHint={emptyHint}
       emptyIcon={FileText}
       columns={4}
       tableHead={

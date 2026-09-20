@@ -2,25 +2,18 @@ import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("next/navigation", () => ({
-  useSearchParams: () => new URLSearchParams(""),
-  usePathname: () => "/cms/dashboard/settings",
-  useRouter: () => ({ replace: vi.fn(), push: vi.fn() }),
-}));
+vi.mock("next/navigation", async () => {
+  const { nextNavigationMock } = await import("@/test-utils/cms-page-mocks");
+  return nextNavigationMock("/cms/dashboard/settings");
+});
 
 vi.mock("@/hooks/use-auth", () => ({
   useAuth: () => ({ hasRole: (role: string) => role === "admin_it" }),
 }));
 
 vi.mock("@/lib/cms-admin-client", async () => {
-  const actual = await vi.importActual<typeof import("@/lib/cms-admin-client")>(
-    "@/lib/cms-admin-client",
-  );
-  return {
-    ...actual,
-    adminRequest: vi.fn(),
-    adminUpdateSettings: vi.fn(),
-  };
+  const { cmsAdminClientMock } = await import("@/test-utils/cms-page-mocks");
+  return cmsAdminClientMock();
 });
 
 import { adminRequest, adminUpdateSettings } from "@/lib/cms-admin-client";
@@ -82,5 +75,33 @@ describe("SettingsPage", () => {
     await waitFor(() =>
       expect(adminUpdateSettings).toHaveBeenCalledWith(LOADED_VALUES),
     );
+  });
+
+  it("saves edited input values", async () => {
+    vi.mocked(adminRequest).mockResolvedValue(WIRE);
+    const user = userEvent.setup();
+
+    render(<SettingsPage />);
+
+    const siteName = await screen.findByLabelText("Site Name");
+    await user.clear(siteName);
+    await user.type(siteName, "PN Baru");
+    await user.click(screen.getByRole("button", { name: "Simpan Semua" }));
+
+    await waitFor(() =>
+      expect(adminUpdateSettings).toHaveBeenCalledWith({
+        ...LOADED_VALUES,
+        site_name: "PN Baru",
+      }),
+    );
+  });
+
+  it("shows the load-failure message and disables saving when the load fails", async () => {
+    vi.mocked(adminRequest).mockRejectedValue(new Error("HTTP 500"));
+
+    render(<SettingsPage />);
+
+    expect(await screen.findByText("Gagal memuat pengaturan.")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Simpan Semua" })).toBeDisabled();
   });
 });

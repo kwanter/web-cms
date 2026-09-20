@@ -27,10 +27,14 @@ const GROUP_LABELS: Record<string, string> = {
 };
 
 export default function SettingsPage() {
-  const { values, setValue, loading, saving, message, save, raw } = useSettingsForm({
+  const { values, setValue, loading, saving, message, loadError, save, raw } = useSettingsForm({
     successMessage: "Pengaturan berhasil disimpan.",
     errorMessage: "Gagal menyimpan pengaturan.",
+    loadErrorMessage: "Gagal memuat pengaturan.",
   });
+
+  // Fresh action feedback wins; otherwise a failed load is surfaced here too.
+  const displayMessage = message ?? loadError;
 
   // Settings API returns a grouped object, not a paginated array.
   const groups = useMemo<AdminSettingGroup[]>(
@@ -43,7 +47,8 @@ export default function SettingsPage() {
         settings: settings.map((setting) => ({
           group: setting.group ?? group,
           key: setting.key,
-          value: setting.value,
+          // The wire value is nullable; the admin type mirrors the form's string.
+          value: setting.value ?? "",
           is_public: setting.is_public ?? false,
         })),
       })),
@@ -59,16 +64,16 @@ export default function SettingsPage() {
           <h1 className="text-2xl font-bold tracking-tight">Pengaturan</h1>
           <p className="text-sm text-muted-foreground">Kelola pengaturan situs.</p>
         </div>
-        <Button onClick={save} disabled={saving}>
+        <Button onClick={save} disabled={saving || !!loadError}>
           {saving ? "Menyimpan..." : "Simpan Semua"}
         </Button>
       </div>
 
-      {message && (
-        <Card className={message.includes("berhasil") ? "border-green-500" : "border-destructive"}>
+      {displayMessage && (
+        <Card className={displayMessage.includes("berhasil") ? "border-green-500" : "border-destructive"}>
           <CardContent className="pt-6">
-            <p className={`text-sm ${message.includes("berhasil") ? "text-green-700" : "text-destructive"}`}>
-              {message}
+            <p className={`text-sm ${displayMessage.includes("berhasil") ? "text-green-700" : "text-destructive"}`}>
+              {displayMessage}
             </p>
           </CardContent>
         </Card>

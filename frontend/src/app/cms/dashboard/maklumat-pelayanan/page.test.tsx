@@ -2,28 +2,27 @@ import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("next/navigation", () => ({
-  useSearchParams: () => new URLSearchParams(""),
-  usePathname: () => "/cms/dashboard/maklumat-pelayanan",
-  useRouter: () => ({ replace: vi.fn(), push: vi.fn() }),
-}));
+const auth = vi.hoisted(() => ({ isAdminIt: true }));
+
+vi.mock("next/navigation", async () => {
+  const { nextNavigationMock } = await import("@/test-utils/cms-page-mocks");
+  return nextNavigationMock("/cms/dashboard/maklumat-pelayanan");
+});
 
 vi.mock("@/hooks/use-auth", () => ({
-  useAuth: () => ({ isAdminIt: true, isLoading: false }),
+  useAuth: () => ({ isAdminIt: auth.isAdminIt, isLoading: false }),
 }));
 
 vi.mock("@/lib/cms-admin-client", async () => {
-  const actual = await vi.importActual<typeof import("@/lib/cms-admin-client")>(
-    "@/lib/cms-admin-client",
-  );
-  return {
-    ...actual,
-    adminRequest: vi.fn(),
-    adminUpdateSettings: vi.fn(),
-  };
+  const { cmsAdminClientMock } = await import("@/test-utils/cms-page-mocks");
+  return cmsAdminClientMock();
 });
 
-import { adminRequest, adminUpdateSettings } from "@/lib/cms-admin-client";
+import {
+  adminRequest,
+  adminUpdateSettings,
+  adminUploadImage,
+} from "@/lib/cms-admin-client";
 
 import MaklumatPelayananSettingsPage from "./page";
 
@@ -42,9 +41,11 @@ const EXPECTED_PAYLOAD = {
 
 describe("MaklumatPelayananSettingsPage", () => {
   beforeEach(() => {
+    auth.isAdminIt = true;
     vi.mocked(adminRequest).mockReset();
     vi.mocked(adminUpdateSettings).mockReset();
     vi.mocked(adminUpdateSettings).mockResolvedValue({ message: "ok" });
+    vi.mocked(adminUploadImage).mockReset();
   });
   afterEach(cleanup);
 
@@ -75,5 +76,43 @@ describe("MaklumatPelayananSettingsPage", () => {
     await waitFor(() =>
       expect(adminUpdateSettings).toHaveBeenCalledWith(EXPECTED_PAYLOAD),
     );
+  });
+
+  it("shows the load-failure message, not the save message, when loading fails", async () => {
+    vi.mocked(adminRequest).mockRejectedValue(new Error("HTTP 500"));
+
+    render(<MaklumatPelayananSettingsPage />);
+
+    expect(
+      await screen.findByText("Gagal memuat pengaturan Maklumat Pelayanan."),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByText("Gagal menyimpan pengaturan gambar Maklumat Pelayanan."),
+    ).toBeNull();
+  });
+
+  it("does not request settings for a non-admin and shows the access message", async () => {
+    auth.isAdminIt = false;
+
+    render(<MaklumatPelayananSettingsPage />);
+
+    expect(await screen.findByText(/tidak memiliki akses/i)).toBeInTheDocument();
+    expect(adminRequest).not.toHaveBeenCalled();
+  });
+
+  it("does not let a stale load error mask a later upload message", async () => {
+    vi.mocked(adminRequest).mockRejectedValueOnce(new Error("down"));
+    vi.mocked(adminUploadImage).mockResolvedValue({
+      data: { url: "/storage/baru.png" },
+    } as unknown as Awaited<ReturnType<typeof adminUploadImage>>);
+
+    const user = userEvent.setup();
+    render(<MaklumatPelayananSettingsPage />);
+
+    await screen.findByText("Gagal memuat pengaturan Maklumat Pelayanan.");
+    const [fileInput] = screen.getAllByLabelText("Upload gambar");
+    await user.upload(fileInput, new File(["x"], "x.png", { type: "image/png" }));
+
+    expect(await screen.findByText(/berhasil diunggah/i)).toBeInTheDocument();
   });
 });

@@ -32,20 +32,25 @@ function prettySelectors(value: string) {
 export default function TextToSpeechSettingsPage() {
   const [voiceMessage, setVoiceMessage] = useState<string | null>(null);
 
-  const { values, setValue, loading, saving, message, save } = useSettingsForm({
+  const { values, setValue, loading, saving, message, loadError, save } = useSettingsForm({
     keys: KEYS,
     defaults,
     transform: (key, value) => (key === "tts_ignore_selectors" ? prettySelectors(value) : value),
     validate: (payload) => {
       try {
-        JSON.parse(payload.tts_ignore_selectors || "[]");
-        return null;
+        const parsed = JSON.parse(payload.tts_ignore_selectors || "[]");
+        // Consumers iterate selector strings; other JSON shapes are invalid.
+        if (Array.isArray(parsed) && parsed.every((item) => typeof item === "string")) {
+          return null;
+        }
       } catch {
-        return "Gagal menyimpan. Pastikan daftar selector berbentuk JSON array.";
+        // fall through to the shared error below
       }
+      return "Gagal menyimpan. Pastikan daftar selector berbentuk JSON array.";
     },
     successMessage: "Pengaturan text to speech berhasil disimpan.",
     errorMessage: "Gagal menyimpan. Pastikan daftar selector berbentuk JSON array.",
+    loadErrorMessage: "Gagal memuat pengaturan text to speech.",
   });
 
   const setBool = (key: string, value: boolean) => setValue(key, String(value));
@@ -55,7 +60,7 @@ export default function TextToSpeechSettingsPage() {
     setVoiceMessage(null);
     await save();
   };
-  const displayMessage = voiceMessage ?? message;
+  const displayMessage = voiceMessage ?? message ?? loadError;
 
   const testVoice = () => {
     if (!("speechSynthesis" in window) || !("SpeechSynthesisUtterance" in window)) {
@@ -77,7 +82,7 @@ export default function TextToSpeechSettingsPage() {
           <h1>Text to Speech</h1>
           <p>Atur pembaca suara untuk teks yang dipilih atau teks yang disentuh kursor di website publik.</p>
         </div>
-        <div className="operation-hero__actions"><Button variant="outline" onClick={testVoice}>Tes suara</Button><Button onClick={handleSave} disabled={saving}>{saving ? "Menyimpan..." : "Simpan"}</Button></div>
+        <div className="operation-hero__actions"><Button variant="outline" onClick={testVoice}>Tes suara</Button><Button onClick={handleSave} disabled={saving || !!loadError}>{saving ? "Menyimpan..." : "Simpan"}</Button></div>
       </div>
       {displayMessage ? <p className="rounded-xl border bg-card px-4 py-3 text-sm" aria-live="polite">{displayMessage}</p> : null}
 

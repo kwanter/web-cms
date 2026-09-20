@@ -6,7 +6,8 @@ import { adminRequest, adminUpdateSettings } from "@/lib/cms-admin-client";
 
 export interface WireSetting {
   key: string;
-  value: string;
+  /** Nullable on the backend (`longText('value')->nullable()`), despite the wire contract. */
+  value: string | null;
   group?: string;
   is_public?: boolean;
 }
@@ -22,8 +23,12 @@ export interface UseSettingsFormOptions {
   transform?: (key: string, value: string) => string;
   /** Pre-save validation; return an error message to abort the save. */
   validate?: (values: Record<string, string>) => string | null;
+  /** Skip the protected load until true (auth-gated pages). Defaults to true. */
+  enabled?: boolean;
   successMessage: string;
   errorMessage: string;
+  /** Message shown when the load fails; defaults to errorMessage. */
+  loadErrorMessage?: string;
 }
 
 export interface UseSettingsFormResult {
@@ -44,12 +49,14 @@ export function useSettingsForm({
   defaults,
   transform,
   validate,
+  enabled = true,
   successMessage,
   errorMessage,
+  loadErrorMessage,
 }: UseSettingsFormOptions): UseSettingsFormResult {
   const [values, setValues] = useState<Record<string, string>>(defaults ?? {});
   const [raw, setRaw] = useState<WireSettings | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(enabled);
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -63,6 +70,12 @@ export function useSettingsForm({
   keysRef.current = keys;
 
   useEffect(() => {
+    if (!enabled) {
+      // Auth-gated pages must not fire the protected read at all.
+      setLoading(false);
+      return;
+    }
+
     let cancelled = false;
 
     (async () => {
@@ -75,15 +88,18 @@ export function useSettingsForm({
         const flat: Record<string, string> = {};
         for (const setting of Object.values(data).flat()) {
           if (keysRef.current && !keysRef.current.includes(setting.key)) continue;
+          // The value column is nullable; a null would make controlled inputs
+          // uncontrolled — normalize it away at the boundary.
+          const value = typeof setting.value === "string" ? setting.value : "";
           flat[setting.key] = transformRef.current
-            ? transformRef.current(setting.key, setting.value)
-            : setting.value;
+            ? transformRef.current(setting.key, value)
+            : value;
         }
 
         setRaw(data);
         setValues({ ...(defaultsRef.current ?? {}), ...flat });
       } catch {
-        if (!cancelled) setLoadError(errorMessage);
+        if (!cancelled) setLoadError(loadErrorMessage ?? errorMessage);
       } finally {
         if (!cancelled) setLoading(false);
       }
@@ -92,13 +108,17 @@ export function useSettingsForm({
     return () => {
       cancelled = true;
     };
-  }, [refreshKey, errorMessage]);
+  }, [enabled, refreshKey, errorMessage, loadErrorMessage]);
 
   const setValue = useCallback((key: string, value: string) => {
     setValues((prev) => ({ ...prev, [key]: value }));
   }, []);
 
   const save = useCallback(async () => {
+    // Never write defaults over live settings: with a failed (or in-flight, or
+    // auth-disabled) load there is no reliable snapshot to PUT.
+    if (!enabled || loading || loadError) return;
+
     const payload = keys
       ? Object.fromEntries(keys.map((key) => [key, values[key] ?? defaults?.[key] ?? ""]))
       : values;
@@ -109,6 +129,8 @@ export function useSettingsForm({
       return;
     }
 
+    // Clear previous feedback; it must not linger while this save is pending.
+    setMessage(null);
     setSaving(true);
     try {
       await adminUpdateSettings(payload);
@@ -118,7 +140,7 @@ export function useSettingsForm({
     } finally {
       setSaving(false);
     }
-  }, [keys, values, defaults, validate, successMessage, errorMessage]);
+  }, [enabled, keys, values, defaults, validate, successMessage, errorMessage, loading, loadError]);
 
   const refetch = useCallback(() => setRefreshKey((n) => n + 1), []);
 

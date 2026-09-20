@@ -634,7 +634,8 @@ export type AdminMediaFile = {
 
 export type AdminMediaFileStats = {
   total: number;
-  total_size: number;
+  // null when the library is empty — SQL SUM over zero rows.
+  total_size: number | null;
   images: number;
   videos: number;
   pdfs: number;

@@ -56,8 +56,11 @@ export default function MaklumatPelayananSettingsPage() {
   const { values, setValue, loading, saving, message, loadError, save } = useSettingsForm({
     keys: IMAGE_KEYS,
     defaults: defaultValues,
+    // Non-admins must not fire the protected settings read at all.
+    enabled: isAdminIt,
     successMessage: "Pengaturan gambar Maklumat Pelayanan berhasil disimpan.",
     errorMessage: "Gagal menyimpan pengaturan gambar Maklumat Pelayanan.",
+    loadErrorMessage: "Gagal memuat pengaturan Maklumat Pelayanan.",
   });
 
   const previewValues = useMemo(
@@ -65,8 +68,9 @@ export default function MaklumatPelayananSettingsPage() {
     [values],
   );
 
-  // Upload feedback sits beside the hook's save message; load failures reuse the hook.
-  const displayMessage = loadError ?? uploadMessage ?? message;
+  // Upload feedback sits beside the hook's save message; a stale load error
+  // must not mask feedback from a later successful action.
+  const displayMessage = uploadMessage ?? message ?? loadError;
 
   const handleUpload = async (key: ImageKey, file: File | undefined) => {
     if (!file) return;
@@ -113,7 +117,7 @@ export default function MaklumatPelayananSettingsPage() {
             Update dua gambar widget Maklumat Pelayanan di halaman depan. Upload gambar baru, cek preview, lalu simpan perubahan.
           </p>
         </div>
-        <Button onClick={handleSave} disabled={saving || uploadingKey !== null}>
+        <Button onClick={handleSave} disabled={saving || uploadingKey !== null || !!loadError}>
           {saving ? "Menyimpan..." : "Simpan Perubahan"}
         </Button>
       </div>

@@ -36,6 +36,51 @@ describe("SyncStatusCard", () => {
     expect(screen.getByText(/terakhir:/i)).toHaveTextContent(/Agu 2026/);
   });
 
+  it("maps run status to the badge variant and localized label", () => {
+    const { rerender } = render(
+      <SyncStatusCard
+        run={{ ...run, status: "success" }}
+        title="Status Sinkronisasi RSS"
+        summary="4 item tersimpan"
+        syncing={false}
+        onSync={vi.fn()}
+      />,
+    );
+    expect(screen.getByText("Berhasil")).toHaveAttribute(
+      "data-variant",
+      "default",
+    );
+
+    rerender(
+      <SyncStatusCard
+        run={{ ...run, status: "partial" }}
+        title="Status Sinkronisasi RSS"
+        summary="2 item tersimpan"
+        syncing={false}
+        onSync={vi.fn()}
+      />,
+    );
+    expect(screen.getByText("Sebagian")).toHaveAttribute(
+      "data-variant",
+      "secondary",
+    );
+
+    rerender(
+      <SyncStatusCard
+        run={{ ...run, status: "failed", error_message: "Gagal terhubung ke SIPP" }}
+        title="Status Sinkronisasi RSS"
+        summary="0 item tersimpan"
+        syncing={false}
+        onSync={vi.fn()}
+      />,
+    );
+    expect(screen.getByText("Gagal")).toHaveAttribute(
+      "data-variant",
+      "destructive",
+    );
+    expect(screen.getByText("Gagal terhubung ke SIPP")).toBeInTheDocument();
+  });
+
   it("shows the never-synced state with the per-page fallback variant", () => {
     render(
       <SyncStatusCard

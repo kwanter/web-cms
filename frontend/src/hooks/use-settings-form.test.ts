@@ -1,5 +1,5 @@
-import { act, renderHook, waitFor } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { act, cleanup, renderHook, waitFor } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@/lib/cms-admin-client", () => ({
   adminRequest: vi.fn(),
@@ -20,6 +20,7 @@ const WIRE = {
 
 describe("useSettingsForm", () => {
   beforeEach(() => vi.clearAllMocks());
+  afterEach(cleanup);
 
   it("flattens, filters by keys, transforms and merges defaults", async () => {
     vi.mocked(adminRequest).mockResolvedValue(WIRE);
@@ -133,5 +134,103 @@ describe("useSettingsForm", () => {
     await waitFor(() => expect(result.current.loading).toBe(false));
     act(() => result.current.setValue("site_name", "Baru"));
     expect(result.current.values.site_name).toBe("Baru");
+  });
+
+  it("skips the protected load until enabled", async () => {
+    vi.mocked(adminRequest).mockResolvedValue(WIRE);
+
+    const { result, rerender } = renderHook(
+      ({ enabled }: { enabled: boolean }) =>
+        useSettingsForm({ enabled, successMessage: "ok-msg", errorMessage: "err-msg" }),
+      { initialProps: { enabled: false } },
+    );
+
+    expect(result.current.loading).toBe(false);
+    expect(adminRequest).not.toHaveBeenCalled();
+
+    rerender({ enabled: true });
+    await waitFor(() => expect(result.current.loading).toBe(false));
+    expect(adminRequest).toHaveBeenCalledTimes(1);
+  });
+
+  it("normalizes null wire values to empty strings", async () => {
+    vi.mocked(adminRequest).mockResolvedValue({
+      general: [{ key: "site_name", value: null }],
+    });
+
+    const { result } = renderHook(() =>
+      useSettingsForm({ successMessage: "ok-msg", errorMessage: "err-msg" }),
+    );
+
+    await waitFor(() => expect(result.current.loading).toBe(false));
+    expect(result.current.values.site_name).toBe("");
+  });
+
+  it("uses loadErrorMessage for load failures when provided", async () => {
+    vi.mocked(adminRequest).mockRejectedValueOnce(new Error("down"));
+
+    const { result } = renderHook(() =>
+      useSettingsForm({
+        successMessage: "ok-msg",
+        errorMessage: "err-msg",
+        loadErrorMessage: "load-msg",
+      }),
+    );
+
+    await waitFor(() => expect(result.current.loading).toBe(false));
+    expect(result.current.loadError).toBe("load-msg");
+  });
+
+  it("blocks saving when the initial load failed", async () => {
+    vi.mocked(adminRequest).mockRejectedValueOnce(new Error("down"));
+
+    const { result } = renderHook(() =>
+      useSettingsForm({ successMessage: "ok-msg", errorMessage: "err-msg" }),
+    );
+
+    await waitFor(() => expect(result.current.loading).toBe(false));
+    await act(async () => {
+      await result.current.save();
+    });
+
+    expect(adminUpdateSettings).not.toHaveBeenCalled();
+  });
+
+  it("clears the previous message while a save is pending", async () => {
+    vi.mocked(adminRequest).mockResolvedValue(WIRE);
+
+    const { result } = renderHook(() =>
+      useSettingsForm({ successMessage: "ok-msg", errorMessage: "err-msg" }),
+    );
+
+    await waitFor(() => expect(result.current.loading).toBe(false));
+
+    // First save completes and leaves its success message on screen.
+    await act(async () => {
+      await result.current.save();
+    });
+    expect(result.current.message).toBe("ok-msg");
+
+    // Second save: the previous message must clear while it is pending.
+    let resolveUpdate!: () => void;
+    vi.mocked(adminUpdateSettings).mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          resolveUpdate = () => resolve({ message: "ok" });
+        }),
+    );
+
+    let pending!: Promise<void>;
+    act(() => {
+      pending = result.current.save();
+    });
+
+    expect(result.current.message).toBeNull();
+
+    await act(async () => {
+      resolveUpdate();
+      await pending;
+    });
+    expect(result.current.message).toBe("ok-msg");
   });
 });

@@ -35,9 +35,9 @@ interface AdminListShellProps {
   columns: number;
   /** <TableRow> of <TableHead> cells; the shell owns Table/TableHeader. */
   tableHead: ReactNode;
-  /** Mapped desktop rows — rendered only when !loading && !isEmpty. */
+  /** Mapped desktop rows — rendered when not loading and not showing the empty state. */
   rows: ReactNode;
-  /** Mapped mobile cards — rendered only when !loading && !isEmpty. */
+  /** Mapped mobile cards — rendered when not loading and not showing the empty state. */
   cards: ReactNode;
   /** Configured <Pagination />. */
   pagination?: ReactNode;
@@ -86,6 +86,10 @@ export function AdminListShell({
   pagination,
   overlay,
 }: AdminListShellProps) {
+  // A failed initial fetch surfaces the error banner; suppress the empty state
+  // so users never see "Gagal memuat" next to "Tidak ada … ditemukan".
+  const showEmptyState = isEmpty && !error;
+
   return (
     <div className="space-y-4">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -94,12 +98,12 @@ export function AdminListShell({
           <p className="text-sm text-muted-foreground">{countLabel}</p>
         </div>
         {createHref && createLabel && (
-          <Link href={createHref}>
-            <Button>
+          <Button asChild>
+            <Link href={createHref}>
               {CreateIcon && <CreateIcon className="mr-2 h-4 w-4" />}
               {createLabel}
-            </Button>
-          </Link>
+            </Link>
+          </Button>
         )}
       </div>
 
@@ -123,7 +127,7 @@ export function AdminListShell({
                     </TableCell>
                   </TableRow>
                 ))
-              ) : isEmpty ? (
+              ) : showEmptyState ? (
                 <TableRow>
                   <TableCell colSpan={columns}>
                     <div className="py-8">
@@ -147,7 +151,7 @@ export function AdminListShell({
               <Skeleton className="h-3 w-1/2 mb-3" />
             </Card>
           ))
-        ) : isEmpty ? (
+        ) : showEmptyState ? (
           <Card className="p-8">
             <EmptyState icon={emptyIcon} title={emptyTitle} hint={emptyHint} />
           </Card>

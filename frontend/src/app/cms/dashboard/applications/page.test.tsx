@@ -75,7 +75,11 @@ describe("ApplicationsPage", () => {
         expect.any(AbortSignal),
       ),
     );
-    expect((await screen.findAllByText(application.name)).length).toBeGreaterThan(0);
+    expect(await screen.findByText(application.name)).toBeInTheDocument();
+    expect(screen.getByText("Pendaftaran perkara secara daring")).toBeInTheDocument();
+    expect(screen.getByText(application.category)).toBeInTheDocument();
+    expect(screen.getByText(application.location)).toBeInTheDocument();
+    expect(screen.getByText("Aktif")).toBeInTheDocument();
   });
 
   it("deletes an application through the right endpoint", async () => {
@@ -94,6 +98,9 @@ describe("ApplicationsPage", () => {
     await user.click(deleteButton);
 
     const dialog = await screen.findByRole("dialog");
+    expect(
+      within(dialog).getByText(new RegExp(application.name)),
+    ).toBeInTheDocument();
     await user.click(within(dialog).getByRole("button", { name: "Hapus" }));
 
     await waitFor(() =>

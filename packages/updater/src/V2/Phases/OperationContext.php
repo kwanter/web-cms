@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace WebCms\Updater\V2\Phases;
 
-use App\Models\SystemUpdate;
+use WebCms\Updater\Contracts\SystemUpdateRecord;
 use WebCms\Updater\V2\ControlPlaneException;
 use WebCms\Updater\V2\ControlRoot;
 use WebCms\Updater\V2\FrontendStageValidator;
@@ -30,28 +30,28 @@ final class OperationContext
     // --- ManifestReader delegation ---
 
     /** @return array<string, mixed> */
-    public function manifest(SystemUpdate $update): array
+    public function manifest(SystemUpdateRecord $update): array
     {
         return $this->reader->manifest($update);
     }
 
-    public function operationIdLoose(SystemUpdate $update): ?string
+    public function operationIdLoose(SystemUpdateRecord $update): ?string
     {
         return $this->reader->operationIdLoose($update);
     }
 
-    public function operationId(SystemUpdate $update): string
+    public function operationId(SystemUpdateRecord $update): string
     {
         return $this->reader->operationId($update);
     }
 
-    public function schemaState(SystemUpdate $update): SchemaMigrationState
+    public function schemaState(SystemUpdateRecord $update): SchemaMigrationState
     {
         return $this->reader->schemaState($update);
     }
 
     /** @param string|array<int, string> $expected */
-    public function assertStatus(SystemUpdate $update, string|array $expected): void
+    public function assertStatus(SystemUpdateRecord $update, string|array $expected): void
     {
         $this->reader->assertStatus($update, $expected);
     }

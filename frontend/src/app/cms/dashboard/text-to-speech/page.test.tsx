@@ -2,25 +2,18 @@ import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("next/navigation", () => ({
-  useSearchParams: () => new URLSearchParams(""),
-  usePathname: () => "/cms/dashboard/text-to-speech",
-  useRouter: () => ({ replace: vi.fn(), push: vi.fn() }),
-}));
+vi.mock("next/navigation", async () => {
+  const { nextNavigationMock } = await import("@/test-utils/cms-page-mocks");
+  return nextNavigationMock("/cms/dashboard/text-to-speech");
+});
 
 vi.mock("@/hooks/use-auth", () => ({
   useAuth: () => ({ hasRole: (role: string) => role === "admin_it" }),
 }));
 
 vi.mock("@/lib/cms-admin-client", async () => {
-  const actual = await vi.importActual<typeof import("@/lib/cms-admin-client")>(
-    "@/lib/cms-admin-client",
-  );
-  return {
-    ...actual,
-    adminRequest: vi.fn(),
-    adminUpdateSettings: vi.fn(),
-  };
+  const { cmsAdminClientMock } = await import("@/test-utils/cms-page-mocks");
+  return cmsAdminClientMock();
 });
 
 import { adminRequest, adminUpdateSettings } from "@/lib/cms-admin-client";
@@ -86,5 +79,27 @@ describe("TextToSpeechSettingsPage", () => {
     await waitFor(() =>
       expect(adminUpdateSettings).toHaveBeenCalledWith(EXPECTED_PAYLOAD),
     );
+  });
+
+  it("rejects selector JSON that is not an array of strings", async () => {
+    vi.mocked(adminRequest).mockResolvedValue(WIRE);
+    const user = userEvent.setup();
+
+    render(<TextToSpeechSettingsPage />);
+
+    const selectors = await screen.findByLabelText("Selector yang diabaikan");
+    await user.clear(selectors);
+    await user.click(selectors);
+    await user.paste('{"a":1}');
+    await user.click(screen.getByRole("button", { name: "Simpan" }));
+
+    await waitFor(() =>
+      expect(
+        screen.getByText(
+          "Gagal menyimpan. Pastikan daftar selector berbentuk JSON array.",
+        ),
+      ).toBeInTheDocument(),
+    );
+    expect(adminUpdateSettings).not.toHaveBeenCalled();
   });
 });

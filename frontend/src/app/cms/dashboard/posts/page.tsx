@@ -84,6 +84,13 @@ function PostsContent() {
   const statusFilter = filters.status ?? "";
   const isTrash = filters.trashed === "1";
   const total = meta.total;
+  // Trash mode has its own empty reason — new posts never appear there.
+  const emptyHint =
+    search || statusFilter
+      ? "Coba ubah filter pencarian"
+      : isTrash
+        ? "Berita yang dihapus akan muncul di sini"
+        : "Tulis berita baru untuk memulai";
 
   const publishedCount = meta.counts?.published;
   const draftCount = meta.counts?.draft;
@@ -150,7 +157,7 @@ function PostsContent() {
       loading={loading}
       isEmpty={posts.length === 0}
       emptyTitle="Tidak ada berita ditemukan"
-      emptyHint={search || statusFilter ? "Coba ubah filter pencarian" : "Tulis berita baru untuk memulai"}
+      emptyHint={emptyHint}
       emptyIcon={FileText}
       columns={5}
       tableHead={

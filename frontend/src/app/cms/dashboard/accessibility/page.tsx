@@ -33,12 +33,16 @@ function parseBool(value: string | undefined) {
 }
 
 export default function AccessibilitySettingsPage() {
-  const { values, setValue, loading, saving, message, save } = useSettingsForm({
+  const { values, setValue, loading, saving, message, loadError, save } = useSettingsForm({
     keys: KEYS,
     defaults,
     successMessage: "Pengaturan aksesibilitas berhasil disimpan.",
     errorMessage: "Gagal menyimpan pengaturan aksesibilitas.",
+    loadErrorMessage: "Gagal memuat pengaturan aksesibilitas.",
   });
+
+  // Fresh action feedback wins; otherwise a failed load is surfaced here too.
+  const displayMessage = message ?? loadError;
 
   const setBool = (key: string, value: boolean) => setValue(key, String(value));
 
@@ -53,11 +57,11 @@ export default function AccessibilitySettingsPage() {
           <p>Atur bantuan tampilan untuk pengunjung dengan disabilitas: ukuran teks, kontras, fokus, dan preferensi animasi.</p>
         </div>
         <div className="operation-hero__actions">
-          <Button onClick={save} disabled={saving}>{saving ? "Menyimpan..." : "Simpan"}</Button>
+          <Button onClick={save} disabled={saving || !!loadError}>{saving ? "Menyimpan..." : "Simpan"}</Button>
         </div>
       </div>
 
-      {message ? <p className="rounded-xl border bg-card px-4 py-3 text-sm" aria-live="polite">{message}</p> : null}
+      {displayMessage ? <p className="rounded-xl border bg-card px-4 py-3 text-sm" aria-live="polite">{displayMessage}</p> : null}
 
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_360px]">
         <Card>
