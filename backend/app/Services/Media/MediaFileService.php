@@ -178,20 +178,49 @@ class MediaFileService
                 }
                 $handledMedia[$mediaId] = true;
 
-                $stillLinked = GalleryItem::query()
-                    ->where('media_file_id', $mediaId)
-                    ->exists(); // live rows only — soft-deleted are excluded
-
-                if (isset($usedIds[$mediaId]) || $stillLinked) {
+                // Protection fast-path from the batch snapshot (bounded N+1).
+                if (isset($usedIds[$mediaId])) {
                     $protected++;
 
                     continue;
                 }
 
-                if (Storage::disk($mediaFile->disk)->exists($mediaFile->path)) {
-                    Storage::disk($mediaFile->disk)->delete($mediaFile->path);
+                // Deletion path: re-verify under a row lock so a reference
+                // committed after the snapshot cannot be missed (audit
+                // follow-up: TOCTOU). Note: post/collection reference writes
+                // do not take this lock, so the lock serializes concurrent
+                // purges/destroys of the same file and the fresh read below
+                // minimizes (but cannot fully close) the race with them.
+                $locked = MediaFile::withTrashed()
+                    ->whereKey($mediaId)
+                    ->lockForUpdate()
+                    ->first();
+
+                if ($locked === null) {
+                    // Deleted concurrently by another purge/destroy run.
+                    continue;
                 }
-                $mediaFile->forceDelete();
+
+                if ($this->usageResolver->isUsed($locked)) {
+                    $protected++;
+
+                    continue;
+                }
+
+                $stillLinked = GalleryItem::query()
+                    ->where('media_file_id', $mediaId)
+                    ->exists(); // live rows only — soft-deleted are excluded
+
+                if ($stillLinked) {
+                    $protected++;
+
+                    continue;
+                }
+
+                if (Storage::disk($locked->disk)->exists($locked->path)) {
+                    Storage::disk($locked->disk)->delete($locked->path);
+                }
+                $locked->forceDelete();
             }
         });
 

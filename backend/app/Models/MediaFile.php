@@ -114,16 +114,17 @@ class MediaFile extends Model
                 // Force delete — cascade hard delete
                 $items->each(fn (GalleryItem $item) => $item->forceDelete());
             } elseif ($items->isNotEmpty()) {
-                // Soft delete — one bulk update (GalleryItem has no observers,
-                // so no per-item events are skipped) with the same 30-day
-                // expiry bookkeeping as PostObserver::deleted, so the gallery
-                // purge can reap them (audit P4 / S5 + perf follow-up).
+                // Soft delete — cascade to linked GalleryItems. The expiry is
+                // written in ONE bulk update (no per-item save + update-audit
+                // noise), then each item is soft-deleted through the model so
+                // the AuditObserver and cache invalidation fire exactly as
+                // they did before this cascade existed (audit follow-up — a
+                // bulk update would silently drop the per-item audit rows).
                 GalleryItem::query()
                     ->whereIn('id', $items->pluck('id'))
-                    ->update([
-                        'deleted_at' => now(),
-                        'trash_expires_at' => now()->addDays(30),
-                    ]);
+                    ->update(['trash_expires_at' => now()->addDays(30)]);
+
+                $items->each(fn (GalleryItem $item) => $item->delete());
             }
         });
 

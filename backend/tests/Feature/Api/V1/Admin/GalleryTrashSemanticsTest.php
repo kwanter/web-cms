@@ -120,6 +120,24 @@ class GalleryTrashSemanticsTest extends TestCase
         $this->assertNull($restored->trash_expires_at, 'restored items must not keep a stale expiry');
     }
 
+    public function test_media_trash_cascade_writes_gallery_item_audit_rows(): void
+    {
+        $media = $this->mediaFile();
+        $item = GalleryItem::factory()->create(['media_file_id' => $media->id]);
+
+        app(MediaFileService::class)->bulkTrash(collect([$media]));
+
+        // GalleryItem is observed by AuditObserver (AppServiceProvider); the
+        // cascade must keep emitting the per-item delete audit it always did —
+        // a bulk update would silently drop it (audit follow-up).
+        $this->assertDatabaseHas('audit_logs', [
+            'action_type' => 'delete',
+            'module' => 'gallery_items',
+            'record_type' => GalleryItem::class,
+            'record_id' => $item->id,
+        ]);
+    }
+
     public function test_nightly_purge_still_deletes_unreferenced_media(): void
     {
         $media = $this->mediaFile();
