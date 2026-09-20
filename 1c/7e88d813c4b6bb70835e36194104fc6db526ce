@@ -1,0 +1,27 @@
+frontend/src/app/cms/dashboard/statistics/page.test.tsx
+  s_3b3dc8ab8d8695::t_0ac57f278d2c72 82-83
+frontend/src/components/cms/application-editor.test.tsx
+  s_3b3dc8ab8d8695::t_77d7e9ce377dc1 24,48,81-89,94-115
+frontend/src/components/cms/statistic-editor.test.tsx
+  s_3b3dc8ab8d8695::t_b81386f27b1e6d 79-89
+frontend/src/components/cms/survey-editor.test.tsx
+  s_3b3dc8ab8d8695::t_e05a6bccc2da14 87-108
+frontend/src/components/cms/user-editor.test.tsx
+  s_3b3dc8ab8d8695::t_cb8aea8d3674bc 23,43,85-105
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "1c7e88d813c4b6bb70835e36194104fc6db526ce",
+  "prompts": {},
+  "sessions": {
+    "s_3b3dc8ab8d8695": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_f41b0c2f3ffeAPm4WeQlrgu7Yg",
+        "model": "unknown"
+      },
+      "human_author": "ragrin <kwanterpepen@gmail.com>"
+    }
+  }
+}
