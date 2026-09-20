@@ -1,0 +1,22 @@
+docs/archive/2026-09-19/plan-wire-conformance-2026-09-19.md
+  s_92757d3350486b::t_2b152d08f96017 258-259
+  s_92757d3350486b::t_f545bc0e2869ba 25
+  s_92757d3350486b::t_a3ef2967447556 9
+  s_92757d3350486b::t_980e79297cb642 156-158
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "ba0a28c9b8355d48513559ce76c5626f005ffe46",
+  "prompts": {},
+  "sessions": {
+    "s_92757d3350486b": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_f43b50165ffe9NLKZyjsH9kG4i",
+        "model": "unknown"
+      },
+      "human_author": "ragrin <kwanterpepen@gmail.com>"
+    }
+  }
+}
