@@ -16,6 +16,7 @@ const PINNED_ASSERTIONS = [
   "_IntegrationRun",
   "_SippSchedule",
   "_AdminRssItem",
+  "_AdminMediaFileStats",
 ] as const;
 
 describe("api-conformance pinning", () => {

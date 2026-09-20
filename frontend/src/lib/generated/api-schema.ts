@@ -1917,6 +1917,17 @@ export interface components {
             updated_at: string | null;
             deleted_at?: string | null;
         };
+        /** MediaFileStatsResource */
+        MediaFileStatsResource: {
+            total: number;
+            total_size: number | null;
+            images: number;
+            videos: number;
+            pdfs: number;
+            documents: number;
+            trash_count: number;
+            expiring_soon: number;
+        };
         /** MenuResource */
         MenuResource: {
             id: number;
@@ -1996,6 +2007,42 @@ export interface components {
             media?: unknown[];
             categories?: unknown[];
             tags?: unknown[];
+        };
+        /** PublicApplicationResource */
+        PublicApplicationResource: {
+            id: number;
+            name: string;
+            slug: string;
+            description: string | null;
+            url_link: string;
+            icon_path: string | null;
+            banner_path: string | null;
+            disk: string;
+            category: string;
+            location: string;
+            sort_order: number;
+            is_active: boolean;
+            /** Format: date-time */
+            created_at: string | null;
+            /** Format: date-time */
+            updated_at: string | null;
+        };
+        /** PublicCaseStatisticResource */
+        PublicCaseStatisticResource: {
+            id: number;
+            period: string;
+            case_type: string;
+            classification: string;
+            sisa_bulan_lalu: number;
+            perkara_masuk: number;
+            putus: number;
+            minutasi: number;
+            belum_minutasi: number;
+            sisa: number;
+            /** Format: date-time */
+            created_at: string | null;
+            /** Format: date-time */
+            updated_at: string | null;
         };
         /** RenameMediaFileRequest */
         RenameMediaFileRequest: {
@@ -2924,16 +2971,21 @@ export interface operations {
         requestBody?: never;
         responses: {
             /**
-             * @description ponytail: ->resolve() returns the bare array (no {data: ...} wrap) to
-             *     match the existing public wire shape — upgrade path: switch to
-             *     response() and document the envelope change in Task 7 codegen.
+             * @description Typed envelope: {data: [...]} — Scramble can introspect the
+             *     collection, closing the unknown[] spec gap (audit P3 follow-up).
+             *
+             *
+             *
+             *     Array of `PublicApplicationResource`
              */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown[];
+                    "application/json": {
+                        data: components["schemas"]["PublicApplicationResource"][];
+                    };
                 };
             };
         };
@@ -3186,13 +3238,22 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Keep bare-array shape (existing wire contract). */
+            /**
+             * @description Typed envelope: {data: [...]} — Scramble can introspect the
+             *     collection, closing the unknown[] spec gap (audit P3 follow-up).
+             *
+             *
+             *
+             *     Array of `PublicCaseStatisticResource`
+             */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown[];
+                    "application/json": {
+                        data: components["schemas"]["PublicCaseStatisticResource"][];
+                    };
                 };
             };
         };
@@ -4219,32 +4280,13 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
+            /** @description `MediaFileStatsResource` */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        id: number;
-                        filename: string;
-                        original_name: string;
-                        mime_type: string;
-                        size: number;
-                        disk: string;
-                        path: string;
-                        uploaded_by: number | null;
-                        /** Format: date-time */
-                        created_at: string | null;
-                        /** Format: date-time */
-                        updated_at: string | null;
-                        alt_text: string | null;
-                        description: string | null;
-                        is_favorite: boolean;
-                        /** Format: date-time */
-                        deleted_at: string | null;
-                        /** Format: date-time */
-                        trash_expires_at: string | null;
-                    };
+                    "application/json": components["schemas"]["MediaFileStatsResource"];
                 };
             };
             401: components["responses"]["AuthenticationException"];
