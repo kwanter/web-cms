@@ -90,5 +90,10 @@ describe("UsersPage", () => {
     await waitFor(() =>
       expect(adminDelete).toHaveBeenCalledWith("admin/users", staffUser.id),
     );
+
+    // Page-level contract: confirming closes the dialog and refetches the
+    // list (initial load + post-delete refetch = 2 adminList calls).
+    await waitFor(() => expect(adminList).toHaveBeenCalledTimes(2));
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
 });

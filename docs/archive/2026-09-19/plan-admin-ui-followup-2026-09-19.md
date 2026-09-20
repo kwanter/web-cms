@@ -6,7 +6,7 @@
 
 **Architecture:** The parent plan (archived on this branch at `docs/archive/2026-09-19/plan-admin-ui-extraction-2026-09-19.md`) already shipped `useResourceActions`, `ResourceDeleteDialog`, `AdminListShell` and migrated `pages`/`posts`. This follow-up applies the SAME dialog/actions recipe to four more pages (their larger page chrome stays untouched — shell migration is not in scope here), and extracts the two duplicated feed helpers into shared modules.
 
-**Tech Stack:** React 19, Next.js 16, TypeScript 5, Vitest 3 + Testing Library.
+**Tech Stack:** React 19, Next.js 16, TypeScript 5, Vitest 5 + Testing Library.
 
 **Sources:** Audit 2026-09-19 P2 deep-dive (delete dialog re-implemented 6×; rss/youtube duplication); parent plan's Out-of-scope list.
 
@@ -38,7 +38,7 @@
 ### Task 0: Branch + baseline
 
 ```bash
-cd /Users/macbook/Developer/php/web-cms
+cd "$(git rev-parse --show-toplevel)"
 git checkout feature/admin-ui-extraction-2026-09-19
 git checkout -b feature/admin-ui-followup-2026-09-19
 cd frontend && npm run typecheck && npm run test    # green; record count (expect 490)
@@ -72,8 +72,8 @@ cd frontend && npm run typecheck && npm run test    # green; record count (expec
 
 **Files:** new `sync-status-card.tsx` (+test), new `format-date-time.ts`, 2 pages
 
-- [ ] **Step 1: Check for an existing date util** (`grep -rn "toLocaleDateString\|formatDateTime" frontend/src/lib | head`). If a shared formatter exists, reuse it and skip creating a file.
-- [ ] **Step 2: Extract `formatDateTime`** — read both current implementations (`rss-feeds:29`, `youtube-feed:30`); they are near-identical; create the shared module with the exact body (single source), re-export-free.
+- [ ] **Step 1: Check for an existing date util** (`grep -rn "toLocaleDateString\|formatDateTime" src/lib | head`, run from `frontend/`). If a shared formatter exists, reuse it and skip creating a file.
+- [ ] **Step 2: Extract `formatDateTime`** — only if Step 1 found no existing helper: read both current implementations (`rss-feeds:29`, `youtube-feed:30`); they are near-identical; create the shared module with the exact body (single source), re-export-free. `src/lib/sipp-utils.ts` already exports `formatDateTime` — prefer importing `@/lib/sipp-utils` over creating a new file.
 - [ ] **Step 3: Extract `SyncStatusCard`** — read both implementations (`:41`/`:42`); they differ only in labels/props; create `frontend/src/components/cms/sync-status-card.tsx` with an explicit props interface covering both usages; migrate both pages to import it (their call sites stay otherwise verbatim).
 - [ ] **Step 4: Component test** — `sync-status-card.test.tsx`: renders last-sync time from a run, disables the button while `syncing`, fires `onSync`.
 - [ ] **Step 5: Verify** — `npm run test -- sync-status-card`, full `npm run test` (existing rss/youtube page tests, if any, stay green), typecheck, lint.
@@ -84,7 +84,7 @@ cd frontend && npm run typecheck && npm run test    # green; record count (expec
 ### Task 4: Full gates + archive
 
 - [ ] **Step 1:** `cd frontend && npm run typecheck && npm run test && npm run lint` (expect baseline + new tests; record actual).
-- [ ] **Step 2:** Archive: `ops/scripts/archive-plan.sh plan-admin-ui-followup-2026-09-19.md` + commit `docs: archive completed admin UI follow-up plan`.
+- [ ] **Step 2:** Archive: `cd .. && ops/scripts/archive-plan.sh plan-admin-ui-followup-2026-09-19.md` (the script lives at the repository root, one level above `frontend/`) + commit `docs: archive completed admin UI follow-up plan`.
 
 ## Out of scope (next follow-ups, in priority order)
 
