@@ -67,15 +67,29 @@ final class UpdaterCoverageRosterTest extends TestCase
             ."\nAdd a test, or list them in KNOWN_WITHOUT_DIRECT_REFS with an audit note.");
     }
 
+    /**
+     * The debt list must stay accurate in BOTH directions: entries whose file
+     * vanished are stale, and entries that gained their first test reference
+     * are paid-down debt that must be removed so the roster keeps reporting
+     * progress (a listed class that is referenced again is a silent rot).
+     */
     public function test_known_debt_list_has_no_stale_entries(): void
     {
         $repoRoot = dirname(__DIR__, 3).'/..';
         $srcDir = $repoRoot.'/packages/updater/src';
+        $corpus = $this->gatherCorpus($repoRoot.'/backend/tests');
 
         foreach (self::KNOWN_WITHOUT_DIRECT_REFS as $relative) {
             $this->assertFileExists(
                 $srcDir.'/'.$relative,
                 "Stale known-debt entry: {$relative} no longer exists — remove it from the list.",
+            );
+
+            $class = pathinfo($relative, PATHINFO_FILENAME);
+            $this->assertSame(
+                0,
+                preg_match('/\b'.preg_quote($class, '/').'\b/', $corpus),
+                "Paid-down debt: {$relative} is now referenced by tests — remove it from KNOWN_WITHOUT_DIRECT_REFS.",
             );
         }
     }

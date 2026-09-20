@@ -23,7 +23,7 @@
 
 - `backend/phpunit.xml`: `<source><include><directory>app</directory></include></source>`; testsuites `Unit` (tests/Unit) and `Feature` (tests/Feature); a `<php>` env block that must be preserved in any variant config (APP_KEY, SQLite memory, test secrets, `PUBLIC_DISK_ROOT`, `WORDPRESS_IMPORT_ENABLED`).
 - Coverage gate: `backend.yml` PHPUnit step runs `php artisan test --coverage --min=71` — applies to `app/` only.
-- 13 updater classes have zero direct test references (audit): `V2/BackendProbe.php`, `V2/Phases/{ActivatePhase,IdentityAssertions,ManifestReader,OperationContext,OperationPersistence,ReconcilePhase,RenameBoundary,RollbackPhase,StagePhase,VerifyPhase}.php`, `V2/Support/TreeOps.php`, `V2/Phases/PostRenameAction.php`.
+- 13 updater classes have zero direct test references (audit): `V2/BackendProbe.php`, `V2/Phases/{ActivatePhase,IdentityAssertions,ManifestReader,OperationContext,OperationPersistence,ReconcilePhase,RenameBoundary,RollbackPhase,StagePhase,VerifyPhase}.php`, `V2/Support/TreeOps.php`, `V2/PostRenameAction.php`.
 - Updater test inventory: 32 files / 9,901 LOC under `backend/tests/Unit/Updater` and `backend/tests/Feature/Updater`.
 - Existing guards in the same style: `backend/tests/Unit/Updater/UpdaterLocRatchetTest.php` (plain `PHPUnit\Framework\TestCase`, `dirname(__DIR__, 3).'/../packages/updater/src'` path pattern).
 - `vendor/bin/phpunit -c <config>` executes fine locally (verified; only coverage needs a driver).
@@ -109,7 +109,7 @@ final class UpdaterCoverageRosterTest extends TestCase
         'V2/Phases/ManifestReader.php',
         'V2/Phases/OperationContext.php',
         'V2/Phases/OperationPersistence.php',
-        'V2/Phases/PostRenameAction.php',
+        'V2/PostRenameAction.php',
         'V2/Phases/ReconcilePhase.php',
         'V2/Phases/RenameBoundary.php',
         'V2/Phases/RollbackPhase.php',

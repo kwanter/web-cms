@@ -12,7 +12,11 @@
     </testsuites>
     <source>
         <include>
-            <directory>../packages/updater/src</directory>
+            <!-- Executed copy: the path repo installs with symlink:false, so
+                 the autoloader resolves WebCms\Updater\* here, not under
+                 ../packages/updater/src. Filtering the checkout copy would
+                 omit every executed file from the report. -->
+            <directory>vendor/web-cms/updater/src</directory>
         </include>
     </source>
     <php>
