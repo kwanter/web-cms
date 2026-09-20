@@ -114,7 +114,7 @@ rsync -a \
   --exclude='database/*.sqlite*' \
   --exclude='vite.config.js' \
   --exclude='bun.lock' \
-  --exclude='web-cms' \
+  --exclude='/web-cms' \
   --exclude='.DS_Store' \
   --exclude='.phpunit.result.cache' \
   --exclude='1' \
