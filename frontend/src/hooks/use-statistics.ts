@@ -4,7 +4,8 @@ import { useState } from "react";
 import { toast } from "sonner";
 
 import { usePaginatedList } from "@/hooks/use-paginated-list";
-import { adminDelete, adminList, syncCaseStatistics } from "@/lib/cms-admin-client";
+import { useResourceActions } from "@/hooks/use-resource-actions";
+import { adminList, syncCaseStatistics } from "@/lib/cms-admin-client";
 import {
   calcPaginationRange,
   currentStatisticMonth,
@@ -14,8 +15,6 @@ import {
 import type { AdminCaseStatistic, AdminPaginatedResponse } from "@/lib/cms-admin-types";
 
 export function useStatistics() {
-  const [deleteTarget, setDeleteTarget] = useState<AdminCaseStatistic | null>(null);
-  const [deleting, setDeleting] = useState(false);
   const [syncOpen, setSyncOpen] = useState(false);
   const [syncMonth, setSyncMonth] = useState(currentStatisticMonth());
   const [syncYear, setSyncYear] = useState(currentStatisticYear());
@@ -47,21 +46,12 @@ export function useStatistics() {
   const perPage = Number(filters.per_page ?? 15);
   const setPerPage = (value: number) => setFilter("per_page", String(value));
 
-  const { start: rangeStart, end: rangeEnd } = calcPaginationRange(meta);
+  const actions = useResourceActions<AdminCaseStatistic>({
+    basePath: "admin/case-statistics",
+    refetch,
+  });
 
-  const handleDelete = async () => {
-    if (!deleteTarget) return;
-    setDeleting(true);
-    try {
-      await adminDelete("admin/case-statistics", deleteTarget.id);
-      setDeleteTarget(null);
-      refetch();
-    } catch {
-      // Error handled by admin client
-    } finally {
-      setDeleting(false);
-    }
-  };
+  const { start: rangeStart, end: rangeEnd } = calcPaginationRange(meta);
 
   const handleSync = async () => {
     setSyncing(true);
@@ -92,10 +82,7 @@ export function useStatistics() {
     setSearch,
     items,
     loading,
-    deleteTarget,
-    setDeleteTarget,
-    deleting,
-    handleDelete,
+    actions,
     syncOpen,
     setSyncOpen,
     syncMonth,
