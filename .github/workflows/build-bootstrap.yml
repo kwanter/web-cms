@@ -37,6 +37,21 @@ jobs:
           ref: ${{ env.BUILD_COMMIT }}
           fetch-depth: 1
 
+      # inputs.commit can select any historical commit, including ones that
+      # predate ops/scripts/check-artifact-forbidden.sh. Check out the guard
+      # from the workflow's own trigger ref (independent of BUILD_COMMIT) so
+      # the safety net is always available, not tied to the selected source
+      # tree.
+      - name: Checkout ops guard scripts
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 1
+          sparse-checkout: |
+            ops/scripts
+          sparse-checkout-cone-mode: false
+          path: ops-guard
+
       - name: Validate version provenance
         shell: bash
         run: |
@@ -179,11 +194,15 @@ jobs:
           unzip -p "/tmp/${PACKAGE_NAME}.zip" backend/bootstrap-manifest.json > /tmp/extracted-manifest.json
           php -r '
             $m = json_decode(file_get_contents("/tmp/extracted-manifest.json"), true, flags: JSON_THROW_ON_ERROR);
-            assert($m["package_kind"] === "backend-bootstrap");
-            assert($m["bootstrap_protocol"] === 1);
-            assert(strlen($m["package_commit"]) === 40);
-            assert(count($m["file_inventory"]) > 0);
-            echo "Manifest verified: " . count($m["file_inventory"]) . " files\n";
+            $fail = static function (string $message): never {
+                fwrite(STDERR, "::error::Manifest invalid: ".$message."\n");
+                exit(1);
+            };
+            if (($m["package_kind"] ?? null) !== "backend-bootstrap") { $fail("wrong package_kind"); }
+            if (($m["bootstrap_protocol"] ?? null) !== 1) { $fail("wrong bootstrap_protocol"); }
+            if (! is_string($m["package_commit"] ?? null) || strlen($m["package_commit"]) !== 40) { $fail("invalid package_commit"); }
+            if (! is_array($m["file_inventory"] ?? null) || count($m["file_inventory"]) === 0) { $fail("empty file_inventory"); }
+            echo "Manifest verified: ".count($m["file_inventory"])." files\n";
           '
 
           # Verify critical files exist in package
@@ -198,11 +217,11 @@ jobs:
             echo "OK $path"
           done
 
-          # Verify NO secrets leaked
-          if unzip -l "/tmp/${PACKAGE_NAME}.zip" | grep -E '\.env$|id_rsa|\.key$|\.pem$'; then
-            echo "::error::Forbidden secret files found in package"
-            exit 1
-          fi
+          # Verify NO forbidden files (shared guard: same policy as releases).
+          # Invoked from the sparse ops-guard checkout (workflow's own ref),
+          # not the selected BUILD_COMMIT tree, so older supported commits
+          # that predate this script still get the guard.
+          bash ops-guard/ops/scripts/check-artifact-forbidden.sh "/tmp/${PACKAGE_NAME}.zip"
 
       - name: Upload workflow artifact (NOT a GitHub Release)
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2

@@ -32,9 +32,8 @@
 
 set -euo pipefail
 
-readonly SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-readonly PROJECT_ROOT="$(cd "${SCRIPT_DIR}/../.." && pwd)"
-readonly SCRIPT_NAME="$(basename "${BASH_SOURCE[0]}")"
+SCRIPT_NAME="$(basename "${BASH_SOURCE[0]}")"
+readonly SCRIPT_NAME
 readonly VERSION="1.0.0"
 
 # Default options (will be overridden by env vars and cli args)
@@ -201,7 +200,7 @@ test_connection() {
     fi
     
     # Test basic connectivity
-    if MYSQL_PWD="${DB_PASS:-}" timeout "${timeout}" bash -c "echo 'SELECT 1' | mysql -h${DB_HOST} -P${DB_PORT} -u${DB_USER} --silent --skip-column-names" &>/dev/null; then
+    if MYSQL_PWD="${DB_PASS:-}" timeout "${timeout}" mysql "-h${DB_HOST}" "-P${DB_PORT}" "-u${DB_USER}" --silent --skip-column-names --execute='SELECT 1' &>/dev/null; then
         add_result "pass" "connection" "Successfully connected to MySQL server at ${DB_HOST}:${DB_PORT}"
         return 0
     else
