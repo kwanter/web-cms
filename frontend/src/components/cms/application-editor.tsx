@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState, useEffect } from "react";
+import { useState } from "react";
 
 import { useFormDirty } from "@/components/cms/editor-dirty";
 import { Button } from "@/components/ui/button";
@@ -16,6 +16,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
+import { useResourceForm } from "@/hooks/use-resource-form";
 import {
   adminCreate,
   adminFormRequest,
@@ -42,60 +43,60 @@ function titleToSlug(title: string): string {
     .slice(0, 100);
 }
 
+const EMPTY_FORM: AdminApplicationFormData = {
+  name: "",
+  slug: "",
+  description: "",
+  url_link: "",
+  category: "layanan",
+  location: "homepage",
+  is_active: true,
+};
+
 export default function ApplicationEditor({ applicationId }: ApplicationEditorProps) {
   const router = useRouter();
   const isEditing = !!applicationId;
 
-  const [saving, setSaving] = useState(false);
-  const [loading, setLoading] = useState(isEditing);
-  const [error, setError] = useState<string | null>(null);
   const [bannerPreview, setBannerPreview] = useState<string | null>(null);
   const [bannerFile, setBannerFile] = useState<File | null>(null);
 
-  const [form, setForm] = useState<AdminApplicationFormData>({
-    name: "",
-    slug: "",
-    description: "",
-    url_link: "",
-    category: "layanan",
-    location: "homepage",
-    is_active: true,
-  });
+  const { form, setForm, loading, saving, error, submit } =
+    useResourceForm<AdminApplicationFormData>({
+      initial: EMPTY_FORM,
+      load: applicationId
+        ? () =>
+            adminShow<AdminResourceResponse<AdminApplication>>(
+              "admin/applications",
+              applicationId,
+            ).then((res) => {
+              const app = res.data;
+              // Load existing banner
+              if (app.banner_path) {
+                setBannerPreview(resolveAdminAssetUrl(app.banner_path));
+              }
+              return {
+                name: app.name,
+                slug: app.slug,
+                description: app.description ?? "",
+                url_link: app.url_link,
+                category: app.category,
+                location: app.location,
+                is_active: app.is_active,
+              };
+            })
+        : undefined,
+      loadKey: applicationId,
+      loadErrorMessage: "Gagal memuat aplikasi",
+      successPath: "/cms/dashboard/applications",
+    });
 
   useFormDirty(
     { ...form, bannerFile: bannerFile?.name ?? null },
     isEditing ? !loading : true,
   );
 
-  // Load existing application for editing
-  useEffect(() => {
-    if (!applicationId) return;
-    setLoading(true);
-    adminShow<AdminResourceResponse<AdminApplication>>("admin/applications", applicationId)
-      .then((res) => {
-        const app = res.data;
-        setForm({
-          name: app.name,
-          slug: app.slug,
-          description: app.description ?? "",
-          url_link: app.url_link,
-          category: app.category,
-          location: app.location,
-          is_active: app.is_active,
-        });
-        // Load existing banner
-        if (app.banner_path) {
-          setBannerPreview(resolveAdminAssetUrl(app.banner_path));
-        }
-      })
-      .catch(() => setError("Gagal memuat aplikasi"))
-      .finally(() => setLoading(false));
-  }, [applicationId]);
-
   const handleSave = async () => {
-    setSaving(true);
-    setError(null);
-    try {
+    await submit(async () => {
       // Auto-generate slug from name if not set
       const slug = form.slug || titleToSlug(form.name);
 
@@ -125,12 +126,7 @@ export default function ApplicationEditor({ applicationId }: ApplicationEditorPr
           await adminCreate("admin/applications", { ...form, slug });
         }
       }
-      router.push("/cms/dashboard/applications");
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Gagal menyimpan");
-    } finally {
-      setSaving(false);
-    }
+    });
   };
 
   if (loading) {

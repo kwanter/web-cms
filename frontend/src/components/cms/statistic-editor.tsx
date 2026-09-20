@@ -1,13 +1,13 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState, useEffect } from "react";
 
 import { useFormDirty } from "@/components/cms/editor-dirty";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { useResourceForm } from "@/hooks/use-resource-form";
 import {
   adminCreate,
   adminShow,
@@ -25,66 +25,60 @@ type StatisticEditorProps = {
   statisticId?: number;
 };
 
+const EMPTY_FORM: AdminCaseStatisticFormData = {
+  period: "",
+  case_type: "",
+  classification: "",
+  sisa_bulan_lalu: 0,
+  perkara_masuk: 0,
+  putus: 0,
+  minutasi: 0,
+  belum_minutasi: 0,
+  sisa: 0,
+};
+
 export default function StatisticEditor({ statisticId }: StatisticEditorProps) {
   const router = useRouter();
   const isEditing = !!statisticId;
 
-  const [saving, setSaving] = useState(false);
-  const [loading, setLoading] = useState(isEditing);
-  const [error, setError] = useState<string | null>(null);
-
-  const [form, setForm] = useState<AdminCaseStatisticFormData>({
-    period: "",
-    case_type: "",
-    classification: "",
-    sisa_bulan_lalu: 0,
-    perkara_masuk: 0,
-    putus: 0,
-    minutasi: 0,
-    belum_minutasi: 0,
-    sisa: 0,
-  });
+  const { form, setForm, loading, saving, error, submit } =
+    useResourceForm<AdminCaseStatisticFormData>({
+      initial: EMPTY_FORM,
+      load: statisticId
+        ? () =>
+            adminShow<AdminResourceResponse<AdminCaseStatistic>>(
+              "admin/case-statistics",
+              statisticId,
+            ).then((res) => {
+              const stat = res.data;
+              return {
+                period: stat.period,
+                case_type: stat.case_type,
+                classification: stat.classification,
+                sisa_bulan_lalu: stat.sisa_bulan_lalu ?? 0,
+                perkara_masuk: stat.perkara_masuk ?? 0,
+                putus: stat.putus ?? 0,
+                minutasi: stat.minutasi ?? 0,
+                belum_minutasi: stat.belum_minutasi ?? 0,
+                sisa: stat.sisa ?? 0,
+              };
+            })
+        : undefined,
+      loadKey: statisticId,
+      loadErrorMessage: "Gagal memuat statistik",
+      successPath: "/cms/dashboard/statistics",
+    });
 
   useFormDirty(form, isEditing ? !loading : true);
 
-  // Load existing statistic for editing
-  useEffect(() => {
-    if (!statisticId) return;
-    setLoading(true);
-    adminShow<AdminResourceResponse<AdminCaseStatistic>>("admin/case-statistics", statisticId)
-      .then((res) => {
-        const stat = res.data;
-        setForm({
-          period: stat.period,
-          case_type: stat.case_type,
-          classification: stat.classification,
-          sisa_bulan_lalu: stat.sisa_bulan_lalu ?? 0,
-          perkara_masuk: stat.perkara_masuk ?? 0,
-          putus: stat.putus ?? 0,
-          minutasi: stat.minutasi ?? 0,
-          belum_minutasi: stat.belum_minutasi ?? 0,
-          sisa: stat.sisa ?? 0,
-        });
-      })
-      .catch(() => setError("Gagal memuat statistik"))
-      .finally(() => setLoading(false));
-  }, [statisticId]);
-
   const handleSave = async () => {
-    setSaving(true);
-    setError(null);
-    try {
+    await submit(async () => {
       if (isEditing) {
         await adminUpdate("admin/case-statistics", statisticId!, form);
       } else {
         await adminCreate("admin/case-statistics", form);
       }
-      router.push("/cms/dashboard/statistics");
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Gagal menyimpan");
-    } finally {
-      setSaving(false);
-    }
+    });
   };
 
   if (loading) {

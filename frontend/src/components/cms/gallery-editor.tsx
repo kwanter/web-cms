@@ -17,6 +17,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Separator } from "@/components/ui/separator";
+import { useResourceForm } from "@/hooks/use-resource-form";
 import {
   adminCreate,
   adminFormRequest,
@@ -42,6 +43,14 @@ const MEDIA_TYPE_OPTIONS: { value: MediaType; label: string }[] = [
   { value: "youtube_embed", label: "YouTube Embed" },
 ];
 
+const EMPTY_FORM: AdminGalleryFormData = {
+  title: "",
+  media_type: "image",
+  embed_url: "",
+  is_active: true,
+  sort_order: 0,
+};
+
 type GalleryEditorProps = {
   galleryId?: number;
 };
@@ -51,53 +60,58 @@ export default function GalleryEditor({ galleryId }: GalleryEditorProps) {
   const isEditing = !!galleryId;
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  const [saving, setSaving] = useState(false);
-  const [loading, setLoading] = useState(isEditing);
-  const [error, setError] = useState<string | null>(null);
-
-  const [form, setForm] = useState<AdminGalleryFormData>({
-    title: "",
-    media_type: "image",
-    embed_url: "",
-    is_active: true,
-    sort_order: 0,
-  });
-
   const [currentFile, setCurrentFile] = useState<File | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [libraryBrowserOpen, setLibraryBrowserOpen] = useState(false);
   const [existingFileUrl, setExistingFileUrl] = useState<string | null>(null);
   const [existingMediaFileId, setExistingMediaFileId] = useState<number | null>(null);
 
+  const { form, setForm, loading, saving, error, setError, submit } =
+    useResourceForm<AdminGalleryFormData>({
+      initial: EMPTY_FORM,
+      load: galleryId
+        ? () =>
+            adminShow<AdminResourceResponse<AdminGalleryItem>>(
+              "admin/gallery",
+              galleryId,
+            ).then((res) => {
+              const item = res.data;
+
+              // Set preview for existing images/videos (fallback to file_path when no thumbnail)
+              const mediaPath = item.thumbnail_path ?? item.file_path;
+              if (
+                mediaPath &&
+                (item.media_type === "image" ||
+                  item.media_type === "video_upload")
+              ) {
+                setPreviewUrl(resolveAdminAssetUrl(mediaPath));
+              }
+
+              return {
+                title: item.title,
+                media_type: item.media_type,
+                embed_url: item.embed_url ?? "",
+                is_active: item.is_active,
+                sort_order: item.sort_order,
+              };
+            })
+        : undefined,
+      loadKey: galleryId,
+      loadErrorMessage: "Gagal memuat galeri",
+      successPath: "/cms/dashboard/gallery",
+      mapSaveError: (err) => {
+        if (err instanceof ValidationError) {
+          const details = Object.values(err.fieldErrors).flat().join(", ");
+          return details || "Validasi gagal";
+        }
+        return err instanceof Error ? err.message : "Gagal menyimpan";
+      },
+    });
+
   useFormDirty(
     { ...form, mediaFile: currentFile?.name ?? existingMediaFileId ?? null },
     isEditing ? !loading : true,
   );
-
-  // Load existing gallery item for editing
-  useEffect(() => {
-    if (!galleryId) return;
-    setLoading(true);
-    adminShow<AdminResourceResponse<AdminGalleryItem>>("admin/gallery", galleryId)
-      .then((res) => {
-        const item = res.data;
-        setForm({
-          title: item.title,
-          media_type: item.media_type,
-          embed_url: item.embed_url ?? "",
-          is_active: item.is_active,
-          sort_order: item.sort_order,
-        });
-
-        // Set preview for existing images/videos (fallback to file_path when no thumbnail)
-        const mediaPath = item.thumbnail_path ?? item.file_path;
-        if (mediaPath && (item.media_type === "image" || item.media_type === "video_upload")) {
-          setPreviewUrl(resolveAdminAssetUrl(mediaPath));
-        }
-      })
-      .catch(() => setError("Gagal memuat galeri"))
-      .finally(() => setLoading(false));
-  }, [galleryId]);
 
   // Clean up preview URL on unmount
   useEffect(() => {
@@ -171,10 +185,7 @@ export default function GalleryEditor({ galleryId }: GalleryEditorProps) {
       return;
     }
 
-    setSaving(true);
-    setError(null);
-
-    try {
+    await submit(async () => {
       if (currentFile && (form.media_type === "image" || form.media_type === "video_upload")) {
         // File upload: FormData via the shared adminFormRequest funnel — CSRF
         // refresh, _method spoofing for PUT, and error taxonomy handled centrally.
@@ -207,17 +218,7 @@ export default function GalleryEditor({ galleryId }: GalleryEditorProps) {
           await adminCreate("admin/gallery", form);
         }
       }
-      router.push("/cms/dashboard/gallery");
-    } catch (err) {
-      if (err instanceof ValidationError) {
-        const details = Object.values(err.fieldErrors).flat().join(", ");
-        setError(details || "Validasi gagal");
-      } else {
-        setError(err instanceof Error ? err.message : "Gagal menyimpan");
-      }
-    } finally {
-      setSaving(false);
-    }
+    });
   };
 
   if (loading) {

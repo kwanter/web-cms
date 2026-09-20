@@ -1,8 +1,6 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState, useEffect } from "react";
-
 
 import { useFormDirty } from "@/components/cms/editor-dirty";
 import { Button } from "@/components/ui/button";
@@ -10,55 +8,58 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { useResourceForm } from "@/hooks/use-resource-form";
 import { adminCreate, adminShow, adminUpdate } from "@/lib/cms-admin-client";
 
 import type { AdminUser, AdminUserFormData, AdminResourceResponse, UserRole } from "@/lib/cms-admin-types";
 
 type UserEditorProps = { userId?: number };
 
+const EMPTY_FORM: AdminUserFormData = {
+  nip: "",
+  name: "",
+  role: "staff_humas",
+  password: "",
+  is_active: true,
+};
+
 export default function UserEditor({ userId }: UserEditorProps) {
   const router = useRouter();
   const isEditing = !!userId;
-  const [saving, setSaving] = useState(false);
-  const [loading, setLoading] = useState(isEditing);
-  const [error, setError] = useState<string | null>(null);
 
-  const [form, setForm] = useState<AdminUserFormData>({
-    nip: "",
-    name: "",
-    role: "staff_humas",
-    password: "",
-    is_active: true,
-  });
+  const { form, setForm, loading, saving, error, submit } =
+    useResourceForm<AdminUserFormData>({
+      initial: EMPTY_FORM,
+      load: userId
+        ? () =>
+            adminShow<AdminResourceResponse<AdminUser>>(
+              "admin/users",
+              userId,
+            ).then((res) => {
+              const u = res.data;
+              return {
+                nip: u.nip,
+                name: u.name,
+                role: u.role,
+                password: "",
+                is_active: u.is_active ?? true,
+              };
+            })
+        : undefined,
+      loadKey: userId,
+      loadErrorMessage: "Gagal memuat pengguna",
+      successPath: "/cms/dashboard/users",
+    });
 
   useFormDirty(form, isEditing ? !loading : true);
 
-  useEffect(() => {
-    if (!userId) return;
-    setLoading(true);
-    adminShow<AdminResourceResponse<AdminUser>>("admin/users", userId)
-      .then((res) => {
-        const u = res.data;
-        setForm({ nip: u.nip, name: u.name, role: u.role, password: "", is_active: u.is_active ?? true });
-      })
-      .catch(() => setError("Gagal memuat pengguna"))
-      .finally(() => setLoading(false));
-  }, [userId]);
-
   const handleSave = async () => {
-    setSaving(true);
-    setError(null);
-    try {
+    await submit(async () => {
       const payload = { ...form };
       if (isEditing && !payload.password) delete payload.password;
       if (isEditing) await adminUpdate("admin/users", userId!, payload);
       else await adminCreate("admin/users", payload);
-      router.push("/cms/dashboard/users");
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Gagal menyimpan");
-    } finally {
-      setSaving(false);
-    }
+    });
   };
 
   if (loading) return <div className="h-64 w-full bg-muted animate-pulse rounded" />;

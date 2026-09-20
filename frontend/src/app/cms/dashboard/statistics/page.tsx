@@ -4,7 +4,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 
 import { Pagination } from "@/components/cms/pagination";
-import { StatisticDeleteDialog } from "@/components/cms/statistic-delete-dialog";
+import { ResourceDeleteDialog } from "@/components/cms/resource-delete-dialog";
 import { StatisticSyncDialog } from "@/components/cms/statistic-sync-dialog";
 import { Button } from "@/components/ui/button";
 import {
@@ -50,10 +50,7 @@ function StatisticsContent() {
     setSearch,
     items,
     loading,
-    deleteTarget,
-    setDeleteTarget,
-    deleting,
-    handleDelete,
+    actions,
     syncOpen,
     setSyncOpen,
     syncMonth,
@@ -172,7 +169,7 @@ function StatisticsContent() {
                         </DropdownMenuItem>
                         <DropdownMenuItem
                           className="text-destructive"
-                          onClick={() => setDeleteTarget(item)}
+                          onClick={() => actions.requestDelete(item)}
                         >
                           Hapus
                         </DropdownMenuItem>
@@ -229,11 +226,18 @@ function StatisticsContent() {
         onConfirm={handleSync}
       />
 
-      <StatisticDeleteDialog
-        target={deleteTarget}
-        deleting={deleting}
-        onCancel={() => setDeleteTarget(null)}
-        onConfirm={handleDelete}
+      <ResourceDeleteDialog
+        open={!!actions.deleteTarget}
+        title="Hapus Statistik"
+        description={
+          <>
+            Apakah Anda yakin ingin menghapus statistik &ldquo;{actions.deleteTarget?.case_type}&rdquo;?
+            Tindakan ini tidak dapat dibatalkan.
+          </>
+        }
+        deleting={actions.deleting}
+        onCancel={actions.cancelDelete}
+        onConfirm={actions.confirmDelete}
       />
     </div>
   );
