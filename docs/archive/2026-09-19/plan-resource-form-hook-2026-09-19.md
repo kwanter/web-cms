@@ -6,7 +6,7 @@
 
 **Architecture:** `useResourceForm<TForm>` owns form state + the four lifecycle concerns; each editor keeps its field JSX, validation, payload building, and API-call branches inside the `submit(run)` callback. Gallery absorbs its two divergences via options: `load` (edit-only loader closure) and `mapSaveError` (its `ValidationError` field-join branch); its FormData/media-library branches live inside `run`. `gallery-batch-editor` is explicitly excluded (different create-only shape, verified).
 
-**Tech Stack:** React 19, Next.js 16, Vitest 3 + Testing Library.
+**Tech Stack:** React 19, Next.js 16, Vitest 5 + Testing Library.
 
 **Sources:** Editors pattern map 2026-09-19 (verified line refs); audit P2 deep-dive (editor scaffolding duplication).
 
@@ -211,13 +211,23 @@ export function useResourceForm<TForm>({
   const [error, setError] = useState<string | null>(null);
 
   const loadRef = useRef(load);
-  loadRef.current = load;
   const loadErrorRef = useRef(loadErrorMessage);
-  loadErrorRef.current = loadErrorMessage;
+  const loadFiredRef = useRef(false);
+
+  // Refs must not be written during render (react-hooks/refs) — sync them here.
+  useEffect(() => {
+    loadRef.current = load;
+    loadErrorRef.current = loadErrorMessage;
+  });
 
   useEffect(() => {
     const loader = loadRef.current;
     if (!loader) return;
+
+    // Next App Router dev StrictMode remounts effects, invoking the loader
+    // twice. Guard with an idempotence ref when single-request matters.
+    if (loadFiredRef.current) return;
+    loadFiredRef.current = true;
 
     let cancelled = false;
     setLoading(true);
@@ -249,11 +259,14 @@ export function useResourceForm<TForm>({
         await run();
         router.push(successPath);
       } catch (err) {
+        // ?? semantics match the pre-hook baseline (err.message ?? "Gagal menyimpan"):
+        // a string message is shown even when empty; anything else falls back.
+        const message = (err as { message?: unknown } | null | undefined)?.message;
         setError(
           mapSaveError
             ? mapSaveError(err)
-            : err instanceof Error && err.message
-              ? err.message
+            : typeof message === "string"
+              ? message
               : saveErrorMessage,
         );
       } finally {
@@ -280,8 +293,29 @@ export function useResourceForm<TForm>({
   ```tsx
   const { form, setForm, setField, loading, saving, error, setError, submit } = useResourceForm<AdminApplicationFormData>({
     initial: EMPTY_FORM,
+    // adminShow<T> returns the resource directly (no envelope): request the
+    // AdminResourceResponse envelope type and map res.data to form fields.
+    // AdminApplicationFormData has no banner_path — banner preview stays separate.
     load: applicationId
-      ? () => adminShow<AdminApplication>("admin/applications", applicationId).then((data) => ({ ...EMPTY_FORM, ...data.data, banner_path: data.data.banner_path ?? "" }))
+      ? () =>
+          adminShow<AdminResourceResponse<AdminApplication>>(
+            "admin/applications",
+            applicationId,
+          ).then((res) => {
+            const app = res.data;
+            if (app.banner_path) {
+              setBannerPreview(resolveAdminAssetUrl(app.banner_path));
+            }
+            return {
+              name: app.name,
+              slug: app.slug,
+              description: app.description ?? "",
+              url_link: app.url_link,
+              category: app.category,
+              location: app.location,
+              is_active: app.is_active,
+            };
+          })
       : undefined,
     loadErrorMessage: "Gagal memuat aplikasi",
     successPath: "/cms/dashboard/applications",
