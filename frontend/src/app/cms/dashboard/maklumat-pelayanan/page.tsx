@@ -1,24 +1,19 @@
 "use client";
 
 import Image from "next/image";
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { useAdminResource } from "@/hooks/use-admin-resource";
 import { useAuth } from "@/hooks/use-auth";
-import { adminRequest, adminUpdateSettings, adminUploadImage } from "@/lib/cms-admin-client";
+import { useSettingsForm } from "@/hooks/use-settings-form";
+import { adminUploadImage } from "@/lib/cms-admin-client";
 
 const IMAGE_KEYS = ["maklumat_publik_image", "maklumat_informasi_image"] as const;
 
 type ImageKey = (typeof IMAGE_KEYS)[number];
-
-type SettingItem = {
-  key: string;
-  value: string | null;
-};
 
 type ImageConfig = {
   key: ImageKey;
@@ -55,75 +50,47 @@ function isPreviewableImage(value: string | undefined) {
 
 export default function MaklumatPelayananSettingsPage() {
   const { isAdminIt, isLoading: authLoading } = useAuth();
-  const [values, setValues] = useState<Record<ImageKey, string>>(defaultValues);
-  const [saving, setSaving] = useState(false);
   const [uploadingKey, setUploadingKey] = useState<ImageKey | null>(null);
-  const [message, setMessage] = useState<string | null>(null);
+  const [uploadMessage, setUploadMessage] = useState<string | null>(null);
 
-  const { data: raw, loading, error } = useAdminResource<Record<string, SettingItem[]>>(
-    async () => {
-      if (authLoading || !isAdminIt) return {};
-      return adminRequest<Record<string, SettingItem[]>>("admin/settings");
-    },
-    [authLoading, isAdminIt],
-  );
+  const { values, setValue, loading, saving, message, loadError, save } = useSettingsForm({
+    keys: IMAGE_KEYS,
+    defaults: defaultValues,
+    // Non-admins must not fire the protected settings read at all.
+    enabled: isAdminIt,
+    successMessage: "Pengaturan gambar Maklumat Pelayanan berhasil disimpan.",
+    errorMessage: "Gagal menyimpan pengaturan gambar Maklumat Pelayanan.",
+    loadErrorMessage: "Gagal memuat pengaturan Maklumat Pelayanan.",
+  });
 
   const previewValues = useMemo(
     () => Object.fromEntries(imageConfigs.map((config) => [config.key, values[config.key] || config.fallback])) as Record<ImageKey, string>,
     [values],
   );
 
-  // Sync loaded settings into the editable form state.
-  useEffect(() => {
-    if (!raw) return;
-    const next = { ...defaultValues };
-    Object.values(raw).flat().forEach((setting) => {
-      if (IMAGE_KEYS.includes(setting.key as ImageKey) && typeof setting.value === "string") {
-        next[setting.key as ImageKey] = setting.value;
-      }
-    });
-    setValues(next);
-  }, [raw]);
-
-  // Surface load failures via the same message banner used by save/upload actions.
-  useEffect(() => {
-    if (error) setMessage("Gagal memuat pengaturan Maklumat Pelayanan.");
-  }, [error]);
-
-  const setValue = (key: ImageKey, value: string) => {
-    setValues((previous) => ({ ...previous, [key]: value }));
-  };
+  // Upload feedback sits beside the hook's save message; a stale load error
+  // must not mask feedback from a later successful action.
+  const displayMessage = uploadMessage ?? message ?? loadError;
 
   const handleUpload = async (key: ImageKey, file: File | undefined) => {
     if (!file) return;
 
     setUploadingKey(key);
-    setMessage(null);
+    setUploadMessage(null);
     try {
       const response = await adminUploadImage(file);
       setValue(key, response.data.url || response.data.path);
-      setMessage("Gambar berhasil diunggah. Klik Simpan Perubahan untuk menerapkan ke beranda.");
+      setUploadMessage("Gambar berhasil diunggah. Klik Simpan Perubahan untuk menerapkan ke beranda.");
     } catch {
-      setMessage("Gagal mengunggah gambar. Pastikan file adalah gambar yang valid.");
+      setUploadMessage("Gagal mengunggah gambar. Pastikan file adalah gambar yang valid.");
     } finally {
       setUploadingKey(null);
     }
   };
 
   const handleSave = async () => {
-    setSaving(true);
-    setMessage(null);
-    try {
-      await adminUpdateSettings({
-        maklumat_publik_image: values.maklumat_publik_image,
-        maklumat_informasi_image: values.maklumat_informasi_image,
-      });
-      setMessage("Pengaturan gambar Maklumat Pelayanan berhasil disimpan.");
-    } catch {
-      setMessage("Gagal menyimpan pengaturan gambar Maklumat Pelayanan.");
-    } finally {
-      setSaving(false);
-    }
+    setUploadMessage(null);
+    await save();
   };
 
   if (authLoading || loading) {
@@ -150,14 +117,14 @@ export default function MaklumatPelayananSettingsPage() {
             Update dua gambar widget Maklumat Pelayanan di halaman depan. Upload gambar baru, cek preview, lalu simpan perubahan.
           </p>
         </div>
-        <Button onClick={handleSave} disabled={saving || uploadingKey !== null}>
+        <Button onClick={handleSave} disabled={saving || uploadingKey !== null || !!loadError}>
           {saving ? "Menyimpan..." : "Simpan Perubahan"}
         </Button>
       </div>
 
-      {message ? (
-        <Card className={message.includes("berhasil") ? "border-green-500" : "border-amber-500"}>
-          <CardContent className="pt-6 text-sm">{message}</CardContent>
+      {displayMessage ? (
+        <Card className={displayMessage.includes("berhasil") ? "border-green-500" : "border-amber-500"}>
+          <CardContent className="pt-6 text-sm">{displayMessage}</CardContent>
         </Card>
       ) : null}
 

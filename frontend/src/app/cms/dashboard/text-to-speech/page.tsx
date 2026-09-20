@@ -1,13 +1,12 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { useAdminResource } from "@/hooks/use-admin-resource";
-import { adminRequest, adminUpdateSettings } from "@/lib/cms-admin-client";
+import { useSettingsForm } from "@/hooks/use-settings-form";
 
 const KEYS = ["tts_enabled", "tts_provider", "tts_default_voice", "tts_default_rate", "tts_default_pitch", "tts_hover_enabled", "tts_hover_delay_ms", "tts_selection_enabled", "tts_max_chars", "tts_ignore_selectors"];
 
@@ -26,43 +25,46 @@ const defaults: Record<string, string> = {
 
 function parseBool(value: string | undefined) { return value === "true" || value === "1"; }
 
+function prettySelectors(value: string) {
+  return JSON.stringify(JSON.parse(value || "[]"), null, 2);
+}
+
 export default function TextToSpeechSettingsPage() {
-  const [values, setValues] = useState<Record<string, string>>(defaults);
-  const [saving, setSaving] = useState(false);
-  const [message, setMessage] = useState<string | null>(null);
+  const [voiceMessage, setVoiceMessage] = useState<string | null>(null);
 
-  const { data: raw, loading } = useAdminResource<Record<string, Array<{ key: string; value: string }>>>(
-    () => adminRequest<Record<string, Array<{ key: string; value: string }>>>("admin/settings"),
-    [],
-  );
+  const { values, setValue, loading, saving, message, loadError, save } = useSettingsForm({
+    keys: KEYS,
+    defaults,
+    transform: (key, value) => (key === "tts_ignore_selectors" ? prettySelectors(value) : value),
+    validate: (payload) => {
+      try {
+        const parsed = JSON.parse(payload.tts_ignore_selectors || "[]");
+        // Consumers iterate selector strings; other JSON shapes are invalid.
+        if (Array.isArray(parsed) && parsed.every((item) => typeof item === "string")) {
+          return null;
+        }
+      } catch {
+        // fall through to the shared error below
+      }
+      return "Gagal menyimpan. Pastikan daftar selector berbentuk JSON array.";
+    },
+    successMessage: "Pengaturan text to speech berhasil disimpan.",
+    errorMessage: "Gagal menyimpan. Pastikan daftar selector berbentuk JSON array.",
+    loadErrorMessage: "Gagal memuat pengaturan text to speech.",
+  });
 
-  // Sync loaded settings into the editable form state.
-  useEffect(() => {
-    if (!raw) return;
-    const next = { ...defaults };
-    Object.values(raw).flat().forEach((setting) => {
-      if (KEYS.includes(setting.key)) next[setting.key] = setting.key === "tts_ignore_selectors" ? JSON.stringify(JSON.parse(setting.value || "[]"), null, 2) : setting.value;
-    });
-    setValues(next);
-  }, [raw]);
-
-  const setValue = (key: string, value: string) => setValues((prev) => ({ ...prev, [key]: value }));
   const setBool = (key: string, value: boolean) => setValue(key, String(value));
 
-  const save = async () => {
-    setSaving(true); setMessage(null);
-    try {
-      JSON.parse(values.tts_ignore_selectors || "[]");
-      await adminUpdateSettings(Object.fromEntries(KEYS.map((key) => [key, values[key] ?? defaults[key]])));
-      setMessage("Pengaturan text to speech berhasil disimpan.");
-    } catch {
-      setMessage("Gagal menyimpan. Pastikan daftar selector berbentuk JSON array.");
-    } finally { setSaving(false); }
+  // The voice test is not a save, so its feedback lives beside the hook's message.
+  const handleSave = async () => {
+    setVoiceMessage(null);
+    await save();
   };
+  const displayMessage = voiceMessage ?? message ?? loadError;
 
   const testVoice = () => {
     if (!("speechSynthesis" in window) || !("SpeechSynthesisUtterance" in window)) {
-      setMessage("Browser ini belum mendukung text to speech."); return;
+      setVoiceMessage("Browser ini belum mendukung text to speech."); return;
     }
     window.speechSynthesis.cancel();
     const utterance = new SpeechSynthesisUtterance("Contoh suara text to speech Pengadilan Negeri Tanah Grogot.");
@@ -80,9 +82,9 @@ export default function TextToSpeechSettingsPage() {
           <h1>Text to Speech</h1>
           <p>Atur pembaca suara untuk teks yang dipilih atau teks yang disentuh kursor di website publik.</p>
         </div>
-        <div className="operation-hero__actions"><Button variant="outline" onClick={testVoice}>Tes suara</Button><Button onClick={save} disabled={saving}>{saving ? "Menyimpan..." : "Simpan"}</Button></div>
+        <div className="operation-hero__actions"><Button variant="outline" onClick={testVoice}>Tes suara</Button><Button onClick={handleSave} disabled={saving || !!loadError}>{saving ? "Menyimpan..." : "Simpan"}</Button></div>
       </div>
-      {message ? <p className="rounded-xl border bg-card px-4 py-3 text-sm" aria-live="polite">{message}</p> : null}
+      {displayMessage ? <p className="rounded-xl border bg-card px-4 py-3 text-sm" aria-live="polite">{displayMessage}</p> : null}
 
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_360px]">
         <Card><CardHeader><CardTitle>Perilaku pembaca suara</CardTitle></CardHeader><CardContent className="space-y-5">
