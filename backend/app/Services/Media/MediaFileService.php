@@ -148,16 +148,30 @@ class MediaFileService
             ->with(['mediaFile' => fn ($q) => $q->withoutGlobalScope(SoftDeletingScope::class)])
             ->get();
 
-        // Batch usage resolution: one query per reference source for all
-        // unique backing-file ids instead of two per item (audit follow-up).
-        $usedIds = $this->usageResolver->usedMediaFileIds(
-            $items->map(fn (GalleryItem $item) => (int) ($item->mediaFile?->id ?? 0))->all(),
-        );
+        // Backing-file ids referenced by the trashed items. getRelationValue
+        // + instanceof instead of a nullsafe property read: the relation is
+        // nullable at runtime (dangling media_file_id), which Larastan's
+        // eager-load inference hides from a direct property access.
+        $mediaIds = [];
+        foreach ($items as $item) {
+            $mediaFile = $item->getRelationValue('mediaFile');
+            if ($mediaFile instanceof MediaFile) {
+                $mediaIds[] = (int) $mediaFile->id;
+            }
+        }
 
         $deleted = 0;
         $protected = 0;
 
-        DB::transaction(function () use ($items, $usedIds, &$deleted, &$protected): void {
+        DB::transaction(function () use ($items, $mediaIds, &$deleted, &$protected): void {
+            // Batch usage resolution INSIDE the deletion transaction: one
+            // query per reference source for all unique backing-file ids
+            // instead of two per item (audit follow-up). Files on the
+            // deletion path are re-verified individually under the media row
+            // lock below, so this snapshot only feeds the protection
+            // fast-path.
+            $usedIds = $this->usageResolver->usedMediaFileIds($mediaIds);
+
             $handledMedia = [];
 
             foreach ($items as $item) {
@@ -189,8 +203,10 @@ class MediaFileService
                 // committed after the snapshot cannot be missed (audit
                 // follow-up: TOCTOU). Note: post/collection reference writes
                 // do not take this lock, so the lock serializes concurrent
-                // purges/destroys of the same file and the fresh read below
-                // minimizes (but cannot fully close) the race with them.
+                // purges/destroys of the same file; the fresh locked read
+                // minimizes — but cannot fully close — the race with a
+                // reference write that does not coordinate on the media row
+                // (writer-side locking is a deliberate follow-up).
                 $locked = MediaFile::withTrashed()
                     ->whereKey($mediaId)
                     ->lockForUpdate()

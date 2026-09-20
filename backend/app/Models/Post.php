@@ -13,6 +13,7 @@ use Illuminate\Support\Str;
 
 /**
  * @property int $id
+ * @property array<int, mixed>|null $media_items Referenced media payloads; list via the `array` cast, null when unset. Item shape is not guaranteed for imported data.
  */
 class Post extends Model
 {
