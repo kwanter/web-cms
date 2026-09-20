@@ -1,0 +1,25 @@
+backend/tests/Feature/Api/V1/Admin/SurveyCrudTest.php
+  s_2289eb07b2627e::t_ee260dc7114dc1 9,298-304,316-318,320-321
+  s_2289eb07b2627e::t_ae4c6827cd827a 319
+backend/tests/Unit/Ops/ReleaseSignerScriptTest.php
+  s_2289eb07b2627e::t_3b47e293c06e00 91-92,94
+  s_2289eb07b2627e::t_d4a427a2ffe5ac 63-90,93,95-103,106-109
+ops/scripts/sign-release-digest.php
+  s_2289eb07b2627e::t_9a84959a8fae8a 105,115-120,124
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "c24015ac30804f74d430d93b070e5772613666d0",
+  "prompts": {},
+  "sessions": {
+    "s_2289eb07b2627e": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_f47a2fe32ffeaVHuHT0dK1XC1l",
+        "model": "unknown"
+      },
+      "human_author": "ragrin <kwanterpepen@gmail.com>"
+    }
+  }
+}
