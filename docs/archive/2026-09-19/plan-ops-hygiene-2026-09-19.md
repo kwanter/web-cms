@@ -45,7 +45,7 @@
 
 ### Task 0: Branch + baseline
 
-- [ ] **Step 1: Create the branch**
+- [x] **Step 1: Create the branch**
 
 ```bash
 cd /Users/macbook/Developer/php/web-cms
@@ -54,7 +54,7 @@ git checkout -b feature/ops-hygiene-2026-09-19
 git branch --show-current   # expected: feature/ops-hygiene-2026-09-19
 ```
 
-- [ ] **Step 2: Record the shellcheck baseline**
+- [x] **Step 2: Record the shellcheck baseline**
 
 ```bash
 shellcheck -S warning ops/scripts/*.sh 2>&1 | grep -cE '^In .* line ' || true   # expected: 23
@@ -71,7 +71,7 @@ shellcheck -S warning ops/scripts/*.sh 2>&1 | grep -cE '^In .* line ' || true   
 **Interfaces:**
 - Produces: `load_env_file <file> <KEY>...` — sets and exports each allowlisted key from `KEY=VALUE` lines, strips matching surrounding quotes, never expands or executes values.
 
-- [ ] **Step 1: Write the failing injection test**
+- [x] **Step 1: Write the failing injection test**
 
 Create `ops/scripts/env-validator-injection.test.sh`:
 
@@ -113,12 +113,12 @@ grep -q 'required_var' "${TMP}/report.json"
 echo "env-validator injection test OK"
 ```
 
-- [ ] **Step 2: Run it to prove the vulnerability exists**
+- [x] **Step 2: Run it to prove the vulnerability exists**
 
 Run: `bash ops/scripts/env-validator-injection.test.sh`
 Expected: **FAIL** — `FAIL: .env contents were executed`.
 
-- [ ] **Step 3: Replace the sourcing block**
+- [x] **Step 3: Replace the sourcing block**
 
 In `ops/scripts/env-validator.sh`, replace:
 
@@ -143,7 +143,7 @@ with:
         REDIS_HOST CORS_ALLOWED_ORIGINS ADMIN_PATH
 ```
 
-- [ ] **Step 4: Add the loader function**
+- [x] **Step 4: Add the loader function**
 
 Immediately before the `# Validation Functions` section banner, insert:
 
@@ -173,7 +173,7 @@ load_env_file() {
 }
 ```
 
-- [ ] **Step 5: Run the test green + smoke the validator**
+- [x] **Step 5: Run the test green + smoke the validator**
 
 ```bash
 bash ops/scripts/env-validator-injection.test.sh      # expected: OK
@@ -181,7 +181,7 @@ bash -n ops/scripts/env-validator.sh
 shellcheck -S warning ops/scripts/env-validator.sh     # SC1090 must be gone; other findings fixed in Task 5
 ```
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```bash
 git add ops/scripts/env-validator.sh ops/scripts/env-validator-injection.test.sh
@@ -195,7 +195,7 @@ git commit -m "fix(ops): parse .env allowlist without executing file contents"
 **Files:**
 - Modify: `ops/scripts/mysql-health-check.sh:204`
 
-- [ ] **Step 1: Apply the argv fix**
+- [x] **Step 1: Apply the argv fix**
 
 Replace:
 
@@ -209,7 +209,7 @@ with:
     if MYSQL_PWD="${DB_PASS:-}" timeout "${timeout}" mysql "-h${DB_HOST}" "-P${DB_PORT}" "-u${DB_USER}" --silent --skip-column-names --execute='SELECT 1' &>/dev/null; then
 ```
 
-- [ ] **Step 2: Verify**
+- [x] **Step 2: Verify**
 
 ```bash
 bash -n ops/scripts/mysql-health-check.sh
@@ -219,7 +219,7 @@ shellcheck -S warning ops/scripts/mysql-health-check.sh
 
 Expected: syntax OK; no `bash -c`; shellcheck findings limited to the pre-existing baseline (fixed in Task 5).
 
-- [ ] **Step 3: Commit**
+- [x] **Step 3: Commit**
 
 ```bash
 git add ops/scripts/mysql-health-check.sh
@@ -239,7 +239,7 @@ git commit -m "fix(ops): invoke mysql via argv array, not bash -c interpolation"
 **Interfaces:**
 - Produces: `check-artifact-forbidden.sh <archive.(tar.gz|zip)>` — exit 0 clean / 1 forbidden found / 2 unsupported.
 
-- [ ] **Step 1: Create the guard**
+- [x] **Step 1: Create the guard**
 
 Create `ops/scripts/check-artifact-forbidden.sh`:
 
@@ -267,7 +267,7 @@ fi
 echo "Forbidden-file check OK: $(basename "${archive}")"
 ```
 
-- [ ] **Step 2: Create the guard's synthetic test**
+- [x] **Step 2: Create the guard's synthetic test**
 
 Create `ops/scripts/check-artifact-forbidden.test.sh`:
 
@@ -299,12 +299,12 @@ if bash "${GUARD}" "${TMP}/dirty.zip"; then echo "FAIL: dirty zip passed" >&2; e
 echo "check-artifact-forbidden tests OK"
 ```
 
-- [ ] **Step 3: Run the test**
+- [x] **Step 3: Run the test**
 
 Run: `bash ops/scripts/check-artifact-forbidden.test.sh`
 Expected: `check-artifact-forbidden tests OK`.
 
-- [ ] **Step 4: Wire the release workflow**
+- [x] **Step 4: Wire the release workflow**
 
 In `.github/workflows/release.yml`, replace:
 
@@ -324,7 +324,7 @@ with:
           bash ops/scripts/check-artifact-forbidden.sh "$PACKAGE"
 ```
 
-- [ ] **Step 5: Wire the bootstrap workflow**
+- [x] **Step 5: Wire the bootstrap workflow**
 
 In `.github/workflows/build-bootstrap.yml`, replace:
 
@@ -343,7 +343,7 @@ with:
           bash ops/scripts/check-artifact-forbidden.sh "/tmp/${PACKAGE_NAME}.zip"
 ```
 
-- [ ] **Step 6: Validate YAML + commit**
+- [x] **Step 6: Validate YAML + commit**
 
 ```bash
 ruby -ryaml -e 'YAML.load_file(".github/workflows/release.yml"); YAML.load_file(".github/workflows/build-bootstrap.yml"); puts "YAML OK"'
@@ -358,7 +358,7 @@ git commit -m "fix(ci): one shared forbidden-file guard for release and bootstra
 **Files:**
 - Modify: `.github/workflows/build-bootstrap.yml:180-187`
 
-- [ ] **Step 1: Replace the assert block**
+- [x] **Step 1: Replace the assert block**
 
 Replace:
 
@@ -390,7 +390,7 @@ with:
           '
 ```
 
-- [ ] **Step 2: Verify with fixtures**
+- [x] **Step 2: Verify with fixtures**
 
 Run the *exact* validation block from Step 1 (not a trimmed copy) against one
 good fixture and one bad fixture per field, so all four checks are exercised:
@@ -431,7 +431,7 @@ Expected: `Manifest verified: 1 files` + `good exit=0`; each bad fixture prints
 its matching `$fail` message (`wrong package_kind` / `wrong bootstrap_protocol`
 / `invalid package_commit` / `empty file_inventory`) and exits 1.
 
-- [ ] **Step 3: Validate YAML + commit**
+- [x] **Step 3: Validate YAML + commit**
 
 ```bash
 ruby -ryaml -e 'YAML.load_file(".github/workflows/build-bootstrap.yml"); puts "YAML OK"'
@@ -447,12 +447,12 @@ git commit -m "fix(ci): manifest checks fail explicitly instead of no-op assert(
 - Modify: all `ops/scripts/*.sh` with findings
 - Modify: `.github/workflows/backend.yml` (add step after `PHPStan baseline ratchet`, with `working-directory: .` since the job default cwd is `backend/`)
 
-- [ ] **Step 1: List the findings**
+- [x] **Step 1: List the findings**
 
 Run: `shellcheck -S warning -f gcc ops/scripts/*.sh | grep -E '^[^ ]+\.sh:'`
 Expected: 23 findings minus the SC1090 already removed in Task 1 → 22 remaining.
 
-- [ ] **Step 2: Fix each finding**
+- [x] **Step 2: Fix each finding**
 
 Recipes:
 - **SC2155** (`readonly X="$(cmd)"` / `local x="$(cmd)"`): split — assign first, then mark readonly / declare local:
@@ -469,7 +469,7 @@ Re-run after each file; iterate until:
 shellcheck -S warning ops/scripts/*.sh; echo "exit=$?"   # expected: no output, exit=0
 ```
 
-- [ ] **Step 3: Run the ops test scripts + syntax check**
+- [x] **Step 3: Run the ops test scripts + syntax check**
 
 ```bash
 for f in ops/scripts/*.sh; do bash -n "$f" || exit 1; done
@@ -481,7 +481,7 @@ Expected: all OK. `bash -n ops/scripts/*.sh` only checks the first glob match
 (bash parses the remaining paths as script arguments, not additional files
 to syntax-check) — loop over the glob so every script is actually validated.
 
-- [ ] **Step 4: Add the CI gate**
+- [x] **Step 4: Add the CI gate**
 
 In `.github/workflows/backend.yml`, after the `PHPStan baseline ratchet` step, insert:
 
@@ -501,7 +501,7 @@ The job sets `defaults.run.working-directory: backend`, so `run:` blocks
 execute from `backend/` unless overridden — without `working-directory: .`
 this step fails with "No such file" for every `ops/scripts/*.sh` reference.
 
-- [ ] **Step 5: Validate YAML + commit**
+- [x] **Step 5: Validate YAML + commit**
 
 ```bash
 ruby -ryaml -e 'YAML.load_file(".github/workflows/backend.yml"); puts "YAML OK"'
@@ -517,7 +517,7 @@ git commit -m "chore(ops): shellcheck clean + CI lint/test gate for ops scripts"
 - Test: `backend/tests/Feature/Api/V1/Admin/CaseStatisticCrudTest.php` (create)
 - Modify: `backend/app/Http/Controllers/Api/V1/Admin/CaseStatisticController.php:44`
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 Create `backend/tests/Feature/Api/V1/Admin/CaseStatisticCrudTest.php`:
 
@@ -565,12 +565,12 @@ class CaseStatisticCrudTest extends TestCase
 }
 ```
 
-- [ ] **Step 2: Run it to verify it fails**
+- [x] **Step 2: Run it to verify it fails**
 
 Run: `cd backend && /opt/homebrew/bin/php artisan test --filter=CaseStatisticCrudTest`
 Expected: **FAIL** — `meta.per_page` is 500, not 100.
 
-- [ ] **Step 3: Apply the clamp (mirror PostController)**
+- [x] **Step 3: Apply the clamp (mirror PostController)**
 
 In `CaseStatisticController.php`, replace:
 
@@ -588,7 +588,7 @@ with:
         $paginated = $query->paginate($perPage);
 ```
 
-- [ ] **Step 4: Run to verify it passes + style**
+- [x] **Step 4: Run to verify it passes + style**
 
 ```bash
 cd backend
@@ -596,7 +596,7 @@ cd backend
 /opt/homebrew/bin/php vendor/bin/pint app/Http/Controllers/Api/V1/Admin/CaseStatisticController.php tests/Feature/Api/V1/Admin/CaseStatisticCrudTest.php
 ```
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 cd /Users/macbook/Developer/php/web-cms
@@ -608,7 +608,7 @@ git commit -m "fix(api): clamp case-statistics per_page to 1..100 (peers already
 
 ### Task 7: Full verification + archive
 
-- [ ] **Step 1: Full backend gate + static analysis**
+- [x] **Step 1: Full backend gate + static analysis**
 
 ```bash
 cd backend
@@ -619,7 +619,7 @@ composer test
 
 Expected: suite PASS (master baseline 1024 + 1 new test); PHPStan `[OK] No errors`.
 
-- [ ] **Step 2: Ops gates one more time**
+- [x] **Step 2: Ops gates one more time**
 
 ```bash
 cd /Users/macbook/Developer/php/web-cms
@@ -629,7 +629,7 @@ bash ops/scripts/check-artifact-forbidden.test.sh
 ruby -ryaml -e 'YAML.load_file(".github/workflows/backend.yml"); YAML.load_file(".github/workflows/release.yml"); YAML.load_file(".github/workflows/build-bootstrap.yml"); puts "YAML OK"'
 ```
 
-- [ ] **Step 3: Archive the plan**
+- [x] **Step 3: Archive the plan**
 
 ```bash
 ops/scripts/archive-plan.sh plan-ops-hygiene-2026-09-19.md
