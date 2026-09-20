@@ -182,7 +182,7 @@ check_env_file() {
 load_env_file() {
     local file="$1"
     shift
-    local key raw value
+    local key raw value inner parsed escaped char
 
     for key in "$@"; do
         raw="$(grep -E "^[[:space:]]*${key}=" "${file}" 2>/dev/null | tail -n 1 || true)"
@@ -197,11 +197,29 @@ load_env_file() {
         value="${raw#*=}"
 
         if [[ "${value}" == \"* ]]; then
-            # Quoted: drop the opening quote and everything from the matching
-            # closing quote onward — this also drops a trailing `# comment`
-            # without treating a `#` inside the quotes as a comment.
-            value="${value#\"}"
-            value="${value%%\"*}"
+            # Double-quoted: scan for the closing quote so an escaped
+            # quote (\") stays part of the value instead of truncating
+            # it. Also drops a trailing `# comment` without treating a
+            # `#` inside the quotes as a comment. `\\` collapses to a
+            # single backslash; other backslashes pass through literally.
+            inner="${value#\"}"
+            parsed=""
+            escaped=false
+            while [[ -n "${inner}" ]]; do
+                char="${inner:0:1}"
+                inner="${inner:1}"
+                if [[ "${escaped}" == "true" ]]; then
+                    parsed+="${char}"
+                    escaped=false
+                elif [[ "${char}" == "\\" ]] && [[ "${inner:0:1}" == '"' || "${inner:0:1}" == "\\" ]]; then
+                    escaped=true
+                elif [[ "${char}" == '"' ]]; then
+                    break
+                else
+                    parsed+="${char}"
+                fi
+            done
+            value="${parsed}"
         elif [[ "${value}" == \'* ]]; then
             value="${value#\'}"
             value="${value%%\'*}"
