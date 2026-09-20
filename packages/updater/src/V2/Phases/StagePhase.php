@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace WebCms\Updater\V2\Phases;
 
-use App\Models\SystemUpdate;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Symfony\Component\Process\Process;
+use WebCms\Updater\Contracts\SystemUpdateRecord;
 use WebCms\Updater\V2\BackendOperationPurpose;
 use WebCms\Updater\V2\BootstrapService;
 use WebCms\Updater\V2\ControlPlaneException;
@@ -79,7 +79,7 @@ final class StagePhase
         $pending = DB::transaction(function () use ($updateId, $artifactPath): array {
             $update = $this->persistence->lockRow($updateId);
             $this->assertNotRecovery($update);
-            $status = (string) $update->status;
+            $status = $update->status();
 
             if ($this->hasOperation($update) && in_array($status, [
                 LifecycleStatus::AWAITING_FRONTEND_STOP,
@@ -120,7 +120,7 @@ final class StagePhase
             $this->controlRoot->resolve($this->layout);
             $this->layout->validate();
 
-            $checksum = (string) ($update->checksum ?? '');
+            $checksum = (string) ($update->checksum() ?? '');
             if ($checksum === '') {
                 throw new ControlPlaneException('Cannot claim stage operation without a verified artifact checksum.');
             }
@@ -166,12 +166,12 @@ final class StagePhase
                 'live_build_id' => $tuple['live_build_id'],
             ];
             $manifest['phase'] = LifecycleStatus::CLAIM_PENDING_IDENTITY;
-            $update->forceFill([
+            $update->persist([
                 'status' => LifecycleStatus::CLAIM_PENDING_IDENTITY,
                 'manifest' => $manifest,
                 'artifact_path' => $artifactPath,
                 'checksum' => $checksum,
-            ])->save();
+            ]);
 
             return ['mode' => 'stage', 'operation_id' => $operationId, 'tuple' => $tuple];
         });
@@ -209,7 +209,7 @@ final class StagePhase
             return;
         }
 
-        $status = (string) $update->status;
+        $status = $update->status();
         if (! in_array($status, [
             LifecycleStatus::CLAIM_PENDING_IDENTITY,
             LifecycleStatus::CLAIMED,
@@ -308,12 +308,12 @@ final class StagePhase
             $manifest['claimed_snapshot'] = $claimed;
             $manifest['phase'] = LifecycleStatus::CLAIMED;
             // Keep pending_snapshot immutable for audit/resume comparison.
-            $update->forceFill([
+            $update->persist([
                 'status' => LifecycleStatus::CLAIMED,
                 'manifest' => $manifest,
                 'artifact_path' => $artifactPath,
                 'checksum' => $claimed['artifact_checksum'],
-            ])->save();
+            ]);
         });
 
         if (! $this->journal->hasPhase($claimed['operation_id'], JournalPhase::CLAIMED)) {
@@ -327,7 +327,7 @@ final class StagePhase
     public function stageFiles(int $updateId, string $artifactPath): array
     {
         $update = $this->persistence->lockRow($updateId);
-        $status = (string) $update->status;
+        $status = $update->status();
         if (! in_array($status, [
             LifecycleStatus::CLAIMED,
             LifecycleStatus::STAGING_BACKEND,
@@ -352,8 +352,8 @@ final class StagePhase
             if (! is_array($stageIdentity) || ! $this->identities->matchesRecord($stageDir, $stageIdentity)) {
                 // Missing or drifted identity — fall through to rebuild.
             } else {
-                if ((string) $update->status !== LifecycleStatus::AWAITING_CUTOVER_NONCE) {
-                    $update->forceFill(['status' => LifecycleStatus::AWAITING_CUTOVER_NONCE])->save();
+                if ($update->status() !== LifecycleStatus::AWAITING_CUTOVER_NONCE) {
+                    $update->persist(['status' => LifecycleStatus::AWAITING_CUTOVER_NONCE]);
                 }
 
                 return ['operation_id' => $operationId, 'stage_dir' => $stageDir, 'build_id' => $buildId];
@@ -366,25 +366,25 @@ final class StagePhase
         }
 
         $this->journal->append($operationId, JournalPhase::PREFLIGHTED, [
-            'update_id' => $update->id,
-            'version' => $update->version,
+            'update_id' => $update->id(),
+            'version' => $update->version(),
             'live' => $live,
             'stage' => $stageDir,
             'live_build_id' => $liveBuild,
         ]);
 
-        $update->forceFill(['status' => LifecycleStatus::STAGING_BACKEND])->save();
+        $update->persist(['status' => LifecycleStatus::STAGING_BACKEND]);
         $backendStageDir = $this->stageCombinedBackend($operationId, $artifactPath, $manifest, $update);
 
-        $update->forceFill(['status' => LifecycleStatus::STAGING_FRONTEND])->save();
+        $update->persist(['status' => LifecycleStatus::STAGING_FRONTEND]);
         $this->extractFrontend($artifactPath, $stageDir, $update);
 
         $validated = $this->validator->validate($stageDir, $live);
         $buildId = $validated['build_id'];
 
         $this->identities->record($stageDir, DirectoryRole::Stage, $operationId, $buildId, [
-            'update_id' => $update->id,
-            'version' => $update->version,
+            'update_id' => $update->id(),
+            'version' => $update->version(),
         ]);
 
         $this->journal->append($operationId, JournalPhase::STAGE_VALIDATED, [
@@ -404,7 +404,7 @@ final class StagePhase
         $manifest['frontend_restart_required'] = true;
         $manifest['driver'] = 'cpanel-v2';
         $manifest['phase'] = 'stage_validated';
-        $update->forceFill(['status' => LifecycleStatus::AWAITING_CUTOVER_NONCE, 'manifest' => $manifest])->save();
+        $update->persist(['status' => LifecycleStatus::AWAITING_CUTOVER_NONCE, 'manifest' => $manifest]);
         $update->appendLog('Combined package staged; awaiting cutover nonce.', [
             'operation_id' => $operationId,
             'stage_dir' => $stageDir,
@@ -523,12 +523,12 @@ final class StagePhase
     /**
      * @return array<string, mixed>
      */
-    private function computeTuple(SystemUpdate $update, string $artifactPath, string $checksum, string $operationId): array
+    private function computeTuple(SystemUpdateRecord $update, string $artifactPath, string $checksum, string $operationId): array
     {
         $existing = $this->context->manifest($update);
         $kind = $existing['package_kind'] ?? null;
         $protocol = $existing['requires_updater_protocol'] ?? null;
-        $version = $existing['version'] ?? $update->version;
+        $version = $existing['version'] ?? $update->version();
         $manifestDigest = IdentityAssertions::canonicalManifestDigest($kind, $protocol, $version);
         $live = $this->layout->frontendPath();
         $liveBuild = $this->validator->readBuildId($live);
@@ -547,14 +547,14 @@ final class StagePhase
     }
 
     /** @param array<string, mixed> $manifest */
-    private function assertMatchesPendingSnapshot(array $manifest, string $callerArtifactPath, SystemUpdate $update): void
+    private function assertMatchesPendingSnapshot(array $manifest, string $callerArtifactPath, SystemUpdateRecord $update): void
     {
         $pending = $manifest['pending_snapshot'] ?? null;
         if (! is_array($pending)) {
             throw new ControlPlaneException('Immutable pending_snapshot is missing; refusing resume.');
         }
-        $checksum = (string) ($update->checksum ?? '');
-        $path = (string) ($update->artifact_path ?? '');
+        $checksum = (string) ($update->checksum() ?? '');
+        $path = (string) ($update->artifactPath() ?? '');
         if ($checksum === '' || ! hash_equals((string) $pending['artifact_checksum'], $checksum)) {
             throw new ControlPlaneException('Row checksum does not match immutable pending_snapshot.');
         }
@@ -584,7 +584,7 @@ final class StagePhase
     }
 
     /** @param array<string, mixed> $manifest */
-    private function assertMatchesClaimedSnapshot(array $manifest, string $callerArtifactPath, SystemUpdate $update): void
+    private function assertMatchesClaimedSnapshot(array $manifest, string $callerArtifactPath, SystemUpdateRecord $update): void
     {
         $claimed = $manifest['claimed_snapshot'] ?? null;
         if (! is_array($claimed)) {
@@ -594,7 +594,7 @@ final class StagePhase
         if ($callerArtifactPath !== '' && ! hash_equals((string) $claimed['artifact_path'], $callerArtifactPath)) {
             throw new ControlPlaneException('Caller artifact path does not match claimed_snapshot.');
         }
-        $checksum = (string) ($update->checksum ?? '');
+        $checksum = (string) ($update->checksum() ?? '');
         if ($checksum === '' || ! hash_equals((string) $claimed['artifact_checksum'], $checksum)) {
             throw new ControlPlaneException('Row checksum does not match claimed_snapshot.');
         }
@@ -645,7 +645,7 @@ final class StagePhase
         string $operationId,
         string $artifactPath,
         array $manifest,
-        SystemUpdate $update,
+        SystemUpdateRecord $update,
     ): string {
         $parent = dirname($this->layout->backendPath());
         $stageDir = $parent.'/'.BackendOperationPurpose::CombinedCutover->stagePrefix().$operationId;
@@ -697,7 +697,7 @@ final class StagePhase
         }
     }
 
-    private function extractFrontend(string $artifactPath, string $stageDir, SystemUpdate $update): void
+    private function extractFrontend(string $artifactPath, string $stageDir, SystemUpdateRecord $update): void
     {
         $parent = dirname($stageDir);
         if (! is_dir($parent) && ! @mkdir($parent, 0755, true) && ! is_dir($parent)) {
@@ -742,14 +742,14 @@ final class StagePhase
         }
     }
 
-    private function hasOperation(SystemUpdate $update): bool
+    private function hasOperation(SystemUpdateRecord $update): bool
     {
         return $this->context->operationIdLoose($update) !== null;
     }
 
-    private function assertNotRecovery(SystemUpdate $update): void
+    private function assertNotRecovery(SystemUpdateRecord $update): void
     {
-        if ((string) $update->status === LifecycleStatus::CUTOVER_RECOVERY_REQUIRED) {
+        if ($update->status() === LifecycleStatus::CUTOVER_RECOVERY_REQUIRED) {
             throw new ControlPlaneException('Update is in cutover_recovery_required; ordinary retry is refused.');
         }
         $op = $this->context->operationIdLoose($update);

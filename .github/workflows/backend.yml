@@ -104,6 +104,19 @@ jobs:
       - name: Install dependencies
         run: composer install --prefer-dist --no-interaction --no-progress
 
+      - name: Refresh path-packaged updater
+        # web-cms/updater is a Composer path repository with symlink:false.
+        # When the vendor/ cache restores cleanly and composer.lock is
+        # unchanged, `composer install` reports "Nothing to install" and keeps
+        # the stale vendored copy. A constrained `update` both recopies the
+        # files AND refreshes installed.json metadata (`reinstall` alone
+        # leaves stale metadata, so package:discover still misses new
+        # providers — verified end-to-end 2026-09-19). Lock churn is harmless
+        # on ephemeral runners.
+        run: |
+          composer update web-cms/updater --no-interaction --no-progress
+          php artisan package:discover --ansi
+
       - name: Prepare Laravel
         run: |
           cp .env.example .env
