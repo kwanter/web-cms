@@ -73,7 +73,11 @@ describe("StatisticsPage", () => {
   });
 
   it("deletes a statistic through the right endpoint", async () => {
-    vi.mocked(adminList).mockResolvedValue(paginated([statistic]));
+    // First fetch shows the row; the post-delete refetch returns empty so the
+    // test proves the shared delete action actually refreshes the list.
+    vi.mocked(adminList)
+      .mockResolvedValueOnce(paginated([statistic]))
+      .mockResolvedValueOnce(paginated([]));
     vi.mocked(adminDelete).mockResolvedValue(undefined);
 
     const user = userEvent.setup();
@@ -92,6 +96,9 @@ describe("StatisticsPage", () => {
 
     await waitFor(() =>
       expect(adminDelete).toHaveBeenCalledWith("admin/case-statistics", statistic.id),
+    );
+    await waitFor(() =>
+      expect(screen.queryByText(statistic.case_type)).not.toBeInTheDocument(),
     );
   });
 });
