@@ -21,7 +21,7 @@ vi.mock("@/lib/cms-admin-client", async () => {
   };
 });
 
-import { adminShow, adminUpdate } from "@/lib/cms-admin-client";
+import { adminCreate, adminShow, adminUpdate } from "@/lib/cms-admin-client";
 
 import ApplicationEditor from "./application-editor";
 
@@ -45,6 +45,7 @@ const application: AdminApplication = {
 describe("ApplicationEditor", () => {
   beforeEach(() => {
     pushMock.mockClear();
+    vi.mocked(adminCreate).mockReset();
     vi.mocked(adminShow).mockReset();
     vi.mocked(adminUpdate).mockReset();
   });
@@ -77,8 +78,38 @@ describe("ApplicationEditor", () => {
       expect(adminUpdate).toHaveBeenCalledWith(
         "admin/applications",
         application.id,
-        expect.anything(),
+        {
+          name: "Layanan E-Court",
+          slug: "layanan-e-court",
+          description: "Pendaftaran perkara secara daring",
+          url_link: "https://ecourt.example.test",
+          category: "layanan",
+          location: "homepage",
+          is_active: true,
+        },
       ),
+    );
+    expect(pushMock).toHaveBeenCalledWith("/cms/dashboard/applications");
+  });
+
+  it("create mode: submitting creates the record and redirects", async () => {
+    vi.mocked(adminCreate).mockResolvedValue({ data: application });
+
+    const user = userEvent.setup();
+    render(<ApplicationEditor />);
+
+    await user.click(screen.getByRole("button", { name: "Simpan" }));
+
+    await waitFor(() =>
+      expect(adminCreate).toHaveBeenCalledWith("admin/applications", {
+        name: "",
+        slug: "",
+        description: "",
+        url_link: "",
+        category: "layanan",
+        location: "homepage",
+        is_active: true,
+      }),
     );
     expect(pushMock).toHaveBeenCalledWith("/cms/dashboard/applications");
   });

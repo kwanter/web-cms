@@ -84,11 +84,28 @@ describe("SurveyEditor", () => {
     await user.click(screen.getByRole("button", { name: "Simpan" }));
 
     await waitFor(() =>
-      expect(adminUpdate).toHaveBeenCalledWith(
-        "admin/surveys",
-        survey.id,
-        expect.anything(),
-      ),
+      expect(adminUpdate).toHaveBeenCalledWith("admin/surveys", survey.id, {
+        survey_type: "IKM",
+        period: "2026-T1",
+        score: 85.5,
+        max_score: 100,
+        link_detail: "https://example.test/laporan",
+        summary: "Ringkasan IKM",
+        respondents_total: 120,
+        respondents_male: 70,
+        respondents_female: 50,
+        edu_tidak_sekolah: 1,
+        edu_sd: 2,
+        edu_smp: 3,
+        edu_sma_smk: 4,
+        edu_d1: 5,
+        edu_d2: 6,
+        edu_d3: 7,
+        edu_d4: 8,
+        edu_s1: 12,
+        edu_s2: 9,
+        edu_s3: 10,
+      }),
     );
     expect(pushMock).toHaveBeenCalledWith("/cms/dashboard/surveys");
   });

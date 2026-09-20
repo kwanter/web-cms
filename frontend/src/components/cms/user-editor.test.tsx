@@ -20,7 +20,7 @@ vi.mock("@/lib/cms-admin-client", async () => {
   };
 });
 
-import { adminShow, adminUpdate } from "@/lib/cms-admin-client";
+import { adminCreate, adminShow, adminUpdate } from "@/lib/cms-admin-client";
 
 import UserEditor from "./user-editor";
 
@@ -40,6 +40,7 @@ const adminUser: AdminUser = {
 describe("UserEditor", () => {
   beforeEach(() => {
     pushMock.mockClear();
+    vi.mocked(adminCreate).mockReset();
     vi.mocked(adminShow).mockReset();
     vi.mocked(adminUpdate).mockReset();
   });
@@ -78,6 +79,27 @@ describe("UserEditor", () => {
     );
     expect(vi.mocked(adminUpdate).mock.calls[0][2]).not.toHaveProperty(
       "password",
+    );
+    expect(pushMock).toHaveBeenCalledWith("/cms/dashboard/users");
+  });
+
+  it("create mode: submitting keeps the typed password and redirects", async () => {
+    vi.mocked(adminCreate).mockResolvedValue({ data: adminUser });
+
+    const user = userEvent.setup();
+    render(<UserEditor />);
+
+    await user.type(screen.getByLabelText("Password"), "rahasia123");
+    await user.click(screen.getByRole("button", { name: "Simpan" }));
+
+    await waitFor(() =>
+      expect(adminCreate).toHaveBeenCalledWith("admin/users", {
+        nip: "",
+        name: "",
+        role: "staff_humas",
+        password: "rahasia123",
+        is_active: true,
+      }),
     );
     expect(pushMock).toHaveBeenCalledWith("/cms/dashboard/users");
   });

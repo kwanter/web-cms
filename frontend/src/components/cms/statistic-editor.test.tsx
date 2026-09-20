@@ -76,7 +76,17 @@ describe("StatisticEditor", () => {
       expect(adminUpdate).toHaveBeenCalledWith(
         "admin/case-statistics",
         statistic.id,
-        expect.anything(),
+        expect.objectContaining({
+          period: "2026-04",
+          case_type: "perdata",
+          classification: "Gugatan",
+          sisa_bulan_lalu: 10,
+          perkara_masuk: 20,
+          putus: 15,
+          minutasi: 12,
+          belum_minutasi: 3,
+          sisa: 15,
+        }),
       ),
     );
     expect(pushMock).toHaveBeenCalledWith("/cms/dashboard/statistics");

@@ -79,8 +79,8 @@ describe("StatisticsPage", () => {
     const user = userEvent.setup();
     render(<StatisticsPage />);
 
-    const table = await screen.findByRole("table");
-    const row = within(table).getByText(statistic.case_type).closest("tr");
+    const cell = await screen.findByText(statistic.case_type);
+    const row = cell.closest("tr");
     expect(row).not.toBeNull();
     await user.click(within(row as HTMLElement).getByRole("button"));
 
