@@ -1,0 +1,31 @@
+ops/scripts/sign-release-digest.php
+  s_2289eb07b2627e::t_649d67f569b492 12,17-19,22,35-38
+  s_2289eb07b2627e::t_aff12c6019574c 91,96-100,124-126,130-133,137
+  s_2289eb07b2627e::t_da6470bffd3f22 39-43
+docs/archive/2026-09-20/plan-remediation-2026-09-19.md
+  s_2289eb07b2627e::t_032b25fd31fa43 117,121,458-459,462
+  s_2289eb07b2627e::t_58da6b3fb997d1 201-205,253,258-262,276,286-295,299
+  s_2289eb07b2627e::t_9b7691db3f277f 433-434,437
+  s_2289eb07b2627e::t_84e8ace7982f59 70,72
+  s_2289eb07b2627e::t_202294f675caa3 174,179-181,184,197-200
+backend/tests/Unit/Ops/ReleaseSignerScriptTest.php
+  s_2289eb07b2627e::t_e2d048c098d43c 83-84,89-90,92-93,106-107,109-110,118
+  s_2289eb07b2627e::t_13eb30de93bacc 38,42,64-71
+  s_2289eb07b2627e::t_95826a40e9f777 72-73
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "caf0a55c9e24f0500e8f92ccf2ab4d3eb56e4b4d",
+  "prompts": {},
+  "sessions": {
+    "s_2289eb07b2627e": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_f47a2fe32ffeaVHuHT0dK1XC1l",
+        "model": "unknown"
+      },
+      "human_author": "ragrin <kwanterpepen@gmail.com>"
+    }
+  }
+}
