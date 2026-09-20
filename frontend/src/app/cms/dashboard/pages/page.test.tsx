@@ -119,7 +119,7 @@ describe("PagesPage", () => {
     expect(await screen.findByText(/gagal memuat halaman/i)).toBeInTheDocument();
   });
 
-  it("shows a trash-specific empty hint when the trash filter is empty", async () => {
+  it("shows a trash-specific empty hint when the trash result set is empty", async () => {
     searchParams = new URLSearchParams("trashed=1");
     vi.mocked(adminList).mockResolvedValue(paginated([]));
 

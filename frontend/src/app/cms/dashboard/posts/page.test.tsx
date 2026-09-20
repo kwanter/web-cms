@@ -158,7 +158,7 @@ describe("PostsPage", () => {
     );
   });
 
-  it("shows a trash-specific empty hint when the trash filter is empty", async () => {
+  it("shows a trash-specific empty hint when the trash result set is empty", async () => {
     searchParams = new URLSearchParams("trashed=1");
     vi.mocked(adminList).mockResolvedValue(paginated([]));
 
