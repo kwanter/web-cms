@@ -11,6 +11,7 @@ use App\Services\Media\Actions\MediaUploadAction;
 use App\Services\Media\MediaFileService;
 use App\Support\AllowedUploads;
 use App\Support\LikePattern;
+use App\Support\Media\MediaUsageResolver;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
@@ -23,6 +24,7 @@ class GalleryController extends Controller
     public function __construct(
         private readonly MediaFileService $mediaFileService,
         private readonly MediaUploadAction $uploadAction,
+        private readonly MediaUsageResolver $usageResolver,
     ) {}
 
     public function index(Request $request): AnonymousResourceCollection
@@ -153,7 +155,7 @@ class GalleryController extends Controller
         // Destroy the old file only after the DB writes committed. Rollback can
         // never resurrect a disk file, so failing here orphans a file (acceptable)
         // instead of leaving a live record pointing at a deleted file (data loss).
-        if ($oldMediaFile !== null) {
+        if ($oldMediaFile !== null && ! $this->usageResolver->isUsed($oldMediaFile)) {
             $this->mediaFileService->destroy($oldMediaFile);
         }
 
@@ -168,7 +170,7 @@ class GalleryController extends Controller
         if ($request->boolean('force')) {
             Gate::authorize('delete', $gallery_item);
 
-            if ($gallery_item->mediaFile !== null) {
+            if ($gallery_item->mediaFile !== null && ! $this->usageResolver->isUsed($gallery_item->mediaFile)) {
                 $this->mediaFileService->destroy($gallery_item->mediaFile);
             }
             $gallery_item->forceDelete();
@@ -221,17 +223,9 @@ class GalleryController extends Controller
     {
         Gate::authorize('delete', new GalleryItem);
 
-        $trashed = GalleryItem::onlyTrashed()->get();
+        $result = $this->mediaFileService->purgeGalleryTrash(onlyExpired: false);
 
-        foreach ($trashed as $item) {
-            if ($item->mediaFile !== null) {
-                $this->mediaFileService->destroy($item->mediaFile);
-            }
-        }
-
-        $count = GalleryItem::onlyTrashed()->forceDelete();
-
-        return response()->json(['deleted' => $count]);
+        return response()->json(['deleted' => $result['deleted'], 'protected' => $result['protected']]);
     }
 
     public function storeBatch(Request $request): JsonResponse

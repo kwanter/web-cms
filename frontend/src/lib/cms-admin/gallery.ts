@@ -55,8 +55,8 @@ export async function getTrashedGalleryItems(params?: {
   });
 }
 
-export async function emptyGalleryTrash(): Promise<{ deleted: number }> {
-  return adminRequest<{ deleted: number }>(`admin/gallery/empty-trash`, {
+export async function emptyGalleryTrash(): Promise<{ deleted: number; protected: number }> {
+  return adminRequest<{ deleted: number; protected: number }>(`admin/gallery/empty-trash`, {
     method: 'DELETE',
   });
 }
