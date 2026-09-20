@@ -1,0 +1,21 @@
+backend/app/Models/Post.php
+  s_b74720406b6366::t_d98a4479800b3b 16
+backend/app/Services/Media/MediaFileService.php
+  s_b74720406b6366::t_70c1ba46875faf 151-161,166-174,206-209
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "6c045a7418a72a34531c94bcb5c11868e389064f",
+  "prompts": {},
+  "sessions": {
+    "s_b74720406b6366": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_f43b5797cffeL3efPBibWnNEm7",
+        "model": "unknown"
+      },
+      "human_author": "ragrin <kwanterpepen@gmail.com>"
+    }
+  }
+}
