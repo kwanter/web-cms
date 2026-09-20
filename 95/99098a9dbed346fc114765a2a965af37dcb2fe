@@ -1,0 +1,221 @@
+.github/workflows/backend.yml
+  s_2289eb07b2627e::t_055911cb3d4153 90,107-119,162-195,212-220,223-225,227-240
+.github/workflows/build-bootstrap.yml
+  s_2289eb07b2627e::t_098a8e616764a5 40-54,197-205,220-224
+.github/workflows/release.yml
+  s_2289eb07b2627e::t_292f715312cdac 327-328,359,370-375,377
+backend/app/Console/Commands/PurgeExpiredTrash.php
+  s_2289eb07b2627e::t_c815f895d9f8e6 26-28,30-31,34-35
+backend/app/Http/Controllers/Api/V1/Admin/CaseStatisticController.php
+  s_2289eb07b2627e::t_3390c79320db4a 44-48
+backend/app/Http/Controllers/Api/V1/Admin/GalleryController.php
+  s_2289eb07b2627e::t_eaa810a34ea5c3 14,27,158,173,226,228
+backend/app/Http/Controllers/Api/V1/Admin/MediaFileController.php
+  s_2289eb07b2627e::t_f6a82a8c378c0d 16,118,120
+backend/app/Http/Controllers/Api/V1/Admin/SurveyController.php
+  s_2289eb07b2627e::t_3d8bfb360834af 24-31
+backend/app/Http/Controllers/Api/V1/Public/ApplicationController.php
+  s_2289eb07b2627e::t_7bd1247ec320a5 9,13,23-25
+backend/app/Http/Controllers/Api/V1/Public/CaseStatisticController.php
+  s_2289eb07b2627e::t_c82ec9cae2f95a 9,13,22-24
+backend/app/Http/Middleware/CutoverNonceProvenance.php
+  s_2289eb07b2627e::t_a6e8a04984e140 10
+backend/app/Http/Resources/Api/V1/Admin/MediaFileStatsResource.php
+  s_2289eb07b2627e::t_55656450b19127 1-38
+backend/app/Models/MediaFile.php
+  s_2289eb07b2627e::t_25bad468a9762d 116-126,132-136
+backend/app/Models/Post.php
+  s_2289eb07b2627e::t_b07e33f4c2a220 16
+backend/app/Models/SystemUpdate.php
+  s_2289eb07b2627e::t_bcff9e5b68bbcc 8,10,30-99
+backend/app/Policies/SurveyPolicy.php
+  s_2289eb07b2627e::t_ac1b6b9deafe72 12-15
+backend/app/Providers/AppServiceProvider.php
+  s_2289eb07b2627e::t_9413f018279654 24,29-30,41-43,52-54
+backend/app/Repositories/EloquentSystemUpdateRepository.php
+  s_2289eb07b2627e::t_5a9d01cac44c55 1-47
+backend/app/Services/Media/MediaFileService.php
+  s_2289eb07b2627e::t_4f39c2a1a1c228 7,13,80-82,90-94,129-245
+backend/app/Support/Media/MediaUsageResolver.php
+  s_2289eb07b2627e::t_609e9ab64a3e45 90-158
+backend/app/Support/Updater/AppRequestSigner.php
+  s_2289eb07b2627e::t_d493ba533e9c86 1-82
+backend/app/Support/Updater/UserOperatorResolver.php
+  s_2289eb07b2627e::t_889ca820ed8c91 1-45
+backend/composer.lock
+  s_2289eb07b2627e::t_d5ec25cad4fca4 9104,9108,9117-9123
+backend/phpunit-updater.xml
+  s_2289eb07b2627e::t_d178ebe0905842 1-47
+backend/storage/api-specs/openapi.json
+  s_2289eb07b2627e::t_d8b880f6abd5af 5,1283,1287-1298,1817,1821-1832,2813-2818,2821-2822,4535,4539,6783-6793,6835-6845,6887-6897,6942-6952,7004-7014,7090,7156-7166,7255-7265,7307-7317,7359-7369,7414-7424,7476-7486,7562,7628-7638,9360-9362,9546-9548,9594-9596,9788-9790,9819-9821,12451-12493,12876-13020,13584,13586-13646,13676-13686
+backend/tests/Feature/Api/V1/Admin/CaseStatisticCrudTest.php
+  s_2289eb07b2627e::t_f08240adfb38ed 1-41
+backend/tests/Feature/Api/V1/Admin/GalleryTrashSemanticsTest.php
+  s_2289eb07b2627e::t_1837a3445e8b4c 1-185
+backend/tests/Feature/Api/V1/Admin/MediaFileStatsSqliteTest.php
+  s_2289eb07b2627e::t_1b3b0a1b067809 48-102
+backend/tests/Feature/Api/V1/Admin/SurveyCrudTest.php
+  s_2289eb07b2627e::t_5140b609267a2d 9,11,297-322
+backend/tests/Feature/Api/V1/Contract/CaseStatisticContractTest.php
+  s_2289eb07b2627e::t_889328a2f1cb36 75-77
+backend/tests/Feature/Api/V1/Contract/PublicWireShapeSnapshotTest.php
+  s_2289eb07b2627e::t_25cbe0cdb0d7b1 453-458,469-475
+backend/tests/Feature/HomepagePayloadShapeTest.php
+  s_2289eb07b2627e::t_f329180217c51b 96
+backend/tests/Feature/Updater/V2/NonceAuthorityTest.php
+  s_2289eb07b2627e::t_da670d58a3b8db 17,1989
+backend/tests/Feature/Updater/V2/SystemUpdateContractTest.php
+  s_2289eb07b2627e::t_7e0752204a200c 1-350
+backend/tests/Unit/Ops/ReleaseSignerScriptTest.php
+  s_2289eb07b2627e::t_00d3297bc75ea2 1-132
+backend/tests/Unit/Updater/UpdaterCoverageRosterTest.php
+  s_2289eb07b2627e::t_33d1a38380e454 1-130
+backend/tests/Unit/Updater/UpdaterLocRatchetTest.php
+  s_2289eb07b2627e::t_6edfbd7a4970f3 22-47,51
+docs/adr-001-updater-scope.md
+  s_2289eb07b2627e::t_e415cd09988682 108-109,111,124-129
+docs/api.md
+  s_2289eb07b2627e::t_239af7221c455d 186-190,217,220
+docs/archive/2026-09-19/plan-admin-ui-extraction-2026-09-19.md
+  s_2289eb07b2627e::t_0bf7b981c5a01d 941,966
+docs/archive/2026-09-19/plan-ops-hygiene-2026-09-19.md
+  s_2289eb07b2627e::t_66cf9386670032 1-651
+docs/archive/2026-09-19/plan-trash-semantics-2026-09-19.md
+  s_2289eb07b2627e::t_a1963592d2591e 1-373
+docs/archive/2026-09-19/plan-updater-coverage-2026-09-19.md
+  s_2289eb07b2627e::t_5f7b681c00e48e 1-341
+docs/archive/2026-09-19/plan-updater-seams-2026-09-19.md
+  s_2289eb07b2627e::t_d34b563feb57f7 1-216
+docs/archive/2026-09-19/plan-wire-conformance-2026-09-19.md
+  s_2289eb07b2627e::t_fb3852e8ca9302 1-267
+docs/archive/2026-09-19/plan-wire-typed-envelopes-2026-09-19.md
+  s_2289eb07b2627e::t_f939979601e8bd 1-245
+docs/archive/2026-09-20/plan-remediation-2026-09-19.md
+  s_2289eb07b2627e::t_70988ca51491ed 1-599
+docs/archive/README.md
+  s_2289eb07b2627e::t_5b2a1a45b5790f 7,13
+frontend/openapi.json
+  s_2289eb07b2627e::t_1b7fff7428ed5a 5,1283,1287-1298,1817,1821-1832,2813-2818,2821-2822,4535,4539,6783-6793,6835-6845,6887-6897,6942-6952,7004-7014,7090,7156-7166,7255-7265,7307-7317,7359-7369,7414-7424,7476-7486,7562,7628-7638,12436-12478,12861-13005,13569,13571-13631,13661-13671
+frontend/src/app/cms/dashboard/pages/page.test.tsx
+  s_2289eb07b2627e::t_331d423d95d976 31,72,121-173
+frontend/src/app/cms/dashboard/pages/page.tsx
+  s_2289eb07b2627e::t_00b9abe57269f7 71-77,89
+frontend/src/app/cms/dashboard/posts/page.test.tsx
+  s_2289eb07b2627e::t_21da8c33dc4889 160-171
+frontend/src/app/cms/dashboard/posts/page.tsx
+  s_2289eb07b2627e::t_2681a8fb231bab 87-93,160
+frontend/src/components/cms/admin-list-shell.test.tsx
+  s_2289eb07b2627e::t_eb23e3871049f0 25,27-28,53-56,62-69
+frontend/src/components/cms/admin-list-shell.tsx
+  s_2289eb07b2627e::t_225cf822c6e872 38,40,89-92,101-102,105-106,130,154
+frontend/src/components/cms/resource-delete-dialog.test.tsx
+  s_2289eb07b2627e::t_269388dc1a5c61 10,28-63
+frontend/src/components/cms/resource-delete-dialog.tsx
+  s_2289eb07b2627e::t_04fb7104b2a047 33-40
+frontend/src/hooks/use-resource-actions.test.ts
+  s_2289eb07b2627e::t_9b95b654c42fb2 70-149
+frontend/src/hooks/use-resource-actions.ts
+  s_2289eb07b2627e::t_c84b89f3dec5f1 40-41,48,51-54,65,72-74,82,89-90,99-101
+frontend/src/lib/cms-admin-types.ts
+  s_2289eb07b2627e::t_8858108937a6c2 637-638
+frontend/src/lib/cms-admin/gallery.ts
+  s_2289eb07b2627e::t_3c826528ce027c 58-59
+frontend/src/lib/cms-admin/media.ts
+  s_2289eb07b2627e::t_c7f4d4abd63909 158-159
+frontend/src/lib/cms-client.test.ts
+  s_2289eb07b2627e::t_bec58807ea6165 6-7,30-32,199-252
+frontend/src/lib/cms-client.ts
+  s_2289eb07b2627e::t_d0a3b2c7e308b0 169-179,199-208
+frontend/src/lib/generated/api-conformance.test.ts
+  s_2289eb07b2627e::t_87beaf49047942 1-37
+frontend/src/lib/generated/api-conformance.ts
+  s_2289eb07b2627e::t_64e1e121c7b849 22,24-25,27,29-31,33,73-95,97-101,105-116
+frontend/src/lib/generated/api-schema.ts
+  s_2289eb07b2627e::t_52b102aa4e9a8c 1920-1930,2011-2046,2174-2184,2974-2979,2986-2988,3241-3248,3254-3256,3668-3669,4283,4289,5275,5284,5311,5338,5369,5415-5422,5457,5513,5522,5549,5576,5607,5653-5660,5695
+ops/scripts/check-artifact-forbidden.sh
+  s_2289eb07b2627e::t_0194fc64f6bf73 1-26
+ops/scripts/check-artifact-forbidden.test.sh
+  s_2289eb07b2627e::t_7aa1f5e92653ac 1-34
+ops/scripts/config-audit.sh
+  s_2289eb07b2627e::t_d6d403214c29d6 35-36,38-39
+ops/scripts/cpanel-package.sh
+  s_2289eb07b2627e::t_7e7498deed6538 297-303,308,318
+ops/scripts/env-validator-injection.test.sh
+  s_2289eb07b2627e::t_4237fd3124089c 1-35
+ops/scripts/env-validator.sh
+  s_2289eb07b2627e::t_4dd3049df85467 29-34,131,142-154,160-171,176-238,656-657
+ops/scripts/mysql-health-check.sh
+  s_2289eb07b2627e::t_5e9903b70e321e 35-36,203
+ops/scripts/run-full-scan.sh
+  s_2289eb07b2627e::t_00bccdf2301320 35-40
+ops/scripts/secrets-scanner.sh
+  s_2289eb07b2627e::t_3750562d485cd0 33-38
+ops/scripts/setup-github-mcp.sh
+  s_2289eb07b2627e::t_d93c8cb8137706 70-71,73-74
+ops/scripts/sign-release-digest.php
+  s_2289eb07b2627e::t_6ee00c35944b10 1-144
+packages/updater/composer.json
+  s_2289eb07b2627e::t_a471c94be1932c 17-23
+packages/updater/src/Contracts/OperatorIdentity.php
+  s_2289eb07b2627e::t_4eca8d4aba9bd2 1-14
+packages/updater/src/Contracts/OperatorResolver.php
+  s_2289eb07b2627e::t_7f8250321e8d7e 1-10
+packages/updater/src/Contracts/RequestSigner.php
+  s_2289eb07b2627e::t_98584ad33c1569 1-23
+packages/updater/src/Contracts/SystemUpdateRecord.php
+  s_2289eb07b2627e::t_a79a4af76d9520 1-29
+packages/updater/src/Contracts/SystemUpdateRepository.php
+  s_2289eb07b2627e::t_aba3de2da15daa 1-18
+packages/updater/src/ReleaseInstaller.php
+  s_2289eb07b2627e::t_a1c5cdd5432ac7 5,19,25,52,60
+packages/updater/src/UpdaterServiceProvider.php
+  s_2289eb07b2627e::t_7253eca95ad218 1-36
+packages/updater/src/V2/BackendProbe.php
+  s_2289eb07b2627e::t_578066157aa90e 10,14-15,41-43,45,52,68,71-72
+packages/updater/src/V2/BootstrapService.php
+  s_2289eb07b2627e::t_a2122a4959a312 8,35,60,965-966
+packages/updater/src/V2/ControlPlaneException.php
+  s_2289eb07b2627e::t_cb457bbfb38c07 7-8,20,24,44
+packages/updater/src/V2/FrontendOperationService.php
+  s_2289eb07b2627e::t_3ad1a78feb2c6e 12-14,60-61,63-66,69,88,119,170-173,316,318,354,401,432,483,485,520,555,558-560,583,586-588,680,855,877,900,938,941,943
+packages/updater/src/V2/NonceAuthority.php
+  s_2289eb07b2627e::t_9910dc1f699d6a 11-13,32-33,81,87,116,118,130,137,164,173,183,265,273,280,300,324,347,364,378,477,487,519,539-540,544,555,567,572,577,580,593,595,685,695,697-698,718-719,759,761,808,815,822,839,846,856,872,878,886,903,987,989
+packages/updater/src/V2/NonceProvenance.php
+  s_2289eb07b2627e::t_9c9cbc158ed7c6 5
+packages/updater/src/V2/Phases/ActivatePhase.php
+  s_2289eb07b2627e::t_797f9489c313a0 8,36,101,114,173,245,263,291,310,361,446,482,504
+packages/updater/src/V2/Phases/ManifestReader.php
+  s_2289eb07b2627e::t_cf691921ab3758 7,23,26,33,44,54,67,70,72
+packages/updater/src/V2/Phases/OperationContext.php
+  s_2289eb07b2627e::t_99521bc5975bc6 7,33,38,43,48,54
+packages/updater/src/V2/Phases/OperationPersistence.php
+  s_2289eb07b2627e::t_3bd1639a435e63 8-9,42,46,48,65,77,89,101,113,115,126,137,140,163,173,191,206,229,232,255,265,272,275,280,329
+packages/updater/src/V2/Phases/ReconcilePhase.php
+  s_2289eb07b2627e::t_7ccd43b92145a3 8-9,44,82,85,130,135-136,143,199,212,247,260-261,269,276-277,283-284,287,296,314,340,471,497,551,562-587,589,592
+packages/updater/src/V2/Phases/RenameBoundary.php
+  s_2289eb07b2627e::t_ca9dafbfb6ce61 7,64,164,193
+packages/updater/src/V2/Phases/RollbackPhase.php
+  s_2289eb07b2627e::t_dca648c576722b 149,157,162,165,175,184,187,198,260,263,437
+packages/updater/src/V2/Phases/StagePhase.php
+  s_2289eb07b2627e::t_0302d6b5f0cd46 10,82,123,169,174,212,311,316,330,355-356,369-370,376,379,386-387,407,526,531,550,556-557,587,597,648,700,745,750,752
+packages/updater/src/V2/Phases/VerifyPhase.php
+  s_2289eb07b2627e::t_f5b57317f967bd 8,52,64,87,92,118,144,148,193,229,234,267,271,308,310
+plan-integration-2026-09-20.md
+  s_2289eb07b2627e::t_c4178a07d17303 1-289
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "9599098a9dbed346fc114765a2a965af37dcb2fe",
+  "prompts": {},
+  "sessions": {
+    "s_2289eb07b2627e": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_f47a2fe32ffeaVHuHT0dK1XC1l",
+        "model": "unknown"
+      },
+      "human_author": "ragrin <kwanterpepen@gmail.com>"
+    }
+  }
+}
