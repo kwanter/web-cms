@@ -1,13 +1,10 @@
 "use client";
 
-import { useEffect, useState } from "react";
-
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { useAdminResource } from "@/hooks/use-admin-resource";
-import { adminRequest, adminUpdateSettings } from "@/lib/cms-admin-client";
+import { useSettingsForm } from "@/hooks/use-settings-form";
 
 const KEYS = [
   "accessibility_enabled",
@@ -36,40 +33,18 @@ function parseBool(value: string | undefined) {
 }
 
 export default function AccessibilitySettingsPage() {
-  const [values, setValues] = useState<Record<string, string>>(defaults);
-  const [saving, setSaving] = useState(false);
-  const [message, setMessage] = useState<string | null>(null);
+  const { values, setValue, loading, saving, message, loadError, save } = useSettingsForm({
+    keys: KEYS,
+    defaults,
+    successMessage: "Pengaturan aksesibilitas berhasil disimpan.",
+    errorMessage: "Gagal menyimpan pengaturan aksesibilitas.",
+    loadErrorMessage: "Gagal memuat pengaturan aksesibilitas.",
+  });
 
-  const { data: raw, loading } = useAdminResource<Record<string, Array<{ key: string; value: string }>>>(
-    () => adminRequest<Record<string, Array<{ key: string; value: string }>>>("admin/settings"),
-    [],
-  );
+  // Fresh action feedback wins; otherwise a failed load is surfaced here too.
+  const displayMessage = message ?? loadError;
 
-  // Sync loaded settings into the editable form state.
-  useEffect(() => {
-    if (!raw) return;
-    const next = { ...defaults };
-    Object.values(raw).flat().forEach((setting) => {
-      if (KEYS.includes(setting.key)) next[setting.key] = setting.value;
-    });
-    setValues(next);
-  }, [raw]);
-
-  const setValue = (key: string, value: string) => setValues((prev) => ({ ...prev, [key]: value }));
   const setBool = (key: string, value: boolean) => setValue(key, String(value));
-
-  const save = async () => {
-    setSaving(true);
-    setMessage(null);
-    try {
-      await adminUpdateSettings(Object.fromEntries(KEYS.map((key) => [key, values[key] ?? defaults[key]])));
-      setMessage("Pengaturan aksesibilitas berhasil disimpan.");
-    } catch {
-      setMessage("Gagal menyimpan pengaturan aksesibilitas.");
-    } finally {
-      setSaving(false);
-    }
-  };
 
   if (loading) return <div className="h-64 w-full animate-pulse rounded-2xl bg-muted" />;
 
@@ -82,11 +57,11 @@ export default function AccessibilitySettingsPage() {
           <p>Atur bantuan tampilan untuk pengunjung dengan disabilitas: ukuran teks, kontras, fokus, dan preferensi animasi.</p>
         </div>
         <div className="operation-hero__actions">
-          <Button onClick={save} disabled={saving}>{saving ? "Menyimpan..." : "Simpan"}</Button>
+          <Button onClick={save} disabled={saving || !!loadError}>{saving ? "Menyimpan..." : "Simpan"}</Button>
         </div>
       </div>
 
-      {message ? <p className="rounded-xl border bg-card px-4 py-3 text-sm" aria-live="polite">{message}</p> : null}
+      {displayMessage ? <p className="rounded-xl border bg-card px-4 py-3 text-sm" aria-live="polite">{displayMessage}</p> : null}
 
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_360px]">
         <Card>
