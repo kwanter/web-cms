@@ -1126,6 +1126,13 @@ storage/logs/laravel.log
 cPanel Errors page
 ```
 
+**No Terminal / SSH?** Use `ops/bootstrap/recover-500.php` instead: upload it
+to `backend/public/`, hit it once with `curl -H "X-Bootstrap-Token: …"`, and
+it deletes the stale `bootstrap/cache/*.php` + compiled views, fixes
+permissions, runs the clears in-process, prints the `laravel.log` tail for
+diagnosis, then self-deletes. (File Manager alone also works for the core
+fix: delete `bootstrap/cache/*.php` and `storage/framework/views/*.php`.)
+
 ### Laravel route cache fails
 
 Run:
