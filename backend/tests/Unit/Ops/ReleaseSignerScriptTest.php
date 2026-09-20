@@ -60,8 +60,53 @@ class ReleaseSignerScriptTest extends TestCase
         );
     }
 
+    public function test_cli_signs_argv_supplied_digest(): void
+    {
+        if (! function_exists('exec')) {
+            $this->markTestSkipped('exec unavailable');
+        }
+
+        $script = dirname(__DIR__, 4).'/ops/scripts/sign-release-digest.php';
+        $keypair = sodium_crypto_sign_keypair();
+        $secret = base64_encode(sodium_crypto_sign_secretkey($keypair));
+        $public = sodium_crypto_sign_publickey($keypair);
+        $digest = hash('sha256', 'argv-wired-digest');
+
+        // End-to-end through the real CLI: the digest must travel via $argv
+        // (not getenv) — the exact bug class this script exists to prevent.
+        $cmd = sprintf(
+            'SIGNING_KEY=%s %s %s %s 2>&1',
+            escapeshellarg($secret),
+            escapeshellarg(PHP_BINARY),
+            escapeshellarg($script),
+            escapeshellarg($digest)
+        );
+        exec($cmd, $output, $code);
+
+        $this->assertSame(0, $code, implode("\n", $output));
+        $signature = base64_decode(trim(implode("\n", $output)), true);
+        $this->assertNotFalse($signature);
+        $this->assertTrue(sodium_crypto_sign_verify_detached($signature, hex2bin($digest), $public));
+
+        // Without the key the child must refuse, not sign anyway. Clear the
+        // variable explicitly so a locally exported SIGNING_KEY cannot leak in.
+        $noKeyCmd = sprintf(
+            'SIGNING_KEY= %s %s %s 2>&1',
+            escapeshellarg(PHP_BINARY),
+            escapeshellarg($script),
+            escapeshellarg($digest)
+        );
+        exec($noKeyCmd, $noKeyOutput, $noKeyCode);
+
+        $this->assertSame(1, $noKeyCode, implode("\n", $noKeyOutput));
+    }
+
     public function test_self_test_mode_exits_zero(): void
     {
+        if (! function_exists('exec')) {
+            $this->markTestSkipped('exec unavailable');
+        }
+
         $script = dirname(__DIR__, 4).'/ops/scripts/sign-release-digest.php';
         exec(escapeshellarg(PHP_BINARY).' '.escapeshellarg($script).' --self-test 2>&1', $output, $code);
 

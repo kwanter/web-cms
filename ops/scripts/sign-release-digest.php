@@ -102,7 +102,7 @@ function releaseSignerSelfTest(): void
 // file and calls the functions above).
 if (PHP_SAPI === 'cli' && isset($_SERVER['SCRIPT_FILENAME']) && realpath($_SERVER['SCRIPT_FILENAME']) === __FILE__) {
     try {
-        if (($argv[1] ?? null) === '--self-test') {
+        if (($argv[1] ?? null) === '--self-test' && $argc === 2) {
             releaseSignerSelfTest();
             exit(0);
         }
@@ -112,10 +112,16 @@ if (PHP_SAPI === 'cli' && isset($_SERVER['SCRIPT_FILENAME']) && realpath($_SERVE
             exit(2);
         }
 
+        // Fail-closed pairing lives in the release workflow, which exits 1
+        // when EXPECTED_PUBLIC_KEY is absent; the function keeps the key
+        // optional so unit tests and --self-test can sign without one.
+        // NOTE: compare against false explicitly — `?:` would silently drop
+        // the non-empty value "0" and skip pairing validation.
+        $expectedPublicKey = getenv('EXPECTED_PUBLIC_KEY');
         $signature = signReleaseDigest(
             $argv[1],
             (string) getenv('SIGNING_KEY'),
-            getenv('EXPECTED_PUBLIC_KEY') ?: null,
+            $expectedPublicKey === false ? null : $expectedPublicKey,
         );
         echo $signature, PHP_EOL;
     } catch (Throwable $e) {
