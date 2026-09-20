@@ -67,9 +67,9 @@ Expected: all tests PASS (18 tests) — record the count in your notes.
 - Test: `backend/tests/Unit/Ops/ReleaseSignerScriptTest.php`
 
 **Interfaces:**
-- Produces: `signReleaseDigest(string $digestHex, string $signingKeyB64, ?string $expectedPublicKeyB64 = null): string` (base64 Ed25519 signature; throws `RuntimeException` on any invalid input, key mismatch, or failed post-sign verification).
+- Produces: `signReleaseDigest(string $digestHex, string $signingKeyB64, string $expectedPublicKeyB64): string` (base64 Ed25519 signature; throws `RuntimeException` on any invalid input, missing/empty expected key, key mismatch, or failed post-sign verification).
 - Produces: `releaseSignerSelfTest(): void` (throws on failure; CLI `--self-test` prints `sign-release-digest self-test OK`).
-- Produces: CLI contract — `SIGNING_KEY=<b64 secret> [EXPECTED_PUBLIC_KEY=<b64 public>] php ops/scripts/sign-release-digest.php <64-hex>` → base64 signature on stdout; exit 2 = usage, 1 = error, 0 = ok.
+- Produces: CLI contract — `SIGNING_KEY=<b64 secret> EXPECTED_PUBLIC_KEY=<b64 public> php ops/scripts/sign-release-digest.php <64-hex>` → base64 signature on stdout; exit 2 = usage, 1 = error, 0 = ok.
 - Consumes: nothing (dependency-free; libsodium bundled with PHP).
 
 - [ ] **Step 1: Write the failing test**
@@ -114,10 +114,11 @@ class ReleaseSignerScriptTest extends TestCase
     {
         $keypair = sodium_crypto_sign_keypair();
         $secret = base64_encode(sodium_crypto_sign_secretkey($keypair));
+        $public = base64_encode(sodium_crypto_sign_publickey($keypair));
 
         foreach (['', 'abc', str_repeat('z', 64), substr(hash('sha256', 'x'), 0, 63), str_repeat('0', 65)] as $bad) {
             try {
-                \signReleaseDigest($bad, $secret);
+                \signReleaseDigest($bad, $secret, $public);
                 $this->fail('Invalid digest accepted: '.var_export($bad, true));
             } catch (RuntimeException) {
                 $this->addToAssertionCount(1);
@@ -170,14 +171,17 @@ declare(strict_types=1);
  * getenv() (regression shipped since v1.6.1).
  *
  * Usage:
- *   SIGNING_KEY=<base64 secret key> [EXPECTED_PUBLIC_KEY=<base64 public key>] \
+ *   SIGNING_KEY=<base64 secret key> EXPECTED_PUBLIC_KEY=<base64 public key> \
  *     php ops/scripts/sign-release-digest.php <64-hex sha256>
  *   php ops/scripts/sign-release-digest.php --self-test
  *
  * Output: base64 signature on stdout. Exit: 0 ok, 1 error, 2 usage.
+ *
+ * The expected key is REQUIRED: the tool refuses to produce an unpaired
+ * signature (fail-closed by default, not just at the workflow layer).
  */
 
-function signReleaseDigest(string $digestHex, string $signingKeyB64, ?string $expectedPublicKeyB64 = null): string
+function signReleaseDigest(string $digestHex, string $signingKeyB64, string $expectedPublicKeyB64): string
 {
     if (preg_match('/\A[0-9a-f]{64}\z/i', $digestHex) !== 1) {
         throw new RuntimeException('Invalid SHA-256 digest: expected 64 hex characters.');
@@ -190,14 +194,15 @@ function signReleaseDigest(string $digestHex, string $signingKeyB64, ?string $ex
 
     $publicKey = sodium_crypto_sign_publickey_from_secretkey($secretKey);
 
-    if ($expectedPublicKeyB64 !== null && $expectedPublicKeyB64 !== '') {
-        $expected = base64_decode($expectedPublicKeyB64, true);
-        if ($expected === false || strlen($expected) !== SODIUM_CRYPTO_SIGN_PUBLICKEYBYTES) {
-            throw new RuntimeException('Invalid expected public key.');
-        }
-        if (! hash_equals($publicKey, $expected)) {
-            throw new RuntimeException('Signing key does not match EXPECTED_PUBLIC_KEY — refusing to sign.');
-        }
+    if ($expectedPublicKeyB64 === '') {
+        throw new RuntimeException('EXPECTED_PUBLIC_KEY is required — refusing to sign with an unpaired key.');
+    }
+    $expected = base64_decode($expectedPublicKeyB64, true);
+    if ($expected === false || strlen($expected) !== SODIUM_CRYPTO_SIGN_PUBLICKEYBYTES) {
+        throw new RuntimeException('Invalid expected public key.');
+    }
+    if (! hash_equals($publicKey, $expected)) {
+        throw new RuntimeException('Signing key does not match EXPECTED_PUBLIC_KEY — refusing to sign.');
     }
 
     $hash = hex2bin($digestHex);
@@ -245,10 +250,15 @@ function releaseSignerSelfTest(): void
 
     foreach (['', 'abc', str_repeat('z', 64), substr($digest, 0, 63)] as $bad) {
         releaseSignerAssertThrows(
-            fn () => signReleaseDigest($bad, $secretKeyB64),
+            fn () => signReleaseDigest($bad, $secretKeyB64, $publicKeyB64),
             'bad digest accepted: '.var_export($bad, true),
         );
     }
+
+    releaseSignerAssertThrows(
+        fn () => signReleaseDigest($digest, $secretKeyB64, ''),
+        'empty expected key accepted',
+    );
 
     $otherPair = sodium_crypto_sign_keypair();
     releaseSignerAssertThrows(
@@ -263,7 +273,7 @@ function releaseSignerSelfTest(): void
 // file and calls the functions above).
 if (PHP_SAPI === 'cli' && isset($_SERVER['SCRIPT_FILENAME']) && realpath($_SERVER['SCRIPT_FILENAME']) === __FILE__) {
     try {
-        if (($argv[1] ?? null) === '--self-test') {
+        if (($argv[1] ?? null) === '--self-test' && $argc === 2) {
             releaseSignerSelfTest();
             exit(0);
         }
@@ -273,10 +283,20 @@ if (PHP_SAPI === 'cli' && isset($_SERVER['SCRIPT_FILENAME']) && realpath($_SERVE
             exit(2);
         }
 
+        // Fail-closed pairing: the tool refuses to sign unless the caller
+        // supplies the expected public key (the release workflow guarantees
+        // it and exits 1 when the repository variable is absent).
+        // NOTE: compare against false explicitly — `?:` would silently drop
+        // the non-empty value "0" and skip pairing validation.
+        $expectedPublicKey = getenv('EXPECTED_PUBLIC_KEY');
+        if (! is_string($expectedPublicKey) || $expectedPublicKey === '') {
+            fwrite(STDERR, 'sign-release-digest: EXPECTED_PUBLIC_KEY is required — refusing to sign with an unpaired key.'."\n");
+            exit(1);
+        }
         $signature = signReleaseDigest(
             $argv[1],
             (string) getenv('SIGNING_KEY'),
-            getenv('EXPECTED_PUBLIC_KEY') ?: null,
+            $expectedPublicKey,
         );
         echo $signature, PHP_EOL;
     } catch (Throwable $e) {
@@ -410,9 +430,11 @@ git commit -m "fix(ci): sign release digest via verified script with key-pair ch
 
 ```bash
 cd backend
+cp storage/api-specs/openapi.json /tmp/openapi.json.probe-backup
+trap 'cp /tmp/openapi.json.probe-backup storage/api-specs/openapi.json' EXIT
 printf ' ' >> storage/api-specs/openapi.json
 git diff --exit-code -- backend/storage/api-specs/openapi.json; echo "old-path exit=$?"   # expected: 0 (blind)
-git checkout -- storage/api-specs/openapi.json
+cp /tmp/openapi.json.probe-backup storage/api-specs/openapi.json
 ```
 
 - [ ] **Step 2: Apply the one-line fix**
@@ -433,9 +455,11 @@ to:
 
 ```bash
 cd backend
+cp storage/api-specs/openapi.json /tmp/openapi.json.probe-backup
+trap 'cp /tmp/openapi.json.probe-backup storage/api-specs/openapi.json' EXIT
 printf ' ' >> storage/api-specs/openapi.json
 git diff --exit-code -- storage/api-specs/openapi.json; echo "fixed-path exit=$?"   # expected: 1 (catches)
-git checkout -- storage/api-specs/openapi.json
+cp /tmp/openapi.json.probe-backup storage/api-specs/openapi.json
 git diff --exit-code -- storage/api-specs/openapi.json; echo "clean exit=$?"        # expected: 0 (clean tree)
 ```
 

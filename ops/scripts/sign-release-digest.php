@@ -9,14 +9,17 @@ declare(strict_types=1);
  * getenv() (regression shipped since v1.6.1).
  *
  * Usage:
- *   SIGNING_KEY=<base64 secret key> [EXPECTED_PUBLIC_KEY=<base64 public key>] \
+ *   SIGNING_KEY=<base64 secret key> EXPECTED_PUBLIC_KEY=<base64 public key> \
  *     php ops/scripts/sign-release-digest.php <64-hex sha256>
  *   php ops/scripts/sign-release-digest.php --self-test
  *
  * Output: base64 signature on stdout. Exit: 0 ok, 1 error, 2 usage.
+ *
+ * The expected key is REQUIRED: the tool refuses to produce an unpaired
+ * signature (fail-closed by default, not just at the workflow layer).
  */
 
-function signReleaseDigest(string $digestHex, string $signingKeyB64, ?string $expectedPublicKeyB64 = null): string
+function signReleaseDigest(string $digestHex, string $signingKeyB64, string $expectedPublicKeyB64): string
 {
     if (preg_match('/\A[0-9a-f]{64}\z/i', $digestHex) !== 1) {
         throw new RuntimeException('Invalid SHA-256 digest: expected 64 hex characters.');
@@ -29,14 +32,15 @@ function signReleaseDigest(string $digestHex, string $signingKeyB64, ?string $ex
 
     $publicKey = sodium_crypto_sign_publickey_from_secretkey($secretKey);
 
-    if ($expectedPublicKeyB64 !== null && $expectedPublicKeyB64 !== '') {
-        $expected = base64_decode($expectedPublicKeyB64, true);
-        if ($expected === false || strlen($expected) !== SODIUM_CRYPTO_SIGN_PUBLICKEYBYTES) {
-            throw new RuntimeException('Invalid expected public key.');
-        }
-        if (! hash_equals($publicKey, $expected)) {
-            throw new RuntimeException('Signing key does not match EXPECTED_PUBLIC_KEY — refusing to sign.');
-        }
+    if ($expectedPublicKeyB64 === '') {
+        throw new RuntimeException('EXPECTED_PUBLIC_KEY is required — refusing to sign with an unpaired key.');
+    }
+    $expected = base64_decode($expectedPublicKeyB64, true);
+    if ($expected === false || strlen($expected) !== SODIUM_CRYPTO_SIGN_PUBLICKEYBYTES) {
+        throw new RuntimeException('Invalid expected public key.');
+    }
+    if (! hash_equals($publicKey, $expected)) {
+        throw new RuntimeException('Signing key does not match EXPECTED_PUBLIC_KEY — refusing to sign.');
     }
 
     $hash = hex2bin($digestHex);
@@ -84,10 +88,15 @@ function releaseSignerSelfTest(): void
 
     foreach (['', 'abc', str_repeat('z', 64), substr($digest, 0, 63)] as $bad) {
         releaseSignerAssertThrows(
-            fn () => signReleaseDigest($bad, $secretKeyB64),
+            fn () => signReleaseDigest($bad, $secretKeyB64, $publicKeyB64),
             'bad digest accepted: '.var_export($bad, true),
         );
     }
+
+    releaseSignerAssertThrows(
+        fn () => signReleaseDigest($digest, $secretKeyB64, ''),
+        'empty expected key accepted',
+    );
 
     $otherPair = sodium_crypto_sign_keypair();
     releaseSignerAssertThrows(
@@ -112,16 +121,20 @@ if (PHP_SAPI === 'cli' && isset($_SERVER['SCRIPT_FILENAME']) && realpath($_SERVE
             exit(2);
         }
 
-        // Fail-closed pairing lives in the release workflow, which exits 1
-        // when EXPECTED_PUBLIC_KEY is absent; the function keeps the key
-        // optional so unit tests and --self-test can sign without one.
+        // Fail-closed pairing: the tool refuses to sign unless the caller
+        // supplies the expected public key (the release workflow guarantees
+        // it and exits 1 when the repository variable is absent).
         // NOTE: compare against false explicitly — `?:` would silently drop
         // the non-empty value "0" and skip pairing validation.
         $expectedPublicKey = getenv('EXPECTED_PUBLIC_KEY');
+        if (! is_string($expectedPublicKey) || $expectedPublicKey === '') {
+            fwrite(STDERR, 'sign-release-digest: EXPECTED_PUBLIC_KEY is required — refusing to sign with an unpaired key.'."\n");
+            exit(1);
+        }
         $signature = signReleaseDigest(
             $argv[1],
             (string) getenv('SIGNING_KEY'),
-            $expectedPublicKey === false ? null : $expectedPublicKey,
+            $expectedPublicKey,
         );
         echo $signature, PHP_EOL;
     } catch (Throwable $e) {
