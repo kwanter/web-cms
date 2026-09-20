@@ -2,13 +2,9 @@
 
 namespace App\Console\Commands;
 
-use App\Models\GalleryItem;
-use App\Models\MediaFile;
 use App\Models\Post;
 use App\Services\Media\MediaFileService;
 use Illuminate\Console\Command;
-use Illuminate\Database\Eloquent\SoftDeletingScope;
-use Illuminate\Support\Facades\Storage;
 
 class PurgeExpiredTrash extends Command
 {
@@ -27,29 +23,16 @@ class PurgeExpiredTrash extends Command
             $this->info('Skipped '.$result['protected']->count().' file(s) still in use.');
         }
 
-        // Also purge expired gallery items
-        $expiredGallery = GalleryItem::onlyTrashed()
-            ->where('trash_expires_at', '<', now())
-            ->get();
+        // Also purge expired gallery items (same service owner as above, so the
+        // still-referenced protection applies to gallery-side deletions too).
+        $galleryResult = $mediaFileService->purgeGalleryTrash(onlyExpired: true);
 
-        foreach ($expiredGallery as $item) {
-            // Hard-destroy the backing MediaFile: destroy() alone soft-deletes
-            // it with NULL trash_expires_at, which no purge query ever matches,
-            // leaving a permanent dead row. Scope removed (not withTrashed())
-            // so a media row soft-deleted by an earlier run is also reaped.
-            /** @var MediaFile|null $mediaFile */
-            $mediaFile = $item->mediaFile()->withoutGlobalScope(SoftDeletingScope::class)->first();
-            if ($mediaFile !== null) {
-                if (Storage::disk($mediaFile->disk)->exists($mediaFile->path)) {
-                    Storage::disk($mediaFile->disk)->delete($mediaFile->path);
-                }
-                $mediaFile->forceDelete();
-            }
-            $item->forceDelete();
+        if ($galleryResult['deleted'] > 0) {
+            $this->info("Purged {$galleryResult['deleted']} expired trashed gallery item(s).");
         }
 
-        if ($expiredGallery->isNotEmpty()) {
-            $this->info('Purged '.$expiredGallery->count().' expired trashed gallery item(s).');
+        if ($galleryResult['protected'] > 0) {
+            $this->info('Skipped '.$galleryResult['protected'].' gallery file(s) still in use.');
         }
 
         // Posts have no trash_expires_at column — expiry derives from deleted_at

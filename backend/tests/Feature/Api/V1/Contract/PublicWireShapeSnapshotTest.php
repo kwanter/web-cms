@@ -450,10 +450,12 @@ class PublicWireShapeSnapshotTest extends TestCase
         $response->assertOk();
 
         $response->assertJsonStructure([
-            '*' => [
-                'id', 'name', 'slug', 'description', 'url_link',
-                'icon_path', 'banner_path', 'disk', 'category', 'location',
-                'sort_order', 'is_active', 'created_at', 'updated_at',
+            'data' => [
+                '*' => [
+                    'id', 'name', 'slug', 'description', 'url_link',
+                    'icon_path', 'banner_path', 'disk', 'category', 'location',
+                    'sort_order', 'is_active', 'created_at', 'updated_at',
+                ],
             ],
         ]);
     }
@@ -464,11 +466,13 @@ class PublicWireShapeSnapshotTest extends TestCase
         $response->assertOk();
 
         $response->assertJsonStructure([
-            '*' => [
-                'id', 'period', 'case_type', 'classification',
-                'sisa_bulan_lalu', 'perkara_masuk', 'putus',
-                'minutasi', 'belum_minutasi', 'sisa',
-                'created_at', 'updated_at',
+            'data' => [
+                '*' => [
+                    'id', 'period', 'case_type', 'classification',
+                    'sisa_bulan_lalu', 'perkara_masuk', 'putus',
+                    'minutasi', 'belum_minutasi', 'sisa',
+                    'created_at', 'updated_at',
+                ],
             ],
         ]);
     }

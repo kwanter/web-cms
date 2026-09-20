@@ -13,6 +13,7 @@ use App\Http\Requests\Api\V1\Admin\RenameMediaFileRequest;
 use App\Http\Requests\Api\V1\Admin\ReplaceMediaFileRequest;
 use App\Http\Requests\Api\V1\Admin\UpdateMediaFileRequest;
 use App\Http\Resources\Api\V1\Admin\MediaFileResource;
+use App\Http\Resources\Api\V1\Admin\MediaFileStatsResource;
 use App\Models\MediaFile;
 use App\Services\Media\Actions\MediaReplaceAction;
 use App\Services\Media\Actions\MediaTrashAction;
@@ -114,9 +115,9 @@ class MediaFileController extends Controller
         return response()->json(['deleted' => $result['deleted'], 'protected' => $result['protected']->pluck('id')->values()]);
     }
 
-    public function stats(): JsonResponse
+    public function stats(): MediaFileStatsResource
     {
-        return response()->json($this->service->stats());
+        return MediaFileStatsResource::make($this->service->stats());
     }
 
     public function trash(MediaFile $mediaFile): JsonResponse

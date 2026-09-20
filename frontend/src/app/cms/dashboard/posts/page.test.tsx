@@ -157,4 +157,16 @@ describe("PostsPage", () => {
       expect(adminRestore).toHaveBeenCalledWith("admin/posts", post.id),
     );
   });
+
+  it("shows a trash-specific empty hint when the trash result set is empty", async () => {
+    searchParams = new URLSearchParams("trashed=1");
+    vi.mocked(adminList).mockResolvedValue(paginated([]));
+
+    render(<PostsPage />);
+
+    expect(
+      (await screen.findAllByText("Berita yang dihapus akan muncul di sini")).length,
+    ).toBeGreaterThan(0);
+    expect(screen.queryByText("Tulis berita baru untuk memulai")).toBeNull();
+  });
 });

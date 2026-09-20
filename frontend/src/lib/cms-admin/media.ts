@@ -155,8 +155,8 @@ export async function bulkDownloadMediaFiles(ids: number[]): Promise<void> {
   window.URL.revokeObjectURL(downloadUrl);
 }
 
-export async function emptyTrash(): Promise<{ deleted: number }> {
-  return adminRequest<{ deleted: number }>('admin/media-files/empty-trash', {
+export async function emptyTrash(): Promise<{ deleted: number; protected: number[] }> {
+  return adminRequest<{ deleted: number; protected: number[] }>('admin/media-files/empty-trash', {
     method: 'POST',
   });
 }
