@@ -8,8 +8,14 @@ import type { Dispatch, SetStateAction } from "react";
 export interface UseResourceFormOptions<TForm> {
   /** Initial form state (also the create-mode shape). */
   initial: TForm;
-  /** Edit-mode loader (omit in create mode). Runs once on mount. */
+  /** Edit-mode loader (omit in create mode). Runs on mount and on loadKey change. */
   load?: () => Promise<TForm>;
+  /**
+   * Stable resource key (e.g. the record id). When the editor stays mounted
+   * while navigating between dynamic edit URLs, a key change reruns the
+   * loader for the new record. Omit to keep mount-once behavior.
+   */
+  loadKey?: string | number;
   loadErrorMessage: string;
   /** Navigation target after a successful submit. */
   successPath: string;
@@ -32,6 +38,7 @@ export interface UseResourceFormResult<TForm> {
 export function useResourceForm<TForm>({
   initial,
   load,
+  loadKey,
   loadErrorMessage,
   successPath,
   saveErrorMessage = "Gagal menyimpan",
@@ -44,9 +51,24 @@ export function useResourceForm<TForm>({
   const [error, setError] = useState<string | null>(null);
 
   const loadRef = useRef(load);
-  loadRef.current = load;
   const loadErrorRef = useRef(loadErrorMessage);
-  loadErrorRef.current = loadErrorMessage;
+  const mountedRef = useRef(true);
+  const submittingRef = useRef(false);
+
+  // Ref sync lives in an effect (never during render) so react-hooks/refs
+  // passes. Declared before the load effect so a loadKey change always reads
+  // the latest loader.
+  useEffect(() => {
+    loadRef.current = load;
+    loadErrorRef.current = loadErrorMessage;
+  });
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
 
   useEffect(() => {
     const loader = loadRef.current;
@@ -54,7 +76,10 @@ export function useResourceForm<TForm>({
 
     let cancelled = false;
     setLoading(true);
-    loader()
+    // Route through the promise chain so a synchronously-throwing loader
+    // shares the async catch path instead of escaping the effect.
+    Promise.resolve()
+      .then(() => loader())
       .then((data) => {
         if (!cancelled) setForm(data);
       })
@@ -68,7 +93,9 @@ export function useResourceForm<TForm>({
     return () => {
       cancelled = true;
     };
-  }, []);
+    // load/loadErrorMessage are read via refs (synced above); loadKey is the
+    // only intentional retrigger.
+  }, [loadKey]);
 
   const setField = useCallback(<K extends keyof TForm>(key: K, value: TForm[K]) => {
     setForm((prev) => ({ ...prev, [key]: value }));
@@ -76,21 +103,27 @@ export function useResourceForm<TForm>({
 
   const submit = useCallback(
     async (run: () => Promise<unknown>) => {
+      // Collapse concurrent submits (e.g. double-click) into one in-flight run.
+      if (submittingRef.current) return;
+      submittingRef.current = true;
       setSaving(true);
       setError(null);
       try {
         await run();
+        if (!mountedRef.current) return;
         router.push(successPath);
       } catch (err) {
-        setError(
-          mapSaveError
-            ? mapSaveError(err)
-            : err instanceof Error && err.message
-              ? err.message
-              : saveErrorMessage,
-        );
+        if (!mountedRef.current) return;
+        if (mapSaveError) {
+          setError(mapSaveError(err));
+        } else {
+          // ?? semantics: any string message wins (even ""), else the fallback.
+          const m = (err as { message?: unknown } | null | undefined)?.message;
+          setError(typeof m === "string" ? m : saveErrorMessage);
+        }
       } finally {
-        setSaving(false);
+        submittingRef.current = false;
+        if (mountedRef.current) setSaving(false);
       }
     },
     [router, successPath, saveErrorMessage, mapSaveError],

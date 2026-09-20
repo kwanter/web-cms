@@ -117,6 +117,7 @@ export default function SurveyEditor({ surveyId }: SurveyEditorProps) {
               };
             })
         : undefined,
+      loadKey: surveyId,
       loadErrorMessage: "Gagal memuat survei",
       successPath: "/cms/dashboard/surveys",
     });

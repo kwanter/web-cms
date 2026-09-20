@@ -46,6 +46,7 @@ export default function UserEditor({ userId }: UserEditorProps) {
               };
             })
         : undefined,
+      loadKey: userId,
       loadErrorMessage: "Gagal memuat pengguna",
       successPath: "/cms/dashboard/users",
     });

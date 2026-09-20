@@ -85,6 +85,7 @@ export default function ApplicationEditor({ applicationId }: ApplicationEditorPr
               };
             })
         : undefined,
+      loadKey: applicationId,
       loadErrorMessage: "Gagal memuat aplikasi",
       successPath: "/cms/dashboard/applications",
     });

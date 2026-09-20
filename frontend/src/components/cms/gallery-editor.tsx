@@ -96,6 +96,7 @@ export default function GalleryEditor({ galleryId }: GalleryEditorProps) {
               };
             })
         : undefined,
+      loadKey: galleryId,
       loadErrorMessage: "Gagal memuat galeri",
       successPath: "/cms/dashboard/gallery",
       mapSaveError: (err) => {

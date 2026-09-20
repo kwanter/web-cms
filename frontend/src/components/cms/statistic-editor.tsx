@@ -64,6 +64,7 @@ export default function StatisticEditor({ statisticId }: StatisticEditorProps) {
               };
             })
         : undefined,
+      loadKey: statisticId,
       loadErrorMessage: "Gagal memuat statistik",
       successPath: "/cms/dashboard/statistics",
     });
