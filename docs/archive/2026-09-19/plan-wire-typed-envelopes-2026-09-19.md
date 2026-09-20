@@ -127,7 +127,7 @@ In `cms-client.ts`, change the two fetchers to unwrap the envelope, e.g.:
     // Validation-CI fixture mode yields a null payload (no backend); a
     // response whose envelope lacks `data` is wire drift and must fail
     // downstream, not masquerade as an empty list.
-    return response === null ? [] : response.data,
+    return response === null ? [] : response.data;
 ```
 
 (keep the existing query-param plumbing verbatim; same for `case-statistics` — its `readCms` result is `T | null`, so a bare `(...).data` access fails strict null checking and `?.data ?? []` would silently mask envelope drift as an empty list). Adjust the function's declared return type only if it is inferred from the fetch.
