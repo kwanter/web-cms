@@ -1,19 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { Suspense, useState } from "react";
+import { Suspense } from "react";
 
 import { Pagination } from "@/components/cms/pagination";
+import { ResourceDeleteDialog } from "@/components/cms/resource-delete-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -30,7 +23,8 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { usePaginatedList } from "@/hooks/use-paginated-list";
-import { adminList, adminDelete } from "@/lib/cms-admin-client";
+import { useResourceActions } from "@/hooks/use-resource-actions";
+import { adminList } from "@/lib/cms-admin-client";
 
 import type { AdminApplication, AdminPaginatedResponse } from "@/lib/cms-admin-types";
 
@@ -43,9 +37,6 @@ export default function ApplicationsPage() {
 }
 
 function ApplicationsContent() {
-  const [deleteTarget, setDeleteTarget] = useState<AdminApplication | null>(null);
-  const [deleting, setDeleting] = useState(false);
-
   const {
     data: items,
     meta,
@@ -63,21 +54,8 @@ function ApplicationsContent() {
         search: params.search || undefined,
       }, signal),
   });
+  const actions = useResourceActions<AdminApplication>({ basePath: "admin/applications", refetch });
   const total = meta.total;
-
-  const handleDelete = async () => {
-    if (!deleteTarget) return;
-    setDeleting(true);
-    try {
-      await adminDelete("admin/applications", deleteTarget.id);
-      setDeleteTarget(null);
-      refetch();
-    } catch {
-      // Error handled by admin client
-    } finally {
-      setDeleting(false);
-    }
-  };
 
   return (
     <div className="space-y-4">
@@ -186,7 +164,7 @@ function ApplicationsContent() {
                         </DropdownMenuItem>
                         <DropdownMenuItem
                           className="text-destructive"
-                          onClick={() => setDeleteTarget(item)}
+                          onClick={() => actions.requestDelete(item)}
                         >
                           Hapus
                         </DropdownMenuItem>
@@ -208,36 +186,19 @@ function ApplicationsContent() {
       />
 
       {/* Delete confirmation dialog */}
-      <Dialog
-        open={!!deleteTarget}
-        onOpenChange={(open) => !open && setDeleteTarget(null)}
-      >
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Hapus Aplikasi</DialogTitle>
-            <DialogDescription>
-              Apakah Anda yakin ingin menghapus &ldquo;{deleteTarget?.name}&rdquo;?
-              Tindakan ini tidak dapat dibatalkan.
-            </DialogDescription>
-          </DialogHeader>
-          <DialogFooter>
-            <Button
-              variant="outline"
-              onClick={() => setDeleteTarget(null)}
-              disabled={deleting}
-            >
-              Batal
-            </Button>
-            <Button
-              variant="destructive"
-              onClick={handleDelete}
-              disabled={deleting}
-            >
-              {deleting ? "Menghapus..." : "Hapus"}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      <ResourceDeleteDialog
+        open={!!actions.deleteTarget}
+        title="Hapus Aplikasi"
+        description={
+          <>
+            Apakah Anda yakin ingin menghapus &ldquo;{actions.deleteTarget?.name}&rdquo;?
+            Tindakan ini tidak dapat dibatalkan.
+          </>
+        }
+        deleting={actions.deleting}
+        onCancel={actions.cancelDelete}
+        onConfirm={actions.confirmDelete}
+      />
     </div>
   );
 }

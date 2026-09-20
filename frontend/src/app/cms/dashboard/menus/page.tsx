@@ -6,6 +6,7 @@ import { useState, useCallback, useEffect, useMemo, useRef } from "react";
 import { toast } from "sonner";
 
 import { SortableMenuItem } from "@/components/cms/menu-sortable-item";
+import { ResourceDeleteDialog } from "@/components/cms/resource-delete-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -15,7 +16,8 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Separator } from "@/components/ui/separator";
 import { useAdminResource } from "@/hooks/use-admin-resource";
-import { adminList, adminCreate, adminUpdate, adminDelete, adminReorder } from "@/lib/cms-admin-client";
+import { useResourceActions } from "@/hooks/use-resource-actions";
+import { adminList, adminCreate, adminUpdate, adminReorder } from "@/lib/cms-admin-client";
 import { normalizeMenuTree, findMenuInTree, getSiblings } from "@/lib/menu-reorder";
 import { buildPagePickerOptions, buildParentOptions, EMPTY_MENU_FORM, flattenMenuTree, pageHref, type LocationFilter, type MenuWithDepth } from "@/lib/menu-utils";
 import { cn } from "@/lib/utils";
@@ -35,10 +37,6 @@ export default function MenusPage() {
   const [pagesLoading, setPagesLoading] = useState(false);
   const [pagesError, setPagesError] = useState(false);
 
-  // Delete dialog state
-  const [deleteTarget, setDeleteTarget] = useState<AdminMenu | null>(null);
-  const [deleting, setDeleting] = useState(false);
-
   // Location filter
   const [locationFilter, setLocationFilter] = useState<LocationFilter>("all");
   const { data: menuData, loading, refresh } = useAdminResource<AdminMenu[]>(
@@ -49,6 +47,10 @@ export default function MenusPage() {
     [],
   );
   const menus = useMemo(() => menuData ?? [], [menuData]);
+  const actions = useResourceActions<AdminMenu>({
+    basePath: "admin/menus",
+    refetch: refresh,
+  });
 
   // Halaman list for the picker: warmed on page mount so it is usually
   // loaded before the admin opens the dialog. Seq guard drops stale
@@ -240,21 +242,6 @@ export default function MenusPage() {
     }
   };
 
-  const handleDelete = async () => {
-    if (!deleteTarget) return;
-    setDeleting(true);
-    try {
-      await adminDelete("admin/menus", deleteTarget.id);
-      setDeleteTarget(null);
-      refresh();
-    } catch {
-      // Error handled by admin client
-    } finally {
-      setDeleting(false);
-    }
-  };
-
-
   const parentOptions = buildParentOptions(menus);
 
   return (
@@ -323,7 +310,7 @@ export default function MenusPage() {
                         menu={menu}
                         depth={depth}
                         onEdit={openEditDialog}
-                        onDelete={setDeleteTarget}
+                        onDelete={actions.requestDelete}
                       />
                     ))}
                   </div>
@@ -580,37 +567,24 @@ export default function MenusPage() {
       </Dialog>
 
       {/* Delete Confirmation Dialog */}
-      <Dialog
-        open={!!deleteTarget}
-        onOpenChange={(open) => !open && setDeleteTarget(null)}
-      >
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Hapus Menu</DialogTitle>
-            <DialogDescription>
-              Apakah Anda yakin ingin menghapus menu &ldquo;{deleteTarget?.label}&rdquo;?
-              {deleteTarget && deleteTarget.children.length > 0 && (
-                <span className="block mt-2 text-destructive">
-                  Perhatian: Menu ini memiliki {deleteTarget.children.length} submenu yang
-                  juga akan dihapus.
-                </span>
-              )}
-            </DialogDescription>
-          </DialogHeader>
-          <DialogFooter>
-            <Button
-              variant="outline"
-              onClick={() => setDeleteTarget(null)}
-              disabled={deleting}
-            >
-              Batal
-            </Button>
-            <Button variant="destructive" onClick={handleDelete} disabled={deleting}>
-              {deleting ? "Menghapus..." : "Hapus"}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      <ResourceDeleteDialog
+        open={!!actions.deleteTarget}
+        title="Hapus Menu"
+        description={
+          <>
+            Apakah Anda yakin ingin menghapus menu &ldquo;{actions.deleteTarget?.label}&rdquo;?
+            {actions.deleteTarget && actions.deleteTarget.children.length > 0 && (
+              <span className="block mt-2 text-destructive">
+                Perhatian: Menu ini memiliki {actions.deleteTarget.children.length} submenu yang
+                juga akan dihapus.
+              </span>
+            )}
+          </>
+        }
+        deleting={actions.deleting}
+        onCancel={actions.cancelDelete}
+        onConfirm={actions.confirmDelete}
+      />
     </div>
   );
 }

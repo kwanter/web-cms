@@ -1,18 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { Suspense, useState } from "react";
+import { Suspense } from "react";
 
 import { Pagination } from "@/components/cms/pagination";
+import { ResourceDeleteDialog } from "@/components/cms/resource-delete-dialog";
 import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -29,7 +22,8 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { usePaginatedList } from "@/hooks/use-paginated-list";
-import { adminList, adminDelete } from "@/lib/cms-admin-client";
+import { useResourceActions } from "@/hooks/use-resource-actions";
+import { adminList } from "@/lib/cms-admin-client";
 
 import type { AdminSurvey, AdminPaginatedResponse } from "@/lib/cms-admin-types";
 
@@ -42,9 +36,6 @@ export default function SurveysPage() {
 }
 
 function SurveysContent() {
-  const [deleteTarget, setDeleteTarget] = useState<AdminSurvey | null>(null);
-  const [deleting, setDeleting] = useState(false);
-
   const {
     data: items,
     meta,
@@ -62,21 +53,8 @@ function SurveysContent() {
         search: params.search || undefined,
       }, signal),
   });
+  const actions = useResourceActions<AdminSurvey>({ basePath: "admin/surveys", refetch });
   const total = meta.total;
-
-  const handleDelete = async () => {
-    if (!deleteTarget) return;
-    setDeleting(true);
-    try {
-      await adminDelete("admin/surveys", deleteTarget.id);
-      setDeleteTarget(null);
-      refetch();
-    } catch {
-      // Error handled by admin client
-    } finally {
-      setDeleting(false);
-    }
-  };
 
   return (
     <div className="space-y-4">
@@ -180,7 +158,7 @@ function SurveysContent() {
                         </DropdownMenuItem>
                         <DropdownMenuItem
                           className="text-destructive"
-                          onClick={() => setDeleteTarget(item)}
+                          onClick={() => actions.requestDelete(item)}
                         >
                           Hapus
                         </DropdownMenuItem>
@@ -202,36 +180,19 @@ function SurveysContent() {
       />
 
       {/* Delete confirmation dialog */}
-      <Dialog
-        open={!!deleteTarget}
-        onOpenChange={(open) => !open && setDeleteTarget(null)}
-      >
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Hapus Survei</DialogTitle>
-            <DialogDescription>
-              Apakah Anda yakin ingin menghapus survei &ldquo;{deleteTarget?.survey_type}&rdquo;?
-              Tindakan ini tidak dapat dibatalkan.
-            </DialogDescription>
-          </DialogHeader>
-          <DialogFooter>
-            <Button
-              variant="outline"
-              onClick={() => setDeleteTarget(null)}
-              disabled={deleting}
-            >
-              Batal
-            </Button>
-            <Button
-              variant="destructive"
-              onClick={handleDelete}
-              disabled={deleting}
-            >
-              {deleting ? "Menghapus..." : "Hapus"}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      <ResourceDeleteDialog
+        open={!!actions.deleteTarget}
+        title="Hapus Survei"
+        description={
+          <>
+            Apakah Anda yakin ingin menghapus survei &ldquo;{actions.deleteTarget?.survey_type}&rdquo;?
+            Tindakan ini tidak dapat dibatalkan.
+          </>
+        }
+        deleting={actions.deleting}
+        onCancel={actions.cancelDelete}
+        onConfirm={actions.confirmDelete}
+      />
     </div>
   );
 }
