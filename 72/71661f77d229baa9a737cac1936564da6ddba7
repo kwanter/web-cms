@@ -1,0 +1,26 @@
+docs/archive/2026-09-19/plan-resource-form-hook-2026-09-19.md
+  s_92757d3350486b::t_4916fb24e74963 262-264
+  s_92757d3350486b::t_bb3d5907641ebd 215
+  s_92757d3350486b::t_4d2d1d4bbe45d6 217-221,227-230
+  s_92757d3350486b::t_4446e0b46682c3 268-269
+  s_92757d3350486b::t_33e668967152f0 296-298,300-318
+  s_92757d3350486b::t_4bec850102c6cf 9
+  s_92757d3350486b::t_3ee46b4cc955ea 216
+  s_92757d3350486b::t_f8ce6fc7e74dd8 231
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "7271661f77d229baa9a737cac1936564da6ddba7",
+  "prompts": {},
+  "sessions": {
+    "s_92757d3350486b": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_f43b50165ffe9NLKZyjsH9kG4i",
+        "model": "unknown"
+      },
+      "human_author": "ragrin <kwanterpepen@gmail.com>"
+    }
+  }
+}
