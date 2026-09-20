@@ -1,0 +1,37 @@
+backend/app/Support/Media/MediaUsageResolver.php
+  s_2289eb07b2627e::t_381e90cc14b24b 90-158
+frontend/src/lib/cms-admin/media.ts
+  s_2289eb07b2627e::t_5b67bb221c3c56 158-159
+backend/app/Services/Media/MediaFileService.php
+  s_2289eb07b2627e::t_fc874f060e63a0 130-136,151-156,160-162,166-167,170-194
+frontend/src/lib/cms-admin/gallery.ts
+  s_2289eb07b2627e::t_0d86e22c8ef6be 58-59
+backend/storage/api-specs/openapi.json
+  s_2289eb07b2627e::t_c74a6e50131dc9 5,2793-2798,2801-2802,6852-6862,6904-6914,6956-6966,7011-7021,7073-7083,7159,7225-7235,7324-7334,7376-7386,7428-7438,7483-7493,7545-7555,7631,7697-7707,13450,13452-13512,13542-13552
+frontend/src/lib/generated/api-schema.ts
+  s_2289eb07b2627e::t_caeb1fb0fb903a 2127-2137,3607-3608,5233,5242,5269,5296,5327,5373-5380,5415,5471,5480,5507,5534,5565,5611-5618,5653
+docs/archive/2026-09-19/plan-trash-semantics-2026-09-19.md
+  s_2289eb07b2627e::t_6a9fc31102ed09 45,347-352,361
+frontend/openapi.json
+  s_2289eb07b2627e::t_caeb1fb0fb903a 5,2793-2798,2801-2802,6852-6862,6904-6914,6956-6966,7011-7021,7073-7083,7159,7225-7235,7324-7334,7376-7386,7428-7438,7483-7493,7545-7555,7631,7697-7707,13450,13452-13512,13542-13552
+backend/app/Models/MediaFile.php
+  s_2289eb07b2627e::t_d6931377a1f96f 116-126,131-135
+backend/tests/Feature/Api/V1/Admin/GalleryTrashSemanticsTest.php
+  s_2289eb07b2627e::t_02c6de1f9eeec1 84-122,144
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "f363a71ad094f5d5d2a6ab2f6b0bebb5510aa9cf",
+  "prompts": {},
+  "sessions": {
+    "s_2289eb07b2627e": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_f47a2fe32ffeaVHuHT0dK1XC1l",
+        "model": "unknown"
+      },
+      "human_author": "ragrin <kwanterpepen@gmail.com>"
+    }
+  }
+}
