@@ -158,20 +158,26 @@ check_env_file() {
     fi
     
     # Load allowlisted variables WITHOUT executing the file (see load_env_file).
+    # Includes every var in validate_security_settings' sensitive_vars list so
+    # third-party credentials configured only in this .env are still reported.
     load_env_file "${ENV_FILE}" \
         APP_NAME APP_ENV APP_KEY APP_URL APP_DEBUG APP_DEBUG_LEVEL \
         DB_HOST DB_PORT DB_DATABASE DB_USERNAME DB_PASSWORD \
         MAIL_MAILER MAIL_HOST MAIL_PORT MAIL_ENCRYPTION \
         CACHE_DRIVER CACHE_PREFIX CACHE_STORE \
         SESSION_DRIVER SESSION_LIFETIME QUEUE_CONNECTION \
-        REDIS_HOST CORS_ALLOWED_ORIGINS ADMIN_PATH
+        REDIS_HOST CORS_ALLOWED_ORIGINS ADMIN_PATH \
+        AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY STRIPE_KEY STRIPE_SECRET \
+        PAYPAL_CLIENT_ID PAYPAL_CLIENT_SECRET GITHUB_TOKEN SLACK_WEBHOOK_URL
     
     return 0
 }
 
 #------------------------------------------------------------------------------
 # Load allowlisted KEY=VALUE pairs from the env file WITHOUT executing it.
-# Quotes are stripped; values are never shell-expanded.
+# Quotes are stripped; trailing `# comment`s are stripped from unquoted
+# values only (a `#` inside quotes is part of the value); values are never
+# shell-expanded.
 #------------------------------------------------------------------------------
 load_env_file() {
     local file="$1"
@@ -180,12 +186,30 @@ load_env_file() {
 
     for key in "$@"; do
         raw="$(grep -E "^[[:space:]]*${key}=" "${file}" 2>/dev/null | tail -n 1 || true)"
+
+        if [[ -z "${raw}" ]]; then
+            # Key absent from the .env file: leave it untouched instead of
+            # exporting an empty value, so a pre-existing exported value from
+            # the invoking environment is not wiped out.
+            continue
+        fi
+
         value="${raw#*=}"
 
-        if [[ "${value}" == \"*\" ]]; then
-            value="${value:1:${#value}-2}"
-        elif [[ "${value}" == \'*\' ]]; then
-            value="${value:1:${#value}-2}"
+        if [[ "${value}" == \"* ]]; then
+            # Quoted: drop the opening quote and everything from the matching
+            # closing quote onward — this also drops a trailing `# comment`
+            # without treating a `#` inside the quotes as a comment.
+            value="${value#\"}"
+            value="${value%%\"*}"
+        elif [[ "${value}" == \'* ]]; then
+            value="${value#\'}"
+            value="${value%%\'*}"
+        else
+            # Unquoted: a `#` preceded by whitespace starts a trailing
+            # comment; strip it and any resulting trailing whitespace.
+            value="${value%%[[:space:]]#*}"
+            value="${value%"${value##*[![:space:]]}"}"
         fi
 
         printf -v "${key}" '%s' "${value}"

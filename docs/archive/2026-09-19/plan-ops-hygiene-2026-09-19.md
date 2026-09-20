@@ -392,29 +392,44 @@ with:
 
 - [ ] **Step 2: Verify with fixtures**
 
+Run the *exact* validation block from Step 1 (not a trimmed copy) against one
+good fixture and one bad fixture per field, so all four checks are exercised:
+
 ```bash
 cd /Users/macbook/Developer/php/web-cms
 TMPDIR_OPS=/private/var/folders/23/hh55t78x5m9_gd3jqpq3wd040000gn/T/opencode
-GOOD="${TMPDIR_OPS}/manifest-good.json"
-BAD="${TMPDIR_OPS}/manifest-bad.json"
-COMMIT=$(printf 'a%.0s' $(seq 1 40))
-printf '{"package_kind":"backend-bootstrap","bootstrap_protocol":1,"package_commit":"%s","file_inventory":["x"]}' "${COMMIT}" > "${GOOD}"
-printf '{"package_kind":"wrong"}' > "${BAD}"
-/opt/homebrew/bin/php -r '
+VALIDATE='
 $m = json_decode(file_get_contents($argv[1]), true, flags: JSON_THROW_ON_ERROR);
 $fail = static function (string $message): never { fwrite(STDERR, $message."\n"); exit(1); };
 if (($m["package_kind"] ?? null) !== "backend-bootstrap") { $fail("wrong package_kind"); }
 if (($m["bootstrap_protocol"] ?? null) !== 1) { $fail("wrong bootstrap_protocol"); }
 if (! is_string($m["package_commit"] ?? null) || strlen($m["package_commit"]) !== 40) { $fail("invalid package_commit"); }
 if (! is_array($m["file_inventory"] ?? null) || count($m["file_inventory"]) === 0) { $fail("empty file_inventory"); }
-echo "Manifest verified: ".count($m["file_inventory"])." files\n";' "${GOOD}"; echo "good exit=$?"
-/opt/homebrew/bin/php -r '
-$m = json_decode(file_get_contents($argv[1]), true, flags: JSON_THROW_ON_ERROR);
-if (($m["package_kind"] ?? null) !== "backend-bootstrap") { fwrite(STDERR, "wrong package_kind\n"); exit(1); }
-echo "unexpected pass\n";' "${BAD}"; echo "bad exit=$?"
+echo "Manifest verified: ".count($m["file_inventory"])." files\n";'
+COMMIT=$(printf 'a%.0s' $(seq 1 40))
+
+GOOD="${TMPDIR_OPS}/manifest-good.json"
+BAD_KIND="${TMPDIR_OPS}/manifest-bad-kind.json"
+BAD_PROTOCOL="${TMPDIR_OPS}/manifest-bad-protocol.json"
+BAD_COMMIT="${TMPDIR_OPS}/manifest-bad-commit.json"
+BAD_INVENTORY="${TMPDIR_OPS}/manifest-bad-inventory.json"
+
+printf '{"package_kind":"backend-bootstrap","bootstrap_protocol":1,"package_commit":"%s","file_inventory":["x"]}' "${COMMIT}" > "${GOOD}"
+printf '{"package_kind":"wrong","bootstrap_protocol":1,"package_commit":"%s","file_inventory":["x"]}' "${COMMIT}" > "${BAD_KIND}"
+printf '{"package_kind":"backend-bootstrap","bootstrap_protocol":2,"package_commit":"%s","file_inventory":["x"]}' "${COMMIT}" > "${BAD_PROTOCOL}"
+printf '{"package_kind":"backend-bootstrap","bootstrap_protocol":1,"package_commit":"tooshort","file_inventory":["x"]}' > "${BAD_COMMIT}"
+printf '{"package_kind":"backend-bootstrap","bootstrap_protocol":1,"package_commit":"%s","file_inventory":[]}' "${COMMIT}" > "${BAD_INVENTORY}"
+
+/opt/homebrew/bin/php -r "${VALIDATE}" "${GOOD}"; echo "good exit=$?"
+/opt/homebrew/bin/php -r "${VALIDATE}" "${BAD_KIND}"; echo "bad-kind exit=$?"
+/opt/homebrew/bin/php -r "${VALIDATE}" "${BAD_PROTOCOL}"; echo "bad-protocol exit=$?"
+/opt/homebrew/bin/php -r "${VALIDATE}" "${BAD_COMMIT}"; echo "bad-commit exit=$?"
+/opt/homebrew/bin/php -r "${VALIDATE}" "${BAD_INVENTORY}"; echo "bad-inventory exit=$?"
 ```
 
-Expected: `Manifest verified: 1 files` + `good exit=0`; `wrong package_kind` + `bad exit=1`.
+Expected: `Manifest verified: 1 files` + `good exit=0`; each bad fixture prints
+its matching `$fail` message (`wrong package_kind` / `wrong bootstrap_protocol`
+/ `invalid package_commit` / `empty file_inventory`) and exits 1.
 
 - [ ] **Step 3: Validate YAML + commit**
 
@@ -430,7 +445,7 @@ git commit -m "fix(ci): manifest checks fail explicitly instead of no-op assert(
 
 **Files:**
 - Modify: all `ops/scripts/*.sh` with findings
-- Modify: `.github/workflows/backend.yml` (add step after `Release signer self-test`)
+- Modify: `.github/workflows/backend.yml` (add step after `PHPStan baseline ratchet`, with `working-directory: .` since the job default cwd is `backend/`)
 
 - [ ] **Step 1: List the findings**
 
@@ -457,26 +472,34 @@ shellcheck -S warning ops/scripts/*.sh; echo "exit=$?"   # expected: no output, 
 - [ ] **Step 3: Run the ops test scripts + syntax check**
 
 ```bash
-bash -n ops/scripts/*.sh
+for f in ops/scripts/*.sh; do bash -n "$f" || exit 1; done
 bash ops/scripts/env-validator-injection.test.sh
 bash ops/scripts/check-artifact-forbidden.test.sh
 ```
 
-Expected: all OK.
+Expected: all OK. `bash -n ops/scripts/*.sh` only checks the first glob match
+(bash parses the remaining paths as script arguments, not additional files
+to syntax-check) — loop over the glob so every script is actually validated.
 
 - [ ] **Step 4: Add the CI gate**
 
-In `.github/workflows/backend.yml`, after the `Release signer self-test` step, insert:
+In `.github/workflows/backend.yml`, after the `PHPStan baseline ratchet` step, insert:
 
 ```yaml
       - name: Ops scripts — shellcheck + regression tests
         # ops/ runs against production during deploys and ships in release
         # packages; lint it like code and run its test scripts.
+        # Job default cwd is backend/; ops/ lives at the repo root.
+        working-directory: .
         run: |
           shellcheck -S warning ops/scripts/*.sh
           bash ops/scripts/env-validator-injection.test.sh
           bash ops/scripts/check-artifact-forbidden.test.sh
 ```
+
+The job sets `defaults.run.working-directory: backend`, so `run:` blocks
+execute from `backend/` unless overridden — without `working-directory: .`
+this step fails with "No such file" for every `ops/scripts/*.sh` reference.
 
 - [ ] **Step 5: Validate YAML + commit**
 

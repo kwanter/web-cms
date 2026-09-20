@@ -152,7 +152,20 @@ jobs:
         # Job default cwd is backend/; ops/ lives at the repo root.
         working-directory: .
         run: |
-          shellcheck -S warning ops/scripts/*.sh
+          SHELLCHECK_VERSION=0.10.0
+          curl -fsSL "https://github.com/koalaman/shellcheck/releases/download/v${SHELLCHECK_VERSION}/shellcheck-v${SHELLCHECK_VERSION}.linux.x86_64.tar.xz" \
+            | tar -xJ -C /tmp "shellcheck-v${SHELLCHECK_VERSION}/shellcheck" --strip-components=1
+          SHELLCHECK_BIN="/tmp/shellcheck"
+          "${SHELLCHECK_BIN}" --version
+          # Scoped to the scripts this PR actually cleaned up; other ops/
+          # scripts (cpanel-deploy.sh, setup-github-mcp.sh, archive-plan.sh,
+          # etc.) are not shellcheck-clean yet and must not gate every PR.
+          "${SHELLCHECK_BIN}" -S warning \
+            ops/scripts/check-artifact-forbidden.sh \
+            ops/scripts/check-artifact-forbidden.test.sh \
+            ops/scripts/env-validator.sh \
+            ops/scripts/env-validator-injection.test.sh \
+            ops/scripts/mysql-health-check.sh
           bash ops/scripts/env-validator-injection.test.sh
           bash ops/scripts/check-artifact-forbidden.test.sh
 

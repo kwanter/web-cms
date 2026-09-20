@@ -37,6 +37,21 @@ jobs:
           ref: ${{ env.BUILD_COMMIT }}
           fetch-depth: 1
 
+      # inputs.commit can select any historical commit, including ones that
+      # predate ops/scripts/check-artifact-forbidden.sh. Check out the guard
+      # from the workflow's own trigger ref (independent of BUILD_COMMIT) so
+      # the safety net is always available, not tied to the selected source
+      # tree.
+      - name: Checkout ops guard scripts
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 1
+          sparse-checkout: |
+            ops/scripts
+          sparse-checkout-cone-mode: false
+          path: ops-guard
+
       - name: Validate version provenance
         shell: bash
         run: |
@@ -202,8 +217,11 @@ jobs:
             echo "OK $path"
           done
 
-          # Verify NO forbidden files (shared guard: same policy as releases)
-          bash ops/scripts/check-artifact-forbidden.sh "/tmp/${PACKAGE_NAME}.zip"
+          # Verify NO forbidden files (shared guard: same policy as releases).
+          # Invoked from the sparse ops-guard checkout (workflow's own ref),
+          # not the selected BUILD_COMMIT tree, so older supported commits
+          # that predate this script still get the guard.
+          bash ops-guard/ops/scripts/check-artifact-forbidden.sh "/tmp/${PACKAGE_NAME}.zip"
 
       - name: Upload workflow artifact (NOT a GitHub Release)
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2

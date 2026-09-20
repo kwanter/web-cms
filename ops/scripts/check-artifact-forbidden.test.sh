@@ -18,8 +18,17 @@ bash "${GUARD}" "${TMP}/clean.zip"
 mkdir -p "${TMP}/dirty/app"
 echo x > "${TMP}/dirty/app/index.php"
 echo secret > "${TMP}/dirty/.env.local"
+echo secret > "${TMP}/dirty/.env"
+echo secret > "${TMP}/dirty/.envrc"
 ( cd "${TMP}/dirty" && tar czf "${TMP}/dirty.tar.gz" . && zip -qr "${TMP}/dirty.zip" . )
 if bash "${GUARD}" "${TMP}/dirty.tar.gz"; then echo "FAIL: dirty tar.gz passed" >&2; exit 1; fi
 if bash "${GUARD}" "${TMP}/dirty.zip"; then echo "FAIL: dirty zip passed" >&2; exit 1; fi
+
+mkdir -p "${TMP}/dirty-dir/app" "${TMP}/dirty-dir/.env"
+echo x > "${TMP}/dirty-dir/app/index.php"
+echo secret > "${TMP}/dirty-dir/.env/credentials.txt"
+( cd "${TMP}/dirty-dir" && tar czf "${TMP}/dirty-dir.tar.gz" . && zip -qr "${TMP}/dirty-dir.zip" . )
+if bash "${GUARD}" "${TMP}/dirty-dir.tar.gz"; then echo "FAIL: dirty-dir tar.gz passed" >&2; exit 1; fi
+if bash "${GUARD}" "${TMP}/dirty-dir.zip"; then echo "FAIL: dirty-dir zip passed" >&2; exit 1; fi
 
 echo "check-artifact-forbidden tests OK"
