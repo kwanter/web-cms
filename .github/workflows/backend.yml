@@ -182,7 +182,10 @@ jobs:
           # clear it so these commands read the file-backed override.
           DB_CONNECTION=sqlite DB_DATABASE="$SPEC_DB" php artisan config:clear
           DB_CONNECTION=sqlite DB_DATABASE="$SPEC_DB" php artisan migrate --force
-          DB_CONNECTION=sqlite DB_DATABASE="$SPEC_DB" php artisan scramble:export --path=storage/api-specs/openapi.json --no-interaction
+          # Reuse the canonical composer script so the drift check can never
+          # diverge from the documented export invocation (args after -- are
+          # appended to the script's artisan command).
+          DB_CONNECTION=sqlite DB_DATABASE="$SPEC_DB" composer scramble:export -- --no-interaction
           git diff --exit-code -- storage/api-specs/openapi.json
 
       - name: Summary
