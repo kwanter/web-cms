@@ -1,0 +1,29 @@
+docs/archive/2026-09-19/plan-admin-ui-followup-2026-09-19.md
+  s_b74720406b6366::t_b95b819307cb3f 9,41,75-76,87
+frontend/src/app/cms/dashboard/applications/page.test.tsx
+  s_b74720406b6366::t_a7a09a85cdba83 78-82,101-103
+frontend/src/app/cms/dashboard/surveys/page.test.tsx
+  s_b74720406b6366::t_4ab04f478c7f9f 108-110
+frontend/src/app/cms/dashboard/users/page.test.tsx
+  s_b74720406b6366::t_6c4d994f600cd4 93-97
+frontend/src/components/cms/sync-status-card.test.tsx
+  s_b74720406b6366::t_88797b343a5edb 39-83
+frontend/src/components/cms/sync-status-card.tsx
+  s_b74720406b6366::t_edd24cbc6c1268 6,50-52
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "bcfc5e9665b2b6e08d38d98cdb477ef0e2601a83",
+  "prompts": {},
+  "sessions": {
+    "s_b74720406b6366": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_f43b5797cffeL3efPBibWnNEm7",
+        "model": "unknown"
+      },
+      "human_author": "ragrin <kwanterpepen@gmail.com>"
+    }
+  }
+}
