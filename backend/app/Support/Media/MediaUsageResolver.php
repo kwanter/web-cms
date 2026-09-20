@@ -87,7 +87,75 @@ class MediaUsageResolver
      */
     public function isUsed(MediaFile $mediaFile): bool
     {
-        return $this->totalReferences($mediaFile) > 0;
+        return isset($this->usedMediaFileIds([$mediaFile->id])[$mediaFile->id]);
+    }
+
+    /**
+     * Batch form of isUsed() for callers iterating many files: one query for
+     * posts plus one for collections, instead of two per file (audit follow-up:
+     * eager-loading the relation does not remove the N+1 hidden in isUsed()).
+     *
+     * @param  list<int>  $mediaFileIds
+     * @return array<int, true> set keyed by the ids that carry at least one reference
+     */
+    public function usedMediaFileIds(array $mediaFileIds): array
+    {
+        $ids = array_values(array_unique(array_filter(
+            $mediaFileIds,
+            static fn (int $id): bool => $id > 0,
+        )));
+
+        if ($ids === []) {
+            return [];
+        }
+
+        $driver = DB::getDriverName();
+        $used = [];
+
+        $posts = Post::query()
+            ->where(function ($q) use ($ids, $driver): void {
+                if (in_array($driver, ['mysql', 'mariadb', 'pgsql'], true)) {
+                    foreach ($ids as $id) {
+                        $q->orWhereJsonContains('media_items', ['id' => $id]);
+                    }
+                } elseif ($driver === 'sqlite') {
+                    $placeholders = implode(', ', array_fill(0, count($ids), '?'));
+                    $q->whereRaw(
+                        "EXISTS (
+                            SELECT 1
+                            FROM json_each(posts.media_items)
+                            WHERE CAST(json_extract(json_each.value, '$.id') AS INTEGER) IN ({$placeholders})
+                        )",
+                        $ids,
+                    );
+                } else {
+                    foreach ($ids as $id) {
+                        $q->orWhere('media_items', 'like', '%"id":'.$id.',%')
+                            ->orWhere('media_items', 'like', '%"id":'.$id.'}%');
+                    }
+                }
+            })
+            ->get(['media_items']);
+
+        foreach ($posts as $post) {
+            foreach ((array) ($post->media_items ?? []) as $item) {
+                $id = is_array($item) ? (int) ($item['id'] ?? 0) : 0;
+                if ($id > 0 && in_array($id, $ids, true)) {
+                    $used[$id] = true;
+                }
+            }
+        }
+
+        $collectionIds = DB::table('collection_media')
+            ->whereIn('media_file_id', $ids)
+            ->distinct()
+            ->pluck('media_file_id');
+
+        foreach ($collectionIds as $id) {
+            $used[(int) $id] = true;
+        }
+
+        return $used;
     }
 
     /**

@@ -2,10 +2,9 @@
 
 declare(strict_types=1);
 
-namespace App\Support\Updater;
+namespace WebCms\Updater\V2;
 
 use Illuminate\Http\Request;
-use WebCms\Updater\V2\ControlPlaneException;
 
 /**
  * Signed cutover nonce provenance marker.

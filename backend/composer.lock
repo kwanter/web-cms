@@ -9101,11 +9101,11 @@
         },
         {
             "name": "web-cms/updater",
-            "version": "dev-codex/fix-findings-2026-09-18",
+            "version": "dev-feature/updater-seams-2026-09-19",
             "dist": {
                 "type": "path",
                 "url": "../packages/updater",
-                "reference": "b40944ca62f29a85a021a43760b44d91206500d0"
+                "reference": "fee5728d0e95da8b8db59b6289a1ab95b9c8dd61"
             },
             "require": {
                 "ext-json": "*",
@@ -9114,6 +9114,13 @@
                 "symfony/process": "^7.0"
             },
             "type": "library",
+            "extra": {
+                "laravel": {
+                    "providers": [
+                        "WebCms\\Updater\\UpdaterServiceProvider"
+                    ]
+                }
+            },
             "autoload": {
                 "psr-4": {
                     "WebCms\\Updater\\": "src/"

@@ -26,9 +26,12 @@
 
 set -euo pipefail
 
-readonly SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-readonly PROJECT_ROOT="$(cd "${SCRIPT_DIR}/../.." && pwd)"
-readonly SCRIPT_NAME="$(basename "${BASH_SOURCE[0]}")"
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+readonly SCRIPT_DIR
+PROJECT_ROOT="$(cd "${SCRIPT_DIR}/../.." && pwd)"
+readonly PROJECT_ROOT
+SCRIPT_NAME="$(basename "${BASH_SOURCE[0]}")"
+readonly SCRIPT_NAME
 readonly VERSION="1.0.0"
 
 # Default options
@@ -125,7 +128,7 @@ escape_json_string() {
 # Environment File Loading
 #------------------------------------------------------------------------------
 
-load_env_file() {
+check_env_file() {
     if [[ ! -f "${ENV_FILE}" ]]; then
         add_result "error" "env_file" "Environment file not found: ${ENV_FILE}"
         return 1
@@ -136,22 +139,101 @@ load_env_file() {
         return 1
     fi
     
-    # Check file permissions (should not be world-readable)
-    local perms
-    perms=$(stat -f "%Lp" "${ENV_FILE}" 2>/dev/null || stat -c "%a" "${ENV_FILE}" 2>/dev/null || echo "unknown")
-    if [[ "${perms}" != "unknown" ]] && [[ $((perms & 004)) -ne 0 ]]; then
+    # Check file permissions (should not be world-readable).
+    # NOTE: `stat -f` means different things on BSD (format flag) vs GNU
+    # (filesystem mode), so probe explicitly. A naive `stat -f ... || stat
+    # -c ...` fallback chain can capture multi-line default output (starting
+    # with "  File: ...") into $perms on Linux, which then breaks the
+    # arithmetic test below under `set -u` (CI 2026-09-19).
+    local perms="unknown"
+    if stat --version >/dev/null 2>&1; then
+        perms=$(stat -c "%a" "${ENV_FILE}" 2>/dev/null || echo "unknown")
+    else
+        perms=$(stat -f "%Lp" "${ENV_FILE}" 2>/dev/null || echo "unknown")
+    fi
+    if [[ "$perms" =~ ^[0-7]+$ ]] && (( 8#$perms & 004 )); then
         add_result "warning" "env_permissions" "Environment file is world-readable (permissions: ${perms})"
     else
         add_result "pass" "env_permissions" "Environment file has secure permissions"
     fi
     
-    # Source the environment file
-    set -a
-    # shellcheck disable=SC1090
-    source "${ENV_FILE}" 2>/dev/null || true
-    set +a
+    # Load allowlisted variables WITHOUT executing the file (see load_env_file).
+    # Includes every var in validate_security_settings' sensitive_vars list so
+    # third-party credentials configured only in this .env are still reported.
+    load_env_file "${ENV_FILE}" \
+        APP_NAME APP_ENV APP_KEY APP_URL APP_DEBUG APP_DEBUG_LEVEL \
+        DB_HOST DB_PORT DB_DATABASE DB_USERNAME DB_PASSWORD \
+        MAIL_MAILER MAIL_HOST MAIL_PORT MAIL_ENCRYPTION \
+        CACHE_DRIVER CACHE_PREFIX CACHE_STORE \
+        SESSION_DRIVER SESSION_LIFETIME QUEUE_CONNECTION \
+        REDIS_HOST CORS_ALLOWED_ORIGINS ADMIN_PATH \
+        AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY STRIPE_KEY STRIPE_SECRET \
+        PAYPAL_CLIENT_ID PAYPAL_CLIENT_SECRET GITHUB_TOKEN SLACK_WEBHOOK_URL
     
     return 0
+}
+
+#------------------------------------------------------------------------------
+# Load allowlisted KEY=VALUE pairs from the env file WITHOUT executing it.
+# Quotes are stripped; trailing `# comment`s are stripped from unquoted
+# values only (a `#` inside quotes is part of the value); values are never
+# shell-expanded.
+#------------------------------------------------------------------------------
+load_env_file() {
+    local file="$1"
+    shift
+    local key raw value inner parsed escaped char
+
+    for key in "$@"; do
+        raw="$(grep -E "^[[:space:]]*${key}=" "${file}" 2>/dev/null | tail -n 1 || true)"
+
+        if [[ -z "${raw}" ]]; then
+            # Key absent from the .env file: leave it untouched instead of
+            # exporting an empty value, so a pre-existing exported value from
+            # the invoking environment is not wiped out.
+            continue
+        fi
+
+        value="${raw#*=}"
+
+        if [[ "${value}" == \"* ]]; then
+            # Double-quoted: scan for the closing quote so an escaped
+            # quote (\") stays part of the value instead of truncating
+            # it. Also drops a trailing `# comment` without treating a
+            # `#` inside the quotes as a comment. `\\` collapses to a
+            # single backslash; other backslashes pass through literally.
+            inner="${value#\"}"
+            parsed=""
+            escaped=false
+            while [[ -n "${inner}" ]]; do
+                char="${inner:0:1}"
+                inner="${inner:1}"
+                if [[ "${escaped}" == "true" ]]; then
+                    parsed+="${char}"
+                    escaped=false
+                elif [[ "${char}" == "\\" ]] && [[ "${inner:0:1}" == '"' || "${inner:0:1}" == "\\" ]]; then
+                    escaped=true
+                elif [[ "${char}" == '"' ]]; then
+                    break
+                else
+                    parsed+="${char}"
+                fi
+            done
+            value="${parsed}"
+        elif [[ "${value}" == \'* ]]; then
+            value="${value#\'}"
+            value="${value%%\'*}"
+        else
+            # Unquoted: a `#` preceded by whitespace starts a trailing
+            # comment; strip it and any resulting trailing whitespace.
+            value="${value%%[[:space:]]#*}"
+            value="${value%"${value##*[![:space:]]}"}"
+        fi
+
+        printf -v "${key}" '%s' "${value}"
+        # Export via name; ${key?} is the shellcheck-safe dynamic form.
+        export "${key?}"
+    done
 }
 
 #------------------------------------------------------------------------------
@@ -241,7 +323,6 @@ validate_app_url() {
 
 validate_debug_settings() {
     local debug="${APP_DEBUG:-}"
-    local debug_levels="${APP_DEBUG_LEVEL:-}"
     
     # Check APP_DEBUG
     if [[ -z "${debug}" ]]; then
@@ -257,7 +338,6 @@ validate_mysql_config() {
     local host="${DB_HOST:-}"
     local port="${DB_PORT:-}"
     local database="${DB_DATABASE:-}"
-    local username="${DB_USERNAME:-}"
     local password="${DB_PASSWORD:-}"
     
     # Validate host
@@ -307,7 +387,6 @@ validate_cache_config() {
     # Laravel 11+ renamed CACHE_DRIVER → CACHE_STORE. Prefer the new name and
     # accept the legacy alias so older deployments still validate.
     local cache_store="${CACHE_STORE:-${CACHE_DRIVER:-}}"
-    local cache_prefix="${CACHE_PREFIX:-}"
     local redis_host="${REDIS_HOST:-}"
 
     if [[ -n "${cache_store}" ]]; then
@@ -574,8 +653,8 @@ main() {
         exit 1
     fi
     
-    # Load environment file
-    load_env_file
+    # Check and load the environment file
+    check_env_file
     
     # Run all validations
     validate_required_vars

@@ -67,8 +67,11 @@ read_git_token() {
         warn "Env file $ZCODE_ENV_FILE has mode $perms; recommend 600. Tightening now."
         chmod 600 "$ZCODE_ENV_FILE"
     fi
+    set -a
+    # Dynamic path; contents are operator-controlled.
     # shellcheck disable=SC1090
-    set -a; . "$ZCODE_ENV_FILE"; set +a
+    . "$ZCODE_ENV_FILE"
+    set +a
     if [ -z "${GITHUB_TOKEN:-}" ]; then
         die "GITHUB_TOKEN is not set in $ZCODE_ENV_FILE"
     fi

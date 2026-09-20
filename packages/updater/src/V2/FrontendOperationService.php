@@ -4,12 +4,14 @@ declare(strict_types=1);
 
 namespace WebCms\Updater\V2;
 
-use App\Models\SystemUpdate;
 use Illuminate\Contracts\Cache\Lock;
 use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use WebCms\Updater\Contracts\OperatorResolver;
+use WebCms\Updater\Contracts\SystemUpdateRecord;
+use WebCms\Updater\Contracts\SystemUpdateRepository;
 use WebCms\Updater\V2\Phases\ActivatePhase;
 use WebCms\Updater\V2\Phases\ManifestReader;
 use WebCms\Updater\V2\Phases\OperationContext;
@@ -55,10 +57,16 @@ final class FrontendOperationService
         private readonly StartVerifier $verifier = new StartVerifier,
         private readonly PathValidator $paths = new PathValidator,
         ?OperationPersistence $persistence = null,
+        ?SystemUpdateRepository $rows = null,
+        ?OperatorResolver $operators = null,
     ) {
+        // Composition-root fallback: once per service instance, never at a
+        // use site. Tests and alternative hosts pass fakes explicitly.
+        $this->rows = $rows ?? app(SystemUpdateRepository::class);
+        $this->operators = $operators ?? app(OperatorResolver::class);
         $reader = new ManifestReader;
         $this->context = new OperationContext($reader, $this->layout, $this->controlRoot, $this->validator);
-        $this->persistence = $persistence ?? new OperationPersistence($this->journal, $this->recovery, $this->controlRoot, $this->paths, $reader);
+        $this->persistence = $persistence ?? new OperationPersistence($this->journal, $this->recovery, $this->controlRoot, $this->paths, $this->rows, $reader);
         $this->renameBoundary = new RenameBoundary(
             $this->journal,
             $this->identities,
@@ -77,6 +85,7 @@ final class FrontendOperationService
             $this->persistence,
             $this->renameBoundary,
             $this->context,
+            $this->rows,
         );
         $this->stagePhase = new StagePhase(
             $this->controlRoot,
@@ -107,7 +116,7 @@ final class FrontendOperationService
             $this->stagePhase,
             $this->renameBoundary,
             $this->context,
-            fn (SystemUpdate $update, bool $requireFrontendStage = true) => $this->reconcilePhase->assertCombinedResumeIdentities($update, $requireFrontendStage),
+            fn (SystemUpdateRecord $update, bool $requireFrontendStage = true) => $this->reconcilePhase->assertCombinedResumeIdentities($update, $requireFrontendStage),
             fn (int $updateId): array => $this->reconcilePhase->reconcileInsideTransaction($updateId),
             function (int $updateId): void {
                 $this->reconcilePhase->converge($updateId);
@@ -157,6 +166,10 @@ final class FrontendOperationService
     private int $deadlineSeconds = 45;
 
     private readonly OperationPersistence $persistence;
+
+    private readonly SystemUpdateRepository $rows;
+
+    private readonly OperatorResolver $operators;
 
     private readonly OperationContext $context;
 
@@ -300,9 +313,9 @@ final class FrontendOperationService
                     );
 
                     // Transition to activating_frontend atomically with the claim.
-                    $update->forceFill([
+                    $update->persist([
                         'status' => LifecycleStatus::ACTIVATING_FRONTEND,
-                    ])->save();
+                    ]);
 
                     // Append lifecycle-claimed audit evidence.
                     $update->appendLog('Cutover lifecycle claimed; activating frontend.', [
@@ -338,7 +351,7 @@ final class FrontendOperationService
             return [
                 'operation_id' => $claim['operation_id'],
                 'action' => NonceAuthority::ACTION_ACTIVATE,
-                'status' => (string) $update->status,
+                'status' => $update->status(),
             ];
         } finally {
             $this->releaseMutationLocks();
@@ -385,7 +398,7 @@ final class FrontendOperationService
                         SchemaLifecycle::fromConfig(),
                         $backend,
                     );
-                    $update->forceFill(['status' => LifecycleStatus::ACTIVATING_BACKEND])->save();
+                    $update->persist(['status' => LifecycleStatus::ACTIVATING_BACKEND]);
 
                     return $result;
                 });
@@ -416,7 +429,7 @@ final class FrontendOperationService
             return [
                 'operation_id' => $claim['operation_id'],
                 'action' => NonceAuthority::ACTION_CUTOVER,
-                'status' => (string) $this->persistence->loadRow($updateId)->status,
+                'status' => $this->persistence->loadRow($updateId)->status(),
             ];
         } finally {
             $this->releaseMutationLocks();
@@ -467,9 +480,9 @@ final class FrontendOperationService
                         $phrase,
                     );
 
-                    $update->forceFill([
+                    $update->persist([
                         'status' => LifecycleStatus::ROLLING_BACK_FRONTEND,
-                    ])->save();
+                    ]);
 
                     $update->appendLog('Cutover lifecycle claimed; rolling back frontend.', [
                         'action' => NonceAuthority::ACTION_ROLLBACK,
@@ -504,7 +517,7 @@ final class FrontendOperationService
             return [
                 'operation_id' => $claim['operation_id'],
                 'action' => NonceAuthority::ACTION_ROLLBACK,
-                'status' => (string) $update->status,
+                'status' => $update->status(),
             ];
         } finally {
             $this->releaseMutationLocks();
@@ -539,12 +552,12 @@ final class FrontendOperationService
         try {
             if (! $this->phaseACheckActivate($updateId)) {
                 $update = $this->persistence->loadRow($updateId);
-                if ((string) $update->status === LifecycleStatus::AWAITING_FRONTEND_START) {
+                if ($update->status() === LifecycleStatus::AWAITING_FRONTEND_START) {
                     return;
                 }
-                if ((string) $update->status !== LifecycleStatus::AWAITING_FRONTEND_STOP
-                    && (string) $update->status !== LifecycleStatus::ACTIVATING_FRONTEND) {
-                    throw new ControlPlaneException('Cannot activate update in status '.$update->status.'; expected awaiting_frontend_stop.');
+                if ($update->status() !== LifecycleStatus::AWAITING_FRONTEND_STOP
+                    && $update->status() !== LifecycleStatus::ACTIVATING_FRONTEND) {
+                    throw new ControlPlaneException('Cannot activate update in status '.$update->status().'; expected awaiting_frontend_stop.');
                 }
             }
 
@@ -567,12 +580,12 @@ final class FrontendOperationService
         try {
             if (! $this->phaseACheckRollback($updateId)) {
                 $update = $this->persistence->loadRow($updateId);
-                if ((string) $update->status === LifecycleStatus::AWAITING_ROLLBACK_START) {
+                if ($update->status() === LifecycleStatus::AWAITING_ROLLBACK_START) {
                     return;
                 }
-                if ((string) $update->status !== LifecycleStatus::AWAITING_ROLLBACK_STOP
-                    && (string) $update->status !== LifecycleStatus::ROLLING_BACK_FRONTEND) {
-                    throw new ControlPlaneException('Cannot roll back update in status '.$update->status.'; expected awaiting_rollback_stop.');
+                if ($update->status() !== LifecycleStatus::AWAITING_ROLLBACK_STOP
+                    && $update->status() !== LifecycleStatus::ROLLING_BACK_FRONTEND) {
+                    throw new ControlPlaneException('Cannot roll back update in status '.$update->status().'; expected awaiting_rollback_stop.');
                 }
             }
 
@@ -664,7 +677,7 @@ final class FrontendOperationService
 
             return [
                 'operation_id' => $result['operation_id'],
-                'status' => (string) $update->status,
+                'status' => $update->status(),
                 'action' => $result['action'],
                 'resumed' => true,
             ];
@@ -839,7 +852,7 @@ final class FrontendOperationService
         return DB::transaction(function () use ($updateId): bool {
             $update = $this->persistence->lockRow($updateId);
             $this->assertNotRecovery($update);
-            $status = (string) $update->status;
+            $status = $update->status();
 
             if ($status === LifecycleStatus::AWAITING_FRONTEND_START) {
                 $this->reconcilePhase->reconcileRow($update);
@@ -861,7 +874,7 @@ final class FrontendOperationService
         return DB::transaction(function () use ($updateId): bool {
             $update = $this->persistence->lockRow($updateId);
             $this->assertNotRecovery($update);
-            $status = (string) $update->status;
+            $status = $update->status();
 
             if ($status === LifecycleStatus::AWAITING_ROLLBACK_START) {
                 $this->reconcilePhase->reconcileRow($update);
@@ -884,7 +897,7 @@ final class FrontendOperationService
     {
         $update = $this->persistence->loadRow($updateId);
         $operationId = $this->context->operationId($update);
-        $entryStatus = (string) $update->status;
+        $entryStatus = $update->status();
         $schema = SchemaLifecycle::fromConfig();
 
         try {
@@ -922,12 +935,12 @@ final class FrontendOperationService
      */
     private function nonceAuthority(): NonceAuthority
     {
-        return (new NonceAuthority)->withLayout($this->layout);
+        return (new NonceAuthority($this->operators))->withLayout($this->layout);
     }
 
-    private function assertNotRecovery(SystemUpdate $update): void
+    private function assertNotRecovery(SystemUpdateRecord $update): void
     {
-        if ((string) $update->status === LifecycleStatus::CUTOVER_RECOVERY_REQUIRED) {
+        if ($update->status() === LifecycleStatus::CUTOVER_RECOVERY_REQUIRED) {
             throw new ControlPlaneException('Update is in cutover_recovery_required; ordinary retry is refused.');
         }
         $op = $this->context->operationIdLoose($update);

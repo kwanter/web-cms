@@ -3665,7 +3665,8 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        deleted: unknown;
+                        deleted: number;
+                        protected: number;
                     };
                 };
             };

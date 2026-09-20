@@ -66,5 +66,38 @@ class MediaFileStatsSqliteTest extends TestCase
             ['documents', 'expiring_soon', 'images', 'pdfs', 'total', 'total_size', 'trash_count', 'videos'],
             $keys,
         );
+
+        // The resource casts aggregates that PDO may emit as strings — pin
+        // the value types, not just the key names.
+        foreach (['documents', 'expiring_soon', 'images', 'pdfs', 'total', 'trash_count', 'videos'] as $key) {
+            $this->assertIsInt($response->json($key), "{$key} must be an int on the wire");
+        }
+        $this->assertIsInt($response->json('total_size'));
+    }
+
+    public function test_media_stats_on_an_empty_library_pins_total_size_null(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin_it']);
+
+        $response = $this->actingAs($admin, 'sanctum')
+            ->getJson('/api/v1/admin/media-files/stats');
+
+        $response->assertSuccessful();
+
+        // SUM(size) is NULL over zero rows: the resource must pass that null
+        // through (the frontend contract is `total_size: number | null`)
+        // instead of coercing it to 0 — a later
+        // `(int) $this->resource['total_size']` "simplification" would flip
+        // the wire to 0 and silently rot the contract.
+        $this->assertSame([
+            'total' => 0,
+            'total_size' => null,
+            'images' => 0,
+            'videos' => 0,
+            'pdfs' => 0,
+            'documents' => 0,
+            'trash_count' => 0,
+            'expiring_soon' => 0,
+        ], $response->json());
     }
 }
