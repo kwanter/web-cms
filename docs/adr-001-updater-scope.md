@@ -105,9 +105,10 @@ deploy-pipeline testing.
 ## Next steps
 
 1. **Done (2026-08-13):** Operator confirmed no SSH access → Option C selected.
-2. Scope the extraction: identify which classes touch which `App\Models` and Filament pages.
-3. Create `web-cms/updater` package structure.
+2. **Done (2026-08-15):** Scope the extraction: identify which classes touch which `App\Models` and Filament pages.
+3. **Done (2026-08-15):** Create `web-cms/updater` package structure.
 4. Full deploy-pipeline testing before cutover.
+5. **Done (2026-09-19):** Updater seam extraction — updater internals depend only on `Contracts` ports; App implements them; package ships fail-fast defaults.
 
 ---
 
@@ -123,5 +124,6 @@ Until then the package stays sealed: no features, no file-splitting refactors
 
 ---
 
-**2026-09-19 — next-step #1 complete** (updater internals depend only on
-`Contracts` ports; App implements them; package ships fail-fast defaults).
+**2026-09-19 — next-step #5 (updater seam extraction) complete** (updater
+internals depend only on `Contracts` ports; App implements them; package ships
+fail-fast defaults).

@@ -83,6 +83,38 @@ final class SystemUpdateContractTest extends TestCase
         $this->assertSame([], $update->manifest());
     }
 
+    /**
+     * id() must not silently map a missing key to 0 (an id that can never
+     * exist in the table); the port contract requires a persisted row.
+     */
+    public function test_id_rejects_an_unpersisted_model(): void
+    {
+        $this->expectException(\LogicException::class);
+
+        (new SystemUpdate)->id();
+    }
+
+    /**
+     * Attribute-backed methods read via getAttributeValue(): when an
+     * attribute is not loaded, bare property access ($this->status) routes
+     * through relation resolution and re-enters the same method — infinite
+     * recursion. Partial-select models must resolve without exploding.
+     */
+    public function test_record_methods_do_not_recurse_when_attributes_are_not_loaded(): void
+    {
+        $update = $this->makeRecord();
+
+        $partial = SystemUpdate::query()->select('id')->findOrFail($update->getKey());
+
+        $this->assertSame('', $partial->status());
+        $this->assertNull($partial->version());
+        $this->assertNull($partial->fromVersion());
+        $this->assertNull($partial->checksum());
+        $this->assertNull($partial->artifactPath());
+        $this->assertSame([], $partial->manifest());
+        $this->assertSame($update->getKey(), $partial->id());
+    }
+
     public function test_persist_writes_attributes(): void
     {
         $update = $this->makeRecord();
@@ -273,12 +305,24 @@ final class SystemUpdateContractTest extends TestCase
         ]), $secret), $headers['X-API-Signature']);
     }
 
-    public function test_signer_canonicalize_query_matches_canonical_query(): void
+    /**
+     * Hard-coded expectations, not CanonicalQuery::canonicalize() output:
+     * AppRequestSigner delegates to CanonicalQuery, so comparing the two
+     * against each other can never fail — a canonicalization regression
+     * (wrong sort, wrong encoding) would change both sides identically.
+     */
+    public function test_signer_canonicalize_query_produces_expected_canonical_forms(): void
     {
         $signer = new AppRequestSigner;
 
-        foreach (['', 'b=2&a=1', '?x=1&x=1&y=%20', 'a=1&a=', 'flag'] as $rawQuery) {
-            $this->assertSame(CanonicalQuery::canonicalize($rawQuery), $signer->canonicalizeQuery($rawQuery));
+        foreach ([
+            '' => '',
+            'b=2&a=1' => 'a=1&b=2',
+            '?x=1&x=1&y=%20' => 'x=1&x=1&y=%20',
+            'a=1&a=' => 'a=&a=1',
+            'flag' => 'flag=',
+        ] as $rawQuery => $expected) {
+            $this->assertSame($expected, $signer->canonicalizeQuery($rawQuery));
         }
     }
 

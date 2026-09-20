@@ -41,6 +41,7 @@ final class ReconcilePhase
         private readonly OperationPersistence $persistence,
         private readonly RenameBoundary $renameBoundary,
         private readonly OperationContext $context,
+        private readonly SystemUpdateRepository $rows,
     ) {}
 
     /**
@@ -558,7 +559,7 @@ final class ReconcilePhase
         }
 
         // Only COMPLETED is a deployment receipt.
-        foreach (app(SystemUpdateRepository::class)->completedLatest() as $row) {
+        foreach ($this->rows->completedLatest() as $row) {
             $manifest = $row->manifest();
             $activated = $manifest['activated_identity'] ?? null;
             if (! is_array($activated)) {

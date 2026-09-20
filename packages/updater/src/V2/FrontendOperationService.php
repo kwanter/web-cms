@@ -9,7 +9,9 @@ use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use WebCms\Updater\Contracts\OperatorResolver;
 use WebCms\Updater\Contracts\SystemUpdateRecord;
+use WebCms\Updater\Contracts\SystemUpdateRepository;
 use WebCms\Updater\V2\Phases\ActivatePhase;
 use WebCms\Updater\V2\Phases\ManifestReader;
 use WebCms\Updater\V2\Phases\OperationContext;
@@ -55,10 +57,16 @@ final class FrontendOperationService
         private readonly StartVerifier $verifier = new StartVerifier,
         private readonly PathValidator $paths = new PathValidator,
         ?OperationPersistence $persistence = null,
+        ?SystemUpdateRepository $rows = null,
+        ?OperatorResolver $operators = null,
     ) {
+        // Composition-root fallback: once per service instance, never at a
+        // use site. Tests and alternative hosts pass fakes explicitly.
+        $this->rows = $rows ?? app(SystemUpdateRepository::class);
+        $this->operators = $operators ?? app(OperatorResolver::class);
         $reader = new ManifestReader;
         $this->context = new OperationContext($reader, $this->layout, $this->controlRoot, $this->validator);
-        $this->persistence = $persistence ?? new OperationPersistence($this->journal, $this->recovery, $this->controlRoot, $this->paths, $reader);
+        $this->persistence = $persistence ?? new OperationPersistence($this->journal, $this->recovery, $this->controlRoot, $this->paths, $this->rows, $reader);
         $this->renameBoundary = new RenameBoundary(
             $this->journal,
             $this->identities,
@@ -77,6 +85,7 @@ final class FrontendOperationService
             $this->persistence,
             $this->renameBoundary,
             $this->context,
+            $this->rows,
         );
         $this->stagePhase = new StagePhase(
             $this->controlRoot,
@@ -157,6 +166,10 @@ final class FrontendOperationService
     private int $deadlineSeconds = 45;
 
     private readonly OperationPersistence $persistence;
+
+    private readonly SystemUpdateRepository $rows;
+
+    private readonly OperatorResolver $operators;
 
     private readonly OperationContext $context;
 
@@ -922,7 +935,7 @@ final class FrontendOperationService
      */
     private function nonceAuthority(): NonceAuthority
     {
-        return (new NonceAuthority)->withLayout($this->layout);
+        return (new NonceAuthority($this->operators))->withLayout($this->layout);
     }
 
     private function assertNotRecovery(SystemUpdateRecord $update): void

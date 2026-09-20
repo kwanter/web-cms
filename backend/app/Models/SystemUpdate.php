@@ -30,40 +30,66 @@ class SystemUpdate extends Model implements SystemUpdateRecord
     /**
      * Contract-port read of the primary key. Property access (`$model->id`)
      * must keep resolving the attribute — see SystemUpdateContractTest.
+     *
+     * A fresh, unsaved model has no key; returning 0 would advertise an id
+     * that can never exist in the table, so the missing-key case fails loud.
      */
     public function id(): int
     {
-        return (int) $this->getKey();
+        // MUST NOT use getKey(): on an unpersisted model it routes through
+        // Eloquent relation resolution, finds this same id() method, and
+        // recurses until the stack dies. getAttributeValue() reads the raw
+        // attribute only.
+        $key = $this->getAttributeValue('id');
+        if ($key === null) {
+            throw new \LogicException('SystemUpdateRecord::id() called on an unpersisted SystemUpdate model.');
+        }
+
+        return (int) $key;
     }
 
+    /**
+     * Attribute-backed contract methods MUST read through getAttributeValue():
+     * bare property access ($this->status) routes through Eloquent relation
+     * resolution when the attribute is not loaded and re-enters this same
+     * method, recursing until stack exhaustion.
+     */
     public function status(): string
     {
-        return (string) $this->status;
+        return (string) $this->getAttributeValue('status');
     }
 
     public function version(): ?string
     {
-        return $this->version === null ? null : (string) $this->version;
+        $value = $this->getAttributeValue('version');
+
+        return $value === null ? null : (string) $value;
     }
 
     public function fromVersion(): ?string
     {
-        return $this->from_version === null ? null : (string) $this->from_version;
+        $value = $this->getAttributeValue('from_version');
+
+        return $value === null ? null : (string) $value;
     }
 
     public function checksum(): ?string
     {
-        return $this->checksum === null ? null : (string) $this->checksum;
+        $value = $this->getAttributeValue('checksum');
+
+        return $value === null ? null : (string) $value;
     }
 
     public function artifactPath(): ?string
     {
-        return $this->artifact_path === null ? null : (string) $this->artifact_path;
+        $value = $this->getAttributeValue('artifact_path');
+
+        return $value === null ? null : (string) $value;
     }
 
     public function manifest(): array
     {
-        return $this->manifest ?? [];
+        return (array) ($this->getAttributeValue('manifest') ?? []);
     }
 
     public function persist(array $attributes): void

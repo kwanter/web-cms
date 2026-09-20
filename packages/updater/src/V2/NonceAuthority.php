@@ -29,6 +29,8 @@ use WebCms\Updater\Contracts\SystemUpdateRecord;
  */
 final class NonceAuthority
 {
+    public function __construct(private readonly OperatorResolver $operators) {}
+
     private ?LayoutMap $layout = null;
 
     /**
@@ -534,7 +536,7 @@ final class NonceAuthority
             throw new ControlPlaneException('Nonce authority requires a POST request through Filament.');
         }
 
-        $operator = app(OperatorResolver::class)->current();
+        $operator = $this->operators->current();
         if (! $operator instanceof OperatorIdentity) {
             throw new ControlPlaneException('Nonce authority requires an authenticated Filament user.');
         }

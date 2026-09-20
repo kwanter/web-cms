@@ -64,7 +64,7 @@ git checkout -b feature/updater-seams-2026-09-19
 ```bash
 cd backend
 /opt/homebrew/bin/php artisan test --filter=Updater 2>&1 | tail -3
-vendor/bin/phpunit -c phpunit-updater.xml 2>&1 | tail -3
+vendor/bin/phpunit -c phpunit.xml tests/Unit/Updater tests/Feature/Updater 2>&1 | tail -3
 ```
 
 Expected: all green (401 tests incl. 1 skipped in the scoped run). Record the counts.
@@ -198,7 +198,9 @@ Mechanical patterns (apply per file; keep every behavior identical):
 
 ### Task 5: Archive + handoff note
 
-- [ ] **Step 1:** `ops/scripts/archive-plan.sh plan-updater-seams-2026-09-19.md` + commit `docs: archive completed updater seams plan`.
+- [ ] **Step 1:** Commit the final report — the plan file already lives under
+  `docs/archive/2026-09-19/`, and `ops/scripts/archive-plan.sh` only accepts a
+  root `plan-*.md`, so running it here would fail. Do not re-archive.
 - [ ] **Step 2:** In the final report, list the two follow-ups this plan intentionally does NOT cover: pinning the updater coverage floor (needs one CI run of the visibility step) and the operator signing-variable rollout (owned by the remediation plan).
 
 ## Out of scope

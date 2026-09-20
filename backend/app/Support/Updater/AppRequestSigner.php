@@ -21,7 +21,8 @@ use WebCms\Updater\V2\ControlPlaneException;
  */
 final class AppRequestSigner implements RequestSigner
 {
-    public const SCHEME_LEGACY = 'legacy';
+    // SCHEME_LEGACY is inherited from the RequestSigner contract; this class
+    // must not redeclare scheme vocabulary.
 
     public function keyId(): string
     {

@@ -32,6 +32,7 @@ final class BootstrapService
         private readonly AtomicFile $files,
         private readonly BootstrapManifest $manifest,
         private readonly PathValidator $paths,
+        private readonly SystemUpdateRepository $rows,
     ) {
         // TokenClaim is held for symmetry with future Filament wiring and so
         // tests can introspect the bound collaborator; the runner itself
@@ -56,6 +57,7 @@ final class BootstrapService
             $files,
             new BootstrapManifest,
             $paths,
+            app(SystemUpdateRepository::class),
         );
     }
 
@@ -960,7 +962,7 @@ final class BootstrapService
             return;
         }
 
-        $hasActive = app(SystemUpdateRepository::class)
+        $hasActive = $this->rows
             ->existsWithStatusIn($activeStatuses);
 
         if ($hasActive) {

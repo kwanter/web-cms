@@ -42,7 +42,7 @@ final class BackendProbe
         $rawQuery = $this->rawQuery($url);
 
         $legacy = $this->request()->withHeaders(
-            $this->signer->headers('legacy', 'GET', $path, $rawQuery, '', $timestamp, $runtimeSecret),
+            $this->signer->headers(RequestSigner::SCHEME_LEGACY, 'GET', $path, $rawQuery, '', $timestamp, $runtimeSecret),
         )->get($url);
         if (! $legacy->successful()) {
             throw new ControlPlaneException('Legacy signed backend read probe failed.');

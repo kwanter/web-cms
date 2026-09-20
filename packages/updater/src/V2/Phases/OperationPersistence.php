@@ -39,12 +39,13 @@ final class OperationPersistence
         private readonly RecoveryMarker $recovery,
         private readonly ControlRoot $controlRoot,
         private readonly PathValidator $paths,
+        private readonly SystemUpdateRepository $rows,
         private readonly ManifestReader $reader = new ManifestReader,
     ) {}
 
     public function loadRow(int $updateId): SystemUpdateRecord
     {
-        $row = app(SystemUpdateRepository::class)->find($updateId);
+        $row = $this->rows->find($updateId);
         if ($row === null) {
             throw new ControlPlaneException("SystemUpdate row {$updateId} not found.");
         }
@@ -111,7 +112,7 @@ final class OperationPersistence
 
     public function lockRow(int $updateId): SystemUpdateRecord
     {
-        $row = app(SystemUpdateRepository::class)->lockForUpdate($updateId);
+        $row = $this->rows->lockForUpdate($updateId);
         if ($row === null) {
             throw new ControlPlaneException("SystemUpdate row {$updateId} not found.");
         }
