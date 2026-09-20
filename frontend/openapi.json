@@ -2810,10 +2810,16 @@
                                 "schema": {
                                     "type": "object",
                                     "properties": {
-                                        "deleted": {}
+                                        "deleted": {
+                                            "type": "integer"
+                                        },
+                                        "protected": {
+                                            "type": "integer"
+                                        }
                                     },
                                     "required": [
-                                        "deleted"
+                                        "deleted",
+                                        "protected"
                                     ]
                                 }
                             }

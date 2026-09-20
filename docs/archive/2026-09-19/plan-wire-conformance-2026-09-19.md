@@ -6,7 +6,7 @@
 
 **Architecture:** `frontend/src/lib/generated/api-conformance.ts` is a compile-time-only proof file: `AssertAssignable<Wire extends Hand, Hand>` fails `tsc --noEmit` when a consumed field is renamed, removed, or retyped on the wire. This plan adds assertions against the **named component schemas** (`components["schemas"][...]`) for resources embedded in the homepage/admin responses, documents the one truly unassertable type (`ApiSurvey`, denormalized `edu_*` columns vs the spec's single `education` string), and adds a source-reading vitest that pins the asserted set.
 
-**Tech Stack:** TypeScript 5, Next.js 16, Vitest 3 (jsdom, default include pattern), openapi-typescript generated schema.
+**Tech Stack:** TypeScript 5, Next.js 16, Vitest 5 (jsdom, default include pattern), openapi-typescript generated schema.
 
 **Sources:** Audit 2026-09-19 (P3 deep-dive: drift map, minimal conformance set, per-type feasibility).
 
@@ -22,7 +22,7 @@
 
 - Existing assertions: `_Gallery`, `_PostMedia`; documented gaps section for the `unknown[]` endpoints.
 - Component schemas verified present with compatible shapes (subset direction): `Application` (14 props), `CaseStatistic` (12), `RssItem` (11), `YoutubeItem` (13), `IntegrationRun` (11), `SippSchedule` (15), `RssItemResource` (7). All candidate hand types are strict subsets with matching field types — expected to compile as-is.
-- `ApiSurvey` is NOT assertable: the hand type declares 14 `edu_*` fields; the public `Survey` schema has a single `education: string | null` (plus `score`/`max_score` as `string | number | null`). Document as a known shape gap.
+- `ApiSurvey` is NOT assertable: the hand type declares 11 `edu_*` fields; the public `Survey` schema has a single `education: string | null` (plus `score`/`max_score` as `string | number | null`). Document as a known shape gap.
 - Consumer counts (blast radius if a hand type were ever wrong): ApiApplication 5 files, ApiCaseStatistic 4, ApiSurvey 2, ApiSippSchedule 2, ApiRssItem/ApiYoutubeItem/ApiIntegrationRun 0. Nothing in this plan changes those types.
 - `components` is exported from `api-schema.ts` (`export interface components` at line 1647).
 - Vitest: default include (`**/*.test.ts`), jsdom, setup `vitest.setup.tsx`; scripts `test` (vitest run), `typecheck` (tsc --noEmit), `lint` (eslint).
@@ -153,7 +153,9 @@ Expected: clean. If an assertion fails, the correct fix is to move that type int
 cd /Users/macbook/Developer/php/web-cms/frontend
 # Temporarily retype one consumed field the assertions now guard:
 # src/lib/cms-types.ts → ApiRssItem.source_name: string → number
-npm run typecheck   # expected: FAIL pointing at api-conformance.ts (_RssItem / _AdminRssItem)
+npm run typecheck   # expected: FAIL pointing at api-conformance.ts (_RssItem only;
+  # _AdminRssItem asserts Schema<"RssItemResource"> against the independent
+  # AdminRssItem literal in cms-admin-types.ts, which never references ApiRssItem)
 git checkout -- src/lib/cms-types.ts
 npm run typecheck   # expected: clean again
 ```
@@ -253,7 +255,8 @@ git commit -m "docs: archive completed wire-conformance plan"
 
 ## Out of scope (deferred)
 
-- **Spec-side fixes** for endpoints that erase typed resources (`/public/applications`, `/public/case-statistics`, `/public/surveys/latest` return bare arrays via `Resource::collection()->resolve()`, typed `unknown[]`): requires backend Scramble work to switch to typed envelopes — separate plan; the deep-dive lists `MEDIA-FILES stats` as a fourth case.
+- **Spec-side fixes** for endpoints that erase typed resources (`/public/applications`, `/public/case-statistics` return bare arrays via `Resource::collection()->resolve()`, typed `unknown[]`): requires backend Scramble work to switch to typed envelopes — separate plan; the deep-dive lists `MEDIA-FILES stats` as a fourth case.
+- **`/public/surveys/latest` keyed-object shape**: returns a `survey_type`-keyed object of resolved `PublicSurveyResource` entries (`response()->json($grouped)`), not a bare array — future schema work must target its actual keyed shape, not array envelopes.
 - **Widening blocked admin types** (`AdminPaginationMeta` `from/to` nullability, `AdminPost`/`AdminMediaFile`/`AdminGalleryItem` scalar mismatches) — each is a consumer-facing type decision, not a conformance-mechanics task.
 - **P2 admin UI extraction, P6 updater seams** — separate plans.
 

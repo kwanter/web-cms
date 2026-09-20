@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace WebCms\Updater\V2\Phases;
 
-use App\Models\SystemUpdate;
+use WebCms\Updater\Contracts\SystemUpdateRecord;
 use WebCms\Updater\V2\ControlPlaneException;
 use WebCms\Updater\V2\DirectoryIdentity;
 use WebCms\Updater\V2\FaultInjection;
@@ -61,7 +61,7 @@ final class RenameBoundary
      * @param  array<string, mixed>|null  $holdingIdentity  Exact identity expected at holding after first rename.
      */
     public function pairedRename(
-        SystemUpdate $update,
+        SystemUpdateRecord $update,
         string $operationId,
         string $live,
         string $holdingDir,
@@ -161,7 +161,7 @@ final class RenameBoundary
         string $live,
         string $holdingDir,
         \Throwable $cause,
-        SystemUpdate $update,
+        SystemUpdateRecord $update,
         bool $activation,
         ?array $holdingIdentity = null,
     ): void {
@@ -190,7 +190,7 @@ final class RenameBoundary
             $this->journal->append($operationId, JournalPhase::COMPENSATION_SUCCEEDED, []);
             $awaiting = $activation ? LifecycleStatus::AWAITING_FRONTEND_STOP : LifecycleStatus::AWAITING_ROLLBACK_STOP;
             $phase = $activation ? JournalPhase::AWAITING_FRONTEND_STOP : JournalPhase::AWAITING_ROLLBACK_STOP;
-            $update->forceFill(['status' => $awaiting, 'error' => 'compensated_after_failed_second_rename: '.$cause->getMessage()])->save();
+            $update->persist(['status' => $awaiting, 'error' => 'compensated_after_failed_second_rename: '.$cause->getMessage()]);
             if (! $this->journal->hasPhase($operationId, $phase)) {
                 $this->journal->append($operationId, $phase, ['reason' => 'compensated']);
             }

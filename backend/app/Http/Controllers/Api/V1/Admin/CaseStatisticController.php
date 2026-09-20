@@ -41,7 +41,11 @@ class CaseStatisticController extends Controller
             $query->where('case_type', $request->input('case_type'));
         }
 
-        $paginated = $query->paginate((int) $request->input('per_page', 15));
+        $perPage = $request->filled('per_page')
+            ? min(max($request->integer('per_page'), 1), 100)
+            : 15;
+
+        $paginated = $query->paginate($perPage);
 
         return CaseStatisticResource::collection($paginated)->response();
     }

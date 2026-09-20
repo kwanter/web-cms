@@ -294,12 +294,18 @@ cp "$PROJECT_DIR/VERSION" "$BUILD_DIR/VERSION"
 # ── Tarball ──────────────────────────────────────────────────────
 PACKAGE_NAME="web-cms-${VERSION}.tar.gz"
 echo "==> Creating $PACKAGE_NAME..."
+# Optional public_html files stay a separate argv list, not an interpolated
+# string: keeping them in an array preserves the exact previous file list
+# (the old unquoted $(...) expanded to zero args for split-domain).
+PACKAGE_FILES=(backend/ frontend/ ops/ manifest.json VERSION)
+if [ "$LAYOUT" = "public-html" ]; then
+  PACKAGE_FILES+=(index.php .htaccess)
+fi
 cd "$BUILD_DIR"
 tar -czf "$PROJECT_DIR/$PACKAGE_NAME" \
   --exclude='.DS_Store' \
   --exclude='*.log' \
-  backend/ frontend/ ops/ manifest.json VERSION \
-  $([ "$LAYOUT" = "public-html" ] && echo "index.php .htaccess")
+  "${PACKAGE_FILES[@]}"
 
 # SHA256 (single-line hash only, compatible with ArtifactVerifier)
 shasum -a 256 "$PROJECT_DIR/$PACKAGE_NAME" | awk '{print $1}' > "$PROJECT_DIR/${PACKAGE_NAME}.sha256"
@@ -309,8 +315,7 @@ ZIP_NAME="web-cms-${VERSION}.zip"
 echo "==> Creating $ZIP_NAME..."
 cd "$BUILD_DIR"
 zip -qr "$PROJECT_DIR/$ZIP_NAME" \
-  backend/ frontend/ ops/ manifest.json VERSION \
-  $([ "$LAYOUT" = "public-html" ] && echo "index.php .htaccess") \
+  "${PACKAGE_FILES[@]}" \
   -x '*.DS_Store' -x '*.log'
 
 shasum -a 256 "$PROJECT_DIR/$ZIP_NAME" | awk '{print $1}' > "$PROJECT_DIR/${ZIP_NAME}.sha256"
