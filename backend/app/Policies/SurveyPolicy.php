@@ -9,6 +9,10 @@ use App\Support\AdminRole;
 /**
  * Surveys: both admin tiers manage (routes/api.php has no extra
  * role middleware on surveys CRUD).
+ *
+ * Wired via authorizeResource() in SurveyController (2026-09-19) — edits to
+ * this policy now take effect. Survey deletes remain permanent (no
+ * SoftDeletes on the model); revisit only as a product decision.
  */
 class SurveyPolicy
 {

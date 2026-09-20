@@ -146,7 +146,7 @@ final class RollbackPhase
             if (! $nodeStopped) {
                 DB::transaction(function () use ($updateId): void {
                     $update = $this->persistence->lockRow($updateId);
-                    $update->forceFill(['status' => LifecycleStatus::AWAITING_ROLLBACK_STOP])->save();
+                    $update->persist(['status' => LifecycleStatus::AWAITING_ROLLBACK_STOP]);
                 });
 
                 return;
@@ -154,15 +154,15 @@ final class RollbackPhase
 
             ($this->reconcileInsideTransaction)($updateId);
             $update = $this->persistence->loadRow($updateId);
-            if ((string) $update->status !== LifecycleStatus::AWAITING_ROLLBACK_START) {
+            if ($update->status() !== LifecycleStatus::AWAITING_ROLLBACK_START) {
                 DB::transaction(function () use ($updateId): void {
                     $update = $this->persistence->lockRow($updateId);
                     $manifest = $this->context->manifest($update);
                     $manifest['rollback_dir'] = $this->context->frontendRollbackDir($this->context->operationId($update));
-                    $update->forceFill([
+                    $update->persist([
                         'status' => LifecycleStatus::ROLLING_BACK_FRONTEND,
                         'manifest' => $manifest,
-                    ])->save();
+                    ]);
                     $this->performRollback($updateId);
                 });
             }
@@ -172,7 +172,7 @@ final class RollbackPhase
         if ($nodeStopped) {
             DB::transaction(function () use ($updateId): void {
                 $update = $this->persistence->lockRow($updateId);
-                $update->forceFill(['status' => LifecycleStatus::AWAITING_ROLLBACK_START])->save();
+                $update->persist(['status' => LifecycleStatus::AWAITING_ROLLBACK_START]);
             });
 
             return;
@@ -181,10 +181,10 @@ final class RollbackPhase
         $schema->leaveMaintenance($operationId, $state->targetBatch);
         DB::transaction(function () use ($updateId): void {
             $update = $this->persistence->lockRow($updateId);
-            $update->forceFill([
+            $update->persist([
                 'status' => LifecycleStatus::FAILED,
                 'finished_at' => now(),
-            ])->save();
+            ]);
         });
     }
 
@@ -195,7 +195,7 @@ final class RollbackPhase
         \Throwable $failure,
     ): void {
         $currentUpdate = $this->persistence->loadRow($updateId);
-        $currentStatus = (string) $currentUpdate->status;
+        $currentStatus = $currentUpdate->status();
         $currentManifest = $this->context->manifest($currentUpdate);
         if (is_array($currentManifest['verification'] ?? null)
             && in_array($entryStatus, [
@@ -257,10 +257,10 @@ final class RollbackPhase
             // fresh same-claim operator Node-stop resume for whole-operation rollback.
             DB::transaction(function () use ($updateId, $failure): void {
                 $update = $this->persistence->lockRow($updateId);
-                $update->forceFill([
+                $update->persist([
                     'status' => LifecycleStatus::AWAITING_ROLLBACK_STOP,
                     'error' => $failure->getMessage(),
-                ])->save();
+                ]);
                 $this->journal->append(
                     $this->context->operationId($update),
                     JournalPhase::AWAITING_ROLLBACK_STOP,
@@ -434,7 +434,7 @@ final class RollbackPhase
         $this->paths->assertSameFilesystem($live, $rollbackDir, 'live frontend', 'rollback frontend');
         $this->validator->assertNodeOwnership(rtrim($live, '/').'/'.ltrim((string) config('updater.v2.frontend_route_cache_path', '.next/server/app'), '/'));
 
-        $update->forceFill(['status' => LifecycleStatus::ROLLING_BACK_FRONTEND])->save();
+        $update->persist(['status' => LifecycleStatus::ROLLING_BACK_FRONTEND]);
         if (! $this->journal->hasPhase($operationId, JournalPhase::ROLLING_BACK_FRONTEND)) {
             $this->journal->append($operationId, JournalPhase::ROLLING_BACK_FRONTEND, ['build_id' => $rollbackBuild]);
         }

@@ -1425,22 +1425,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/admin/system-updates/rollback": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: operations["systemUpdate.rollback"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/admin/system-updates/{systemUpdate}": {
         parameters: {
             query?: never;
@@ -2140,7 +2124,17 @@ export interface components {
             respondents_total: number | null;
             respondents_male: number | null;
             respondents_female: number | null;
-            education: string | null;
+            edu_tidak_sekolah: number | null;
+            edu_sd: number | null;
+            edu_smp: number | null;
+            edu_sma_smk: number | null;
+            edu_d1: number | null;
+            edu_d2: number | null;
+            edu_d3: number | null;
+            edu_d4: number | null;
+            edu_s1: number | null;
+            edu_s2: number | null;
+            edu_s3: number | null;
             max_score: string | number | null;
         };
         /** SurveyResource */
@@ -3610,7 +3604,8 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        deleted: unknown;
+                        deleted: number;
+                        protected: number;
                     };
                 };
             };
@@ -5235,7 +5230,7 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        data: components["schemas"]["PostResource"][];
+                        data: (components["schemas"]["PostResource"] & Record<string, never>)[];
                         meta: {
                             counts: {
                                 published: number;
@@ -5244,7 +5239,7 @@ export interface operations {
                             };
                         };
                     } | {
-                        data: components["schemas"]["PostResource"][];
+                        data: (components["schemas"]["PostResource"] & Record<string, never>)[];
                     };
                 };
             };
@@ -5271,7 +5266,7 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        data: components["schemas"]["PostResource"];
+                        data: components["schemas"]["PostResource"] & Record<string, never>;
                     };
                 };
             };
@@ -5298,7 +5293,7 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        data: components["schemas"]["PostResource"];
+                        data: components["schemas"]["PostResource"] & Record<string, never>;
                     };
                 };
             };
@@ -5329,7 +5324,7 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        data: components["schemas"]["PostResource"];
+                        data: components["schemas"]["PostResource"] & Record<string, never>;
                     };
                 };
             };
@@ -5375,7 +5370,14 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description `PostResource` */
+            /**
+             * @description Type-aware relations: a restored page has no taxonomy to load. The
+             *     wire is unchanged (PostResource omits categories/tags for pages).
+             *
+             *
+             *
+             *     `PostResource`
+             */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -5410,7 +5412,7 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        data: components["schemas"]["PostResource"];
+                        data: components["schemas"]["PostResource"] & Record<string, never>;
                     };
                 };
             };
@@ -5466,7 +5468,7 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        data: components["schemas"]["PostResource"][];
+                        data: (components["schemas"]["PostResource"] & Record<string, never>)[];
                         meta: {
                             counts: {
                                 published: number;
@@ -5475,7 +5477,7 @@ export interface operations {
                             };
                         };
                     } | {
-                        data: components["schemas"]["PostResource"][];
+                        data: (components["schemas"]["PostResource"] & Record<string, never>)[];
                     };
                 };
             };
@@ -5502,7 +5504,7 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        data: components["schemas"]["PostResource"];
+                        data: components["schemas"]["PostResource"] & Record<string, never>;
                     };
                 };
             };
@@ -5529,7 +5531,7 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        data: components["schemas"]["PostResource"];
+                        data: components["schemas"]["PostResource"] & Record<string, never>;
                     };
                 };
             };
@@ -5560,7 +5562,7 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        data: components["schemas"]["PostResource"];
+                        data: components["schemas"]["PostResource"] & Record<string, never>;
                     };
                 };
             };
@@ -5606,7 +5608,14 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description `PostResource` */
+            /**
+             * @description Type-aware relations: a restored page has no taxonomy to load. The
+             *     wire is unchanged (PostResource omits categories/tags for pages).
+             *
+             *
+             *
+             *     `PostResource`
+             */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -5641,7 +5650,7 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        data: components["schemas"]["PostResource"];
+                        data: components["schemas"]["PostResource"] & Record<string, never>;
                     };
                 };
             };
@@ -6419,45 +6428,6 @@ export interface operations {
                     "application/json": {
                         /** @constant */
                         message: "Update queued.";
-                        data: components["schemas"]["SystemUpdate"];
-                    };
-                };
-            };
-            401: components["responses"]["AuthenticationException"];
-            /** @description An error */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /**
-                         * @description Error overview.
-                         * @example Updater disabled.
-                         */
-                        message: string;
-                    };
-                };
-            };
-        };
-    };
-    "systemUpdate.rollback": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @constant */
-                        message: "Rollback completed.";
                         data: components["schemas"]["SystemUpdate"];
                     };
                 };

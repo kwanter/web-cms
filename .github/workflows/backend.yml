@@ -87,7 +87,7 @@ jobs:
         uses: shivammathur/setup-php@9e72090525849c5e82e596468b86eb55e9cc5401 # v2.32.0
         with:
           php-version: ${{ matrix.php-version }}
-          extensions: pdo_sqlite, pdo_mysql, dom, gd, xml, zip, mbstring, intl, fileinfo
+          extensions: pdo_sqlite, pdo_mysql, dom, gd, xml, zip, mbstring, intl, fileinfo, sodium
           # xdebug required for PHPUnit --coverage (plan 4.1). No PCOV —
           # xdebug is the only driver available on ubuntu-latest for PHP 8.3.
           coverage: xdebug
@@ -103,6 +103,19 @@ jobs:
 
       - name: Install dependencies
         run: composer install --prefer-dist --no-interaction --no-progress
+
+      - name: Refresh path-packaged updater
+        # web-cms/updater is a Composer path repository with symlink:false.
+        # When the vendor/ cache restores cleanly and composer.lock is
+        # unchanged, `composer install` reports "Nothing to install" and keeps
+        # the stale vendored copy. A constrained `update` both recopies the
+        # files AND refreshes installed.json metadata (`reinstall` alone
+        # leaves stale metadata, so package:discover still misses new
+        # providers — verified end-to-end 2026-09-19). Lock churn is harmless
+        # on ephemeral runners.
+        run: |
+          composer update web-cms/updater --no-interaction --no-progress
+          php artisan package:discover --ansi
 
       - name: Prepare Laravel
         run: |
@@ -145,6 +158,11 @@ jobs:
           COUNT=$(grep -c 'message:' phpstan-baseline.neon)
           echo "baseline entries: $COUNT (cap 349)"
           test "$COUNT" -le 349
+
+      - name: Release signer self-test
+        # Guards the release signing path: catches digest-validation and
+        # post-sign verification regressions without touching any secret.
+        run: php ../ops/scripts/sign-release-digest.php --self-test
 
       - name: Ops scripts — shellcheck + regression tests
         # ops/ runs against production during deploys and ships in release
@@ -191,13 +209,35 @@ jobs:
         # measured - 10 for headroom against xdebug/pcov driver variance (A4).
         run: php artisan test --coverage --min=71
 
+      - name: Updater coverage (visibility, no floor yet)
+        # Report-only: prints line coverage for packages/updater/src, the
+        # subsystem with the largest trust surface and no coverage gate.
+        # Once the first CI run reports the baseline number, a follow-up
+        # pins it with --min as a ratchet. Runs once (sqlite leg only) —
+        # coverage is driver-costly and does not vary by DB.
+        if: matrix.db == 'sqlite'
+        run: vendor/bin/phpunit -c phpunit-updater.xml --coverage-text
+
       - name: API spec drift check
         # Fails when Scramble spec was not regenerated after API changes.
-        # The spec is committed — this ensures it stays in sync.
+        # The spec is committed — this ensures it stays in sync. Use a
+        # file-backed SQLite database because migrate and scramble:export run
+        # in separate PHP processes; :memory: would give export an empty DB.
         run: |
-          DB_CONNECTION=sqlite DB_DATABASE=":memory:" php artisan migrate --force
-          DB_CONNECTION=sqlite DB_DATABASE=":memory:" php artisan scramble:export --path=storage/api-specs/openapi.json --no-interaction
-          git diff --exit-code -- backend/storage/api-specs/openapi.json
+          set -euo pipefail
+          SPEC_DB="$RUNNER_TEMP/web-cms-api-spec.sqlite"
+          rm -f "$SPEC_DB"
+          trap 'rm -f "$SPEC_DB"' EXIT
+
+          # config:cache ran earlier in the job and baked the matrix DB value;
+          # clear it so these commands read the file-backed override.
+          DB_CONNECTION=sqlite DB_DATABASE="$SPEC_DB" php artisan config:clear
+          DB_CONNECTION=sqlite DB_DATABASE="$SPEC_DB" php artisan migrate --force
+          # Reuse the canonical composer script so the drift check can never
+          # diverge from the documented export invocation (args after -- are
+          # appended to the script's artisan command).
+          DB_CONNECTION=sqlite DB_DATABASE="$SPEC_DB" composer scramble:export -- --no-interaction
+          git diff --exit-code -- storage/api-specs/openapi.json
 
       - name: Summary
         if: always()
