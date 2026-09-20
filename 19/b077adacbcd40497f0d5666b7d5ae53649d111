@@ -1,0 +1,21 @@
+ops/CPANEL_DEPLOYMENT.md
+  s_2289eb07b2627e::t_f9b49ecd61308f 1129-1135
+ops/bootstrap/recover-500.php
+  s_2289eb07b2627e::t_c49886728edeeb 1-173
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "19b077adacbcd40497f0d5666b7d5ae53649d111",
+  "prompts": {},
+  "sessions": {
+    "s_2289eb07b2627e": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_f47a2fe32ffeaVHuHT0dK1XC1l",
+        "model": "unknown"
+      },
+      "human_author": "ragrin <kwanterpepen@gmail.com>"
+    }
+  }
+}
