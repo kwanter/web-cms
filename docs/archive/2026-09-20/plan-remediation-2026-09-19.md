@@ -316,9 +316,12 @@ Expected: PASS (4 tests).
 ```bash
 cd /Users/macbook/Developer/php/web-cms
 php -l ops/scripts/sign-release-digest.php
-KEY=$(php -r '$kp = sodium_crypto_sign_keypair(); echo base64_encode(sodium_crypto_sign_secretkey($kp));')
+KEYPAIR=$(php -r '$kp = sodium_crypto_sign_keypair(); echo base64_encode(sodium_crypto_sign_secretkey($kp)), " ", base64_encode(sodium_crypto_sign_publickey($kp));')
+KEY=${KEYPAIR%% *}
+PUB=${KEYPAIR##* }
 DIGEST=$(php -r 'echo hash("sha256", "artifact");')
-SIGNING_KEY="$KEY" php ops/scripts/sign-release-digest.php "$DIGEST"   # prints base64 sig
+SIGNING_KEY="$KEY" EXPECTED_PUBLIC_KEY="$PUB" php ops/scripts/sign-release-digest.php "$DIGEST"   # prints base64 sig (exit 0)
+SIGNING_KEY="$KEY" php ops/scripts/sign-release-digest.php "$DIGEST"; echo "exit=$?"               # expected: exit=1 (EXPECTED_PUBLIC_KEY missing)
 SIGNING_KEY="$KEY" EXPECTED_PUBLIC_KEY="$(php -r '$kp = sodium_crypto_sign_keypair(); echo base64_encode(sodium_crypto_sign_publickey($kp));')" \
   php ops/scripts/sign-release-digest.php "$DIGEST"; echo "exit=$?"   # expected: exit=1 (key mismatch)
 ```
