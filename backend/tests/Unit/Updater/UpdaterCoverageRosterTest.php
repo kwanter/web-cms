@@ -24,15 +24,15 @@ final class UpdaterCoverageRosterTest extends TestCase
      * references in backend/tests. They execute only through the sandbox
      * feature suite. Pay down by adding direct tests and removing entries;
      * do not add new entries without an audit note.
+     *
+     * 2026-09-20 pay-down: BackendProbe, OperationPersistence and
+     * ReconcilePhase gained direct references via the updater-seams tests.
      */
     private const KNOWN_WITHOUT_DIRECT_REFS = [
-        'V2/BackendProbe.php',
         'V2/Phases/ActivatePhase.php',
         'V2/Phases/IdentityAssertions.php',
         'V2/Phases/ManifestReader.php',
         'V2/Phases/OperationContext.php',
-        'V2/Phases/OperationPersistence.php',
-        'V2/Phases/ReconcilePhase.php',
         'V2/Phases/RenameBoundary.php',
         'V2/Phases/RollbackPhase.php',
         'V2/Phases/StagePhase.php',

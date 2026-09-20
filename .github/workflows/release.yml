@@ -324,12 +324,8 @@ jobs:
             echo "OK $path"
           done
 
-          # Forbidden-file safety net
-          forbidden='(^|/)\.env$|(^|/)\.env\.[^/]+$|(^|/)\.envrc$|(^|/)\.git/|(^|/)\.ssh/|(^|/)storage/app/(private|updates|backups|testing)/|(^|/)storage/framework/testing/|(^|/)storage/logs/[^/]*\.log$|(^|/)tests/|(^|/)[^/]+\.pem$|(^|/)[^/]+\.key$|(^|/)id_rsa(\.pub)?$|(^|/)phpunit\.xml(\.dist)?$|(^|/)\.phpunit\.cache/'
-          if tar tzf "$PACKAGE" | grep -vE '(^|/)\.env\.example$' | grep -E "$forbidden"; then
-            echo "Forbidden files found in package" >&2
-            exit 1
-          fi
+          # Forbidden-file safety net (shared with the bootstrap workflow)
+          bash ops/scripts/check-artifact-forbidden.sh "$PACKAGE"
 
           tar xzfO "$PACKAGE" manifest.json | php -r 'json_decode(stream_get_contents(STDIN), true, flags: JSON_THROW_ON_ERROR); echo "manifest OK\n";'
 
