@@ -1,0 +1,55 @@
+frontend/src/app/cms/dashboard/accessibility/page.test.tsx
+  s_2289eb07b2627e::t_fe45e51316397d 5-8,15-16
+  s_2289eb07b2627e::t_ff0e413485ec11 77-87
+frontend/src/hooks/use-settings-form.ts
+  s_2289eb07b2627e::t_7bf8b965945f28 52,55,59
+  s_2289eb07b2627e::t_0a995970ba5fdd 9-10
+  s_2289eb07b2627e::t_5f5626607a0f74 26-27,30-31
+  s_2289eb07b2627e::t_5a4d616d2c2048 73-78,91-93,95-96,102,111,118-121,132-133,143
+frontend/src/app/cms/dashboard/maklumat-pelayanan/page.test.tsx
+  s_2289eb07b2627e::t_95314b4a6e9c3b 5-10,13,17-18,21-25
+  s_2289eb07b2627e::t_713664a8923bf8 44,48,80-117
+frontend/src/app/cms/dashboard/accessibility/page.tsx
+  s_2289eb07b2627e::t_f1262c1c3f5271 36,41,44-46,60,64
+frontend/src/app/cms/dashboard/text-to-speech/page.test.tsx
+  s_2289eb07b2627e::t_4a68e852fc4e20 5-8,15-16
+  s_2289eb07b2627e::t_1e39c13f87a9ec 83-104
+frontend/src/app/cms/dashboard/settings/page.test.tsx
+  s_2289eb07b2627e::t_1c1db2ff4fb10e 79-106
+  s_2289eb07b2627e::t_92ccd8318e164a 5-8,15-16
+frontend/src/hooks/use-settings-form.test.ts
+  s_2289eb07b2627e::t_9bc9ff64cf10d7 23
+  s_2289eb07b2627e::t_a959c1faaba224 1-2,138-200,215-235
+  s_2289eb07b2627e::t_62d6f012218be6 201-214
+docs/archive/2026-09-19/plan-settings-form-hook-2026-09-19.md
+  s_2289eb07b2627e::t_b26901b6e119f2 210-211,253,256,260,274-279,292-294,296-297,303,312
+  s_2289eb07b2627e::t_933fbc01fbfd74 227-228,231-232
+  s_2289eb07b2627e::t_704eeedf053e06 319-322,333-334,344
+  s_2289eb07b2627e::t_a1760f35681d62 361,372-373,383
+frontend/src/app/cms/dashboard/maklumat-pelayanan/page.tsx
+  s_2289eb07b2627e::t_218731af4bcf17 59-60,63,120
+  s_2289eb07b2627e::t_1f46e2083d2ace 71-73
+frontend/src/test-utils/cms-page-mocks.ts
+  s_2289eb07b2627e::t_5aff3b8a504967 1-28
+frontend/src/app/cms/dashboard/text-to-speech/page.tsx
+  s_2289eb07b2627e::t_67b4076aca4f05 35,41-45,47,49,53,63,85
+frontend/src/app/cms/dashboard/settings/page.tsx
+  s_2289eb07b2627e::t_33031065c35849 30,33,36-38,67,72-73,75-76
+  s_2289eb07b2627e::t_889f16f8c6ce47 50-51
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "9552932ae6fda318b0a09da1d93eca73693eb611",
+  "prompts": {},
+  "sessions": {
+    "s_2289eb07b2627e": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_f47a2fe32ffeaVHuHT0dK1XC1l",
+        "model": "unknown"
+      },
+      "human_author": "ragrin <kwanterpepen@gmail.com>"
+    }
+  }
+}
