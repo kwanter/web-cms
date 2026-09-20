@@ -14,6 +14,7 @@ use Illuminate\Support\Facades\Route;
 use Tests\Feature\Updater\V2\Concerns\HasV2FrontendSandbox;
 use Tests\Feature\Updater\V2\Concerns\InteractsWithBrowserSession;
 use Tests\TestCase;
+use WebCms\Updater\Contracts\OperatorResolver;
 use WebCms\Updater\V2\AtomicFile;
 use WebCms\Updater\V2\BackendOperationPurpose;
 use WebCms\Updater\V2\BackendStagingPlan;
@@ -1985,7 +1986,7 @@ class NonceAuthorityTest extends TestCase
             $update = SystemUpdate::query()->findOrFail((int) $request->input('update_id'));
 
             try {
-                return (new NonceAuthority)->validateAndConsume(
+                return (new NonceAuthority(app(OperatorResolver::class)))->validateAndConsume(
                     $update,
                     NonceAuthority::ACTION_CUTOVER,
                     (string) $request->input('phrase'),

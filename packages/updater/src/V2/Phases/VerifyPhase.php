@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace WebCms\Updater\V2\Phases;
 
-use App\Models\SystemUpdate;
 use Illuminate\Support\Facades\DB;
+use WebCms\Updater\Contracts\SystemUpdateRecord;
 use WebCms\Updater\V2\ControlPlaneException;
 use WebCms\Updater\V2\FaultInjection;
 use WebCms\Updater\V2\Journal;
@@ -49,7 +49,7 @@ final class VerifyPhase
     {
         $update = $this->persistence->lockRow($updateId);
         $this->assertNotRecovery($update);
-        $status = (string) $update->status;
+        $status = $update->status();
         if (! in_array($status, [LifecycleStatus::AWAITING_FRONTEND_START, LifecycleStatus::AWAITING_ROLLBACK_START], true)) {
             throw new ControlPlaneException("Cannot verify start in status {$status}.");
         }
@@ -61,7 +61,7 @@ final class VerifyPhase
             ? (string) ($manifest['live_build_id_at_stage'] ?? '')
             : (string) ($manifest['activated_build_id'] ?? $manifest['staged_build_id'] ?? '');
 
-        $update->forceFill(['status' => $isRollback ? LifecycleStatus::ROLLBACK_SMOKE_TESTING : LifecycleStatus::SMOKE_TESTING])->save();
+        $update->persist(['status' => $isRollback ? LifecycleStatus::ROLLBACK_SMOKE_TESTING : LifecycleStatus::SMOKE_TESTING]);
         $this->journal->append($operationId, $isRollback ? JournalPhase::ROLLBACK_SMOKE_TESTING : JournalPhase::SMOKE_TESTING, []);
 
         try {
@@ -84,12 +84,12 @@ final class VerifyPhase
 
         FaultInjection::maybeThrow('before_final_row:'.$terminal);
 
-        $update->forceFill([
+        $update->persist([
             'status' => $terminal,
             'finished_at' => now(),
             'error' => null,
             'manifest' => $manifest,
-        ])->save();
+        ]);
 
         FaultInjection::maybeThrow('after_final_row:'.$terminal);
 
@@ -115,7 +115,7 @@ final class VerifyPhase
 
                 return;
             }
-            $update->forceFill(['status' => LifecycleStatus::AWAITING_ROLLBACK_STOP, 'error' => $pending['message']])->save();
+            $update->persist(['status' => LifecycleStatus::AWAITING_ROLLBACK_STOP, 'error' => $pending['message']]);
         });
 
         if (! $pending['is_rollback']) {
@@ -141,11 +141,11 @@ final class VerifyPhase
         // UP but before StartVerifier/direct failure handling begins.
         FaultInjection::maybeThrow('after_frontend_verify_window_up');
 
-        if (! $isRollback && (string) $update->status === LifecycleStatus::AWAITING_NODE_RESTART) {
+        if (! $isRollback && $update->status() === LifecycleStatus::AWAITING_NODE_RESTART) {
             DB::transaction(function () use ($updateId): void {
                 $update = $this->persistence->lockRow($updateId);
                 $this->reader->assertStatus($update, LifecycleStatus::AWAITING_NODE_RESTART);
-                $update->forceFill(['status' => LifecycleStatus::AWAITING_FRONTEND_START])->save();
+                $update->persist(['status' => LifecycleStatus::AWAITING_FRONTEND_START]);
                 if (! $this->journal->hasPhase($this->reader->operationId($update), JournalPhase::AWAITING_FRONTEND_START)) {
                     $this->journal->append(
                         $this->reader->operationId($update),
@@ -190,7 +190,7 @@ final class VerifyPhase
                 $update = $this->persistence->lockRow($updateId);
                 $manifest = $this->reader->manifest($update);
                 $manifest['verification'] = $result;
-                $update->forceFill(['manifest' => $manifest])->save();
+                $update->persist(['manifest' => $manifest]);
             });
         }
 
@@ -226,12 +226,12 @@ final class VerifyPhase
             $manifest = $this->reader->manifest($update);
             $terminal = $isRollback ? LifecycleStatus::ROLLED_BACK : LifecycleStatus::COMPLETED;
             $phase = $isRollback ? JournalPhase::ROLLED_BACK : JournalPhase::COMPLETED;
-            $update->forceFill([
+            $update->persist([
                 'status' => $terminal,
                 'finished_at' => now(),
                 'error' => $isRollback ? 'combined_cutover_rolled_back' : null,
                 'manifest' => $manifest,
-            ])->save();
+            ]);
             if (! $this->journal->hasPhase($this->reader->operationId($update), $phase)) {
                 $this->journal->append($this->reader->operationId($update), $phase, $result);
             }
@@ -264,11 +264,11 @@ final class VerifyPhase
                 ? LifecycleStatus::AWAITING_ROLLBACK_START
                 : LifecycleStatus::AWAITING_FRONTEND_START;
             $this->reader->assertStatus($update, $expected);
-            $update->forceFill([
+            $update->persist([
                 'status' => $isRollback
                     ? LifecycleStatus::ROLLBACK_SMOKE_TESTING
                     : LifecycleStatus::SMOKE_TESTING,
-            ])->save();
+            ]);
             $this->journal->append(
                 $this->reader->operationId($update),
                 $isRollback ? JournalPhase::ROLLBACK_SMOKE_TESTING : JournalPhase::SMOKE_TESTING,
@@ -305,9 +305,9 @@ final class VerifyPhase
         }
     }
 
-    private function assertNotRecovery(SystemUpdate $update): void
+    private function assertNotRecovery(SystemUpdateRecord $update): void
     {
-        if ((string) $update->status === LifecycleStatus::CUTOVER_RECOVERY_REQUIRED) {
+        if ($update->status() === LifecycleStatus::CUTOVER_RECOVERY_REQUIRED) {
             throw new ControlPlaneException('Update is in cutover_recovery_required; ordinary retry is refused.');
         }
         $op = $this->reader->operationIdLoose($update);

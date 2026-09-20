@@ -324,12 +324,8 @@ jobs:
             echo "OK $path"
           done
 
-          # Forbidden-file safety net
-          forbidden='(^|/)\.env$|(^|/)\.env\.[^/]+$|(^|/)\.envrc$|(^|/)\.git/|(^|/)\.ssh/|(^|/)storage/app/(private|updates|backups|testing)/|(^|/)storage/framework/testing/|(^|/)storage/logs/[^/]*\.log$|(^|/)tests/|(^|/)[^/]+\.pem$|(^|/)[^/]+\.key$|(^|/)id_rsa(\.pub)?$|(^|/)phpunit\.xml(\.dist)?$|(^|/)\.phpunit\.cache/'
-          if tar tzf "$PACKAGE" | grep -vE '(^|/)\.env\.example$' | grep -E "$forbidden"; then
-            echo "Forbidden files found in package" >&2
-            exit 1
-          fi
+          # Forbidden-file safety net (shared with the bootstrap workflow)
+          bash ops/scripts/check-artifact-forbidden.sh "$PACKAGE"
 
           tar xzfO "$PACKAGE" manifest.json | php -r 'json_decode(stream_get_contents(STDIN), true, flags: JSON_THROW_ON_ERROR); echo "manifest OK\n";'
 
@@ -360,6 +356,7 @@ jobs:
         shell: bash
         env:
           SIGNING_KEY: ${{ secrets.UPDATER_SIGNING_PRIVATE_KEY }}
+          EXPECTED_PUBLIC_KEY: ${{ vars.UPDATER_RELEASE_SIGNING_PUBLIC_KEY }}
         run: |
           set -euo pipefail
           VERSION="${{ steps.version.outputs.version }}"
@@ -370,18 +367,14 @@ jobs:
             exit 1
           fi
 
-          SIGNATURE=$(php -r '
-            $key = base64_decode(getenv("SIGNING_KEY"), true);
-            if ($key === false || strlen($key) !== SODIUM_CRYPTO_SIGN_SECRETKEYBYTES) {
-              fwrite(STDERR, "Invalid signing key: expected " . SODIUM_CRYPTO_SIGN_SECRETKEYBYTES . " bytes\n");
-              exit(1);
-            }
-            $hash = hex2bin(getenv("SHA256"));
-            if ($hash === false) { fwrite(STDERR, "Invalid SHA-256\n"); exit(1); }
-            echo base64_encode(sodium_crypto_sign_detached($hash, $key));
-          ')
+          if [ -z "$EXPECTED_PUBLIC_KEY" ]; then
+            echo "::error::UPDATER_RELEASE_SIGNING_PUBLIC_KEY repository variable is not set — cannot verify key pairing."
+            exit 1
+          fi
+
+          SIGNATURE=$(php ops/scripts/sign-release-digest.php "$SHA256")
           echo "$SIGNATURE" > "web-cms-$VERSION.tar.gz.sig"
-          echo "✓ Signed artifact digest: $SHA256"
+          echo "✓ Signed artifact digest (post-sign verified): $SHA256"
 
       # ── Upload build artifact ──────────────────────────────────────────
       - name: Upload package artifact

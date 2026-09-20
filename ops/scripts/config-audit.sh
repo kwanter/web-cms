@@ -32,9 +32,11 @@
 
 set -euo pipefail
 
-readonly SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+readonly SCRIPT_DIR
 PROJECT_ROOT="$(cd "${SCRIPT_DIR}/../.." && pwd)"
-readonly SCRIPT_NAME="$(basename "${BASH_SOURCE[0]}")"
+SCRIPT_NAME="$(basename "${BASH_SOURCE[0]}")"
+readonly SCRIPT_NAME
 readonly VERSION="1.0.0"
 
 # Default options
@@ -257,9 +259,7 @@ audit_apache_file() {
     fi
     
     # Check for security headers
-    local has_headers=false
     if echo "${content}" | grep -qiE "Header\s+(set|always)\s+X-Frame-Options"; then
-        has_headers=true
         add_result "pass" "apache" "security_headers" "X-Frame-Options header is set" "${file}"
     else
         add_result "warning" "apache" "security_headers" "X-Frame-Options header not found" "${file}"

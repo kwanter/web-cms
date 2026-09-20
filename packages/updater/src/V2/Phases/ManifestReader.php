@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace WebCms\Updater\V2\Phases;
 
-use App\Models\SystemUpdate;
+use WebCms\Updater\Contracts\SystemUpdateRecord;
 use WebCms\Updater\V2\ControlPlaneException;
 use WebCms\Updater\V2\SchemaMigrationState;
 
@@ -20,21 +20,17 @@ final class ManifestReader
     /**
      * @return array<string, mixed>
      */
-    public function manifest(SystemUpdate $update): array
+    public function manifest(SystemUpdateRecord $update): array
     {
-        $raw = $update->getAttribute('manifest');
-        if (! is_array($raw)) {
-            return [];
-        }
         $out = [];
-        foreach ($raw as $key => $value) {
+        foreach ($update->manifest() as $key => $value) {
             $out[(string) $key] = $value;
         }
 
         return $out;
     }
 
-    public function operationIdLoose(SystemUpdate $update): ?string
+    public function operationIdLoose(SystemUpdateRecord $update): ?string
     {
         $manifest = $this->manifest($update);
         $id = $manifest['operation_id'] ?? null;
@@ -45,7 +41,7 @@ final class ManifestReader
     /**
      * Strict variant — throws ControlPlaneException if operation_id is missing.
      */
-    public function operationId(SystemUpdate $update): string
+    public function operationId(SystemUpdateRecord $update): string
     {
         $id = $this->operationIdLoose($update);
         if ($id === null) {
@@ -55,7 +51,7 @@ final class ManifestReader
         return $id;
     }
 
-    public function schemaState(SystemUpdate $update): SchemaMigrationState
+    public function schemaState(SystemUpdateRecord $update): SchemaMigrationState
     {
         $state = $this->manifest($update)['schema_migration_state'] ?? null;
         if (! is_array($state)) {
@@ -68,12 +64,12 @@ final class ManifestReader
     /**
      * @param  string|array<int, string>  $expected
      */
-    public function assertStatus(SystemUpdate $update, string|array $expected): void
+    public function assertStatus(SystemUpdateRecord $update, string|array $expected): void
     {
         $expectedList = is_array($expected) ? $expected : [$expected];
-        if (! in_array((string) $update->status, $expectedList, true)) {
+        if (! in_array($update->status(), $expectedList, true)) {
             $list = implode(' or ', $expectedList);
-            throw new ControlPlaneException("Update status is {$update->status}; expected {$list}.");
+            throw new ControlPlaneException("Update status is {$update->status()}; expected {$list}.");
         }
     }
 }

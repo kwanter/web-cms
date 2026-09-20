@@ -105,6 +105,9 @@ describe("SurveysPage", () => {
     await user.click(deleteButton);
 
     const dialog = await screen.findByRole("dialog");
+    expect(
+      within(dialog).getByText(/Survei Kepuasan Masyarakat/),
+    ).toBeInTheDocument();
     await user.click(within(dialog).getByRole("button", { name: "Hapus" }));
 
     await waitFor(() =>

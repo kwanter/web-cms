@@ -19,11 +19,18 @@
  * schema (via `npm run sync:api-spec`), the hand type no longer matches and
  * this file fails — the intended drift signal.
  */
+import type { AdminMediaFileStats, AdminRssItem } from "@/lib/cms-admin-types";
 import type {
+  ApiApplication,
+  ApiCaseStatistic,
   ApiGalleryItem,
+  ApiIntegrationRun,
   ApiPostMedia,
+  ApiRssItem,
+  ApiSippSchedule,
+  ApiYoutubeItem,
 } from "@/lib/cms-types";
-import type { paths } from "@/lib/generated/api-schema";
+import type { components, paths } from "@/lib/generated/api-schema";
 
 /** Extract the JSON body of a GET 200 response for a given path. */
 type Get200<P extends keyof paths> = paths[P] extends {
@@ -63,14 +70,47 @@ type WirePostMedia = ItemOf<WirePost["media"]>;
 type ApiPostMediaWire = Omit<ApiPostMedia, "media_type"> & { media_type: string };
 type _PostMedia = AssertAssignable<WirePostMedia, ApiPostMediaWire>;
 
+// ── Homepage-embedded public components ─────────────────────────────────────
+// These resources surface on /public/homepage; asserting against the named
+// component schemas is the stable equivalent of the path-based extraction
+// above (the homepage response nests them under partially `unknown` slices).
+type Schema<K extends keyof components["schemas"]> = components["schemas"][K];
+
+type _Application = AssertAssignable<ItemOf<Get200<"/public/applications">["data"]>, ApiApplication>;
+type _CaseStatistic = AssertAssignable<ItemOf<Get200<"/public/case-statistics">["data"]>, ApiCaseStatistic>;
+type _RssItem = AssertAssignable<Schema<"RssItem">, ApiRssItem>;
+type _YoutubeItem = AssertAssignable<Schema<"YoutubeItem">, ApiYoutubeItem>;
+type _IntegrationRun = AssertAssignable<Schema<"IntegrationRun">, ApiIntegrationRun>;
+
+// ── Schedule ────────────────────────────────────────────────────────────────
+type _SippSchedule = AssertAssignable<Schema<"SippSchedule">, ApiSippSchedule>;
+
+// ── Admin: integration feeds ────────────────────────────────────────────────
+type _AdminRssItem = AssertAssignable<Schema<"RssItemResource">, AdminRssItem>;
+
+// ── Admin: media stats ──────────────────────────────────────────────────────
+// /admin/media-files/stats returns the bare stats object (per-resource $wrap
+// disabled); the component is the direct response schema, no `data` envelope.
+type _AdminMediaFileStats = AssertAssignable<Schema<"MediaFileStatsResource">, AdminMediaFileStats>;
+
 // ── Known inference gaps (not asserted) ─────────────────────────────────────
-// /public/applications and /public/case-statistics return a BARE array via
-// Resource::collection(...)->resolve(), which Scramble cannot introspect — the
-// spec types their items as `unknown[]`. There is no field-level contract to
-// assert until those endpoints switch to a typed envelope (the controllers'
-// own "Task 7 codegen" note). Tracked as a follow-up; the runtime shape is
-// still pinned by the backend PublicWireShapeSnapshotTest.
+// /public/surveys/latest is also not asserted: the hand type models the
+// denormalized survey education columns (edu_*) that the public spec collapses
+// into a single `education: string | null`, so there is no field-level
+// correspondence to check. The runtime shape stays pinned by the backend
+// PublicWireShapeSnapshotTest.
 
 // Reference the aliases so unused-type checks do not strip them; these are
 // purely compile-time proofs that resolve to `true`.
-export type __ConformanceProof = [_Gallery, _PostMedia];
+export type __ConformanceProof = [
+  _Gallery,
+  _PostMedia,
+  _Application,
+  _CaseStatistic,
+  _RssItem,
+  _YoutubeItem,
+  _IntegrationRun,
+  _SippSchedule,
+  _AdminRssItem,
+  _AdminMediaFileStats,
+];

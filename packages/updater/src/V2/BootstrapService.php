@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace WebCms\Updater\V2;
 
-use App\Models\SystemUpdate;
 use Symfony\Component\Process\Process;
+use WebCms\Updater\Contracts\SystemUpdateRepository;
 use WebCms\Updater\V2\Support\TreeOps;
 
 /**
@@ -32,6 +32,7 @@ final class BootstrapService
         private readonly AtomicFile $files,
         private readonly BootstrapManifest $manifest,
         private readonly PathValidator $paths,
+        private readonly SystemUpdateRepository $rows,
     ) {
         // TokenClaim is held for symmetry with future Filament wiring and so
         // tests can introspect the bound collaborator; the runner itself
@@ -56,6 +57,7 @@ final class BootstrapService
             $files,
             new BootstrapManifest,
             $paths,
+            app(SystemUpdateRepository::class),
         );
     }
 
@@ -960,9 +962,8 @@ final class BootstrapService
             return;
         }
 
-        $hasActive = SystemUpdate::query()
-            ->whereIn('status', $activeStatuses)
-            ->exists();
+        $hasActive = $this->rows
+            ->existsWithStatusIn($activeStatuses);
 
         if ($hasActive) {
             throw new ControlPlaneException(

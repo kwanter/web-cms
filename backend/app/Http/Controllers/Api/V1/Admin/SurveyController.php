@@ -21,6 +21,14 @@ class SurveyController extends Controller
         'tidak_sekolah', 'sd', 'smp', 'sma_smk', 'd1', 'd2', 'd3', 'd4', 's1', 's2', 's3',
     ];
 
+    public function __construct()
+    {
+        // Enforce SurveyPolicy on every resource action. Both admin tiers
+        // remain authorized (see the policy); without this call the policy
+        // is inert and future policy edits would silently do nothing.
+        $this->authorizeResource(Survey::class, 'survey');
+    }
+
     public function index(Request $request): JsonResponse
     {
         $query = Survey::query()->orderByDesc('period');

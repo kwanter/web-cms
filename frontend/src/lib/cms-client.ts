@@ -166,11 +166,17 @@ export async function getPreviewPage(id: string, signature: string, expires: str
 }
 
 export async function getApplications(location?: string): Promise<ApiApplication[]> {
-  return (
-    (await readCms<ApiApplication[]>("applications", {
-      query: { location },
-    })) ?? []
-  );
+  const response = await readCms<{ data: ApiApplication[] }>("applications", {
+    // `v` versions the shared-cache key past the bare-array wire shape
+    // (s-maxage=300): a pre-deploy cached array must never be unwrapped
+    // as {data}.
+    query: { location, v: 2 },
+  });
+
+  // Validation-CI fixture mode yields a null payload (no backend); a
+  // response whose envelope lacks `data` is wire drift and must fail
+  // downstream, not masquerade as an empty list.
+  return response === null ? [] : response.data;
 }
 
 export async function getGallery(page?: number, perPage?: number) {
@@ -190,11 +196,16 @@ export async function getJadwalSidang(params?: { date?: string; keyword?: string
 }
 
 export async function getCaseStatistics(period?: string, caseType?: string) {
-  return (
-    (await readCms<ApiCaseStatistic[]>("case-statistics", {
-      query: { period, case_type: caseType },
-    })) ?? []
-  );
+  const response = await readCms<{ data: ApiCaseStatistic[] }>("case-statistics", {
+    // `v` versions the shared-cache key past the bare-array wire shape
+    // (s-maxage=300): a pre-deploy cached array must never be unwrapped
+    // as {data}.
+    query: { period, case_type: caseType, v: 2 },
+  });
+
+  // See getApplications: fixture-mode null falls back to [], wire drift
+  // must fail downstream.
+  return response === null ? [] : response.data;
 }
 
 export async function getLatestSurveys(): Promise<Record<string, ApiSurvey>> {

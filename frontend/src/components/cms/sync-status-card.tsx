@@ -3,7 +3,7 @@
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { formatDateTime } from "@/lib/sipp-utils";
+import { formatDateTime, SIPP_RUN_STATUS_LABEL } from "@/lib/sipp-utils";
 
 import type { AdminIntegrationRun } from "@/lib/cms-admin-types";
 
@@ -47,7 +47,9 @@ export function SyncStatusCard({
       </CardHeader>
       <CardContent className="space-y-3">
         <div className="flex items-center gap-3">
-          <Badge variant={statusVariant}>{run?.status ?? "Belum pernah"}</Badge>
+          <Badge variant={statusVariant}>
+            {run ? SIPP_RUN_STATUS_LABEL[run.status] : "Belum pernah"}
+          </Badge>
           <span className="text-sm text-muted-foreground">{summary}</span>
         </div>
         {run?.error_message && (

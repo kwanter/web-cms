@@ -4,11 +4,13 @@ declare(strict_types=1);
 
 namespace App\Services\Media;
 
+use App\Models\GalleryItem;
 use App\Models\MediaFile;
 use App\Support\LikePattern;
 use App\Support\Media\MediaUsageResolver;
 use App\Support\SafeFilename;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\SoftDeletingScope;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -75,8 +77,9 @@ class MediaFileService
     }
 
     /**
-     * Permanently remove the file from disk and soft-delete the record.
-     * Caller is responsible for the usage safety check.
+     * Permanently remove the file content from disk and soft-delete the record
+     * with an expiry so the media purge can reap it. Caller is responsible for
+     * the usage safety check.
      */
     public function destroy(MediaFile $mediaFile): void
     {
@@ -84,6 +87,11 @@ class MediaFileService
             if (Storage::disk($mediaFile->disk)->exists($mediaFile->path)) {
                 Storage::disk($mediaFile->disk)->delete($mediaFile->path);
             }
+
+            // Bookkeeping: an expiry makes the soft-deleted row reapable by
+            // emptyTrash(); without it the row is immortal (audit P4 / S4).
+            $mediaFile->trash_expires_at = now()->addDays(30);
+            $mediaFile->save();
             $mediaFile->delete();
         });
     }
@@ -113,6 +121,123 @@ class MediaFileService
             }
 
             return $count;
+        });
+
+        return ['deleted' => $deleted, 'protected' => $protected];
+    }
+
+    /**
+     * Permanently delete trashed gallery items. Backing files that are still
+     * referenced are preserved (item detached, file kept) — parity with the
+     * media-side empty-trash protection. Unreferenced files lose disk + row.
+     *
+     * Protection counts post/collection references AND other live gallery
+     * links sharing the same backing file: force-deleting the media would
+     * cascade a hard delete onto those live siblings via MediaFile::deleted.
+     *
+     * @return array{deleted: int, protected: int}
+     */
+    public function purgeGalleryTrash(bool $onlyExpired): array
+    {
+        $query = GalleryItem::onlyTrashed();
+        if ($onlyExpired) {
+            $query->where('trash_expires_at', '<', now());
+        }
+
+        $items = $query
+            ->with(['mediaFile' => fn ($q) => $q->withoutGlobalScope(SoftDeletingScope::class)])
+            ->get();
+
+        // Backing-file ids referenced by the trashed items. getRelationValue
+        // + instanceof instead of a nullsafe property read: the relation is
+        // nullable at runtime (dangling media_file_id), which Larastan's
+        // eager-load inference hides from a direct property access.
+        $mediaIds = [];
+        foreach ($items as $item) {
+            $mediaFile = $item->getRelationValue('mediaFile');
+            if ($mediaFile instanceof MediaFile) {
+                $mediaIds[] = (int) $mediaFile->id;
+            }
+        }
+
+        $deleted = 0;
+        $protected = 0;
+
+        DB::transaction(function () use ($items, $mediaIds, &$deleted, &$protected): void {
+            // Batch usage resolution INSIDE the deletion transaction: one
+            // query per reference source for all unique backing-file ids
+            // instead of two per item (audit follow-up). Files on the
+            // deletion path are re-verified individually under the media row
+            // lock below, so this snapshot only feeds the protection
+            // fast-path.
+            $usedIds = $this->usageResolver->usedMediaFileIds($mediaIds);
+
+            $handledMedia = [];
+
+            foreach ($items as $item) {
+                $mediaFile = $item->mediaFile;
+
+                // Remove the trashed item first so it no longer counts as a
+                // gallery link when deciding the backing file's fate.
+                $item->forceDelete();
+                $deleted++;
+
+                if ($mediaFile === null) {
+                    continue;
+                }
+
+                $mediaId = (int) $mediaFile->id;
+                if (isset($handledMedia[$mediaId])) {
+                    continue;
+                }
+                $handledMedia[$mediaId] = true;
+
+                // Protection fast-path from the batch snapshot (bounded N+1).
+                if (isset($usedIds[$mediaId])) {
+                    $protected++;
+
+                    continue;
+                }
+
+                // Deletion path: re-verify under a row lock so a reference
+                // committed after the snapshot cannot be missed (audit
+                // follow-up: TOCTOU). Note: post/collection reference writes
+                // do not take this lock, so the lock serializes concurrent
+                // purges/destroys of the same file; the fresh locked read
+                // minimizes — but cannot fully close — the race with a
+                // reference write that does not coordinate on the media row
+                // (writer-side locking is a deliberate follow-up).
+                $locked = MediaFile::withTrashed()
+                    ->whereKey($mediaId)
+                    ->lockForUpdate()
+                    ->first();
+
+                if ($locked === null) {
+                    // Deleted concurrently by another purge/destroy run.
+                    continue;
+                }
+
+                if ($this->usageResolver->isUsed($locked)) {
+                    $protected++;
+
+                    continue;
+                }
+
+                $stillLinked = GalleryItem::query()
+                    ->where('media_file_id', $mediaId)
+                    ->exists(); // live rows only — soft-deleted are excluded
+
+                if ($stillLinked) {
+                    $protected++;
+
+                    continue;
+                }
+
+                if (Storage::disk($locked->disk)->exists($locked->path)) {
+                    Storage::disk($locked->disk)->delete($locked->path);
+                }
+                $locked->forceDelete();
+            }
         });
 
         return ['deleted' => $deleted, 'protected' => $protected];
