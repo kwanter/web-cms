@@ -113,20 +113,26 @@ class MediaFile extends Model
             if ($mediaFile->isForceDeleting()) {
                 // Force delete — cascade hard delete
                 $items->each(fn (GalleryItem $item) => $item->forceDelete());
-            } else {
-                // Soft delete — cascade soft delete to linked GalleryItems,
-                // with the same 30-day expiry bookkeeping as PostObserver so
-                // the gallery purge can reap them (audit P4 / S5).
-                $items->each(function (GalleryItem $item): void {
-                    $item->trash_expires_at = now()->addDays(30);
-                    $item->save();
-                    $item->delete();
-                });
+            } elseif ($items->isNotEmpty()) {
+                // Soft delete — one bulk update (GalleryItem has no observers,
+                // so no per-item events are skipped) with the same 30-day
+                // expiry bookkeeping as PostObserver::deleted, so the gallery
+                // purge can reap them (audit P4 / S5 + perf follow-up).
+                GalleryItem::query()
+                    ->whereIn('id', $items->pluck('id'))
+                    ->update([
+                        'deleted_at' => now(),
+                        'trash_expires_at' => now()->addDays(30),
+                    ]);
             }
         });
 
         static::restored(function (MediaFile $mediaFile): void {
-            $mediaFile->galleryItems()->withTrashed()->restore();
+            // Clear BOTH deleted_at and the expiry: a restored item is live,
+            // and a stale trash_expires_at would misreport it (audit follow-up).
+            $mediaFile->galleryItems()
+                ->withTrashed()
+                ->update(['deleted_at' => null, 'trash_expires_at' => null]);
         });
     }
 

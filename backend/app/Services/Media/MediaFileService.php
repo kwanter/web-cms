@@ -127,9 +127,13 @@ class MediaFileService
     }
 
     /**
-     * Permanently delete trashed gallery items. Referenced backing files are
-     * preserved (item detached, file kept) — parity with the media-side
-     * empty-trash protection. Unreferenced files lose disk + row.
+     * Permanently delete trashed gallery items. Backing files that are still
+     * referenced are preserved (item detached, file kept) — parity with the
+     * media-side empty-trash protection. Unreferenced files lose disk + row.
+     *
+     * Protection counts post/collection references AND other live gallery
+     * links sharing the same backing file: force-deleting the media would
+     * cascade a hard delete onto those live siblings via MediaFile::deleted.
      *
      * @return array{deleted: int, protected: int}
      */
@@ -144,26 +148,50 @@ class MediaFileService
             ->with(['mediaFile' => fn ($q) => $q->withoutGlobalScope(SoftDeletingScope::class)])
             ->get();
 
+        // Batch usage resolution: one query per reference source for all
+        // unique backing-file ids instead of two per item (audit follow-up).
+        $usedIds = $this->usageResolver->usedMediaFileIds(
+            $items->map(fn (GalleryItem $item) => (int) ($item->mediaFile?->id ?? 0))->all(),
+        );
+
         $deleted = 0;
         $protected = 0;
 
-        DB::transaction(function () use ($items, &$deleted, &$protected): void {
+        DB::transaction(function () use ($items, $usedIds, &$deleted, &$protected): void {
+            $handledMedia = [];
+
             foreach ($items as $item) {
                 $mediaFile = $item->mediaFile;
 
-                if ($mediaFile !== null) {
-                    if ($this->usageResolver->isUsed($mediaFile)) {
-                        $protected++;
-                    } else {
-                        if (Storage::disk($mediaFile->disk)->exists($mediaFile->path)) {
-                            Storage::disk($mediaFile->disk)->delete($mediaFile->path);
-                        }
-                        $mediaFile->forceDelete();
-                    }
-                }
-
+                // Remove the trashed item first so it no longer counts as a
+                // gallery link when deciding the backing file's fate.
                 $item->forceDelete();
                 $deleted++;
+
+                if ($mediaFile === null) {
+                    continue;
+                }
+
+                $mediaId = (int) $mediaFile->id;
+                if (isset($handledMedia[$mediaId])) {
+                    continue;
+                }
+                $handledMedia[$mediaId] = true;
+
+                $stillLinked = GalleryItem::query()
+                    ->where('media_file_id', $mediaId)
+                    ->exists(); // live rows only — soft-deleted are excluded
+
+                if (isset($usedIds[$mediaId]) || $stillLinked) {
+                    $protected++;
+
+                    continue;
+                }
+
+                if (Storage::disk($mediaFile->disk)->exists($mediaFile->path)) {
+                    Storage::disk($mediaFile->disk)->delete($mediaFile->path);
+                }
+                $mediaFile->forceDelete();
             }
         });
 

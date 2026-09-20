@@ -42,7 +42,7 @@
 - [ ] **Step 1: Branch off master**
 
 ```bash
-cd /Users/macbook/Developer/php/web-cms
+cd "$(git rev-parse --show-toplevel)"
 git checkout master && git checkout -b feature/trash-semantics-2026-09-19
 ```
 
@@ -344,7 +344,12 @@ cd backend
 
 ```bash
 ./vendor/bin/pint app/Services/Media/MediaFileService.php app/Http/Controllers/Api/V1/Admin/GalleryController.php app/Console/Commands/PurgeExpiredTrash.php app/Models/MediaFile.php
-cd .. && git add backend/app backend/tests/Feature/Api/V1/Admin/GalleryTrashSemanticsTest.php
+cd .. && git add \
+  backend/app/Services/Media/MediaFileService.php \
+  backend/app/Http/Controllers/Api/V1/Admin/GalleryController.php \
+  backend/app/Console/Commands/PurgeExpiredTrash.php \
+  backend/app/Models/MediaFile.php \
+  backend/tests/Feature/Api/V1/Admin/GalleryTrashSemanticsTest.php
 git commit -m "fix(media): protect referenced files in gallery trash purge; expiry bookkeeping"
 ```
 
@@ -353,7 +358,7 @@ git commit -m "fix(media): protect referenced files in gallery trash purge; expi
 ### Task 3: Full gates + archive
 
 - [ ] **Step 1:** `cd backend && composer test` (full suite green) + `/opt/homebrew/bin/php -d memory_limit=1G vendor/bin/phpstan analyse --no-progress`.
-- [ ] **Step 2:** `ops/scripts/archive-plan.sh plan-trash-semantics-2026-09-19.md` + commit `docs: archive completed trash semantics plan`.
+- [ ] **Step 2:** Plan archival is already reflected by this file's location (`docs/archive/2026-09-19/`); when executing from the root plan copy, run `ops/scripts/archive-plan.sh plan-trash-semantics-2026-09-19.md` + commit `docs: archive completed trash semantics plan`.
 
 ## Out of scope
 
