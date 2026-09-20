@@ -22,8 +22,10 @@ describe("AdminListShell", () => {
   afterEach(cleanup);
 
   it("renders skeletons and hides content while loading", () => {
-    render(<AdminListShell {...base} loading />);
+    const { container } = render(<AdminListShell {...base} loading />);
 
+    // 5 desktop skeleton rows + 4 mobile cards × 2 bars each.
+    expect(container.querySelectorAll(".animate-pulse").length).toBe(13);
     expect(screen.queryByTestId("row")).toBeNull();
     expect(screen.queryByTestId("card")).toBeNull();
     expect(screen.queryByText("Tidak ada berita")).toBeNull();
@@ -48,13 +50,21 @@ describe("AdminListShell", () => {
 
     expect(screen.getByText("Berita")).toBeInTheDocument();
     expect(screen.getByText("3 berita total")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: /tulis berita/i })).toHaveAttribute(
-      "href",
-      "/cms/dashboard/posts/new",
-    );
+    const createLink = screen.getByRole("link", { name: /tulis berita/i });
+    expect(createLink).toHaveAttribute("href", "/cms/dashboard/posts/new");
+    // The create control must be a real link — no <button> nested inside <a>.
+    expect(createLink.querySelector("button")).toBeNull();
     expect(screen.getAllByTestId("row").length).toBeGreaterThan(0);
     expect(screen.getAllByTestId("card").length).toBeGreaterThan(0);
     expect(screen.getByTestId("pager")).toBeInTheDocument();
     expect(screen.getByTestId("overlay")).toBeInTheDocument();
+  });
+
+  it("shows the error banner without the empty state when the fetch fails", () => {
+    render(<AdminListShell {...base} error="Gagal memuat berita" isEmpty />);
+
+    expect(screen.getByText("Gagal memuat berita")).toBeInTheDocument();
+    expect(screen.queryByText("Tidak ada berita")).toBeNull();
+    expect(screen.queryByText("Coba ubah filter pencarian")).toBeNull();
   });
 });

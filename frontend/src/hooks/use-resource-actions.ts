@@ -37,18 +37,21 @@ export function useResourceActions<T extends Identifiable>({
 }: UseResourceActionsOptions): UseResourceActionsResult<T> {
   const [deleteTarget, setDeleteTarget] = useState<T | null>(null);
   const [deleting, setDeleting] = useState(false);
-  const [duplicatingId, setDuplicatingId] = useState<number | null>(null);
-  const [restoringId, setRestoringId] = useState<number | null>(null);
+  const [duplicatingIds, setDuplicatingIds] = useState<number[]>([]);
+  const [restoringIds, setRestoringIds] = useState<number[]>([]);
 
   const requestDelete = useCallback((item: T) => setDeleteTarget(item), []);
   const cancelDelete = useCallback(() => setDeleteTarget(null), []);
 
   const confirmDelete = useCallback(async () => {
     if (!deleteTarget) return;
+    const target = deleteTarget;
     setDeleting(true);
     try {
-      await adminDelete(basePath, deleteTarget.id);
-      setDeleteTarget(null);
+      await adminDelete(basePath, target.id);
+      // A new target may supersede this request while it is in flight; clear
+      // the dialog only when it still shows the item this request deleted.
+      setDeleteTarget((current) => (current?.id === target.id ? null : current));
       refetch();
     } catch {
       // Error handled by admin client
@@ -59,14 +62,16 @@ export function useResourceActions<T extends Identifiable>({
 
   const duplicate = useCallback(
     async (item: T) => {
-      setDuplicatingId(item.id);
+      setDuplicatingIds((ids) => [...ids, item.id]);
       try {
         await adminDuplicate(basePath, item.id);
         refetch();
       } catch {
         // Error handled by admin client
       } finally {
-        setDuplicatingId(null);
+        // Drop only this request's entry — an earlier completion must not
+        // re-enable a row whose request is still pending.
+        setDuplicatingIds((ids) => ids.filter((id) => id !== item.id));
       }
     },
     [basePath, refetch],
@@ -74,14 +79,15 @@ export function useResourceActions<T extends Identifiable>({
 
   const restore = useCallback(
     async (item: T) => {
-      setRestoringId(item.id);
+      setRestoringIds((ids) => [...ids, item.id]);
       try {
         await adminRestore(basePath, item.id);
         refetch();
       } catch {
         // Error handled by admin client
       } finally {
-        setRestoringId(null);
+        // Same in-flight tracking as duplicate: clear only this request's id.
+        setRestoringIds((ids) => ids.filter((id) => id !== item.id));
       }
     },
     [basePath, refetch],
@@ -90,8 +96,9 @@ export function useResourceActions<T extends Identifiable>({
   return {
     deleteTarget,
     deleting,
-    duplicatingId,
-    restoringId,
+    // Most recently requested still-busy row, derived from the in-flight ids.
+    duplicatingId: duplicatingIds[duplicatingIds.length - 1] ?? null,
+    restoringId: restoringIds[restoringIds.length - 1] ?? null,
     requestDelete,
     cancelDelete,
     confirmDelete,

@@ -30,7 +30,14 @@ export function ResourceDeleteDialog({
   onConfirm,
 }: ResourceDeleteDialogProps) {
   return (
-    <Dialog open={open} onOpenChange={(isOpen) => !isOpen && onCancel()}>
+    <Dialog
+      open={open}
+      onOpenChange={(isOpen) => {
+        // Dismissals (X, Escape, outside click) are ignored while the delete
+        // is in flight — the disabled footer buttons already forbid closing.
+        if (!isOpen && !deleting) onCancel();
+      }}
+    >
       <DialogContent>
         <DialogHeader>
           <DialogTitle>{title}</DialogTitle>

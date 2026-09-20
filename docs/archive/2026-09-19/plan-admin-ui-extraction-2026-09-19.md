@@ -938,7 +938,7 @@ git commit -m "refactor(cms): migrate posts list onto AdminListShell + useResour
 ```bash
 cd frontend
 npm run typecheck    # clean
-npm run test         # expected: baseline 478 + 9 new (3+3+3) = 487
+npm run test         # expected: baseline 478 + 12 new (3+3+3+3) = 490
 npm run lint         # clean
 ```
 
@@ -963,4 +963,4 @@ git commit -m "docs: archive completed admin UI extraction plan"
 
 - **Coverage:** the deep-dive's three artifacts are all specified with full code + tests; both drifted pages migrate with behavior-preservation nets (posts' existing 5 tests; a new pages regression test run pre- and post-migration); loading/empty standardization is explicitly called out as the one accepted visual change. Gates + archive in Task 6. Deferred work listed.
 - **Placeholders:** none — hook/dialog/shell/test code is complete; migration steps give exact prop mappings, handler substitutions, and acceptance commands. The only "read the file" instruction is for verbatim-preserved JSX blocks, which the executor copies from the actual source.
-- **Type consistency:** `useResourceActions<AdminPost>` generic matches both pages' item type; `ResourceDeleteDialog` props match both overlay usages; shell prop names match all referenced usages; test counts (3+3+3) reconcile with the 480 baseline → 489.
+- **Type consistency:** `useResourceActions<AdminPost>` generic matches both pages' item type; `ResourceDeleteDialog` props match both overlay usages; shell prop names match all referenced usages; test counts (3+3+3+3) reconcile with the 478 baseline → 490.
