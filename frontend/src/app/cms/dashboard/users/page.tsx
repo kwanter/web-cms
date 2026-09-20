@@ -1,19 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { Suspense, useState } from "react";
+import { Suspense } from "react";
 
 import { Pagination } from "@/components/cms/pagination";
+import { ResourceDeleteDialog } from "@/components/cms/resource-delete-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -25,7 +18,8 @@ import {
   Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
 } from "@/components/ui/table";
 import { usePaginatedList } from "@/hooks/use-paginated-list";
-import { adminList, adminDelete } from "@/lib/cms-admin-client";
+import { useResourceActions } from "@/hooks/use-resource-actions";
+import { adminList } from "@/lib/cms-admin-client";
 
 import type { AdminUser, AdminPaginatedResponse } from "@/lib/cms-admin-types";
 
@@ -38,9 +32,6 @@ export default function UsersPage() {
 }
 
 function UsersContent() {
-  const [deleteTarget, setDeleteTarget] = useState<AdminUser | null>(null);
-  const [deleting, setDeleting] = useState(false);
-
   const {
     data: users,
     meta,
@@ -58,19 +49,8 @@ function UsersContent() {
         search: params.search || undefined,
       }, signal),
   });
+  const actions = useResourceActions<AdminUser>({ basePath: "admin/users", refetch });
   const total = meta.total;
-
-  const handleDelete = async () => {
-    if (!deleteTarget) return;
-    setDeleting(true);
-    try {
-      await adminDelete("admin/users", deleteTarget.id);
-      setDeleteTarget(null);
-      refetch();
-    } catch { /* handled */ } finally {
-      setDeleting(false);
-    }
-  };
 
   return (
     <div className="space-y-4">
@@ -155,7 +135,7 @@ function UsersContent() {
                         <DropdownMenuItem asChild>
                           <Link href={`/cms/dashboard/users/${user.id}/edit`}>Edit</Link>
                         </DropdownMenuItem>
-                        <DropdownMenuItem className="text-destructive" onClick={() => setDeleteTarget(user)}>
+                        <DropdownMenuItem className="text-destructive" onClick={() => actions.requestDelete(user)}>
                           Hapus
                         </DropdownMenuItem>
                       </DropdownMenuContent>
@@ -174,22 +154,16 @@ function UsersContent() {
         onPageChange={setPage}
       />
 
-      <Dialog open={!!deleteTarget} onOpenChange={(open) => !open && setDeleteTarget(null)}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Hapus Pengguna</DialogTitle>
-            <DialogDescription>
-              Apakah Anda yakin ingin menghapus pengguna &ldquo;{deleteTarget?.name}&rdquo;?
-            </DialogDescription>
-          </DialogHeader>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setDeleteTarget(null)} disabled={deleting}>Batal</Button>
-            <Button variant="destructive" onClick={handleDelete} disabled={deleting}>
-              {deleting ? "Menghapus..." : "Hapus"}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      <ResourceDeleteDialog
+        open={!!actions.deleteTarget}
+        title="Hapus Pengguna"
+        description={
+          <>Apakah Anda yakin ingin menghapus pengguna &ldquo;{actions.deleteTarget?.name}&rdquo;?</>
+        }
+        deleting={actions.deleting}
+        onCancel={actions.cancelDelete}
+        onConfirm={actions.confirmDelete}
+      />
     </div>
   );
 }
