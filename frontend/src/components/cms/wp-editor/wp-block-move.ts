@@ -1,4 +1,4 @@
-import { TextSelection } from "@tiptap/pm/state";
+import { NodeSelection, TextSelection } from "@tiptap/pm/state";
 
 import type { Editor } from "@tiptap/core";
 
@@ -12,10 +12,17 @@ export function moveWpBlock(editor: Editor, direction: "up" | "down"): boolean {
   const { doc, selection } = editor.state;
   const { $from } = selection;
 
-  // Top-level index of the block containing the selection anchor. A depth-0
-  // selection (NodeSelection on a block, or a doc-boundary caret) resolves
-  // through indexAfter(0); otherwise the caret lives inside the block.
-  const index = $from.depth === 0 ? $from.indexAfter(0) - 1 : $from.index(0);
+  // Top-level index of the block containing the selection anchor.
+  // - Text cursor inside a block (depth > 0): index(0) is the block.
+  // - NodeSelection on a top-level block (image/table/embed, or the sidebar
+  //   buttons' setNodeSelection(pos)): indexAfter(0) already points AT that
+  //   node — subtracting 1 here moved the preceding block instead.
+  // - Depth-0 caret at a boundary: indexAfter(0) - 1 is the block before it.
+  const index = $from.depth > 0
+    ? $from.index(0)
+    : selection instanceof NodeSelection
+      ? $from.indexAfter(0)
+      : $from.indexAfter(0) - 1;
   if (index < 0 || index >= doc.childCount) return false;
 
   const targetIndex = direction === "up" ? index - 1 : index + 1;

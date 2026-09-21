@@ -1,4 +1,5 @@
 import { Editor } from "@tiptap/core";
+import BaseImage from "@tiptap/extension-image";
 import { Table } from "@tiptap/extension-table";
 import { TableCell } from "@tiptap/extension-table-cell";
 import { TableHeader } from "@tiptap/extension-table-header";
@@ -11,7 +12,7 @@ import { moveWpBlock, wpMoveShortcuts } from "./wp-block-move";
 function createEditor(content: string): Editor {
   return new Editor({
     content,
-    extensions: [StarterKit, Table, TableCell, TableHeader, TableRow],
+    extensions: [StarterKit, BaseImage, Table, TableCell, TableHeader, TableRow],
   });
 }
 
@@ -34,6 +35,17 @@ function posOfText(editor: Editor, needle: string): number {
 
 function cursorInto(editor: Editor, needle: string): void {
   expect(editor.commands.setTextSelection(posOfText(editor, needle))).toBe(true);
+}
+
+/** NodeSelection on the first top-level (or nested) node of the given type. */
+function selectNodeOfType(editor: Editor, typeName: string): void {
+  let pos = -1;
+  editor.state.doc.descendants((node, p) => {
+    if (pos === -1 && node.type.name === typeName) pos = p;
+    return pos === -1;
+  });
+  if (pos === -1) throw new Error(`node not found: ${typeName}`);
+  expect(editor.commands.setNodeSelection(pos)).toBe(true);
 }
 
 let editor: Editor | undefined;
@@ -89,6 +101,15 @@ describe("moveWpBlock", () => {
     expect(topLevelTexts(editor)).toEqual(["two", "one", "three"]);
   });
 
+  it("moves a table selected via NodeSelection (sidebar path)", () => {
+    editor = createEditor("<p>before</p><table><tr><td>cell</td></tr></table><p>after</p>");
+    selectNodeOfType(editor, "table");
+
+    expect(moveWpBlock(editor, "up")).toBe(true);
+    const types = editor.state.doc.content.content.map((node) => node.type.name);
+    expect(types).toEqual(["table", "paragraph", "paragraph"]);
+  });
+
   it("moves the whole table when the cursor is inside a cell", () => {
     editor = createEditor("<p>before</p><table><tr><td>cell</td></tr></table><p>after</p>");
     cursorInto(editor, "cell");
@@ -115,6 +136,27 @@ describe("moveWpBlock", () => {
 
     const { selection } = editor.state;
     expect(selection.$from.parent.textContent).toBe("two");
+  });
+
+  it("is a safe no-op moving a NodeSelection on the first block up", () => {
+    editor = createEditor('<img src="/x.jpg" alt="first"><p>second</p>');
+    selectNodeOfType(editor, "image");
+    const before = editor.state.doc.toJSON();
+
+    expect(moveWpBlock(editor, "up")).toBe(false);
+    expect(editor.state.doc.toJSON()).toEqual(before);
+  });
+
+  it("relocates an image block intact (attrs preserved)", () => {
+    editor = createEditor('<p>before</p><img src="/storage/posts/editor/photo.jpg" alt="photo" width="640"><p>after</p>');
+    selectNodeOfType(editor, "image");
+
+    expect(moveWpBlock(editor, "up")).toBe(true);
+    const nodes = editor.state.doc.content.content;
+    expect(nodes.map((node) => node.type.name)).toEqual(["image", "paragraph", "paragraph"]);
+    expect(nodes[0].attrs.src).toBe("/storage/posts/editor/photo.jpg");
+    expect(nodes[0].attrs.alt).toBe("photo");
+    expect(nodes[0].attrs.width).toBe(640);
   });
 
   it("relocates blockquote and bullet list blocks intact", () => {
