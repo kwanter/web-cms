@@ -1,0 +1,23 @@
+frontend/src/components/cms/wp-editor/wp-block-move.test.ts
+  s_275671eeb98cae::t_e29974bdd26021 1-120,124-127,130-139
+  s_275671eeb98cae::t_97a674006b0c72 121-123,128-129
+frontend/src/components/cms/wp-editor/wp-block-move.ts
+  s_275671eeb98cae::t_c911da39ab7aaa 1,4-42
+  s_275671eeb98cae::t_e75838e67f5b15 2-3
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "45ab21c48fc7ee607fdc17b9382a275ca914415e",
+  "prompts": {},
+  "sessions": {
+    "s_275671eeb98cae": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_f3d15ce66ffek4HO8M935sFn3l",
+        "model": "unknown"
+      },
+      "human_author": "ragrin <kwanterpepen@gmail.com>"
+    }
+  }
+}
