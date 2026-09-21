@@ -6,7 +6,7 @@ import { TableRow } from "@tiptap/extension-table-row";
 import StarterKit from "@tiptap/starter-kit";
 import { afterEach, describe, expect, it } from "vitest";
 
-import { moveWpBlock } from "./wp-block-move";
+import { moveWpBlock, wpMoveShortcuts } from "./wp-block-move";
 
 function createEditor(content: string): Editor {
   return new Editor({
@@ -135,5 +135,27 @@ describe("moveWpBlock", () => {
 
     expect(moveWpBlock(editor, "up")).toBe(false);
     expect(moveWpBlock(editor, "down")).toBe(false);
+  });
+});
+
+describe("wpMoveShortcuts", () => {
+  it("maps Alt-Shift arrow keys to block moves", () => {
+    editor = createEditor("<p>one</p><p>two</p><p>three</p>");
+    cursorInto(editor, "two");
+
+    expect(wpMoveShortcuts["Alt-Shift-ArrowUp"]({ editor })).toBe(true);
+    expect(topLevelTexts(editor)).toEqual(["two", "one", "three"]);
+
+    expect(wpMoveShortcuts["Alt-Shift-ArrowDown"]({ editor })).toBe(true);
+    expect(topLevelTexts(editor)).toEqual(["one", "two", "three"]);
+  });
+
+  it("returns false without throwing at a document boundary", () => {
+    const current = createEditor("<p>one</p>");
+    editor = current;
+    expect(current.commands.setTextSelection(0)).toBe(true);
+
+    expect(() => wpMoveShortcuts["Alt-Shift-ArrowUp"]({ editor: current })).not.toThrow();
+    expect(wpMoveShortcuts["Alt-Shift-ArrowUp"]({ editor: current })).toBe(false);
   });
 });
