@@ -1,6 +1,6 @@
 "use client";
 
-import { ImageIcon, Link2, RotateCcw, Trash2, UploadCloud } from "lucide-react";
+import { ArrowDown, ArrowUp, ImageIcon, Link2, RotateCcw, Trash2, UploadCloud } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 
 import { IMAGE_ALIGNMENTS, IMAGE_ASPECT_RATIOS, IMAGE_OBJECT_POSITIONS, IMAGE_RADIUS_PRESETS, IMAGE_SIZE_PRESETS, resetImageAttrs } from "@/components/cms/wp-editor/image-attrs";
@@ -132,6 +132,10 @@ export function ImageSettings({ block, canvasRef, onReplaceImage }: { block: WpS
         <div className="grid min-w-0 grid-cols-2 gap-2 p-3">
           <Button className="min-w-0" type="button" variant="outline" onClick={onReplaceImage}><UploadCloud className="mr-2 size-4 shrink-0" /><span className="truncate">Replace</span></Button>
           <Button className="min-w-0" type="button" variant="destructive" onClick={() => canvasRef.current?.deleteSelectionOrBlock(block.pos)}><Trash2 className="mr-2 size-4 shrink-0" /><span className="truncate">Remove</span></Button>
+        </div>
+        <div className="grid min-w-0 grid-cols-2 gap-2 px-3 pb-3">
+          <Button className="min-w-0" type="button" variant="outline" aria-label="Move up" onClick={() => canvasRef.current?.moveBlock("up", block.pos)}><ArrowUp className="mr-2 size-4 shrink-0" /><span className="truncate">Move up</span></Button>
+          <Button className="min-w-0" type="button" variant="outline" aria-label="Move down" onClick={() => canvasRef.current?.moveBlock("down", block.pos)}><ArrowDown className="mr-2 size-4 shrink-0" /><span className="truncate">Move down</span></Button>
         </div>
       </section>
 
