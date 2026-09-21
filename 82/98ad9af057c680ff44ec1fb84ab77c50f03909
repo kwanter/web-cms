@@ -1,0 +1,21 @@
+plan/plan-feature-editor-link-picker-row-v1.0.md
+  s_275671eeb98cae::t_703f69ceff1652 1-85
+spec/spec-feature-editor-link-picker-row.md
+  s_275671eeb98cae::t_0379b6a4c9935f 1-228
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "8298ad9af057c680ff44ec1fb84ab77c50f03909",
+  "prompts": {},
+  "sessions": {
+    "s_275671eeb98cae": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_f3d15ce66ffek4HO8M935sFn3l",
+        "model": "unknown"
+      },
+      "human_author": "ragrin <kwanterpepen@gmail.com>"
+    }
+  }
+}
