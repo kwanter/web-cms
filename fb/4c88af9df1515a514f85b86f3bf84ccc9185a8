@@ -1,0 +1,39 @@
+docs/audit/consistency-audit-editor-align-block-move-2026-09-21.md
+  s_275671eeb98cae::t_6c04b08fc6d3d4 1-70
+spec/spec-feature-editor-align-and-block-move.md
+  s_275671eeb98cae::t_5e8b284332de41 1-2,4,6-7,10-93,97-171,176-177,181-192,195-247
+  s_275671eeb98cae::t_c6b9c6530082fb 3,5,8-9,94-96,193-194
+  s_275671eeb98cae::t_564ea7faa51ae0 172-175,178-180
+CONSTRAINTS.md
+  s_275671eeb98cae::t_319152c21fb0d4 1-68
+docs/audit/clarification-report-editor-align-block-move-2026-09-21.md
+  s_275671eeb98cae::t_f0ffdb3a942701 1-78
+CONSTITUTION.md
+  s_275671eeb98cae::t_b4d9c7f52e33bf 1-56
+AGENTS.md
+  s_275671eeb98cae::t_a80083bc888beb 166,168
+  s_275671eeb98cae::t_bb5bed0d47f094 161-165,167,169-697
+CONTEXT.md
+  s_275671eeb98cae::t_57419dde61b06a 59-67
+plan/plan-feature-editor-align-block-move-v1.0.md
+  s_275671eeb98cae::t_36f276ee1fd01e 34
+  s_275671eeb98cae::t_a7eea48ebcecfc 1-33,35-134
+docs/ARCHITECTURE.md
+  s_275671eeb98cae::t_8ce9be68ae6738 1-82
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "fb4c88af9df1515a514f85b86f3bf84ccc9185a8",
+  "prompts": {},
+  "sessions": {
+    "s_275671eeb98cae": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_f3d15ce66ffek4HO8M935sFn3l",
+        "model": "unknown"
+      },
+      "human_author": "ragrin <kwanterpepen@gmail.com>"
+    }
+  }
+}
