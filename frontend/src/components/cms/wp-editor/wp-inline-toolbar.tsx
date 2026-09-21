@@ -214,79 +214,6 @@ function commandIcon(id: WpTableCommand["id"]) {
   return null;
 }
 
-function LinkInsertPicker({ editor }: { editor: Editor }) {
-  const [open, setOpen] = useState(false);
-  const [href, setHref] = useState("");
-  const [newTab, setNewTab] = useState(false);
-  const normalized = normalizeEditorLinkHref(href);
-
-  const toggle = () => {
-    if (!open) {
-      const attrs = editor.getAttributes("link");
-      setHref(typeof attrs.href === "string" ? attrs.href : "");
-      setNewTab(attrs.target === "_blank");
-    }
-    setOpen((current) => !current);
-  };
-
-  const apply = () => {
-    if (!normalized) return;
-    editor
-      .chain()
-      .focus()
-      .setLink({
-        href: normalized,
-        ...(newTab ? { target: "_blank", rel: "noopener" } : {}),
-      })
-      .run();
-    setOpen(false);
-  };
-
-  return (
-    <div className="relative shrink-0">
-      <ToolButton label="Tautan" active={open || editor.isActive("link")} onClick={toggle}>
-        <Link2 className="size-4" />
-      </ToolButton>
-      {open ? (
-        <div className="absolute left-0 top-10 z-30 w-72 rounded-xl border border-slate-200 bg-white p-3 shadow-xl shadow-slate-900/10">
-          <p className="mb-2 text-xs font-semibold text-slate-500">Tautan</p>
-          <Input
-            value={href}
-            placeholder="https://contoh.id atau /halaman"
-            onChange={(event) => setHref(event.target.value)}
-            onKeyDown={(event) => {
-              if (event.key === "Enter") {
-                event.preventDefault();
-                apply();
-              }
-            }}
-          />
-          {href.trim() !== "" && !normalized ? (
-            <p className="mt-1 text-xs text-red-600">
-              URL tidak valid. Gunakan https://…, /halaman, atau mailto:…
-            </p>
-          ) : null}
-          <label className="mt-2 flex items-center gap-2 text-xs text-slate-600">
-            <input type="checkbox" checked={newTab} onChange={(event) => setNewTab(event.target.checked)} />
-            Buka di tab baru
-          </label>
-          <div className="mt-3 flex justify-end gap-1">
-            <Button size="sm" type="button" variant="outline" disabled={!editor.isActive("link")} onClick={() => {
-              editor.chain().focus().unsetLink().run();
-              setOpen(false);
-            }}>
-              Lepas tautan
-            </Button>
-            <Button size="sm" type="button" disabled={!normalized} onClick={apply}>
-              Terapkan
-            </Button>
-          </div>
-        </div>
-      ) : null}
-    </div>
-  );
-}
-
 function TableInsertPicker({ editor }: { editor: Editor }) {
   const [open, setOpen] = useState(false);
 
@@ -317,6 +244,9 @@ function TableInsertPicker({ editor }: { editor: Editor }) {
 export function WpInlineToolbar({ editor, onImage }: { editor: Editor | null; onImage: () => void }) {
   useToolbarTick(editor);
   const toolbarRef = useRef<HTMLDivElement>(null);
+  const [linkPanelOpen, setLinkPanelOpen] = useState(false);
+  const [linkHref, setLinkHref] = useState("");
+  const [linkNewTab, setLinkNewTab] = useState(false);
 
   // Pin the caret guard: while the editor is open the page keeps
   // scroll-padding-top at (topbar + toolbar) so the caret never types
@@ -342,6 +272,31 @@ export function WpInlineToolbar({ editor, onImage }: { editor: Editor | null; on
 
   const blockType = getWpToolbarBlockType(editor);
   const inTable = editor.isActive("table");
+  const normalizedLink = normalizeEditorLinkHref(linkHref);
+
+  const toggleLinkPanel = () => {
+    if (!linkPanelOpen) {
+      const attrs = editor.getAttributes("link");
+      setLinkHref(typeof attrs.href === "string" ? attrs.href : "");
+      setLinkNewTab(attrs.target === "_blank");
+    }
+    setLinkPanelOpen((current) => !current);
+  };
+
+  const closeLinkPanel = () => setLinkPanelOpen(false);
+
+  const applyLink = () => {
+    if (!normalizedLink) return;
+    editor
+      .chain()
+      .focus()
+      .setLink({
+        href: normalizedLink,
+        ...(linkNewTab ? { target: "_blank", rel: "noopener" } : {}),
+      })
+      .run();
+    closeLinkPanel();
+  };
 
   return (
     // Stacked rows: text toolbar keeps full width always; the Table tools
@@ -353,7 +308,7 @@ export function WpInlineToolbar({ editor, onImage }: { editor: Editor | null; on
       ref={toolbarRef}
       className="sticky top-16 z-30 mb-3 flex max-w-full flex-col items-center gap-2 overflow-visible rounded-b-xl bg-slate-100/95 py-1 backdrop-blur-sm"
     >
-      <div className="inline-flex max-w-full items-center gap-1 overflow-x-auto rounded-xl border border-slate-200 bg-white/95 p-1 shadow-md shadow-slate-900/5 backdrop-blur">
+      <div data-wp-toolbar-row className="inline-flex max-w-full items-center gap-1 overflow-x-auto rounded-xl border border-slate-200 bg-white/95 p-1 shadow-md shadow-slate-900/5 backdrop-blur">
       <select
         aria-label="Block type"
         className="h-8 shrink-0 rounded-lg border border-slate-200 bg-white px-2 text-sm font-medium text-slate-700 outline-none hover:border-slate-300 focus:border-slate-900"
@@ -430,7 +385,7 @@ export function WpInlineToolbar({ editor, onImage }: { editor: Editor | null; on
       <ToolButton label="Heading 3" active={blockType === "heading-3"} onClick={() => editor.chain().focus().toggleHeading({ level: 3 }).run()}><Heading3 className="size-4" /></ToolButton>
       <ToolButton label="Bold" active={editor.isActive("bold")} onClick={() => editor.chain().focus().toggleBold().run()}><Bold className="size-4" /></ToolButton>
       <ToolButton label="Italic" active={editor.isActive("italic")} onClick={() => editor.chain().focus().toggleItalic().run()}><Italic className="size-4" /></ToolButton>
-      <LinkInsertPicker editor={editor} />
+      <ToolButton label="Tautan" active={linkPanelOpen || editor.isActive("link")} onClick={toggleLinkPanel}><Link2 className="size-4" /></ToolButton>
       <ToolButton label="Lepas tautan" disabled={!editor.isActive("link")} onClick={() => editor.chain().focus().unsetLink().run()}><Link2Off className="size-4" /></ToolButton>
       <ToolButton label="Bullet list" active={editor.isActive("bulletList")} onClick={() => editor.chain().focus().toggleBulletList().run()}><List className="size-4" /></ToolButton>
       <ToolButton label="Numbered list" active={editor.isActive("orderedList")} onClick={() => editor.chain().focus().toggleOrderedList().run()}><ListOrdered className="size-4" /></ToolButton>
@@ -438,6 +393,42 @@ export function WpInlineToolbar({ editor, onImage }: { editor: Editor | null; on
       <ToolButton label="Separator" onClick={() => editor.chain().focus().setHorizontalRule().run()}><SeparatorHorizontal className="size-4" /></ToolButton>
       <ToolButton label="Image" onClick={onImage}><ImageIcon className="size-4" /></ToolButton>
       </div>
+      {linkPanelOpen ? (
+        <div data-testid="wp-link-panel" className="w-full max-w-full rounded-xl border border-slate-200 bg-white p-3 shadow-md shadow-slate-900/5">
+          <p className="mb-2 text-xs font-semibold text-slate-500">Tautan</p>
+          <Input
+            value={linkHref}
+            placeholder="https://contoh.id atau /halaman"
+            onChange={(event) => setLinkHref(event.target.value)}
+            onKeyDown={(event) => {
+              if (event.key === "Enter") {
+                event.preventDefault();
+                applyLink();
+              }
+            }}
+          />
+          {linkHref.trim() !== "" && !normalizedLink ? (
+            <p className="mt-1 text-xs text-red-600">
+              URL tidak valid. Gunakan https://…, /halaman, atau mailto:…
+            </p>
+          ) : null}
+          <label className="mt-2 flex items-center gap-2 text-xs text-slate-600">
+            <input type="checkbox" checked={linkNewTab} onChange={(event) => setLinkNewTab(event.target.checked)} />
+            Buka di tab baru
+          </label>
+          <div className="mt-3 flex justify-end gap-1">
+            <Button size="sm" type="button" variant="outline" disabled={!editor.isActive("link")} onClick={() => {
+              editor.chain().focus().unsetLink().run();
+              closeLinkPanel();
+            }}>
+              Lepas tautan
+            </Button>
+            <Button size="sm" type="button" disabled={!normalizedLink} onClick={applyLink}>
+              Terapkan
+            </Button>
+          </div>
+        </div>
+      ) : null}
       <TableInsertPicker editor={editor} />
       {inTable ? <TableToolbar editor={editor} /> : null}
     </div>
