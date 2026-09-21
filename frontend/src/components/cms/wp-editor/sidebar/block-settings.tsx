@@ -1,6 +1,6 @@
 "use client";
 
-import { AlignCenter, AlignJustify, AlignLeft, AlignRight, Heading2, MousePointer2, Table2, Trash2 } from "lucide-react";
+import { AlignCenter, AlignJustify, AlignLeft, AlignRight, ArrowDown, ArrowUp, Heading2, MousePointer2, Table2, Trash2 } from "lucide-react";
 
 import { ImageSettings } from "@/components/cms/wp-editor/sidebar/image-settings";
 import { Button } from "@/components/ui/button";
@@ -75,6 +75,15 @@ export function BlockSettings({ block, canvasRef, onReplaceImage, onOpenListView
           Use the inline toolbar while your cursor is inside the table for rows, columns, headers, merge, alignment, and cell background.
         </section>
       ) : null}
+
+      <div className="grid grid-cols-2 gap-2">
+        <Button className="w-full" type="button" variant="outline" aria-label="Move up" onClick={() => canvasRef.current?.moveBlock("up", block.pos)}>
+          <ArrowUp className="mr-2 size-4" />Move up
+        </Button>
+        <Button className="w-full" type="button" variant="outline" aria-label="Move down" onClick={() => canvasRef.current?.moveBlock("down", block.pos)}>
+          <ArrowDown className="mr-2 size-4" />Move down
+        </Button>
+      </div>
 
       <Button className="w-full" type="button" variant="outline" onClick={() => canvasRef.current?.deleteSelectionOrBlock(block.pos)}>
         <Trash2 className="mr-2 size-4" />Remove selected block
