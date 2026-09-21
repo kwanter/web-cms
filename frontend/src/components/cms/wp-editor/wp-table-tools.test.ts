@@ -28,6 +28,7 @@ describe("wp table tools", () => {
       "align-left",
       "align-center",
       "align-right",
+      "align-justify",
       "cell-gray",
       "cell-yellow",
       "cell-blue",
@@ -77,11 +78,13 @@ describe("wp table tools", () => {
     runWpTableCommand(editor, "toggle-header-cell");
     runWpTableCommand(editor, "cell-yellow");
     runWpTableCommand(editor, "cell-clear");
+    runWpTableCommand(editor, "align-justify");
 
     expect(editor.__chain.addRowAfter).toHaveBeenCalled();
     expect(editor.__chain.toggleHeaderCell).toHaveBeenCalled();
     expect(editor.__chain.setCellAttribute).toHaveBeenCalledWith("backgroundColor", "#fef9c3");
     expect(editor.__chain.setCellAttribute).toHaveBeenCalledWith("backgroundColor", null);
+    expect(editor.__chain.setTextAlign).toHaveBeenCalledWith("justify");
   });
 });
 
