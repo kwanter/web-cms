@@ -7,7 +7,7 @@
 // swap it in over the build-time snapshot. Run after every `next build`.
 import fs from "node:fs";
 
-const serverFile = new URL("../server.js", import.meta.url);
+const serverFile = new URL("../.next/standalone/server.js", import.meta.url);
 const requiredFile = new URL("../.next/required-server-files.json", import.meta.url);
 
 const required = JSON.parse(fs.readFileSync(requiredFile, "utf8"));

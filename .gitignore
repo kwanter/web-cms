@@ -105,3 +105,6 @@ __pycache__/
 # Tool artifacts (reproducible; not source)
 .impeccable/
 .video_agent/
+
+# Extracted release packages (never commit build/vendor output)
+web-cms-*/
