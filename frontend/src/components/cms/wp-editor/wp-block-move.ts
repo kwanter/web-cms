@@ -40,3 +40,13 @@ export function moveWpBlock(editor: Editor, direction: "up" | "down"): boolean {
     })
     .run();
 }
+
+/**
+ * TipTap `keyboardShortcuts` entries that move the current block up/down.
+ * Values are plain `{ editor }` consumers so they work both as useEditor
+ * `keyboardShortcuts` option values and as directly callable unit seams.
+ */
+export const wpMoveShortcuts: Record<string, (props: { editor: Editor }) => boolean> = {
+  "Alt-Shift-ArrowUp": ({ editor }) => moveWpBlock(editor, "up"),
+  "Alt-Shift-ArrowDown": ({ editor }) => moveWpBlock(editor, "down"),
+};
