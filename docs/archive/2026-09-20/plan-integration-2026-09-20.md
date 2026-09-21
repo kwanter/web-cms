@@ -282,8 +282,21 @@ Batch A/B/C/D = steps dispatched together in one message. Dependencies: A before
 - Sibling plan files: none — all 12 workstream plans are already archived under `docs/archive/2026-09-*/`. This is the only root plan file; archive it in 6.6.
 - Likely file overlaps with any future work: the generated spec artifacts, `.github/workflows/backend.yml`, and `backend/composer.lock` — treat these as integration-owned files.
 
-## Integration Log (builder fills in during execution)
+## Integration Log (filled during execution)
 
-| When | PR / phase | Conflict or deviation | Resolution |
-|------|-----------|----------------------|------------|
-| | | | |
+| When (UTC) | PR / phase | Conflict or deviation | Resolution |
+|------------|-----------|----------------------|------------|
+| 10:45 | Phase 0 | **GitHub Actions account-wide outage** (free-plan minutes exhausted): every job fails in ~3s with zero steps, incl. docs-only pushes | Per user decision: proceeded with **local gates** instead of CI; documented below |
+| ~11:00 | #57 | `backend.yml` conflict (master's "Release signer self-test" vs branch's "Ops scripts — shellcheck") | Union: kept **both** steps; YAML-validated |
+| ~11:00 | #56+#59 | `UpdaterCoverageRosterTest` paid-down debt after seams merge (BackendProbe, OperationPersistence, ReconcilePhase gained test references) | Removed the 3 entries + docblock pay-down note; landed via the #57 branch so the pre-push gate ran |
+| ~11:10 | #62 sync | `api-conformance.{ts,test.ts}` add/add + plan archives | Took the branch's path-based asserts + admin-stats proof; master's corrected archives |
+| ~11:20 | #63 sync | `backend.yml` canonical `composer scramble:export`; stale `cms-client.ts`/`MediaFileStatsSqliteTest` copies; plan archives | Took master's versions (branch carried only stale copies); the new spec-export job kept |
+| ~11:30 | #64/#65/#66 syncs | 10 / 14 / 27 add/add conflicts from stale parent-stack copies (children predate parent squash merges) | Verified each branch's own delta touches **none** of the conflicted files; took master's final versions |
+| ~11:10-11:35 | #62/#63 merges | Transient GitHub "Base branch was modified" | Retried after a short wait; merged |
+| 11:18 | Phase 5 | Release workflow for `v1.15.0` failed in 5s (same Actions outage) | Operator follow-up: re-run the release after billing is restored |
+
+### Operator follow-ups (not done here)
+
+1. **Restore GitHub Actions billing** (Settings → Billing: minutes/spending limit) → re-run the v1.15.0 release (`gh run rerun 35507472728` or delete+re-push the tag) and let master CI verify the merged state.
+2. Add the repo variable `UPDATER_RELEASE_SIGNING_PUBLIC_KEY` and verify the draft-release `.sig`.
+3. Pin the updater coverage floor after the first successful master CI run.
