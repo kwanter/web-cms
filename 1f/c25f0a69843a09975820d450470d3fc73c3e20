@@ -1,0 +1,29 @@
+frontend/src/components/cms/wp-editor/wp-block-move.test.ts
+  s_275671eeb98cae::t_bc785676a72b7b 9,140-153,157,160
+  s_275671eeb98cae::t_5211995623358d 154-156,158-159
+  s_275671eeb98cae::t_94e761b6c0cb9e 161
+frontend/src/components/cms/wp-editor/wp-block-canvas.tsx
+  s_275671eeb98cae::t_184d826f905d1a 19,35,262-270,285,290
+  s_275671eeb98cae::t_d08ad0714e3bdb 3
+  s_275671eeb98cae::t_4861e25b2b2e85 202
+  s_275671eeb98cae::t_b2b3ebede3bb6f 74-78
+  s_275671eeb98cae::t_e038b0e73d93c0 79-81
+frontend/src/components/cms/wp-editor/wp-block-move.ts
+  s_275671eeb98cae::t_761174515ef08f 43-52
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "1fc25f0a69843a09975820d450470d3fc73c3e20",
+  "prompts": {},
+  "sessions": {
+    "s_275671eeb98cae": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_f3d15ce66ffek4HO8M935sFn3l",
+        "model": "unknown"
+      },
+      "human_author": "ragrin <kwanterpepen@gmail.com>"
+    }
+  }
+}
