@@ -185,6 +185,7 @@ function commandIcon(id: WpTableCommand["id"]) {
   if (id === "align-left") return <AlignLeft className="size-4" />;
   if (id === "align-center") return <AlignCenter className="size-4" />;
   if (id === "align-right") return <AlignRight className="size-4" />;
+  if (id === "align-justify") return <TextAlignJustify className="size-4" />;
   if (id === "cell-gray") return <PaintBucket className="size-4 text-slate-500" />;
   if (id === "cell-yellow") return <span className="size-4 rounded bg-yellow-200" />;
   if (id === "cell-blue") return <span className="size-4 rounded bg-blue-200" />;

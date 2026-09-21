@@ -2,9 +2,10 @@ import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { BlockSettings } from "./block-settings";
+
 import type { WpBlockCanvasHandle } from "../wp-block-canvas";
 import type { WpSelectedBlock } from "../wp-editor-state";
-import { BlockSettings } from "./block-settings";
 import type { RefObject } from "react";
 
 const paragraphBlock: WpSelectedBlock = { id: "b1", type: "paragraph", label: "Paragraph", pos: 10 };
