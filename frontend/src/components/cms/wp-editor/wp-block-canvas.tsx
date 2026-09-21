@@ -1,5 +1,6 @@
 "use client";
 
+import { Extension } from "@tiptap/core";
 import FontFamily from "@tiptap/extension-font-family";
 import BaseImage from "@tiptap/extension-image";
 import Placeholder from "@tiptap/extension-placeholder";
@@ -15,6 +16,7 @@ import StarterKit from "@tiptap/starter-kit";
 import { useCallback, useEffect, useImperativeHandle, useState } from "react";
 
 import { normalizeImagePatch } from "@/components/cms/wp-editor/image-attrs";
+import { moveWpBlock, wpMoveShortcuts } from "@/components/cms/wp-editor/wp-block-move";
 import { getLiveEditorState } from "@/components/cms/wp-editor/wp-editor-state";
 import { WpGalleryInsertDialog } from "@/components/cms/wp-editor/wp-gallery-insert-dialog";
 import { WpInlineToolbar } from "@/components/cms/wp-editor/wp-inline-toolbar";
@@ -30,6 +32,7 @@ export type WpBlockCanvasHandle = {
   focusBlock: (pos: number, type?: string) => void;
   updateImage: (attrs: WpImageAttrs) => void;
   deleteSelectionOrBlock: (pos?: number) => void;
+  moveBlock: (direction: "up" | "down", pos?: number) => boolean;
   replaceSelectedImage: (value: WpImageInsertValue) => void;
   openReplaceImageDialog: () => void;
   setTextAlign: (align: "left" | "center" | "right" | "justify") => void;
@@ -65,6 +68,14 @@ const WpTableHeader = TableHeader.extend({
       ...this.parent?.(),
       ...tableCellBackgroundAttributes(),
     };
+  },
+});
+
+// Alt-Shift-ArrowUp/Down: move the current top-level block up/down (wp-block-move).
+const WpMoveBlockShortcuts = Extension.create({
+  name: "wpMoveBlockShortcuts",
+  addKeyboardShortcuts() {
+    return wpMoveShortcuts;
   },
 });
 
@@ -188,6 +199,7 @@ export function WpBlockCanvas({ value, onChange, onEditorStateChange, ref }: { v
       StarterKit.configure({
         link: { autolink: false, linkOnPaste: false },
       }),
+      WpMoveBlockShortcuts,
       WpImage.configure({ inline: false, allowBase64: false }),
       WpTable.configure({ resizable: true, handleWidth: 5, cellMinWidth: 80 }),
       TableRow,
@@ -247,6 +259,15 @@ export function WpBlockCanvas({ value, onChange, onEditorStateChange, ref }: { v
     emitEditorState(editor);
   }, [editor, emitEditorState, onChange]);
 
+  const moveBlock = useCallback((direction: "up" | "down", pos?: number) => {
+    if (!editor) return false;
+    if (typeof pos === "number") {
+      editor.chain().focus().setNodeSelection(Math.max(0, pos)).run();
+    }
+
+    return moveWpBlock(editor, direction);
+  }, [editor]);
+
   const replaceSelectedImage = useCallback((image: WpImageInsertValue) => {
     updateImage({ src: image.src, alt: image.alt ?? "" });
   }, [updateImage]);
@@ -261,11 +282,12 @@ export function WpBlockCanvas({ value, onChange, onEditorStateChange, ref }: { v
     focusBlock,
     updateImage,
     deleteSelectionOrBlock,
+    moveBlock,
     replaceSelectedImage,
     openReplaceImageDialog,
     setTextAlign: (align) => editor?.chain().focus().setTextAlign(align).run(),
     setHeadingLevel: (level) => editor?.chain().focus().setHeading({ level }).run(),
-  }), [deleteSelectionOrBlock, editor, focusBlock, openReplaceImageDialog, replaceSelectedImage, updateImage]);
+  }), [deleteSelectionOrBlock, editor, focusBlock, moveBlock, openReplaceImageDialog, replaceSelectedImage, updateImage]);
 
   useEffect(() => {
     if (!editor) return;

@@ -15,6 +15,7 @@ export type WpTableCommandId =
   | "align-left"
   | "align-center"
   | "align-right"
+  | "align-justify"
   | "cell-gray"
   | "cell-yellow"
   | "cell-blue"
@@ -155,6 +156,7 @@ const TABLE_COMMANDS: WpTableCommand[] = [
   { id: "align-left", label: "Left", group: "align" },
   { id: "align-center", label: "Center", group: "align" },
   { id: "align-right", label: "Right", group: "align" },
+  { id: "align-justify", label: "Justify", group: "align" },
   { id: "cell-gray", label: "Gray", group: "color" },
   { id: "cell-yellow", label: "Yellow", group: "color" },
   { id: "cell-blue", label: "Blue", group: "color" },
@@ -278,6 +280,7 @@ export function runWpTableCommand(editor: Editor, command: WpTableCommandId): bo
   if (command === "align-left") return chain.setTextAlign("left").run();
   if (command === "align-center") return chain.setTextAlign("center").run();
   if (command === "align-right") return chain.setTextAlign("right").run();
+  if (command === "align-justify") return chain.setTextAlign("justify").run();
   if (command === "cell-gray") return chain.setCellAttribute("backgroundColor", "#f1f5f9").run();
   if (command === "cell-yellow") return chain.setCellAttribute("backgroundColor", "#fef9c3").run();
   if (command === "cell-blue") return chain.setCellAttribute("backgroundColor", "#dbeafe").run();
