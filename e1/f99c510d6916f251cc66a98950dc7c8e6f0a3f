@@ -1,0 +1,20 @@
+ops/scripts/cpanel-package.sh
+  s_275671eeb98cae::t_ccb421d1a7f85b 190,307-311
+  s_275671eeb98cae::t_2957c7b21d0976 155,324
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "e1f99c510d6916f251cc66a98950dc7c8e6f0a3f",
+  "prompts": {},
+  "sessions": {
+    "s_275671eeb98cae": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_f3d15ce66ffek4HO8M935sFn3l",
+        "model": "unknown"
+      },
+      "human_author": "ragrin <kwanterpepen@gmail.com>"
+    }
+  }
+}
