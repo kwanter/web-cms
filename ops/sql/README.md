@@ -18,6 +18,16 @@ migrations — the filename carries the version it matches.
   database's SIGNED ids (UNSIGNED repo shapes caused MySQL #3780). Run once.
   After running: migrations count = 55, tables = 35 app tables (+2 foreign
   `scan_*` tables, left alone).
+- `delta-2026-09-13.sql` — post-survey-respondents + max_score pack; brings a
+  2026-09-10-dump-state database up to migration 57
+  (`2026_09_12_000002`). Every section is information_schema-guarded.
+- `delta-2026-09-21.sql` — **only** migration 58
+  (`2026_09_19_000001_add_unique_to_surveys_type_period`): drops the old plain
+  `surveys_survey_type_period_index`, adds the unique
+  `surveys_survey_type_period_unique`, and records the migration row. Includes
+  a duplicate pre-flight check that must return zero rows. Run AFTER
+  delta-2026-09-13.sql if that one was never applied. After running:
+  migrations count = 58.
 
 ## Which case are you in?
 
