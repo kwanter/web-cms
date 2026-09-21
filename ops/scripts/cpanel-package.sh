@@ -144,27 +144,31 @@ if [ ! -f "$PROJECT_DIR/frontend/.next/standalone/server.js" ]; then
   exit 1
 fi
 
-# rsync everything except heavy dev-only dirs
+# rsync everything except heavy dev-only dirs. Directory excludes are
+# ANCHORED with a leading slash: an unanchored 'app/' also strips nested
+# build output such as .next/server/app/ (the App Router server tree), which
+# makes every route 500 at runtime, and unanchored components/lib/hooks/...
+# strip same-named dirs inside node_modules.
 rsync -a \
   --exclude='.git/' \
   --exclude='.gitignore' \
   --exclude='.editorconfig' \
   --exclude='.env*' \
   --exclude='node_modules/' \
-  --exclude='.next/cache/' \
+  --exclude='/.next/' \
   --exclude='coverage/' \
   --exclude='.atlas/' \
   --exclude='.remember/' \
   --exclude='.DS_Store' \
   --exclude='tsconfig.tsbuildinfo' \
-  --exclude='src/' \
-  --exclude='app/' \
-  --exclude='components/' \
-  --exclude='lib/' \
-  --exclude='contexts/' \
-  --exclude='hooks/' \
-  --exclude='types/' \
-  --exclude='tests/' \
+  --exclude='/src/' \
+  --exclude='/app/' \
+  --exclude='/components/' \
+  --exclude='/lib/' \
+  --exclude='/contexts/' \
+  --exclude='/hooks/' \
+  --exclude='/types/' \
+  --exclude='/tests/' \
   --exclude='*.test.*' \
   --exclude='*.spec.*' \
   --exclude='tsconfig.json' \
@@ -178,8 +182,12 @@ rsync -a \
 # bun.lock (current text format) is intentionally shipped — it's the
 # runtime lockfile. The old bun.lockb binary format is no longer produced.
 
-# Copy standalone + static assets (flatten: server.js must be at frontend root)
-cp -R "$PROJECT_DIR/frontend/.next/standalone/"* "$BUILD_DIR/frontend/"
+# Copy standalone (flatten: server.js must be at frontend root). The source
+# path ends in /. so the hidden .next/ dir is included — 'standalone/*' did
+# not match dotfiles, which shipped a package whose .next/ came from the
+# FULL build output instead of the pruned standalone tree, missing
+# .next/server/app/ entirely and 500-ing every route on the server.
+cp -R "$PROJECT_DIR/frontend/.next/standalone/." "$BUILD_DIR/frontend/"
 
 # Turbopack standalone traces the whole project (src/, scripts/, configs,
 # docs). Remove everything the runtime doesn't need — server.js only uses
