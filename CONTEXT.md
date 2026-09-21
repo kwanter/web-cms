@@ -56,3 +56,12 @@ _Avoid_: pengumuman (that is a different post category — announcements).
 
 **Maklumat Cards**:
 The service-transparency statement cards (maklumat pelayanan) linked from the homepage.
+
+## Editor
+
+**Editor Block**:
+A top-level node in the TipTap post/page editor document (paragraph, heading,
+image, table, list, blockquote, embed). The unit of selection, deletion,
+duplication, and repositioning in the admin editor.
+_Avoid_: block (unqualified), section, widget, node (in user-facing copy).
+Distinct from **Section**, which is a Homepage Payload slice only.
