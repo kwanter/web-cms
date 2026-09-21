@@ -1,0 +1,19 @@
+backend/tests/Feature/AdminPostContentSanitizationTest.php
+  s_275671eeb98cae::t_97797f0753bd40 1-45
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "f4ec7b2acc06afa81f4bc0886d53f9f67d62f226",
+  "prompts": {},
+  "sessions": {
+    "s_275671eeb98cae": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_f3d15ce66ffek4HO8M935sFn3l",
+        "model": "unknown"
+      },
+      "human_author": "ragrin <kwanterpepen@gmail.com>"
+    }
+  }
+}
