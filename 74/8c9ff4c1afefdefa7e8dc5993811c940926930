@@ -1,0 +1,21 @@
+ops/sql/README.md
+  s_275671eeb98cae::t_2dd02a1f8dda2d 21-30
+ops/sql/delta-2026-09-21.sql
+  s_275671eeb98cae::t_0053f54a33964a 1-60
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "748c9ff4c1afefdefa7e8dc5993811c940926930",
+  "prompts": {},
+  "sessions": {
+    "s_275671eeb98cae": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_f3d15ce66ffek4HO8M935sFn3l",
+        "model": "unknown"
+      },
+      "human_author": "ragrin <kwanterpepen@gmail.com>"
+    }
+  }
+}
