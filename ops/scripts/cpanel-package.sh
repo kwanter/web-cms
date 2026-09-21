@@ -152,6 +152,7 @@ rsync -a \
   --exclude='.env*' \
   --exclude='node_modules/' \
   --exclude='.next/cache/' \
+  --exclude='coverage/' \
   --exclude='.atlas/' \
   --exclude='.remember/' \
   --exclude='.DS_Store' \
@@ -186,6 +187,7 @@ cp -R "$PROJECT_DIR/frontend/.next/standalone/"* "$BUILD_DIR/frontend/"
 rm -rf "$BUILD_DIR/frontend/src" \
        "$BUILD_DIR/frontend/scripts" \
        "$BUILD_DIR/frontend/graphify-out" \
+       "$BUILD_DIR/frontend/coverage" \
        "$BUILD_DIR/frontend/.atlas" \
        "$BUILD_DIR/frontend/.remember"
 find "$BUILD_DIR/frontend" -maxdepth 1 -name '*.md' -delete
@@ -302,6 +304,11 @@ if [ "$LAYOUT" = "public-html" ]; then
   PACKAGE_FILES+=(index.php .htaccess)
 fi
 cd "$BUILD_DIR"
+# rm -f first: tar/zip overwrite in place, and `zip` UPDATES an existing
+# archive (it does not remove entries whose source files are gone), so a
+# repackage after a deleted/renamed file would silently ship stale entries.
+# Always start from a clean target.
+rm -f "$PROJECT_DIR/$PACKAGE_NAME"
 tar -czf "$PROJECT_DIR/$PACKAGE_NAME" \
   --exclude='.DS_Store' \
   --exclude='*.log' \
@@ -314,6 +321,7 @@ shasum -a 256 "$PROJECT_DIR/$PACKAGE_NAME" | awk '{print $1}' > "$PROJECT_DIR/${
 ZIP_NAME="web-cms-${VERSION}.zip"
 echo "==> Creating $ZIP_NAME..."
 cd "$BUILD_DIR"
+rm -f "$PROJECT_DIR/$ZIP_NAME"
 zip -qr "$PROJECT_DIR/$ZIP_NAME" \
   "${PACKAGE_FILES[@]}" \
   -x '*.DS_Store' -x '*.log'
