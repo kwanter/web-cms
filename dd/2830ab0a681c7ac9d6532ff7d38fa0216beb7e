@@ -1,0 +1,23 @@
+frontend/src/components/cms/wp-editor/sidebar/block-settings.test.tsx
+  s_275671eeb98cae::t_93ace8ae98656f 1-38
+frontend/src/components/cms/wp-editor/sidebar/block-settings.tsx
+  s_275671eeb98cae::t_797628e0983b0a 3
+  s_275671eeb98cae::t_673732385bc529 79,81-82,84-87
+  s_275671eeb98cae::t_6c14cf8909856e 80,83
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "dd2830ab0a681c7ac9d6532ff7d38fa0216beb7e",
+  "prompts": {},
+  "sessions": {
+    "s_275671eeb98cae": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_f3d15ce66ffek4HO8M935sFn3l",
+        "model": "unknown"
+      },
+      "human_author": "ragrin <kwanterpepen@gmail.com>"
+    }
+  }
+}
