@@ -5683,6 +5683,38 @@ body[data-contrast="yellow_black"] .ketua-page__profile-copy p:not(.ketua-page__
   margin: 0 auto;
 }
 
+/* Image alignment published from the editor's Image Settings panel
+   (alignnone | alignleft | aligncenter | alignright | alignwide | alignfull).
+   Mirrors the .wp-editor-canvas rules, for bare <img> and figure-wrapped
+   images alike — the align* class sits on the img in both shapes. */
+.article-body img.alignleft,
+.article-body figure.wp-block-image img.alignleft {
+  margin-left: 0;
+  margin-right: auto;
+}
+
+.article-body img.aligncenter,
+.article-body figure.wp-block-image img.aligncenter {
+  margin-left: auto;
+  margin-right: auto;
+}
+
+.article-body img.alignright,
+.article-body figure.wp-block-image img.alignright {
+  margin-left: auto;
+  margin-right: 0;
+}
+
+.article-body img.alignwide,
+.article-body figure.wp-block-image img.alignwide {
+  width: min(100%, 1024px);
+}
+
+.article-body img.alignfull,
+.article-body figure.wp-block-image img.alignfull {
+  width: 100%;
+}
+
 .article-body figcaption,
 .article-body caption {
   margin-top: 0.5rem;
