@@ -1,0 +1,22 @@
+frontend/src/app/api/attachment/[...path]/route.ts
+  s_275671eeb98cae::t_8b8894b8f7d8a7 10-11,16
+frontend/src/components/cms/wp-editor/wp-block-canvas.tsx
+  s_275671eeb98cae::t_8fe5e96411d0f3 26
+  s_275671eeb98cae::t_81ccf978d973b7 19,30
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "f6d245b61e26180d0ba66449bdd3f47e06ca2b38",
+  "prompts": {},
+  "sessions": {
+    "s_275671eeb98cae": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_f3d15ce66ffek4HO8M935sFn3l",
+        "model": "unknown"
+      },
+      "human_author": "ragrin <kwanterpepen@gmail.com>"
+    }
+  }
+}
