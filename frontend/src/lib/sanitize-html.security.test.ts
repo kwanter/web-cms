@@ -28,9 +28,19 @@ describe("sanitizeHtml security regression", () => {
     expect(output).toContain('referrerpolicy="no-referrer"');
   });
 
-  it("passes player.vimeo.com iframes (shared embed list)", () => {
+    it("passes player.vimeo.com iframes (shared embed list)", () => {
     const output = sanitizeHtml('<iframe src="https://player.vimeo.com/video/123"></iframe>');
 
     expect(output).toContain('src="https://player.vimeo.com/video/123"');
+  });
+
+  it("keeps attachment data attributes on any element (AC-002, SEC-002)", () => {
+    const output = sanitizeHtml(
+      '<div class="wp-attachment" data-pdf-embed="1" data-file-name="Laporan 2026.pdf" data-file-size="1048576"><a href="https://api.test/storage/attachments/laporan.pdf">Laporan</a></div>',
+    );
+
+    expect(output).toContain('data-file-name="Laporan 2026.pdf"');
+    expect(output).toContain('data-file-size="1048576"');
+    expect(output).toContain('data-pdf-embed="1"');
   });
 });
