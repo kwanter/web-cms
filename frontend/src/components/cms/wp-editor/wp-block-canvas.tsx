@@ -16,15 +16,18 @@ import StarterKit from "@tiptap/starter-kit";
 import { useCallback, useEffect, useImperativeHandle, useState } from "react";
 
 import { normalizeImagePatch } from "@/components/cms/wp-editor/image-attrs";
+import { WpAttachmentInsertDialog } from "@/components/cms/wp-editor/wp-attachment-insert-dialog";
 import { moveWpBlock, wpMoveShortcuts } from "@/components/cms/wp-editor/wp-block-move";
 import { getLiveEditorState } from "@/components/cms/wp-editor/wp-editor-state";
 import { WpGalleryInsertDialog } from "@/components/cms/wp-editor/wp-gallery-insert-dialog";
 import { WpInlineToolbar } from "@/components/cms/wp-editor/wp-inline-toolbar";
 import { WpMediaInsertDialog } from "@/components/cms/wp-editor/wp-media-insert-dialog";
 import { WpSlashInserter } from "@/components/cms/wp-editor/wp-slash-inserter";
+import { attachmentHtml } from "@/lib/attachment";
 
 import type { WpImageAttrs, WpLiveEditorState } from "@/components/cms/wp-editor/wp-editor-state";
 import type { WpImageInsertValue } from "@/components/cms/wp-editor/wp-media-insert-dialog";
+import type { WpAttachmentInsertValue } from "@/lib/attachment";
 import type { Ref } from "react";
 
 export type WpBlockCanvasHandle = {
@@ -183,6 +186,7 @@ function imageHtml({ src, alt, caption }: WpImageInsertValue): string {
 
 export function WpBlockCanvas({ value, onChange, onEditorStateChange, ref }: { value: string; onChange: (value: string) => void; onEditorStateChange?: (state: WpLiveEditorState) => void; ref?: Ref<WpBlockCanvasHandle> }) {
   const [imageDialogOpen, setImageDialogOpen] = useState(false);
+  const [attachmentDialogOpen, setAttachmentDialogOpen] = useState(false);
   const [galleryDialogOpen, setGalleryDialogOpen] = useState(false);
   const [imageDialogMode, setImageDialogMode] = useState<"insert" | "replace">("insert");
 
@@ -320,16 +324,23 @@ export function WpBlockCanvas({ value, onChange, onEditorStateChange, ref }: { v
     setImageDialogOpen(true);
   };
 
+  const openInsertAttachmentDialog = () => setAttachmentDialogOpen(true);
+
+  const insertAttachment = useCallback((value: WpAttachmentInsertValue) => {
+    editor?.chain().focus().insertContent(attachmentHtml(value)).run();
+  }, [editor]);
+
   return (
     <div className="min-w-0 max-w-full">
       {/* The toolbar lives outside the overflow-x shell: a sticky element
           inside a scroll container only sticks to that container. */}
-      <WpInlineToolbar editor={editor} onImage={openInsertImageDialog} />
+      <WpInlineToolbar editor={editor} onImage={openInsertImageDialog} onFile={openInsertAttachmentDialog} />
       <div className="wp-editor-shell min-w-0 max-w-full overflow-x-auto rounded-2xl bg-white p-1 sm:p-2">
         <EditorContent editor={editor} />
         <WpSlashInserter editor={editor} onGallery={() => setGalleryDialogOpen(true)} onImage={openInsertImageDialog} />
       </div>
       <WpMediaInsertDialog open={imageDialogOpen} onOpenChange={setImageDialogOpen} onInsert={insertImage} title={imageDialogMode === "replace" ? "Replace image" : "Insert image"} />
+      <WpAttachmentInsertDialog open={attachmentDialogOpen} onOpenChange={setAttachmentDialogOpen} onInsert={insertAttachment} />
       <WpGalleryInsertDialog open={galleryDialogOpen} onOpenChange={setGalleryDialogOpen} onInsert={insertGallery} />
     </div>
   );
