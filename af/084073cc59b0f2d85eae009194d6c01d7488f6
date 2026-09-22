@@ -1,0 +1,35 @@
+VERSION
+  s_9f43f4976ff567::t_b7e60dd7ae42c3 1
+backend/tests/Feature/Api/V1/HealthEndpointTest.php
+  s_9f43f4976ff567::t_028c972dfc002d 5
+  s_9f43f4976ff567::t_ccfa26decc5702 14-15
+  s_9f43f4976ff567::t_6afbe43f3231e0 1-4,6-9,12-13,16-25
+  s_9f43f4976ff567::t_08de429edf1d65 10-11
+ops/scripts/cpanel-deploy.sh
+  s_9f43f4976ff567::t_eff889a6bc4c69 33,53-60,62-68
+plan/plan-bugfix-backend-bootstrap-v1.0.md
+  s_9f43f4976ff567::t_831da4faeefe9e 1-146
+ops/scripts/cpanel-package.test.sh
+  s_9f43f4976ff567::t_eff889a6bc4c69 22-31
+  s_9f43f4976ff567::t_6afbe43f3231e0 1-21,32-39,45-54
+  s_9f43f4976ff567::t_84151528395a03 44
+  s_9f43f4976ff567::t_7b3afb14ee673c 40-43
+ops/scripts/cpanel-package.sh
+  s_9f43f4976ff567::t_eff889a6bc4c69 98
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "af084073cc59b0f2d85eae009194d6c01d7488f6",
+  "prompts": {},
+  "sessions": {
+    "s_9f43f4976ff567": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a0c6aa-b253-7863-aff6-0ef4762eff62",
+        "model": "gpt-5.6-luna"
+      },
+      "human_author": "ragrin <kwanterpepen@gmail.com>"
+    }
+  }
+}
