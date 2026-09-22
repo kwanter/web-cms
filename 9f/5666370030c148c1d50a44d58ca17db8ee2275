@@ -1,0 +1,25 @@
+docs/adr/0006-pdf-attachment-same-origin-proxy.md
+  s_275671eeb98cae::t_adef07289d05ed 1-63
+spec/spec-feature-editor-attachment-embed.md
+  s_275671eeb98cae::t_baeb3b2ad08df6 1-275
+plan/plan-feature-editor-attachment-embed-v1.0.md
+  s_275671eeb98cae::t_6ed8c8249bb3ac 1-188
+docs/audit/clarification-report-attachment-embed-2026-09-21.md
+  s_275671eeb98cae::t_951f0f6b67c1d6 1-76
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "9f5666370030c148c1d50a44d58ca17db8ee2275",
+  "prompts": {},
+  "sessions": {
+    "s_275671eeb98cae": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_f3d15ce66ffek4HO8M935sFn3l",
+        "model": "unknown"
+      },
+      "human_author": "ragrin <kwanterpepen@gmail.com>"
+    }
+  }
+}
