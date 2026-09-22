@@ -34,6 +34,7 @@ import {
   SquareDashed,
   StretchHorizontal,
   Table2,
+  FileText,
   TextAlignJustify,
   Trash2,
   Undo2,
@@ -241,7 +242,7 @@ function TableInsertPicker({ editor }: { editor: Editor }) {
   );
 }
 
-export function WpInlineToolbar({ editor, onImage }: { editor: Editor | null; onImage: () => void }) {
+export function WpInlineToolbar({ editor, onImage, onFile }: { editor: Editor | null; onImage: () => void; onFile: () => void }) {
   useToolbarTick(editor);
   const toolbarRef = useRef<HTMLDivElement>(null);
   const [linkPanelOpen, setLinkPanelOpen] = useState(false);
@@ -392,6 +393,7 @@ export function WpInlineToolbar({ editor, onImage }: { editor: Editor | null; on
       <ToolButton label="Quote" active={editor.isActive("blockquote")} onClick={() => editor.chain().focus().toggleBlockquote().run()}><Quote className="size-4" /></ToolButton>
       <ToolButton label="Separator" onClick={() => editor.chain().focus().setHorizontalRule().run()}><SeparatorHorizontal className="size-4" /></ToolButton>
       <ToolButton label="Image" onClick={onImage}><ImageIcon className="size-4" /></ToolButton>
+      <ToolButton label="Sisipkan file" onClick={onFile}><FileText className="size-4" /></ToolButton>
       </div>
       {linkPanelOpen ? (
         <div data-testid="wp-link-panel" className="w-full max-w-full rounded-xl border border-slate-200 bg-white p-3 shadow-md shadow-slate-900/5">

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { parseAttachmentBlock, upgradeAttachmentBlocks } from "./attachment";
+import { attachmentHtml, parseAttachmentBlock, upgradeAttachmentBlocks } from "./attachment";
 import { sanitizeHtml } from "./sanitize-html";
 
 const MARKUP =
@@ -21,6 +21,28 @@ describe("sanitizeHtml attachment survival (AC-002, SEC-002)", () => {
     expect(out).toContain('data-file-name="Laporan 2026.pdf"');
     expect(out).toContain('data-file-size="1048576"');
     expect(out).toContain('href="https://api.pn-tanahgrogot.go.id/storage/attachments/laporan-2026.pdf"');
+  });
+});
+
+describe("attachmentHtml", () => {
+  it("escapes the file name and includes the size attribute (REQ-002)", () => {
+    const html = attachmentHtml({
+      url: "https://api.test/storage/attachments/laporan.pdf",
+      name: 'Laporan "<2026>" &amp; lampiran',
+      size: 2048,
+    });
+
+    expect(html).toContain('data-file-name="Laporan &quot;&lt;2026&gt;&quot; &amp;amp; lampiran"');
+    expect(html).toContain('data-file-size="2048"');
+    expect(html).toContain("<a href=\"https://api.test/storage/attachments/laporan.pdf\">");
+    expect(html).not.toContain('<2026>');
+  });
+
+  it("omits the size attribute and falls back to the URL file name", () => {
+    const html = attachmentHtml({ url: "https://api.test/storage/attachments/docs/standar.docx", name: "" });
+
+    expect(html).toContain("data-file-name=\"standar.docx\"");
+    expect(html).not.toContain("data-file-size");
   });
 });
 

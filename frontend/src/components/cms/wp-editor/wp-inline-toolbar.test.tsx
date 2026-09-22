@@ -26,7 +26,7 @@ describe("WpInlineToolbar link panel", () => {
   it("opens the link panel as a sibling row outside the scrolling toolbar row", async () => {
     const user = userEvent.setup();
     editor = createEditor();
-    render(<WpInlineToolbar editor={editor} onImage={vi.fn()} />);
+    render(<WpInlineToolbar editor={editor} onImage={vi.fn()} onFile={vi.fn()} />);
 
     expect(toolbarRow()).not.toBeNull();
     await user.click(screen.getByRole("button", { name: "Tautan" }));
@@ -39,7 +39,7 @@ describe("WpInlineToolbar link panel", () => {
   it("closes the link panel when the Tautan button is clicked again", async () => {
     const user = userEvent.setup();
     editor = createEditor();
-    render(<WpInlineToolbar editor={editor} onImage={vi.fn()} />);
+    render(<WpInlineToolbar editor={editor} onImage={vi.fn()} onFile={vi.fn()} />);
 
     await user.click(screen.getByRole("button", { name: "Tautan" }));
     expect(screen.getByPlaceholderText("https://contoh.id atau /halaman")).toBeDefined();
@@ -57,7 +57,7 @@ describe("WpInlineToolbar link panel behaviors", () => {
   it("applies a normalized link on Enter and closes the panel (AC-003)", async () => {
     const user = userEvent.setup();
     editor = createEditor();
-    render(<WpInlineToolbar editor={editor} onImage={vi.fn()} />);
+    render(<WpInlineToolbar editor={editor} onImage={vi.fn()} onFile={vi.fn()} />);
     await user.click(screen.getByRole("button", { name: "Tautan" }));
     const input = screen.getByPlaceholderText("https://contoh.id atau /halaman");
     await user.type(input, "https://contoh.id/halaman");
@@ -70,7 +70,7 @@ describe("WpInlineToolbar link panel behaviors", () => {
   it("warns and disables Terapkan for an invalid href (AC-004)", async () => {
     const user = userEvent.setup();
     editor = createEditor();
-    render(<WpInlineToolbar editor={editor} onImage={vi.fn()} />);
+    render(<WpInlineToolbar editor={editor} onImage={vi.fn()} onFile={vi.fn()} />);
     await user.click(screen.getByRole("button", { name: "Tautan" }));
     await user.type(screen.getByPlaceholderText("https://contoh.id atau /halaman"), "javascript:alert(1)");
 
@@ -81,7 +81,7 @@ describe("WpInlineToolbar link panel behaviors", () => {
   it("applies target _blank + rel noopener with the new-tab checkbox (AC-005)", async () => {
     const user = userEvent.setup();
     editor = createEditor();
-    render(<WpInlineToolbar editor={editor} onImage={vi.fn()} />);
+    render(<WpInlineToolbar editor={editor} onImage={vi.fn()} onFile={vi.fn()} />);
     await user.click(screen.getByRole("button", { name: "Tautan" }));
     await user.click(screen.getByRole("checkbox"));
     await user.type(screen.getByPlaceholderText("https://contoh.id atau /halaman"), "https://contoh.id/halaman");
@@ -93,7 +93,7 @@ describe("WpInlineToolbar link panel behaviors", () => {
   it("prefills href and new-tab from an existing link (AC-006)", async () => {
     const user = userEvent.setup();
     editor = createEditor('<p><a href="https://contoh.id/xyz" target="_blank">teks tautan</a></p>');
-    render(<WpInlineToolbar editor={editor} onImage={vi.fn()} />);
+    render(<WpInlineToolbar editor={editor} onImage={vi.fn()} onFile={vi.fn()} />);
     editor.commands.setTextSelection(3);
 
     await user.click(screen.getByRole("button", { name: "Tautan" }));
@@ -104,7 +104,7 @@ describe("WpInlineToolbar link panel behaviors", () => {
   it("removes the link from the panel and closes it (AC-008)", async () => {
     const user = userEvent.setup();
     editor = createEditor('<p><a href="https://contoh.id/xyz">teks tautan</a></p>');
-    render(<WpInlineToolbar editor={editor} onImage={vi.fn()} />);
+    render(<WpInlineToolbar editor={editor} onImage={vi.fn()} onFile={vi.fn()} />);
     editor.commands.setTextSelection(3);
     await user.click(screen.getByRole("button", { name: "Tautan" }));
 
@@ -116,7 +116,7 @@ describe("WpInlineToolbar link panel behaviors", () => {
   it("row Lepas tautan button removes the link without the panel (AC-008)", async () => {
     const user = userEvent.setup();
     editor = createEditor();
-    render(<WpInlineToolbar editor={editor} onImage={vi.fn()} />);
+    render(<WpInlineToolbar editor={editor} onImage={vi.fn()} onFile={vi.fn()} />);
     await user.click(screen.getByRole("button", { name: "Tautan" }));
     await user.type(screen.getByPlaceholderText("https://contoh.id atau /halaman"), "https://contoh.id/halaman");
     await user.click(screen.getByRole("button", { name: "Terapkan" }));
@@ -128,7 +128,7 @@ describe("WpInlineToolbar link panel behaviors", () => {
   it("keeps the caret guard variable across panel toggles (AC-009)", async () => {
     const user = userEvent.setup();
     editor = createEditor();
-    render(<WpInlineToolbar editor={editor} onImage={vi.fn()} />);
+    render(<WpInlineToolbar editor={editor} onImage={vi.fn()} onFile={vi.fn()} />);
     const guard = () => document.documentElement.style.getPropertyValue("--wp-toolbar-offset");
     expect(guard()).toBe("72px");
 
