@@ -1,0 +1,20 @@
+plan/plan-bugfix-production-auth-api-base-v1.0.md
+  s_b10f1f59714b30::t_1a2ecf9cd9ef43 150,191-195
+  s_b10f1f59714b30::t_fb81d4a88a0486 196
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "f41a73190604088b51482fb939c256dbd14a49d8",
+  "prompts": {},
+  "sessions": {
+    "s_b10f1f59714b30": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_f382ccf7cffewsxFf6Nh4qiBlU",
+        "model": "unknown"
+      },
+      "human_author": "ragrin <kwanterpepen@gmail.com>"
+    }
+  }
+}
