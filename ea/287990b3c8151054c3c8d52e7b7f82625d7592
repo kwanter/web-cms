@@ -1,0 +1,42 @@
+frontend/src/lib/attachment.ts
+  s_275671eeb98cae::t_0e916ac99c4961 135
+  s_275671eeb98cae::t_e0d876a10be1d5 105-134,136-141
+frontend/src/components/public/static-page-screen.tsx
+  s_275671eeb98cae::t_8ec86f3741d7a3 4,8,14-24
+  s_275671eeb98cae::t_c6cbf6dd95c9ff 55
+frontend/.gitignore
+  s_275671eeb98cae::t_47e99fc8542d39 14
+frontend/package.json
+  s_275671eeb98cae::t_47e99fc8542d39 10
+  s_275671eeb98cae::t_3835d9dd32b2f7 47
+  s_275671eeb98cae::t_55b0c8333ba51d 7-8
+frontend/src/components/public/news-detail-screen.tsx
+  s_275671eeb98cae::t_22c894610234ba 5,12,147
+  s_275671eeb98cae::t_d2752760f3c6ff 111-121
+frontend/src/lib/attachment.test.ts
+  s_275671eeb98cae::t_28040ae71bb368 1,3,6-11
+  s_275671eeb98cae::t_3cd29bbbffa8f9 128-186
+  s_275671eeb98cae::t_1c37a82ca8fe6b 12
+frontend/src/app/globals.css
+  s_275671eeb98cae::t_ec0d57eb97fe13 5718-5749
+frontend/scripts/copy-pdf-worker.mjs
+  s_275671eeb98cae::t_83c7746a603431 1-14
+frontend/package-lock.json
+  s_275671eeb98cae::t_602a10b1cf4d42 33,1882-2146,11849-11860
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "ea287990b3c8151054c3c8d52e7b7f82625d7592",
+  "prompts": {},
+  "sessions": {
+    "s_275671eeb98cae": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_f3d15ce66ffek4HO8M935sFn3l",
+        "model": "unknown"
+      },
+      "human_author": "ragrin <kwanterpepen@gmail.com>"
+    }
+  }
+}
