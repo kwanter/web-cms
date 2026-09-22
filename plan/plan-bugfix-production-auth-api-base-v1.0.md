@@ -144,9 +144,9 @@ errors. Existing guard tests may already pass and are not the RED proof.
 | TASK-006 | Execute; see below | REQ-001, REQ-003, CON-006 | [x] | 2026-09-22 |
 | TASK-007 | Execute; see below | REQ-003, CON-001, CON-005 | [x] | 2026-09-22 |
 | TASK-008 | Execute; see below | REQ-002, CON-004 | [x] | 2026-09-22 |
-| TASK-009 | Execute; see below | REQ-002, CON-001, CON-003 | [ ] | |
-| TASK-010 | Execute; see below | CON-004, REQ-003 | [ ] | |
-| TASK-011 | VERIFY; see below | - | [ ] | |
+| TASK-009 | Execute; see below | REQ-002, CON-001, CON-003 | [x] | 2026-09-22 |
+| TASK-010 | Execute; see below | CON-004, REQ-003 | [x] | 2026-09-22 |
+| TASK-011 | VERIFY; see below | - | [ ] | Blocked — see evidence |
 | TASK-012 | APPROVAL; see below | - | [ ] | |
 
 **TASK-006**: Add the smallest compiled-artifact validation needed at the
@@ -230,6 +230,80 @@ for explicit approval before production upload and Phase 3.
   500 blocker is no longer present.
 - TASK-009 rebuild, TASK-010 packaging, and TASK-011 full verification remain
   outstanding.
+
+#### Phase 2 verification evidence (2026-09-22)
+
+**TASK-009 — release rebuild (completed).**
+
+- Backend target confirmed from `ops/CPANEL_DEPLOYMENT.md:102` and
+  `frontend/.env.production:2` as `https://api.pn-tanahgrogot.go.id/api/v1`.
+- Command, run with the browser base, server base, and
+  `BACKEND_API_KEY_ID=build-v1` set at process level, and both signing
+  secrets exported from `frontend/.env.production` without being printed:
+  `npm run build:release`.
+- Result: exit 0. `[browser-base] OK`, compile OK, TypeScript OK,
+  prerender 58/58 in 7.9 s, `scan-secrets PASSED` on static/server/standalone,
+  `[browser-artifact] OK: 3 compiled resolver(s),
+  https://api.pn-tanahgrogot.go.id/api/v1`.
+- Receipt `.next/browser-artifact.json`: mode `production`, buildId
+  `mJu9Ox8br6w3c_KANF4fJ`, base `https://api.pn-tanahgrogot.go.id/api/v1`,
+  152 hashed static files.
+- DEP-002 deviation, recorded for TASK-012: the build ran on Darwin arm64,
+  not the supported Linux target. CI's `release.yml` remains the Linux path.
+- Two earlier attempts failed before this one: attempt 1 on a transient
+  prerender timeout for `GET /api/v1/public/chrome`, attempt 2 after a
+  successful prerender because `scan-secrets` found no secrets in
+  `process.env`. Both causes are documented in `ops/CPANEL_DEPLOYMENT.md` §4.
+
+**TASK-010 — packaging and verification (completed).**
+
+- `NEXT_PUBLIC_BACKEND_API_BASE_URL=https://api.pn-tanahgrogot.go.id/api/v1
+  bash ops/scripts/cpanel-package.sh 1.16.5` exited 0; the compiled-artifact
+  gate passed at both the source build and the staged copy.
+- `cpanel-package.test.sh web-cms-1.16.5.tar.gz` passed, re-validating the
+  receipt on the extracted tree.
+- Archives: `web-cms-1.16.5.tar.gz`
+  sha256 `d2c447886bcace3f3b3d14980764c26a4e7e2b039c12fac2b94297d8a1503a7c`,
+  `web-cms-1.16.5.zip`
+  sha256 `7bae1597850e2b8ffd15ea308c1f92fe16b2842845a3fd166f70ac454feeb6ec`.
+- Archive contents confirmed: receipt with `mode: production` and the correct
+  base, `frontend/public/pdf.worker.min.mjs`, static chunks under the matching
+  build ID, and no `.env*`, `tests/`, or `.git/` entries.
+
+**TASK-011 — verification (NOT complete: one required check fails).**
+
+Passing:
+
+- Frontend tests: `npm run test` -> 82 files, 638 tests, 638 passed.
+- `npm run typecheck` -> 0 errors.
+- `npm run lint` -> no issues (after adding the required blank line between
+  the builtin and external import groups in `check-browser-artifact.mjs`).
+- `npm run check:client-boundary` -> OK, 147 static files.
+- `npm run check:isr-manifest` -> OK, classification and inventory consistent.
+- `npm run budget:status` -> 25 / 200 total attempts.
+- `bash -n` on the four release scripts and `shellcheck -S warning` -> clean.
+- Phase 1 regression harness re-run after the build: 7 tests, 7 passed.
+- Gate exercised against the real production build: correct base accepted;
+  a wrong base rejected with "differs from the selected target"; a loopback
+  base rejected with "expected an HTTPS browser API base ... non-loopback".
+
+Failing:
+
+- `composer test` -> 1067 passed, 3 failed, 1 skipped, 5764 assertions.
+- The 3 failures are `SippStatisticsAutoSyncTest`, each throwing
+  `InvalidArgumentException: URL tidak boleh mengarah ke alamat privat/internal`
+  from `app/Support/Net/SafeOutboundUrl.php:108`.
+- Root cause is independent of this plan: `SafeOutboundUrl` performs live DNS
+  resolution before fetching, and `sipp.pn-tanahgrogot.go.id` publicly resolves
+  to the RFC 1918 address `192.168.5.11`. Confirmed against Cloudflare
+  `1.1.1.1`, Google `8.8.8.8`, and Quad9 `9.9.9.9`, all agreeing, with no
+  `/etc/hosts` entry and Cloudflare NS for the zone. Sibling hosts
+  `api.` and `test.` correctly resolve to `103.58.102.40`.
+- This plan changed no backend file: the diff against `af084073` touches only
+  `frontend/` and `ops/`. The pre-push gate runs `--testsuite=Unit` only, so
+  this Feature test is outside it, which is why the failure is pre-existing.
+- Recorded as a separate pre-existing production defect, not a regression from
+  this change. TASK-011 therefore stays open.
 
 ### Implementation Phase 3: Frontend Rollout and Smoke Verification
 

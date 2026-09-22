@@ -460,7 +460,7 @@ NEXT_PUBLIC_BACKEND_API_BASE_URL=https://api.pn-tanahgrogot.go.id/api/v1 \
 cd ..
 ```
 
-#### Build-time browser configuration
+### Build-time browser configuration
 
 `NEXT_PUBLIC_BACKEND_API_BASE_URL` is **inlined into the client JavaScript at
 build time**. It must end in `/api/v1` and point at the backend that serves the
@@ -474,15 +474,22 @@ frontend.
 - `BACKEND_API_KEY_ID=build-v1` selects `BACKEND_API_BUILD_SHARED_SECRET` for
   signed release prerender reads. It is a different key from the runtime
   `BACKEND_API_SHARED_SECRET`; the wrong combination fails signed reads.
+- Export **both** secrets into the process environment as well. `scan-secrets`
+  reads them from `process.env`, not from the dotenv files, so a build that
+  compiles and prerenders cleanly still exits 1 with
+  `No real secrets configured in environment` and the browser artifact receipt
+  is never recorded. CI provides them from its protected environment; locally
+  read them from `frontend/.env.production` and pass them without echoing.
+  Never write the values into the command line or the script itself.
 
-#### Validation-only builds are not releasable
+### Validation-only builds are not releasable
 
 `npm run build:validation` runs with `CI_ALLOW_EMPTY_CMS_PRERENDER=1` so it can
 build without a reachable backend. Its output is for validation only. Never
 upload or distribute it as a production release, and never substitute it when a
 release build fails — fix the backend and rebuild instead.
 
-#### Artifact verification
+### Artifact verification
 
 `npm run build:release` records `frontend/.next/browser-artifact.json`: the
 selected base, the build ID, and a SHA-256 for every static file.
@@ -494,10 +501,16 @@ the selected target, or if any file changed after the receipt was written.
 Verify an archive before uploading:
 
 ```bash
-bash ops/scripts/cpanel-package.test.sh web-cms-1.16.5.tar.gz
+NEXT_PUBLIC_BACKEND_API_BASE_URL=https://api.pn-tanahgrogot.go.id/api/v1 \
+  bash ops/scripts/cpanel-package.test.sh web-cms-1.16.5.tar.gz
 ```
 
-#### Frontend replacement and rollback
+The same variable is required when *creating* the package. `cpanel-package.sh`
+validates the compiled base against it before clearing caches and again on the
+staged copy, so packaging fails closed if it is unset, loopback, or different
+from what the bundle actually calls.
+
+### Frontend replacement and rollback
 
 1. Before replacing, download the current `frontend/` application root and its
    `.next/` assets out of band, and record the active Node.js application root
