@@ -1,0 +1,21 @@
+frontend/scripts/patch-server-config.mjs
+  s_9f43f4976ff567::t_a61809ccf99626 25-28
+ops/scripts/cpanel-package.sh
+  s_9f43f4976ff567::t_a61809ccf99626 192-196
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "10bb45e95a72b8b176bfe72eb88496793fd802e1",
+  "prompts": {},
+  "sessions": {
+    "s_9f43f4976ff567": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a0c6aa-b253-7863-aff6-0ef4762eff62",
+        "model": "gpt-5.6-luna"
+      },
+      "human_author": "ragrin <kwanterpepen@gmail.com>"
+    }
+  }
+}
