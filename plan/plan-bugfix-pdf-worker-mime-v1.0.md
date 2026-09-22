@@ -2,17 +2,18 @@
 goal: Restore production PDF viewing by serving the pdf.js worker from a JavaScript MIME path
 version: 1.0
 date_created: 2026-09-22
-status: "Planned"
+status: "Awaiting operator upload — TASK-013"
 tags: ["bug-fix", "remediation", "patch", "tdd"]
 ---
 
 # Introduction
 
-![Status: Planned](https://img.shields.io/badge/status-Planned-blue)
+![Status: In progress](https://img.shields.io/badge/status-In_progress-blue)
 
-Every published PDF falls back to the download message in production
-(`spec/spec-feature-editor-attachment-library-picker.md` §9.1 KL-002). Root
-cause, verified against the live host on 2026-09-22:
+The reported published PDF falls back to the download message in production
+(`spec/spec-feature-editor-attachment-library-picker.md` §9.1 KL-002).
+The worker MIME mismatch is the leading diagnosis from HTTP observations on
+2026-09-22; browser reproduction remains pending:
 
 - pdf.js **v6.3.289** is ESM-only and constructs the worker as a **module
   script**: `new Worker(workerSrc, { type: "module" })`
@@ -29,11 +30,12 @@ cause, verified against the live host on 2026-09-22:
   charset=UTF-8`** (verified on a deployed Next chunk), and local development
   is unaffected because `next dev` serves `.mjs` as `text/javascript`.
 
-The proxy chain is healthy (proxy 200 / 4.3 MB / 2.6 s; direct storage 200;
-CSP `worker-src` falls back to `script-src 'self'`), so the MIME path is the
-single root cause. Fix: ship the worker from a `.js` filename and pin its
-`Content-Type` through app-owned headers — no server configuration, which is
-the environment-specific, silently-failing class ADR-0006 declined for CORS.
+The observed proxy chain returned valid PDF responses (proxy 200 / 4.3 MB /
+2.6 s; direct storage 200). This supports the MIME diagnosis but does not
+exclude other browser failures. Ship the worker from a `.js` filename and
+declare its `Content-Type` through Next.js headers. If LiteSpeed serves the
+asset directly, its MIME mapping still takes precedence over Node behavior;
+verify the actual deployed response before closing KL-002.
 
 ## 1. Requirements & Constraints (Fix Constraints)
 
@@ -78,7 +80,7 @@ the environment-specific, silently-failing class ADR-0006 declined for CORS.
 | TASK-002 | New header-rule test (N2) | REQ-004 | [x] | 2026-09-22 |
 | TASK-003 | New workerSrc contract test (N3) | REQ-002 | [x] | 2026-09-22 |
 | TASK-004 | VERIFY: three tests MUST fail (RED) | CON-004 | [x] | 2026-09-22 |
-| TASK-005 | APPROVAL: 🛑 stop for user approval | - | [ ] | |
+| TASK-005 | Phase 2 approved | - | [x] | 2026-09-22 |
 
 Notes:
 
@@ -119,11 +121,11 @@ Notes:
 
 | Task | Description | Ref ID | Done | Date |
 | --- | --- | --- | --- | --- |
-| TASK-006 | Copier emits .js; purge stale .mjs (N4) | REQ-001/003 | [x] | 2026-09-22 |
-| TASK-007 | workerSrc path + test pin update (N5) | REQ-002 | [x] | 2026-09-22 |
+| TASK-006 | Copier + cleanup (N4) | REQ-001/003 | [x] | 2026-09-22 |
+| TASK-007 | Worker path + test pin (N5) | REQ-002 | [x] | 2026-09-22 |
 | TASK-008 | next.config Content-Type rule (N6) | REQ-004 | [x] | 2026-09-22 |
-| TASK-009 | VERIFY (GREEN): focused + full checks | CON-004 | [x] | 2026-09-22 |
-| TASK-010 | APPROVAL: 🛑 stop before the release phase | - | [ ] | |
+| TASK-009 | GREEN: focused + full checks | CON-004 | [x] | 2026-09-22 |
+| TASK-010 | Local commit and release approved | - | [x] | 2026-09-22 |
 
 Notes:
 
@@ -140,14 +142,28 @@ Notes:
   `npm run typecheck`, `npm run lint`, `npm run check:client-boundary` with
   zero regressions.
 
+#### Phase 2 verification and release approval
+
+- Reverified on 2026-09-22 without output-filter pipelines: 84 test files,
+  643 tests passed; typecheck, lint, client-boundary and diff checks exited 0.
+- Packaging/browser-base regression harness: 7 tests passed.
+- Runtime dependency audit: 0 vulnerabilities (`npm audit --omit=dev`).
+- User approved local commits and Phase 3. No remote push or upload approved.
+- Work isolated on `feature/pdf-worker-mime`; library-picker documents remain
+  outside hotfix commits. Generated `.js` is ignored, not committed.
+- Independent review found no blocker to local build/package. Validation-only
+  builds do not copy the worker; their viewer coverage is outside this release.
+- The header unit test checks configuration, not the host response. Duplicate
+  worker-path assertions are not independent MIME evidence.
+
 ### Implementation Phase 3: Hotfix Release & Production Verification
 
 - **GOAL-003:** Ship 1.16.6 and prove the fix on the live host.
 
 | Task | Description | Ref ID | Done | Date |
 | --- | --- | --- | --- | --- |
-| TASK-011 | VERSION 1.16.6; release build + package (N7) | CON-005 | [ ] | |
-| TASK-012 | VERIFY: receipt; .js in archive; no .mjs | REQ-001/003 | [ ] | |
+| TASK-011 | Build and package 1.16.6 | CON-005 | [x] | 2026-09-22 |
+| TASK-012 | Verify receipt and worker | REQ-001/003 | [x] | 2026-09-22 |
 | TASK-013 | APPROVAL: 🛑 artifact + checksums; upload | CON-005 | [ ] | |
 | TASK-014 | VERIFY live: worker MIME + viewer (N8) | REQ-004/005 | [ ] | |
 | TASK-015 | APPROVAL: 🛑 evidence; declare KL-002 resolved | - | [ ] | |
@@ -169,6 +185,52 @@ Notes:
   confirm the viewer renders (no fallback message); login unaffected.
   The cPanel upload itself is an operator step (File Manager + Node.js
   restart, runbook §4).
+
+#### Phase 3 local release evidence (2026-09-22)
+
+- Hotfix commit: `bcec962`; release-version commit: `2a7e357`.
+  The compiled frontend uses `2a7e357` as its build revision and `1.16.6`
+  as its version; later documentation commits do not change those bytes.
+- `build:release`: exit 0; 58 pages generated using signed backend reads.
+  No validation-only empty-prerender mode. Secret scan passed for static,
+  server and standalone trees; browser receipt matches the production API.
+- ISR manifest gate: passed. Build ledger: 25 of 200 allowed attempts.
+- `cpanel-package.sh 1.16.6` and archive closure test: exit 0.
+- Both ZIP and TAR verified independently: manifest version, checksum,
+  generated header rule, no dotenv files, and exact worker byte identity.
+  `frontend/public/pdf.worker.min.mjs` is absent; dependency-owned ESM files
+  in `node_modules` are expected and remain untouched.
+- HTTP smoke from the extracted TAR: worker returns 200, `text/javascript`,
+  `X-Content-Type-Options: nosniff`, and 1,265,413 byte-identical bytes.
+  `/cms/login` returns 200; no authenticated login was performed.
+- An initial HTTP smoke attempt targeted packaging's deleted staging folder
+  and failed before server startup. Retrying from the extracted archive
+  succeeded; the initial harness failure is not production evidence.
+- Built on macOS under the user's approved local-build workflow. This does
+  not establish Linux/cPanel runtime compatibility for every native module.
+- Backend code is unchanged. Its known earlier test failures were not fixed
+  or rerun as part of this frontend-only hotfix.
+
+Artifacts at repository root:
+
+- `web-cms-1.16.6.tar.gz`: 58,246,560 bytes. SHA-256:
+
+  ```text
+  fa92e13b9ce9041d88c1e9e398288219011a0ce49347c1c032247052c806e081
+  ```
+
+- `web-cms-1.16.6.zip`: 68,982,664 bytes. SHA-256:
+
+  ```text
+  94dd7d3cec29638695d9ee852f2c015661929c7ff3f18741d73382ca987ae01d
+  ```
+
+TASK-013 handoff: back up the existing frontend application and matching
+assets, replace only the frontend with this verified build, preserve runtime
+environment settings, and restart the Node.js app. Do not execute the
+packager's generic first-install backend/migration checklist for this hotfix.
+After upload, verify worker MIME, actual PDF rendering and login in a fresh
+browser session. No upload or remote push has been performed by this session.
 
 ## 3. Rollback Strategy
 
@@ -213,19 +275,19 @@ Notes:
 - **Edge cases considered**: stale `.mjs` left in the working tree or a
   previously extracted package; pdfjs-dist upgrades changing worker bytes
   (byte-identity forces a conscious re-pin); hosts with unusual `.js`
-  defaults (mitigated by the explicit header); old cached pages still
-  requesting `/pdf.worker.min.mjs` (already broken; 404 is not a regression).
+   defaults (Next.js header applies only when Node serves the asset); old
+   cached pages still requesting `/pdf.worker.min.mjs` may receive 404.
 - **Honest limit**: the host MIME mapping itself cannot be reproduced inside
   Vitest — production verification is the curl check in TASK-014, recorded as
   evidence rather than an automated assertion.
 
 ## 7. Risks & Assumptions
 
-- **RISK-001**: A host could serve `.js` with a non-JS MIME — mitigated by
-  REQ-004's explicit app-owned header.
+- **RISK-001**: A host could serve `.js` with a non-JS MIME. REQ-004 protects
+  Node-served responses, not front-server static overrides. Verify live.
 - **RISK-002**: Cached pages may still reference `/pdf.worker.min.mjs`
-  (404 after deploy). Those sessions are already broken today; no functional
-  regression.
+  (404 after deploy). Failure was observed on one production page, not every
+  session or host. Users may need a reload; legacy compatibility is not proven.
 - **RISK-003**: The byte-identity assertion couples the copied asset to the
   installed pdfjs-dist version — upgrading pdfjs-dist requires re-running the
   copier, which the build already does.
