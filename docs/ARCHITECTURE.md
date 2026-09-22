@@ -29,7 +29,8 @@ web-cms/
 │   ├── src/app/                 # App Router; /cms admin SPA, public pages
 │   ├── src/components/
 │   │   └── cms/wp-editor/      # TipTap editor blocks and attachment schema
-│   └── src/lib/                 # cms-client (server, signed) | cms-browser-client | cms-admin-client (Sanctum)
+│   ├── src/lib/                 # cms-client (server, signed) | cms-browser-client | cms-admin-client (Sanctum)
+│   └── scripts/                 # build guards: check-browser-base, check-browser-artifact, scan-secrets
 ├── packages/updater/            # SEALED self-deployment subsystem (WebCms\Updater, ~13k LOC)
 ├── ops/                         # cPanel pipeline scripts + runbooks (DEPLOYMENT, UPDATE-SYSTEM, ...)
 ├── docs/                        # INDEX.md, dated audits (audit-YYYY-MM-DD/), adr-*.md at docs/ root
@@ -48,6 +49,7 @@ web-cms/
 | `frontend/src/components/cms/wp-editor/wp-block-move.test.ts` | Editor block-move | Headless TipTap seam for `moveWpBlock`/`wpMoveShortcuts` (anchor-block, single-undo). |
 | `frontend/src/components/cms/wp-editor/wp-attachment-node.test.ts`, `wp-block-canvas.test.tsx` | Editor attachment | Headless TipTap and actual canvas seams for attachment serialization, insertion ordering, published upgrade, round-trip, and deletion. |
 | `frontend/src/**/*.test.ts(x)` | Co-located | Vitest 3; setup in `vitest.config.ts` + `vitest.setup.tsx`. |
+| `ops/scripts/cpanel-browser-base.test.mjs` | Release packaging | `node --test`. Runs the real `cpanel-package.sh` in a temp tree with a webpack-compiled auth client and intercepted `getAuthUser()` fetch; asserts a bad compiled browser API base is rejected before archives are published. |
 
 Test env rules (non-negotiable): `composer test` runs `ops/scripts/preflight.sh`
 first (deletes `bootstrap/cache/*.php`); secrets injected by `phpunit.xml`

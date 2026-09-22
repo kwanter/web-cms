@@ -13,6 +13,7 @@ if [ ! -f "$PACKAGE" ]; then
 fi
 
 tar -xzf "$PACKAGE" -C "$TMP_DIR"
+node "$PROJECT_DIR/frontend/scripts/check-browser-artifact.mjs" "$TMP_DIR/frontend"
 
 if find "$TMP_DIR" -type f \( -name '.env' -o -name '.env.*' \) -print -quit | grep -q .; then
   echo "FAIL: package contains a dotenv file" >&2

@@ -450,13 +450,70 @@ php artisan event:cache
 php artisan optimize:clear
 cd ..
 
-# Frontend build
+# Frontend build — MUST be a release build with an explicit browser base
 cd frontend
 rm -rf .next
 npm install
-npm run build
+NEXT_PUBLIC_BACKEND_API_BASE_URL=https://api.pn-tanahgrogot.go.id/api/v1 \
+  BACKEND_API_KEY_ID=build-v1 \
+  npm run build:release
 cd ..
 ```
+
+#### Build-time browser configuration
+
+`NEXT_PUBLIC_BACKEND_API_BASE_URL` is **inlined into the client JavaScript at
+build time**. It must end in `/api/v1` and point at the backend that serves the
+frontend.
+
+- Pass it as a process-level variable as shown above. Do **not** edit
+  `frontend/.env.local` to repair a release: Next.js resolves
+  `.env.production.local` > `.env.local` > `.env.production` > `.env`, so a
+  personal `.env.local` silently wins and bakes `http://localhost:8000` into
+  the bundle. Changing `.env` in cPanel after upload cannot repair it.
+- `BACKEND_API_KEY_ID=build-v1` selects `BACKEND_API_BUILD_SHARED_SECRET` for
+  signed release prerender reads. It is a different key from the runtime
+  `BACKEND_API_SHARED_SECRET`; the wrong combination fails signed reads.
+
+#### Validation-only builds are not releasable
+
+`npm run build:validation` runs with `CI_ALLOW_EMPTY_CMS_PRERENDER=1` so it can
+build without a reachable backend. Its output is for validation only. Never
+upload or distribute it as a production release, and never substitute it when a
+release build fails — fix the backend and rebuild instead.
+
+#### Artifact verification
+
+`npm run build:release` records `frontend/.next/browser-artifact.json`: the
+selected base, the build ID, and a SHA-256 for every static file.
+`ops/scripts/cpanel-package.sh` re-verifies that receipt against the compiled
+chunks **before creating any archive**, and again on the staged copy. Packaging
+fails closed if the compiled browser base is missing, loopback, different from
+the selected target, or if any file changed after the receipt was written.
+
+Verify an archive before uploading:
+
+```bash
+bash ops/scripts/cpanel-package.test.sh web-cms-1.16.5.tar.gz
+```
+
+#### Frontend replacement and rollback
+
+1. Before replacing, download the current `frontend/` application root and its
+   `.next/` assets out of band, and record the active Node.js application root
+   and startup file.
+2. Upload the verified archive and extract it over the application root so the
+   server code and static chunks come from the **same** build. Mixing old and
+   new chunks leaves stale behavior behind.
+3. Preserve the production environment settings and restart the application
+   from the cPanel Node.js UI.
+4. In a fresh browser session, open `/cms/login` and confirm no authentication
+   request targets `localhost`. A logged-out `auth/user` HTTP 401 is an
+   expected unauthenticated response, not a transport regression.
+5. To roll back, restore the saved application root and matching assets,
+   preserve runtime configuration, restart through cPanel, and re-verify.
+   Restoring the pre-fix bundle only returns the previous state — it still
+   contains the localhost login defect, so it is not a recovery.
 
 If build passes, package files.
 

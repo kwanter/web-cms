@@ -68,6 +68,9 @@ if [ $# -ge 1 ] && [[ "${1}" != -* ]] && [ -f "$PROJECT_DIR/VERSION" ]; then
   fi
 fi
 
+# Inspect the actual build before clearing caches or replacing any artifact.
+node "$PROJECT_DIR/frontend/scripts/check-browser-artifact.mjs" "$PROJECT_DIR/frontend"
+
 echo "==> Packaging web-cms $VERSION for cPanel..."
 echo "==> Layout: $LAYOUT"
 echo "==> Build dir: $BUILD_DIR"
@@ -212,6 +215,8 @@ find "$BUILD_DIR/frontend" -maxdepth 1 -name 'tailwind.config.*' -delete
 find "$BUILD_DIR/frontend" -maxdepth 1 -name 'postcss.config.*' -delete
 mkdir -p "$BUILD_DIR/frontend/.next"
 cp -R "$PROJECT_DIR/frontend/.next/static" "$BUILD_DIR/frontend/.next/"
+cp "$PROJECT_DIR/frontend/.next/browser-artifact.json" "$BUILD_DIR/frontend/.next/"
+node "$PROJECT_DIR/frontend/scripts/check-browser-artifact.mjs" "$BUILD_DIR/frontend"
 
 # Copy public assets (favicon, robots, etc)
 mkdir -p "$BUILD_DIR/frontend/public"
