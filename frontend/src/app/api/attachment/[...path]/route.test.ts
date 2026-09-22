@@ -82,4 +82,42 @@ describe("GET /api/attachment/[...path]", () => {
 
     expect(response.status).toBe(502);
   });
+
+  it("streams library media files through the same-origin proxy (AC-008)", async () => {
+    fetchMock.mockResolvedValue(upstreamPdf());
+
+    const response = await GET(
+      new Request("https://test.test/api/attachment/media/aB3xY9zQ/2026/09/laporan.pdf"),
+      ctx(["media", "aB3xY9zQ", "2026", "09", "laporan.pdf"]),
+    );
+
+    expect(response.status).toBe(200);
+    expect(fetchMock).toHaveBeenCalledWith(
+      "https://api.example.go.id/storage/media/aB3xY9zQ/2026/09/laporan.pdf",
+    );
+  });
+
+  it("rejects dot-leading segments (AC-011)", async () => {
+    const response = await GET(new Request("https://test.test/api/attachment/x"), ctx(["attachments", ".env"]));
+
+    expect(response.status).toBe(403);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("rejects dot segments mid-path (AC-011)", async () => {
+    const response = await GET(
+      new Request("https://test.test/api/attachment/x"),
+      ctx(["media", "aB3xY9zQ", ".", "x.pdf"]),
+    );
+
+    expect(response.status).toBe(403);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("rejects non-allowlisted roots like livewire-tmp (AC-010)", async () => {
+    const response = await GET(new Request("https://test.test/api/attachment/x"), ctx(["livewire-tmp", "x"]));
+
+    expect(response.status).toBe(403);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
 });

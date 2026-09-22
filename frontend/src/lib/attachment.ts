@@ -6,6 +6,7 @@
  */
 
 import { getBrowserBackendOrigin } from "@/lib/api-config";
+import { ATTACHMENT_PROXY_STORAGE_PATH_PATTERN } from "@/lib/attachment-proxy-allowlist";
 
 export type WpAttachment = {
   url: string;
@@ -22,7 +23,7 @@ export type WpAttachmentInsertValue = {
   mime_type?: string;
 };
 
-const LOCAL_ATTACHMENT_PATH = /^\/storage\/attachments\/[A-Za-z0-9._-]+$/;
+const LOCAL_ATTACHMENT_PATH = ATTACHMENT_PROXY_STORAGE_PATH_PATTERN;
 
 function escapeHtml(value: string): string {
   return value
