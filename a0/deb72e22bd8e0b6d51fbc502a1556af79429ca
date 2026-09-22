@@ -1,0 +1,27 @@
+ops/CPANEL_DEPLOYMENT.md
+  s_b10f1f59714b30::t_d91b1cb2a4a782 463,485,492,513
+  s_b10f1f59714b30::t_7d51f4f0b42090 477-483
+  s_b10f1f59714b30::t_027dc4c2025764 504-505,508-511
+  s_b10f1f59714b30::t_7708b103db727a 512
+plan/plan-bugfix-production-auth-api-base-v1.0.md
+  s_b10f1f59714b30::t_b682105c26ffba 147-149,234-306
+  s_b10f1f59714b30::t_4c34fbd2ef7371 307
+frontend/scripts/check-browser-artifact.mjs
+  s_b10f1f59714b30::t_d11752ebe15df3 7
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "a0deb72e22bd8e0b6d51fbc502a1556af79429ca",
+  "prompts": {},
+  "sessions": {
+    "s_b10f1f59714b30": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_f382ccf7cffewsxFf6Nh4qiBlU",
+        "model": "unknown"
+      },
+      "human_author": "ragrin <kwanterpepen@gmail.com>"
+    }
+  }
+}
