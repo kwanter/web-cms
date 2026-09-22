@@ -1,0 +1,22 @@
+plan/plan-bugfix-pdf-worker-mime-v1.0.md
+  s_b10f1f59714b30::t_dfca768e4a908d 125,127
+  s_b10f1f59714b30::t_bcc6cc789f941b 5,165-166,189-233
+  s_b10f1f59714b30::t_fb8c30cb7e8204 11,13-16,33-38,83,124,128,145-158,278-279,286-287,289-290
+  s_b10f1f59714b30::t_0f0b8a1a87019c 234
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "1b20e5be8840dcc2a6868a22fbc17bdfc2138223",
+  "prompts": {},
+  "sessions": {
+    "s_b10f1f59714b30": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_f382ccf7cffewsxFf6Nh4qiBlU",
+        "model": "unknown"
+      },
+      "human_author": "ragrin <kwanterpepen@gmail.com>"
+    }
+  }
+}
