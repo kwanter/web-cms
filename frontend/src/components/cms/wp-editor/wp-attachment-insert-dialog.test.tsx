@@ -2,9 +2,9 @@ import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import type { AdminMediaFile } from "@/lib/cms-admin-types";
-
 import { WpAttachmentInsertDialog } from "./wp-attachment-insert-dialog";
+
+import type { AdminMediaFile } from "@/lib/cms-admin-types";
 
 const uploadMock = vi.fn();
 const listMock = vi.fn();

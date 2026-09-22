@@ -11,7 +11,8 @@ import { Label } from "@/components/ui/label";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { adminUploadAttachment } from "@/lib/cms-admin-client";
 
-import type { AdminMediaFile, WpAttachmentInsertValue } from "@/lib/attachment";
+import type { WpAttachmentInsertValue } from "@/lib/attachment";
+import type { AdminMediaFile } from "@/lib/cms-admin-types";
 
 export function fileToAttachmentValue(file: AdminMediaFile): WpAttachmentInsertValue {
   return {

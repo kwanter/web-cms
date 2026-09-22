@@ -5789,6 +5789,16 @@ body[data-contrast="yellow_black"] .ketua-page__profile-copy p:not(.ketua-page__
   text-align: center;
 }
 
+.article-body .wp-attachment-media {
+  margin: 0.75rem 0 0;
+}
+
+.article-body .wp-attachment-media video,
+.article-body .wp-attachment-media audio {
+  width: 100%;
+  border-radius: 12px;
+}
+
 .article-body .wp-attachment-card {
   display: flex;
   align-items: center;
