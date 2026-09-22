@@ -5715,6 +5715,38 @@ body[data-contrast="yellow_black"] .ketua-page__profile-copy p:not(.ketua-page__
   width: 100%;
 }
 
+.article-body .wp-attachment-viewer {
+  margin: 1.5em 0;
+}
+
+.article-body .wp-attachment-viewer canvas {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  margin: 0 auto 0.5rem;
+  border-radius: 0.75rem;
+}
+
+.article-body .wp-attachment-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin: 1.5em 0;
+  padding: 1rem 1.25rem;
+  border: 1px solid rgb(226 232 240);
+  border-radius: 0.75rem;
+  background: rgb(248 250 252);
+}
+
+.article-body .wp-attachment-card__name {
+  font-weight: 600;
+}
+
+.article-body a.wp-attachment-download {
+  font-weight: 600;
+}
+
 .article-body figcaption,
 .article-body caption {
   margin-top: 0.5rem;

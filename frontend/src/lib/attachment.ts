@@ -102,3 +102,40 @@ export function upgradeAttachmentBlocks(container: HTMLElement): void {
     block.append(card);
   }
 }
+
+/**
+ * Render every `.wp-attachment-viewer` placeholder with pdf.js (lazy import —
+ * pages without attachments never load the library). Failures degrade to a
+ * fallback message; the download link always stays functional.
+ */
+export async function renderPdfViewers(container: HTMLElement): Promise<void> {
+  const placeholders = Array.from(container.querySelectorAll<HTMLElement>(".wp-attachment-viewer"));
+  if (placeholders.length === 0) return;
+
+  const pdfjs = await import("pdfjs-dist");
+  pdfjs.GlobalWorkerOptions.workerSrc = "/pdf.worker.min.mjs";
+
+  for (const placeholder of placeholders) {
+    const src = placeholder.dataset.src;
+    const name = placeholder.dataset.name ?? "berkas";
+    if (!src) continue;
+
+    try {
+      const doc = await pdfjs.getDocument({ url: src }).promise;
+      placeholder.innerHTML = "";
+
+      for (let pageNumber = 1; pageNumber <= doc.numPages; pageNumber += 1) {
+        const page = await doc.getPage(pageNumber);
+        const viewport = page.getViewport({ scale: 1.5 });
+        const canvas = document.createElement("canvas");
+        canvas.width = Math.floor(viewport.width);
+        canvas.height = Math.floor(viewport.height);
+        canvas.className = "wp-attachment-viewer__page";
+        placeholder.append(canvas);
+        await page.render({ canvas, viewport }).promise;
+      }
+    } catch {
+      placeholder.textContent = `PDF tidak dapat ditampilkan. Gunakan tombol "Unduh ${name}" di bawah.`;
+    }
+  }
+}

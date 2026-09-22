@@ -1,7 +1,14 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
-import { attachmentHtml, parseAttachmentBlock, upgradeAttachmentBlocks } from "./attachment";
+import { attachmentHtml, parseAttachmentBlock, renderPdfViewers, upgradeAttachmentBlocks } from "./attachment";
 import { sanitizeHtml } from "./sanitize-html";
+
+const { getDocumentMock } = vi.hoisted(() => ({ getDocumentMock: vi.fn() }));
+
+vi.mock("pdfjs-dist", () => ({
+  GlobalWorkerOptions: { workerSrc: "" },
+  getDocument: getDocumentMock,
+}));
 
 const MARKUP =
   '<div class="wp-attachment" data-pdf-embed="1" data-file-name="Laporan 2026.pdf" data-file-size="1048576"><a href="https://api.pn-tanahgrogot.go.id/storage/attachments/laporan-2026.pdf">Laporan 2026.pdf</a></div>';
@@ -116,5 +123,64 @@ describe("upgradeAttachmentBlocks", () => {
 
     expect(container.querySelector("figure.wp-block-image img")).not.toBeNull();
     expect(container.querySelector(".wp-attachment-viewer")).not.toBeNull();
+  });
+});
+
+describe("renderPdfViewers", () => {
+  function pdfContainer(): HTMLElement {
+    const container = document.createElement("div");
+    container.innerHTML = MARKUP;
+    upgradeAttachmentBlocks(container);
+    return container;
+  }
+
+  it("renders pdf pages into the viewer placeholder via pdf.js (AC-004)", async () => {
+    const container = pdfContainer();
+    const renderMock = vi.fn(() => ({ promise: Promise.resolve() }));
+    getDocumentMock.mockReturnValue({
+      promise: Promise.resolve({
+        numPages: 1,
+        getPage: vi.fn(async () => ({
+          getViewport: vi.fn(() => ({ width: 150, height: 212 })),
+          render: renderMock,
+        })),
+      }),
+    });
+
+    await renderPdfViewers(container);
+
+    expect(getDocumentMock).toHaveBeenCalledWith(expect.objectContaining({ url: "/api/attachment/attachments/laporan-2026.pdf" }));
+    const placeholder = container.querySelector(".wp-attachment-viewer")!;
+    expect(placeholder.querySelector("canvas")).not.toBeNull();
+    expect(renderMock).toHaveBeenCalled();
+    // The download link survives the viewer render.
+    expect(container.querySelector("a.wp-attachment-download")).not.toBeNull();
+  });
+
+  it("sets the pdf.js worker to the same-origin path", async () => {
+    const container = pdfContainer();
+    getDocumentMock.mockReturnValue({ promise: Promise.resolve({ numPages: 0, getPage: vi.fn() }) });
+    const pdfjs = await import("pdfjs-dist");
+
+    await renderPdfViewers(container);
+
+    expect(pdfjs.GlobalWorkerOptions.workerSrc).toBe("/pdf.worker.min.mjs");
+  });
+
+  it("does not load pdf.js when there is no attachment (AC-009)", async () => {
+    const container = document.createElement("div");
+    container.innerHTML = "<p>tanpa lampiran</p>";
+
+    await renderPdfViewers(container);
+
+    expect(getDocumentMock).not.toHaveBeenCalled();
+  });
+
+  it("shows a fallback message when the pdf fails to load", async () => {
+    const container = pdfContainer();
+    getDocumentMock.mockReturnValue({ promise: Promise.reject(new Error("bad pdf")) });
+
+    await expect(renderPdfViewers(container)).resolves.toBeUndefined();
+    expect(container.querySelector(".wp-attachment-viewer")!.textContent).toContain("PDF tidak dapat ditampilkan");
   });
 });
