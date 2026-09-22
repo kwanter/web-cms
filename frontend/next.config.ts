@@ -65,6 +65,14 @@ const nextConfig: NextConfig = {
         headers: [...securityHeaders, ...maintenanceNoStore],
       },
       {
+        // KL-002: the pdf.js worker must arrive with a JavaScript MIME type —
+        // module scripts fail strict MIME checks when the host default for
+        // this extension is application/octet-stream. Declared before the
+        // catch-all so the app owns the worker's Content-Type.
+        source: "/pdf.worker.min.js",
+        headers: [{ key: "Content-Type", value: "text/javascript" }],
+      },
+      {
         source: "/:path*",
         headers: securityHeaders,
       },

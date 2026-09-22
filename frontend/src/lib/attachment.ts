@@ -170,7 +170,7 @@ export async function renderPdfViewers(container: HTMLElement): Promise<void> {
   if (placeholders.length === 0) return;
 
   const pdfjs = await import("pdfjs-dist");
-  pdfjs.GlobalWorkerOptions.workerSrc = "/pdf.worker.min.mjs";
+  pdfjs.GlobalWorkerOptions.workerSrc = "/pdf.worker.min.js";
 
   for (const placeholder of placeholders) {
     const src = placeholder.dataset.src;
