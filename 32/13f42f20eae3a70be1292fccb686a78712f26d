@@ -1,0 +1,110 @@
+backend/tests/Feature/AdminPostContentSanitizationTest.php
+  s_9f43f4976ff567::t_602fd242217750 45-68
+frontend/src/components/cms/wp-editor/wp-block-canvas.test.tsx
+  s_9f43f4976ff567::t_5c1dd6243ea985 11-12
+  s_9f43f4976ff567::t_18bfa44b397a4c 1-2,4-6,26-42
+  s_9f43f4976ff567::t_a9443443b09b29 10,21-24
+  s_9f43f4976ff567::t_949f501317397b 13-14
+  s_9f43f4976ff567::t_307757496a6d10 3,7-9,15-20,25
+spec/spec-feature-editor-attachment-embed.md
+  s_9f43f4976ff567::t_d7edf68145d9bf 118-122
+  s_9f43f4976ff567::t_8a2a5b04043467 7
+  s_9f43f4976ff567::t_59456ad1f335c2 79,173-174
+  s_9f43f4976ff567::t_d9eef572842626 144
+  s_9f43f4976ff567::t_3d0e0810440465 274-278
+  s_9f43f4976ff567::t_8af5d199b3072a 142-143
+frontend/src/components/cms/wp-editor/wp-editor-state.test.ts
+  s_9f43f4976ff567::t_44cec02c83d7ff 15-31
+plan/plan-bugfix-attachment-viewer-v1.0.md
+  s_9f43f4976ff567::t_eb050b5593d914 102-106
+  s_9f43f4976ff567::t_9f5c3a2fc26ff6 66-70,79-85,94-96,98-99,146-152
+  s_9f43f4976ff567::t_b831226f7230ad 1-5,8-12,14-40,44-65,71-78,86-93,97,100-101,107-145,153,157-198
+  s_9f43f4976ff567::t_8a2a5b04043467 6,13
+  s_9f43f4976ff567::t_d7edf68145d9bf 7,41-43,154-156
+plan/plan-refactor-attachment-viewer-v1.0.md
+  s_9f43f4976ff567::t_eb050b5593d914 88-92
+  s_9f43f4976ff567::t_253c4c7661849c 1-5,7-25,28,31-32,35-56,65-72,86-87,93-112,115-116,119-133,137-150
+  s_9f43f4976ff567::t_7f942ed21600fd 29-30,113-114
+  s_9f43f4976ff567::t_a379a84f5e562a 33-34,134-136
+  s_9f43f4976ff567::t_8a2a5b04043467 6,57-63,73-82,117-118
+  s_9f43f4976ff567::t_90ca3f20bd7470 64,84-85
+  s_9f43f4976ff567::t_fd7b9538730ee1 83
+  s_9f43f4976ff567::t_d7edf68145d9bf 26-27
+frontend/src/components/cms/wp-editor/wp-attachment-insert-dialog.test.tsx
+  s_9f43f4976ff567::t_d01b5a9bde3541 1,80-100
+  s_9f43f4976ff567::t_5bfc37bae53700 101
+frontend/src/app/api/attachment/[...path]/route.ts
+  s_9f43f4976ff567::t_80c79b3a5d6e1e 23,28,30
+frontend/src/lib/attachment.test.ts
+  s_9f43f4976ff567::t_4ea33d33c026c5 20-21,282-301
+  s_9f43f4976ff567::t_47e2120b98e186 177
+  s_9f43f4976ff567::t_80fd3bd8b4c756 6-8,11-18,135,172,224-231,302
+  s_9f43f4976ff567::t_ba072c15690350 1,19,22-27
+  s_9f43f4976ff567::t_2f562699d7bf47 186,190-201
+  s_9f43f4976ff567::t_9209cdc0dbfda2 149-150
+  s_9f43f4976ff567::t_d01b5a9bde3541 3,70-97,124-134,159-171,188-189
+  s_9f43f4976ff567::t_a9322e61d49746 28
+  s_9f43f4976ff567::t_1745240d872ab6 173
+  s_9f43f4976ff567::t_0ddfff4356d806 232
+frontend/src/components/cms/wp-editor/wp-attachment-insert-dialog.tsx
+  s_9f43f4976ff567::t_b96671166cf26b 84
+frontend/src/lib/attachment.ts
+  s_9f43f4976ff567::t_2406b269706e73 37,40
+  s_9f43f4976ff567::t_5a5d8dbb2e395e 179-181,197,200
+  s_9f43f4976ff567::t_eaa4c86bc06d1c 157
+  s_9f43f4976ff567::t_80c79b3a5d6e1e 8-9,13-14,25,39,42,58-75,82-87,93-116,126-127,143-146,156
+  s_9f43f4976ff567::t_e7d7dd10518bcb 26
+frontend/src/components/cms/wp-editor/wp-attachment-node.test.ts
+  s_9f43f4976ff567::t_a9443443b09b29 109-110
+  s_9f43f4976ff567::t_eaa4c86bc06d1c 8,28
+  s_9f43f4976ff567::t_2f562699d7bf47 53-66,70
+  s_9f43f4976ff567::t_d01b5a9bde3541 11,39,67-69
+  s_9f43f4976ff567::t_346d92b6aab001 1-5,9-10,12-27,29-38,40-52,112
+  s_9f43f4976ff567::t_47e2120b98e186 108
+  s_9f43f4976ff567::t_3e411d9f48601b 87-99,106-107,111
+  s_9f43f4976ff567::t_b7ee98f4678df9 7,100-105
+  s_9f43f4976ff567::t_ecb847c1080567 71-86
+  s_9f43f4976ff567::t_596aaef512eac4 6
+frontend/src/components/cms/wp-editor/wp-editor-state.ts
+  s_9f43f4976ff567::t_44cec02c83d7ff 53,86-88
+  s_9f43f4976ff567::t_895b70318e2cc2 89
+frontend/src/components/cms/wp-editor/wp-block-canvas.tsx
+  s_9f43f4976ff567::t_eaa4c86bc06d1c 21,208
+  s_9f43f4976ff567::t_b7ee98f4678df9 19,332-333
+frontend/src/app/api/attachment/[...path]/route.test.ts
+  s_9f43f4976ff567::t_8390bfce2282e9 60-69
+frontend/src/lib/sanitize-html.security.test.ts
+  s_9f43f4976ff567::t_80c79b3a5d6e1e 39,44
+frontend/src/components/cms/wp-editor/wp-attachment-insert.ts
+  s_9f43f4976ff567::t_9855bbeb814afc 1,3
+  s_9f43f4976ff567::t_ff84b2ed6fd4de 4,6
+  s_9f43f4976ff567::t_b7ee98f4678df9 2,5,7-18
+docs/ARCHITECTURE.md
+  s_9f43f4976ff567::t_c429d55a4e997e 49
+  s_9f43f4976ff567::t_b74d0995eb773f 31
+frontend/src/lib/sanitize-html.ts
+  s_9f43f4976ff567::t_80c79b3a5d6e1e 43
+frontend/src/components/cms/wp-editor/wp-attachment-node.ts
+  s_9f43f4976ff567::t_eaa4c86bc06d1c 1-30,37-47
+  s_9f43f4976ff567::t_75a429a2e1122b 31-36
+frontend/src/app/globals.css
+  s_9f43f4976ff567::t_737ba134efcc68 5722-5735,7437-7442
+backend/config/purifier.php
+  s_9f43f4976ff567::t_56be938f53322d 59,159-161
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "3213f42f20eae3a70be1292fccb686a78712f26d",
+  "prompts": {},
+  "sessions": {
+    "s_9f43f4976ff567": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a0c6aa-b253-7863-aff6-0ef4762eff62",
+        "model": "gpt-5.6-luna"
+      },
+      "human_author": "ragrin <kwanterpepen@gmail.com>"
+    }
+  }
+}
