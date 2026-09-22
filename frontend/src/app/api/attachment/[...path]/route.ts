@@ -7,14 +7,13 @@
  * only `attachments/<safe-filename>` is ever proxied.
  */
 
+import { getServerApiBase } from "@/lib/api-config";
+
 const ALLOWED_PATH = /^attachments\/[A-Za-z0-9._-]+$/;
 
 function upstreamOrigin(): string | null {
-  const base = process.env.BACKEND_API_BASE_URL;
-  if (!base) return null;
-
   try {
-    return new URL(base).origin;
+    return new URL(getServerApiBase()).origin;
   } catch {
     return null;
   }

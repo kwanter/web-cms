@@ -16,18 +16,18 @@ import StarterKit from "@tiptap/starter-kit";
 import { useCallback, useEffect, useImperativeHandle, useState } from "react";
 
 import { normalizeImagePatch } from "@/components/cms/wp-editor/image-attrs";
-import { attachmentHtml } from "@/lib/attachment";
+import { WpAttachmentInsertDialog } from "@/components/cms/wp-editor/wp-attachment-insert-dialog";
 import { moveWpBlock, wpMoveShortcuts } from "@/components/cms/wp-editor/wp-block-move";
 import { getLiveEditorState } from "@/components/cms/wp-editor/wp-editor-state";
-import { WpAttachmentInsertDialog } from "@/components/cms/wp-editor/wp-attachment-insert-dialog";
 import { WpGalleryInsertDialog } from "@/components/cms/wp-editor/wp-gallery-insert-dialog";
 import { WpInlineToolbar } from "@/components/cms/wp-editor/wp-inline-toolbar";
 import { WpMediaInsertDialog } from "@/components/cms/wp-editor/wp-media-insert-dialog";
 import { WpSlashInserter } from "@/components/cms/wp-editor/wp-slash-inserter";
+import { attachmentHtml } from "@/lib/attachment";
 
-import type { WpAttachmentInsertValue } from "@/lib/attachment";
 import type { WpImageAttrs, WpLiveEditorState } from "@/components/cms/wp-editor/wp-editor-state";
 import type { WpImageInsertValue } from "@/components/cms/wp-editor/wp-media-insert-dialog";
+import type { WpAttachmentInsertValue } from "@/lib/attachment";
 import type { Ref } from "react";
 
 export type WpBlockCanvasHandle = {
