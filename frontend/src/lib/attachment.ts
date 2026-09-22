@@ -39,8 +39,12 @@ export function attachmentHtml({ url, name, size, mime_type }: WpAttachmentInser
   const safeName = escapeHtml(name || url.split("/").pop() || "berkas");
   const sizeAttr = typeof size === "number" && Number.isFinite(size) ? ` data-file-size="${size}"` : "";
   const mimeAttr = mime_type ? ` data-file-mime="${escapeHtml(mime_type)}"` : "";
+  // CON-002: the embed flag is the PDF marker; video/audio blocks omit it so
+  // stored markup stays truthful (dispatch reads data-file-mime).
+  const isPdf = mime_type === "application/pdf" || url.toLowerCase().endsWith(".pdf");
+  const pdfAttr = isPdf ? ' data-pdf-embed="1"' : "";
 
-  return `<div class="wp-attachment" data-pdf-embed="1"${sizeAttr}${mimeAttr} data-file-name="${safeName}"><a href="${escapeHtml(url)}">${safeName}</a></div>`;
+  return `<div class="wp-attachment"${pdfAttr}${sizeAttr}${mimeAttr} data-file-name="${safeName}"><a href="${escapeHtml(url)}">${safeName}</a></div>`;
 }
 
 /** Extract the attachment reference from a `div.wp-attachment` block. */
@@ -124,7 +128,7 @@ function appendAttachmentMeta(parent: HTMLElement, attachment: WpAttachment, cla
 export function upgradeAttachmentBlocks(container: HTMLElement): void {
   const blocks = Array.from(container.querySelectorAll<HTMLElement>("div.wp-attachment"));
   for (const block of blocks) {
-    if (block.querySelector(".wp-attachment-viewer, .wp-attachment-card")) continue;
+    if (block.querySelector(".wp-attachment-viewer, .wp-attachment-card, .wp-attachment-media")) continue;
 
     const attachment = parseAttachmentBlock(block);
     if (!attachment) continue;
@@ -145,6 +149,31 @@ export function upgradeAttachmentBlocks(container: HTMLElement): void {
       meta.className = "wp-attachment-viewer__meta";
       appendAttachmentMeta(meta, attachment, "wp-attachment-viewer");
       block.append(viewer, meta, download);
+      continue;
+    }
+
+    const proxied = attachmentProxyUrl(attachment.url);
+    const isVideo = attachment.mimeType?.startsWith("video/") ?? false;
+    const isAudio = attachment.mimeType?.startsWith("audio/") ?? false;
+    if ((isVideo || isAudio) && proxied !== attachment.url) {
+      // ADR-0008: inline player for proxy-resolvable media; foreign-origin
+      // URLs keep the download card (CSP has no media-src by design).
+      block.innerHTML = "";
+      const mediaWrap = document.createElement("div");
+      mediaWrap.className = "wp-attachment-media";
+      const media = document.createElement(isVideo ? "video" : "audio");
+      media.className = "wp-attachment-media__player";
+      media.controls = true;
+      media.preload = "metadata";
+      media.setAttribute("src", proxied);
+      media.setAttribute("aria-label", attachment.name);
+      media.addEventListener("error", () => showPdfFallback(mediaWrap, attachment.name));
+      const meta = document.createElement("div");
+      meta.className = "wp-attachment-viewer__meta";
+      appendAttachmentMeta(meta, attachment, "wp-attachment-viewer");
+      download.href = proxied;
+      mediaWrap.append(media);
+      block.append(mediaWrap, meta, download);
       continue;
     }
 

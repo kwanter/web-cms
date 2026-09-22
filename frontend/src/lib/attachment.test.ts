@@ -615,3 +615,104 @@ describe("renderPdfViewers pagination", () => {
     expect(container.querySelectorAll(".wp-attachment-viewer__controls")).toHaveLength(2);
   });
 });
+
+describe("published media dispatch", () => {
+  const videoBlock =
+    '<div class="wp-attachment" data-file-mime="video/mp4" data-file-size="5000000" data-file-name="promo.mp4"><a href="/storage/media/aB3xY9zQ/2026/09/promo.mp4">promo.mp4</a></div>';
+  const audioBlock =
+    '<div class="wp-attachment" data-file-mime="audio/mpeg" data-file-size="300000" data-file-name="lagu.mp3"><a href="/storage/media/aB3xY9zQ/2026/09/lagu.mp3">lagu.mp3</a></div>';
+  const foreignVideoBlock =
+    '<div class="wp-attachment" data-file-mime="video/mp4" data-file-name="promo.mp4"><a href="https://files.example.test/media/promo.mp4">promo.mp4</a></div>';
+  const mediaPdfBlock =
+    '<div class="wp-attachment" data-file-mime="application/pdf" data-file-name="laporan.pdf"><a href="/storage/media/aB3xY9zQ/2026/09/laporan.pdf">laporan.pdf</a></div>';
+
+  function upgrade(html: string): HTMLElement {
+    const container = document.createElement("div");
+    container.innerHTML = html;
+    upgradeAttachmentBlocks(container);
+    return container;
+  }
+
+  it("renders video attachments as an inline player (AC-016)", () => {
+    const container = upgrade(videoBlock);
+    const video = container.querySelector("video");
+
+    expect(video).not.toBeNull();
+    expect(video).toHaveAttribute("controls");
+    expect(video).toHaveAttribute("preload", "metadata");
+    expect(video).toHaveAttribute("src", "/api/attachment/media/aB3xY9zQ/2026/09/promo.mp4");
+    expect(video).toHaveAttribute("aria-label", "promo.mp4");
+    expect(container.querySelector(".wp-attachment-viewer__meta")?.textContent).toContain("MB");
+    expect(container.querySelector("a.wp-attachment-download")).not.toBeNull();
+
+    upgradeAttachmentBlocks(container);
+    expect(container.querySelectorAll("video")).toHaveLength(1);
+  });
+
+  it("renders audio attachments as an inline player (AC-017)", () => {
+    const container = upgrade(audioBlock);
+    const audio = container.querySelector("audio");
+
+    expect(audio).not.toBeNull();
+    expect(audio).toHaveAttribute("controls");
+    expect(audio).toHaveAttribute("src", "/api/attachment/media/aB3xY9zQ/2026/09/lagu.mp3");
+    expect(container.querySelector("a.wp-attachment-download")).not.toBeNull();
+  });
+
+  it("keeps foreign-origin media as a download card (AC-022)", () => {
+    const container = upgrade(foreignVideoBlock);
+
+    expect(container.querySelector("video, audio")).toBeNull();
+    expect(container.querySelector(".wp-attachment-card")).not.toBeNull();
+  });
+
+  it("degrades a failed player to the fallback message + download (AC-021)", () => {
+    const container = upgrade(videoBlock);
+    const video = container.querySelector("video")!;
+
+    video.dispatchEvent(new Event("error"));
+
+    const block = container.querySelector(".wp-attachment")!;
+    expect(block.textContent).toContain("PDF tidak dapat ditampilkan");
+    expect(block.textContent).toContain("promo.mp4");
+    expect(container.querySelector("a.wp-attachment-download")).not.toBeNull();
+  });
+
+  it("keeps non-media documents as download cards (AC-020)", () => {
+    const container = upgrade(
+      '<div class="wp-attachment" data-file-mime="application/vnd.openxmlformats-officedocument.wordprocessingml.document" data-file-name="standar.docx"><a href="/storage/media/aB3xY9zQ/2026/09/standar.docx">standar.docx</a></div>',
+    );
+
+    expect(container.querySelector(".wp-attachment-card")).not.toBeNull();
+    expect(container.querySelector("video, audio")).toBeNull();
+    expect(container.querySelector(".wp-attachment-viewer")).toBeNull();
+  });
+
+  it("targets media PDFs at the proxy in viewer and download (AC-012)", () => {
+    const container = upgrade(mediaPdfBlock);
+
+    expect(container.querySelector(".wp-attachment-viewer")?.getAttribute("data-src")).toBe(
+      "/api/attachment/media/aB3xY9zQ/2026/09/laporan.pdf",
+    );
+    expect(container.querySelector("a.wp-attachment-download")?.getAttribute("href")).toBe(
+      "/api/attachment/media/aB3xY9zQ/2026/09/laporan.pdf",
+    );
+  });
+
+  it("emits data-pdf-embed only for PDFs (CON-002)", () => {
+    const videoHtml = attachmentHtml({
+      url: "/storage/media/aB3xY9zQ/2026/09/promo.mp4",
+      name: "promo.mp4",
+      size: 5000000,
+      mime_type: "video/mp4",
+    });
+    expect(videoHtml).not.toContain("data-pdf-embed");
+
+    const pdfHtml = attachmentHtml({
+      url: "/storage/media/aB3xY9zQ/2026/09/laporan.pdf",
+      name: "laporan.pdf",
+      mime_type: "application/pdf",
+    });
+    expect(pdfHtml).toContain('data-pdf-embed="1"');
+  });
+});
