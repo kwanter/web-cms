@@ -1,0 +1,75 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import { GET } from "./route";
+
+function ctx(path: string[]): { params: Promise<{ path: string[] }> } {
+  return { params: Promise.resolve({ path }) };
+}
+
+const upstreamPdf = () =>
+  new Response("PDFBYTES", { status: 200, headers: { "Content-Type": "application/pdf" } });
+
+const fetchMock = vi.fn();
+
+beforeEach(() => {
+  fetchMock.mockReset();
+  vi.stubEnv("BACKEND_API_BASE_URL", "https://api.example.go.id/api/v1/public");
+  vi.stubGlobal("fetch", fetchMock);
+});
+
+afterEach(() => {
+  vi.unstubAllEnvs();
+  vi.unstubAllGlobals();
+});
+
+describe("GET /api/attachment/[...path]", () => {
+  it("streams the upstream attachment with inline disposition (AC-006)", async () => {
+    fetchMock.mockResolvedValue(upstreamPdf());
+
+    const response = await GET(new Request("https://test.test/api/attachment/attachments/report.pdf"), ctx(["attachments", "report.pdf"]));
+    const text = await response.text();
+
+    expect(response.status).toBe(200);
+    expect(text).toBe("PDFBYTES");
+    expect(response.headers.get("content-type")).toBe("application/pdf");
+    expect(response.headers.get("content-disposition")).toBe("inline");
+    expect(fetchMock).toHaveBeenCalledWith("https://api.example.go.id/storage/attachments/report.pdf");
+  });
+
+  it("rejects traversal attempts before any upstream call (AC-007)", async () => {
+    const response = await GET(new Request("https://test.test/api/attachment/x"), ctx(["attachments", "..", ".env"]));
+
+    expect(response.status).toBe(400);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("rejects paths outside the attachments prefix (AC-007)", async () => {
+    const response = await GET(new Request("https://test.test/api/attachment/x"), ctx(["uploads", "x.pdf"]));
+
+    expect(response.status).toBe(403);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("rejects filenames outside the safe charset (SEC-001)", async () => {
+    const response = await GET(new Request("https://test.test/api/attachment/x"), ctx(["attachments", "re port.pdf"]));
+
+    expect(response.status).toBe(403);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("returns 502 when the upstream fetch fails (AC-008)", async () => {
+    fetchMock.mockRejectedValue(new Error("boom"));
+
+    const response = await GET(new Request("https://test.test/api/attachment/x"), ctx(["attachments", "report.pdf"]));
+
+    expect(response.status).toBe(502);
+  });
+
+  it("returns 502 when the upstream response is not ok (AC-008)", async () => {
+    fetchMock.mockResolvedValue(new Response("nope", { status: 404 }));
+
+    const response = await GET(new Request("https://test.test/api/attachment/x"), ctx(["attachments", "report.pdf"]));
+
+    expect(response.status).toBe(502);
+  });
+});
