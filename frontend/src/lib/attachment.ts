@@ -11,6 +11,30 @@ export type WpAttachment = {
   isPdf: boolean;
 };
 
+export type WpAttachmentInsertValue = {
+  url: string;
+  name: string;
+  size?: number;
+  mime_type?: string;
+};
+
+function escapeHtml(value: string): string {
+  return value
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+/** Serialize an inserted attachment into the contentHtml block markup. */
+export function attachmentHtml({ url, name, size }: WpAttachmentInsertValue): string {
+  const safeName = escapeHtml(name || url.split("/").pop() || "berkas");
+  const sizeAttr = size ? ` data-file-size="${size}"` : "";
+
+  return `<div class="wp-attachment" data-pdf-embed="1"${sizeAttr} data-file-name="${safeName}"><a href="${escapeHtml(url)}">${safeName}</a></div>`;
+}
+
 /** Extract the attachment reference from a `div.wp-attachment` block. */
 export function parseAttachmentBlock(block: HTMLElement): WpAttachment | null {
   const link = block.querySelector("a[href]");

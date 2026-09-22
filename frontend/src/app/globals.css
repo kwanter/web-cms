@@ -7376,6 +7376,23 @@ body[data-contrast="yellow_black"] .ketua-page__profile-copy p:not(.ketua-page__
 .wp-editor-canvas img.alignwide { width: min(100%, 1024px); }
 .wp-editor-canvas img.alignfull { width: 100%; }
 
+/* Attachment block (uploaded documents): rendered as a file chip. */
+.wp-editor-canvas .wp-attachment {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0.75em 0;
+  padding: 0.75rem 1rem;
+  border: 1px solid rgb(203 213 225);
+  border-radius: 0.75rem;
+  background: rgb(248 250 252);
+}
+
+.wp-editor-canvas .wp-attachment a {
+  font-weight: 600;
+  color: rgb(29 78 216);
+}
+
 /* Table styles for Tiptap editor */
 .wp-editor-canvas > * + * {
   margin-top: 0.85rem;
