@@ -57,6 +57,16 @@ describe("GET /api/attachment/[...path]", () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
+  it("rejects query strings before any upstream call (SEC-001)", async () => {
+    const response = await GET(
+      new Request("https://test.test/api/attachment/attachments/report.pdf?download=1"),
+      ctx(["attachments", "report.pdf"]),
+    );
+
+    expect(response.status).toBe(400);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
   it("returns 502 when the upstream fetch fails (AC-008)", async () => {
     fetchMock.mockRejectedValue(new Error("boom"));
 

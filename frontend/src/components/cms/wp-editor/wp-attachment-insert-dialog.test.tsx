@@ -1,4 +1,4 @@
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -76,5 +76,27 @@ describe("WpAttachmentInsertDialog", () => {
       size: undefined,
       mime_type: undefined,
     });
+  });
+
+  it("disables URL submission while an upload is pending", async () => {
+    const user = userEvent.setup();
+    let resolveUpload!: (value: { url: string; name: string; size: number; mime_type: string }) => void;
+    uploadMock.mockReturnValue(new Promise((resolve) => { resolveUpload = resolve; }));
+    renderOpen();
+
+    await user.click(screen.getByRole("tab", { name: /url/i }));
+    await user.type(screen.getByLabelText(/url berkas/i), "https://api.test/storage/attachments/manual.pdf");
+    await user.click(screen.getByRole("tab", { name: /upload/i }));
+    await user.upload(await screen.findByLabelText(/pilih berkas/i), pdfFile);
+
+    expect(screen.getByRole("button", { name: /sisipkan/i })).toBeDisabled();
+
+    resolveUpload({
+      url: "https://api.test/storage/attachments/laporan-2026.pdf",
+      name: "Laporan 2026.pdf",
+      size: 1048576,
+      mime_type: "application/pdf",
+    });
+    await waitFor(() => expect(inserted).toHaveBeenCalled());
   });
 });

@@ -5719,6 +5719,20 @@ body[data-contrast="yellow_black"] .ketua-page__profile-copy p:not(.ketua-page__
   margin: 1.5em 0;
 }
 
+.article-body .wp-attachment-viewer__meta,
+.article-body .wp-attachment-card__size {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+.article-body .wp-attachment-viewer__icon,
+.article-body .wp-attachment-card__icon {
+  font-size: 1.1rem;
+}
+
 .article-body .wp-attachment-viewer canvas {
   display: block;
   max-width: 100%;
@@ -7420,6 +7434,12 @@ body[data-contrast="yellow_black"] .ketua-page__profile-copy p:not(.ketua-page__
   background: rgb(248 250 252);
 }
 
+.wp-editor-canvas .wp-attachment::before {
+  content: "📄";
+  flex: 0 0 auto;
+  font-size: 1.1rem;
+}
+
 .wp-editor-canvas .wp-attachment a {
   font-weight: 600;
   color: rgb(29 78 216);
@@ -8288,4 +8308,3 @@ body[data-contrast="yellow_black"] .maklumat-lightbox-header h2 {
   background: rgba(255, 255, 255, 0.1);
   transform: scale(1.1);
 }
-

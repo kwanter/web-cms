@@ -36,11 +36,12 @@ describe("sanitizeHtml security regression", () => {
 
   it("keeps attachment data attributes on any element (AC-002, SEC-002)", () => {
     const output = sanitizeHtml(
-      '<div class="wp-attachment" data-pdf-embed="1" data-file-name="Laporan 2026.pdf" data-file-size="1048576"><a href="https://api.test/storage/attachments/laporan.pdf">Laporan</a></div>',
+      '<div class="wp-attachment" data-pdf-embed="1" data-file-name="Laporan 2026.pdf" data-file-size="1048576" data-file-mime="application/pdf"><a href="https://api.test/storage/attachments/laporan.pdf">Laporan</a></div>',
     );
 
     expect(output).toContain('data-file-name="Laporan 2026.pdf"');
     expect(output).toContain('data-file-size="1048576"');
+    expect(output).toContain('data-file-mime="application/pdf"');
     expect(output).toContain('data-pdf-embed="1"');
   });
 });

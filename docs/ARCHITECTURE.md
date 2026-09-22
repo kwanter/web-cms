@@ -28,6 +28,7 @@ web-cms/
 ├── frontend/                    # Next.js 16 + React 19 admin SPA + public SSR
 │   ├── src/app/                 # App Router; /cms admin SPA, public pages
 │   ├── src/components/
+│   │   └── cms/wp-editor/      # TipTap editor blocks and attachment schema
 │   └── src/lib/                 # cms-client (server, signed) | cms-browser-client | cms-admin-client (Sanctum)
 ├── packages/updater/            # SEALED self-deployment subsystem (WebCms\Updater, ~13k LOC)
 ├── ops/                         # cPanel pipeline scripts + runbooks (DEPLOYMENT, UPDATE-SYSTEM, ...)
@@ -45,6 +46,7 @@ web-cms/
 | `backend/tests/Unit/` | Unit | SLA < 10s (phpunit.xml: SQLite memory, array cache, BCRYPT_ROUNDS=4). |
 | `backend/tests/Feature/AdminPostContentSanitizationTest.php` | Purifier guard | Pins `text-align` retention (AC-008, spec-feature-editor-align-and-block-move). |
 | `frontend/src/components/cms/wp-editor/wp-block-move.test.ts` | Editor block-move | Headless TipTap seam for `moveWpBlock`/`wpMoveShortcuts` (anchor-block, single-undo). |
+| `frontend/src/components/cms/wp-editor/wp-attachment-node.test.ts`, `wp-block-canvas.test.tsx` | Editor attachment | Headless TipTap and actual canvas seams for attachment serialization, insertion ordering, published upgrade, round-trip, and deletion. |
 | `frontend/src/**/*.test.ts(x)` | Co-located | Vitest 3; setup in `vitest.config.ts` + `vitest.setup.tsx`. |
 
 Test env rules (non-negotiable): `composer test` runs `ops/scripts/preflight.sh`

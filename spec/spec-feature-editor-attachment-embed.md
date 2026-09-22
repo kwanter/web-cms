@@ -4,7 +4,7 @@ version: 1.0
 date_created: 2026-09-21
 status: Draft
 upstream_prd: none (user brief; PRD bypassed per AGENTS.md policy)
-target_plan: /plan/plan-feature-editor-attachment-embed-v1.0.md
+target_plan: /plan/plan-refactor-attachment-viewer-v1.0.md
 relevant_adr: docs/adr/0006-pdf-attachment-same-origin-proxy.md
 ---
 
@@ -76,7 +76,7 @@ Verified codebase reality (2026-09-21):
   picker → `POST /api/v1/admin/uploads/attachment`, pdf/office extensions,
   ≤ 50 MB) and **URL** (manual entry of an existing attachment URL + file name).
 - **REQ-002**: Inserting produces exactly this markup (attribute order free):
-  `<div class="wp-attachment" data-pdf-embed="1" data-file-name="{name}" data-file-size="{size}"><a href="{url}">{name}</a></div>`
+  `<div class="wp-attachment" data-pdf-embed="1" data-file-name="{name}" data-file-size="{size}" data-file-mime="{mime_type}"><a href="{url}">{name}</a></div>`
   and places it as a new block after the current block.
 - **REQ-003**: The editor canvas visually renders `.wp-attachment` as a file chip
   (document icon + name) via CSS only.
@@ -115,9 +115,11 @@ Verified codebase reality (2026-09-21):
   prefix + safe filename charset; `..` sequences, nested paths, and query strings
   are rejected before any fetch. Upstream URL is built from the allowlisted path
   only — never from raw client input.
-- **SEC-002**: `sanitize-html` and backend purifier configs are UNCHANGED; a test
-  must assert the attachment markup survives `sanitizeHtml` unchanged in structure
-  (class + `data-pdf-embed` + `a[href]`).
+- **SEC-002**: `sanitize-html` and the backend purifier must allow only the
+  attachment structural attributes (`data-pdf-embed`, `data-file-name`,
+  `data-file-size`, and `data-file-mime`) needed by the persisted contract. Tests
+  must assert the markup survives both frontend sanitization and backend post-save
+  purification without broadening unrelated HTML permissions.
 - **SEC-003**: pdf.js must run with the worker loaded from the same origin; no
   CSP relaxation (`script-src`/`worker-src` remain `'self'`-based). Verify the
   built security headers still pass the header audit.
@@ -137,7 +139,9 @@ Verified codebase reality (2026-09-21):
 export type WpAttachment = {
   url: string;      // absolute or /storage/attachments/... href
   name: string;     // link text / data-file-name
-  isPdf: boolean;   // true when href ends with .pdf (case-insensitive)
+  size?: number;    // data-file-size in bytes
+  mimeType?: string; // data-file-mime from the upload response
+  isPdf: boolean;   // true when href ends with .pdf or mimeType is application/pdf
 };
 
 export function parseAttachmentBlock(block: HTMLElement): WpAttachment | null;
@@ -166,7 +170,8 @@ export function PdfAttachmentViewer(props: {
 ```html
 <!-- inserted by editor; survives sanitizeHtml unchanged in structure -->
 <div class="wp-attachment" data-pdf-embed="1"
-     data-file-name="Laporan 2026.pdf" data-file-size="1048576">
+     data-file-name="Laporan 2026.pdf" data-file-size="1048576"
+     data-file-mime="application/pdf">
   <a href="https://api.pn-tanahgrogot.go.id/storage/attachments/laporan-2026.pdf">Laporan 2026.pdf</a>
 </div>
 ```
@@ -266,10 +271,11 @@ export function PdfAttachmentViewer(props: {
   cost: a new lazily-loaded dependency + ADR-covered proxy. Native-embed fallback
   inside the viewer remains possible later without content changes (content is
   viewer-agnostic markup).
-- **Semantic link markup (no purifier change)**: reusing already-allowed tags
-  (`div`/`a`/`data-pdf-embed`) keeps the security surface frozen (SEC-002) and the
-  content remains meaningful even with JavaScript disabled (the inner `a` is still
-  a working link).
+- **Semantic link markup with narrow metadata allowlists**: reusing allowed tags
+  (`div`/`a`) and explicitly allowlisting only the attachment data attributes
+  (`data-pdf-embed`, `data-file-name`, `data-file-size`, `data-file-mime`) keeps
+  the security surface bounded (SEC-002). The content remains meaningful even
+  with JavaScript disabled because the inner `a` is still a working link.
 - **Editor v1 = CSS chip (ASSUMPTION-002)**: avoids a custom NodeView; insertion
   and deletion behave like normal content. Upgrade path to a NodeView later does
   not change the published markup.

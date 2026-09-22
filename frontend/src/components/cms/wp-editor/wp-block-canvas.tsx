@@ -16,14 +16,15 @@ import StarterKit from "@tiptap/starter-kit";
 import { useCallback, useEffect, useImperativeHandle, useState } from "react";
 
 import { normalizeImagePatch } from "@/components/cms/wp-editor/image-attrs";
+import { insertAttachmentAfterActiveBlock } from "@/components/cms/wp-editor/wp-attachment-insert";
 import { WpAttachmentInsertDialog } from "@/components/cms/wp-editor/wp-attachment-insert-dialog";
+import { WpAttachmentNode } from "@/components/cms/wp-editor/wp-attachment-node";
 import { moveWpBlock, wpMoveShortcuts } from "@/components/cms/wp-editor/wp-block-move";
 import { getLiveEditorState } from "@/components/cms/wp-editor/wp-editor-state";
 import { WpGalleryInsertDialog } from "@/components/cms/wp-editor/wp-gallery-insert-dialog";
 import { WpInlineToolbar } from "@/components/cms/wp-editor/wp-inline-toolbar";
 import { WpMediaInsertDialog } from "@/components/cms/wp-editor/wp-media-insert-dialog";
 import { WpSlashInserter } from "@/components/cms/wp-editor/wp-slash-inserter";
-import { attachmentHtml } from "@/lib/attachment";
 
 import type { WpImageAttrs, WpLiveEditorState } from "@/components/cms/wp-editor/wp-editor-state";
 import type { WpImageInsertValue } from "@/components/cms/wp-editor/wp-media-insert-dialog";
@@ -204,6 +205,7 @@ export function WpBlockCanvas({ value, onChange, onEditorStateChange, ref }: { v
         link: { autolink: false, linkOnPaste: false },
       }),
       WpMoveBlockShortcuts,
+      WpAttachmentNode,
       WpImage.configure({ inline: false, allowBase64: false }),
       WpTable.configure({ resizable: true, handleWidth: 5, cellMinWidth: 80 }),
       TableRow,
@@ -327,7 +329,8 @@ export function WpBlockCanvas({ value, onChange, onEditorStateChange, ref }: { v
   const openInsertAttachmentDialog = () => setAttachmentDialogOpen(true);
 
   const insertAttachment = useCallback((value: WpAttachmentInsertValue) => {
-    editor?.chain().focus().insertContent(attachmentHtml(value)).run();
+    if (!editor) return;
+    insertAttachmentAfterActiveBlock(editor, value);
   }, [editor]);
 
   return (

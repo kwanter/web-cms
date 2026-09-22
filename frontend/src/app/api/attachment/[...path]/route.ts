@@ -20,13 +20,14 @@ function upstreamOrigin(): string | null {
 }
 
 export async function GET(
-  _request: Request,
+  request: Request,
   context: { params: Promise<{ path: string[] }> },
 ): Promise<Response> {
   const { path } = await context.params;
   const joined = path.join("/");
+  const requestUrl = new URL(request.url);
 
-  if (joined.includes("..")) {
+  if (joined.includes("..") || requestUrl.search || requestUrl.hash) {
     return new Response("Bad request", { status: 400 });
   }
   if (!ALLOWED_PATH.test(joined)) {
