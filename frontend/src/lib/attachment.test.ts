@@ -311,3 +311,289 @@ describe("renderPdfViewers", () => {
     expect(container.querySelectorAll(".wp-attachment-viewer__page")).toHaveLength(1);
   });
 });
+
+describe("renderPdfViewers pagination", () => {
+  function pdfContainer(): HTMLElement {
+    const container = document.createElement("div");
+    container.innerHTML = MARKUP;
+    upgradeAttachmentBlocks(container);
+    return container;
+  }
+
+  function threePageDoc(renderMock: ReturnType<typeof vi.fn>) {
+    return {
+      numPages: 3,
+      getPage: vi.fn(async (pageNumber: number) => ({
+        getViewport: vi.fn(() => ({ width: 150, height: 212 })),
+        render: renderMock,
+        pageNumber,
+      })),
+    };
+  }
+
+  function viewerParts(container: HTMLElement) {
+    const viewer = container.querySelector<HTMLElement>(".wp-attachment-viewer")!;
+    const prev = viewer.querySelector<HTMLButtonElement>(".wp-attachment-viewer__prev")!;
+    const next = viewer.querySelector<HTMLButtonElement>(".wp-attachment-viewer__next")!;
+    const status = viewer.querySelector<HTMLElement>(".wp-attachment-viewer__status")!;
+    return { viewer, prev, next, status };
+  }
+
+  it("renders page 1 only with current/total status and boundary controls", async () => {
+    const container = pdfContainer();
+    const renderMock = vi.fn(() => ({ promise: Promise.resolve() }));
+    const doc = threePageDoc(renderMock);
+    getDocumentMock.mockReturnValue({ promise: Promise.resolve(doc) });
+
+    await renderPdfViewers(container);
+
+    expect(doc.getPage).toHaveBeenCalledTimes(1);
+    expect(doc.getPage).toHaveBeenCalledWith(1);
+    expect(container.querySelectorAll(".wp-attachment-viewer__page")).toHaveLength(1);
+    const { prev, next, status } = viewerParts(container);
+    expect(status.textContent).toContain("Halaman 1 dari 3");
+    expect(prev.disabled).toBe(true);
+    expect(next.disabled).toBe(false);
+    expect(container.querySelector("a.wp-attachment-download")).not.toBeNull();
+  });
+
+  it("navigates forward and back leaving a single canvas", async () => {
+    const container = pdfContainer();
+    const renderMock = vi.fn(() => ({ promise: Promise.resolve() }));
+    const doc = threePageDoc(renderMock);
+    getDocumentMock.mockReturnValue({ promise: Promise.resolve(doc) });
+
+    await renderPdfViewers(container);
+    const { prev, next, status } = viewerParts(container);
+
+    next.click();
+    await vi.waitFor(() => expect(doc.getPage).toHaveBeenCalledWith(2));
+    await vi.waitFor(() => expect(status.textContent).toContain("Halaman 2 dari 3"));
+    expect(container.querySelectorAll(".wp-attachment-viewer__page")).toHaveLength(1);
+    expect(prev.disabled).toBe(false);
+
+    prev.click();
+    await vi.waitFor(() => expect(status.textContent).toContain("Halaman 1 dari 3"));
+    expect(container.querySelectorAll(".wp-attachment-viewer__page")).toHaveLength(1);
+    expect(viewerParts(container).prev.disabled).toBe(true);
+  });
+
+  it("disables Next on the last page and both controls for single-page documents", async () => {
+    const container = pdfContainer();
+    const renderMock = vi.fn(() => ({ promise: Promise.resolve() }));
+    const doc = threePageDoc(renderMock);
+    getDocumentMock.mockReturnValue({ promise: Promise.resolve(doc) });
+
+    await renderPdfViewers(container);
+    const { next, status } = viewerParts(container);
+
+    next.click();
+    await vi.waitFor(() => expect(status.textContent).toContain("Halaman 2 dari 3"));
+    viewerParts(container).next.click();
+    await vi.waitFor(() => expect(status.textContent).toContain("Halaman 3 dari 3"));
+    expect(viewerParts(container).next.disabled).toBe(true);
+    expect(viewerParts(container).prev.disabled).toBe(false);
+    expect(doc.getPage).toHaveBeenCalledWith(3);
+
+    const single = pdfContainer();
+    const singleRender = vi.fn(() => ({ promise: Promise.resolve() }));
+    getDocumentMock.mockReturnValue({
+      promise: Promise.resolve({
+        numPages: 1,
+        getPage: vi.fn(async () => ({
+          getViewport: vi.fn(() => ({ width: 150, height: 212 })),
+          render: singleRender,
+        })),
+      }),
+    });
+    await renderPdfViewers(single);
+    const singleParts = viewerParts(single);
+    expect(singleParts.prev.disabled).toBe(true);
+    expect(singleParts.next.disabled).toBe(true);
+  });
+
+  it("locks navigation while a page render is pending", async () => {
+    const container = pdfContainer();
+    let releaseSecondPage!: () => void;
+    const secondPageGate = new Promise<void>((resolve) => {
+      releaseSecondPage = resolve;
+    });
+    const renderMock = vi.fn(() => ({ promise: Promise.resolve() }));
+    const getPage = vi.fn(async (pageNumber: number) => {
+      if (pageNumber === 2) await secondPageGate;
+      return {
+        getViewport: vi.fn(() => ({ width: 150, height: 212 })),
+        render: renderMock,
+      };
+    });
+    getDocumentMock.mockReturnValue({ promise: Promise.resolve({ numPages: 3, getPage }) });
+
+    await renderPdfViewers(container);
+    const { next } = viewerParts(container);
+
+    next.click();
+    await vi.waitFor(() => {
+      expect(viewerParts(container).prev.disabled).toBe(true);
+      expect(viewerParts(container).next.disabled).toBe(true);
+    });
+    expect(
+      container.querySelector(".wp-attachment-viewer__pages")!.getAttribute("aria-busy"),
+    ).toBe("true");
+    next.click();
+    next.click();
+    releaseSecondPage();
+    await vi.waitFor(() =>
+      expect(viewerParts(container).status.textContent).toContain("Halaman 2 dari 3"),
+    );
+
+    expect(getPage.mock.calls.filter(([n]) => n === 2)).toHaveLength(1);
+    expect(viewerParts(container).prev.disabled).toBe(false);
+    expect(viewerParts(container).next.disabled).toBe(false);
+    expect(
+      container.querySelector(".wp-attachment-viewer__pages")!.getAttribute("aria-busy"),
+    ).toBe("false");
+  });
+
+  it("locks navigation while the page render promise is pending", async () => {
+    const container = pdfContainer();
+    let releaseRender!: () => void;
+    const renderGate = new Promise<void>((resolve) => {
+      releaseRender = resolve;
+    });
+    const getPage = vi.fn(async (pageNumber: number) => ({
+      getViewport: vi.fn(() => ({ width: 150, height: 212 })),
+      render: vi.fn(() => ({
+        promise: pageNumber === 3 ? renderGate : Promise.resolve(),
+      })),
+    }));
+    getDocumentMock.mockReturnValue({ promise: Promise.resolve({ numPages: 3, getPage }) });
+
+    await renderPdfViewers(container);
+    viewerParts(container).next.click();
+    await vi.waitFor(() =>
+      expect(viewerParts(container).status.textContent).toContain("Halaman 2 dari 3"),
+    );
+
+    viewerParts(container).next.click();
+    await vi.waitFor(() => {
+      expect(viewerParts(container).prev.disabled).toBe(true);
+      expect(viewerParts(container).next.disabled).toBe(true);
+    });
+    expect(
+      container.querySelector(".wp-attachment-viewer__pages")!.getAttribute("aria-busy"),
+    ).toBe("true");
+    // Competing navigation while the render is pending must be ignored.
+    viewerParts(container).prev.click();
+    viewerParts(container).next.click();
+
+    releaseRender();
+    await vi.waitFor(() =>
+      expect(viewerParts(container).status.textContent).toContain("Halaman 3 dari 3"),
+    );
+    expect(viewerParts(container).prev.disabled).toBe(false);
+    expect(viewerParts(container).next.disabled).toBe(true);
+    expect(
+      container.querySelector(".wp-attachment-viewer__pages")!.getAttribute("aria-busy"),
+    ).toBe("false");
+    expect(getPage.mock.calls.filter(([n]) => n === 3)).toHaveLength(1);
+    expect(getPage.mock.calls.filter(([n]) => n === 1)).toHaveLength(1);
+    expect(container.querySelectorAll(".wp-attachment-viewer__page")).toHaveLength(1);
+  });
+
+  it("shows the fallback and keeps the download when a later page fails", async () => {
+    const container = pdfContainer();
+    const renderMock = vi.fn(() => ({ promise: Promise.resolve() }));
+    const getPage = vi.fn(async (pageNumber: number) => {
+      if (pageNumber === 2) throw new Error("bad page");
+      return {
+        getViewport: vi.fn(() => ({ width: 150, height: 212 })),
+        render: renderMock,
+      };
+    });
+    getDocumentMock.mockReturnValue({ promise: Promise.resolve({ numPages: 3, getPage }) });
+
+    await renderPdfViewers(container);
+    viewerParts(container).next.click();
+    await vi.waitFor(() =>
+      expect(container.querySelector(".wp-attachment-viewer")!.textContent).toContain(
+        "PDF tidak dapat ditampilkan",
+      ),
+    );
+    expect(container.querySelector("a.wp-attachment-download")).not.toBeNull();
+  });
+
+  it("shows the fallback and keeps the download when the page render promise rejects", async () => {
+    const container = pdfContainer();
+    const getPage = vi.fn(async (pageNumber: number) => ({
+      getViewport: vi.fn(() => ({ width: 150, height: 212 })),
+      render: vi.fn(() => ({
+        promise:
+          pageNumber === 2 ? Promise.reject(new Error("bad render")) : Promise.resolve(),
+      })),
+    }));
+    getDocumentMock.mockReturnValue({ promise: Promise.resolve({ numPages: 3, getPage }) });
+
+    await renderPdfViewers(container);
+    viewerParts(container).next.click();
+    await vi.waitFor(() =>
+      expect(container.querySelector(".wp-attachment-viewer")!.textContent).toContain(
+        "PDF tidak dapat ditampilkan",
+      ),
+    );
+    const viewer = container.querySelector(".wp-attachment-viewer")!;
+    expect(viewer.textContent).toContain("Laporan 2026.pdf");
+    const download = container.querySelector("a.wp-attachment-download")!;
+    expect(download.getAttribute("href")).toBe("/api/attachment/attachments/laporan-2026.pdf");
+    // The failed viewer stays inert without throwing on re-init.
+    await expect(renderPdfViewers(container)).resolves.toBeUndefined();
+  });
+
+  it.each([0, NaN])("shows the fallback for an invalid page count (%s)", async (numPages) => {
+    const container = pdfContainer();
+    const getPage = vi.fn();
+    getDocumentMock.mockReturnValue({ promise: Promise.resolve({ numPages, getPage }) });
+
+    await expect(renderPdfViewers(container)).resolves.toBeUndefined();
+
+    const viewer = container.querySelector<HTMLElement>(".wp-attachment-viewer")!;
+    expect(viewer.textContent).toContain("PDF tidak dapat ditampilkan");
+    expect(viewer.dataset.pdfRenderState).toBe("failed");
+    expect(getPage).not.toHaveBeenCalled();
+    expect(container.querySelector("a.wp-attachment-download")).not.toBeNull();
+  });
+
+  it("keeps viewers independent and init idempotent", async () => {
+    const container = document.createElement("div");
+    container.innerHTML = `${MARKUP}${MARKUP}`;
+    upgradeAttachmentBlocks(container);
+    const renderMock = vi.fn(() => ({ promise: Promise.resolve() }));
+    const docs = [threePageDoc(renderMock), threePageDoc(renderMock)];
+    getDocumentMock
+      .mockReturnValueOnce({ promise: Promise.resolve(docs[0]) })
+      .mockReturnValueOnce({ promise: Promise.resolve(docs[1]) });
+
+    await renderPdfViewers(container);
+
+    const viewers = Array.from(container.querySelectorAll<HTMLElement>(".wp-attachment-viewer"));
+    expect(viewers).toHaveLength(2);
+    const nextButtons = Array.from(
+      container.querySelectorAll<HTMLButtonElement>(".wp-attachment-viewer__next"),
+    );
+    expect(nextButtons).toHaveLength(2);
+
+    nextButtons[0].click();
+    await vi.waitFor(() =>
+      expect(viewers[0].querySelector(".wp-attachment-viewer__status")!.textContent).toContain(
+        "Halaman 2 dari 3",
+      ),
+    );
+    expect(viewers[1].querySelector(".wp-attachment-viewer__status")!.textContent).toContain(
+      "Halaman 1 dari 3",
+    );
+
+    const callsBefore = getDocumentMock.mock.calls.length;
+    await renderPdfViewers(container);
+    expect(getDocumentMock.mock.calls.length).toBe(callsBefore);
+    expect(container.querySelectorAll(".wp-attachment-viewer__controls")).toHaveLength(2);
+  });
+});

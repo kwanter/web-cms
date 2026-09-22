@@ -160,10 +160,17 @@ export function upgradeAttachmentBlocks(container: HTMLElement): void {
   }
 }
 
+function showPdfFallback(placeholder: HTMLElement, name: string): void {
+  placeholder.textContent = `PDF tidak dapat ditampilkan. Gunakan tombol "Unduh ${name}" di bawah.`;
+  placeholder.dataset.pdfRenderState = "failed";
+}
+
 /**
  * Render every `.wp-attachment-viewer` placeholder with pdf.js (lazy import —
- * pages without attachments never load the library). Failures degrade to a
- * fallback message; the download link always stays functional.
+ * pages without attachments never load the library). Each viewer shows one
+ * page at a time with Previous/Next controls and a current/total indicator;
+ * navigation is locked while a page renders and at page boundaries. Failures
+ * degrade to a fallback message; the download link always stays functional.
  */
 export async function renderPdfViewers(container: HTMLElement): Promise<void> {
   const placeholders = Array.from(container.querySelectorAll<HTMLElement>(".wp-attachment-viewer"));
@@ -182,22 +189,90 @@ export async function renderPdfViewers(container: HTMLElement): Promise<void> {
 
     try {
       const doc = await pdfjs.getDocument({ url: src }).promise;
+      const total = doc.numPages;
+      if (!Number.isFinite(total) || total < 1) {
+        showPdfFallback(placeholder, name);
+        continue;
+      }
+
       placeholder.innerHTML = "";
 
-      for (let pageNumber = 1; pageNumber <= doc.numPages; pageNumber += 1) {
-        const page = await doc.getPage(pageNumber);
-        const viewport = page.getViewport({ scale: 1.5 });
-        const canvas = document.createElement("canvas");
-        canvas.width = Math.floor(viewport.width);
-        canvas.height = Math.floor(viewport.height);
-        canvas.className = "wp-attachment-viewer__page";
-        placeholder.append(canvas);
-        await page.render({ canvas, viewport }).promise;
+      const pageWrap = document.createElement("div");
+      pageWrap.className = "wp-attachment-viewer__pages";
+      pageWrap.setAttribute("aria-busy", "true");
+
+      const controls = document.createElement("div");
+      controls.className = "wp-attachment-viewer__controls";
+
+      const prev = document.createElement("button");
+      prev.type = "button";
+      prev.className = "wp-attachment-viewer__prev";
+      prev.textContent = "Sebelumnya";
+      prev.setAttribute("aria-label", `Halaman sebelumnya dari ${name}`);
+
+      const status = document.createElement("span");
+      status.className = "wp-attachment-viewer__status";
+      status.setAttribute("role", "status");
+
+      const next = document.createElement("button");
+      next.type = "button";
+      next.className = "wp-attachment-viewer__next";
+      next.textContent = "Berikutnya";
+      next.setAttribute("aria-label", `Halaman berikutnya dari ${name}`);
+
+      controls.append(prev, status, next);
+      placeholder.append(pageWrap, controls);
+
+      let current = 1;
+      let pending = false;
+
+      const syncControls = (): void => {
+        prev.disabled = pending || current <= 1;
+        next.disabled = pending || current >= total;
+        status.textContent = `Halaman ${current} dari ${total}`;
+      };
+
+      const showPage = async (pageNumber: number): Promise<void> => {
+        if (pending) return;
+        pending = true;
+        syncControls();
+        pageWrap.setAttribute("aria-busy", "true");
+        try {
+          const page = await doc.getPage(pageNumber);
+          const viewport = page.getViewport({ scale: 1.5 });
+          const canvas = document.createElement("canvas");
+          canvas.width = Math.floor(viewport.width);
+          canvas.height = Math.floor(viewport.height);
+          canvas.className = "wp-attachment-viewer__page";
+          canvas.setAttribute("role", "img");
+          canvas.setAttribute("aria-label", `Halaman ${pageNumber} dari ${total} ${name}`);
+          pageWrap.innerHTML = "";
+          pageWrap.append(canvas);
+          await page.render({ canvas, viewport }).promise;
+          current = pageNumber;
+        } catch {
+          showPdfFallback(placeholder, name);
+          return;
+        } finally {
+          pending = false;
+        }
+        pageWrap.setAttribute("aria-busy", "false");
+        syncControls();
+      };
+
+      prev.addEventListener("click", () => {
+        if (current > 1) void showPage(current - 1);
+      });
+      next.addEventListener("click", () => {
+        if (current < total) void showPage(current + 1);
+      });
+
+      await showPage(1);
+      if (placeholder.dataset.pdfRenderState !== "failed") {
+        placeholder.dataset.pdfRenderState = "rendered";
       }
-      placeholder.dataset.pdfRenderState = "rendered";
     } catch {
-      placeholder.textContent = `PDF tidak dapat ditampilkan. Gunakan tombol "Unduh ${name}" di bawah.`;
-      placeholder.dataset.pdfRenderState = "failed";
+      showPdfFallback(placeholder, name);
     }
   }
 }
