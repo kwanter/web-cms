@@ -189,6 +189,11 @@ rsync -a \
 # .next/server/app/ entirely and 500-ing every route on the server.
 cp -R "$PROJECT_DIR/frontend/.next/standalone/." "$BUILD_DIR/frontend/"
 
+# Next standalone may copy build-time env files from the workspace. Runtime
+# secrets must be supplied by the cPanel environment, never shipped in an
+# archive; remove every dotenv variant before creating the artifact.
+find "$BUILD_DIR/frontend" -maxdepth 1 -type f -name '.env*' -delete
+
 # Turbopack standalone traces the whole project (src/, scripts/, configs,
 # docs). Remove everything the runtime doesn't need — server.js only uses
 # .next/static, .next/server chunks, public/, and node_modules/.

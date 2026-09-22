@@ -22,6 +22,10 @@ if (!match) {
 source = source.replace(match[1], JSON.stringify(required.config));
 fs.writeFileSync(serverFile, source);
 
+for (const envFile of [".env", ".env.local", ".env.production", ".env.production.local", ".env.development", ".env.test"]) {
+  fs.rmSync(new URL(`../.next/standalone/${envFile}`, import.meta.url), { force: true });
+}
+
 if (!source.includes("instantInsights")) {
   console.error("[patch-server-config] patched config still lacks instantInsights — required-server-files.json may be stale");
   process.exit(1);
