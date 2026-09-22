@@ -95,7 +95,7 @@ rsync -a \
   --exclude='.editorconfig' \
   --exclude='phpunit.xml' \
   --exclude='.phpunit.cache/' \
-  --exclude='phpstan*' \
+  --exclude='/phpstan*' \
   --exclude='storage/logs/' \
   --exclude='storage/logs/*.log' \
   --exclude='storage/framework/cache/data/*' \
