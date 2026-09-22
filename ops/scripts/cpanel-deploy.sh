@@ -30,6 +30,7 @@ fi
 BACKEND="/home/${CPANEL_USER}/web-cms/backend"
 PHP="${CPANEL_PHP_BIN:-php}"
 RUN_SEED_ON_DEPLOY="${RUN_SEED_ON_DEPLOY:-false}"
+FIRST_INSTALL="${FIRST_INSTALL:-false}"
 
 echo "==> Web CMS Deploy"
 echo "==> Backend: $BACKEND"
@@ -49,11 +50,22 @@ else
 fi
 
 # 3. App key ────────────────────────────────────────────────
-# AUD-34: only generate when APP_KEY is missing — regenerating on every
-# deploy invalidates all sessions and encrypted payloads.
+# AUD-34: preserve the existing key on updates. Generating a new key invalidates
+# sessions and encrypted payloads, so it is allowed only for an explicit first
+# install after the operator has created the environment file.
+if [ ! -f "$BACKEND/.env" ]; then
+    echo "ERROR: $BACKEND/.env is missing. Restore the production environment file before deploying." >&2
+    exit 1
+fi
+
 if ! grep -qE '^APP_KEY=.+$' "$BACKEND/.env" 2>/dev/null; then
-    echo "[3/15] Generate app key (missing)..."
-    $PHP "$BACKEND/artisan" key:generate --force
+    if [[ "$FIRST_INSTALL" == "true" ]]; then
+        echo "[3/15] Generate app key for explicit first install..."
+        $PHP "$BACKEND/artisan" key:generate --force
+    else
+        echo "ERROR: APP_KEY is missing. Set the existing production key or rerun with FIRST_INSTALL=true for a new installation." >&2
+        exit 1
+    fi
 else
     echo "[3/15] App key present; keeping existing key."
 fi
