@@ -301,17 +301,23 @@ Failing:
 - The 3 failures are `SippStatisticsAutoSyncTest`, each throwing
   `InvalidArgumentException: URL tidak boleh mengarah ke alamat privat/internal`
   from `app/Support/Net/SafeOutboundUrl.php:108`.
-- Root cause is independent of this plan: `SafeOutboundUrl` performs live DNS
-  resolution before fetching, and `sipp.pn-tanahgrogot.go.id` publicly resolves
-  to the RFC 1918 address `192.168.5.11`. Confirmed against Cloudflare
-  `1.1.1.1`, Google `8.8.8.8`, and Quad9 `9.9.9.9`, all agreeing, with no
-  `/etc/hosts` entry and Cloudflare NS for the zone. Sibling hosts
-  `api.` and `test.` correctly resolve to `103.58.102.40`.
+- Root cause is independent of this plan and is **local to this network**, not a
+  production defect. `SafeOutboundUrl` performs live DNS resolution before
+  fetching, and on this office network `sipp.pn-tanahgrogot.go.id` resolves to
+  the RFC 1918 address `192.168.5.11` through split-horizon interception, even
+  when querying `1.1.1.1`, `8.8.8.8`, and `9.9.9.9` over UDP/53. Resolving the
+  same name over DNS-over-HTTPS, which UDP/53 interception cannot influence,
+  returns the public address `38.210.84.2` from both Cloudflare and Google,
+  with `api.pn-tanahgrogot.go.id` returning `103.58.102.40` as a control. The
+  zone's public records are therefore correct and production resolves the
+  public address; only local test runs see the private one. This matches the
+  existing memory note that these failures are environmental and should be
+  re-run on the deploy network.
 - This plan changed no backend file: the diff against `af084073` touches only
   `frontend/` and `ops/`. The pre-push gate runs `--testsuite=Unit` only, so
-  this Feature test is outside it, which is why the failure is pre-existing.
-- Recorded as a separate pre-existing production defect, not a regression from
-  this change. TASK-011 therefore stays open.
+  this Feature test is outside it.
+- Not a regression and not a production defect. TASK-011 stays open only
+  because the full backend suite cannot pass from this network.
 
 ### Implementation Phase 3: Frontend Rollout and Smoke Verification
 
