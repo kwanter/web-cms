@@ -86,9 +86,27 @@ describe("attachmentProxyUrl", () => {
     );
   });
 
-  it("does not rewrite nested storage paths rejected by the proxy route", () => {
-    const url = "/storage/attachments/docs/report.pdf";
+  it("rewrites nested storage paths allowed by the widened route (AC-004)", () => {
+    expect(attachmentProxyUrl("/storage/attachments/docs/report.pdf")).toBe(
+      "/api/attachment/attachments/docs/report.pdf",
+    );
+  });
+
+  it("does not rewrite storage paths outside the allowlisted roots", () => {
+    const url = "/storage/posts/x.png";
     expect(attachmentProxyUrl(url)).toBe(url);
+  });
+
+  it("rewrites relative media library paths (AC-004)", () => {
+    expect(attachmentProxyUrl("/storage/media/aB3xY9zQ/2026/09/laporan.pdf")).toBe(
+      "/api/attachment/media/aB3xY9zQ/2026/09/laporan.pdf",
+    );
+  });
+
+  it("rewrites absolute backend media library paths (AC-005)", () => {
+    expect(
+      attachmentProxyUrl("https://api.pn-tanahgrogot.go.id/storage/media/aB3xY9zQ/2026/09/laporan.pdf"),
+    ).toBe("/api/attachment/media/aB3xY9zQ/2026/09/laporan.pdf");
   });
 
   it("does not rewrite an external origin with a storage-looking pathname", () => {

@@ -8,8 +8,7 @@
  */
 
 import { getServerApiBase } from "@/lib/api-config";
-
-const ALLOWED_PATH = /^attachments\/[A-Za-z0-9._-]+$/;
+import { ATTACHMENT_PROXY_PATH_PATTERN } from "@/lib/attachment-proxy-allowlist";
 
 function upstreamOrigin(): string | null {
   try {
@@ -30,7 +29,7 @@ export async function GET(
   if (joined.includes("..") || requestUrl.search || requestUrl.hash) {
     return new Response("Bad request", { status: 400 });
   }
-  if (!ALLOWED_PATH.test(joined)) {
+  if (!ATTACHMENT_PROXY_PATH_PATTERN.test(joined)) {
     return new Response("Forbidden", { status: 403 });
   }
 
