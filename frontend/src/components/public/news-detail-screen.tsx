@@ -2,13 +2,14 @@
 
 import { FileText, Play } from "lucide-react";
 import Image from "next/image";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { SurveySidebarWidget } from "@/components/public/home-widgets";
 import { LinkList, MetaList, ScreenIntro, SurfaceCard } from "@/components/public/shared";
 import { ReadingProgress } from "@/components/reading-progress";
 import { RssSidebarWidget } from "@/components/rss-sidebar-widget";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
+import { renderPdfViewers, upgradeAttachmentBlocks } from "@/lib/attachment";
 import { isEmbedHost } from "@/lib/cms-mappers/shared";
 import { sanitizeHtml } from "@/lib/sanitize-html";
 
@@ -107,6 +108,17 @@ function MediaGallery({ items }: { items: MediaGalleryItem[] }) {
 }
 
 export function NewsDetailScreen({ data }: { data: PostDetailScreenData }) {
+  const articleRef = useRef<HTMLElement>(null);
+
+  // Attachment blocks: semantic link markup -> viewer placeholder + pdf.js
+  // render. Runs after every content change; no-op without attachments.
+  useEffect(() => {
+    const el = articleRef.current;
+    if (!el) return;
+    upgradeAttachmentBlocks(el);
+    void renderPdfViewers(el);
+  }, [data.bodyHtml]);
+
   return (
     <div className="page-stack">
       <ReadingProgress />
@@ -132,6 +144,7 @@ export function NewsDetailScreen({ data }: { data: PostDetailScreenData }) {
             </figure>
           ) : null}
           <article
+            ref={articleRef}
             className="article-body"
             dangerouslySetInnerHTML={{ __html: sanitizeHtml(data.bodyHtml) }}
           />

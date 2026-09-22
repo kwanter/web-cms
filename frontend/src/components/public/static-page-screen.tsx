@@ -1,14 +1,27 @@
 "use client";
 
 import Link from "next/link";
+import { useEffect, useRef } from "react";
 
 import { MetaList, ScreenIntro } from "@/components/public/shared";
 import { ReadingProgress } from "@/components/reading-progress";
+import { renderPdfViewers, upgradeAttachmentBlocks } from "@/lib/attachment";
 import { sanitizeHtml } from "@/lib/sanitize-html";
 
 import type { StaticPageScreenData } from "@/lib/cms-types";
 
 export function StaticPageScreen({ data }: { data: StaticPageScreenData }) {
+  const articleRef = useRef<HTMLElement>(null);
+
+  // Attachment blocks: semantic link markup -> viewer placeholder + pdf.js
+  // render. Runs after every content change; no-op without attachments.
+  useEffect(() => {
+    const el = articleRef.current;
+    if (!el) return;
+    upgradeAttachmentBlocks(el);
+    void renderPdfViewers(el);
+  }, [data.bodyHtml]);
+
   const isKetuaPage = data.variant === "ketua";
 
   return (
@@ -39,6 +52,7 @@ export function StaticPageScreen({ data }: { data: StaticPageScreenData }) {
 
           <MetaList items={data.metaItems} />
           <article
+            ref={articleRef}
             className={
               isKetuaPage ? "article-body ketua-page__article" : "article-body article-body--wide"
             }
