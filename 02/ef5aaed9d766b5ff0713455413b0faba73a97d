@@ -1,0 +1,22 @@
+frontend/src/app/api/attachment/[...path]/route.ts
+  s_b10f1f59714b30::t_359e0963edfca6 43-46
+  s_b10f1f59714b30::t_9ad9f13f2827e6 42,51-55,57-62
+frontend/src/app/api/attachment/[...path]/route.test.ts
+  s_b10f1f59714b30::t_afc9e1ddaad16f 123-182
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "02ef5aaed9d766b5ff0713455413b0faba73a97d",
+  "prompts": {},
+  "sessions": {
+    "s_b10f1f59714b30": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_f382ccf7cffewsxFf6Nh4qiBlU",
+        "model": "unknown"
+      },
+      "human_author": "ragrin <kwanterpepen@gmail.com>"
+    }
+  }
+}
