@@ -260,7 +260,17 @@ describe("renderPdfViewers", () => {
 
     await renderPdfViewers(container);
 
-    expect(pdfjs.GlobalWorkerOptions.workerSrc).toBe("/pdf.worker.min.mjs");
+    expect(pdfjs.GlobalWorkerOptions.workerSrc).toBe("/pdf.worker.min.js");
+  });
+
+  it("serves the worker from a JavaScript MIME path (KL-002)", async () => {
+    const container = pdfContainer();
+    getDocumentMock.mockReturnValue({ promise: Promise.resolve({ numPages: 0, getPage: vi.fn() }) });
+    const pdfjs = await import("pdfjs-dist");
+
+    await renderPdfViewers(container);
+
+    expect(pdfjs.GlobalWorkerOptions.workerSrc).toBe("/pdf.worker.min.js");
   });
 
   it("does not load pdf.js when there is no attachment (AC-009)", async () => {
