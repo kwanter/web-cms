@@ -147,7 +147,7 @@ errors. Existing guard tests may already pass and are not the RED proof.
 | TASK-009 | Execute; see below | REQ-002, CON-001, CON-003 | [x] | 2026-09-22 |
 | TASK-010 | Execute; see below | CON-004, REQ-003 | [x] | 2026-09-22 |
 | TASK-011 | VERIFY; see below | - | [ ] | Blocked — see evidence |
-| TASK-012 | APPROVAL; see below | - | [ ] | |
+| TASK-012 | APPROVAL; see below | - | [x] | 2026-09-22 |
 
 **TASK-006**: Add the smallest compiled-artifact validation needed at the
 packaging boundary and call it before archive publication. Verify the effective
@@ -187,6 +187,12 @@ required checks fail.
 
 **TASK-012**: APPROVAL: Present the verified artifact and rollout details. Stop
 for explicit approval before production upload and Phase 3.
+
+Approved by the user on 2026-09-22. Phase 3 has NOT been executed: this host
+has no stored cPanel credentials and SSH port 22 is closed, so the frontend
+replacement is a manual cPanel File Manager step performed by the operator.
+The rollout checklist and rollback steps are in `ops/CPANEL_DEPLOYMENT.md` §4.
+Phase 3 remains open and no production upload has occurred.
 
 #### Phase 2 execution evidence (2026-09-22)
 
