@@ -1,0 +1,57 @@
+ops/scripts/cpanel-package.sh
+  s_85a81c7c95eadf::t_bf68cc4aa6eb20 71-73,218-219
+plan/plan-bugfix-production-auth-api-base-v1.0.md
+  s_85a81c7c95eadf::t_780d1871ee8837 1-4,6-10,12-18,21-82,88,138-143,153-157,160-161,164-167,234-240,247-249,252-254,257-260,263-336
+  s_b10f1f59714b30::t_caaddc5a39f770 144-146,190-232
+  s_85a81c7c95eadf::t_34e2320cd158b3 147-150,241-244
+  s_b10f1f59714b30::t_87a6426b561482 19-20,87,135-136
+  s_85a81c7c95eadf::t_223566cbfd25f2 5,11,83-86,111-134
+  s_85a81c7c95eadf::t_ec37452e364b44 89-91,108-110
+  s_85a81c7c95eadf::t_c169ebb5d2e213 151-152
+  s_85a81c7c95eadf::t_4ec6b84844c1a9 158-159
+  s_85a81c7c95eadf::t_123c146dc9e997 162-163
+  s_85a81c7c95eadf::t_10a64d171f65e7 245-246
+  s_85a81c7c95eadf::t_84f8add932069d 250-251
+  s_85a81c7c95eadf::t_e09c55f3e61b26 255-256
+  s_85a81c7c95eadf::t_aebd55cca5029e 261-262
+ops/CPANEL_DEPLOYMENT.md
+  s_b10f1f59714b30::t_1da5ca091a5a05 453,457-459,463-516
+  s_b10f1f59714b30::t_adb18100ce2606 517
+ops/scripts/cpanel-browser-base.test.mjs
+  s_85a81c7c95eadf::t_6133a0a1c5a403 1-3,5-41,44-79,85-104,106-149,167-192
+  s_85a81c7c95eadf::t_3493cfc2b3fe70 4,42-43,80-84,150-166
+  s_85a81c7c95eadf::t_72f8d5ed7163a7 105
+frontend/package.json
+  s_85a81c7c95eadf::t_bf68cc4aa6eb20 7-10
+ops/scripts/cpanel-package.test.sh
+  s_85a81c7c95eadf::t_bf68cc4aa6eb20 16
+frontend/scripts/check-browser-artifact.mjs
+  s_85a81c7c95eadf::t_bf68cc4aa6eb20 1-122
+docs/ARCHITECTURE.md
+  s_b10f1f59714b30::t_3d9e4022a8c399 52
+  s_b10f1f59714b30::t_712eb7b4bbe885 32-33
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "97d76d11e16e94f95bfcf5ce6dc868859aa52d08",
+  "prompts": {},
+  "sessions": {
+    "s_85a81c7c95eadf": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a0c7c3-1514-73a2-8cc4-b93635bf19e2",
+        "model": "gpt-6-astra"
+      },
+      "human_author": "ragrin <kwanterpepen@gmail.com>"
+    },
+    "s_b10f1f59714b30": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_f382ccf7cffewsxFf6Nh4qiBlU",
+        "model": "unknown"
+      },
+      "human_author": "ragrin <kwanterpepen@gmail.com>"
+    }
+  }
+}
