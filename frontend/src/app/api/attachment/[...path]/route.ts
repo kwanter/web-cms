@@ -39,18 +39,27 @@ export async function GET(
   }
 
   try {
-    const upstream = await fetch(`${origin}/storage/${joined}`);
+    const range = request.headers.get("range");
+    const upstreamUrl = `${origin}/storage/${joined}`;
+    const upstream = range
+      ? await fetch(upstreamUrl, { headers: { Range: range } })
+      : await fetch(upstreamUrl);
     if (!upstream.ok || !upstream.body) {
       return new Response("Upstream error", { status: 502 });
     }
 
-    return new Response(upstream.body, {
-      status: 200,
-      headers: {
-        "Content-Type": upstream.headers.get("content-type") ?? "application/octet-stream",
-        "Content-Disposition": "inline",
-      },
+    // ADR-0008: pass through the upstream status (200/206) and the headers
+    // players and pdf.js need for seeking; never fabricate ranges.
+    const headers = new Headers({
+      "Content-Type": upstream.headers.get("content-type") ?? "application/octet-stream",
+      "Content-Disposition": "inline",
     });
+    for (const name of ["Content-Length", "Accept-Ranges", "Content-Range"]) {
+      const value = upstream.headers.get(name);
+      if (value !== null) headers.set(name, value);
+    }
+
+    return new Response(upstream.body, { status: upstream.status, headers });
   } catch {
     return new Response("Upstream error", { status: 502 });
   }

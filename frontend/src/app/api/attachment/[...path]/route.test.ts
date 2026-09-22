@@ -120,4 +120,64 @@ describe("GET /api/attachment/[...path]", () => {
     expect(response.status).toBe(403);
     expect(fetchMock).not.toHaveBeenCalled();
   });
+
+  it("forwards the client Range header and passes the upstream 206 through (AC-018)", async () => {
+    fetchMock.mockResolvedValue(
+      new Response("PARTIAL", {
+        status: 206,
+        headers: {
+          "Content-Type": "application/pdf",
+          "Content-Range": "bytes 0-99/4338219",
+          "Accept-Ranges": "bytes",
+          "Content-Length": "100",
+        },
+      }),
+    );
+
+    const response = await GET(
+      new Request("https://test.test/api/attachment/media/aB3xY9zQ/2026/09/laporan.pdf", {
+        headers: { Range: "bytes=0-99" },
+      }),
+      ctx(["media", "aB3xY9zQ", "2026", "09", "laporan.pdf"]),
+    );
+
+    expect(response.status).toBe(206);
+    expect(response.headers.get("content-range")).toBe("bytes 0-99/4338219");
+    expect(response.headers.get("accept-ranges")).toBe("bytes");
+    expect(fetchMock).toHaveBeenCalledWith("https://api.example.go.id/storage/media/aB3xY9zQ/2026/09/laporan.pdf", {
+      headers: { Range: "bytes=0-99" },
+    });
+  });
+
+  it("announces Content-Length and Accept-Ranges on the 200 path (AC-023)", async () => {
+    fetchMock.mockResolvedValue(
+      new Response("PDFBYTES", {
+        status: 200,
+        headers: { "Content-Type": "application/pdf", "Accept-Ranges": "bytes", "Content-Length": "8" },
+      }),
+    );
+
+    const response = await GET(
+      new Request("https://test.test/api/attachment/attachments/report.pdf"),
+      ctx(["attachments", "report.pdf"]),
+    );
+
+    expect(response.status).toBe(200);
+    expect(response.headers.get("accept-ranges")).toBe("bytes");
+    expect(response.headers.get("content-length")).toBe("8");
+  });
+
+  it("passes an upstream 200 through unchanged even when the client sent Range (AC-019)", async () => {
+    fetchMock.mockResolvedValue(upstreamPdf());
+
+    const response = await GET(
+      new Request("https://test.test/api/attachment/attachments/report.pdf", {
+        headers: { Range: "bytes=0-99" },
+      }),
+      ctx(["attachments", "report.pdf"]),
+    );
+
+    expect(response.status).toBe(200);
+    expect(response.headers.get("content-range")).toBeNull();
+  });
 });
