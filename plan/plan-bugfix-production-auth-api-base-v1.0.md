@@ -263,9 +263,17 @@ for explicit approval before production upload and Phase 3.
 - `cpanel-package.test.sh web-cms-1.16.5.tar.gz` passed, re-validating the
   receipt on the extracted tree.
 - Archives: `web-cms-1.16.5.tar.gz`
-  sha256 `d2c447886bcace3f3b3d14980764c26a4e7e2b039c12fac2b94297d8a1503a7c`,
+  sha256 `05155318329510395cbf2ca52cf3d81524ec5f0da69a6a02ca73c0108fb46621`,
   `web-cms-1.16.5.zip`
-  sha256 `7bae1597850e2b8ffd15ea308c1f92fe16b2842845a3fd166f70ac454feeb6ec`.
+  sha256 `01e76acd3cf72140c4f10d80d4384ac3f03c1893bb3c958d8fd1254083768537`.
+- The build was repeated once to match the CI release environment: the first
+  accepted build inherited `NEXT_PUBLIC_APP_VERSION=1.3.2` and a stale
+  `NEXT_PUBLIC_GIT_SHA` from the untracked local `frontend/.env.production`,
+  so `/cms/dashboard/system-updates` would have reported "Frontend: 1.3.2
+  (17d5f88)". `NEXT_PUBLIC_APP_VERSION` and `NEXT_PUBLIC_GIT_SHA` are now set
+  at process level from `VERSION` and `git rev-parse HEAD` as release.yml does,
+  and the shipped chunk reports "Frontend: 1.16.5 (a0deb72e...)". The stale
+  literals are absent from the archive. This did not change any source file.
 - Archive contents confirmed: receipt with `mode: production` and the correct
   base, `frontend/public/pdf.worker.min.mjs`, static chunks under the matching
   build ID, and no `.env*`, `tests/`, or `.git/` entries.
