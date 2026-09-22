@@ -1,0 +1,28 @@
+frontend/src/lib/attachment.ts
+  s_275671eeb98cae::t_ceb5fa6b5a50b7 1-80
+frontend/src/lib/sanitize-html.security.test.ts
+  s_275671eeb98cae::t_5f49706f925ae9 31,36-44
+  s_275671eeb98cae::t_f2310f53ea395f 45
+frontend/src/lib/attachment.test.ts
+  s_275671eeb98cae::t_ce0d1266c68fb1 60
+  s_275671eeb98cae::t_baee9f305d944d 1-4
+  s_275671eeb98cae::t_a97f239b5642e5 5-59,61-98
+frontend/src/lib/sanitize-html.ts
+  s_275671eeb98cae::t_76cb45165ac539 43
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "083d5ab3f9bbbf14c116bb83a4d4a6651d3c9f1e",
+  "prompts": {},
+  "sessions": {
+    "s_275671eeb98cae": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_f3d15ce66ffek4HO8M935sFn3l",
+        "model": "unknown"
+      },
+      "human_author": "ragrin <kwanterpepen@gmail.com>"
+    }
+  }
+}
