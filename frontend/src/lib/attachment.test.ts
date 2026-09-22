@@ -1,14 +1,30 @@
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { attachmentHtml, parseAttachmentBlock, renderPdfViewers, upgradeAttachmentBlocks } from "./attachment";
+import { attachmentHtml, attachmentProxyUrl, parseAttachmentBlock, renderPdfViewers, upgradeAttachmentBlocks } from "./attachment";
 import { sanitizeHtml } from "./sanitize-html";
 
-const { getDocumentMock } = vi.hoisted(() => ({ getDocumentMock: vi.fn() }));
-
-vi.mock("pdfjs-dist", () => ({
-  GlobalWorkerOptions: { workerSrc: "" },
-  getDocument: getDocumentMock,
+const { getDocumentMock, pdfModuleLoadedMock } = vi.hoisted(() => ({
+  getDocumentMock: vi.fn(),
+  pdfModuleLoadedMock: vi.fn(),
 }));
+
+vi.mock("pdfjs-dist", () => {
+  pdfModuleLoadedMock();
+  return {
+    GlobalWorkerOptions: { workerSrc: "" },
+    getDocument: getDocumentMock,
+  };
+});
+
+beforeEach(() => {
+  getDocumentMock.mockReset();
+  pdfModuleLoadedMock.mockReset();
+  vi.stubEnv("NEXT_PUBLIC_BACKEND_API_BASE_URL", "https://api.pn-tanahgrogot.go.id/api/v1");
+});
+
+afterEach(() => {
+  vi.unstubAllEnvs();
+});
 
 const MARKUP =
   '<div class="wp-attachment" data-pdf-embed="1" data-file-name="Laporan 2026.pdf" data-file-size="1048576"><a href="https://api.pn-tanahgrogot.go.id/storage/attachments/laporan-2026.pdf">Laporan 2026.pdf</a></div>';
@@ -51,6 +67,34 @@ describe("attachmentHtml", () => {
     expect(html).toContain("data-file-name=\"standar.docx\"");
     expect(html).not.toContain("data-file-size");
   });
+
+  it("preserves the uploaded MIME type for extensionless PDF URLs", () => {
+    const html = attachmentHtml({
+      url: "/storage/attachments/download-123",
+      name: "manual.pdf",
+      mime_type: "application/pdf",
+    });
+
+    expect(html).toContain('data-file-mime="application/pdf"');
+  });
+});
+
+describe("attachmentProxyUrl", () => {
+  it("rewrites a direct relative storage attachment path", () => {
+    expect(attachmentProxyUrl("/storage/attachments/report.pdf")).toBe(
+      "/api/attachment/attachments/report.pdf",
+    );
+  });
+
+  it("does not rewrite nested storage paths rejected by the proxy route", () => {
+    const url = "/storage/attachments/docs/report.pdf";
+    expect(attachmentProxyUrl(url)).toBe(url);
+  });
+
+  it("does not rewrite an external origin with a storage-looking pathname", () => {
+    const url = "https://files.example.test/storage/attachments/report.pdf";
+    expect(attachmentProxyUrl(url)).toBe(url);
+  });
 });
 
 describe("parseAttachmentBlock", () => {
@@ -77,6 +121,18 @@ describe("parseAttachmentBlock", () => {
 
     expect(parseAttachmentBlock(container.querySelector(".wp-attachment")!)).toBeNull();
   });
+
+  it("uses PDF MIME metadata when the URL has no PDF suffix", () => {
+    const container = document.createElement("div");
+    container.innerHTML =
+      '<div class="wp-attachment" data-file-mime="application/pdf" data-file-size="1048576"><a href="/storage/attachments/download-123">manual.pdf</a></div>';
+
+    expect(parseAttachmentBlock(container.querySelector(".wp-attachment")!)).toMatchObject({
+      isPdf: true,
+      mimeType: "application/pdf",
+      size: 1048576,
+    });
+  });
 });
 
 describe("upgradeAttachmentBlocks", () => {
@@ -90,6 +146,8 @@ describe("upgradeAttachmentBlocks", () => {
     expect(viewer).not.toBeNull();
     expect(viewer!.dataset.src).toBe("/api/attachment/attachments/laporan-2026.pdf");
     expect(viewer!.dataset.name).toBe("Laporan 2026.pdf");
+    expect(container.querySelector(".wp-attachment-viewer__icon")?.getAttribute("aria-hidden")).toBe("true");
+    expect(container.querySelector(".wp-attachment-viewer__size")?.textContent).toBe("1.0 MB");
 
     const download = container.querySelector("a.wp-attachment-download");
     expect(download).not.toBeNull();
@@ -98,10 +156,25 @@ describe("upgradeAttachmentBlocks", () => {
     expect(container.querySelector("a[href*='/storage/']")).toBeNull();
   });
 
+  it("is idempotent when the published effect runs twice", () => {
+    const container = document.createElement("div");
+    container.innerHTML = MARKUP;
+
+    upgradeAttachmentBlocks(container);
+    const viewer = container.querySelector(".wp-attachment-viewer");
+    const firstHtml = container.innerHTML;
+
+    upgradeAttachmentBlocks(container);
+
+    expect(container.querySelector(".wp-attachment-viewer")).toBe(viewer);
+    expect(container.innerHTML).toBe(firstHtml);
+    expect(container.querySelectorAll(".wp-attachment-download")).toHaveLength(1);
+  });
+
   it("upgrades non-pdf attachments into a download card without a viewer (AC-005)", () => {
     const container = document.createElement("div");
     container.innerHTML =
-      '<div class="wp-attachment" data-pdf-embed="0" data-file-name="standar.docx"><a href="/storage/attachments/docs/standar.docx">standar.docx</a></div>';
+      '<div class="wp-attachment" data-pdf-embed="0" data-file-name="standar.docx" data-file-size="1048576"><a href="/storage/attachments/standar.docx">standar.docx</a></div>';
 
     upgradeAttachmentBlocks(container);
 
@@ -110,8 +183,22 @@ describe("upgradeAttachmentBlocks", () => {
     expect(card).not.toBeNull();
     expect(card!.textContent).toContain("standar.docx");
     const download = container.querySelector("a.wp-attachment-download");
-    expect(download!.getAttribute("href")).toBe("/storage/attachments/docs/standar.docx");
+    expect(download!.getAttribute("href")).toBe("/api/attachment/attachments/standar.docx");
     expect(download!.getAttribute("download")).toBe("standar.docx");
+    expect(container.querySelector(".wp-attachment-card__icon")?.getAttribute("aria-hidden")).toBe("true");
+    expect(container.querySelector(".wp-attachment-card__size")?.textContent).toBe("1.0 MB");
+  });
+
+  it("keeps external non-pdf URLs unchanged", () => {
+    const container = document.createElement("div");
+    container.innerHTML =
+      '<div class="wp-attachment"><a href="https://files.example.test/standar.docx">standar.docx</a></div>';
+
+    upgradeAttachmentBlocks(container);
+
+    expect(container.querySelector("a.wp-attachment-download")?.getAttribute("href")).toBe(
+      "https://files.example.test/standar.docx",
+    );
   });
 
   it("leaves non-attachment content untouched (AC-010)", () => {
@@ -133,6 +220,15 @@ describe("renderPdfViewers", () => {
     upgradeAttachmentBlocks(container);
     return container;
   }
+
+  it("does not import pdf.js when there is no attachment", async () => {
+    const container = document.createElement("div");
+    container.innerHTML = "<p>tanpa lampiran</p>";
+
+    await renderPdfViewers(container);
+
+    expect(pdfModuleLoadedMock).not.toHaveBeenCalled();
+  });
 
   it("renders pdf pages into the viewer placeholder via pdf.js (AC-004)", async () => {
     const container = pdfContainer();
@@ -182,5 +278,26 @@ describe("renderPdfViewers", () => {
 
     await expect(renderPdfViewers(container)).resolves.toBeUndefined();
     expect(container.querySelector(".wp-attachment-viewer")!.textContent).toContain("PDF tidak dapat ditampilkan");
+  });
+
+  it("does not fetch or render the same viewer twice", async () => {
+    const container = pdfContainer();
+    const renderMock = vi.fn(() => ({ promise: Promise.resolve() }));
+    getDocumentMock.mockReturnValue({
+      promise: Promise.resolve({
+        numPages: 1,
+        getPage: vi.fn(async () => ({
+          getViewport: vi.fn(() => ({ width: 150, height: 212 })),
+          render: renderMock,
+        })),
+      }),
+    });
+
+    await renderPdfViewers(container);
+    await renderPdfViewers(container);
+
+    expect(getDocumentMock).toHaveBeenCalledTimes(1);
+    expect(renderMock).toHaveBeenCalledTimes(1);
+    expect(container.querySelectorAll(".wp-attachment-viewer__page")).toHaveLength(1);
   });
 });

@@ -1,0 +1,42 @@
+import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import { WpBlockCanvas } from "./wp-block-canvas";
+
+let getClientRectsSpy: ReturnType<typeof vi.spyOn> | undefined;
+
+beforeEach(() => {
+  getClientRectsSpy = vi.spyOn(Element.prototype, "getClientRects").mockReturnValue([] as unknown as DOMRectList);
+  Object.defineProperty(Text.prototype, "getClientRects", { configurable: true, value: () => [] });
+  Object.defineProperty(Text.prototype, "getBoundingClientRect", { configurable: true, value: () => ({ top: 0, bottom: 0, left: 0, right: 0 }) });
+  Object.defineProperty(Range.prototype, "getClientRects", { configurable: true, value: () => [] });
+  Object.defineProperty(Range.prototype, "getBoundingClientRect", { configurable: true, value: () => ({ top: 0, bottom: 0, left: 0, right: 0 }) });
+});
+
+afterEach(() => {
+  cleanup();
+  getClientRectsSpy?.mockRestore();
+  getClientRectsSpy = undefined;
+  Reflect.deleteProperty(Text.prototype, "getClientRects");
+  Reflect.deleteProperty(Text.prototype, "getBoundingClientRect");
+  Reflect.deleteProperty(Range.prototype, "getClientRects");
+  Reflect.deleteProperty(Range.prototype, "getBoundingClientRect");
+});
+
+describe("WpBlockCanvas attachment insertion", () => {
+  it("serializes an attachment through the actual canvas extension set", async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    render(<WpBlockCanvas value="<p>before</p>" onChange={onChange} />);
+
+    await user.click(await screen.findByRole("button", { name: "Sisipkan file" }));
+    await user.click(screen.getByRole("tab", { name: /url/i }));
+    await user.type(screen.getByLabelText(/url berkas/i), "/storage/attachments/report.pdf");
+    await user.type(screen.getByLabelText(/nama berkas/i), "report.pdf");
+    await user.click(screen.getByRole("button", { name: /sisipkan/i }));
+
+    await waitFor(() => expect(onChange).toHaveBeenCalledWith(expect.stringContaining('class="wp-attachment"')));
+    expect(onChange).toHaveBeenLastCalledWith(expect.stringContaining('href="/storage/attachments/report.pdf"'));
+  });
+});

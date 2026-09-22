@@ -12,6 +12,23 @@ describe("wp editor state helpers", () => {
     expect(getBlockLabel("image", { alt: "Ketua PN", src: "/storage/posts/editor/photo.jpg" })).toBe("Image: Ketua PN");
     expect(getBlockLabel("image", { src: "/storage/posts/editor/photo.jpg" })).toBe("Image: photo.jpg");
     expect(getBlockLabel("table", {})).toBe("Table");
+    expect(getBlockLabel("wpAttachment", { fileName: "SOP-PIDANA-2026.pdf" })).toBe("Attachment: SOP-PIDANA-2026.pdf");
+  });
+
+  it("includes attachment blocks in the editor outline", () => {
+    const outline = buildOutlineFromTiptapJson({
+      type: "doc",
+      content: [
+        {
+          type: "wpAttachment",
+          attrs: { fileName: "SOP-PIDANA-2026.pdf" },
+          content: [{ type: "text", text: "SOP-PIDANA-2026.pdf" }],
+        },
+      ],
+    });
+
+    expect(outline).toHaveLength(1);
+    expect(outline[0]).toMatchObject({ type: "wpAttachment", label: "Attachment: SOP-PIDANA-2026.pdf" });
   });
 
   it("builds a navigable outline from tiptap json", () => {

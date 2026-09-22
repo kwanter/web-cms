@@ -50,6 +50,7 @@ const BLOCK_TYPES = new Set([
   "taskList",
   "listItem",
   "image",
+  "wpAttachment",
   "table",
   "youtube",
   "codeBlock",
@@ -81,6 +82,10 @@ export function getBlockLabel(type: string, attrs?: Record<string, unknown>, tex
   if (type === "image") {
     const alt = typeof attrs?.alt === "string" ? attrs.alt : "";
     return `Image: ${alt || filenameFromSrc(attrs?.src) || "Untitled"}`;
+  }
+  if (type === "wpAttachment") {
+    const name = typeof attrs?.fileName === "string" ? attrs.fileName.trim() : "";
+    return `Attachment: ${name || clipped || "Untitled"}`;
   }
   if (type === "table") return "Table";
   if (type === "bulletList") return "Bullet list";

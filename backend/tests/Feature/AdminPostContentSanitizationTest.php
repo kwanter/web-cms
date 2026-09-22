@@ -42,4 +42,28 @@ class AdminPostContentSanitizationTest extends TestCase
         $this->assertStringContainsString('text-align:center', $post->content);
         $this->assertStringContainsString('text-align:right', $post->content);
     }
+
+    public function test_attachment_metadata_survives_post_save_round_trip(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin_it']);
+        $this->actingAs($admin, 'sanctum');
+
+        $content = '<div class="wp-attachment" data-pdf-embed="1" data-file-name="Laporan 2026.pdf" data-file-size="1048576" data-file-mime="application/pdf"><a href="/storage/attachments/laporan-2026.pdf">Laporan 2026.pdf</a></div>';
+
+        $this->postJson('/api/v1/admin/posts', [
+            'title' => 'Attachment Metadata Retention',
+            'slug' => 'attachment-metadata-retention',
+            'content' => $content,
+            'status' => 'draft',
+            'type_category' => 'berita',
+            'author_id' => $admin->id,
+        ])->assertCreated();
+
+        $post = Post::query()->where('slug', 'attachment-metadata-retention')->firstOrFail();
+
+        $this->assertStringContainsString('class="wp-attachment"', $post->content);
+        $this->assertStringContainsString('data-file-name="Laporan 2026.pdf"', $post->content);
+        $this->assertStringContainsString('data-file-size="1048576"', $post->content);
+        $this->assertStringContainsString('data-file-mime="application/pdf"', $post->content);
+    }
 }

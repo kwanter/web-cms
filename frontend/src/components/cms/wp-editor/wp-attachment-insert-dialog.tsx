@@ -8,7 +8,6 @@ import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-
 import { adminUploadAttachment } from "@/lib/cms-admin-client";
 
 import type { WpAttachmentInsertValue } from "@/lib/attachment";
@@ -82,7 +81,7 @@ export function WpAttachmentInsertDialog({ open, onOpenChange, onInsert }: { ope
         {error ? <p className="text-sm text-red-600">{error}</p> : null}
         <DialogFooter>
           <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>
-          <Button disabled={!url.trim()} type="button" onClick={() => finish({ url: url.trim(), name: name.trim() || url.trim().split("/").pop() || "berkas" })}>Sisipkan</Button>
+          <Button disabled={uploading || !url.trim()} type="button" onClick={() => finish({ url: url.trim(), name: name.trim() || url.trim().split("/").pop() || "berkas" })}>Sisipkan</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
