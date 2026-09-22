@@ -1,0 +1,45 @@
+frontend/next.config.ts
+  s_b10f1f59714b30::t_dc5be38b2a015e 68-74
+  s_b10f1f59714b30::t_361330c423218a 67
+frontend/src/lib/attachment.test.ts
+  s_b10f1f59714b30::t_e5a3511dd13b54 266-273
+  s_b10f1f59714b30::t_9db05e8a4fcfa1 263
+  s_b10f1f59714b30::t_4e8ec65569027b 264-265
+plan/plan-bugfix-pdf-worker-mime-v1.0.md
+  s_b10f1f59714b30::t_41cc2435c77700 26,51,56,75,81-89,110-113,120,126-141,147,149,153-171,214-215
+  s_b10f1f59714b30::t_368fefbfc8809e 122-125
+  s_b10f1f59714b30::t_2c07f0fd1c59e4 150-152,196-197
+  s_b10f1f59714b30::t_a14fbd18838847 77-80
+  s_b10f1f59714b30::t_26d37b2d69dd3f 1-25,27-50,52-55,57-74,76,114-119,121,142-146,148,172-195,198-213,216-233
+  s_b10f1f59714b30::t_98ba3039fd7df7 90-101,104-109
+  s_b10f1f59714b30::t_72b4218e30925b 102-103
+frontend/scripts/copy-pdf-worker.test.mjs
+  s_b10f1f59714b30::t_b3b056146be141 20-26
+  s_b10f1f59714b30::t_8d3183fa2aa2fb 6-7
+  s_b10f1f59714b30::t_b7c371f63777f9 44,48-49
+  s_b10f1f59714b30::t_0f9b2826bab07f 1-5,8-19,27-43,45-47,50-69
+frontend/scripts/copy-pdf-worker.mjs
+  s_b10f1f59714b30::t_6dc20021c8c9f9 3,5-10,12,19-27
+frontend/src/lib/attachment.ts
+  s_b10f1f59714b30::t_6b7739c1480ad1 173
+frontend/.gitignore
+  s_b10f1f59714b30::t_b2b75444ab40ec 15
+frontend/next.config.test.ts
+  s_b10f1f59714b30::t_60952c491d9d2a 1-20
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "bcec962dfe4ef3fee8b1fbb95d23ee49c2cc6ce0",
+  "prompts": {},
+  "sessions": {
+    "s_b10f1f59714b30": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_f382ccf7cffewsxFf6Nh4qiBlU",
+        "model": "unknown"
+      },
+      "human_author": "ragrin <kwanterpepen@gmail.com>"
+    }
+  }
+}
