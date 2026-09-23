@@ -67,6 +67,10 @@ class MediaFile extends Model
 
     public function getUrlAttribute(): string
     {
+        if ($this->disk === 'local' && $this->is_pdf) {
+            return Storage::disk('public')->url($this->path);
+        }
+
         return Storage::disk($this->disk)->url($this->path);
     }
 
