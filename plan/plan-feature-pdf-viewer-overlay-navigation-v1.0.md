@@ -466,6 +466,12 @@ existing contract test alongside a changed wire shape is mandatory.
   after copy but before DB update and rerun without data loss. A PDF in an
   unexpected root cannot silently pass the inventory or become readable via
   an untested proxy root.
+- **Misleading-extension gate:** For a verified private PDF whose path does not
+  end in `.pdf`, prove both the successful proxy read is `private, no-store`
+  **and** an upstream 403/404 becomes a bodyless, no-store proxy 404 after its
+  last published reference is removed. Do not infer PDF identity from an error
+  body or change ordinary non-PDF error handling. If the distinction cannot
+  be implemented safely, block release for that path instead of exposing it.
 - **GREEN:** Dry-run with no file writes; then journal each file, verify
   checksum/metadata on the private copy, change disk record where indexed,
   remove every public copy, and quarantine unresolved files privately. Repeat
