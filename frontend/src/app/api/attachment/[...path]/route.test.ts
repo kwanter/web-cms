@@ -104,6 +104,36 @@ describe("GET /api/attachment/[...path]", () => {
     expect(response.headers.get("cache-control")).toContain("no-store");
   });
 
+  it("returns a bodyless no-store PDF error when the backend origin is misconfigured", async () => {
+    vi.stubEnv("BACKEND_API_BASE_URL", "not-a-url");
+
+    const response = await GET(
+      new Request("https://test.test/api/attachment/attachments/report.pdf"),
+      ctx(["attachments", "report.pdf"]),
+    );
+
+    expect(response.status).toBe(500);
+    expect(await response.text()).toBe("");
+    expect(response.headers.get("content-type")).toBeNull();
+    expect(response.headers.get("cache-control")).toContain("private");
+    expect(response.headers.get("cache-control")).toContain("no-store");
+    expect(response.headers.get("x-content-type-options")).toBe("nosniff");
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("preserves the existing body for a non-PDF backend configuration error", async () => {
+    vi.stubEnv("BACKEND_API_BASE_URL", "not-a-url");
+
+    const response = await GET(
+      new Request("https://test.test/api/attachment/attachments/readme.txt"),
+      ctx(["attachments", "readme.txt"]),
+    );
+
+    expect(response.status).toBe(500);
+    expect(await response.text()).toBe("Server misconfigured");
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
   it("keeps non-PDF upstream failures as 502 (AC-008)", async () => {
     fetchMock.mockResolvedValue(new Response("nope", { status: 404 }));
 
@@ -224,7 +254,11 @@ describe("GET /api/attachment/[...path]", () => {
   it("forwards one suffix Range and returns the upstream bodyless 416", async () => {
     fetchMock.mockResolvedValue(new Response(null, {
       status: 416,
-      headers: { "Content-Range": "bytes */8" },
+      headers: {
+        "Content-Range": "bytes */8",
+        "Accept-Ranges": "bytes",
+        "X-Content-Type-Options": "nosniff",
+      },
     }));
 
     const response = await GET(
@@ -237,6 +271,8 @@ describe("GET /api/attachment/[...path]", () => {
     expect(response.status).toBe(416);
     expect(await response.text()).toBe("");
     expect(response.headers.get("content-range")).toBe("bytes */8");
+    expect(response.headers.get("accept-ranges")).toBe("bytes");
+    expect(response.headers.get("x-content-type-options")).toBe("nosniff");
     expect(response.headers.get("cache-control")).toContain("no-store");
     expect(fetchMock).toHaveBeenCalledWith("https://api.example.go.id/storage/attachments/report.pdf", {
       headers: { Range: "bytes=-4" }, cache: "no-store", redirect: "manual",
@@ -464,5 +500,183 @@ describe("GET /api/attachment/[...path]", () => {
       "https://api.example.go.id/storage/attachments/report.pdf",
       { headers: { Range: "bytes=0-3" }, cache: "no-store", redirect: "manual" },
     );
+  });
+
+  describe("signed preview proof query (T05)", () => {
+    const postsProof = `kind=posts&id=123&expires=1893456000&signature=${"a".repeat(64)}`;
+    const pagesProof = `kind=pages&id=7&expires=1893456000&signature=${"b".repeat(64)}`;
+
+    it("forwards a valid posts proof exactly with no-store manual (T05)", async () => {
+      fetchMock.mockResolvedValue(upstreamPdf());
+
+      const response = await GET(
+        new Request(`https://test.test/api/attachment/attachments/report.pdf?${postsProof}`),
+        ctx(["attachments", "report.pdf"]),
+      );
+      const text = await response.text();
+
+      expect(response.status).toBe(200);
+      expect(text).toBe("PDFBYTES");
+      expect(fetchMock).toHaveBeenCalledWith(
+        `https://api.example.go.id/storage/attachments/report.pdf?${postsProof}`,
+        { cache: "no-store", redirect: "manual" },
+      );
+    });
+
+    it("forwards a valid pages proof exactly with no-store manual (T05)", async () => {
+      fetchMock.mockResolvedValue(upstreamPdf());
+
+      const response = await GET(
+        new Request(`https://test.test/api/attachment/attachments/report.pdf?${pagesProof}`),
+        ctx(["attachments", "report.pdf"]),
+      );
+
+      expect(response.status).toBe(200);
+      expect(await response.text()).toBe("PDFBYTES");
+      expect(fetchMock).toHaveBeenCalledWith(
+        `https://api.example.go.id/storage/attachments/report.pdf?${pagesProof}`,
+        { cache: "no-store", redirect: "manual" },
+      );
+    });
+
+    it("forwards one valid Range alongside a valid proof (T05)", async () => {
+      fetchMock.mockResolvedValue(
+        new Response("PARTIAL", {
+          status: 206,
+          headers: {
+            "Content-Type": "application/pdf",
+            "Content-Range": "bytes 0-99/4338219",
+            "Content-Length": "100",
+          },
+        }),
+      );
+
+      const response = await GET(
+        new Request(`https://test.test/api/attachment/attachments/report.pdf?${postsProof}`, {
+          headers: { Range: "bytes=0-99" },
+        }),
+        ctx(["attachments", "report.pdf"]),
+      );
+
+      expect(response.status).toBe(206);
+      expect(response.headers.get("content-range")).toBe("bytes 0-99/4338219");
+      expect(fetchMock).toHaveBeenCalledWith(
+        `https://api.example.go.id/storage/attachments/report.pdf?${postsProof}`,
+        { headers: { Range: "bytes=0-99" }, cache: "no-store", redirect: "manual" },
+      );
+    });
+
+    it("forwards a valid posts proof on HEAD without a response body (T05)", async () => {
+      fetchMock.mockResolvedValue(new Response(null, {
+        status: 200,
+        headers: { "Content-Type": "application/pdf", "Content-Length": "8" },
+      }));
+
+      const response = await HEAD(
+        new Request(`https://test.test/api/attachment/attachments/report.pdf?${postsProof}`, {
+          method: "HEAD",
+        }),
+        ctx(["attachments", "report.pdf"]),
+      );
+
+      expect(response.status).toBe(200);
+      expect(await response.text()).toBe("");
+      expect(fetchMock).toHaveBeenCalledWith(
+        `https://api.example.go.id/storage/attachments/report.pdf?${postsProof}`,
+        { method: "HEAD", cache: "no-store", redirect: "manual" },
+      );
+    });
+
+    it("rejects unknown query keys without upstream fetch (T05)", async () => {
+      const response = await GET(
+        new Request(
+          `https://test.test/api/attachment/attachments/report.pdf?${postsProof}&download=1`,
+        ),
+        ctx(["attachments", "report.pdf"]),
+      );
+
+      expect(response.status).toBe(400);
+      expect(await response.text()).toBe("");
+      expect(response.headers.get("content-type")).toBeNull();
+      expect(response.headers.get("cache-control")).toContain("private");
+      expect(response.headers.get("cache-control")).toContain("no-store");
+      expect(fetchMock).not.toHaveBeenCalled();
+    });
+
+    it("rejects duplicate proof keys without upstream fetch (T05)", async () => {
+      const response = await GET(
+        new Request(
+          "https://test.test/api/attachment/attachments/report.pdf?kind=posts&kind=pages&id=123&expires=1893456000&signature=abcdef0123456789",
+        ),
+        ctx(["attachments", "report.pdf"]),
+      );
+
+      expect(response.status).toBe(400);
+      expect(await response.text()).toBe("");
+      expect(response.headers.get("content-type")).toBeNull();
+      expect(response.headers.get("cache-control")).toContain("private");
+      expect(response.headers.get("cache-control")).toContain("no-store");
+      expect(fetchMock).not.toHaveBeenCalled();
+    });
+
+    it("rejects an invalid proof kind without upstream fetch (T05)", async () => {
+      const response = await GET(
+        new Request(
+          "https://test.test/api/attachment/attachments/report.pdf?kind=drafts&id=123&expires=1893456000&signature=abcdef0123456789",
+        ),
+        ctx(["attachments", "report.pdf"]),
+      );
+
+      expect(response.status).toBe(400);
+      expect(await response.text()).toBe("");
+      expect(response.headers.get("content-type")).toBeNull();
+      expect(response.headers.get("cache-control")).toContain("private");
+      expect(response.headers.get("cache-control")).toContain("no-store");
+      expect(fetchMock).not.toHaveBeenCalled();
+    });
+
+    it("rejects a missing proof field without upstream fetch (T05)", async () => {
+      const response = await GET(
+        new Request(
+          "https://test.test/api/attachment/attachments/report.pdf?kind=posts&id=123&expires=1893456000",
+        ),
+        ctx(["attachments", "report.pdf"]),
+      );
+
+      expect(response.status).toBe(400);
+      expect(await response.text()).toBe("");
+      expect(response.headers.get("content-type")).toBeNull();
+      expect(response.headers.get("cache-control")).toContain("private");
+      expect(response.headers.get("cache-control")).toContain("no-store");
+      expect(fetchMock).not.toHaveBeenCalled();
+    });
+
+    it("rejects a malformed expires without upstream fetch (T05)", async () => {
+      const response = await GET(
+        new Request(
+          "https://test.test/api/attachment/attachments/report.pdf?kind=posts&id=123&expires=not-a-number&signature=abcdef0123456789",
+        ),
+        ctx(["attachments", "report.pdf"]),
+      );
+
+      expect(response.status).toBe(400);
+      expect(await response.text()).toBe("");
+      expect(response.headers.get("content-type")).toBeNull();
+      expect(response.headers.get("cache-control")).toContain("private");
+      expect(response.headers.get("cache-control")).toContain("no-store");
+      expect(fetchMock).not.toHaveBeenCalled();
+    });
+
+    it("rejects a proof query on a non-PDF without upstream fetch (T05)", async () => {
+      const response = await GET(
+        new Request(
+          `https://test.test/api/attachment/media/aB3xY9zQ/2026/09/clip.mp4?${postsProof}`,
+        ),
+        ctx(["media", "aB3xY9zQ", "2026", "09", "clip.mp4"]),
+      );
+
+      expect(response.status).toBe(400);
+      expect(fetchMock).not.toHaveBeenCalled();
+    });
   });
 });

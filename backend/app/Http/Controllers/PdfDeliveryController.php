@@ -20,11 +20,20 @@ final class PdfDeliveryController extends Controller
             return $this->denied(400);
         }
 
-        if ($request->query() !== [] || ! MediaFile::query()
+        $queryString = (string) $request->server->get('QUERY_STRING', '');
+        $proof = $this->previewProof($queryString);
+        if (($queryString !== '' && $proof === null) || ! MediaFile::query()
             ->where('disk', 'local')
             ->where('mime_type', 'application/pdf')
             ->where('path', $path)
-            ->exists() || ! $access->allows($path)) {
+            ->exists()) {
+            return $this->denied(404);
+        }
+
+        $authorized = $proof === null
+            ? $access->allows($path)
+            : $access->allowsPreview($path, $proof);
+        if (! $authorized) {
             return $this->denied(404);
         }
 
@@ -101,6 +110,39 @@ final class PdfDeliveryController extends Controller
                 fclose($stream);
             }
         }, $status, $headers);
+    }
+
+    /**
+     * @return array{kind: string, id: string, expires: string, signature: string}|null
+     */
+    private function previewProof(string $queryString): ?array
+    {
+        if ($queryString === '') {
+            return null;
+        }
+
+        $proof = [];
+        foreach (explode('&', $queryString) as $pair) {
+            [$key, $value] = array_pad(explode('=', $pair, 2), 2, '');
+            if (! in_array($key, ['kind', 'id', 'expires', 'signature'], true)
+                || $value === ''
+                || array_key_exists($key, $proof)) {
+                return null;
+            }
+
+            $proof[$key] = $value;
+        }
+
+        if (count($proof) !== 4) {
+            return null;
+        }
+
+        return [
+            'kind' => $proof['kind'],
+            'id' => $proof['id'],
+            'expires' => $proof['expires'],
+            'signature' => $proof['signature'],
+        ];
     }
 
     private function denied(int $status): Response

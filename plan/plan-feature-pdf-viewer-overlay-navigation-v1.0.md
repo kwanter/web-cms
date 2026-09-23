@@ -273,9 +273,10 @@ existing contract test alongside a changed wire shape is mandatory.
   duplicate or unknown query keys, and expiry deny via both routes; a
   separately published A remains readable after preview expiry.
 - **GREEN:** Verify the original preview route's signed parameters and
-  current persisted reference, then forward only kind, ID, expiry, signature,
-  and optional single Range header. Do not treat the server API shared secret
-  or possession of a PDF path as end-user proof.
+  current persisted reference. The exact proof query is `kind=posts|pages`,
+  `id`, `expires`, and `signature`; reject duplicate or unknown keys. Forward
+  only that proof and an optional single Range header. Do not treat the server
+  API shared secret or possession of a PDF path as end-user proof.
 - **VERIFY:** Focused preview/PDF delivery/route tests with frozen time and
   real Laravel signature validation; check no-store and no signed-proof leaks.
 - **COMMIT:** `feat(pdf): scope signed preview bytes`.

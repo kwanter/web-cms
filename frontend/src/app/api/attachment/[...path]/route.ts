@@ -10,6 +10,41 @@
 import { getServerApiBase } from "@/lib/api-config";
 import { ATTACHMENT_PROXY_PATH_PATTERN } from "@/lib/attachment-proxy-allowlist";
 
+const PREVIEW_PROOF_KEYS = new Set(["kind", "id", "expires", "signature"]);
+
+function previewProofQuery(searchParams: URLSearchParams): string | null {
+  const entries = [...searchParams.entries()];
+  if (entries.length !== PREVIEW_PROOF_KEYS.size) return null;
+
+  const values = new Map<string, string>();
+  for (const [key, value] of entries) {
+    if (!PREVIEW_PROOF_KEYS.has(key) || value === "" || values.has(key)) return null;
+    values.set(key, value);
+  }
+
+  const kind = values.get("kind");
+  const id = values.get("id");
+  const expires = values.get("expires");
+  const signature = values.get("signature");
+  if (
+    (kind !== "posts" && kind !== "pages") ||
+    !id || !/^[1-9]\d*$/.test(id) ||
+    !expires || !/^[1-9]\d*$/.test(expires) || !Number.isSafeInteger(Number(expires)) ||
+    !signature || !/^[a-f0-9]{64}$/.test(signature)
+  ) {
+    return null;
+  }
+
+  const forwarded = new URLSearchParams();
+  for (const key of ["kind", "id", "expires", "signature"] as const) {
+    const value = values.get(key);
+    if (value === undefined) return null;
+    forwarded.set(key, value);
+  }
+
+  return forwarded.toString();
+}
+
 function upstreamOrigin(): string | null {
   try {
     return new URL(getServerApiBase()).origin;
@@ -35,16 +70,27 @@ async function handle(
     ? denied(502)
     : new Response("Upstream error", { status: 502 });
 
-  if (joined.includes("..") || requestUrl.search || requestUrl.hash) {
+  if (joined.includes("..") || requestUrl.hash) {
     return pdfPath ? denied(400) : new Response("Bad request", { status: 400 });
   }
+
+  let forwardedProof = "";
+  if (requestUrl.search) {
+    const proofQuery = pdfPath ? previewProofQuery(requestUrl.searchParams) : null;
+    if (proofQuery === null) {
+      return pdfPath ? denied(400) : new Response("Bad request", { status: 400 });
+    }
+
+    forwardedProof = `?${proofQuery}`;
+  }
+
   if (!ATTACHMENT_PROXY_PATH_PATTERN.test(joined)) {
     return pdfPath ? denied(403) : new Response("Forbidden", { status: 403 });
   }
 
   const origin = upstreamOrigin();
   if (!origin) {
-    return new Response("Server misconfigured", { status: 500 });
+    return pdfPath ? denied(500) : new Response("Server misconfigured", { status: 500 });
   }
 
   try {
@@ -53,7 +99,7 @@ async function handle(
       return denied(400);
     }
 
-    const upstreamUrl = `${origin}/storage/${joined}`;
+    const upstreamUrl = `${origin}/storage/${joined}${forwardedProof}`;
     const upstream = pdfPath
       ? await fetch(upstreamUrl, {
         ...(method === "HEAD" ? { method: "HEAD" } : {}),
@@ -71,9 +117,14 @@ async function handle(
       return denied(404);
     }
     if (pdfPath && upstream.status === 416) {
-      const headers = new Headers({ "Cache-Control": "private, no-store" });
-      const contentRange = upstream.headers.get("content-range");
-      if (contentRange !== null) headers.set("Content-Range", contentRange);
+      const headers = new Headers({
+        "Cache-Control": "private, no-store",
+        "X-Content-Type-Options": "nosniff",
+      });
+      for (const name of ["Content-Range", "Accept-Ranges"]) {
+        const value = upstream.headers.get(name);
+        if (value !== null) headers.set(name, value);
+      }
 
       return new Response(null, { status: 416, headers });
     }

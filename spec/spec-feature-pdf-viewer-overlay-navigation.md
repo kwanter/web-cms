@@ -163,9 +163,11 @@ extend, not evidence of four-surface parity.
 - **REQ-007:** The Next.js `/api/attachment/{path}` route remains the public
   viewer's same-origin streaming proxy. It forwards only a validated logical
   path, optional single Range header, and, for signed draft preview only,
-  the exact preview proof (`post` kind and ID, `expires`, `signature`) to the
-  Laravel delivery seam. Unknown query parameters are rejected. The backend
-  independently authorizes every upstream request; the proxy never signs
+  the exact preview proof (`kind=posts|pages`, `id`, `expires`, `signature`)
+  to the Laravel delivery seam. Each proof parameter must occur exactly once;
+  unknown query parameters are rejected. The backend validates the proof
+  against the matching canonical preview route and current persisted content;
+  it independently authorizes every upstream request. The proxy never signs
   anonymous requests into privileged PDF reads. A 403/404 upstream denial
   yields a bodyless/non-PDF 404 response, not the old generic 502; transport
   failures may yield 502. Add a proxy root for a legacy PDF only after the
