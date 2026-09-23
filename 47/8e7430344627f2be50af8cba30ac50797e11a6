@@ -1,0 +1,19 @@
+backend/tests/Feature/SippStatisticsAutoSyncTest.php
+  s_b10f1f59714b30::t_bbd15bffe6b0b5 21-33
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "478e7430344627f2be50af8cba30ac50797e11a6",
+  "prompts": {},
+  "sessions": {
+    "s_b10f1f59714b30": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_f382ccf7cffewsxFf6Nh4qiBlU",
+        "model": "unknown"
+      },
+      "human_author": "ragrin <kwanterpepen@gmail.com>"
+    }
+  }
+}
