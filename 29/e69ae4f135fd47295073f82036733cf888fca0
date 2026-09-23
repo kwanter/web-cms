@@ -1,0 +1,41 @@
+frontend/src/app/api/attachment/[...path]/route.test.ts
+  s_0de6d144ca9aef::t_e0479b41079e68 368-390,392-393,467
+  s_d79749604f85c8::t_69aa64c6e0cb54 391,394-466
+backend/tests/Feature/PdfDeliveryTest.php
+  s_4dee5a4c127aa3::t_7d35182d3fa9dd 481-522,535,539-541,544-550,553-559,562
+  s_d79749604f85c8::t_d3f2ce22e872d9 523-534,536-538,543,552,561
+  s_d79749604f85c8::t_dff7ae244927aa 160-161,172-173,189-190,203-204
+  s_d79749604f85c8::t_80d51d9ada39ff 542,551,560
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "29e69ae4f135fd47295073f82036733cf888fca0",
+  "prompts": {},
+  "sessions": {
+    "s_0de6d144ca9aef": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_f31157b97ffeEtz9mCGgCtBHj7",
+        "model": "unknown"
+      },
+      "human_author": "ragrin <kwanterpepen@gmail.com>"
+    },
+    "s_4dee5a4c127aa3": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_f31157b98ffeabssjPT2CRHSXn",
+        "model": "unknown"
+      },
+      "human_author": "ragrin <kwanterpepen@gmail.com>"
+    },
+    "s_d79749604f85c8": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_f32a4bec3ffeaDd6uYJSfsXgef",
+        "model": "unknown"
+      },
+      "human_author": "ragrin <kwanterpepen@gmail.com>"
+    }
+  }
+}
