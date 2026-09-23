@@ -157,6 +157,8 @@ class PdfDeliveryTest extends TestCase
         $response->assertNotFound();
         $this->assertStringContainsString('private', $response->headers->get('Cache-Control', ''));
         $this->assertStringContainsString('no-store', $response->headers->get('Cache-Control', ''));
+        $this->assertSame('', $response->getContent());
+        $this->assertStringNotContainsString('application/pdf', $response->headers->get('Content-Type', ''));
         $this->assertStringNotContainsString('%PDF', $response->getContent());
     }
 
@@ -167,6 +169,8 @@ class PdfDeliveryTest extends TestCase
         $response->assertNotFound();
         $this->assertStringContainsString('private', $response->headers->get('Cache-Control', ''));
         $this->assertStringContainsString('no-store', $response->headers->get('Cache-Control', ''));
+        $this->assertSame('', $response->getContent());
+        $this->assertStringNotContainsString('application/pdf', $response->headers->get('Content-Type', ''));
         $this->assertStringNotContainsString('%PDF', $response->getContent());
     }
 
@@ -182,6 +186,8 @@ class PdfDeliveryTest extends TestCase
         $response->assertNotFound();
         $this->assertStringContainsString('private', $response->headers->get('Cache-Control', ''));
         $this->assertStringContainsString('no-store', $response->headers->get('Cache-Control', ''));
+        $this->assertSame('', $response->getContent());
+        $this->assertStringNotContainsString('application/pdf', $response->headers->get('Content-Type', ''));
         $this->assertStringNotContainsString('%PDF', $response->getContent());
     }
 
@@ -194,6 +200,8 @@ class PdfDeliveryTest extends TestCase
         $response->assertStatus(400);
         $this->assertStringContainsString('private', $response->headers->get('Cache-Control', ''));
         $this->assertStringContainsString('no-store', $response->headers->get('Cache-Control', ''));
+        $this->assertSame('', $response->getContent());
+        $this->assertStringNotContainsString('application/pdf', $response->headers->get('Content-Type', ''));
         $this->assertStringNotContainsString('%PDF', $response->getContent());
     }
 
@@ -469,5 +477,87 @@ class PdfDeliveryTest extends TestCase
                 unlink($outside);
             }
         }
+    }
+
+    public function test_shared_pdf_reference_survives_first_removal_and_denies_after_last_removal(): void
+    {
+        Storage::disk('local')->put(self::PDF_PATH, self::PDF_BYTES);
+
+        MediaFile::factory()->create([
+            'disk' => 'local',
+            'mime_type' => 'application/pdf',
+            'path' => self::PDF_PATH,
+        ]);
+
+        $anchor = '<p><a href="/storage/attachments/report.pdf">report</a></p>';
+
+        $first = Post::factory()->create([
+            'status' => 'published',
+            'post_type' => 'post',
+            'published_at' => now()->subDay(),
+            'content' => $anchor,
+        ]);
+
+        $second = Post::factory()->create([
+            'status' => 'published',
+            'post_type' => 'post',
+            'published_at' => now()->subDay(),
+            'content' => $anchor,
+        ]);
+
+        $readable = $this->get('/storage/attachments/report.pdf');
+        $readable->assertOk();
+        $this->assertSame(self::PDF_BYTES, $readable->streamedContent() ?? $readable->getContent());
+
+        $first->update(['status' => 'draft']);
+        $first->refresh();
+        $this->assertSame('draft', $first->status);
+        $this->assertDatabaseHas('posts', ['id' => $first->id, 'status' => 'draft']);
+        $this->assertDatabaseHas('posts', ['id' => $second->id, 'status' => 'published']);
+
+        $stillReadable = $this->get('/storage/attachments/report.pdf');
+        $stillReadable->assertOk();
+        $this->assertSame(self::PDF_BYTES, $stillReadable->streamedContent() ?? $stillReadable->getContent());
+        $this->assertStringContainsString('application/pdf', $stillReadable->headers->get('Content-Type', ''));
+
+        $stillReadableHead = $this->call('HEAD', '/storage/attachments/report.pdf');
+        $stillReadableHead->assertOk();
+        $this->assertSame('', $stillReadableHead->getContent());
+        $this->assertStringContainsString('application/pdf', $stillReadableHead->headers->get('Content-Type', ''));
+
+        $stillReadableRange = $this->call('GET', '/storage/attachments/report.pdf', [], [], [], [
+            'HTTP_RANGE' => 'bytes=0-3',
+        ]);
+        $stillReadableRange->assertStatus(206);
+        $this->assertSame(substr(self::PDF_BYTES, 0, 4), $stillReadableRange->streamedContent());
+
+        $second->update(['content' => '<p>No attachment link remains.</p>']);
+        $second->refresh();
+        $this->assertSame('published', $second->status);
+        $this->assertStringNotContainsString('/storage/attachments/report.pdf', $second->content);
+        $this->assertDatabaseHas('posts', ['id' => $second->id, 'status' => 'published']);
+
+        $denied = $this->get('/storage/attachments/report.pdf');
+        $denied->assertNotFound();
+        $this->assertSame('', $denied->getContent());
+        $this->assertStringNotContainsString('application/pdf', $denied->headers->get('Content-Type', ''));
+        $this->assertStringContainsString('private', $denied->headers->get('Cache-Control', ''));
+        $this->assertStringContainsString('no-store', $denied->headers->get('Cache-Control', ''));
+
+        $deniedHead = $this->call('HEAD', '/storage/attachments/report.pdf');
+        $deniedHead->assertNotFound();
+        $this->assertStringContainsString('private', $deniedHead->headers->get('Cache-Control', ''));
+        $this->assertStringContainsString('no-store', $deniedHead->headers->get('Cache-Control', ''));
+        $this->assertSame('', $deniedHead->getContent());
+        $this->assertStringNotContainsString('application/pdf', $deniedHead->headers->get('Content-Type', ''));
+
+        $deniedRange = $this->call('GET', '/storage/attachments/report.pdf', [], [], [], [
+            'HTTP_RANGE' => 'bytes=0-3',
+        ]);
+        $deniedRange->assertNotFound();
+        $this->assertStringContainsString('private', $deniedRange->headers->get('Cache-Control', ''));
+        $this->assertStringContainsString('no-store', $deniedRange->headers->get('Cache-Control', ''));
+        $this->assertSame('', $deniedRange->getContent());
+        $this->assertStringNotContainsString('application/pdf', $deniedRange->headers->get('Content-Type', ''));
     }
 }

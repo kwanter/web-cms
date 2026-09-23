@@ -365,4 +365,104 @@ describe("GET /api/attachment/[...path]", () => {
     expect(response.status).toBe(200);
     expect(response.headers.get("content-range")).toBeNull();
   });
+
+  it("does not memoize a published grant after upstream revokes the PDF (T04)", async () => {
+    fetchMock
+      .mockResolvedValueOnce(upstreamPdf())
+      .mockResolvedValueOnce(new Response("revoked", { status: 404 }));
+
+    const first = await GET(
+      new Request("https://test.test/api/attachment/attachments/report.pdf"),
+      ctx(["attachments", "report.pdf"]),
+    );
+
+    expect(first.status).toBe(200);
+    expect(await first.text()).toBe("PDFBYTES");
+    expect(first.headers.get("content-type")).toBe("application/pdf");
+
+    const second = await GET(
+      new Request("https://test.test/api/attachment/attachments/report.pdf"),
+      ctx(["attachments", "report.pdf"]),
+    );
+
+    expect(second.status).toBe(404);
+    expect(await second.text()).toBe("");
+    expect(second.headers.get("content-type")).toBeNull();
+    expect(second.headers.get("cache-control")).toContain("private");
+    expect(second.headers.get("cache-control")).toContain("no-store");
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(fetchMock).toHaveBeenNthCalledWith(
+      2,
+      "https://api.example.go.id/storage/attachments/report.pdf",
+      { cache: "no-store", redirect: "manual" },
+    );
+  });
+
+  it("rechecks revoked PDFs on new HEAD and Range proxy requests (T04)", async () => {
+    fetchMock
+      .mockResolvedValueOnce(new Response(null, {
+        status: 200,
+        headers: { "Content-Type": "application/pdf", "Content-Length": "8" },
+      }))
+      .mockResolvedValueOnce(new Response("revoked", { status: 404 }))
+      .mockResolvedValueOnce(new Response("PART", {
+        status: 206,
+        headers: {
+          "Content-Type": "application/pdf",
+          "Content-Length": "4",
+          "Content-Range": "bytes 0-3/8",
+        },
+      }))
+      .mockResolvedValueOnce(new Response("revoked", { status: 404 }));
+
+    const headBeforeRevocation = await HEAD(
+      new Request("https://test.test/api/attachment/attachments/report.pdf", { method: "HEAD" }),
+      ctx(["attachments", "report.pdf"]),
+    );
+    expect(headBeforeRevocation.status).toBe(200);
+    expect(await headBeforeRevocation.text()).toBe("");
+
+    const headAfterRevocation = await HEAD(
+      new Request("https://test.test/api/attachment/attachments/report.pdf", { method: "HEAD" }),
+      ctx(["attachments", "report.pdf"]),
+    );
+    expect(headAfterRevocation.status).toBe(404);
+    expect(await headAfterRevocation.text()).toBe("");
+    expect(headAfterRevocation.headers.get("content-type")).toBeNull();
+    expect(headAfterRevocation.headers.get("cache-control")).toContain("private");
+    expect(headAfterRevocation.headers.get("cache-control")).toContain("no-store");
+
+    const rangeBeforeRevocation = await GET(
+      new Request("https://test.test/api/attachment/attachments/report.pdf", {
+        headers: { Range: "bytes=0-3" },
+      }),
+      ctx(["attachments", "report.pdf"]),
+    );
+    expect(rangeBeforeRevocation.status).toBe(206);
+    expect(await rangeBeforeRevocation.text()).toBe("PART");
+
+    const rangeAfterRevocation = await GET(
+      new Request("https://test.test/api/attachment/attachments/report.pdf", {
+        headers: { Range: "bytes=0-3" },
+      }),
+      ctx(["attachments", "report.pdf"]),
+    );
+    expect(rangeAfterRevocation.status).toBe(404);
+    expect(await rangeAfterRevocation.text()).toBe("");
+    expect(rangeAfterRevocation.headers.get("content-type")).toBeNull();
+    expect(rangeAfterRevocation.headers.get("cache-control")).toContain("private");
+    expect(rangeAfterRevocation.headers.get("cache-control")).toContain("no-store");
+
+    expect(fetchMock).toHaveBeenCalledTimes(4);
+    expect(fetchMock).toHaveBeenNthCalledWith(
+      2,
+      "https://api.example.go.id/storage/attachments/report.pdf",
+      { method: "HEAD", cache: "no-store", redirect: "manual" },
+    );
+    expect(fetchMock).toHaveBeenNthCalledWith(
+      4,
+      "https://api.example.go.id/storage/attachments/report.pdf",
+      { headers: { Range: "bytes=0-3" }, cache: "no-store", redirect: "manual" },
+    );
+  });
 });
