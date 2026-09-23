@@ -1,0 +1,34 @@
+plan/plan-feature-pdf-viewer-overlay-navigation-v1.0.md
+  s_d79749604f85c8::t_a1ffe7578d4f9e 469-474
+frontend/src/app/api/attachment/[...path]/route.test.ts
+  s_d79749604f85c8::t_fba07d6bef07ed 174-190
+  s_d79749604f85c8::t_c3604b009e3c98 36-38,125,142,257,310-311
+  s_d79749604f85c8::t_6092b3534dea82 48-73,244,312-333
+  s_d79749604f85c8::t_44381f49d0e489 107,110,115-124,126
+  s_d79749604f85c8::t_7e83dcddb8b01c 3,127-141,158-173,191-221
+  s_d79749604f85c8::t_eba7e42e935b8a 104,143-157,222-243
+  s_d79749604f85c8::t_256acc7c005a46 245
+frontend/src/app/api/attachment/[...path]/route.ts
+  s_d79749604f85c8::t_1a948250b19125 64-68
+  s_d79749604f85c8::t_eec4161a54e1ef 34-36,52,81,103
+  s_d79749604f85c8::t_4be0f4883fd123 7,21,24,29-33,39,42,53-55,57-63,69-80,82-83,86,93,101,106-119
+  s_d79749604f85c8::t_44f575b879ba88 84-85,95
+docs/ARCHITECTURE.md
+  s_d79749604f85c8::t_d5bf50b7fdf873 51
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "5be727795015d98ea9475da4762d1a4e32084662",
+  "prompts": {},
+  "sessions": {
+    "s_d79749604f85c8": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_f32a4bec3ffeaDd6uYJSfsXgef",
+        "model": "unknown"
+      },
+      "human_author": "ragrin <kwanterpepen@gmail.com>"
+    }
+  }
+}
