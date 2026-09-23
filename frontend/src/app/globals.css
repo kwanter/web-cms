@@ -5816,6 +5816,9 @@ body[data-contrast="yellow_black"] .ketua-page__profile-copy p:not(.ketua-page__
 }
 
 .article-body a.wp-attachment-download {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
   font-weight: 600;
 }
 
