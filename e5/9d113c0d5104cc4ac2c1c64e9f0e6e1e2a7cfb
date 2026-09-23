@@ -1,0 +1,19 @@
+frontend/src/app/globals.css
+  s_b10f1f59714b30::t_44e25319ff5d49 5819-5821
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "e59d113c0d5104cc4ac2c1c64e9f0e6e1e2a7cfb",
+  "prompts": {},
+  "sessions": {
+    "s_b10f1f59714b30": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_f382ccf7cffewsxFf6Nh4qiBlU",
+        "model": "unknown"
+      },
+      "human_author": "ragrin <kwanterpepen@gmail.com>"
+    }
+  }
+}
