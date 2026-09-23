@@ -1,0 +1,58 @@
+plan/plan-feature-pdf-viewer-overlay-navigation-v1.0.md
+  s_d79749604f85c8::t_237238c712f347 276-279
+backend/app/Support/PreviewUrl.php
+  s_d79749604f85c8::t_045e95a5f9a00e 21
+frontend/src/app/api/attachment/[...path]/route.ts
+  s_d79749604f85c8::t_b0923a163d7568 93,120-127
+  s_d79749604f85c8::t_03713b8b4f033d 31
+  s_d79749604f85c8::t_04bdeb7132cf09 13-30,32-47,73,76-86,102
+backend/app/Support/Media/PdfPublicationAccess.php
+  s_d79749604f85c8::t_8d05c13f936530 9-10,15-74,78,80-87,91-93,96-97,99-101,103-108
+backend/app/Http/Controllers/PdfDeliveryController.php
+  s_d79749604f85c8::t_455e779bcb8629 29-36
+  s_d79749604f85c8::t_012cf701d9e3fd 23-25,115-145
+  s_d79749604f85c8::t_8f638e930a5c26 146-147
+frontend/src/app/api/attachment/[...path]/route.test.ts
+  s_d79749604f85c8::t_1dc119b22c1d1d 107-136,257-261,274-275
+  s_03c28d42851194::t_def73168a06c47 504-505,508-565,587-681
+  s_d79749604f85c8::t_ea68e40baa4431 506-507,566-586
+spec/spec-feature-pdf-viewer-overlay-navigation.md
+  s_d79749604f85c8::t_237238c712f347 166-170
+backend/tests/Feature/PreviewApiTest.php
+  s_bc058a0e98dcb2::t_c52bbd2a1b3bb1 5,8,10,21-36,114,132,135-263,265-413,415-421
+  s_d79749604f85c8::t_b578f9b4fefdc8 12,264,414
+  s_d79749604f85c8::t_e17e6c12a2fdf0 133-134
+  s_d79749604f85c8::t_a328b53f0ae286 115-131
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "0d2ef03ead01569e03c1b1dc3b99c1afefc5392c",
+  "prompts": {},
+  "sessions": {
+    "s_03c28d42851194": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_f310a624effeX7yXU3hpiXNpjf",
+        "model": "unknown"
+      },
+      "human_author": "ragrin <kwanterpepen@gmail.com>"
+    },
+    "s_bc058a0e98dcb2": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_f310a624fffefcj5qS0k91e9w9",
+        "model": "unknown"
+      },
+      "human_author": "ragrin <kwanterpepen@gmail.com>"
+    },
+    "s_d79749604f85c8": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_f32a4bec3ffeaDd6uYJSfsXgef",
+        "model": "unknown"
+      },
+      "human_author": "ragrin <kwanterpepen@gmail.com>"
+    }
+  }
+}
