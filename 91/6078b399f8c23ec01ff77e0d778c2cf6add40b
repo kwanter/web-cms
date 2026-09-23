@@ -1,0 +1,56 @@
+backend/routes/web.php
+  s_d79749604f85c8::t_97f80e54b59d26 4,20-22
+  s_d79749604f85c8::t_9e41b70827146f 23
+backend/config/filesystems.php
+  s_d79749604f85c8::t_97f80e54b59d26 36-38
+backend/app/Http/Controllers/PdfDeliveryController.php
+  s_d79749604f85c8::t_2fb029e22bab1d 20,28,35,40,47,68-69,104-111
+  s_d79749604f85c8::t_97f80e54b59d26 1-19,21-27,29-34,36-39,41-45,48-67,70-103,112-113
+  s_d79749604f85c8::t_e1697a1971834a 46
+backend/app/Support/Media/PdfPublicationAccess.php
+  s_d79749604f85c8::t_512c5189655f77 29-31
+  s_d79749604f85c8::t_edc95b5ff84d27 42-43
+  s_d79749604f85c8::t_97f80e54b59d26 1-28,32-41,44-54
+docs/ARCHITECTURE.md
+  s_d79749604f85c8::t_e481efd9eda0fa 22,26,49
+backend/tests/Feature/PdfDeliveryTest.php
+  s_d79749604f85c8::t_80d95c55d2ee56 78
+  s_ffb4ffed0520dd::t_36ef7efc1a03e3 1-7,9-77,79-136,473
+  s_d79749604f85c8::t_c10c5b9faedeb5 316-329
+  s_d6c27d0ca987f6::t_9378e8b75bd87f 137-161
+  s_d79749604f85c8::t_82cfec4414bfda 8,294-307
+  s_d6c27d0ca987f6::t_4b884d47ed08d0 162-293,308-315,356-472
+  s_d79749604f85c8::t_30d6e0471e81b5 330-355
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "916078b399f8c23ec01ff77e0d778c2cf6add40b",
+  "prompts": {},
+  "sessions": {
+    "s_d6c27d0ca987f6": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_f317d447bffem289k77yhWO1Er",
+        "model": "unknown"
+      },
+      "human_author": "ragrin <kwanterpepen@gmail.com>"
+    },
+    "s_d79749604f85c8": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_f32a4bec3ffeaDd6uYJSfsXgef",
+        "model": "unknown"
+      },
+      "human_author": "ragrin <kwanterpepen@gmail.com>"
+    },
+    "s_ffb4ffed0520dd": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_f31850736ffeiwV2yhIyX0Tij2",
+        "model": "unknown"
+      },
+      "human_author": "ragrin <kwanterpepen@gmail.com>"
+    }
+  }
+}
