@@ -1,0 +1,19 @@
+backend/tests/Feature/Api/V1/Admin/CaseStatisticCrudTest.php
+  s_d79749604f85c8::t_f1328d4e1d47f3 24-28
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "0f7f44c8ae2e028759681fce5e26230336fe8cfe",
+  "prompts": {},
+  "sessions": {
+    "s_d79749604f85c8": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_f32a4bec3ffeaDd6uYJSfsXgef",
+        "model": "unknown"
+      },
+      "human_author": "ragrin <kwanterpepen@gmail.com>"
+    }
+  }
+}
