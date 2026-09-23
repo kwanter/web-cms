@@ -18,7 +18,19 @@ class SippStatisticsAutoSyncTest extends TestCase
 {
     use RefreshDatabase;
 
-    private const STATS_URL = 'https://sipp.pn-tanahgrogot.go.id/statistik_perkara';
+    private const STATS_URL = 'https://1.1.1.1/statistik_perkara';
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        Setting::query()->create([
+            'group' => 'integrations',
+            'key' => 'sipp_schedule_url',
+            'value' => 'https://1.1.1.1/list_jadwal_sidang',
+            'is_public' => true,
+        ]);
+    }
 
     private function statsHtml(): string
     {
