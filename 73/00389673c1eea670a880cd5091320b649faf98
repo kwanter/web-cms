@@ -1,0 +1,29 @@
+backend/tests/Feature/UploadAttachmentTest.php
+  s_d79749604f85c8::t_9c361b3166f8c2 24,44,46-47
+  s_d79749604f85c8::t_dcb44e45bf3c85 58-107,177
+  s_d79749604f85c8::t_f757926e77eb00 8,13,155-176
+  s_d79749604f85c8::t_6415d64eda0bda 6,12,108-154
+docs/ARCHITECTURE.md
+  s_d79749604f85c8::t_a2492bad09ece2 50
+backend/app/Services/Media/Actions/MediaUploadAction.php
+  s_d79749604f85c8::t_5f6d35a8dd259b 14,31-32,41-64
+  s_d79749604f85c8::t_7009fbf4fcd1d8 18
+backend/app/Models/MediaFile.php
+  s_d79749604f85c8::t_5f6d35a8dd259b 70-73
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "7300389673c1eea670a880cd5091320b649faf98",
+  "prompts": {},
+  "sessions": {
+    "s_d79749604f85c8": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_f32a4bec3ffeaDd6uYJSfsXgef",
+        "model": "unknown"
+      },
+      "human_author": "ragrin <kwanterpepen@gmail.com>"
+    }
+  }
+}
