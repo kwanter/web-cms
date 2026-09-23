@@ -11,11 +11,11 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use RuntimeException;
 use Throwable;
 
 /**
- * Round-9 PR1: single-purpose upload action owning the ONE transaction
- * boundary (extracted from the former MediaFileService::store, behavior identical).
+ * Single-purpose upload action owning the upload transaction boundary.
  *
  * Persists an uploaded file to disk and creates the MediaFile record,
  * optionally mirroring it into the gallery inside the same transaction.
@@ -28,11 +28,8 @@ class MediaUploadAction
      */
     public function execute(UploadedFile $file, array $meta, int $userId, ?string $directory = null): MediaFile
     {
-        // Uploads must always land on the web-served 'public' disk (which
-        // respects PUBLIC_DISK_ROOT). Reading config('filesystems.default')
-        // here silently writes to 'local' when FILESYSTEM_DISK is unset and
-        // the returned /storage/{path} URL 404s on cPanel.
-        $disk = 'public';
+        // Validated PDFs must not put bytes under the web-served public root.
+        $disk = $file->getMimeType() === 'application/pdf' ? 'local' : 'public';
         $directory ??= 'media/'.Str::random(8).'/'.date('Y/m');
         $syncToGallery = (bool) ($meta['sync_to_gallery'] ?? false);
 
@@ -41,7 +38,30 @@ class MediaUploadAction
         $path = null;
         try {
             return DB::transaction(function () use ($file, $meta, $userId, $syncToGallery, $disk, $directory, &$path): MediaFile {
-                $path = $file->store($directory, $disk);
+                if ($disk === 'local') {
+                    $candidate = $file->hashName($directory);
+                    for ($attempt = 0; $attempt < 5; $attempt++) {
+                        if (! Storage::disk('public')->exists($candidate)
+                            && ! Storage::disk('local')->exists($candidate)) {
+                            break;
+                        }
+
+                        $candidate = $directory.'/'.Str::random(40).'.'.$file->extension();
+                    }
+
+                    if (Storage::disk('public')->exists($candidate)
+                        || Storage::disk('local')->exists($candidate)) {
+                        throw new RuntimeException('Unable to allocate a safe PDF path.');
+                    }
+
+                    $path = $file->storeAs($directory, basename($candidate), $disk);
+                } else {
+                    $path = $file->store($directory, $disk);
+                }
+
+                if ($path === false) {
+                    throw new RuntimeException('Unable to store uploaded media.');
+                }
 
                 $mediaFile = MediaFile::create([
                     'filename' => basename($path),

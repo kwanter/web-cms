@@ -47,6 +47,7 @@ web-cms/
 | `backend/tests/Feature/IntegrationSyncTest.php`, `SippRollingSyncTest.php` | Integrations | SIPP/RSS sync via `IntegrationRunCoordinator`; fake HTTP, assert DB state. |
 | `backend/tests/Feature/` (auth, media, taxonomy) | Feature | Sanctum cookie sessions; role tiers `admin_it` / `admin_staff`. |
 | `backend/tests/Feature/PdfDeliveryTest.php` | PDF direct HTTP | Real DB + separate fake disks verify published references, denial, HEAD, Range, and path validation. Physical-file bypass remains gated to host rehearsal/cutover. |
+| `backend/tests/Feature/UploadAttachmentTest.php` | Admin media upload | Both upload endpoints route PDFs to the private disk; non-PDF stays public. Tests pin stable logical URLs, collision handling, and published direct reads. |
 | `backend/tests/Unit/` | Unit | SLA < 10s (phpunit.xml: SQLite memory, array cache, BCRYPT_ROUNDS=4). |
 | `backend/tests/Feature/AdminPostContentSanitizationTest.php` | Purifier guard | Pins `text-align` retention (AC-008, spec-feature-editor-align-and-block-move). |
 | `frontend/src/components/cms/wp-editor/wp-block-move.test.ts` | Editor block-move | Headless TipTap seam for `moveWpBlock`/`wpMoveShortcuts` (anchor-block, single-undo). |
