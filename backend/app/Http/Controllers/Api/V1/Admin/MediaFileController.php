@@ -15,12 +15,14 @@ use App\Http\Requests\Api\V1\Admin\UpdateMediaFileRequest;
 use App\Http\Resources\Api\V1\Admin\MediaFileResource;
 use App\Http\Resources\Api\V1\Admin\MediaFileStatsResource;
 use App\Models\MediaFile;
+use App\Models\Post;
 use App\Services\Media\Actions\MediaReplaceAction;
 use App\Services\Media\Actions\MediaTrashAction;
 use App\Services\Media\Actions\MediaUploadAction;
 use App\Services\Media\MediaFileService;
 use App\Support\AllowedUploads;
 use App\Support\Media\MediaUsageResolver;
+use App\Support\Media\PdfPublicationAccess;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
@@ -224,6 +226,34 @@ class MediaFileController extends Controller
         return response()->json(['message' => 'File replaced', 'file' => $this->replaceAction->execute($mediaFile, $request->file('file'), $request->boolean('keep_metadata', true))]);
     }
 
+    public function resolvePdf(Request $request, PdfPublicationAccess $pdfAccess): JsonResponse
+    {
+        $segment = '[A-Za-z0-9_-]+(?:\.[A-Za-z0-9_-]+)*';
+        $validated = $request->validate([
+            'path' => ['required', 'string', 'max:255', 'regex:~^(?:attachments|media)/(?:'.$segment.'/)*'.$segment.'$~D'],
+            'post_type' => ['required', 'string', 'in:post,page'],
+            'post_id' => ['required', 'integer', 'min:1'],
+        ]);
+
+        $post = Post::query()
+            ->whereKey($validated['post_id'])
+            ->where('post_type', $validated['post_type'])
+            ->firstOrFail();
+        Gate::authorize('update', $post);
+
+        $path = $validated['path'];
+        if (! $pdfAccess->contentReferencesPath((string) $post->content, $path)) {
+            return response()->json(['message' => 'PDF is not referenced by this content.'], Response::HTTP_NOT_FOUND);
+        }
+
+        $mediaFile = $this->service->pdfFileAtPath($path);
+        if ($mediaFile === null) {
+            return response()->json(['message' => 'PDF is missing from storage.'], Response::HTTP_NOT_FOUND);
+        }
+
+        return response()->json(['id' => $mediaFile->id]);
+    }
+
     public function download(MediaFile $mediaFile): Response
     {
         // INTENTIONAL PRODUCT BEHAVIOR: single-file download is open to any
@@ -233,7 +263,12 @@ class MediaFileController extends Controller
             return response()->json(['message' => 'File is missing from storage.'], Response::HTTP_NOT_FOUND);
         }
 
-        return response()->download($filePath, $mediaFile->original_name);
+        $response = response()->download($filePath, $mediaFile->original_name);
+        if ($mediaFile->is_pdf) {
+            $response->headers->set('Cache-Control', 'private, no-store');
+        }
+
+        return $response;
     }
 
     public function bulkRename(BulkRenameRequest $request): JsonResponse

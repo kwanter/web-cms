@@ -171,6 +171,7 @@ Route::prefix('v1/admin')->middleware(['web', 'auth:sanctum', 'admin.role', 'thr
     Route::post('media-files/bulk-trash', [MediaFileController::class, 'bulkTrash']);
     Route::post('media-files/bulk-download', [MediaFileController::class, 'bulkDownload']);
     Route::post('media-files/bulk-rename', [MediaFileController::class, 'bulkRename']);
+    Route::get('media-files/resolve-pdf', [MediaFileController::class, 'resolvePdf']);
     Route::apiResource('media-files', MediaFileController::class)->only(['index', 'store', 'show'])->except(['destroy']);
     Route::patch('media-files/{mediaFile}', [MediaFileController::class, 'update']);
     Route::delete('media-files/{mediaFile}', [MediaFileController::class, 'destroy'])->middleware('admin.role:admin_it');
