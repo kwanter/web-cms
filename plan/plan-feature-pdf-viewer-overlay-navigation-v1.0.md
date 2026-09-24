@@ -614,7 +614,8 @@ existing contract test alongside a changed wire shape is mandatory.
 - **Files:** `backend/app/Services/Media/MediaFileService.php`,
   `backend/app/Services/Media/Actions/MediaTrashAction.php`,
   `backend/tests/Feature/Api/V1/Admin/MediaFileDownloadTest.php`, and
-  `MediaFileBulkAuthorizationTest.php` (plus a focused deletion test if needed).
+  `MediaFileBulkAuthorizationTest.php`, plus
+  `backend/tests/Feature/Api/V1/Admin/MediaFileDeleteProtectionTest.php`.
 - **RED:** Download/export a private PDF with current permissions; trash,
   restore, force-delete, bulk-delete, and empty-trash resolve the correct
   disk. A deleted PDF denies public reads, old private bytes are removed only
@@ -624,6 +625,20 @@ existing contract test alongside a changed wire shape is mandatory.
   do not widen bulk permissions or turn `MediaFile::url` into a private URL.
 - **VERIFY:** Focused media download, deletion, bulk, and PDF delivery tests
   plus PHPStan/Pint; update both sides of any changed wire contract.
+- **Implementation:** Audit found the existing service/actions already use
+  each record's `disk` for download path, ZIP export, destroy, bulk-delete, and
+  expired-trash cleanup; trash/restore are record-only transitions and leave
+  bytes in place. No production code or authorization policy changed. Added
+  private-local-PDF integration tests for single and bulk download, trash then
+  restore, destroy, bulk-delete, expired empty-trash, unexpired retention,
+  bulk-trash/restore, and the existing role-based restore rule (both content
+  roles may restore; update remains owner-or-admin and delete remains
+  admin_it-only).
+- **Local verification:** Focused
+  `MediaFileDownloadTest|MediaFileBulkAuthorizationTest|MediaFileDeleteProtectionTest`:
+  **39 passed / 138 assertions**. Full backend suite: **1145 passed, 0 failed,
+  1 skipped**. PHPStan on `MediaFileService` and `MediaTrashAction` passed with
+  `--memory-limit=1G`; Pint passed. Independent review found no findings.
 - **COMMIT:** `feat(pdf): preserve private media lifecycle`.
 
 - [ ] **Phase 4 gate:** All supported new writes and transitions retain the
