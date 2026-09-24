@@ -1,0 +1,67 @@
+plan/plan-bugfix-pdf-worker-mime-v1.0.md
+  s_d79749604f85c8::t_25086960b8ff0a 269,271-273
+  s_d79749604f85c8::t_be4e4ba2f5f3a5 14-16
+  s_d79749604f85c8::t_493131fdbdaec9 178-179,183,186-189
+  s_d79749604f85c8::t_5fe4f9792b9da5 52-55
+docs/audit/clarification-report-pdf-viewer-overlay-navigation-2026-09-23-v3.md
+  s_d79749604f85c8::t_8f52ce1d1b9140 5-6,15-18,21-22
+docs/adr/0008-inline-media-playback-range-proxy.md
+  s_d79749604f85c8::t_48d19d44194d18 32-41
+  s_d79749604f85c8::t_f80ed351cdf36d 10
+plan/plan-feature-pdf-viewer-overlay-navigation-v1.0.md
+  s_d79749604f85c8::t_57f04154760b48 684-688
+docs/audit/clarification-report-pdf-viewer-overlay-navigation-2026-09-23.md
+  s_d79749604f85c8::t_dab88154f75d52 3-8,16-17
+  s_d79749604f85c8::t_df9a00efb910c5 198-201
+docs/adr/0009-private-pdf-delivery-cutover.md
+  s_d79749604f85c8::t_7d911e5215ea9d 29-37
+plan/plan-bugfix-production-auth-api-base-v1.0.md
+  s_d79749604f85c8::t_bff7e63a3f836e 191-200
+  s_d79749604f85c8::t_c0e14c97329782 237-244,247-249
+  s_d79749604f85c8::t_54e8f2c7b06e2a 150
+docs/prd/prd-pdf-viewer-overlay-navigation.md
+  s_d79749604f85c8::t_0251dfb7258653 214-219
+docs/adr/0007-attachment-proxy-media-folder-allowlist.md
+  s_d79749604f85c8::t_b13d4d8179f717 36-37
+  s_d79749604f85c8::t_3079638ebda23b 17
+  s_d79749604f85c8::t_22633f84b42229 85-89
+  s_d79749604f85c8::t_123f5b39a62a2d 52-55,59-64
+  s_d79749604f85c8::t_2b9705a8f11435 100-102
+  s_d79749604f85c8::t_3627f2edf3f6d9 65
+docs/audit/consistency-audit-pdf-viewer-overlay-navigation-2026-09-23-v4.md
+  s_d79749604f85c8::t_d2903713769399 3-10
+  s_d79749604f85c8::t_cc04e8d1cfa5e3 23
+  s_d79749604f85c8::t_eb5be292f59f57 29-31
+spec/spec-feature-pdf-viewer-overlay-navigation.md
+  s_d79749604f85c8::t_3a581094668a9d 279-282
+  s_d79749604f85c8::t_031d3b6b9635a1 273
+docs/audit/clarification-report-pdf-viewer-overlay-navigation-2026-09-23-v2.md
+  s_d79749604f85c8::t_378eeb1228e642 3-8
+  s_d79749604f85c8::t_6b2865862e4e6f 97-98
+docs/audit/consistency-audit-pdf-viewer-overlay-navigation-2026-09-23-v5.md
+  s_d79749604f85c8::t_1ed40421c7808d 25
+  s_d79749604f85c8::t_fc1abde30d04ed 88-95
+  s_d79749604f85c8::t_e56a5acfe0a84d 3-10
+docs/audit/consistency-audit-pdf-viewer-overlay-navigation-2026-09-23-v2.md
+  s_d79749604f85c8::t_6e071276893d27 4-10
+docs/ARCHITECTURE.md
+  s_d79749604f85c8::t_ac941f576c84fb 22
+docs/audit/consistency-audit-pdf-viewer-overlay-navigation-2026-09-23-v3.md
+  s_d79749604f85c8::t_1c62fd2c81f090 4-10
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "b2cf3d335670e8c3d037e38185f93f85bf24a306",
+  "prompts": {},
+  "sessions": {
+    "s_d79749604f85c8": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_f32a4bec3ffeaDd6uYJSfsXgef",
+        "model": "unknown"
+      },
+      "human_author": "ragrin <kwanterpepen@gmail.com>"
+    }
+  }
+}
