@@ -1,0 +1,26 @@
+frontend/src/components/public/pdf-four-surface-acceptance.test.tsx
+  s_d79749604f85c8::t_412dea46ff8262 43
+  s_d79749604f85c8::t_5896cbfbd70c92 214
+  s_d79749604f85c8::t_11861e4000717f 1-35,37-42,44-120,132-172,175-185,190-194,202-213,215-326
+  s_d79749604f85c8::t_315ba8e6cab96b 36
+  s_d79749604f85c8::t_52853890249f2b 121-131
+  s_d79749604f85c8::t_0e1de1d42e3c3a 173-174,186-189,195-201
+plan/plan-feature-pdf-viewer-overlay-navigation-v1.0.md
+  s_d79749604f85c8::t_888ebfeea3a8e0 829-857
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "b7b44974339411264aa587b6847edf129b5a0982",
+  "prompts": {},
+  "sessions": {
+    "s_d79749604f85c8": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_f32a4bec3ffeaDd6uYJSfsXgef",
+        "model": "unknown"
+      },
+      "human_author": "ragrin <kwanterpepen@gmail.com>"
+    }
+  }
+}
