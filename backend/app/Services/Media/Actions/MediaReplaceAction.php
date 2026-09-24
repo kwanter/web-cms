@@ -8,22 +8,33 @@ use App\Models\MediaFile;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
+use RuntimeException;
+use Throwable;
 
 /**
- * Round-10 PR2: swap the on-disk file backing a MediaFile inside one
- * transaction (extracted verbatim from the former MediaFileService::replace).
- * The original file is deleted only after the new path is committed.
+ * Swaps the on-disk file backing a MediaFile inside one transaction.
+ *
+ * Ticket-11: the target disk is chosen from verified replacement content
+ * (sniffed MIME or the %PDF- magic), mirroring MediaUploadAction — verified
+ * PDFs are stored only on the private local disk, and a PDF replaced by a
+ * non-PDF restores public delivery. The old bytes are deleted from their
+ * original disk only after the update commits, and a failed swap removes the
+ * stored replacement so no orphan (public or private) is left behind.
  */
 class MediaReplaceAction
 {
     public function execute(MediaFile $mediaFile, UploadedFile $file, bool $keepMetadata): MediaFile
     {
-        $disk = $mediaFile->disk;
+        $looksPdf = $file->getMimeType() === 'application/pdf'
+            || str_starts_with((string) $file->getContent(), '%PDF-');
+        $targetDisk = $looksPdf ? 'local' : 'public';
         $directory = 'media/'.date('Y/m');
 
         $updateData = [
             'size' => $file->getSize(),
             'mime_type' => $file->getMimeType(),
+            'disk' => $targetDisk,
         ];
 
         if (! $keepMetadata) {
@@ -31,21 +42,70 @@ class MediaReplaceAction
             $updateData['description'] = null;
         }
 
-        // Use getOriginal('path') so the delete targets the persisted value,
-        // not an in-memory attribute that may already be the new path.
+        // Use getOriginal() so the delete targets the persisted values, not
+        // in-memory attributes that may already describe the replacement.
         // See laravel-review-anti-slop-bugs.md pattern #2.
-        DB::transaction(function () use ($mediaFile, $file, $disk, $directory, $updateData): void {
-            $newPath = $file->store($directory, $disk);
-            $oldPath = $mediaFile->getOriginal('path');
+        $oldPath = $mediaFile->getOriginal('path');
+        $oldDisk = (string) $mediaFile->getOriginal('disk');
 
-            $updateData['path'] = $newPath;
-            $mediaFile->update($updateData);
+        $newPath = null;
+        try {
+            DB::transaction(function () use ($mediaFile, $file, $targetDisk, $directory, $updateData, $oldPath, $oldDisk, &$newPath): void {
+                $newPath = $this->storeReplacement($file, $targetDisk, $directory);
 
-            if ($oldPath && $oldPath !== $newPath) {
-                Storage::disk($disk)->delete($oldPath);
+                $updateData['path'] = $newPath;
+                $mediaFile->update($updateData);
+
+                if ($oldPath && $oldPath !== $newPath) {
+                    Storage::disk($oldDisk)->delete($oldPath);
+                }
+            });
+        } catch (Throwable $exception) {
+            if ($newPath !== null && Storage::disk($targetDisk)->exists($newPath)) {
+                Storage::disk($targetDisk)->delete($newPath);
             }
-        });
+
+            throw $exception;
+        }
 
         return $mediaFile->fresh()->load('uploader:id,name');
+    }
+
+    private function storeReplacement(UploadedFile $file, string $disk, string $directory): string
+    {
+        if ($disk !== 'local') {
+            $path = $file->store($directory, $disk);
+
+            if ($path === false) {
+                throw new RuntimeException('Unable to store replaced media.');
+            }
+
+            return $path;
+        }
+
+        // Private PDFs must not collide with any public asset path, so the
+        // candidate name is checked against both disks before storing.
+        $candidate = $file->hashName($directory);
+        for ($attempt = 0; $attempt < 5; $attempt++) {
+            if (! Storage::disk('public')->exists($candidate)
+                && ! Storage::disk('local')->exists($candidate)) {
+                break;
+            }
+
+            $candidate = $directory.'/'.Str::random(40).'.'.$file->extension();
+        }
+
+        if (Storage::disk('public')->exists($candidate)
+            || Storage::disk('local')->exists($candidate)) {
+            throw new RuntimeException('Unable to allocate a safe PDF path.');
+        }
+
+        $path = $file->storeAs($directory, basename($candidate), $disk);
+
+        if ($path === false) {
+            throw new RuntimeException('Unable to store replaced media.');
+        }
+
+        return $path;
     }
 }

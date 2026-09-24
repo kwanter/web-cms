@@ -17,6 +17,8 @@ class UploadAttachmentTest extends TestCase
 {
     use RefreshDatabase;
 
+    private const PDF_BYTES = "%PDF-1.4\n1 0 obj\n<< /Type /Catalog >>\nendobj\ntrailer\n<< /Size 1 /Root 1 0 R >>\n%%EOF";
+
     protected function setUp(): void
     {
         parent::setUp();
@@ -86,6 +88,22 @@ class UploadAttachmentTest extends TestCase
         $this->assertSame('/storage/'.$file->path, $response->json('data.url'));
         Storage::disk('public')->assertExists($file->path);
         Storage::disk('local')->assertMissing($file->path);
+    }
+
+    public function test_pdf_content_stays_private_regardless_of_misleading_filename(): void
+    {
+        $user = User::factory()->create(['role' => 'admin_it']);
+
+        $response = $this->actingAs($user, 'sanctum')->postJson('/api/v1/admin/media-files', [
+            'file' => UploadedFile::fake()->createWithContent('notes.txt', self::PDF_BYTES),
+        ]);
+
+        $response->assertCreated();
+        $file = MediaFile::query()->latest('id')->firstOrFail();
+        $this->assertSame('local', $file->disk);
+        Storage::disk('local')->assertExists($file->path);
+        Storage::disk('public')->assertMissing($file->path);
+        Storage::disk('public')->assertDirectoryEmpty('/');
     }
 
     public function test_pdf_upload_does_not_shadow_an_existing_public_file(): void
