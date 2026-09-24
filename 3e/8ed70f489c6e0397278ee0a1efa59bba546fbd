@@ -1,0 +1,40 @@
+backend/app/Support/Imports/WordPress/WordPressMediaImporter.php
+  s_d79749604f85c8::t_effe1f10038ff9 197,200
+  s_d79749604f85c8::t_afb1c386a49e81 225,238,243-244,247-248
+  s_d79749604f85c8::t_7559246d7b03ce 132-133
+  s_d79749604f85c8::t_13ec39038b92f4 188
+  s_d79749604f85c8::t_9083c7e82350a7 9
+  s_d79749604f85c8::t_61a9ec23aa6b41 181-184,189
+  s_d79749604f85c8::t_f48492e3f60637 210-213
+  s_d79749604f85c8::t_1b3571ac9fff5d 544-559
+  s_d79749604f85c8::t_94c8b455289158 543
+backend/app/Services/Media/Actions/MediaReplaceAction.php
+  s_d79749604f85c8::t_33e0f7e0f8ff47 30,36-39,56,70-76,80-94
+  s_d79749604f85c8::t_65041f75afbd72 95-96
+backend/app/Services/Media/Actions/MediaUploadAction.php
+  s_d79749604f85c8::t_bc9d08e2f7e65d 34-45,47
+backend/app/Models/MediaFile.php
+  s_d79749604f85c8::t_91b31aaac0d8f7 71-74
+backend/routes/web.php
+  s_d79749604f85c8::t_0e5917869de4f3 22
+backend/tests/Feature/WordPressImporterStorageGuardTest.php
+  s_d79749604f85c8::t_b18a0c9a784b63 225-227
+backend/app/Support/Media/PdfPublicationAccess.php
+  s_d79749604f85c8::t_4f3df473c9d905 16-22,24-30
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "3e8ed70f489c6e0397278ee0a1efa59bba546fbd",
+  "prompts": {},
+  "sessions": {
+    "s_d79749604f85c8": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_f32a4bec3ffeaDd6uYJSfsXgef",
+        "model": "unknown"
+      },
+      "human_author": "ragrin <kwanterpepen@gmail.com>"
+    }
+  }
+}
