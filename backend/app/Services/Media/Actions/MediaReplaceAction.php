@@ -27,13 +27,16 @@ class MediaReplaceAction
     public function execute(MediaFile $mediaFile, UploadedFile $file, bool $keepMetadata): MediaFile
     {
         $looksPdf = $file->getMimeType() === 'application/pdf'
-            || str_starts_with((string) $file->getContent(), '%PDF-');
+            || str_starts_with($this->magicPrefix($file), '%PDF-');
         $targetDisk = $looksPdf ? 'local' : 'public';
         $directory = 'media/'.date('Y/m');
 
         $updateData = [
             'size' => $file->getSize(),
-            'mime_type' => $file->getMimeType(),
+            // A verified PDF keeps the PDF MIME even when the sniffed type
+            // disagrees (misleading suffix), so the delivery route and the
+            // resolver recognize the replacement.
+            'mime_type' => $looksPdf ? 'application/pdf' : $file->getMimeType(),
             'disk' => $targetDisk,
         ];
 
@@ -50,15 +53,11 @@ class MediaReplaceAction
 
         $newPath = null;
         try {
-            DB::transaction(function () use ($mediaFile, $file, $targetDisk, $directory, $updateData, $oldPath, $oldDisk, &$newPath): void {
+            DB::transaction(function () use ($mediaFile, $file, $targetDisk, $directory, $updateData, &$newPath): void {
                 $newPath = $this->storeReplacement($file, $targetDisk, $directory);
 
                 $updateData['path'] = $newPath;
                 $mediaFile->update($updateData);
-
-                if ($oldPath && $oldPath !== $newPath) {
-                    Storage::disk($oldDisk)->delete($oldPath);
-                }
             });
         } catch (Throwable $exception) {
             if ($newPath !== null && Storage::disk($targetDisk)->exists($newPath)) {
@@ -68,7 +67,31 @@ class MediaReplaceAction
             throw $exception;
         }
 
+        // Remove the old bytes only after the row commits to the replacement:
+        // deleting inside the transaction would leave the rolled-back record
+        // pointing at deleted bytes if the commit itself failed.
+        if ($oldPath && $oldPath !== $newPath) {
+            Storage::disk($oldDisk)->delete($oldPath);
+        }
+
         return $mediaFile->fresh()->load('uploader:id,name');
+    }
+
+    /** Read only the signature prefix — replacements can be tens of MB. */
+    private function magicPrefix(UploadedFile $file): string
+    {
+        $stream = @fopen($file->getPathname(), 'rb');
+        if ($stream === false) {
+            return '';
+        }
+
+        try {
+            $prefix = fread($stream, 5);
+        } finally {
+            fclose($stream);
+        }
+
+        return is_string($prefix) ? $prefix : '';
     }
 
     private function storeReplacement(UploadedFile $file, string $disk, string $directory): string

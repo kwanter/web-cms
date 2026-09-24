@@ -6,6 +6,7 @@ use App\Models\ImportMapping;
 use App\Models\ImportRun;
 use App\Models\MediaFile;
 use App\Models\User;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Throwable;
@@ -128,6 +129,8 @@ class WordPressMediaImporter
             return $this->ctx->baseRef($attributeUrl, $canonicalUrl, null, 'non_image_skipped');
         }
 
+        $lock = null;
+
         try {
             // Step 1: reuse via canonical-keyed mapping.
             if ($canonicalUrl !== null) {
@@ -175,9 +178,15 @@ class WordPressMediaImporter
             $storagePath = $this->ctx->targetPathForUrl($effectiveUrl);
             if ($disk === 'local') {
                 $storagePath = $this->privatePdfPath($storagePath, $effectiveUrl);
+                // Serialize allocation+persistence so concurrent imports of the
+                // same source cannot overwrite each other's private bytes.
+                $lock = Cache::lock('pdf-import:'.sha1($storagePath), 15);
+                $lock->block(10);
             }
 
             if (! $this->ctx->isSafeStoredExtension($storagePath)) {
+                $lock?->release();
+
                 return $this->ctx->baseRef($attributeUrl, $canonicalUrl, null, 'non_image_skipped');
             }
 
@@ -185,9 +194,10 @@ class WordPressMediaImporter
                 if (! Storage::disk($disk)->put($storagePath, $body)) {
                     throw new \RuntimeException('storage_put_returned_false');
                 }
-            } catch (Throwable) {
+            } catch (Throwable $persistenceException) {
                 // A failed write may still have produced a partial object.
                 $this->safeDelete($storagePath, $disk);
+                $lock?->release();
 
                 return $this->ctx->baseRef($attributeUrl, $canonicalUrl, null, 'persistence_failed');
             }
@@ -197,7 +207,10 @@ class WordPressMediaImporter
                     ['disk' => $disk, 'path' => $storagePath],
                     [
                         'filename' => basename($storagePath),
-                        'original_name' => basename(parse_url($effectiveUrl, PHP_URL_PATH) ?: $storagePath),
+                        // A verified PDF keeps a .pdf original name even when the
+                        // source URL had a misleading suffix, so operator-facing
+                        // listings and downstream consumers agree with delivery.
+                        'original_name' => $this->originalNameFor($mime, $effectiveUrl, $storagePath),
                         'mime_type' => $mime,
                         'size' => strlen($body),
                         'disk' => $disk,
@@ -209,6 +222,7 @@ class WordPressMediaImporter
                 );
             } catch (Throwable) {
                 $this->safeDelete($storagePath, $disk);
+                $lock?->release();
 
                 return $this->ctx->baseRef($attributeUrl, $canonicalUrl, null, 'persistence_failed');
             }
@@ -221,12 +235,17 @@ class WordPressMediaImporter
                     $media->forceDelete();
                 } catch (Throwable) {
                 }
+                $lock?->release();
 
                 return $this->ctx->baseRef($attributeUrl, $canonicalUrl, null, 'persistence_failed');
             }
 
+            $lock?->release();
+
             return $this->ctx->baseRef($attributeUrl, $canonicalUrl ?? $effectiveUrl, $storagePath, $probeFailed ? 'canonical_probe_failed' : 'localized', $media->id, $mime);
         } catch (Throwable) {
+            $lock?->release();
+
             return $this->ctx->baseRef($attributeUrl, $canonicalUrl, null, 'download_failed');
         }
     }
@@ -519,6 +538,23 @@ class WordPressMediaImporter
             Storage::disk($disk ?? 'public')->delete($path);
         } catch (Throwable) {
         }
+    }
+
+    /**
+     * A verified PDF keeps a .pdf original name even when the source URL had a
+     * misleading suffix, so operator-facing listings agree with delivery.
+     */
+    private function originalNameFor(string $mime, string $sourceUrl, string $storagePath): string
+    {
+        $original = basename(parse_url($sourceUrl, PHP_URL_PATH) ?: $storagePath);
+
+        if ($mime !== 'application/pdf' || str_ends_with(strtolower($original), '.pdf')) {
+            return $original;
+        }
+
+        $base = pathinfo($original, PATHINFO_FILENAME);
+
+        return $base === '' ? basename($storagePath) : $base.'.pdf';
     }
 
     /**

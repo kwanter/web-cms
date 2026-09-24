@@ -13,8 +13,21 @@ final class PdfPublicationAccess
 {
     public function allows(string $path): bool
     {
+        // pdf.js issues several range requests per render, so keep this scan
+        // cheap: the raw substring check skips the DOMDocument parse for every
+        // post whose content cannot possibly reference the path. Semantics are
+        // identical to contentReferencesPath (exact /storage/{path} anchors),
+        // and results are never cached so revocation stays immediate.
+        $needle = '/storage/'.$path;
+
         foreach (Post::published()->whereNotNull('content')->cursor() as $post) {
-            if ($this->contentReferencesPath((string) $post->content, $path)) {
+            $content = (string) $post->content;
+
+            if (! str_contains($content, $needle)) {
+                continue;
+            }
+
+            if ($this->contentReferencesPath($content, $path)) {
                 return true;
             }
         }

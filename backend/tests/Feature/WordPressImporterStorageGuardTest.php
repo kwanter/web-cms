@@ -222,6 +222,9 @@ class WordPressImporterStorageGuardTest extends TestCase
         $media = MediaFile::query()->latest('id')->firstOrFail();
         $this->assertSame('application/pdf', $media->mime_type);
         $this->assertSame('media/wordpress/2026/05/sop.pdf', $media->path);
+        // The operator-facing name is normalized too, so listings and the
+        // delivery contract agree on the misleading source suffix.
+        $this->assertSame('sop.pdf', $media->original_name);
         $this->assertStringContainsString('/storage/media/wordpress/2026/05/sop.pdf', $result['html']);
         Storage::disk('local')->assertExists($media->path);
         Storage::disk('public')->assertDirectoryEmpty('/');
