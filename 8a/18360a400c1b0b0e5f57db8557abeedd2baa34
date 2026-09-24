@@ -1,0 +1,32 @@
+backend/app/Support/Media/PdfCutoverPreflight.php
+  s_d79749604f85c8::t_d56e1d99b4f706 164
+  s_d79749604f85c8::t_a4a317b953d257 1-44,53-81,84,91-122,124-158,160-163
+  s_d79749604f85c8::t_665e0fd3cec8ea 82-83,85-90
+  s_d79749604f85c8::t_735b94d2dacbbe 45-52
+  s_d79749604f85c8::t_e41f95221d5f16 123
+  s_d79749604f85c8::t_098c1242927d39 159
+backend/tests/Feature/PdfCutoverPreflightTest.php
+  s_d79749604f85c8::t_d56e1d99b4f706 297
+  s_d79749604f85c8::t_3983144c92b68b 239-296
+  s_d79749604f85c8::t_7a19a20deadfc4 1-130,194-238
+  s_d79749604f85c8::t_638c930964d93d 131-193
+backend/app/Console/Commands/PdfCutoverPreflightCommand.php
+  s_d79749604f85c8::t_d56e1d99b4f706 68
+  s_d79749604f85c8::t_cbaa710d804b8e 1-67
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "8a18360a400c1b0b0e5f57db8557abeedd2baa34",
+  "prompts": {},
+  "sessions": {
+    "s_d79749604f85c8": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_f32a4bec3ffeaDd6uYJSfsXgef",
+        "model": "unknown"
+      },
+      "human_author": "ragrin <kwanterpepen@gmail.com>"
+    }
+  }
+}
