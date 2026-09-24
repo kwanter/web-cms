@@ -1,0 +1,34 @@
+backend/app/Services/Media/Actions/MediaUploadAction.php
+  s_d79749604f85c8::t_677b09f2191372 32-36
+backend/tests/Feature/UploadAttachmentTest.php
+  s_d79749604f85c8::t_21f1e756213ebf 93-106
+  s_d79749604f85c8::t_2b44461b51a3ff 20-21
+  s_d79749604f85c8::t_1179dae56dd57b 107-108
+backend/app/Services/Media/Actions/MediaReplaceAction.php
+  s_d79749604f85c8::t_e36c8fd26165c4 11-13,16-23,29-31,37,45-46,48-49,51-54,56-65,67-69,73-109
+  s_d79749604f85c8::t_5600d324794cce 110
+backend/tests/Feature/Api/V1/Admin/MediaFileReplaceDataLossTest.php
+  s_d79749604f85c8::t_140bf72abd9abe 112-116,118-159,161-195,197-230,232-274
+  s_d79749604f85c8::t_97092dfd969624 26-27
+  s_d79749604f85c8::t_56b1a257ab1abb 196
+  s_d79749604f85c8::t_dd712f77005433 231
+  s_d79749604f85c8::t_dc3292bf626476 117
+  s_d79749604f85c8::t_1b17574c5e97b9 275-337
+  s_d79749604f85c8::t_a95436ccdfff05 160
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "76105f36038fceecf7acb63d4156cdad56af5fe8",
+  "prompts": {},
+  "sessions": {
+    "s_d79749604f85c8": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_f32a4bec3ffeaDd6uYJSfsXgef",
+        "model": "unknown"
+      },
+      "human_author": "ragrin <kwanterpepen@gmail.com>"
+    }
+  }
+}
