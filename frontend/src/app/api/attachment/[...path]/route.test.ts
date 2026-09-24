@@ -737,5 +737,126 @@ describe("GET /api/attachment/[...path]", () => {
         { cache: "no-store", redirect: "manual" },
       );
     });
+
+    it("uses an exact PDF hint for published extensionless paths and strips it upstream (T13)", async () => {
+      fetchMock.mockResolvedValue(upstreamPdf());
+
+      const response = await GET(
+        new Request("https://test.test/api/attachment/media/aB3xY9zQ/2026/09/report.bin?pdf=1"),
+        ctx(["media", "aB3xY9zQ", "2026", "09", "report.bin"]),
+      );
+
+      expect(response.status).toBe(200);
+      expect(await response.text()).toBe("PDFBYTES");
+      expect(response.headers.get("cache-control")).toContain("private");
+      expect(response.headers.get("cache-control")).toContain("no-store");
+      expect(fetchMock).toHaveBeenCalledWith(
+        "https://api.example.go.id/storage/media/aB3xY9zQ/2026/09/report.bin",
+        { cache: "no-store", redirect: "manual" },
+      );
+    });
+
+    it("turns an extensionless hinted PDF denial into a bodyless no-store 404 (T13)", async () => {
+      fetchMock.mockResolvedValue(new Response("sensitive denial", { status: 404 }));
+
+      const response = await GET(
+        new Request("https://test.test/api/attachment/media/aB3xY9zQ/2026/09/report.bin?pdf=1"),
+        ctx(["media", "aB3xY9zQ", "2026", "09", "report.bin"]),
+      );
+
+      expect(response.status).toBe(404);
+      expect(await response.text()).toBe("");
+      expect(response.headers.get("content-type")).toBeNull();
+      expect(response.headers.get("cache-control")).toContain("private");
+      expect(response.headers.get("cache-control")).toContain("no-store");
+      expect(fetchMock).toHaveBeenCalledWith(
+        "https://api.example.go.id/storage/media/aB3xY9zQ/2026/09/report.bin",
+        { cache: "no-store", redirect: "manual" },
+      );
+    });
+
+    it("rejects malformed PDF hints without upstream fetch (T13)", async () => {
+      const response = await GET(
+        new Request("https://test.test/api/attachment/media/aB3xY9zQ/2026/09/report.bin?pdf=0"),
+        ctx(["media", "aB3xY9zQ", "2026", "09", "report.bin"]),
+      );
+
+      expect(response.status).toBe(400);
+      expect(await response.text()).toBe("");
+      expect(response.headers.get("content-type")).toBeNull();
+      expect(response.headers.get("cache-control")).toContain("private");
+      expect(response.headers.get("cache-control")).toContain("no-store");
+      expect(fetchMock).not.toHaveBeenCalled();
+    });
+
+    it("rejects duplicate PDF hints without upstream fetch (T13)", async () => {
+      const response = await GET(
+        new Request("https://test.test/api/attachment/media/aB3xY9zQ/2026/09/report.bin?pdf=1&pdf=1"),
+        ctx(["media", "aB3xY9zQ", "2026", "09", "report.bin"]),
+      );
+
+      expect(response.status).toBe(400);
+      expect(await response.text()).toBe("");
+      expect(response.headers.get("content-type")).toBeNull();
+      expect(response.headers.get("cache-control")).toContain("private");
+      expect(response.headers.get("cache-control")).toContain("no-store");
+      expect(fetchMock).not.toHaveBeenCalled();
+    });
+
+    it("keeps a PDF hint on a disallowed root bodyless and no-store (T13)", async () => {
+      const response = await GET(
+        new Request("https://test.test/api/attachment/uploads/report.bin?pdf=1"),
+        ctx(["uploads", "report.bin"]),
+      );
+
+      expect(response.status).toBe(403);
+      expect(await response.text()).toBe("");
+      expect(response.headers.get("content-type")).toBeNull();
+      expect(response.headers.get("cache-control")).toContain("no-store");
+      expect(fetchMock).not.toHaveBeenCalled();
+    });
+
+    it("forwards Range through the protected pipeline for a hinted PDF (T13)", async () => {
+      fetchMock.mockResolvedValue(new Response("PART", {
+        status: 206,
+        headers: { "Content-Type": "application/pdf", "Content-Range": "bytes 0-3/8" },
+      }));
+
+      const response = await GET(
+        new Request("https://test.test/api/attachment/media/aB3xY9zQ/2026/09/report.bin?pdf=1", {
+          headers: { Range: "bytes=0-3" },
+        }),
+        ctx(["media", "aB3xY9zQ", "2026", "09", "report.bin"]),
+      );
+
+      expect(response.status).toBe(206);
+      expect(response.headers.get("cache-control")).toContain("no-store");
+      expect(fetchMock).toHaveBeenCalledWith(
+        "https://api.example.go.id/storage/media/aB3xY9zQ/2026/09/report.bin",
+        { headers: { Range: "bytes=0-3" }, cache: "no-store", redirect: "manual" },
+      );
+    });
+
+    it("forwards HEAD through the protected pipeline for a hinted PDF (T13)", async () => {
+      fetchMock.mockResolvedValue(new Response(null, {
+        status: 200,
+        headers: { "Content-Type": "application/pdf", "Content-Length": "8" },
+      }));
+
+      const response = await HEAD(
+        new Request("https://test.test/api/attachment/media/aB3xY9zQ/2026/09/report.bin?pdf=1", {
+          method: "HEAD",
+        }),
+        ctx(["media", "aB3xY9zQ", "2026", "09", "report.bin"]),
+      );
+
+      expect(response.status).toBe(200);
+      expect(await response.text()).toBe("");
+      expect(response.headers.get("cache-control")).toContain("no-store");
+      expect(fetchMock).toHaveBeenCalledWith(
+        "https://api.example.go.id/storage/media/aB3xY9zQ/2026/09/report.bin",
+        { method: "HEAD", cache: "no-store", redirect: "manual" },
+      );
+    });
   });
 });
