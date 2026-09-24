@@ -5716,7 +5716,20 @@ body[data-contrast="yellow_black"] .ketua-page__profile-copy p:not(.ketua-page__
 }
 
 .article-body .wp-attachment-viewer {
+  position: relative;
   margin: 1.5em 0;
+  overflow-anchor: none;
+}
+
+.article-body .wp-attachment-viewer__stage {
+  position: relative;
+  overflow-anchor: none;
+}
+
+.article-body .wp-attachment-viewer__pages {
+  max-height: min(70vh, 56rem);
+  overflow: auto;
+  overscroll-behavior: contain;
 }
 
 .article-body .wp-attachment-viewer__meta,
@@ -5739,6 +5752,38 @@ body[data-contrast="yellow_black"] .ketua-page__profile-copy p:not(.ketua-page__
   height: auto;
   margin: 0 auto 0.5rem;
   border-radius: 0.75rem;
+}
+
+.article-body .wp-attachment-viewer__overlay {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-inline: 0.5rem;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 160ms ease;
+}
+
+.article-body .wp-attachment-viewer:hover .wp-attachment-viewer__overlay,
+.article-body .wp-attachment-viewer:focus-within .wp-attachment-viewer__overlay,
+.article-body .wp-attachment-viewer__overlay.is-revealed {
+  opacity: 1;
+}
+
+.article-body .wp-attachment-viewer__overlay-status {
+  position: absolute;
+  left: 50%;
+  bottom: 0.75rem;
+  padding: 0.25rem 0.75rem;
+  transform: translateX(-50%);
+  border-radius: 999px;
+  background: var(--surface-strong);
+  color: var(--text);
+  font-size: 0.875rem;
+  white-space: nowrap;
 }
 
 .article-body .wp-attachment-viewer__controls {
@@ -5764,15 +5809,34 @@ body[data-contrast="yellow_black"] .ketua-page__profile-copy p:not(.ketua-page__
   transition: background-color 160ms ease, color 160ms ease, border-color 160ms ease;
 }
 
-.article-body .wp-attachment-viewer__prev:hover:not(:disabled),
-.article-body .wp-attachment-viewer__next:hover:not(:disabled) {
+.article-body .wp-attachment-viewer__overlay .wp-attachment-viewer__prev,
+.article-body .wp-attachment-viewer__overlay .wp-attachment-viewer__next {
+  min-width: 44px;
+  min-height: 44px;
+  padding-inline: 0.75rem;
+  border-radius: 999px;
+  background: var(--surface-strong);
+  box-shadow: 0 2px 12px rgba(54, 39, 34, 0.18);
+  pointer-events: none;
+}
+
+.article-body .wp-attachment-viewer:hover .wp-attachment-viewer__overlay button,
+.article-body .wp-attachment-viewer:focus-within .wp-attachment-viewer__overlay button,
+.article-body .wp-attachment-viewer__overlay.is-revealed button {
+  pointer-events: auto;
+}
+
+.article-body .wp-attachment-viewer__prev:hover:not([aria-disabled="true"]),
+.article-body .wp-attachment-viewer__next:hover:not([aria-disabled="true"]) {
   background: rgba(141, 31, 22, 0.08);
   color: var(--brand-deep);
 }
 
-.article-body .wp-attachment-viewer__prev:disabled,
-.article-body .wp-attachment-viewer__next:disabled {
-  opacity: 0.55;
+.article-body .wp-attachment-viewer__prev[aria-disabled="true"],
+.article-body .wp-attachment-viewer__next[aria-disabled="true"] {
+  border-color: var(--line);
+  background: var(--surface-muted);
+  color: var(--muted);
   cursor: not-allowed;
 }
 
@@ -5787,6 +5851,23 @@ body[data-contrast="yellow_black"] .ketua-page__profile-copy p:not(.ketua-page__
   color: var(--muted);
   font-size: 0.875rem;
   text-align: center;
+}
+
+.article-body .wp-attachment-viewer__announcement {
+  flex-basis: 100%;
+  color: var(--muted);
+  font-size: 0.875rem;
+  text-align: center;
+}
+
+.article-body .wp-attachment-viewer__announcement:empty {
+  display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .article-body .wp-attachment-viewer__overlay {
+    transition: none;
+  }
 }
 
 .article-body .wp-attachment-media {

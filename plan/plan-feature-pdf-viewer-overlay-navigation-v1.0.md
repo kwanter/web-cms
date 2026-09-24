@@ -316,37 +316,90 @@ existing contract test alongside a changed wire shape is mandatory.
 - **Blocked by:** Ticket-03. **Size:** M. **Seam:** Published viewer controls
   in `frontend/src/lib/attachment.ts` plus actual-browser geometry.
 - **Files:** `frontend/src/lib/attachment.ts`, `attachment.test.ts`, the
-  existing attachment-viewer stylesheet, and one new browser E2E spec.
+  existing attachment-viewer stylesheet. Use the available Playwright browser
+  MCP for the real-browser geometry check; do not add a repo runner or browser
+  dependency in this ticket. Defer the checked-in automated E2E spec/fixture to
+  Ticket-15, which already owns cross-surface browser fixtures.
 - **RED:** Assert one accepted activation, shared overlay/bottom page state,
   in-flight lock, focusable unavailable boundaries, touch reveal/outside tap,
   independent two-viewer state, successful/failed announcements, retained
-  canvas/scroll on failed render, and truthful download feedback. A real
-  browser with varied page sizes must show zero rounded CSS-pixel movement of
-  `window.scrollY` and viewer top/left after Next/Previous.
+  canvas/scroll on failed render, and truthful download feedback in Vitest.
+  Separately use the real-browser MCP with varied page sizes to verify zero
+  rounded CSS-pixel movement of `window.scrollY` and viewer top/left after
+  Next/Previous.
 - **GREEN:** Reuse pdf.js and the worker; render into a detached canvas, swap
   only on success, reset PDF-container `scrollTop` to 0 after success, and
   retain bottom toolbar/download. Keep tall-page internal scrolling separate
   from surrounding-page scroll; load no worker on pages without a PDF.
-- **VERIFY:** Focused Vitest and real-browser desktop/mobile checks with the
-  fixture/oracle in Section 3; assert page container scrolls on a tall page.
-  Run `npm run typecheck`, `npm run lint`, and client-boundary check.
+- **VERIFY:** Focused Vitest and manual real-browser desktop/mobile checks
+  using the session browser MCP and a runtime-generated three-page PDF fixture
+  (portrait, landscape, viewport-taller); record geometry deltas and internal
+  page scroll results in the ticket handoff. Run `npm run typecheck`,
+  `npm run lint`, and client-boundary check.
+- **Browser handoff (2026-09-24):** Chromium used the compiled application
+  stylesheet, PDF.js, and a runtime-generated three-page fixture (portrait
+  `918×1188`, landscape `1188×750`, tall `918×3000` canvas pixels at scale 1.5).
+  At `1280×800`, viewer origin was `(top 120, left 214)` with `scrollY=776`;
+  at `390×844`, it was `(top 120, left 24)` with `scrollY=817`. Previous/Next
+  transitions among all three page sizes had rounded deltas of `0px` for
+  `scrollY`, viewer top, and viewer left at both viewports. Tall-page internal
+  scrolling reached `scrollTop=140` without moving the outer page: desktop
+  `560/2729px` client/scroll height; mobile `591/1126px`.
+- The local Next route did not hydrate in the browser session, so geometry used
+  a static harness with DOM structure matching the renderer, not an end-to-end
+  run of `renderPdfViewers`. The harness loaded the compiled app stylesheet and
+  real PDF.js; Vitest covers the actual renderer and interaction state. Browser
+  hit-testing confirmed hidden overlay buttons pass through to the page and
+  revealed/focused overlay buttons receive pointer hits. Touch state, including
+  first-toolbar activation and outside-tap dismissal, is covered by Vitest.
+  Checked-in browser E2E remains deferred to Ticket-15.
+- **Local verification:** `npm test` passed (85 files, 721 tests);
+  `npm run typecheck`, `npm run lint`, `npm run check:client-boundary`, and
+  `git diff --check` passed.
 - **COMMIT:** `feat(pdf): add stable overlay navigation`.
 
 #### Ticket-08: A signed-preview reader navigates only a permitted PDF
 
 - **Blocked by:** Tickets 05 and 07. **Size:** S/M. **Seam:** Published-viewer
   reuse on `/preview/{posts,pages}/{id}` with file-scoped PDF proof.
-- **Files:** Existing frontend preview page/component (locate exact route
-  during implementation), `frontend/src/lib/attachment.ts`, its tests, and
-  one browser acceptance spec. Do not guess a new public URL shape.
+- **Files:** Existing frontend preview routes/screens,
+  `frontend/src/lib/attachment.ts`, and focused tests. Do not guess a new
+  public URL shape. A checked-in browser acceptance spec and fixture are
+  deferred to Ticket-15; T08 uses local manual browser checks only.
 - **RED:** A preview holder without CMS credentials can navigate A, cannot
   read B, and loses new reads on expiry; a proof is never attached to external
   or unrelated links. A failed PDF load leaves the preview page usable.
 - **GREEN:** Derive the PDF source from the canonical preview context and
   forward only its exact proof to the same-origin proxy. Reuse the viewer
   state/controls from Ticket-07, not a second implementation.
-- **VERIFY:** Focused Vitest/preview integration plus browser geometry and
-  expiry checks against the real signed-preview backend test seam.
+- **VERIFY:** Focused Vitest/preview integration; run the existing backend
+  signed-preview/PDF authorization tests for file scope and expiry; perform
+  local manual browser checks for preview viewer geometry and proof-scoped
+  PDF navigation. Do not add an E2E runner or committed browser fixture here;
+  Ticket-15 owns automated cross-surface acceptance.
+- **Implementation:** Both signed-preview routes derive the proof tuple from
+  their canonical route context and pass it through the shared public screens.
+  The attachment helper forwards only the four proof fields for allowlisted
+  local PDFs; external, queried/fragmented, disallowed-root, and non-PDF links
+  remain unmodified or proof-free. The proxy treats a structurally valid proof
+  as protected-PDF intent so MIME-marked PDFs with extensionless paths retain
+  PDF no-store, Range, response-type, and bodyless-denial handling; Laravel
+  remains authoritative for the exact local PDF record and preview permission.
+- **Browser handoff (2026-09-24):** A loopback-only Next dev server and mock API
+  rendered a runtime-generated two-page draft PDF. On desktop (`1280×800`),
+  Next/Previous transitions kept page scroll and viewer position unchanged. At
+  mobile (`390×844`), the viewer measured `370px` wide with no horizontal body
+  overflow; toolbar navigation kept `scrollY`, viewer position, and internal
+  scroll unchanged once the toolbar was visible. The mock received one request
+  with the exact `kind=posts`, `id=123`, `expires`, and `signature` tuple. No
+  production host or credentials were used; the generated worker and local
+  servers were removed afterward.
+- **Local verification:** Frontend `npm test` passed (87 files, 735 tests),
+  typecheck, lint, client-boundary, and `git diff --check` passed. Backend
+  `PreviewApiTest`, `PdfDeliveryTest`, and `MediaFileDownloadTest` passed (55
+  tests, 234 assertions). Focused tests cover route proof context, shared-screen
+  wiring, external/non-PDF/allowlist boundaries, expiry and file-scoped backend
+  authorization, and extensionless MIME-PDF delivery through the proxy.
 - **COMMIT:** `feat(pdf): navigate scoped draft previews`.
 
 #### Ticket-09: An editor opens a private PDF without modifying content
@@ -366,6 +419,57 @@ existing contract test alongside a changed wire shape is mandatory.
   Do not write PDF UI state into TipTap content.
 - **VERIFY:** Focused editor component tests, typecheck/lint, and actual
   editor browser position test with an authorized CMS session.
+- **Approach (2026-09-24, operator-confirmed):** The chip is a TipTap React
+  NodeView registered by extending `WpAttachmentNode` inside
+  `wp-block-canvas.tsx`; the chip component and its tests live in
+  `frontend/src/components/cms/wp-editor/wp-attachment-chip.tsx`. Bytes come
+  from the credentialed admin transport (`admin/media-files/resolve-pdf` →
+  `admin/media-files/{id}/download` through `adminBlobRequest`), then an object
+  URL feeds the shared `renderPdfViewers` renderer — one viewer implementation,
+  no second iframe path and no public-proxy reuse for editor reads. Collapse
+  unmounts the host and revokes the object URL. This exceeds the ticket's
+  five-file sizing note by two bounded additions: the new chip module (with its
+  test) and a two-line `document.id`/`document.type` thread through
+  `wp-editor-canvas.tsx`; the node file itself stays unchanged.
+- **Edge case:** An unsaved post has no id, so no canonical preview/editor
+  authorization target exists yet; the chip explains that the draft must be
+  saved first and performs no admin read.
+- **Implementation:** The chip is a React NodeView registered by extending
+  `WpAttachmentNode` in the canvas; it reads the anchor's storage path from the
+  node's link mark and only offers a chip for allowlisted local PDFs (non-PDF
+  and external links keep their current behaviour). Expanding resolves the
+  path to a MediaFile id through `admin/media-files/resolve-pdf` (`post_type`,
+  `post_id`, path) and then reads bytes from `admin/media-files/{id}/download`
+  through the credentialed admin transport (`adminBytesRequest`, same contract
+  as the blob request: credentials, timeout/retry, 401 interceptor). Bytes are
+  handed to the shared `renderPdfViewers` through `setPdfViewerBytes`, so the
+  published, preview and editor surfaces share one renderer; the download
+  control reuses `downloadMediaFile` (no blob anchor).
+- **CSP finding (2026-09-24):** The first implementation passed an object URL
+  to pdf.js. A loopback browser run showed CSP `connect-src` (dev and
+  production: `'self'` plus backend origins, never `blob:`) blocking
+  `fetch(blob:…)`, so pdf.js fell back to "PDF tidak dapat ditampilkan" in the
+  real editor. Fixed by handing bytes over in memory (`getDocument({ data })`
+  for the registered placeholder) instead of loosening CSP. Candidate ADR: keep
+  `connect-src` free of `blob:` and treat in-memory bytes as the editor viewer
+  contract; the `attachment.ts` registry now encodes that rule.
+- **Browser handoff (2026-09-24):** A loopback-only run (mock admin API,
+  local Next dev, fake `web-cms-session` cookie) rendered a two-page draft PDF
+  through the real editor: chip expanded, `renderState=rendered`, status
+  "Halaman 1 dari 2", Next advanced to page 2 with zero delta in page scroll
+  (260), viewer top/left (373/193), and viewer internal scroll; Next reported
+  unavailable at the last page. No `blob:` appeared anywhere in the DOM, the
+  fixture paragraphs and the sibling attachment block were untouched, the
+  editor showed no dirty indicator, and the download control was present
+  (`Unduh SOP.pdf`). Upstream calls observed with the exact canonical params
+  (`path=attachments/SOP.pdf&post_type=post&post_id=42`). No production host or
+  real credentials were used; the generated PDF worker and both loopback
+  servers were removed afterwards.
+- **Local verification:** Frontend `npm test` passed (88 files, 746 tests),
+  `npm run typecheck`, `npm run lint`, `npm run check:client-boundary`, and
+  `git diff --check` passed. New coverage: chip transport/no-chip cases,
+  content-safety, denied reads at both stages, fresh authorization per expand,
+  credentialed download, and the renderer's byte-source path.
 - **COMMIT:** `feat(pdf): view private PDFs in editor`.
 
 #### Ticket-10: Media Library detail shows the same navigable PDF viewer
@@ -383,6 +487,30 @@ existing contract test alongside a changed wire shape is mandatory.
   branches unchanged.
 - **VERIFY:** Focused component test and authenticated real-browser geometry
   check, plus `npm run typecheck` and `npm run lint`.
+- **Implementation:** The dialog's PDF branch now renders a `PdfFilePreview`
+  body that fetches bytes for the MediaFile id through the credentialed admin
+  transport (`fetchMediaFileBytes` → `adminBytesRequest`) and hands them to the
+  shared renderer via `setPdfViewerBytes` — the same in-memory contract as the
+  editor chip (CSP `connect-src` never allows `blob:`). Loading shows
+  "Memuat PDF…"; denial shows "PDF tidak dapat dibuka. <message>" with the
+  dialog and metadata intact; the effect uses a cancelled flag and the body is
+  keyed by `file.id` so each open re-authorizes. Image, video, unsupported, and
+  sidebar-download branches are untouched; the dialog only opens from explicit
+  preview actions in the grid, so picker selection stays immediate.
+- **Browser handoff (2026-09-24):** A loopback-only run (mock admin list/stats/
+  download endpoints, local Next dev, fake session cookie) opened the Files
+  page, launched `FilePreview` for the fixture PDF, and rendered
+  `renderState=rendered` with status "Halaman 1 dari 2"; Next advanced to page
+  2 with zero delta in page scroll (0), viewer top/left/width (133/33/434),
+  and internal scroll; Next reported unavailable at the last page. Zero
+  iframes and no `blob:` in the DOM; metadata inputs stayed present; upstream
+  observed `media-files/7/download [200]` and the same-origin worker `[200]`.
+  The generated worker and both loopback servers were removed afterwards.
+- **Local verification:** `npm run typecheck`, `npm run lint`,
+  `npm run check:client-boundary`, `git diff --check`, and `npm test` (88
+  files, 746 tests) passed with the new `file-preview.test.tsx` (5 tests:
+  viewer-from-admin-bytes with no iframe/blob, image/video/unsupported
+  branches unchanged, honest denial state).
 - **COMMIT:** `feat(pdf): navigate media detail PDFs`.
 
 - [ ] **Phase 3 gate:** AC-001–012/014–018 pass on published, signed preview,
@@ -408,6 +536,30 @@ existing contract test alongside a changed wire shape is mandatory.
   the existing single-operation authorization boundary.
 - **VERIFY:** Focused replacement tests on independent fake disks, PHPStan,
   and Pint; rerun direct PDF access and non-PDF upload tests.
+- **Implementation:** `MediaReplaceAction` now derives the target disk from
+  verified replacement content (sniffed `application/pdf` MIME or a `%PDF-`
+  magic prefix — fail-closed: either signal means private `local`), stores
+  PDFs with MediaUploadAction's collision-safe cross-disk naming, records
+  `disk`+`path`+`mime` atomically in the existing transaction, deletes old
+  bytes from their ORIGINAL disk only after the update, and removes the stored
+  replacement on any failure. Controller authorization is unchanged.
+- **Local verification:** New tests in `MediaFileReplaceDataLossTest` (any→PDF
+  private-only with a public-disk `%PDF-` sweep, PDF→PDF both private,
+  PDF→non-PDF restores public delivery, both failed-swap directions leave no
+  orphan and keep the original) plus the two legacy data-loss tests: 7/7.
+  Combined reruns `MediaFileReplace|MediaFileDownload|PdfDelivery|PreviewApi`:
+  65 passed ×3. Full backend suite: 1130 passed, 0 failed (1 pre-existing
+  skip). PHPStan clean on the action (needed `--memory-limit=1G` locally; the
+  default 128M ini limit crashed the worker, not a project gate). Pint clean.
+- **Watch item:** One unreproducible flaky run early on (combined filter,
+  strict empty-disk assertions hit stray files from other suites sharing the
+  fixed fake-disk roots) did not recur after the new tests purge both fake
+  disks up front; the purge helper also guards future reruns. CI should keep
+  an eye on this class.
+- **Flagged, out of scope:** `MediaUploadAction` still picks the disk from the
+  sniffed MIME only (no `%PDF-` magic), so a MIME-defying polyglot could be
+  uploaded public where replace would keep it private — recommend backporting
+  the magic check in a follow-up.
 - **COMMIT:** `feat(pdf): preserve storage safety on replace`.
 
 #### Ticket-12: A gated import stores verified PDFs privately
