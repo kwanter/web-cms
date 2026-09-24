@@ -273,6 +273,63 @@ class PdfMigrationCommandTest extends TestCase
         ]);
     }
 
+    public function test_path_with_conflicting_records_is_refused_without_moving_bytes(): void
+    {
+        $path = 'media/conflict.pdf';
+        Storage::disk('public')->put($path, self::PDF_A);
+        $first = $this->publicMediaFile($path, 'application/pdf');
+        $second = $this->publicMediaFile($path, 'image/jpeg');
+
+        $this->artisan('media:migrate-legacy-pdfs', $this->applyOptions())
+            ->expectsOutputToContain('conflicting MediaFile records')
+            ->assertExitCode(1);
+
+        Storage::disk('public')->assertExists($path);
+        Storage::disk('local')->assertDirectoryEmpty('/');
+        $this->assertSame('public', $first->fresh()->disk);
+        $this->assertSame('public', $second->fresh()->disk);
+    }
+
+    public function test_apply_restores_a_missing_private_copy_for_a_local_record(): void
+    {
+        $path = 'media/recover.pdf';
+        Storage::disk('public')->put($path, self::PDF_A);
+        // The row claims private bytes that are currently missing from the
+        // private disk — the public copy at the same relative path is the
+        // only surviving copy and must be relocated back onto the record.
+        $file = MediaFile::factory()->create([
+            'disk' => 'local',
+            'path' => $path,
+            'mime_type' => 'application/pdf',
+        ]);
+
+        $this->artisan('media:migrate-legacy-pdfs', $this->applyOptions())
+            ->assertExitCode(0);
+
+        $this->assertSame('local', $file->fresh()->disk);
+        $this->assertSame($path, $file->fresh()->path);
+        Storage::disk('local')->assertExists($path);
+        $this->assertSame(self::PDF_A, Storage::disk('local')->get($path));
+        Storage::disk('public')->assertMissing($path);
+    }
+
+    public function test_private_copy_is_not_lost_to_a_concurrent_creator(): void
+    {
+        $path = 'media/race.pdf';
+        Storage::disk('public')->put($path, self::PDF_A);
+        $this->publicMediaFile($path, 'application/pdf');
+        Storage::disk('local')->put($path, self::PDF_B);
+
+        // Same collision contract as the destination-collision case: the
+        // exclusive create must refuse instead of overwriting the existing
+        // private bytes.
+        $this->artisan('media:migrate-legacy-pdfs', $this->applyOptions())
+            ->assertExitCode(1);
+
+        $this->assertSame(self::PDF_B, Storage::disk('local')->get($path));
+        Storage::disk('public')->assertExists($path);
+    }
+
     private function makeAliasRoot(): string
     {
         config(['filesystems.disks.pdf_alias' => [
@@ -287,6 +344,43 @@ class PdfMigrationCommandTest extends TestCase
     }
 
     /** @param list<string> $webRoots */
+    public function test_include_path_scopes_apply_to_the_named_prefix_only(): void
+    {
+        $scopedPath = 'media/fixtures/scoped.pdf';
+        $otherPath = 'media/production.pdf';
+        Storage::disk('public')->put($scopedPath, self::PDF_A);
+        Storage::disk('public')->put($otherPath, self::PDF_B);
+        $scoped = $this->publicMediaFile($scopedPath, 'application/pdf');
+        $other = $this->publicMediaFile($otherPath, 'application/pdf');
+
+        $options = $this->applyOptions();
+        $options['--include-path'] = ['media/fixtures'];
+
+        $this->artisan('media:migrate-legacy-pdfs', $options)
+            ->assertExitCode(0);
+
+        // The scoped item migrated; the out-of-scope production copy is
+        // untouched and never removed (rehearsal scoping).
+        Storage::disk('public')->assertMissing($scopedPath);
+        Storage::disk('local')->assertExists($scopedPath);
+        $this->assertSame('local', $scoped->fresh()->disk);
+        Storage::disk('public')->assertExists($otherPath);
+        $this->assertSame(self::PDF_B, Storage::disk('public')->get($otherPath));
+        $this->assertSame('public', $other->fresh()->disk);
+    }
+
+    public function test_include_path_rejects_absolute_or_traversal_prefixes(): void
+    {
+        foreach (['/absolute', '../escape'] as $badPrefix) {
+            $options = $this->applyOptions();
+            $options['--include-path'] = [$badPrefix];
+
+            $this->artisan('media:migrate-legacy-pdfs', $options)
+                ->expectsOutputToContain('--include-path')
+                ->assertExitCode(1);
+        }
+    }
+
     private function applyOptions(array $webRoots = []): array
     {
         $options = [

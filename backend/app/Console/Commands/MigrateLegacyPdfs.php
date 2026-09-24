@@ -22,7 +22,8 @@ final class MigrateLegacyPdfs extends Command
         {--apply : Copy verified PDFs to private storage and remove public copies}
         {--deny-gate-verified : Operator attests the T00 storage-wide denial is active and proven}
         {--operator-approved : Operator attests this specific migration is approved}
-        {--web-root=* : Additional physical web roots or aliases found during T00 inventory}';
+        {--web-root=* : Additional physical web roots or aliases found during T00 inventory}
+        {--include-path=* : Limit this run to these relative path prefixes (rehearsal scoping)}';
 
     protected $description = 'Inventory legacy PDF files and optionally migrate them to private storage';
 
@@ -46,6 +47,7 @@ final class MigrateLegacyPdfs extends Command
                 Storage::disk('public')->path(''),
                 Storage::disk('local')->path(''),
                 array_values(array_filter($this->option('web-root'), 'is_string')),
+                array_values(array_filter($this->option('include-path'), 'is_string')),
             );
             $result = $apply ? $migration->apply($inventory) : $inventory;
             $result['mode'] = $apply ? 'apply' : 'dry-run';
