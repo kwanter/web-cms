@@ -655,7 +655,9 @@ existing contract test alongside a changed wire shape is mandatory.
   followed by historic direct/proxy access assertions.
 - **Files:** New migration command under `backend/app/Console/Commands/`, a
   small inventory/journal service under `backend/app/Support/Media/`, and a
-  focused feature test under `backend/tests/Feature/` (at most five files).
+  focused feature test under `backend/tests/Feature/`; split the misleading-
+  extension proxy seam into a separately verifiable T13A slice so neither
+  implementation slice exceeds five files.
 - **RED:** Inventory extension, stored MIME, and verified bytes across every
   web-served root; include unindexed PDFs, misleading extensions, aliases,
   duplicates, collisions, and imported media. A published old URL must stay
@@ -669,6 +671,25 @@ existing contract test alongside a changed wire shape is mandatory.
   last published reference is removed. Do not infer PDF identity from an error
   body or change ordinary non-PDF error handling. If the distinction cannot
   be implemented safely, block release for that path instead of exposing it.
+- **T13A — Proxy classification for a verified PDF hint (4 files):** The
+  attachment helper marks only a locally allowlisted PDF whose path lacks the
+  `.pdf` suffix with one `pdf=1` query hint. The proxy validates and consumes
+  this non-authorizing hint without forwarding it upstream, then applies the
+  existing protected-PDF no-store, Range, content-type, and bodyless-denial
+  behavior. Preview proofs stay the exact four-key contract; non-PDF and
+  external URLs stay unchanged. Tests cover successful reads, bodyless denial
+  after revocation, malformed hints, and ordinary non-PDF errors.
+- **T13A verification (2026-09-24):** Route/helper focus passed (**48 + 57
+  tests**); full frontend suite passed (**89 files / 762 tests**), plus
+  typecheck, lint, client-boundary, and `git diff --check`. Reviewer found no
+  security findings; tester confirmed the hint is stripped upstream and
+  permission remains backend-authoritative. Jev verify service unavailable;
+  fail-open LLM judgment used.
+- **T13B — Local inventory and journaled migration (3 files):** Implement the
+  dry-run-default command, migration/inventory service, and isolated feature
+  test. Production host invocation remains separately operator-authorized and
+  blocked until T00 evidence is reviewed; no host inventory is performed in
+  this ticket session.
 - **GREEN:** Dry-run with no file writes; then journal each file, verify
   checksum/metadata on the private copy, change disk record where indexed,
   remove every public copy, and quarantine unresolved files privately. Repeat

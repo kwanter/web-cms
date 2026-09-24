@@ -114,6 +114,18 @@ describe("attachmentProxyUrl", () => {
     );
   });
 
+  it("adds a non-authorizing PDF hint for allowlisted extensionless PDFs (T13)", () => {
+    expect(attachmentProxyUrl("/storage/media/aB3xY9zQ/2026/09/laporan.bin", undefined, true)).toBe(
+      "/api/attachment/media/aB3xY9zQ/2026/09/laporan.bin?pdf=1",
+    );
+    expect(attachmentProxyUrl("/storage/media/aB3xY9zQ/2026/09/laporan.pdf", undefined, true)).toBe(
+      "/api/attachment/media/aB3xY9zQ/2026/09/laporan.pdf",
+    );
+    expect(attachmentProxyUrl("/storage/media/aB3xY9zQ/2026/09/laporan.bin")).toBe(
+      "/api/attachment/media/aB3xY9zQ/2026/09/laporan.bin",
+    );
+  });
+
   it("rewrites absolute backend media library paths (AC-005)", () => {
     expect(
       attachmentProxyUrl("https://api.pn-tanahgrogot.go.id/storage/media/aB3xY9zQ/2026/09/laporan.pdf"),
@@ -128,6 +140,13 @@ describe("attachmentProxyUrl", () => {
   it("adds the exact signed preview proof to an allowlisted PDF proxy URL", () => {
     expect(attachmentProxyUrl("/storage/attachments/report.pdf", POST_PREVIEW_PROOF)).toBe(
       `/api/attachment/attachments/report.pdf?kind=posts&id=123&expires=1893456000&signature=${"a".repeat(64)}`,
+    );
+  });
+
+  it("uses the signed preview proof instead of the published PDF hint", () => {
+    const url = attachmentProxyUrl("/storage/media/aB3xY9zQ/2026/09/laporan.bin", POST_PREVIEW_PROOF, true);
+    expect(url).toBe(
+      `/api/attachment/media/aB3xY9zQ/2026/09/laporan.bin?kind=posts&id=123&expires=1893456000&signature=${"a".repeat(64)}`,
     );
   });
 
@@ -247,6 +266,18 @@ describe("upgradeAttachmentBlocks", () => {
       "/api/attachment/attachments/standar.docx",
     );
     expect(container.querySelector("a.wp-attachment-download")?.getAttribute("href")).not.toContain("?");
+  });
+
+  it("marks a published MIME-PDF with an extensionless path for the proxy (T13)", () => {
+    const container = document.createElement("div");
+    container.innerHTML =
+      '<div class="wp-attachment" data-file-mime="application/pdf"><a href="/storage/media/aB3xY9zQ/2026/09/report.bin">report.pdf</a></div>';
+
+    upgradeAttachmentBlocks(container);
+
+    const expected = "/api/attachment/media/aB3xY9zQ/2026/09/report.bin?pdf=1";
+    expect(container.querySelector<HTMLElement>(".wp-attachment-viewer")?.dataset.src).toBe(expected);
+    expect(container.querySelector("a.wp-attachment-download")?.getAttribute("href")).toBe(expected);
   });
 
   it("forwards preview proof for MIME-marked PDFs with extensionless storage paths", () => {

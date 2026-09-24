@@ -88,7 +88,11 @@ export function parseAttachmentBlock(block: HTMLElement): WpAttachment | null {
 }
 
 /** Map a storage attachment URL to the same-origin proxy URL (ADR-0006). */
-export function attachmentProxyUrl(url: string, previewProof?: PdfPreviewProof): string {
+export function attachmentProxyUrl(
+  url: string,
+  previewProof?: PdfPreviewProof,
+  isPdf = false,
+): string {
   try {
     const parsed = new URL(url, "http://localhost");
     if (parsed.search || parsed.hash || !LOCAL_ATTACHMENT_PATH.test(parsed.pathname)) return url;
@@ -97,7 +101,9 @@ export function attachmentProxyUrl(url: string, previewProof?: PdfPreviewProof):
     if (isAbsolute && parsed.origin !== getBrowserBackendOrigin()) return url;
 
     const proxyUrl = `/api/attachment/${parsed.pathname.slice("/storage/".length)}`;
-    if (!previewProof) return proxyUrl;
+    if (!previewProof) {
+      return isPdf && !/\.pdf$/i.test(parsed.pathname) ? `${proxyUrl}?pdf=1` : proxyUrl;
+    }
 
     const proofQuery = new URLSearchParams();
     proofQuery.set("kind", previewProof.kind);
@@ -157,7 +163,7 @@ export function upgradeAttachmentBlocks(container: HTMLElement, previewProof?: P
       block.innerHTML = "";
       const viewer = document.createElement("div");
       viewer.className = "wp-attachment-viewer";
-      viewer.dataset.src = attachmentProxyUrl(attachment.url, previewProof);
+      viewer.dataset.src = attachmentProxyUrl(attachment.url, previewProof, attachment.isPdf);
       viewer.dataset.name = attachment.name;
       download.href = viewer.dataset.src;
       const meta = document.createElement("div");

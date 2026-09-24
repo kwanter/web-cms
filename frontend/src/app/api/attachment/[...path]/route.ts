@@ -45,6 +45,13 @@ function previewProofQuery(searchParams: URLSearchParams): string | null {
   return forwarded.toString();
 }
 
+/** A non-authorizing hint for known PDFs whose logical path lacks `.pdf`. */
+function hasExactPdfHint(searchParams: URLSearchParams): boolean {
+  const entries = [...searchParams.entries()];
+
+  return entries.length === 1 && entries[0]?.[0] === "pdf" && entries[0][1] === "1";
+}
+
 function upstreamOrigin(): string | null {
   try {
     return new URL(getServerApiBase()).origin;
@@ -63,8 +70,10 @@ async function handle(
   const requestUrl = new URL(request.url);
   const pdfPath = /\.pdf$/i.test(joined);
   const containsPreviewProofKey = [...requestUrl.searchParams.keys()].some((key) => PREVIEW_PROOF_KEYS.has(key));
+  const containsPdfHintKey = requestUrl.searchParams.has("pdf");
   const proofQuery = requestUrl.search ? previewProofQuery(requestUrl.searchParams) : null;
-  const protectedPdf = pdfPath || proofQuery !== null;
+  const pdfHint = requestUrl.search ? hasExactPdfHint(requestUrl.searchParams) : false;
+  const protectedPdf = pdfPath || proofQuery !== null || pdfHint;
   const denied = (status: number) => new Response(null, {
     status,
     headers: { "Cache-Control": "private, no-store", "X-Content-Type-Options": "nosniff" },
@@ -74,16 +83,20 @@ async function handle(
     : new Response("Upstream error", { status: 502 });
 
   if (joined.includes("..") || requestUrl.hash) {
-    return pdfPath || containsPreviewProofKey ? denied(400) : new Response("Bad request", { status: 400 });
+    return pdfPath || containsPreviewProofKey || containsPdfHintKey
+      ? denied(400)
+      : new Response("Bad request", { status: 400 });
   }
 
   let forwardedProof = "";
   if (requestUrl.search) {
-    if (proofQuery === null) {
-      return pdfPath || containsPreviewProofKey ? denied(400) : new Response("Bad request", { status: 400 });
+    if (proofQuery !== null) {
+      forwardedProof = `?${proofQuery}`;
+    } else if (!pdfHint) {
+      return pdfPath || containsPreviewProofKey || containsPdfHintKey
+        ? denied(400)
+        : new Response("Bad request", { status: 400 });
     }
-
-    forwardedProof = `?${proofQuery}`;
   }
 
   if (!ATTACHMENT_PROXY_PATH_PATTERN.test(joined)) {
