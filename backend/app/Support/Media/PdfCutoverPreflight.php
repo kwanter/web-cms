@@ -48,6 +48,10 @@ final class PdfCutoverPreflight
             // rehearsal window); presence is still required so evidence cannot
             // be an unlabelled blob.
             $refuse('manifest', 'evidence_timestamp_missing');
+        } elseif (! $this->isIso8601WithTimezone(trim($capturedAt))) {
+            // The runbook promises an ISO-8601 timestamp with timezone; a
+            // malformed value would otherwise pass as non-empty evidence.
+            $refuse('manifest', 'evidence_timestamp_invalid');
         }
 
         $inventory = $manifest['inventory'] ?? null;
@@ -64,10 +68,16 @@ final class PdfCutoverPreflight
             }
         }
 
-        $requiredProxyRoots = $inventory['required_proxy_roots'] ?? ['attachments', 'media'];
-        if (! is_array($requiredProxyRoots) || $requiredProxyRoots === []) {
-            $refuse('inventory', 'proxy_roots_unknown');
-            $requiredProxyRoots = [];
+        $requiredProxyRoots = ['attachments', 'media'];
+        $manifestProxyRoots = $inventory['required_proxy_roots'] ?? null;
+        $manifestProxyRoots = is_array($manifestProxyRoots)
+            ? array_values(array_unique(array_filter($manifestProxyRoots, 'is_string')))
+            : [];
+        sort($manifestProxyRoots);
+        if ($manifestProxyRoots !== $requiredProxyRoots) {
+            // The required set is fixed by the delivery/proxy contract — a
+            // manifest cannot redefine the surface it is supposed to prove.
+            $refuse('inventory', 'proxy_roots_mismatch');
         }
 
         $layouts = $manifest['layouts'] ?? null;
@@ -101,6 +111,22 @@ final class PdfCutoverPreflight
         }
 
         return ['ok' => $refusals === [], 'refusals' => $refusals];
+    }
+
+    /** ISO-8601 with an explicit timezone (Z or ±HH:MM), per the rehearsal contract. */
+    private function isIso8601WithTimezone(string $value): bool
+    {
+        if (preg_match('/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?(Z|[+-]\d{2}:\d{2})$/', $value) !== 1) {
+            return false;
+        }
+
+        try {
+            new \DateTimeImmutable($value);
+        } catch (\Throwable) {
+            return false;
+        }
+
+        return true;
     }
 
     /**
