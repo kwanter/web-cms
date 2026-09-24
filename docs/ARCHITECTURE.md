@@ -19,7 +19,7 @@ web-cms/
 │   │   │   └── Cache/PublicCacheInvalidator.php
 │   │   ├── Support/
 │   │   │   ├── Imports/         # WordPressRestImporter + WordPress/* (FOSSILIZED, env-gated)
-│   │   │   ├── Media/           # PdfPublicationAccess checks published and editor-scoped PDF anchors
+│   │   │   ├── Media/           # PdfPublicationAccess: publication/preview anchor matching; PdfMigrationService + PdfCutoverPreflight (T13/T14). Editor-scope PDF authorization lives in MediaFileController::resolvePdf, not here
 │   │   │   └── AdminRole.php, Net/SafeOutboundUrl.php
 │   │   └── Filament/Pages/      # OPS-ONLY: SiteSettings, CutoverControl (no Filament Resources w/o ADR)
 │   ├── routes/api.php           # All API routes; per-route admin.role tiers

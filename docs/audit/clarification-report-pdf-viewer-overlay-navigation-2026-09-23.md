@@ -1,5 +1,11 @@
 # Clarification Report — PDF Viewer Overlay Navigation
 
+> **Historical snapshot (as-of 2026-09-23, Draft v1.1 handoff).** The PRD has
+> since reached **Approved v1.2**, the spec and ADR-0009 are accepted, the plan
+> was approved for isolated TDD, and T01–T15 were implemented on
+> `feature/pdf-viewer-overlay-navigation`. The status language below is a
+> historical record; the only remaining gates are operator-owned host items.
+
 > [!SUCCESS] REMEDIATION STATUS: RESOLVED (author self-assessment)
 > The findings below have been incorporated into
 > `docs/prd/prd-pdf-viewer-overlay-navigation.md` Draft v1.1.
@@ -7,7 +13,8 @@
 > = **94/100**. This closes the PRD revision action only; the original audit
 > and scores below describe Draft v1.0. Draft v1.1 still needs independent
 > quality-gate review and explicit product approval before technical
-> specification or implementation.
+> specification or implementation. *(Historical — that review and approval
+> were completed on 2026-09-23: PRD v1.2 approved.)*
 
 ### Audit Report [Review Iteration 8 — final]
 
@@ -188,10 +195,10 @@ instead of silently changing the contract.
   authorization. The proxy handler checks paths and streams upstream bytes,
   without checking a CMS login or published-content reference.
 - `spec/spec-feature-editor-attachment-embed.md` excludes an editor-canvas
-  rich preview. `spec/spec-feature-editor-attachment-library-picker.md` notes
-  plain draft-preview links. These older technical contracts must be revised
-  after the product PRD is updated, not treated as evidence that CMS viewers
-  already exist.
+  rich preview and notes plain draft-preview links. These older technical
+  contracts must be revised after the product PRD is updated, not treated as
+  evidence that CMS viewers already exist. *(The attachment-embed spec is the
+  tracked contract; the earlier picker-spec reference was never checked in.)*
 - Retroactive protection and immediate denial require tracing every direct
   storage path and proxy entry point, including previously published links.
   This is a security and migration blast-radius item for `/tdd-spec` and

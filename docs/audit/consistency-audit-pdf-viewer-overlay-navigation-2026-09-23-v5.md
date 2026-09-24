@@ -1,5 +1,13 @@
 # PRD–Spec–Plan Consistency Audit [Review Iteration 5]
 
+> **Historical snapshot (as-of 2026-09-23).** The amended plan was approved for
+> isolated TDD execution and the implementation has since completed on
+> `feature/pdf-viewer-overlay-navigation`; the gate statuses and line
+> references below are **not** the current release gate. Current state:
+> `plan/plan-feature-pdf-viewer-overlay-navigation-v1.0.md` (all tickets
+> recorded) + `ops/PDF_CUTOVER_REHEARSAL.md` (operator-owned host rehearsal).
+> Plan line ranges cited below are approximate — the plan has grown since.
+
 **Readiness Score:** 92/100
 **Status:** Good Enough for revised-plan approval; NOT permission to implement
 **Review scope:** PRD v1.2 (Approved), spec v1.2 (Approved), amended PDF viewer
@@ -14,7 +22,7 @@ product access rules.
 
 | Criterion | Score | Assessment |
 | --- | ---: | --- |
-| Completeness | 37/40 | All FEAT-001–007 and AC-001–022 remain represented in the spec and plan matrices. T01–T15 cover delivery, viewer, file lifecycle, and cutover; production activation now has a negative preflight. |
+| Completeness | 37/40 | All FEAT-001–007 outcomes map to REQ-001–014 and remain covered by T01–T15; the FEAT IDs are traced by outcome group in §2 below (the spec's own matrices use REQ IDs, so FEAT-001–006 do not appear there as rows). Production activation now has a negative preflight. |
 | Clarity and testability | 27/30 | Code/test versus production activation, collision outcomes, extra legacy roots, physical denial, and read-only inventory have observable seams. Exact rehearsal rule and command filenames are execution details, not assumed evidence. |
 | Alignment | 28/30 | Production inventory precedes private-delivery enablement (REQ-012); deny precedes deployment/move while physical files exist, and post-cutover non-PDF restoration is required (REQ-013–014, ADR-0009, PRD AC-011). Separate operator approvals still apply. |
 | **Total** | **92/100** | **Critical Flaw Veto: None.** |
@@ -77,11 +85,14 @@ the T13 runner and T14 host fixture must be selected during implementation,
 not inferred from an audit. The controlled-host deny and routing evidence,
 production inventory, and browser geometry do not yet exist.
 
-**Before implementation:** The amended plan is still `Draft`. Obtain explicit
-approval of its revised text and execute only test-first tickets under the
-no-early-deploy boundary. Host rehearsal, production read-only inventory,
-cutover, and production deployment each need separately scoped operator
-authorization; approving this plan does not grant any of those permissions.
+**Before implementation (historical):** At the time of this audit the amended
+plan was still `Draft` and required explicit approval. It was subsequently
+approved for isolated TDD execution (see the plan header) — this paragraph is
+a historical record, not an outstanding gate. Execute only test-first tickets
+under the no-early-deploy boundary. Host rehearsal, production read-only
+inventory, cutover, and production deployment each need separately scoped
+operator authorization; approving this plan does not grant any of those
+permissions.
 
 **Verification performed:** Read-only comparison of PRD, spec, ADR, amended
 plan, and prior clarification; two independent targeted reviewer passes.

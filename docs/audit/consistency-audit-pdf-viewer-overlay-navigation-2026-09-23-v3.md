@@ -1,6 +1,13 @@
 <!-- markdownlint-disable -->
 # Consistency and Traceability Audit Report [Review Iteration 3]
 
+> **Historical snapshot (as-of 2026-09-23, pre-plan).** This iteration was
+> written before the implementation plan existed and its artifact statuses and
+> corrective actions are obsolete. Current state: PRD v1.2 / spec v1.2 approved,
+> plan approved for isolated TDD and fully implemented (T01–T15) on
+> `feature/pdf-viewer-overlay-navigation`; the findings below are a historical
+> record, not current blockers. See iteration 5 for the latest audit.
+
 **Readiness Score:** 90/100
 **Status:** Good Enough for planning; NOT approved for implementation
 **Audit Phase:** PRD-to-Spec, before a PDF viewer implementation plan exists

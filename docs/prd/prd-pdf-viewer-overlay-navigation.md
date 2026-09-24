@@ -211,12 +211,12 @@ Draft. Product scope and interaction choices were confirmed on 2026-09-23.
 ## 7. Technical Considerations (Input for Specification Architect)
 
 - **Existing scope conflict:** `spec/spec-feature-editor-attachment-embed.md`
-  makes a rich viewer in the editor canvas out of scope. The later
-  `spec/spec-feature-editor-attachment-library-picker.md` records plain links
-  on draft preview pages. The new product requirement explicitly extends
-  both surfaces; their technical contracts must be revised before
-  implementation. Media Library PDF preview behavior must also be mapped
-  during specification.
+  makes a rich viewer in the editor canvas out of scope and records plain
+  links on draft preview pages (the earlier attachment-library-picker spec was
+  never checked in; the embed spec is the tracked contract). The new product
+  requirement explicitly extends both surfaces; their technical contracts must
+  be revised before implementation. Media Library PDF preview behavior must
+  also be mapped during specification.
 - **Delivery and security boundary:** ADR-0006 and its ADR-0007 amendment
   describe the existing same-origin proxy and publicly served attachment and
   Media Library storage. Neither establishes publication-based byte access.

@@ -1,5 +1,11 @@
 # TDD Clarification Report [Review Iteration 9]
 
+> **Historical snapshot (as-of 2026-09-23, pre-v1.2).** This iteration was
+> written while the PRD was still Draft v1.1; the checked-in PRD is now
+> **Approved v1.2**, the spec and ADR-0009 are accepted, the plan was approved
+> for isolated TDD, and T01–T15 are implemented. The next-step guidance below
+> is a historical record, not the current gate.
+
 <!-- markdownlint-disable -->
 
 **Target Document:** `docs/prd/prd-pdf-viewer-overlay-navigation.md` (Draft v1.1)\
@@ -88,7 +94,8 @@ architecture already satisfies those outcomes.
 1. Proceed to `/tdd-spec` with PRD v1.1, this report, and iteration 8's
    recorded product decisions. The user selected **PROCEED** for this quality
    gate; the PRD file itself still says Draft and needs its author/product owner
-   to record formal approval before implementation.
+   to record formal approval before implementation. *(Historical — PRD v1.2
+   approval was recorded on 2026-09-23; the specification and plan followed.)*
 2. Reconcile the existing editor and picker specifications and ADR-0006/0007
    with FEAT-001/007. The current proxy validates paths but does not authorize
    callers (`frontend/src/app/api/attachment/[...path]/route.ts:21–46`); ADR-0006

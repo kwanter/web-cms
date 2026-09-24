@@ -1,6 +1,13 @@
 <!-- markdownlint-disable -->
 # Consistency and Traceability Audit Report [Review Iteration 2]
 
+> **Historical snapshot — superseded (as-of 2026-09-23, pre-plan).** This
+> iteration was written before the implementation plan existed; its 79/100
+> veto, missing-plan finding, and status claims are **not** the current
+> release gate. Current state: PRD v1.2 / spec v1.2 approved, plan approved for
+> isolated TDD and fully implemented (T01–T15). Latest audit: iteration 5
+> (`consistency-audit-pdf-viewer-overlay-navigation-2026-09-23-v5.md`).
+
 **Readiness Score:** 79/100 (raw rubric: 87/100; critical flaw veto)\
 **Status:** Below Threshold (< 80)\
 **Audit Phase:** PRD-to-Spec; no PDF viewer implementation plan exists

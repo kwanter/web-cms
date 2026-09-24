@@ -7,7 +7,7 @@ Status: Accepted (amends ADR-0006; complements ADR-0007)
 
 The attachment library picker was originally scoped to non-image, non-video
 files (documents and audio), with video excluded and audio rendered as a
-download card (`spec/spec-feature-editor-attachment-library-picker.md` v1.1).
+download card (`spec/spec-feature-editor-attachment-embed.md` v1.1).
 On 2026-09-22 the operator expanded the scope: video and audio picked from the
 Media Library must play **inline** on published pages.
 
@@ -29,11 +29,16 @@ because those shapes must resolve through one same-origin path.
 
 1. **The proxy forwards Range and passes partial responses through.** When the
    client sends `Range`, the route forwards it upstream (that header only) and
-   returns upstream status **206** with `Content-Range`, `Accept-Ranges`, and
-   `Content-Length` when present, keeping `Content-Disposition: inline`. Without
-   `Range`, the existing 200 streaming path is unchanged. No other client
-   header is forwarded; the client still cannot influence the upstream origin,
-   query, or fragment.
+   passes the **upstream status through unchanged** — normally **206** with
+   `Content-Range`, `Accept-Ranges`, and `Content-Length` when present, but
+   **200** if the origin ignores Range (AC-019 pins that passthrough) — keeping
+   `Content-Disposition: inline`. Without `Range`, the existing 200 streaming
+   path is unchanged. An upstream **416** is also preserved with its range
+   headers so players can recover from an unsatisfiable seek. No other client
+   header is forwarded; arbitrary query keys are rejected, and the only query
+   the proxy ever appends upstream is the already-validated signed-preview
+   proof (the client cannot otherwise influence the upstream origin, query, or
+   fragment).
 2. **Rendering dispatches on the stored `data-file-mime`** during
    `upgradeAttachmentBlocks()`:
    - `application/pdf` → pdf.js viewer (unchanged ADR-0006 path);
