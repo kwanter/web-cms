@@ -826,6 +826,35 @@ existing contract test alongside a changed wire shape is mandatory.
 - **VERIFY:** Run browser acceptance on desktop/mobile with authenticated
   editor/Media Library sessions, then the full floor-guard suite below.
 - **COMMIT:** `test(pdf): verify protected four-surface reading`.
+- **Implementation (2026-09-24):** Added one cross-surface acceptance spec
+  (`frontend/src/components/public/pdf-four-surface-acceptance.test.tsx`) with a
+  shared three-page variable-size fixture (600×800, 900×600, 600×3200) and one
+  denied-preview case. No production code changed, so this ticket is the
+  verification gate the plan allows. Operator decision: Vitest cross-surface
+  acceptance rather than a new Playwright dependency (repo has no E2E runner;
+  adding one would change the lockfile and CI, and prior tickets recorded manual
+  browser evidence instead).
+- **Covered by the new spec:** published viewer navigation with boundary
+  honesty and a canvas size change proving the variable-size fixture is real;
+  signed preview forwarding the exact four-key proof through the same viewer;
+  denied/failed preview never yielding a canvas while keeping the page and the
+  proof-scoped download link usable; editor chip opening the same viewer with
+  `onChange` never called on open or close; Media Library detail rendering the
+  same viewer with metadata intact and the credentialed download transport; two
+  independent viewers navigating separately; non-PDF blocks keeping their proxy
+  URL, card presentation, image preview, and no pdf.js call; and the published
+  download affordance.
+- **Coverage split (unchanged owners):** real-browser geometry stays with the
+  recorded T07–T10 manual checks; touch reveal, in-flight lock, and page-failure
+  retention stay pinned by `lib/attachment.test.ts`; draft-only/unpublished byte
+  denial, expired and tampered preview proof, revocation, and non-PDF HTTP
+  baselines stay with the backend/proxy suites (T03–T05, T08, T13–T14). This
+  spec is jsdom-based and cannot replace the operator host rehearsal.
+- **Local verification:** new spec **8 passed**; full frontend suite **90 files
+  / 770 tests**; `npm run typecheck`, `npm run lint`, `npm run
+  check:client-boundary`, and `git diff --check` all pass. Reviewer found no
+  blockers (fixture-size assertion and the over-claiming test name were fixed);
+  tester confirmed 8/8 and listed the owners above.
 
 - [ ] **Phase 5 gate:** Reconcile the complete inventory and rehearsal logs
   for both layouts. Production migration remains a **separate** explicitly
