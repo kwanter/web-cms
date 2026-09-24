@@ -1,5 +1,6 @@
 import {
   adminBlobRequest,
+  adminBytesRequest,
   adminFormRequest,
   adminRequest,
 } from "./core";
@@ -198,6 +199,32 @@ export async function downloadMediaFile(id: number, filename: string): Promise<v
   a.click();
   document.body.removeChild(a);
   window.URL.revokeObjectURL(downloadUrl);
+}
+
+/**
+ * Resolve a stored attachment path to its MediaFile id through the
+ * authenticated admin seam (Gate: update on the owning post). Used by the
+ * editor PDF chip before fetching private bytes — no public listing involved.
+ */
+export async function resolveAdminPdfFileId(params: {
+  path: string;
+  postType: "post" | "page";
+  postId: number;
+}): Promise<number> {
+  const searchParams = new URLSearchParams({
+    path: params.path,
+    post_type: params.postType,
+    post_id: String(params.postId),
+  });
+  const response = await adminRequest<{ id: number }>(
+    `admin/media-files/resolve-pdf?${searchParams.toString()}`,
+  );
+  return response.id;
+}
+
+/** Fetch private PDF bytes for an authorized MediaFile id (admin session). */
+export async function fetchMediaFileBytes(id: number): Promise<Uint8Array> {
+  return adminBytesRequest(`admin/media-files/${id}/download`);
 }
 
 export type BulkRenameMode = 'pattern' | 'replace';

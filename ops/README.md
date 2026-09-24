@@ -15,3 +15,5 @@ Primary runbooks:
 - [Deployment runbook](<repo-root>/ops/DEPLOYMENT.md)
 - [Backup and restore](<repo-root>/ops/BACKUP-RESTORE.md)
 - [WordPress migration rehearsal](<repo-root>/ops/MIGRATION-REHEARSAL.md)
+- [Private PDF host cutover rehearsal](<repo-root>/ops/PDF_CUTOVER_REHEARSAL.md) (blocked: needs T00 host evidence + operator approval)
+- [Private PDF host rehearsal (T00 checklist)](<repo-root>/ops/PDF_HOST_REHEARSAL.md)

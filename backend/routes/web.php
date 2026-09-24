@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Admin\CutoverNonceController;
+use App\Http\Controllers\PdfDeliveryController;
 use App\Http\Middleware\CutoverNonceProvenance;
 use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\DispatchServingFilamentEvent;
@@ -15,6 +16,11 @@ Route::get('/', function () {
 
 // Auth redirect route — prevents Sanctum's "Route [login] not defined" error
 Route::get('/login', fn () => redirect('/admin/login'))->name('login');
+
+Route::get('/storage/{path}', PdfDeliveryController::class)
+    ->where('path', '.*')
+    ->middleware('throttle:public-read')
+    ->name('storage.pdf');
 
 /*
 |--------------------------------------------------------------------------

@@ -67,6 +67,13 @@ class MediaFile extends Model
 
     public function getUrlAttribute(): string
     {
+        if ($this->disk === 'local' && $this->is_pdf) {
+            // Private PDFs are delivered through the application's
+            // /storage/{path} route (publication-authorized), so the logical
+            // URL shape is fixed and never depends on PUBLIC_DISK_URL config.
+            return '/storage/'.ltrim($this->path, '/');
+        }
+
         return Storage::disk($this->disk)->url($this->path);
     }
 
