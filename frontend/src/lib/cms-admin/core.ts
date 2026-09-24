@@ -314,6 +314,48 @@ export async function adminBlobRequest(
   return response.blob();
 }
 
+// ── Raw bytes request ───────────────────────────────────────
+//
+// Same transport contract as adminBlobRequest (credentials, timeout, retry,
+// 401 interceptor, AdminApiError), but returns bytes. The editor PDF chip hands
+// data straight to pdf.js, so it must not depend on Blob.arrayBuffer() and must
+// not round-trip through an object URL (CSP connect-src never allows blob:).
+export async function adminBytesRequest(
+  path: string,
+  options?: {
+    timeoutMs?: number;
+  },
+): Promise<Uint8Array> {
+  const baseUrl = ADMIN_API_BASE.endsWith("/")
+    ? ADMIN_API_BASE
+    : `${ADMIN_API_BASE}/`;
+  const url = new URL(path.replace(/^\//, ""), baseUrl);
+
+  let response: Response;
+  try {
+    response = await fetchWithTimeoutAndRetry(
+      url,
+      {
+        method: "GET",
+        credentials: "include",
+        headers: { Accept: "application/octet-stream" },
+      },
+      options?.timeoutMs ?? ADMIN_REQUEST_TIMEOUT_MS,
+    );
+  } catch (error) {
+    if (SHOULD_LOG_ERRORS) {
+      console.error("Admin API bytes fetch failed", { path, error });
+    }
+    throw error;
+  }
+
+  if (!response.ok) {
+    await throwAdminApiError(response, path);
+  }
+
+  return new Uint8Array(await response.arrayBuffer());
+}
+
 // ── Multipart / FormData request ────────────────────────────
 //
 // For endpoints that upload files, call this instead of constructing a raw
