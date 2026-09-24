@@ -1,0 +1,27 @@
+plan/plan-feature-pdf-viewer-overlay-navigation-v1.0.md
+  s_d79749604f85c8::t_a47a1bef127ee5 781-807
+ops/README.md
+  s_d79749604f85c8::t_6bee2fbf306d46 18-19
+ops/CPANEL_DEPLOYMENT.md
+  s_d79749604f85c8::t_31c34bc01236e0 432-449
+ops/PDF_CUTOVER_REHEARSAL.md
+  s_d79749604f85c8::t_1e97a82cc16b6d 134-137
+  s_d79749604f85c8::t_a1911336f09088 75
+  s_d79749604f85c8::t_ef3ed50e3e1b5c 1-74,76-133,138-151
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "87fde6427e28970bd2444cf1d6491c141813c2aa",
+  "prompts": {},
+  "sessions": {
+    "s_d79749604f85c8": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_f32a4bec3ffeaDd6uYJSfsXgef",
+        "model": "unknown"
+      },
+      "human_author": "ragrin <kwanterpepen@gmail.com>"
+    }
+  }
+}
