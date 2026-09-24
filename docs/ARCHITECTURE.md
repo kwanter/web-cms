@@ -19,7 +19,7 @@ web-cms/
 │   │   │   └── Cache/PublicCacheInvalidator.php
 │   │   ├── Support/
 │   │   │   ├── Imports/         # WordPressRestImporter + WordPress/* (FOSSILIZED, env-gated)
-│   │   │   ├── Media/           # PdfPublicationAccess checks persisted published anchors
+│   │   │   ├── Media/           # PdfPublicationAccess checks published and editor-scoped PDF anchors
 │   │   │   └── AdminRole.php, Net/SafeOutboundUrl.php
 │   │   └── Filament/Pages/      # OPS-ONLY: SiteSettings, CutoverControl (no Filament Resources w/o ADR)
 │   ├── routes/api.php           # All API routes; per-route admin.role tiers
@@ -48,6 +48,7 @@ web-cms/
 | `backend/tests/Feature/` (auth, media, taxonomy) | Feature | Sanctum cookie sessions; role tiers `admin_it` / `admin_staff`. |
 | `backend/tests/Feature/PdfDeliveryTest.php` | PDF direct HTTP | Real DB + separate fake disks verify published references, denial, HEAD, Range, and path validation. Physical-file bypass remains gated to host rehearsal/cutover. |
 | `backend/tests/Feature/UploadAttachmentTest.php` | Admin media upload | Both upload endpoints route PDFs to the private disk; non-PDF stays public. Tests pin stable logical URLs, collision handling, and published direct reads. |
+| `backend/tests/Feature/Api/V1/Admin/MediaFileDownloadTest.php` | Admin PDF bytes | Pins private-disk downloads by MediaFile ID, editor-authorized exact-anchor resolution, and public PDF compatibility. |
 | `frontend/src/app/api/attachment/[...path]/route.test.ts` | Same-origin PDF proxy | Pins validated GET/HEAD/Range, bodyless PDF denials, no-store, and unchanged non-PDF stream transport. Laravel authorizes bytes; proxy never signs anonymous reads. |
 | `backend/tests/Unit/` | Unit | SLA < 10s (phpunit.xml: SQLite memory, array cache, BCRYPT_ROUNDS=4). |
 | `backend/tests/Feature/AdminPostContentSanitizationTest.php` | Purifier guard | Pins `text-align` retention (AC-008, spec-feature-editor-align-and-block-move). |

@@ -71,7 +71,7 @@ final class PdfPublicationAccess
         return $post !== null && $this->contentReferencesPath((string) $post->content, $path);
     }
 
-    private function contentReferencesPath(string $content, string $path): bool
+    public function contentReferencesPath(string $content, string $path): bool
     {
         $expected = '/storage/'.$path;
         $storageUrl = parse_url((string) config('filesystems.disks.public.url'));

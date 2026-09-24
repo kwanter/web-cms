@@ -444,6 +444,18 @@ class MediaFileService
         return is_file($filePath) ? $filePath : null;
     }
 
+    public function pdfFileAtPath(string $path): ?MediaFile
+    {
+        $mediaFile = MediaFile::query()
+            ->where('path', $path)
+            ->where('mime_type', 'application/pdf')
+            ->first();
+
+        return $mediaFile !== null && $this->downloadPath($mediaFile) !== null
+            ? $mediaFile
+            : null;
+    }
+
     /**
      * Build a ZIP archive of the supplied MediaFiles.
      *
