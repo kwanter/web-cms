@@ -1,0 +1,56 @@
+frontend/src/lib/cms-admin-client.ts
+  s_d79749604f85c8::t_49e3823924ef3b 22
+frontend/src/components/cms/wp-editor/wp-block-canvas.tsx
+  s_d79749604f85c8::t_ca1dc1e64117f8 30,32
+  s_d79749604f85c8::t_780d9481915c01 200-203
+  s_d79749604f85c8::t_61d31a38d37c7d 191,197-199,204-215
+  s_d79749604f85c8::t_b5f62a5c3a78b2 14,16,19
+  s_d79749604f85c8::t_904a8d92b16d9c 231
+  s_d79749604f85c8::t_f1f2a2f4515abd 216
+frontend/src/components/cms/wp-editor/wp-editor-canvas.tsx
+  s_d79749604f85c8::t_db346297d0a61b 18
+frontend/src/components/cms/wp-editor/wp-attachment-chip.tsx
+  s_d79749604f85c8::t_d3a693b178e444 84
+  s_d79749604f85c8::t_1780592db12ac6 104
+  s_d79749604f85c8::t_297888d9f424d2 1-5,9-10,12-19,22-30,33-52,56-58,64,66-76,78-81,85-103,105,107-108,110-122,124-126,137,139-160
+  s_d79749604f85c8::t_76ba63cc72680b 6,8
+  s_d79749604f85c8::t_e9bed52d9dd4e2 7,11
+  s_d79749604f85c8::t_907bbcfc13fa21 127,129-136,138
+  s_d79749604f85c8::t_f82d50bc033e02 31-32,53-55,59-63,65,77,82-83
+  s_d79749604f85c8::t_452221e32dcf34 20-21
+  s_d79749604f85c8::t_559d6459f13011 106,109,123,128
+frontend/src/lib/cms-admin/core.ts
+  s_d79749604f85c8::t_a28a322ab86a36 317-358
+frontend/src/components/cms/wp-editor/wp-attachment-chip.test.tsx
+  s_d79749604f85c8::t_d41f21b09a24f2 105
+  s_d79749604f85c8::t_e9bdab4806fe36 5,8,15
+  s_d79749604f85c8::t_e626ac30569766 1-4,6-7,9-14,16-47,52-82,86-91,94,100-104,106-121,126-130,133-180,223
+  s_d79749604f85c8::t_794ac6657ffc3f 181-203,205,207-209,213,217,222
+  s_d79749604f85c8::t_6bdb305d4ef298 92-93,95-99
+  s_d79749604f85c8::t_0b89efb3eb4e18 51
+  s_d79749604f85c8::t_1d33637df99d33 204,206,210-212,214-216,218-221
+  s_d79749604f85c8::t_3e2d67f8b84e4d 48-50
+  s_d79749604f85c8::t_92046a634099e7 83-85
+  s_d79749604f85c8::t_c4c4552e4cdba0 122-125,131-132
+frontend/src/lib/cms-admin/media.ts
+  s_d79749604f85c8::t_ae79cd458c6dfb 226-227
+  s_d79749604f85c8::t_7762844fa80639 204-225,228
+  s_d79749604f85c8::t_ef99a332c6a077 3
+  s_d79749604f85c8::t_5cf1c657e77a07 229
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "1fbbf52b373ab284e01e83704034b701a934f8ad",
+  "prompts": {},
+  "sessions": {
+    "s_d79749604f85c8": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_f32a4bec3ffeaDd6uYJSfsXgef",
+        "model": "unknown"
+      },
+      "human_author": "ragrin <kwanterpepen@gmail.com>"
+    }
+  }
+}
