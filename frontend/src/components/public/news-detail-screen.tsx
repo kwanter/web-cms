@@ -2,14 +2,14 @@
 
 import { FileText, Play } from "lucide-react";
 import Image from "next/image";
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 
 import { SurveySidebarWidget } from "@/components/public/home-widgets";
 import { LinkList, MetaList, ScreenIntro, SurfaceCard } from "@/components/public/shared";
+import { usePdfAttachmentViewers } from "@/components/public/use-pdf-attachment-viewers";
 import { ReadingProgress } from "@/components/reading-progress";
 import { RssSidebarWidget } from "@/components/rss-sidebar-widget";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
-import { renderPdfViewers, upgradeAttachmentBlocks } from "@/lib/attachment";
 import { isEmbedHost } from "@/lib/cms-mappers/shared";
 import { sanitizeHtml } from "@/lib/sanitize-html";
 
@@ -122,12 +122,7 @@ export function NewsDetailScreen({
 
   // Attachment blocks: semantic link markup -> viewer placeholder + pdf.js
   // render. Runs after every content change; no-op without attachments.
-  useEffect(() => {
-    const el = articleRef.current;
-    if (!el) return;
-    upgradeAttachmentBlocks(el, previewProof);
-    void renderPdfViewers(el);
-  }, [data.bodyHtml, previewProof]);
+  usePdfAttachmentViewers(articleRef, data.bodyHtml, previewProof);
 
   return (
     <div className="page-stack">

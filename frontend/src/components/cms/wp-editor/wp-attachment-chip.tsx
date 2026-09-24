@@ -61,8 +61,11 @@ export function WpAttachmentChip({
     if (!placeholder) return;
     // Hand the bytes over in memory: CSP connect-src forbids blob: fetches.
     setPdfViewerBytes(placeholder, bytes);
-    void renderPdfViewers(host);
-  }, [bytes, expanded]);
+    renderPdfViewers(host).catch(() => {
+      collapse();
+      setError("PDF tidak dapat dimuat. Gunakan tombol unduh di bawah.");
+    });
+  }, [bytes, expanded, collapse]);
 
   const expand = async () => {
     const context = postContextRef.current;

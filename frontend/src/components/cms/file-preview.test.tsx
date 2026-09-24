@@ -166,6 +166,34 @@ describe("FilePreview PDF surface (AC-010/016/017)", () => {
     expect(document.body.innerHTML).not.toContain("https://backend.test/storage/attachments/SOP.pdf");
   });
 
+  it("surfaces a failed credentialed download instead of rejecting silently", async () => {
+    const user = userEvent.setup();
+    downloadMediaFileMock.mockRejectedValue(new Error("gagal"));
+    render(<FilePreview file={mediaFile()} onClose={vi.fn()} />);
+
+    await waitFor(() => expect(getDocumentMock).toHaveBeenCalled());
+
+    await user.click(screen.getByRole("button", { name: /unduh berkas/i }));
+
+    const alert = await screen.findByRole("alert");
+    expect(alert.textContent).toContain("Unduhan gagal");
+  });
+
+  it("clears the download error after a successful retry", async () => {
+    const user = userEvent.setup();
+    downloadMediaFileMock.mockRejectedValueOnce(new Error("gagal"));
+    render(<FilePreview file={mediaFile()} onClose={vi.fn()} />);
+
+    await waitFor(() => expect(getDocumentMock).toHaveBeenCalled());
+    await user.click(screen.getByRole("button", { name: /unduh berkas/i }));
+    expect(await screen.findByRole("alert")).toBeTruthy();
+
+    downloadMediaFileMock.mockResolvedValueOnce(undefined);
+    await user.click(screen.getByRole("button", { name: /unduh berkas/i }));
+
+    await waitFor(() => expect(screen.queryByRole("alert")).toBeNull());
+  });
+
   it("reports a denied byte read without losing the dialog or metadata", async () => {    fetchMediaFileBytesMock.mockRejectedValue(new Error("Tidak diizinkan"));
 
     render(<FilePreview file={mediaFile()} onClose={vi.fn()} />);

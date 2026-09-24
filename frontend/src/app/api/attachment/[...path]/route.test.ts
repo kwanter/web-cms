@@ -365,9 +365,89 @@ describe("GET /api/attachment/[...path]", () => {
     expect(response.headers.get("content-range")).toBe("bytes 0-4/500");
     expect(await response.text()).toBe("VIDEO");
     expect(response.headers.get("cache-control")).toBeNull();
+    expect(response.headers.get("x-content-type-options")).toBe("nosniff");
     expect(fetchMock).toHaveBeenCalledWith("https://api.example.go.id/storage/media/aB3xY9zQ/2026/09/clip.mp4", {
       headers: { Range: "bytes=0-4" },
     });
+  });
+
+  it("preserves a non-PDF upstream 416 with its range headers", async () => {
+    fetchMock.mockResolvedValue(
+      new Response(null, {
+        status: 416,
+        headers: { "Content-Range": "bytes */500", "Accept-Ranges": "bytes" },
+      }),
+    );
+
+    const response = await GET(
+      new Request("https://test.test/api/attachment/media/aB3xY9zQ/2026/09/clip.mp4", {
+        headers: { Range: "bytes=999-1000" },
+      }),
+      ctx(["media", "aB3xY9zQ", "2026", "09", "clip.mp4"]),
+    );
+
+    expect(response.status).toBe(416);
+    expect(response.headers.get("content-range")).toBe("bytes */500");
+    expect(response.headers.get("accept-ranges")).toBe("bytes");
+    expect(response.headers.get("x-content-type-options")).toBe("nosniff");
+    expect(await response.text()).toBe("");
+  });
+
+  it("refuses script-executable upstream content on non-PDF paths", async () => {
+    fetchMock.mockResolvedValue(
+      new Response("<svg onload=alert(1)></svg>", {
+        status: 200,
+        headers: { "Content-Type": "image/svg+xml" },
+      }),
+    );
+
+    const response = await GET(
+      new Request("https://test.test/api/attachment/media/aB3xY9zQ/2026/09/logo.svg"),
+      ctx(["media", "aB3xY9zQ", "2026", "09", "logo.svg"]),
+    );
+
+    expect(response.status).toBe(403);
+    expect(await response.text()).toBe("");
+    expect(response.headers.get("cache-control")).toContain("no-store");
+    expect(response.headers.get("x-content-type-options")).toBe("nosniff");
+  });
+
+  it("refuses upstream HTML on non-PDF paths", async () => {
+    fetchMock.mockResolvedValue(
+      new Response("<html><script>alert(1)</script></html>", {
+        status: 200,
+        headers: { "Content-Type": "text/html; charset=utf-8" },
+      }),
+    );
+
+    const response = await GET(
+      new Request("https://test.test/api/attachment/media/aB3xY9zQ/2026/09/page.html"),
+      ctx(["media", "aB3xY9zQ", "2026", "09", "page.html"]),
+    );
+
+    expect(response.status).toBe(403);
+    expect(await response.text()).toBe("");
+  });
+
+  it("keeps document downloads passing through with nosniff", async () => {
+    fetchMock.mockResolvedValue(
+      new Response("DOCX", {
+        status: 200,
+        headers: {
+          "Content-Type": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+          "Content-Disposition": "attachment; filename=standar.docx",
+        },
+      }),
+    );
+
+    const response = await GET(
+      new Request("https://test.test/api/attachment/media/aB3xY9zQ/2026/09/standar.docx"),
+      ctx(["media", "aB3xY9zQ", "2026", "09", "standar.docx"]),
+    );
+
+    expect(response.status).toBe(200);
+    expect(response.headers.get("x-content-type-options")).toBe("nosniff");
+    expect(await response.text()).toBe("DOCX");
   });
 
   it("announces Content-Length and Accept-Ranges on the 200 path (AC-023)", async () => {

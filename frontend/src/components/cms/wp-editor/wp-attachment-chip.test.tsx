@@ -20,6 +20,13 @@ vi.mock("pdfjs-dist", () => ({
   getDocument: getDocumentMock,
 }));
 
+const { renderPdfViewersMock } = vi.hoisted(() => ({ renderPdfViewersMock: vi.fn() }));
+
+vi.mock("@/lib/attachment", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/attachment")>();
+  return { ...actual, renderPdfViewers: renderPdfViewersMock };
+});
+
 import { WpBlockCanvas } from "./wp-block-canvas";
 
 const PDF_BLOCK =
@@ -43,13 +50,16 @@ function pdfDocument() {
   };
 }
 
-beforeEach(() => {
+beforeEach(async () => {
   resolveAdminPdfFileIdMock.mockReset().mockResolvedValue(7);
   downloadMediaFileMock.mockReset().mockResolvedValue(undefined);
   fetchMediaFileBytesMock
     .mockReset()
     .mockImplementation(async () => new Uint8Array([0x25, 0x50, 0x44, 0x46]));
   getDocumentMock.mockReset().mockImplementation(pdfDocument);
+  // Delegate to the real renderer by default; individual tests can reject.
+  const actualAttachment = await vi.importActual<typeof import("@/lib/attachment")>("@/lib/attachment");
+  renderPdfViewersMock.mockReset().mockImplementation(actualAttachment.renderPdfViewers);
 
   getClientRectsSpy = vi.spyOn(Element.prototype, "getClientRects").mockReturnValue([] as unknown as DOMRectList);
   Object.defineProperty(Text.prototype, "getClientRects", { configurable: true, value: () => [] });
@@ -198,6 +208,22 @@ describe("editor PDF chip (AC-010/016/017)", () => {
     });
     expect(container.querySelector<HTMLElement>(".wp-attachment-viewer")).toBeNull();
     expect(getDocumentMock).not.toHaveBeenCalled();
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
+  it("surfaces a failed viewer load instead of an unhandled rejection", async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    renderPdfViewersMock.mockRejectedValueOnce(new Error("chunk load failed"));
+
+    const { container } = render(
+      <WpBlockCanvas value={PDF_BLOCK} onChange={onChange} postId={42} postType="post" />,
+    );
+
+    await user.click(await screen.findByRole("button", { name: /lihat pdf/i }));
+
+    expect(await screen.findByText(/tidak dapat dimuat/i)).toBeTruthy();
+    expect(container.querySelector<HTMLElement>(".wp-attachment-viewer")).toBeNull();
     expect(onChange).not.toHaveBeenCalled();
   });
 

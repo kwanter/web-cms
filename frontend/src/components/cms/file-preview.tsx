@@ -72,7 +72,9 @@ function PdfFilePreview({ file }: { file: AdminMediaFile }) {
     const placeholder = host.querySelector<HTMLElement>(".wp-attachment-viewer");
     if (!placeholder) return;
     setPdfViewerBytes(placeholder, state.bytes);
-    void renderPdfViewers(host);
+    void renderPdfViewers(host).catch(() => {
+      setState({ status: "error", message: "PDF tidak dapat dimuat. Silakan coba lagi." });
+    });
   }, [state]);
 
   if (state.status === "error") {
@@ -103,7 +105,16 @@ function PdfFilePreview({ file }: { file: AdminMediaFile }) {
 
 export function FilePreview({ file, onClose }: FilePreviewProps) {
   const [refreshKey, setRefreshKey] = useState(0);
+  const [downloadError, setDownloadError] = useState<string | null>(null);
   const fileUrl = resolveAdminAssetUrl(file.path) || "#";
+
+  const handlePdfDownload = () => {
+    setDownloadError(null);
+    // A failed credentialed download must surface, not reject silently.
+    void downloadMediaFile(file.id, file.original_name).catch(() => {
+      setDownloadError("Unduhan gagal. Coba lagi atau periksa koneksi Anda.");
+    });
+  };
 
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
@@ -186,14 +197,17 @@ export function FilePreview({ file, onClose }: FilePreviewProps) {
               {file.mime_type === "application/pdf" ? (
                 // Private bytes: download goes through the credentialed admin
                 // transport; the old public asset URL is dead for PDFs (T06).
-                <Button
-                  variant="outline"
-                  className="w-full"
-                  onClick={() => void downloadMediaFile(file.id, file.original_name)}
-                >
-                  <Download className="h-4 w-4 mr-2" />
-                  Unduh Berkas
-                </Button>
+                <>
+                  <Button variant="outline" className="w-full" onClick={handlePdfDownload}>
+                    <Download className="h-4 w-4 mr-2" />
+                    Unduh Berkas
+                  </Button>
+                  {downloadError ? (
+                    <p className="text-sm text-destructive" role="alert">
+                      {downloadError}
+                    </p>
+                  ) : null}
+                </>
               ) : (
                 (file.mime_type.startsWith("image/") || file.mime_type.startsWith("video/")) && (
                   <Button asChild variant="outline" className="w-full">

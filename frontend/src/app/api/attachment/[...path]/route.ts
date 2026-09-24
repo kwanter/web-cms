@@ -12,6 +12,19 @@ import { ATTACHMENT_PROXY_PATH_PATTERN } from "@/lib/attachment-proxy-allowlist"
 
 const PREVIEW_PROOF_KEYS = new Set(["kind", "id", "expires", "signature"]);
 
+/** Content types browsers can execute in the frontend origin when framed inline. */
+const SCRIPT_EXECUTABLE_TYPES = new Set([
+  "text/html",
+  "application/xhtml+xml",
+  "image/svg+xml",
+  "text/xml",
+  "application/xml",
+  "text/javascript",
+  "application/javascript",
+  "application/ecmascript",
+  "text/ecmascript",
+]);
+
 function previewProofQuery(searchParams: URLSearchParams): string | null {
   const entries = [...searchParams.entries()];
   if (entries.length !== PREVIEW_PROOF_KEYS.size) return null;
@@ -131,7 +144,9 @@ async function handle(
     if (protectedPdf && (upstream.status === 403 || upstream.status === 404)) {
       return denied(404);
     }
-    if (protectedPdf && upstream.status === 416) {
+    // 416 is a seek-recovery signal for native players and pdf.js alike —
+    // preserve it (and its range headers) for every proxied response.
+    if (upstream.status === 416) {
       const headers = new Headers({
         "Cache-Control": "private, no-store",
         "X-Content-Type-Options": "nosniff",
@@ -152,11 +167,20 @@ async function handle(
       return denied(404);
     }
 
+    const upstreamContentType = (upstream.headers.get("content-type") ?? "application/octet-stream")
+      .split(";", 1)[0].trim().toLowerCase();
+    if (!protectedPdf && SCRIPT_EXECUTABLE_TYPES.has(upstreamContentType)) {
+      // An uploaded HTML/SVG under an allowlisted root must never render
+      // inline in the frontend origin (T15 review).
+      return denied(403);
+    }
+
     // ADR-0008: pass through the upstream status (200/206) and the headers
     // players and pdf.js need for seeking; never fabricate ranges.
     const headers = new Headers({
       "Content-Type": upstream.headers.get("content-type") ?? "application/octet-stream",
       "Content-Disposition": protectedPdf ? (upstream.headers.get("content-disposition") ?? "inline") : "inline",
+      "X-Content-Type-Options": "nosniff",
     });
     if (protectedPdf || upstreamIsPdf) headers.set("Cache-Control", "private, no-store");
     for (const name of ["Content-Length", "Accept-Ranges", "Content-Range"]) {
