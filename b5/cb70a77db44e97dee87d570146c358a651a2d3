@@ -1,0 +1,35 @@
+backend/tests/Feature/Api/V1/Admin/MediaFileDownloadTest.php
+  s_d79749604f85c8::t_c02f56e557c0d1 8,55-78,83-98,122-176,232-278
+  s_d79749604f85c8::t_170079dc487670 177-231
+  s_d79749604f85c8::t_fa08197f6724aa 99-107
+  s_d79749604f85c8::t_a1f3f1e71cbda6 108-121
+  s_d79749604f85c8::t_c9f08c4ae56dbc 79-82
+backend/routes/api.php
+  s_d79749604f85c8::t_2e3885c697026a 174
+backend/app/Services/Media/MediaFileService.php
+  s_d79749604f85c8::t_da8a6a815e8409 447-458
+backend/app/Support/Media/PdfPublicationAccess.php
+  s_d79749604f85c8::t_31cb2c1df30ca2 74
+backend/app/Http/Controllers/Api/V1/Admin/MediaFileController.php
+  s_d79749604f85c8::t_a06972451f0564 18,229-230,232,234-256,266-271
+  s_d79749604f85c8::t_525d66ed559a4a 25
+  s_d79749604f85c8::t_e359b5f9875c73 231,233
+docs/ARCHITECTURE.md
+  s_d79749604f85c8::t_7e51bd750cf866 22,51
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "b5cb70a77db44e97dee87d570146c358a651a2d3",
+  "prompts": {},
+  "sessions": {
+    "s_d79749604f85c8": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_f32a4bec3ffeaDd6uYJSfsXgef",
+        "model": "unknown"
+      },
+      "human_author": "ragrin <kwanterpepen@gmail.com>"
+    }
+  }
+}
