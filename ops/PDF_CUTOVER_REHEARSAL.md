@@ -21,8 +21,9 @@ Prove, per cPanel layout, that:
    atypical extensions and aliases, while non-PDF behavior is understood.
 3. After the deny is proven, Ticket-13 relocation can run against fixtures
    without leaving a public copy.
-4. Removing the deny restores published, private, preview, and expired-preview
-   reads plus the non-PDF baseline on both the direct and proxy URLs.
+4. Removing the deny restores published, private, and preview reads, expired
+   preview proofs stay denied, and the non-PDF baseline is intact, on both the
+   direct and proxy URLs.
 5. The release preflight refuses activation until every proof above is recorded
    for both layouts.
 
@@ -72,7 +73,7 @@ Rules encoded by the gate:
 
 | Field | Meaning | Refusal when |
 |---|---|---|
-| `captured_at` | ISO-8601 timestamp with timezone | missing/blank (freshness itself is an operator control) |
+| `captured_at` | ISO-8601 timestamp with timezone | missing/blank or not ISO-8601 with timezone (freshness itself is an operator control) |
 | `operator.authorized` | Explicit approval for this rehearsal | not `true` |
 | `inventory.reconciled` | Ticket-13 dry-run report reconciled | not `true` |
 | `inventory.unresolved` | Quarantined/unexplained paths | non-empty |
@@ -109,11 +110,18 @@ bytes. Record body digests (SHA-256) or an explicit zero-PDF-signature result.
    service at this point fails the rehearsal: no PDF bytes may become readable.
 5. **Ticket-13 rehearsal.** With the deny proven and writes frozen, run the
    Ticket-13 `--dry-run` for the isolated tool artifact, reconcile its report and
-   aliases, then apply it to the disposable fixtures only. Confirm zero public
-   PDF copies remain and quarantine the unresolved files privately.
+   aliases, then apply it **scoped to the disposable fixtures only** with
+   repeatable `--include-path` prefixes (for example
+   `--include-path=media/fixtures --include-path=attachments/fixtures`).
+   Without `--include-path`, apply processes the entire configured public root
+   and must not be used on this host. Confirm zero public PDF copies remain
+   under the scoped prefixes and quarantine the unresolved files privately.
+   A production cutover is a separate, explicitly approved operation that runs
+   unscoped.
 6. **Restore reads.** Remove the deny and immediately verify published, private,
-   preview, and expired-preview PDF reads on both direct and proxy URLs, plus the
-   non-PDF baseline digest captured in step 2.
+   and preview PDF reads on both direct and proxy URLs, record that an
+   **expired preview proof is denied** (no bytes, bodyless refusal) on both
+   URLs, and compare the non-PDF baseline digest against step 2.
 7. **Recovery.** If any check fails, re-enable the deny and keep the release in
    maintenance. Never lift the guard merely to restore service, and never restore
    old public PDF bytes as a rollback.
@@ -132,9 +140,10 @@ php artisan media:pdf-cutover-preflight --manifest=/path/to/cutover-evidence.jso
 - Exit `1` with a JSON `refusals[]` list otherwise; each entry has `scope`,
   `reason`, and `layout`. Refusal reasons are the table in section 2 plus
   `manifest_missing`, `manifest_invalid`, `evidence_timestamp_missing`,
-  `layout_evidence_missing`, `duplicate_layout_evidence`, `layout_failed`,
-  `inventory_evidence_missing`, `proxy_roots_unknown`, and
-  `untested_proxy_root:<root>`.
+  `evidence_timestamp_invalid`, `layout_evidence_missing`,
+  `duplicate_layout_evidence`, `layout_failed`, `inventory_evidence_missing`,
+  `proxy_roots_mismatch` (the manifest must declare exactly
+  `["attachments", "media"]`), and `untested_proxy_root:<root>`.
 - The gate is a decision surface only: it does not install host rules, move
   bytes, or contact the host.
 

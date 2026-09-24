@@ -35,11 +35,14 @@ change, or migration. Read the approved PDF plan and ADR-0009 before starting.
    identity and a screenshot. No untested `.htaccess` recipe is assumed to
    work on every Apache/LiteSpeed layout. Keep the guard active while any
    disposable public PDF bytes remain and during all deny checks.
-3. **GREEN (before moving files):** Repeat fresh direct and proxy GET, HEAD,
-   and Range requests for both PDF fixture names, including the misleading
-   extension. None may return PDF bytes or a `%PDF-` signature. Confirm that
-   the non-PDF fixture is temporarily unavailable as expected. A 403 or 404
-   alone is insufficient if a response body still includes PDF bytes.
+3. **GREEN (before moving files):** Enumerate **every** alias host/path discovered
+   in the pre-checks (document root aliases, subdomain docroots, symlinked
+   storage paths) and repeat fresh direct and proxy GET, HEAD, and Range
+   requests for both PDF fixture names on each of them, including the
+   misleading extension. None may return PDF bytes or a `%PDF-` signature.
+   Confirm that the non-PDF fixture is temporarily unavailable as expected. A
+   403 or 404 alone is insufficient if a response body still includes PDF
+   bytes; an alias that was not probed is not proven denied.
 4. **Missing-file routing:** Only after step 3 passes, move **all** disposable
    PDF fixtures outside every web root via File Manager. Verify that no public
    fixture copy or alias remains. On this isolated host only, briefly lift
@@ -51,10 +54,13 @@ change, or migration. Read the approved PDF plan and ADR-0009 before starting.
    do not lift the guard. Do not move real media in T00.
 5. **Restore the rehearsal state** under the agreed non-production rollback
    procedure. Remove the disposable PDF fixtures and verify no copy remains;
-   only then restore the original host configuration and the non-PDF fixture's
-   prior GET/HEAD/Range behavior and digest. If a move or inventory leaves
-   any uncertainty about public PDF copies, **keep the guard active** and
-   escalate; never lift it just to restore service.
+   only then restore the original host configuration. Restoration is proven
+   only by repeating direct and proxy GET, HEAD, and Range checks for the
+   **non-PDF fixture** after the guard is lifted, and recording the
+   side-by-side comparison with the step 1 baseline (status, `Content-Type`,
+   Range behavior, digest). If a move or inventory leaves any uncertainty
+   about public PDF copies, **keep the guard active** and escalate; never lift
+   it just to restore service.
 
 For each check, capture timestamp (with timezone), layout, exact fixture URL
 class (direct/proxy; redact private host details if shared), method, Range
