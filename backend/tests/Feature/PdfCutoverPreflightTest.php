@@ -163,14 +163,26 @@ class PdfCutoverPreflightTest extends TestCase
         $this->assertContains('inventory_evidence_missing', $reasons);
     }
 
-    public function test_unknown_required_proxy_roots_are_refused(): void
+    public function test_proxy_roots_must_match_the_fixed_contract_set(): void
     {
         $manifest = $this->completeManifest();
         $manifest['inventory']['required_proxy_roots'] = [];
 
         $reasons = $this->refusalReasons(new PdfCutoverPreflight, $manifest);
+        $this->assertContains('proxy_roots_mismatch', $reasons);
 
-        $this->assertContains('proxy_roots_unknown', $reasons);
+        // A manifest cannot narrow or widen the proven surface.
+        $manifest = $this->completeManifest();
+        $manifest['inventory']['required_proxy_roots'] = ['attachments', 'media', 'uploads'];
+
+        $reasons = $this->refusalReasons(new PdfCutoverPreflight, $manifest);
+        $this->assertContains('proxy_roots_mismatch', $reasons);
+
+        $manifest = $this->completeManifest();
+        unset($manifest['inventory']['required_proxy_roots']);
+
+        $reasons = $this->refusalReasons(new PdfCutoverPreflight, $manifest);
+        $this->assertContains('proxy_roots_mismatch', $reasons);
     }
 
     public function test_duplicate_layout_evidence_is_refused(): void
@@ -191,6 +203,18 @@ class PdfCutoverPreflightTest extends TestCase
         $reasons = $this->refusalReasons(new PdfCutoverPreflight, $manifest);
 
         $this->assertContains('evidence_timestamp_missing', $reasons);
+    }
+
+    public function test_malformed_evidence_timestamp_is_refused(): void
+    {
+        foreach (['2026-09-24 00:00:00', '2026-09-24T00:00:00', '24-09-2026T00:00:00Z', 'yesterday'] as $capturedAt) {
+            $manifest = $this->completeManifest();
+            $manifest['captured_at'] = $capturedAt;
+
+            $reasons = $this->refusalReasons(new PdfCutoverPreflight, $manifest);
+
+            $this->assertContains('evidence_timestamp_invalid', $reasons, "captured_at: {$capturedAt}");
+        }
     }
 
     public function test_missing_proxy_deny_or_routing_proof_is_refused(): void
@@ -256,6 +280,31 @@ class PdfCutoverPreflightTest extends TestCase
                 ->assertExitCode(1);
         } finally {
             @unlink($path);
+        }
+    }
+
+    public function test_preflight_command_never_stack_traces_on_structurally_malformed_manifests(): void
+    {
+        // Valid JSON with wrong shapes must always produce the documented
+        // refusal list (never an exception/stack trace).
+        $manifests = [
+            '{"operator": "not-an-object"}',
+            '{"layouts": "not-a-list"}',
+            '{"inventory": 42}',
+            '{"layouts": [{"name": 7}], "inventory": {"required_proxy_roots": "attachments"}}',
+        ];
+
+        foreach ($manifests as $contents) {
+            $path = $this->writeManifestFile($contents);
+
+            try {
+                $this->artisan('media:pdf-cutover-preflight', ['--manifest' => $path])
+                    ->expectsOutputToContain('"refusals"')
+                    ->expectsOutputToContain('"ok": false')
+                    ->assertExitCode(1);
+            } finally {
+                @unlink($path);
+            }
         }
     }
 

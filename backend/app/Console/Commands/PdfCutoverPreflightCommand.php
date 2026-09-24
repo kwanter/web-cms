@@ -51,7 +51,16 @@ final class PdfCutoverPreflightCommand extends Command
             return self::FAILURE;
         }
 
-        $result = $preflight->evaluate($decoded);
+        try {
+            $result = $preflight->evaluate($decoded);
+        } catch (Throwable) {
+            // Structurally malformed (but valid JSON) manifests must produce
+            // the documented refusal, never a stack trace.
+            $this->emit(['ok' => false, 'refusals' => [['scope' => 'manifest', 'reason' => 'manifest_invalid', 'layout' => null]]]);
+
+            return self::FAILURE;
+        }
+
         $this->emit($result);
 
         return $result['ok'] ? self::SUCCESS : self::FAILURE;
