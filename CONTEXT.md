@@ -65,3 +65,8 @@ image, table, list, blockquote, embed). The unit of selection, deletion,
 duplication, and repositioning in the admin editor.
 _Avoid_: block (unqualified), section, widget, node (in user-facing copy).
 Distinct from **Section**, which is a Homepage Payload slice only.
+
+**Attachment-Eligible File**:
+A non-image Media Library file offered for insertion as an attachment,
+including PDF documents.
+_Avoid_: document (unqualified), berkas lampiran, pickable file.
