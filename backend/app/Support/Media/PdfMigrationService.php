@@ -7,6 +7,7 @@ namespace App\Support\Media;
 use App\Models\MediaFile;
 use FilesystemIterator;
 use Illuminate\Support\Facades\DB;
+use InvalidArgumentException;
 use RecursiveDirectoryIterator;
 use RecursiveIteratorIterator;
 use RuntimeException;
@@ -35,12 +36,14 @@ final class PdfMigrationService
 
     /**
      * @param  list<string>  $additionalWebRoots
+     * @param  list<string>  $includePaths
      * @return array<string, mixed>
      */
-    public function inventory(string $publicRoot, string $privateRoot, array $additionalWebRoots = []): array
+    public function inventory(string $publicRoot, string $privateRoot, array $additionalWebRoots = [], array $includePaths = []): array
     {
         $publicRoot = $this->resolveDirectory($publicRoot, 'Configured public disk root');
         $privateRoot = $this->resolveDirectory($privateRoot, 'Private disk root');
+        $includePaths = $this->normalizeIncludePaths($includePaths);
 
         $roots = [];
         $rootAliases = [];
@@ -202,7 +205,7 @@ final class PdfMigrationService
                     $privateRoot,
                 );
                 $recordId = count($records) === 1 && ! $multipleHashes ? $records[0]['id'] : null;
-                $routable = in_array($classification, ['verified_indexed_pdf', 'already_private_pdf'], true);
+                $routable = in_array($classification, ['verified_indexed_pdf', 'indexed_pdf', 'already_private_pdf'], true);
 
                 $items[] = [
                     'key' => hash('sha256', $relativePath."\0".$sha256),
@@ -256,6 +259,22 @@ final class PdfMigrationService
             ];
         }
 
+        if ($includePaths !== []) {
+            // Rehearsal scoping: only items under the supplied relative
+            // prefixes are eligible for mutation. Out-of-scope bytes are
+            // reported as untouched and never moved.
+            $items = array_values(array_filter($items, static function (array $item) use ($includePaths): bool {
+                foreach ($includePaths as $prefix) {
+                    $relativePath = (string) $item['relative_path'];
+                    if ($relativePath === $prefix || str_starts_with($relativePath, $prefix.'/')) {
+                        return true;
+                    }
+                }
+
+                return false;
+            }));
+        }
+
         return [
             'mode' => 'dry-run',
             'coverage_note' => 'Only the configured public disk root and explicitly supplied web roots were scanned; reconcile this list with approved T00 host evidence.',
@@ -264,6 +283,7 @@ final class PdfMigrationService
             'web_roots' => array_column($roots, 'path'),
             'root_aliases' => $rootAliases,
             'blockers' => $blockers,
+            'include_paths' => $includePaths,
             'classification_counts' => $this->classificationCounts($items),
             'duplicate_groups' => $this->duplicateGroups($items),
             'items' => $items,
@@ -324,10 +344,15 @@ final class PdfMigrationService
             // A destination collision is refused before any journal entry or
             // mutation: existing private bytes and the public source both stay
             // put, so nothing needs to be resumable.
-            if ($item['classification'] === 'destination_collision_pdf') {
+            if (in_array($item['classification'], ['destination_collision_pdf', 'collision_pdf'], true)) {
+                // Both collision classes refuse before any mutation: indexed
+                // MediaFile rows would otherwise keep pointing at deleted
+                // public bytes, and quarantine copies are not resumable state.
                 $errors[] = [
                     'relative_path' => $item['relative_path'],
-                    'message' => 'Private destination collision; refusing to overwrite existing bytes.',
+                    'message' => $item['classification'] === 'collision_pdf'
+                        ? 'Path has conflicting MediaFile records or bytes; refusing to migrate.'
+                        : 'Private destination collision; refusing to overwrite existing bytes.',
                     'journal_status' => 'not_persisted',
                 ];
                 $results[] = [
@@ -335,7 +360,9 @@ final class PdfMigrationService
                     'classification' => $item['classification'],
                     'target_path' => $targetPath,
                     'status' => 'not_persisted',
-                    'error' => 'Private destination collision; refusing to overwrite existing bytes.',
+                    'error' => $item['classification'] === 'collision_pdf'
+                        ? 'Path has conflicting MediaFile records or bytes; refusing to migrate.'
+                        : 'Private destination collision; refusing to overwrite existing bytes.',
                 ];
 
                 continue;
@@ -375,7 +402,7 @@ final class PdfMigrationService
                 $this->writeJournal($journalPath, $journal);
 
                 $completed++;
-                if (! in_array($item['classification'], ['verified_indexed_pdf', 'already_private_pdf'], true)) {
+                if (! in_array($item['classification'], ['verified_indexed_pdf', 'indexed_pdf', 'already_private_pdf'], true)) {
                     $quarantined++;
                 }
                 $results[] = [
@@ -485,6 +512,27 @@ final class PdfMigrationService
         return preg_match(self::ROUTABLE_PATH_PATTERN, $relativePath) === 1;
     }
 
+    /**
+     * Rehearsal scoping: prefixes must be relative, non-empty, and free of
+     * ".." segments so a scoped run can never address bytes outside the roots.
+     *
+     * @param  list<string>  $includePaths
+     * @return list<string>
+     */
+    private function normalizeIncludePaths(array $includePaths): array
+    {
+        $normalized = [];
+        foreach ($includePaths as $includePath) {
+            $includePath = trim((string) $includePath);
+            if ($includePath === '' || str_starts_with($includePath, '/') || in_array('..', explode('/', $includePath), true)) {
+                throw new InvalidArgumentException('--include-path must be a non-empty relative path without ".." segments.');
+            }
+            $normalized[] = rtrim($includePath, '/');
+        }
+
+        return array_values(array_unique($normalized));
+    }
+
     /** @return array<string, list<array{id: int, disk: string, mime_type: string, size: int}>> */
     private function mediaRecordsByPath(): array
     {
@@ -546,7 +594,10 @@ final class PdfMigrationService
 
         if ($record['disk'] === 'local') {
             if (! is_file($privatePath)) {
-                return 'private_copy_missing_pdf';
+                // The private copy went missing while a public copy survives at
+                // the same relative path: restore it in place so the record's
+                // logical URL keeps working (target = the source path itself).
+                return 'indexed_pdf';
             }
 
             return $this->hashMatches($privatePath, $sha256)
@@ -741,10 +792,38 @@ final class PdfMigrationService
             throw new RuntimeException('Public PDF source changed after inventory.');
         }
 
-        if (! @copy($sourcePath, $target) || ! $this->hashMatches($target, $sha256)) {
-            if (is_file($target)) {
-                @unlink($target);
-            }
+        // Exclusive create: a concurrent migration must never overwrite bytes
+        // at this path (the inventory-time collision check is only advisory).
+        $in = @fopen($sourcePath, 'rb');
+        if ($in === false) {
+            throw new RuntimeException('Public PDF source became unreadable before copy.');
+        }
+
+        $out = @fopen($target, 'xb');
+        if ($out === false) {
+            fclose($in);
+
+            // 'xb' failed: the target already exists (concurrent creator) or
+            // is not writable. Never unlink bytes we did not create.
+            throw new RuntimeException('Private destination collision; refusing to overwrite existing bytes.');
+        }
+
+        try {
+            $copied = stream_copy_to_stream($in, $out);
+            fflush($out);
+        } catch (Throwable $exception) {
+            fclose($in);
+            fclose($out);
+            @unlink($target);
+
+            throw $exception;
+        }
+        fclose($in);
+        fclose($out);
+
+        if ($copied === false || $copied !== $item['size'] || ! $this->hashMatches($target, $sha256)) {
+            @unlink($target);
+
             throw new RuntimeException('Private PDF copy failed checksum verification.');
         }
     }
