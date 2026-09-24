@@ -1,0 +1,30 @@
+ops/CPANEL_DEPLOYMENT.md
+  s_d79749604f85c8::t_629fb291bb42f8 495-505
+  s_d79749604f85c8::t_28d5e42601aa4e 533-534,537
+  s_d79749604f85c8::t_5042f1d1b6b4a1 476,478-479
+ops/PDF_HOST_REHEARSAL.md
+  s_d79749604f85c8::t_b902c29d40bd83 38-45,57-63
+ops/scripts/cpanel-package.test.sh
+  s_d79749604f85c8::t_fdb1d82ce70998 3-8,12-13,23-32
+ops/PDF_CUTOVER_REHEARSAL.md
+  s_d79749604f85c8::t_b323c5445cc5c5 143-146
+  s_d79749604f85c8::t_478d286a863dc8 113-120,122-124
+  s_d79749604f85c8::t_8d2020847aa0ed 76
+  s_d79749604f85c8::t_72162df1e5a4a6 24-26
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "a1cd17427bc5300a01ef8f12ca7b378fb7879024",
+  "prompts": {},
+  "sessions": {
+    "s_d79749604f85c8": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_f32a4bec3ffeaDd6uYJSfsXgef",
+        "model": "unknown"
+      },
+      "human_author": "ragrin <kwanterpepen@gmail.com>"
+    }
+  }
+}
