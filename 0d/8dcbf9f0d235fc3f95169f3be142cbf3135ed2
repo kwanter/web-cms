@@ -1,0 +1,38 @@
+backend/tests/Feature/WordPressRestImportTest.php
+  s_d79749604f85c8::t_8b7c13af102839 507-509
+backend/tests/Feature/WordPressImporterStorageGuardTest.php
+  s_d79749604f85c8::t_c6442e5b75698e 156-163,165-197
+  s_d79749604f85c8::t_210672c4aeea0a 73-77,79-90,94-96,98-101,103-105,110-119,121-126,128-139,141-143,147-149,151-155,230-233,235-246,250-252,254-256,258-259,307-312,314,316,318-320
+  s_d79749604f85c8::t_588651a711cf0a 5-7,11-12,21
+  s_d79749604f85c8::t_b437f4f270b995 198-229
+  s_d79749604f85c8::t_91c63c66dcd3a5 9,164
+  s_d79749604f85c8::t_98bafb790cac2e 91-93,97,106-107,109,144-146,150,247-249,253,313,315,317
+  s_d79749604f85c8::t_e7226bd737798b 120
+  s_d79749604f85c8::t_a2587dbf727ded 78,102,108,127,140,234,257,260-261,295-306
+  s_d79749604f85c8::t_ac773be70db216 262-294
+  s_d79749604f85c8::t_d02f4a009ffed3 22
+backend/app/Support/Imports/WordPress/WordPressMediaImporter.php
+  s_d79749604f85c8::t_c47e9471d592f8 161-168,173-174,185,197,203,211,219
+  s_d79749604f85c8::t_31a9b46ef55990 538-543
+  s_d79749604f85c8::t_2926aa0afaaae2 176-178,523-537,544-572
+  s_d79749604f85c8::t_8e390cc9df2790 189-191
+  s_d79749604f85c8::t_f272cea4084c4d 516,519
+plan/plan-feature-pdf-viewer-overlay-navigation-v1.0.md
+  s_d79749604f85c8::t_be63dcd8c4ce16 569-572,576-585,588-607
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "0d8dcbf9f0d235fc3f95169f3be142cbf3135ed2",
+  "prompts": {},
+  "sessions": {
+    "s_d79749604f85c8": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_f32a4bec3ffeaDd6uYJSfsXgef",
+        "model": "unknown"
+      },
+      "human_author": "ragrin <kwanterpepen@gmail.com>"
+    }
+  }
+}
