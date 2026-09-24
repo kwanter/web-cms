@@ -13,6 +13,7 @@ import { renderPdfViewers, upgradeAttachmentBlocks } from "@/lib/attachment";
 import { isEmbedHost } from "@/lib/cms-mappers/shared";
 import { sanitizeHtml } from "@/lib/sanitize-html";
 
+import type { PdfPreviewProof } from "@/lib/attachment";
 import type { MediaGalleryItem, PostDetailScreenData } from "@/lib/cms-types";
 
 function MediaGallery({ items }: { items: MediaGalleryItem[] }) {
@@ -107,17 +108,26 @@ function MediaGallery({ items }: { items: MediaGalleryItem[] }) {
   );
 }
 
-export function NewsDetailScreen({ data }: { data: PostDetailScreenData }) {
+export function NewsDetailScreen({
+  data,
+  previewProof,
+}: {
+  data: PostDetailScreenData;
+  previewProof?: PdfPreviewProof;
+}) {
   const articleRef = useRef<HTMLElement>(null);
+  const previewProofKey = previewProof
+    ? `${previewProof.kind}:${previewProof.id}:${previewProof.expires}:${previewProof.signature}`
+    : undefined;
 
   // Attachment blocks: semantic link markup -> viewer placeholder + pdf.js
   // render. Runs after every content change; no-op without attachments.
   useEffect(() => {
     const el = articleRef.current;
     if (!el) return;
-    upgradeAttachmentBlocks(el);
+    upgradeAttachmentBlocks(el, previewProof);
     void renderPdfViewers(el);
-  }, [data.bodyHtml]);
+  }, [data.bodyHtml, previewProof]);
 
   return (
     <div className="page-stack">
@@ -144,6 +154,7 @@ export function NewsDetailScreen({ data }: { data: PostDetailScreenData }) {
             </figure>
           ) : null}
           <article
+            key={previewProofKey}
             ref={articleRef}
             className="article-body"
             dangerouslySetInnerHTML={{ __html: sanitizeHtml(data.bodyHtml) }}

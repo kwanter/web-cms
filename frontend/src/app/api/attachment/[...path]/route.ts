@@ -62,45 +62,47 @@ async function handle(
   const joined = path.join("/");
   const requestUrl = new URL(request.url);
   const pdfPath = /\.pdf$/i.test(joined);
+  const containsPreviewProofKey = [...requestUrl.searchParams.keys()].some((key) => PREVIEW_PROOF_KEYS.has(key));
+  const proofQuery = requestUrl.search ? previewProofQuery(requestUrl.searchParams) : null;
+  const protectedPdf = pdfPath || proofQuery !== null;
   const denied = (status: number) => new Response(null, {
     status,
     headers: { "Cache-Control": "private, no-store", "X-Content-Type-Options": "nosniff" },
   });
-  const upstreamError = () => pdfPath
+  const upstreamError = () => protectedPdf
     ? denied(502)
     : new Response("Upstream error", { status: 502 });
 
   if (joined.includes("..") || requestUrl.hash) {
-    return pdfPath ? denied(400) : new Response("Bad request", { status: 400 });
+    return pdfPath || containsPreviewProofKey ? denied(400) : new Response("Bad request", { status: 400 });
   }
 
   let forwardedProof = "";
   if (requestUrl.search) {
-    const proofQuery = pdfPath ? previewProofQuery(requestUrl.searchParams) : null;
     if (proofQuery === null) {
-      return pdfPath ? denied(400) : new Response("Bad request", { status: 400 });
+      return pdfPath || containsPreviewProofKey ? denied(400) : new Response("Bad request", { status: 400 });
     }
 
     forwardedProof = `?${proofQuery}`;
   }
 
   if (!ATTACHMENT_PROXY_PATH_PATTERN.test(joined)) {
-    return pdfPath ? denied(403) : new Response("Forbidden", { status: 403 });
+    return protectedPdf ? denied(403) : new Response("Forbidden", { status: 403 });
   }
 
   const origin = upstreamOrigin();
   if (!origin) {
-    return pdfPath ? denied(500) : new Response("Server misconfigured", { status: 500 });
+    return protectedPdf ? denied(500) : new Response("Server misconfigured", { status: 500 });
   }
 
   try {
     const range = request.headers.get("range");
-    if (pdfPath && range !== null && !/^bytes=(?:\d+-\d*|-\d+)$/.test(range)) {
+    if (protectedPdf && range !== null && !/^bytes=(?:\d+-\d*|-\d+)$/.test(range)) {
       return denied(400);
     }
 
     const upstreamUrl = `${origin}/storage/${joined}${forwardedProof}`;
-    const upstream = pdfPath
+    const upstream = protectedPdf
       ? await fetch(upstreamUrl, {
         ...(method === "HEAD" ? { method: "HEAD" } : {}),
         ...(range ? { headers: { Range: range } } : {}),
@@ -113,10 +115,10 @@ async function handle(
           ? await fetch(upstreamUrl, { headers: { Range: range } })
           : await fetch(upstreamUrl);
 
-    if (pdfPath && (upstream.status === 403 || upstream.status === 404)) {
+    if (protectedPdf && (upstream.status === 403 || upstream.status === 404)) {
       return denied(404);
     }
-    if (pdfPath && upstream.status === 416) {
+    if (protectedPdf && upstream.status === 416) {
       const headers = new Headers({
         "Cache-Control": "private, no-store",
         "X-Content-Type-Options": "nosniff",
@@ -133,7 +135,7 @@ async function handle(
     }
 
     const upstreamIsPdf = upstream.headers.get("content-type")?.split(";", 1)[0].trim().toLowerCase() === "application/pdf";
-    if (pdfPath && !upstreamIsPdf) {
+    if (protectedPdf && !upstreamIsPdf) {
       return denied(404);
     }
 
@@ -141,9 +143,9 @@ async function handle(
     // players and pdf.js need for seeking; never fabricate ranges.
     const headers = new Headers({
       "Content-Type": upstream.headers.get("content-type") ?? "application/octet-stream",
-      "Content-Disposition": pdfPath ? (upstream.headers.get("content-disposition") ?? "inline") : "inline",
+      "Content-Disposition": protectedPdf ? (upstream.headers.get("content-disposition") ?? "inline") : "inline",
     });
-    if (pdfPath || upstreamIsPdf) headers.set("Cache-Control", "private, no-store");
+    if (protectedPdf || upstreamIsPdf) headers.set("Cache-Control", "private, no-store");
     for (const name of ["Content-Length", "Accept-Ranges", "Content-Range"]) {
       const value = upstream.headers.get(name);
       if (value !== null) headers.set(name, value);
