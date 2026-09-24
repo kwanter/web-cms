@@ -429,6 +429,24 @@ File Manager upload can replace files, but it cannot safely run migrations or
 cache commands. Avoid manual update fallback for releases that require database
 migrations.
 
+### 3.12 Private PDF cutover guard (blocked until rehearsed)
+
+Releases that switch PDF delivery to private storage must not be activated on a
+host until the per-layout cutover rehearsal is recorded. Do not install a
+storage-wide deny from this guide: the rehearsal is operator-owned and is not yet
+authorized.
+
+- Contract and evidence manifest:
+  [Private PDF host cutover rehearsal](<repo-root>/ops/PDF_CUTOVER_REHEARSAL.md)
+- Pre-migration boundary proof:
+  [Private PDF host rehearsal (T00)](<repo-root>/ops/PDF_HOST_REHEARSAL.md)
+- Release gate (refuses activation without complete per-layout evidence):
+
+```bash
+cd backend
+php artisan media:pdf-cutover-preflight --manifest=/path/to/cutover-evidence.json
+```
+
 ---
 
 ## 4. Local build before upload

@@ -778,6 +778,33 @@ existing contract test alongside a changed wire shape is mandatory.
   recovery without exposing old public PDF bytes.
 - **COMMIT:** `docs(pdf): record host cutover rehearsal contract` (only the
   reusable harness/runbook; do not commit host secrets or production logs).
+- **Local slice delivered (2026-09-24):** The host rehearsal itself remains
+  blocked by T00 evidence and a separate operator approval, so only the
+  reusable, locally verifiable parts landed: a fail-closed release gate
+  (`backend/app/Support/Media/PdfCutoverPreflight.php` plus the
+  `media:pdf-cutover-preflight --manifest=` command) and the rehearsal
+  contract (`ops/PDF_CUTOVER_REHEARSAL.md`, linked from `ops/README.md` and
+  `ops/CPANEL_DEPLOYMENT.md` §3.12).
+- **Gate behaviour:** The gate refuses activation unless the redacted evidence
+  manifest proves, for both `split-domain` and `public_html-all-in`: operator
+  authorization, a non-blank capture timestamp, reconciled inventory with no
+  unresolved paths and known required proxy roots, deny proof covering normal /
+  atypical-extension / alias PDF classes, proxy deny proof, routing proof that
+  actually reaches Laravel, restored non-PDF baseline, zero residual public PDF
+  bytes, no unknown paths, no duplicate layout entries, and every required proxy
+  root exercised. There is no warn-only path; missing or invalid manifests
+  refuse. The gate never contacts a host and never installs a host rule.
+- **Local verification:** `PdfCutoverPreflightTest` **20 passed / 32
+  assertions**; full backend suite **1172 passed, 0 failed, 1 skipped**;
+  PHPStan and Pint clean on the new files. Reviewer found no blockers; its
+  follow-ups (static `layout_failed` reason, duplicate-layout refusal, explicit
+  tests per refusal branch, timestamp presence) were implemented, and evidence
+  freshness is documented as an operator control the gate cannot verify.
+- **Still blocked (operator-owned):** the actual host rehearsal, the per-layout
+  deny/routing proof capture, the failed-move injection, the Ticket-13 fixture
+  apply, and any production cutover. Do not install a storage-wide deny from the
+  repository docs; host rules stay rehearsal fixtures until a separately
+  approved production cutover, and the sealed Updater is untouched.
 
 #### Ticket-15: A reader can navigate on all surfaces after secure cutover
 
