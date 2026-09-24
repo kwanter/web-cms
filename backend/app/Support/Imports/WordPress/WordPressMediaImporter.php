@@ -158,34 +158,49 @@ class WordPressMediaImporter
 
             $body = $response->body();
             $mime = $this->ctx->extractImageMime($response->header('Content-Type'), $body);
+
+            // Ticket-12: verified PDFs are localized too. The %PDF- magic is
+            // the content check — the remote Content-Type header is never
+            // trusted on its own (AUD-17 convention).
+            if ($mime === null && str_starts_with($body, '%PDF-')) {
+                $mime = 'application/pdf';
+            }
+
             if ($mime === null) {
                 return $this->ctx->baseRef($attributeUrl, $canonicalUrl, null, $probeFailed ? 'canonical_probe_failed' : 'non_image_skipped');
             }
 
-            // Step 4: persist to Storage, MediaFile, and mapping.
+            // Ticket-11 convention: verified PDF bytes are never web-served.
+            $disk = $mime === 'application/pdf' ? 'local' : 'public';
             $storagePath = $this->ctx->targetPathForUrl($effectiveUrl);
+            if ($disk === 'local') {
+                $storagePath = $this->privatePdfPath($storagePath, $effectiveUrl);
+            }
 
             if (! $this->ctx->isSafeStoredExtension($storagePath)) {
                 return $this->ctx->baseRef($attributeUrl, $canonicalUrl, null, 'non_image_skipped');
             }
 
             try {
-                if (! Storage::disk('public')->put($storagePath, $body)) {
+                if (! Storage::disk($disk)->put($storagePath, $body)) {
                     throw new \RuntimeException('storage_put_returned_false');
                 }
             } catch (Throwable) {
+                // A failed write may still have produced a partial object.
+                $this->safeDelete($storagePath, $disk);
+
                 return $this->ctx->baseRef($attributeUrl, $canonicalUrl, null, 'persistence_failed');
             }
 
             try {
                 $media = MediaFile::query()->updateOrCreate(
-                    ['disk' => 'public', 'path' => $storagePath],
+                    ['disk' => $disk, 'path' => $storagePath],
                     [
                         'filename' => basename($storagePath),
                         'original_name' => basename(parse_url($effectiveUrl, PHP_URL_PATH) ?: $storagePath),
                         'mime_type' => $mime,
                         'size' => strlen($body),
-                        'disk' => 'public',
+                        'disk' => $disk,
                         'path' => $storagePath,
                         'uploaded_by' => User::query()->value('id'),
                         'alt_text' => '',
@@ -193,7 +208,7 @@ class WordPressMediaImporter
                     ]
                 );
             } catch (Throwable) {
-                $this->safeDelete($storagePath);
+                $this->safeDelete($storagePath, $disk);
 
                 return $this->ctx->baseRef($attributeUrl, $canonicalUrl, null, 'persistence_failed');
             }
@@ -201,7 +216,7 @@ class WordPressMediaImporter
             try {
                 ($this->persistMediaMapping)($run, $canonicalUrl ?? $effectiveUrl, $fetchUrl, $effectiveUrl, $media->id, strlen($body), null);
             } catch (Throwable) {
-                $this->safeDelete($storagePath);
+                $this->safeDelete($storagePath, $disk);
                 try {
                     $media->forceDelete();
                 } catch (Throwable) {
@@ -498,11 +513,61 @@ class WordPressMediaImporter
         return $preserved === [] ? null : implode(', ', $preserved);
     }
 
-    private function safeDelete(string $path): void
+    private function safeDelete(string $path, ?string $disk = null): void
     {
         try {
-            Storage::disk('public')->delete($path);
+            Storage::disk($disk ?? 'public')->delete($path);
         } catch (Throwable) {
         }
+    }
+
+    /**
+     * Keep imported private PDFs under the already-authorized `media` root,
+     * while preserving the legacy `imports/wordpress` path for images. A
+     * stable /storage/{path} anchor under `media` works with the existing
+     * PDF-delivery and frontend proxy allowlists without expanding either
+     * security boundary.
+     */
+    private function privatePdfPath(string $legacyPath, string $sourceUrl): string
+    {
+        $path = preg_replace('~^imports/wordpress/~', 'media/wordpress/', $legacyPath, 1);
+        if (! is_string($path) || ! str_starts_with($path, 'media/wordpress/')) {
+            throw new \RuntimeException('Unable to allocate a safe imported PDF path.');
+        }
+
+        // Source filenames can lie (e.g. PDF bytes named photo.jpg). Normalize
+        // the logical suffix so the existing PDF proxy identifies this as a
+        // protected PDF request and sends it through PDF-specific no-store /
+        // denial handling.
+        $path = dirname($path).'/'.pathinfo($path, PATHINFO_FILENAME).'.pdf';
+
+        if (! $this->pathIsOccupied($path)) {
+            return $path;
+        }
+
+        $directory = dirname($path);
+        $filename = pathinfo($path, PATHINFO_FILENAME);
+        $extension = pathinfo($path, PATHINFO_EXTENSION);
+        $suffix = substr(sha1($sourceUrl), 0, 12);
+        $candidate = $directory.'/'.$filename.'-'.$suffix.($extension !== '' ? '.'.$extension : '');
+        if (! $this->pathIsOccupied($candidate)) {
+            return $candidate;
+        }
+
+        for ($attempt = 0; $attempt < 5; $attempt++) {
+            $candidate = $directory.'/'.Str::random(40).($extension !== '' ? '.'.$extension : '');
+            if (! $this->pathIsOccupied($candidate)) {
+                return $candidate;
+            }
+        }
+
+        throw new \RuntimeException('Unable to allocate a safe imported PDF path.');
+    }
+
+    private function pathIsOccupied(string $path): bool
+    {
+        return Storage::disk('public')->exists($path)
+            || Storage::disk('local')->exists($path)
+            || MediaFile::query()->where('path', $path)->exists();
     }
 }

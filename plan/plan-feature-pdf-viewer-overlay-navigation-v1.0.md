@@ -566,16 +566,45 @@ existing contract test alongside a changed wire shape is mandatory.
 
 - **Blocked by:** Ticket-11. **Size:** S/M. **Seam:** Gated WordPress media
   import producing a MediaFile and its stable logical URL.
-- **Files:** `backend/app/Support/Imports/WordPress/WordPressMediaImporter.php`
-  and `backend/tests/Feature/WordPressImporterStorageGuardTest.php` (extend
-  with a focused import case if needed).
+- **Files:** `backend/app/Support/Imports/WordPress/WordPressMediaImporter.php`,
+  `backend/tests/Feature/WordPressImporterStorageGuardTest.php`, and one
+  existing importer regression fixture in
+  `backend/tests/Feature/WordPressRestImportTest.php`.
 - **RED:** Import a verified PDF; assert private disk, stable logical URL,
   published direct read, and no public copy. Non-PDF import stays public;
   failure leaves no orphan PDF in either disk.
-- **GREEN:** Select disk by verified content type in the gated importer;
-  preserve the existing `WORDPRESS_IMPORT_ENABLED` default-off boundary.
+- **GREEN:** Select disk by verified content in the gated importer; preserve
+  the existing `WORDPRESS_IMPORT_ENABLED` default-off boundary and non-PDF
+  public path. Verified PDF bytes move from the legacy `imports/wordpress`
+  source-derived path to `media/wordpress/{year}/{month}/{name}.pdf` so the
+  stable `/storage/{path}` reference uses the already-authorized backend and
+  frontend `media` roots without widening either allowlist. A misleading
+  source suffix is normalized to `.pdf`; collisions are checked against both
+  disks and all `MediaFile` paths before selecting a deterministic hash/random
+  fallback. Failed `put`, row creation, or mapping persistence cleans bytes
+  from the selected disk.
 - **VERIFY:** Focused importer/PDF delivery tests, PHPStan, and Pint. Never
   run the importer against production data in this ticket.
+- **Implementation:** `WordPressMediaImporter` accepts PDF only when bytes
+  start with `%PDF-` (a remote `application/pdf` header alone is rejected).
+  Verified PDFs use `disk=local`, `mime_type=application/pdf`, and rewrite
+  their in-content anchor to the private MediaFile's stable logical URL. Images
+  keep their legacy public disk/path and content rewrite. Storage-failure
+  cleanup uses the actual target disk, including a partial `put` that returns
+  false.
+- **Local verification:** `WordPressImporterStorageGuardTest`,
+  `WordPressRestImportTest`, and `PdfDeliveryTest`: **74 passed / 375
+  assertions**. Full backend suite: **1137 passed, 0 failed, 1 skipped**.
+  PHPStan on `WordPressMediaImporter` passed with `--memory-limit=1G` (the local
+  configured 128M limit crashed its worker); Pint passed. Tests cover private
+  bytes, rewritten anchor + published delivery, misleading source extension,
+  header-only spoof rejection, partial-write cleanup, DB failure cleanup, and
+  unchanged public-image import/idempotence.
+- **Reviewer/tester:** Final security review had no blockers; independent tester
+  reran the focused suite (74/375). Non-blocking follow-ups: remote response
+  body buffering has no explicit byte cap; `featured_media` PDFs remain outside
+  the in-content PDF import seam; sized-variant PDF canonical probing still
+  reports `canonical_probe_failed` while importing the variant successfully.
 - **COMMIT:** `feat(pdf): import PDF bytes privately`.
 
 #### Ticket-12B: Managing a private PDF respects existing permissions

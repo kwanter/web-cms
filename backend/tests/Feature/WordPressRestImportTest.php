@@ -504,7 +504,9 @@ class WordPressRestImportTest extends TestCase
                     'categories' => [],
                 ],
             ], 200, ['X-WP-Total' => '1', 'X-WP-TotalPages' => '1']),
-            'old.test/wp-content/uploads/2026/05/doc.pdf' => Http::response('%PDF-1.4 fake', 200, ['Content-Type' => 'application/pdf']),
+            // A PDF header alone is not enough; the body must carry the PDF
+            // magic prefix or an advertised application/pdf is skipped.
+            'old.test/wp-content/uploads/2026/05/doc.pdf' => Http::response('not actually a PDF', 200, ['Content-Type' => 'application/pdf']),
         ]);
 
         $this->artisan('wordpress:import-rest', ['baseUrl' => 'https://old.test'])
