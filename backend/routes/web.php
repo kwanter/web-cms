@@ -19,6 +19,7 @@ Route::get('/login', fn () => redirect('/admin/login'))->name('login');
 
 Route::get('/storage/{path}', PdfDeliveryController::class)
     ->where('path', '.*')
+    ->middleware('throttle:public-read')
     ->name('storage.pdf');
 
 /*

@@ -31,8 +31,20 @@ class MediaUploadAction
         // Validated PDFs must not put bytes under the web-served public root.
         // Content decides: sniffed MIME or a %PDF- magic prefix (fail-closed,
         // matching MediaReplaceAction) — the client-declared name/mime never does.
+        // Read only the signature prefix: full uploads can be tens of MB.
+        $stream = @fopen($file->getPathname(), 'rb');
+        $prefix = '';
+
+        if ($stream !== false) {
+            try {
+                $prefix = (string) fread($stream, 5);
+            } finally {
+                fclose($stream);
+            }
+        }
+
         $looksPdf = $file->getMimeType() === 'application/pdf'
-            || str_starts_with((string) $file->getContent(), '%PDF-');
+            || str_starts_with($prefix, '%PDF-');
         $disk = $looksPdf ? 'local' : 'public';
         $directory ??= 'media/'.Str::random(8).'/'.date('Y/m');
         $syncToGallery = (bool) ($meta['sync_to_gallery'] ?? false);
