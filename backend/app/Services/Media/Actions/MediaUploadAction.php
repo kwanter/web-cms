@@ -29,7 +29,11 @@ class MediaUploadAction
     public function execute(UploadedFile $file, array $meta, int $userId, ?string $directory = null): MediaFile
     {
         // Validated PDFs must not put bytes under the web-served public root.
-        $disk = $file->getMimeType() === 'application/pdf' ? 'local' : 'public';
+        // Content decides: sniffed MIME or a %PDF- magic prefix (fail-closed,
+        // matching MediaReplaceAction) — the client-declared name/mime never does.
+        $looksPdf = $file->getMimeType() === 'application/pdf'
+            || str_starts_with((string) $file->getContent(), '%PDF-');
+        $disk = $looksPdf ? 'local' : 'public';
         $directory ??= 'media/'.Str::random(8).'/'.date('Y/m');
         $syncToGallery = (bool) ($meta['sync_to_gallery'] ?? false);
 
