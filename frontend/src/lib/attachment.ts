@@ -188,7 +188,7 @@ export function upgradeAttachmentBlocks(container: HTMLElement, previewProof?: P
       media.preload = "metadata";
       media.setAttribute("src", proxied);
       media.setAttribute("aria-label", attachment.name);
-      media.addEventListener("error", () => showPdfFallback(mediaWrap, attachment.name));
+      media.addEventListener("error", () => showMediaFallback(mediaWrap, attachment.name));
       const meta = document.createElement("div");
       meta.className = "wp-attachment-viewer__meta";
       appendAttachmentMeta(meta, attachment, "wp-attachment-viewer");
@@ -216,6 +216,13 @@ function showPdfFallback(placeholder: HTMLElement, name: string): void {
   placeholder.setAttribute("role", "status");
   placeholder.setAttribute("aria-live", "polite");
   placeholder.dataset.pdfRenderState = "failed";
+}
+
+function showMediaFallback(placeholder: HTMLElement, name: string): void {
+  placeholder.textContent = `Media tidak dapat diputar. Tautan unduh untuk ${name} tersedia di bawah.`;
+  placeholder.setAttribute("role", "status");
+  placeholder.setAttribute("aria-live", "polite");
+  placeholder.dataset.mediaPlaybackState = "failed";
 }
 
 let pdfViewerTouchListenerInstalled = false;

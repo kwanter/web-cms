@@ -1,11 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef } from "react";
+import { useRef } from "react";
 
 import { MetaList, ScreenIntro } from "@/components/public/shared";
+import { usePdfAttachmentViewers } from "@/components/public/use-pdf-attachment-viewers";
 import { ReadingProgress } from "@/components/reading-progress";
-import { renderPdfViewers, upgradeAttachmentBlocks } from "@/lib/attachment";
 import { sanitizeHtml } from "@/lib/sanitize-html";
 
 import type { PdfPreviewProof } from "@/lib/attachment";
@@ -25,12 +25,7 @@ export function StaticPageScreen({
 
   // Attachment blocks: semantic link markup -> viewer placeholder + pdf.js
   // render. Runs after every content change; no-op without attachments.
-  useEffect(() => {
-    const el = articleRef.current;
-    if (!el) return;
-    upgradeAttachmentBlocks(el, previewProof);
-    void renderPdfViewers(el);
-  }, [data.bodyHtml, previewProof]);
+  usePdfAttachmentViewers(articleRef, data.bodyHtml, previewProof);
 
   const isKetuaPage = data.variant === "ketua";
 

@@ -951,7 +951,9 @@ describe("published media dispatch", () => {
     video.dispatchEvent(new Event("error"));
 
     const block = container.querySelector(".wp-attachment")!;
-    expect(block.textContent).toContain("PDF tidak dapat ditampilkan");
+    // A failed player must not be announced as a PDF failure (T15 review).
+    expect(block.textContent).toContain("Media tidak dapat diputar");
+    expect(block.textContent).not.toContain("PDF tidak dapat ditampilkan");
     expect(block.textContent).toContain("promo.mp4");
     expect(container.querySelector("a.wp-attachment-download")).not.toBeNull();
   });

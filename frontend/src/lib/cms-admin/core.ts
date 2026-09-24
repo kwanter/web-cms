@@ -353,7 +353,32 @@ export async function adminBytesRequest(
     await throwAdminApiError(response, path);
   }
 
-  return new Uint8Array(await response.arrayBuffer());
+  return new Uint8Array(await readBodyWithTimeout(response, options?.timeoutMs ?? ADMIN_REQUEST_TIMEOUT_MS));
+}
+
+/**
+ * The fetch-level abort timer ends when response headers arrive, so a stalled
+ * body would otherwise leave the caller pending forever. Race the body read
+ * against the same deadline and cancel the stream on timeout.
+ */
+async function readBodyWithTimeout(response: Response, timeoutMs: number): Promise<ArrayBuffer> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+
+  try {
+    return await Promise.race([
+      response.arrayBuffer(),
+      new Promise<never>((_, reject) => {
+        timer = setTimeout(() => {
+          void response.body?.cancel().catch(() => undefined);
+          reject(new Error("Admin API bytes body read timed out"));
+        }, timeoutMs);
+      }),
+    ]);
+  } finally {
+    if (timer !== undefined) {
+      clearTimeout(timer);
+    }
+  }
 }
 
 // ── Multipart / FormData request ────────────────────────────
