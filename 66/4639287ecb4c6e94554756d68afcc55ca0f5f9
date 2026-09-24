@@ -1,0 +1,26 @@
+backend/tests/Feature/Api/V1/Admin/MediaFileBulkAuthorizationTest.php
+  s_d79749604f85c8::t_e5fe49bfa99473 83-109
+plan/plan-feature-pdf-viewer-overlay-navigation-v1.0.md
+  s_d79749604f85c8::t_19e2f5f163b531 617-618,628-641
+backend/tests/Feature/Api/V1/Admin/MediaFileDeleteProtectionTest.php
+  s_d79749604f85c8::t_a1f918a5f9455d 32,66-81,279-331,333-364
+  s_d79749604f85c8::t_9fbe15cbfea39e 413,424,426-430
+  s_d79749604f85c8::t_25bd89d93f547c 332
+  s_d79749604f85c8::t_c05dcaf16065c1 365-412,414-423,425,431-432
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "664639287ecb4c6e94554756d68afcc55ca0f5f9",
+  "prompts": {},
+  "sessions": {
+    "s_d79749604f85c8": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_f32a4bec3ffeaDd6uYJSfsXgef",
+        "model": "unknown"
+      },
+      "human_author": "ragrin <kwanterpepen@gmail.com>"
+    }
+  }
+}
