@@ -14,7 +14,7 @@ Its allowlist was pinned to one storage folder:
 ```
 
 The editor's attachment dialog is gaining a Media Library tab
-(`spec/spec-feature-editor-attachment-library-picker.md`). That matters because
+(`spec/spec-feature-editor-attachment-embed.md`). That matters because
 library uploads do not land in `attachments/`:
 
 ```php
@@ -33,8 +33,8 @@ itself had just uploaded, which does not deliver "pick from the library".
 ## Decision
 
 The proxy allowlist becomes **multi-segment** over an explicit root list, and
-lives in one shared module consumed by both the route handler and the client
-helper so the two can no longer drift:
+lives in one shared module consumed by the route handler and the client helper
+so those two can no longer drift:
 
 ```text
 roots:        attachments | media
@@ -49,8 +49,19 @@ proxyPath:    ^(?:attachments|media)\/(?:SEGMENT\/)*SEGMENT$
   old pattern accepted `attachments/.env`; the new one rejects it with 403.
 - The existing rejection ordering is unchanged and stays first: `..`, query
   string, or fragment → 400 before any allowlist test or upstream call.
+  Allowlisted queries are the exception: a valid signed preview proof
+  (`kind`/`id`/`expires`/`signature`) and the exact `pdf=1` PDF hint are
+  validated, consumed (hint) or forwarded (proof) per the delivery contract;
+  malformed or unrecognized query keys still return 400.
 - Upstream origin remains server-side configuration. The client still cannot
   influence which host is fetched.
+
+**Scope note (shared module vs. backend delivery):** `lib/attachment-proxy-allowlist.ts`
+is the single source of truth for the Next.js proxy route and the client helper.
+The backend `/storage/{path}` delivery route in `PdfDeliveryController` still
+carries its own path matcher; centralizing that too (or generating both from one
+schema) is a deliberate follow-up seam — until then, adding a root requires
+updating both, and they can drift.
 
 `lib/attachment.ts` (`attachmentProxyUrl`) applies the mirrored
 `/storage/…`-anchored pattern, so published `media/…` PDFs resolve to
@@ -71,9 +82,11 @@ proxyPath:    ^(?:attachments|media)\/(?:SEGMENT\/)*SEGMENT$
 
 ## Consequences
 
-- Published `media/…` PDFs render in the pdf.js viewer; the proxy URL is baked
-  into published HTML, so moving the route or renaming `media/` later is a
-  re-render — same cost class ADR-0006 already accepted.
+- Published `media/…` PDFs render in the pdf.js viewer; the proxy URL is
+  generated at render time by frontend code (`lib/attachment.ts`
+  `attachmentProxyUrl`), not stored in published HTML — moving the route or
+  renaming `media/` later is a frontend code change plus a re-render, not a
+  stored-content rewrite alone.
 - The proxied surface grows from one folder to two trees. Exposure is still
   opaque bytes with no listing, no traversal, no client-chosen origin, and no
   query strings; roots are enumerated and segments are dot-safe.
@@ -84,6 +97,6 @@ proxyPath:    ^(?:attachments|media)\/(?:SEGMENT\/)*SEGMENT$
 
 ## Compliance note
 
-Stored under `docs/adr/` per the TDD-Spec documentation standards
-(`.agents/standards/ADR-FORMAT.md`). Amends, does not replace, ADR-0006 — the
-same-origin mechanism and its rationale stand.
+Stored under `docs/adr/` as `NNNN-slug.md`, following the repository's ADR
+convention. Amends, does not replace, ADR-0006 — the same-origin mechanism and
+its rationale stand.

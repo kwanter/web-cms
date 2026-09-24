@@ -270,14 +270,16 @@ extend, not evidence of four-surface parity.
 | Boundary | Credential | Authorized result | Denial and notes |
 | --- | --- | --- | --- |
 | `GET/HEAD /storage/{path}` | None; published reference | 200 or 206 PDF, HEAD no body | 404 if no current published reference; exact old URL remains valid |
-| `GET/HEAD /storage/{path}` | `preview_kind`, `preview_post`, `expires`, `signature` | 200/206 only if signature and current draft reference match | 404 for unrelated file, expired/tampered proof, or wrong post/page |
+| `GET/HEAD /storage/{path}` | `kind` (`posts`\|`pages`), `id`, `expires`, `signature` | 200/206 only if signature and current draft reference match | 404 for unrelated file, expired/tampered proof, or wrong post/page |
 | `GET/HEAD /storage/{path}` | Existing CMS session | 200/206 only if current account can read that MediaFile | 404 without an authorized principal; not needed for editor rendering |
 | `GET/HEAD /api/attachment/{path}` | Same optional preview proof | Mirror authorized direct PDF status/headers | 404 on upstream denial, 502 only for transport failure; no privilege via server secret |
 | Authenticated admin PDF read | Existing Sanctum session | Byte stream only for permitted CMS file; usable by editor and detail viewer | No anonymous access or externally shareable permanent token |
 
 Preview proof uses the existing `PreviewUrl::for()` signed route parameters
-(`expires`, `signature`) plus the post/page kind and ID required to verify
-that exact route. Clients do not send a pre-authorized file list. Backends
+(`expires`, `signature`) plus the post/page kind (`kind=posts|pages`) and `id`
+required to verify that exact route (the `PdfSource` type carries these as
+internal `postType`/`postId` fields; the wire query keys are `kind`/`id`).
+Clients do not send a pre-authorized file list. Backends
 check the current content and path on every byte request; publication
 authorization takes precedence if the same PDF is independently public.
 Signed proof appears only on the requested PDF URL, never on arbitrary

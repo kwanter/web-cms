@@ -2,7 +2,8 @@
 
 <!-- markdownlint-disable -->
 
-> **REMEDIATION STATUS: RESOLVED (plan revision, pending user approval).**
+> **REMEDIATION STATUS: RESOLVED (plan revision; historical — the amended plan
+> was subsequently approved for isolated TDD).**
 > Projected readiness after the no-early-deploy gate and cutover ordering
 > amendments: 37/40 completeness + 27/30 clarity + 28/30 alignment = 92/100;
 > the earlier 79/100 veto below records the pre-remediation state. See
@@ -11,12 +12,14 @@
 > production migration was authorized.
 
 > **Subsequent decision (2026-09-23):** The user approved the revised plan for
-> isolated TDD execution only. The original clarification score is historical;
-> host and production permissions remain separate.
+> isolated TDD execution only; the amended plan was then fully implemented
+> (T01–T15). The 79/100 score below and the "Below Threshold" status are
+> **historical pre-amendment records** and are not an outstanding
+> implementation gate. Host and production permissions remain separate.
 
 **Target Document:** `plan/plan-feature-pdf-viewer-overlay-navigation-v1.0.md` (first plan-specific execution-risk review)
-**Readiness Score:** 79/100 (critical-flaw veto until the plan is amended)
-**Status:** Below Threshold for implementation; design direction clarified
+**Readiness Score (historical):** 79/100 (critical-flaw veto until the plan is amended — since amended and approved)
+**Status (historical):** Below Threshold for implementation at the time of this review; design direction clarified
 
 **Score Breakdown (Quality Gate Rubric):**
 

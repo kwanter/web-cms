@@ -1,5 +1,13 @@
 # PRD–Spec–Plan Consistency Audit [Review Iteration 4]
 
+> **Historical snapshot (as-of 2026-09-23).** Superseded by iteration 5 and by
+> the approved plan: the plan was subsequently approved for isolated TDD
+> execution, the implementation completed on
+> `feature/pdf-viewer-overlay-navigation` (T01–T15), and local
+> Chromium/loopback browser handoffs were recorded (T07–T10). Only the
+> **host-level** rehearsal (T00/T14) and production cutover remain blocked on
+> operator authorization. Statuses below are not the current release gate.
+
 **Readiness Score:** 94/100 (planning handoff only)
 **Disposition:** Draft plan may be submitted for approval; implementation is not authorized.
 **Scope:** PRD v1.2 ↔ technical specification v1.2 ↔ implementation plan v1.0, with ADR-0009 and `CONTEXT.md` as constraints.
@@ -12,14 +20,15 @@ contracts, not working software or a completed host rehearsal.
 
 | Dimension | Score | Evidence |
 | --- | ---: | --- |
-| Completeness | 38/40 | All 22 PRD acceptance scenarios appear in both spec and plan matrices; seven product features, delivery paths, four viewing surfaces, lifecycle, and cutover have test-first slices. No actual host or browser evidence exists yet. |
+| Completeness | 38/40 | All 22 PRD acceptance scenarios appear in both spec and plan matrices; seven product features, delivery paths, four viewing surfaces, lifecycle, and cutover have test-first slices. At the time of this audit no host or browser evidence existed yet; **host-level denial evidence is still pending**, while local Chromium/loopback browser evidence (T07–T10) was recorded later. |
 | Clarity | 28/30 | The plan pins browser geometry/fixture oracles and external host evidence, including failure recovery. Per-host rule choice and real permission fixtures must be established during rehearsal/implementation. |
 | Alignment | 28/30 | Correct target links, shared glossary, approved PRD/spec and accepted ADR agree with the Draft plan on temporary non-PDF denial and restoration. The plan still needs separate approval and an execution-risk review. |
 | **Total** | **94/100** | **No critical-flaw veto for plan approval.** |
 
 The user explicitly approved PRD v1.2, spec v1.2, and ADR-0009 as **design
-documents** on 2026-09-23. The implementation plan remains Draft. Document
-approval does not authorize coding, a host rehearsal, deployment, or a
+documents** on 2026-09-23. At the time of this audit the implementation plan
+remained Draft (**historical — the plan was later approved for isolated TDD**);
+document approval does not authorize a host rehearsal, deployment, or a
 production migration.
 
 ## 2. Bidirectional Traceability

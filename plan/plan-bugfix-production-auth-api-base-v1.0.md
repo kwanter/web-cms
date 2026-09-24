@@ -147,7 +147,7 @@ errors. Existing guard tests may already pass and are not the RED proof.
 | TASK-009 | Execute; see below | REQ-002, CON-001, CON-003 | [x] | 2026-09-22 |
 | TASK-010 | Execute; see below | CON-004, REQ-003 | [x] | 2026-09-22 |
 | TASK-011 | VERIFY; see below | - | [ ] | Blocked — see evidence |
-| TASK-012 | APPROVAL; see below | - | [x] | 2026-09-22 |
+| TASK-012 | APPROVAL; see below | - | [ ] | Conditional — blocked until TASK-011 and a green full `composer test` |
 
 **TASK-006**: Add the smallest compiled-artifact validation needed at the
 packaging boundary and call it before archive publication. Verify the effective
@@ -188,11 +188,16 @@ required checks fail.
 **TASK-012**: APPROVAL: Present the verified artifact and rollout details. Stop
 for explicit approval before production upload and Phase 3.
 
-Approved by the user on 2026-09-22. Phase 3 has NOT been executed: this host
-has no stored cPanel credentials and SSH port 22 is closed, so the frontend
-replacement is a manual cPanel File Manager step performed by the operator.
-The rollout checklist and rollback steps are in `ops/CPANEL_DEPLOYMENT.md` §4.
-Phase 3 remains open and no production upload has occurred.
+**Conditional approval (2026-09-22) — not a completed task.** The user approved
+the rollout approach on 2026-09-22, but TASK-011 is still open (one required
+backend check fails) and this plan forbids declaring completion while required
+checks fail. Keep TASK-012 blocked until TASK-011 closes with a green full
+`composer test`; **do not start Phase 3 (production upload/rollout) meanwhile.**
+Phase 3 has NOT been executed: this host has no stored cPanel credentials and
+SSH port 22 is closed, so the frontend replacement is a manual cPanel File
+Manager step performed by the operator. The rollout checklist and rollback
+steps are in `ops/CPANEL_DEPLOYMENT.md` §4. Phase 3 remains open and no
+production upload has occurred.
 
 #### Phase 2 execution evidence (2026-09-22)
 
@@ -229,13 +234,19 @@ Phase 3 remains open and no production upload has occurred.
 - Floor-Guard: 13 assertions across 7 tests; no `.skip`, `.only`, `todo`,
   suppressed diagnostics, or removed assertions. The three Phase 1 `RED`
   assertions are unchanged and now pass against the real packaging script.
-- Target confirmation (TASK-009 precondition): `ops/CPANEL_DEPLOYMENT.md:102`
-  and `frontend/.env.production:2` both select
-  `https://api.pn-tanahgrogot.go.id/api/v1` for this frontend.
+- Target confirmation (TASK-009 precondition): the release target must come
+  from the **configured GitHub repository variables** used by
+  `.github/workflows/release.yml` (`PRODUCTION_API_URL` /
+  `NEXT_PUBLIC_BACKEND_API_BASE_URL`), not from a runbook example
+  (`ops/CPANEL_DEPLOYMENT.md:102`) or a local `frontend/.env.production` file,
+  which are not deployment configuration. Verify those configured values before
+  selecting this target; otherwise the artifact can pass its guard while
+  targeting the wrong backend.
   `GET /api/v1/health` returned 200 during this session; the earlier backend
   500 blocker is no longer present.
-- TASK-009 rebuild, TASK-010 packaging, and TASK-011 full verification remain
-  outstanding.
+- TASK-011 full verification remains outstanding (TASK-009 rebuild and
+  TASK-010 packaging are recorded complete below); TASK-012 stays conditional
+  until it closes green.
 
 #### Phase 2 verification evidence (2026-09-22)
 

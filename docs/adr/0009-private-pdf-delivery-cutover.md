@@ -26,6 +26,15 @@ deny cannot be proven, abort before moving any file; do not represent the
 old public deployment as private. Once denial is proven, keep it active if
 inventory, removal of public copies, or later host-level checks fail.
 
+**CMS-session transport (editor and Media Library).** The `/storage/{path}`
+route does not implement session-scoped reads for CMS surfaces. Those surfaces
+use the credentialed admin transport instead: `GET /api/v1/admin/media-files/
+resolve-pdf` resolves a post/page-scoped storage path to a MediaFile ID (with
+its own authorization gate), and `GET /api/v1/admin/media-files/{id}/download`
+streams the bytes over the Sanctum session. The editor chip and the Media
+Library preview both consume those endpoints; the legacy `/storage/{path}` URL
+remains publication/preview-authorized for readers and is not a session API.
+
 ## Consequences
 
 Moving files requires an idempotent inventory/migration, an authorization

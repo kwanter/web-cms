@@ -681,10 +681,11 @@ existing contract test alongside a changed wire shape is mandatory.
   after revocation, malformed hints, and ordinary non-PDF errors.
 - **T13A verification (2026-09-24):** Route/helper focus passed (**48 + 57
   tests**); full frontend suite passed (**89 files / 762 tests**), plus
-  typecheck, lint, client-boundary, and `git diff --check`. Reviewer found no
-  security findings; tester confirmed the hint is stripped upstream and
-  permission remains backend-authoritative. Jev verify service unavailable;
-  fail-open LLM judgment used.
+  typecheck, lint, client-boundary, and `git diff --check`. Reviewer pass found
+  no security findings; tester confirmed the hint is stripped upstream and
+  permission remains backend-authoritative. **Security sign-off is provisional:
+  the automated Jev verifier was unavailable (fail-open LLM judgment), so
+  T13A stays open until a fail-closed verifier run is recorded.**
 - **T13B — Local inventory and journaled migration (3 files):** Implement the
   dry-run-default command, migration/inventory service, and isolated feature
   test. Production host invocation remains separately operator-authorized and
