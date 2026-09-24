@@ -690,6 +690,37 @@ existing contract test alongside a changed wire shape is mandatory.
   test. Production host invocation remains separately operator-authorized and
   blocked until T00 evidence is reviewed; no host inventory is performed in
   this ticket session.
+- **T13B implementation (2026-09-24):** `media:migrate-legacy-pdfs` defaults to
+  a read-only dry run; `--apply` additionally requires `--deny-gate-verified`
+  and `--operator-approved`. Inventory scans the configured public disk root
+  plus every supplied web root/alias, classifies each candidate by verified
+  `%PDF-` magic, extension, and stored MIME, records SHA-256/size/duplicates,
+  and fails closed on blockers (symlink escape, symlink directory, unreadable
+  candidate, overlapping roots, indexed source missing). Apply journals each
+  item inside the private root, copies with an exclusive create, re-verifies
+  hash+size, updates the inventoried `MediaFile` under a row lock, removes the
+  verified public copies last, and quarantines unindexed/unroutable/unverified
+  items under `quarantine/legacy-pdfs/`. A collision at the private destination
+  is refused before any journal write, leaving both copies untouched. Reruns
+  resume from the journal or an identical private copy; public bytes are never
+  restored as rollback.
+- **T13B verification:** `PdfMigrationCommandTest` **7 passed / 70 assertions**
+  (dry-run no-write with alias/duplicate/unverified classification; apply with
+  alias removal, stable logical URL read, idempotent rerun; private quarantine
+  plus denied old root; destination-collision refusal; resume after
+  copy-before-database-update; symlink escape veto; symlinked journal refusal).
+  Full backend suite **1152 passed, 0 failed, 1 skipped**; PHPStan and Pint
+  clean. Two early full-suite flake failures (one test each, in shared
+  fake-disk suites) did not reproduce and remain a CI watch item.
+- **Deliberate fail-closed choice:** any blocker vetoes the whole apply rather
+  than skipping individual items, so one stray symlink or missing indexed file
+  cannot be silently passed during a destructive migration; the operator
+  reconciles blockers and reruns. Reviewer suggested per-item skip as an
+  alternative; not adopted here.
+- **Reviewer follow-ups (non-blocking):** redact absolute host paths if the
+  report is shared beyond the operator; consider streaming instead of buffering
+  very large remote bodies (unchanged importer behavior); production-scale
+  `MediaFile` scan now uses `chunkById`.
 - **GREEN:** Dry-run with no file writes; then journal each file, verify
   checksum/metadata on the private copy, change disk record where indexed,
   remove every public copy, and quarantine unresolved files privately. Repeat
