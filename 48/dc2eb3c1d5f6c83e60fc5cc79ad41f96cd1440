@@ -1,0 +1,22 @@
+.github/workflows/release.yml
+  s_d79749604f85c8::t_134f633d862d4f 265-267
+ops/scripts/cpanel-package.sh
+  s_d79749604f85c8::t_cf19c044938cfc 71-80
+  s_d79749604f85c8::t_74f8b7d670226b 81-82
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "48dc2eb3c1d5f6c83e60fc5cc79ad41f96cd1440",
+  "prompts": {},
+  "sessions": {
+    "s_d79749604f85c8": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_f32a4bec3ffeaDd6uYJSfsXgef",
+        "model": "unknown"
+      },
+      "human_author": "ragrin <kwanterpepen@gmail.com>"
+    }
+  }
+}
