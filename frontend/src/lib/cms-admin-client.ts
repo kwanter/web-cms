@@ -19,6 +19,7 @@ export {
   adminRequest,
   adminFormRequest,
   adminBlobRequest,
+  adminBytesRequest,
   setUnauthorizedHandler,
   resolveAdminAssetUrl,
   logout,

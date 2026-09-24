@@ -2,17 +2,18 @@
 
 import { FileText, Play } from "lucide-react";
 import Image from "next/image";
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 
 import { SurveySidebarWidget } from "@/components/public/home-widgets";
 import { LinkList, MetaList, ScreenIntro, SurfaceCard } from "@/components/public/shared";
+import { usePdfAttachmentViewers } from "@/components/public/use-pdf-attachment-viewers";
 import { ReadingProgress } from "@/components/reading-progress";
 import { RssSidebarWidget } from "@/components/rss-sidebar-widget";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
-import { renderPdfViewers, upgradeAttachmentBlocks } from "@/lib/attachment";
 import { isEmbedHost } from "@/lib/cms-mappers/shared";
 import { sanitizeHtml } from "@/lib/sanitize-html";
 
+import type { PdfPreviewProof } from "@/lib/attachment";
 import type { MediaGalleryItem, PostDetailScreenData } from "@/lib/cms-types";
 
 function MediaGallery({ items }: { items: MediaGalleryItem[] }) {
@@ -107,17 +108,21 @@ function MediaGallery({ items }: { items: MediaGalleryItem[] }) {
   );
 }
 
-export function NewsDetailScreen({ data }: { data: PostDetailScreenData }) {
+export function NewsDetailScreen({
+  data,
+  previewProof,
+}: {
+  data: PostDetailScreenData;
+  previewProof?: PdfPreviewProof;
+}) {
   const articleRef = useRef<HTMLElement>(null);
+  const previewProofKey = previewProof
+    ? `${previewProof.kind}:${previewProof.id}:${previewProof.expires}:${previewProof.signature}`
+    : undefined;
 
   // Attachment blocks: semantic link markup -> viewer placeholder + pdf.js
   // render. Runs after every content change; no-op without attachments.
-  useEffect(() => {
-    const el = articleRef.current;
-    if (!el) return;
-    upgradeAttachmentBlocks(el);
-    void renderPdfViewers(el);
-  }, [data.bodyHtml]);
+  usePdfAttachmentViewers(articleRef, data.bodyHtml, previewProof);
 
   return (
     <div className="page-stack">
@@ -144,6 +149,7 @@ export function NewsDetailScreen({ data }: { data: PostDetailScreenData }) {
             </figure>
           ) : null}
           <article
+            key={previewProofKey}
             ref={articleRef}
             className="article-body"
             dangerouslySetInnerHTML={{ __html: sanitizeHtml(data.bodyHtml) }}

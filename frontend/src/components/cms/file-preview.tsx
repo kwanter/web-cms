@@ -1,7 +1,7 @@
 "use client";
 
 import { Download, FileText } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -12,7 +12,8 @@ import {
   DialogDescription,
 } from "@/components/ui/dialog";
 import { Separator } from "@/components/ui/separator";
-import { resolveAdminAssetUrl } from "@/lib/cms-admin-client";
+import { renderPdfViewers, setPdfViewerBytes } from "@/lib/attachment";
+import { fetchMediaFileBytes, downloadMediaFile, resolveAdminAssetUrl } from "@/lib/cms-admin-client";
 import { formatBytes } from "@/lib/file-utils";
 
 import { MetadataPanel } from "./metadata-panel";
@@ -24,9 +25,96 @@ interface FilePreviewProps {
   onClose: () => void;
 }
 
+/**
+ * PDF preview body for the dialog: reads bytes through the credentialed admin
+ * transport and hands them to the shared pdf.js renderer in memory (never via
+ * an object URL — CSP connect-src does not allow `blob:`). Each dialog open
+ * re-authorizes: the bytes are fetched fresh for this MediaFile id.
+ */
+type PdfPreviewState =
+  | { status: "loading" }
+  | { status: "ready"; bytes: Uint8Array }
+  | { status: "error"; message: string };
+
+/**
+ * PDF preview body for the dialog: reads bytes through the credentialed admin
+ * transport and hands them to the shared pdf.js renderer in memory (never via
+ * an object URL — CSP connect-src does not allow `blob:`). Each dialog open
+ * re-authorizes: the bytes are fetched fresh for this MediaFile id.
+ */
+function PdfFilePreview({ file }: { file: AdminMediaFile }) {
+  const [state, setState] = useState<PdfPreviewState>({ status: "loading" });
+  const viewerHostRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    fetchMediaFileBytes(file.id)
+      .then((bytes) => {
+        if (!cancelled) setState({ status: "ready", bytes });
+      })
+      .catch((caught) => {
+        if (cancelled) return;
+        setState({
+          status: "error",
+          message: `PDF tidak dapat dibuka. ${
+            caught instanceof Error ? caught.message : "Silakan coba lagi."
+          }`,
+        });
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [file.id]);
+
+  useEffect(() => {
+    const host = viewerHostRef.current;
+    if (state.status !== "ready" || !host) return;
+    const placeholder = host.querySelector<HTMLElement>(".wp-attachment-viewer");
+    if (!placeholder) return;
+    setPdfViewerBytes(placeholder, state.bytes);
+    void renderPdfViewers(host).catch(() => {
+      setState({ status: "error", message: "PDF tidak dapat dimuat. Silakan coba lagi." });
+    });
+  }, [state]);
+
+  if (state.status === "error") {
+    return (
+      <div className="flex flex-col items-center gap-3 py-12 text-muted-foreground">
+        <FileText className="h-16 w-16" />
+        <p className="text-sm" role="status" aria-live="polite">
+          {state.message}
+        </p>
+      </div>
+    );
+  }
+
+  if (state.status !== "ready") {
+    return (
+      <p className="text-sm text-muted-foreground" role="status" aria-live="polite">
+        Memuat PDF…
+      </p>
+    );
+  }
+
+  return (
+    <div ref={viewerHostRef} className="w-full">
+      <div className="wp-attachment-viewer" data-name={file.original_name} />
+    </div>
+  );
+}
+
 export function FilePreview({ file, onClose }: FilePreviewProps) {
   const [refreshKey, setRefreshKey] = useState(0);
+  const [downloadError, setDownloadError] = useState<string | null>(null);
   const fileUrl = resolveAdminAssetUrl(file.path) || "#";
+
+  const handlePdfDownload = () => {
+    setDownloadError(null);
+    // A failed credentialed download must surface, not reject silently.
+    void downloadMediaFile(file.id, file.original_name).catch(() => {
+      setDownloadError("Unduhan gagal. Coba lagi atau periksa koneksi Anda.");
+    });
+  };
 
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
@@ -68,11 +156,7 @@ export function FilePreview({ file, onClose }: FilePreviewProps) {
                   className="max-h-[60vh] max-w-full object-contain rounded"
                 />
               ) : file.mime_type === "application/pdf" ? (
-                <iframe
-                  src={fileUrl}
-                  className="w-full h-[60vh] rounded border"
-                  title={file.original_name}
-                />
+                <PdfFilePreview key={file.id} file={file} />
               ) : file.mime_type.startsWith("video/") ? (
                 <video
                   src={fileUrl}
@@ -110,15 +194,29 @@ export function FilePreview({ file, onClose }: FilePreviewProps) {
                 (file.mime_type === "application/pdf" && (
                   <Separator className="my-2" />
                 ))}
-              {(file.mime_type.startsWith("image/") ||
-                file.mime_type.startsWith("video/") ||
-                file.mime_type === "application/pdf") && (
-                <Button asChild variant="outline" className="w-full">
-                  <a href={fileUrl} download={file.original_name}>
+              {file.mime_type === "application/pdf" ? (
+                // Private bytes: download goes through the credentialed admin
+                // transport; the old public asset URL is dead for PDFs (T06).
+                <>
+                  <Button variant="outline" className="w-full" onClick={handlePdfDownload}>
                     <Download className="h-4 w-4 mr-2" />
                     Unduh Berkas
-                  </a>
-                </Button>
+                  </Button>
+                  {downloadError ? (
+                    <p className="text-sm text-destructive" role="alert">
+                      {downloadError}
+                    </p>
+                  ) : null}
+                </>
+              ) : (
+                (file.mime_type.startsWith("image/") || file.mime_type.startsWith("video/")) && (
+                  <Button asChild variant="outline" className="w-full">
+                    <a href={fileUrl} download={file.original_name}>
+                      <Download className="h-4 w-4 mr-2" />
+                      Unduh Berkas
+                    </a>
+                  </Button>
+                )
               )}
             </div>
           </div>

@@ -68,6 +68,20 @@ if [ $# -ge 1 ] && [[ "${1}" != -* ]] && [ -f "$PROJECT_DIR/VERSION" ]; then
   fi
 fi
 
+# Verify the compiled browser artifact against the receipt recorded by the
+# release build. The packaging step has no API env of its own, so the expected
+# base is read from the receipt itself; a missing receipt means the build did
+# not record and packaging must fail closed with an actionable error.
+RECEIPT="$PROJECT_DIR/frontend/.next/browser-artifact.json"
+if [ ! -f "$RECEIPT" ]; then
+  echo "ERROR: browser artifact receipt missing at frontend/.next/browser-artifact.json." >&2
+  echo "The release build must run check-browser-artifact.mjs --record before packaging." >&2
+  exit 1
+fi
+NEXT_PUBLIC_BACKEND_API_BASE_URL="$(node -e "process.stdout.write(JSON.parse(require('fs').readFileSync(process.argv[1],'utf8')).base)" "$RECEIPT")"
+export NEXT_PUBLIC_BACKEND_API_BASE_URL
+node "$PROJECT_DIR/frontend/scripts/check-browser-artifact.mjs" "$PROJECT_DIR/frontend"
+
 echo "==> Packaging web-cms $VERSION for cPanel..."
 echo "==> Layout: $LAYOUT"
 echo "==> Build dir: $BUILD_DIR"
@@ -212,6 +226,8 @@ find "$BUILD_DIR/frontend" -maxdepth 1 -name 'tailwind.config.*' -delete
 find "$BUILD_DIR/frontend" -maxdepth 1 -name 'postcss.config.*' -delete
 mkdir -p "$BUILD_DIR/frontend/.next"
 cp -R "$PROJECT_DIR/frontend/.next/static" "$BUILD_DIR/frontend/.next/"
+cp "$PROJECT_DIR/frontend/.next/browser-artifact.json" "$BUILD_DIR/frontend/.next/"
+node "$PROJECT_DIR/frontend/scripts/check-browser-artifact.mjs" "$BUILD_DIR/frontend"
 
 # Copy public assets (favicon, robots, etc)
 mkdir -p "$BUILD_DIR/frontend/public"

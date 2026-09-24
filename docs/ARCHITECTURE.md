@@ -19,9 +19,11 @@ web-cms/
 │   │   │   └── Cache/PublicCacheInvalidator.php
 │   │   ├── Support/
 │   │   │   ├── Imports/         # WordPressRestImporter + WordPress/* (FOSSILIZED, env-gated)
+│   │   │   ├── Media/           # PdfPublicationAccess: publication/preview anchor matching; PdfMigrationService + PdfCutoverPreflight (T13/T14). Editor-scope PDF authorization lives in MediaFileController::resolvePdf, not here
 │   │   │   └── AdminRole.php, Net/SafeOutboundUrl.php
 │   │   └── Filament/Pages/      # OPS-ONLY: SiteSettings, CutoverControl (no Filament Resources w/o ADR)
 │   ├── routes/api.php           # All API routes; per-route admin.role tiers
+│   ├── routes/web.php           # /storage/{path} private PDF HTTP seam (T01)
 │   ├── bootstrap/app.php        # withSchedule(): 13 scheduled commands (see §3)
 │   ├── config/queue.php         # default: database
 │   └── tests/{Unit,Feature}/    # PHPUnit 11, SQLite in-memory (phpunit.xml)
@@ -29,7 +31,8 @@ web-cms/
 │   ├── src/app/                 # App Router; /cms admin SPA, public pages
 │   ├── src/components/
 │   │   └── cms/wp-editor/      # TipTap editor blocks and attachment schema
-│   └── src/lib/                 # cms-client (server, signed) | cms-browser-client | cms-admin-client (Sanctum)
+│   ├── src/lib/                 # cms-client (server, signed) | cms-browser-client | cms-admin-client (Sanctum)
+│   └── scripts/                 # build guards: check-browser-base, check-browser-artifact, scan-secrets
 ├── packages/updater/            # SEALED self-deployment subsystem (WebCms\Updater, ~13k LOC)
 ├── ops/                         # cPanel pipeline scripts + runbooks (DEPLOYMENT, UPDATE-SYSTEM, ...)
 ├── docs/                        # INDEX.md, dated audits (audit-YYYY-MM-DD/), adr-*.md at docs/ root
@@ -43,11 +46,16 @@ web-cms/
 | `backend/tests/Feature/Api/V1/Contract/` | HTTP wire contract | Pins `cms-types.ts` / `cms-admin-types.ts`. Failure = update BOTH sides. |
 | `backend/tests/Feature/IntegrationSyncTest.php`, `SippRollingSyncTest.php` | Integrations | SIPP/RSS sync via `IntegrationRunCoordinator`; fake HTTP, assert DB state. |
 | `backend/tests/Feature/` (auth, media, taxonomy) | Feature | Sanctum cookie sessions; role tiers `admin_it` / `admin_staff`. |
+| `backend/tests/Feature/PdfDeliveryTest.php` | PDF direct HTTP | Real DB + separate fake disks verify published references, denial, HEAD, Range, and path validation. Physical-file bypass remains gated to host rehearsal/cutover. |
+| `backend/tests/Feature/UploadAttachmentTest.php` | Admin media upload | Both upload endpoints route PDFs to the private disk; non-PDF stays public. Tests pin stable logical URLs, collision handling, and published direct reads. |
+| `backend/tests/Feature/Api/V1/Admin/MediaFileDownloadTest.php` | Admin PDF bytes | Pins private-disk downloads by MediaFile ID, editor-authorized exact-anchor resolution, and public PDF compatibility. |
+| `frontend/src/app/api/attachment/[...path]/route.test.ts` | Same-origin PDF proxy | Pins validated GET/HEAD/Range, bodyless PDF denials, no-store, and unchanged non-PDF stream transport. Laravel authorizes bytes; proxy never signs anonymous reads. |
 | `backend/tests/Unit/` | Unit | SLA < 10s (phpunit.xml: SQLite memory, array cache, BCRYPT_ROUNDS=4). |
 | `backend/tests/Feature/AdminPostContentSanitizationTest.php` | Purifier guard | Pins `text-align` retention (AC-008, spec-feature-editor-align-and-block-move). |
 | `frontend/src/components/cms/wp-editor/wp-block-move.test.ts` | Editor block-move | Headless TipTap seam for `moveWpBlock`/`wpMoveShortcuts` (anchor-block, single-undo). |
 | `frontend/src/components/cms/wp-editor/wp-attachment-node.test.ts`, `wp-block-canvas.test.tsx` | Editor attachment | Headless TipTap and actual canvas seams for attachment serialization, insertion ordering, published upgrade, round-trip, and deletion. |
 | `frontend/src/**/*.test.ts(x)` | Co-located | Vitest 3; setup in `vitest.config.ts` + `vitest.setup.tsx`. |
+| `ops/scripts/cpanel-browser-base.test.mjs` | Release packaging | `node --test`. Runs the real `cpanel-package.sh` in a temp tree with a webpack-compiled auth client and intercepted `getAuthUser()` fetch; asserts a bad compiled browser API base is rejected before archives are published. |
 
 Test env rules (non-negotiable): `composer test` runs `ops/scripts/preflight.sh`
 first (deletes `bootstrap/cache/*.php`); secrets injected by `phpunit.xml`

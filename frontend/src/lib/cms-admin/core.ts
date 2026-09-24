@@ -314,6 +314,73 @@ export async function adminBlobRequest(
   return response.blob();
 }
 
+// ── Raw bytes request ───────────────────────────────────────
+//
+// Same transport contract as adminBlobRequest (credentials, timeout, retry,
+// 401 interceptor, AdminApiError), but returns bytes. The editor PDF chip hands
+// data straight to pdf.js, so it must not depend on Blob.arrayBuffer() and must
+// not round-trip through an object URL (CSP connect-src never allows blob:).
+export async function adminBytesRequest(
+  path: string,
+  options?: {
+    timeoutMs?: number;
+  },
+): Promise<Uint8Array> {
+  const baseUrl = ADMIN_API_BASE.endsWith("/")
+    ? ADMIN_API_BASE
+    : `${ADMIN_API_BASE}/`;
+  const url = new URL(path.replace(/^\//, ""), baseUrl);
+
+  let response: Response;
+  try {
+    response = await fetchWithTimeoutAndRetry(
+      url,
+      {
+        method: "GET",
+        credentials: "include",
+        headers: { Accept: "application/octet-stream" },
+      },
+      options?.timeoutMs ?? ADMIN_REQUEST_TIMEOUT_MS,
+    );
+  } catch (error) {
+    if (SHOULD_LOG_ERRORS) {
+      console.error("Admin API bytes fetch failed", { path, error });
+    }
+    throw error;
+  }
+
+  if (!response.ok) {
+    await throwAdminApiError(response, path);
+  }
+
+  return new Uint8Array(await readBodyWithTimeout(response, options?.timeoutMs ?? ADMIN_REQUEST_TIMEOUT_MS));
+}
+
+/**
+ * The fetch-level abort timer ends when response headers arrive, so a stalled
+ * body would otherwise leave the caller pending forever. Race the body read
+ * against the same deadline and cancel the stream on timeout.
+ */
+async function readBodyWithTimeout(response: Response, timeoutMs: number): Promise<ArrayBuffer> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+
+  try {
+    return await Promise.race([
+      response.arrayBuffer(),
+      new Promise<never>((_, reject) => {
+        timer = setTimeout(() => {
+          void response.body?.cancel().catch(() => undefined);
+          reject(new Error("Admin API bytes body read timed out"));
+        }, timeoutMs);
+      }),
+    ]);
+  } finally {
+    if (timer !== undefined) {
+      clearTimeout(timer);
+    }
+  }
+}
+
 // ── Multipart / FormData request ────────────────────────────
 //
 // For endpoints that upload files, call this instead of constructing a raw

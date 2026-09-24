@@ -12,3 +12,4 @@ coverage
 !.env.production.example
 next-env.d.ts
 public/pdf.worker.min.mjs
+public/pdf.worker.min.js

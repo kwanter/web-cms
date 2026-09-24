@@ -15,7 +15,7 @@ export function WpEditorCanvas({ document, canvasRef, onContentChange, onEditorS
         <WpTitleField value={document.title} onChange={onTitleChange} />
       </div>
       <div className="min-w-0 max-w-full overflow-x-clip px-5 py-6 sm:px-8 lg:px-10">
-        <WpBlockCanvas ref={canvasRef} value={document.contentHtml} onChange={onContentChange} onEditorStateChange={onEditorStateChange} />
+        <WpBlockCanvas ref={canvasRef} value={document.contentHtml} onChange={onContentChange} onEditorStateChange={onEditorStateChange} postId={document.id} postType={document.type} />
       </div>
     </section>
   );

@@ -21,7 +21,11 @@ class CaseStatisticCrudTest extends TestCase
     public function test_list_clamps_per_page_to_100(): void
     {
         $admin = $this->adminIt();
-        CaseStatistic::factory()->count(3)->create();
+        CaseStatistic::factory()->count(3)->sequence(
+            ['period' => '2024'],
+            ['period' => '2023'],
+            ['period' => '2022'],
+        )->create();
 
         $this->actingAs($admin, 'sanctum')
             ->getJson('/api/v1/admin/case-statistics?per_page=500')

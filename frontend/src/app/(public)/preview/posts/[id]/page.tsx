@@ -27,5 +27,10 @@ export default async function PreviewPostPage({
     notFound();
   }
 
-  return <NewsDetailScreen data={mapPostDetailScreenData(payload, { introDescription: false })} />;
+  return (
+    <NewsDetailScreen
+      data={mapPostDetailScreenData(payload, { introDescription: false })}
+      previewProof={{ kind: "posts", id, expires, signature }}
+    />
+  );
 }

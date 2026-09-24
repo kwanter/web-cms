@@ -429,6 +429,24 @@ File Manager upload can replace files, but it cannot safely run migrations or
 cache commands. Avoid manual update fallback for releases that require database
 migrations.
 
+### 3.12 Private PDF cutover guard (blocked until rehearsed)
+
+Releases that switch PDF delivery to private storage must not be activated on a
+host until the per-layout cutover rehearsal is recorded. Do not install a
+storage-wide deny from this guide: the rehearsal is operator-owned and is not yet
+authorized.
+
+- Contract and evidence manifest:
+  [Private PDF host cutover rehearsal](<repo-root>/ops/PDF_CUTOVER_REHEARSAL.md)
+- Pre-migration boundary proof:
+  [Private PDF host rehearsal (T00)](<repo-root>/ops/PDF_HOST_REHEARSAL.md)
+- Release gate (refuses activation without complete per-layout evidence):
+
+```bash
+cd backend
+php artisan media:pdf-cutover-preflight --manifest=/path/to/cutover-evidence.json
+```
+
 ---
 
 ## 4. Local build before upload
@@ -450,13 +468,97 @@ php artisan event:cache
 php artisan optimize:clear
 cd ..
 
-# Frontend build
+# Frontend build — MUST be a release build with an explicit browser base
 cd frontend
 rm -rf .next
 npm install
-npm run build
+NEXT_PUBLIC_BACKEND_API_BASE_URL=https://api.pn-tanahgrogot.go.id/api/v1 \
+  BACKEND_API_BASE_URL=https://api.pn-tanahgrogot.go.id/api/v1/public \
+  BACKEND_API_KEY_ID=build-v1 \
+  NEXT_PUBLIC_APP_VERSION="$(tr -d '[:space:]' < ../VERSION)" \
+  NEXT_PUBLIC_GIT_SHA="$(git rev-parse HEAD)" \
+  npm run build:release
 cd ..
 ```
+
+### Build-time browser configuration
+
+`NEXT_PUBLIC_BACKEND_API_BASE_URL` is **inlined into the client JavaScript at
+build time**. It must end in `/api/v1` and point at the backend that serves the
+frontend.
+
+- Pass it as a process-level variable as shown above. Do **not** edit
+  `frontend/.env.local` to repair a release: Next.js resolves
+  `.env.production.local` > `.env.local` > `.env.production` > `.env`, so a
+  personal `.env.local` silently wins and bakes `http://localhost:8000` into
+  the bundle. Changing `.env` in cPanel after upload cannot repair it.
+- `BACKEND_API_BASE_URL` (server-only, suffix **`/api/v1/public`**) is used by
+  the signed prerender reads during the release build. Pin it explicitly as
+  shown; a local dotenv file or the loopback default would otherwise silently
+  change the release target. The repository-variable equivalents
+  (`PRODUCTION_API_URL` / `NEXT_PUBLIC_BACKEND_API_BASE_URL`) are what
+  `release.yml` selects for CI builds — verify those configured values before
+  choosing this local target.
+- `NEXT_PUBLIC_APP_VERSION` and `NEXT_PUBLIC_GIT_SHA` populate the release
+  identity shown at `/cms/dashboard/system-updates`; derive them from `VERSION`
+  and the packaged commit as shown so a correctly versioned package cannot
+  report a stale or `dev` identity.
+- `BACKEND_API_KEY_ID=build-v1` selects `BACKEND_API_BUILD_SHARED_SECRET` for
+  signed release prerender reads. It is a different key from the runtime
+  `BACKEND_API_SHARED_SECRET`; the wrong combination fails signed reads.
+- Export **both** secrets into the process environment as well. `scan-secrets`
+  reads them from `process.env`, not from the dotenv files, so a build that
+  compiles and prerenders cleanly still exits 1 with
+  `No real secrets configured in environment` and the browser artifact receipt
+  is never recorded. CI provides them from its protected environment; locally
+  read them from `frontend/.env.production` and pass them without echoing.
+  Never write the values into the command line or the script itself.
+
+### Validation-only builds are not releasable
+
+`npm run build:validation` runs with `CI_ALLOW_EMPTY_CMS_PRERENDER=1` so it can
+build without a reachable backend. Its output is for validation only. Never
+upload or distribute it as a production release, and never substitute it when a
+release build fails — fix the backend and rebuild instead.
+
+### Artifact verification
+
+`npm run build:release` records `frontend/.next/browser-artifact.json`: the
+selected base, the build ID, and a SHA-256 for every static file.
+`ops/scripts/cpanel-package.sh` re-verifies that receipt against the compiled
+chunks **before creating any archive**, and again on the staged copy. Packaging
+fails closed if the compiled browser base is missing, loopback, different from
+the selected target, or if any file changed after the receipt was written.
+
+Verify an archive before uploading (the archive name is derived from `VERSION`,
+matching the package builder's output):
+
+```bash
+bash ops/scripts/cpanel-package.test.sh "web-cms-$(tr -d '[:space:]' < VERSION).tar.gz"
+```
+
+The same variable is required when *creating* the package. `cpanel-package.sh`
+validates the compiled base against it before clearing caches and again on the
+staged copy, so packaging fails closed if it is unset, loopback, or different
+from what the bundle actually calls.
+
+### Frontend replacement and rollback
+
+1. Before replacing, download the current `frontend/` application root and its
+   `.next/` assets out of band, and record the active Node.js application root
+   and startup file.
+2. Upload the verified archive and extract it over the application root so the
+   server code and static chunks come from the **same** build. Mixing old and
+   new chunks leaves stale behavior behind.
+3. Preserve the production environment settings and restart the application
+   from the cPanel Node.js UI.
+4. In a fresh browser session, open `/cms/login` and confirm no authentication
+   request targets `localhost`. A logged-out `auth/user` HTTP 401 is an
+   expected unauthenticated response, not a transport regression.
+5. To roll back, restore the saved application root and matching assets,
+   preserve runtime configuration, restart through cPanel, and re-verify.
+   Restoring the pre-fix bundle only returns the previous state — it still
+   contains the localhost login defect, so it is not a recovery.
 
 If build passes, package files.
 
