@@ -1,0 +1,19 @@
+frontend/src/components/public/preview-pdf-proof.test.tsx
+  s_d79749604f85c8::t_f95f73109df176 1-85
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "09cd9d4fdbc336ffb5c8ec980d01396247c401d9",
+  "prompts": {},
+  "sessions": {
+    "s_d79749604f85c8": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_f32a4bec3ffeaDd6uYJSfsXgef",
+        "model": "unknown"
+      },
+      "human_author": "ragrin <kwanterpepen@gmail.com>"
+    }
+  }
+}
