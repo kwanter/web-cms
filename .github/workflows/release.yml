@@ -262,6 +262,9 @@ jobs:
             rm -rf .next
             node scripts/build-ledger.mjs --reset
             if npm run build; then
+              # Record the receipt so the cPanel packaging verify step can
+              # re-verify the same artifact against this build's base.
+              node scripts/check-browser-artifact.mjs --record
               echo "::endgroup::"
               exit 0
             fi
