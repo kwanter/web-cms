@@ -6,9 +6,16 @@ migrations — the filename carries the version it matches.
 
 ## Files
 
-- `schema-v1.10.0.sql` — full structure (35 tables) + the `migrations` table rows
-  as of v1.10.0 (newest migration `2026_08_21_000001`). v1.9.0 and v1.10.0 added
-  **no** schema changes; this is the current shape.
+- `schema-v1.18.0.sql` — **current** full structure (35 tables) + the
+  `migrations` table rows as of v1.18.0 (58 migrations, newest
+  `2026_09_19_000001_add_unique_to_surveys_type_period`). Generated from the
+  real Laravel migrations against MySQL 8. Use this for fresh installs. The
+  private-PDF feature (v1.17/v1.18) adds **no** schema changes, so no new delta
+  pack is required: `delta-2026-09-21.sql` already brings a pre-2026-09-21
+  database to migration 58.
+- `schema-v1.10.0.sql` — superseded full structure (35 tables) + `migrations`
+  rows as of v1.10.0 (newest migration `2026_08_21_000001`). Kept for
+  reference; v1.9.0 and v1.10.0 added **no** schema changes either.
 - `delta-2026-09-10-audit-logs.sql` — one-table fix (SUPERSEDED by the
   prod-sync pack below, kept for reference).
 - `delta-2026-09-10-prod-sync.sql` — **the full production delta** built from
@@ -27,13 +34,14 @@ migrations — the filename carries the version it matches.
   `surveys_survey_type_period_unique`, and records the migration row. Includes
   a duplicate pre-flight check that must return zero rows. Run AFTER
   delta-2026-09-13.sql if that one was never applied. After running:
-  migrations count = 58.
+  migrations count = 58 — which is still the current count (no later release
+  added a migration).
 
 ## Which case are you in?
 
 ### 1. Fresh / empty database (new install)
 
-Import `schema-v1.10.0.sql` via phpMyAdmin → Import. It creates every table and
+Import `schema-v1.18.0.sql` via phpMyAdmin → Import. It creates every table and
 inserts the `migrations` rows so a later `php artisan migrate` (the updater runs
 `migrate --force` best-effort on every cutover) knows everything is applied and
 skips instead of failing on existing tables.
@@ -52,8 +60,8 @@ database:
 SELECT COUNT(*) AS applied FROM migrations;
 ```
 
-- **55** → your database matches v1.10.0 exactly. Nothing to do.
-- **Fewer than 55** → run
+- **58** → your database matches v1.18.0 exactly. Nothing to do.
+- **Fewer than 58** → run
   `SELECT migration FROM migrations ORDER BY batch, id;`, paste the output to the
   assistant, and you'll get an exact per-migration delta pack in MySQL dialect.
 
@@ -78,6 +86,36 @@ would lose existing post taxonomy. Ask for the generated delta instead of
 hand-writing it.
 
 ## Regenerating
+
+Variant A — standalone MySQL 8 container (no `.env.docker` needed; used to
+produce `schema-v1.18.0.sql`):
+
+```bash
+# from repo root
+docker run -d --name webcms-schema-probe \
+  -e MYSQL_ROOT_PASSWORD=probepw -e MYSQL_DATABASE=web_cms_schema_probe \
+  -p 13306:3306 mysql:8.0
+until docker exec webcms-schema-probe mysqladmin ping -uroot -pprobepw --silent; do sleep 1; done
+
+cd backend
+DB_CONNECTION=mysql DB_HOST=127.0.0.1 DB_PORT=13306 DB_DATABASE=web_cms_schema_probe \
+  DB_USERNAME=root DB_PASSWORD=probepw APP_KEY="base64:$(openssl rand -base64 32)" \
+  php artisan migrate --force
+cd ..
+
+docker exec webcms-schema-probe sh -c \
+  'mysqldump -uroot -pprobepw --no-data --skip-comments --set-gtid-purged=OFF web_cms_schema_probe' \
+  > ops/sql/schema-<VERSION>.sql
+docker exec webcms-schema-probe sh -c \
+  'mysqldump -uroot -pprobepw --no-create-info --skip-comments --set-gtid-purged=OFF web_cms_schema_probe migrations' \
+  >> ops/sql/schema-<VERSION>.sql
+docker rm -f webcms-schema-probe
+```
+
+Verify before committing: `grep -c '^CREATE TABLE'` = 35, and the migrations
+INSERT carries one tuple per migration (58 at v1.18.0).
+
+Variant B — the docker compose stack (requires `.env.docker`):
 
 ```bash
 # from repo root; requires the docker stack running
