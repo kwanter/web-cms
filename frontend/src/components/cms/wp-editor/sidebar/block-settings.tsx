@@ -91,9 +91,9 @@ export function BlockSettings({ block, canvasRef, onReplaceImage, onOpenListView
             value={typeof block.attrs?.pdfEmbed === "string" && block.attrs.pdfEmbed === "0" ? "card" : block.attrs?.pdfEmbed === "1" ? "viewer" : "inherit"}
             onChange={(event) => canvasRef.current?.setPdfEmbedOverride(block.pos, event.target.value as "inherit" | "viewer" | "card")}
           >
-            <option value="inherit">Ikut pengaturan dokumen</option>
-            <option value="viewer">Selalu tampil sebagai viewer</option>
-            <option value="card">Selalu kartu unduhan</option>
+            <option value="inherit">Inherit</option>
+            <option value="viewer">Always viewer</option>
+            <option value="card">Always card</option>
           </select>
         </section>
       ) : null}
