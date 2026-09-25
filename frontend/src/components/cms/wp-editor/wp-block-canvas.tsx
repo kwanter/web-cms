@@ -41,6 +41,8 @@ export type WpBlockCanvasHandle = {
   openReplaceImageDialog: () => void;
   setTextAlign: (align: "left" | "center" | "right" | "justify") => void;
   setHeadingLevel: (level: 2 | 3 | 4) => void;
+  /** Tri-state pdf embed override on a wpAttachment block (spec §3.3 REQ-009). */
+  setPdfEmbedOverride: (pos: number, value: "inherit" | "viewer" | "card") => void;
 };
 
 function tableCellBackgroundAttributes() {
@@ -283,6 +285,21 @@ export function WpBlockCanvas({ value, onChange, onEditorStateChange, ref }: { v
     setImageDialogOpen(true);
   }, []);
 
+  const setPdfEmbedOverride = useCallback((pos: number, value: "inherit" | "viewer" | "card") => {
+    if (!editor) return;
+    // "inherit" removes the attribute so the block follows the document-level
+    // toggle (spec-feature-pdf-viewer-toggle §3.2 REQ-004/§3.3 REQ-009).
+    const pdfEmbed = value === "viewer" ? "1" : value === "card" ? "0" : null;
+    editor
+      .chain()
+      .focus()
+      .setNodeSelection(Math.max(0, pos))
+      .updateAttributes("wpAttachment", { pdfEmbed })
+      .run();
+    onChange(editor.getHTML());
+    emitEditorState(editor);
+  }, [editor, emitEditorState, onChange]);
+
   useImperativeHandle(ref, () => ({
     focus: () => editor?.chain().focus().run(),
     focusBlock,
@@ -293,7 +310,8 @@ export function WpBlockCanvas({ value, onChange, onEditorStateChange, ref }: { v
     openReplaceImageDialog,
     setTextAlign: (align) => editor?.chain().focus().setTextAlign(align).run(),
     setHeadingLevel: (level) => editor?.chain().focus().setHeading({ level }).run(),
-  }), [deleteSelectionOrBlock, editor, focusBlock, moveBlock, openReplaceImageDialog, replaceSelectedImage, updateImage]);
+    setPdfEmbedOverride,
+  }), [deleteSelectionOrBlock, editor, focusBlock, moveBlock, openReplaceImageDialog, replaceSelectedImage, setPdfEmbedOverride, updateImage]);
 
   useEffect(() => {
     if (!editor) return;

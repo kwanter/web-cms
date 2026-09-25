@@ -4,6 +4,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { WpBlockCanvas } from "./wp-block-canvas";
 
+import type { WpBlockCanvasHandle } from "./wp-block-canvas";
+
 let getClientRectsSpy: ReturnType<typeof vi.spyOn> | undefined;
 
 beforeEach(() => {
@@ -38,5 +40,30 @@ describe("WpBlockCanvas attachment insertion", () => {
 
     await waitFor(() => expect(onChange).toHaveBeenCalledWith(expect.stringContaining('class="wp-attachment"')));
     expect(onChange).toHaveBeenLastCalledWith(expect.stringContaining('href="/storage/attachments/report.pdf"'));
+  });
+});
+
+describe("WpBlockCanvas pdf embed override (spec-feature-pdf-viewer-toggle §3.3 REQ-009)", () => {
+  const ATTACHMENT_MARKUP =
+    '<div class="wp-attachment" data-file-mime="application/pdf" data-file-name="sop.pdf"><a href="/storage/attachments/sop.pdf">sop.pdf</a></div>';
+
+  it("writes and clears the data-pdf-embed override through the canvas handle", async () => {
+    const onChange = vi.fn();
+    const ref = { current: null as WpBlockCanvasHandle | null };
+    render(<WpBlockCanvas value={ATTACHMENT_MARKUP} onChange={onChange} ref={ref} />);
+    await waitFor(() => expect(ref.current).not.toBeNull());
+
+    ref.current!.setPdfEmbedOverride(0, "card");
+    await waitFor(() => expect(onChange).toHaveBeenLastCalledWith(expect.stringContaining('data-pdf-embed="0"')));
+
+    ref.current!.setPdfEmbedOverride(0, "viewer");
+    await waitFor(() => expect(onChange).toHaveBeenLastCalledWith(expect.stringContaining('data-pdf-embed="1"')));
+
+    ref.current!.setPdfEmbedOverride(0, "inherit");
+    await waitFor(() => {
+      const last = onChange.mock.lastCall?.[0] as string;
+      expect(last).toContain('class="wp-attachment"');
+      expect(last).not.toContain("data-pdf-embed");
+    });
   });
 });
