@@ -1,6 +1,6 @@
 "use client";
 
-import { AlignCenter, AlignJustify, AlignLeft, AlignRight, ArrowDown, ArrowUp, Heading2, MousePointer2, Table2, Trash2 } from "lucide-react";
+import { AlignCenter, AlignJustify, AlignLeft, AlignRight, ArrowDown, ArrowUp, FileText, Heading2, MousePointer2, Table2, Trash2 } from "lucide-react";
 
 import { ImageSettings } from "@/components/cms/wp-editor/sidebar/image-settings";
 import { Button } from "@/components/ui/button";
@@ -23,6 +23,12 @@ function BlockSummary({ block }: { block: WpSelectedBlock }) {
       </div>
     </section>
   );
+}
+
+function isPdfAttachment(attrs?: Record<string, unknown>): boolean {
+  const mime = typeof attrs?.fileMime === "string" ? attrs.fileMime : "";
+  const name = typeof attrs?.fileName === "string" ? attrs.fileName : "";
+  return mime === "application/pdf" || name.toLowerCase().endsWith(".pdf");
 }
 
 export function BlockSettings({ block, canvasRef, onReplaceImage, onOpenListView }: { block: WpSelectedBlock | null; canvasRef: RefObject<WpBlockCanvasHandle | null>; onReplaceImage: () => void; onOpenListView?: () => void }) {
@@ -73,6 +79,22 @@ export function BlockSettings({ block, canvasRef, onReplaceImage, onOpenListView
         <section className="rounded-2xl border border-blue-100 bg-blue-50 p-4 text-sm text-blue-800">
           <div className="mb-2 flex items-center gap-2 font-semibold"><Table2 className="size-4" />Table tools</div>
           Use the inline toolbar while your cursor is inside the table for rows, columns, headers, merge, alignment, and cell background.
+        </section>
+      ) : null}
+
+      {block.type === "wpAttachment" && isPdfAttachment(block.attrs) ? (
+        <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+          <div className="mb-3 flex items-center gap-2"><FileText className="size-4 text-blue-500" /><Label htmlFor="wp-block-pdf-viewer-override">PDF Viewer</Label></div>
+          <select
+            id="wp-block-pdf-viewer-override"
+            className="h-9 w-full rounded-md border border-slate-200 bg-white px-2 text-sm"
+            value={typeof block.attrs?.pdfEmbed === "string" && block.attrs.pdfEmbed === "0" ? "card" : block.attrs?.pdfEmbed === "1" ? "viewer" : "inherit"}
+            onChange={(event) => canvasRef.current?.setPdfEmbedOverride(block.pos, event.target.value as "inherit" | "viewer" | "card")}
+          >
+            <option value="inherit">Ikut pengaturan dokumen</option>
+            <option value="viewer">Selalu tampil sebagai viewer</option>
+            <option value="card">Selalu kartu unduhan</option>
+          </select>
         </section>
       ) : null}
 
