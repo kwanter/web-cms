@@ -64,6 +64,14 @@ describe("published pdf viewer toggle rendering (spec-feature-pdf-viewer-toggle 
     );
   });
 
+  it("does not import pdf.js when the document toggle is off (REQ-007)", async () => {
+    render(<NewsDetailScreen data={newsData(false)} />);
+
+    await new Promise((resolve) => setTimeout(resolve, 0));
+
+    expect(pdfModuleLoadedMock).not.toHaveBeenCalled();
+  });
+
   it("renders the viewer when the toggle is on (AC-001)", () => {
     getDocumentMock.mockImplementation(() => ({
       promise: Promise.reject(new Error("no network in jsdom")),

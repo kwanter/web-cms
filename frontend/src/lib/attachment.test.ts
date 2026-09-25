@@ -761,6 +761,15 @@ describe("pdf viewer toggle presentation (spec-feature-pdf-viewer-toggle)", () =
     expect(download.getAttribute("download")).toBe("sop.pdf");
   });
 
+  it("does not import pdf.js when the document toggle is off (REQ-007)", async () => {
+    const container = upgradeWithOptions(unstampedPdfBlock, { pdfViewerEnabled: false });
+
+    await renderPdfViewers(container);
+
+    expect(pdfModuleLoadedMock).not.toHaveBeenCalled();
+    expect(getDocumentMock).not.toHaveBeenCalled();
+  });
+
   it("forces the viewer for an explicit data-pdf-embed=1 block even when the toggle is off (AC-003)", () => {
     const container = upgradeWithOptions(
       unstampedPdfBlock.replace('class="wp-attachment"', 'class="wp-attachment" data-pdf-embed="1"'),
