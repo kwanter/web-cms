@@ -37,6 +37,16 @@ export function resolvePdfPresentation(attr: string | null, pdfViewerEnabled: bo
   return pdfViewerEnabled ? "viewer" : "card";
 }
 
+export function isPdfAttachment({ mimeType, name }: { mimeType?: unknown; name?: unknown }): boolean {
+  return mimeType === "application/pdf" || (typeof name === "string" && name.toLowerCase().endsWith(".pdf"));
+}
+
+export function pdfEmbedToOverride(value: unknown): "inherit" | "viewer" | "card" {
+  if (value === "0") return "card";
+  if (value === "1") return "viewer";
+  return "inherit";
+}
+
 const LOCAL_ATTACHMENT_PATH = ATTACHMENT_PROXY_STORAGE_PATH_PATTERN;
 
 function escapeHtml(value: string): string {
@@ -88,7 +98,7 @@ export function parseAttachmentBlock(block: HTMLElement): WpAttachment | null {
     name,
     size: Number.isFinite(size) ? size : undefined,
     mimeType,
-    isPdf: mimeType === "application/pdf" || pathname.toLowerCase().endsWith(".pdf"),
+    isPdf: isPdfAttachment({ mimeType, name: pathname }),
   };
 }
 

@@ -5,6 +5,7 @@ import { AlignCenter, AlignJustify, AlignLeft, AlignRight, ArrowDown, ArrowUp, F
 import { ImageSettings } from "@/components/cms/wp-editor/sidebar/image-settings";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
+import { isPdfAttachment, pdfEmbedToOverride } from "@/lib/attachment";
 
 import type { WpBlockCanvasHandle } from "@/components/cms/wp-editor/wp-block-canvas";
 import type { WpSelectedBlock } from "@/components/cms/wp-editor/wp-editor-state";
@@ -23,12 +24,6 @@ function BlockSummary({ block }: { block: WpSelectedBlock }) {
       </div>
     </section>
   );
-}
-
-function isPdfAttachment(attrs?: Record<string, unknown>): boolean {
-  const mime = typeof attrs?.fileMime === "string" ? attrs.fileMime : "";
-  const name = typeof attrs?.fileName === "string" ? attrs.fileName : "";
-  return mime === "application/pdf" || name.toLowerCase().endsWith(".pdf");
 }
 
 export function BlockSettings({ block, canvasRef, onReplaceImage, onOpenListView }: { block: WpSelectedBlock | null; canvasRef: RefObject<WpBlockCanvasHandle | null>; onReplaceImage: () => void; onOpenListView?: () => void }) {
@@ -82,13 +77,13 @@ export function BlockSettings({ block, canvasRef, onReplaceImage, onOpenListView
         </section>
       ) : null}
 
-      {block.type === "wpAttachment" && isPdfAttachment(block.attrs) ? (
+      {block.type === "wpAttachment" && isPdfAttachment({ mimeType: block.attrs?.fileMime, name: block.attrs?.fileName }) ? (
         <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
           <div className="mb-3 flex items-center gap-2"><FileText className="size-4 text-blue-500" /><Label htmlFor="wp-block-pdf-viewer-override">PDF Viewer</Label></div>
           <select
             id="wp-block-pdf-viewer-override"
             className="h-9 w-full rounded-md border border-slate-200 bg-white px-2 text-sm"
-            value={typeof block.attrs?.pdfEmbed === "string" && block.attrs.pdfEmbed === "0" ? "card" : block.attrs?.pdfEmbed === "1" ? "viewer" : "inherit"}
+            value={pdfEmbedToOverride(block.attrs?.pdfEmbed)}
             onChange={(event) => canvasRef.current?.setPdfEmbedOverride(block.pos, event.target.value as "inherit" | "viewer" | "card")}
           >
             <option value="inherit">Inherit</option>
