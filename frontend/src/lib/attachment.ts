@@ -53,12 +53,10 @@ export function attachmentHtml({ url, name, size, mime_type }: WpAttachmentInser
   const safeName = escapeHtml(name || url.split("/").pop() || "berkas");
   const sizeAttr = typeof size === "number" && Number.isFinite(size) ? ` data-file-size="${size}"` : "";
   const mimeAttr = mime_type ? ` data-file-mime="${escapeHtml(mime_type)}"` : "";
-  // CON-002: the embed flag is the PDF marker; video/audio blocks omit it so
-  // stored markup stays truthful (dispatch reads data-file-mime).
-  const isPdf = mime_type === "application/pdf" || url.toLowerCase().endsWith(".pdf");
-  const pdfAttr = isPdf ? ' data-pdf-embed="1"' : "";
-
-  return `<div class="wp-attachment"${pdfAttr}${sizeAttr}${mimeAttr} data-file-name="${safeName}"><a href="${escapeHtml(url)}">${safeName}</a></div>`;
+  // spec-feature-pdf-viewer-toggle §3.2 REQ-005: stored markup carries no
+  // data-pdf-embed marker — presentation resolves at render time from the
+  // attribute override and the document-level toggle (supersedes CON-002).
+  return `<div class="wp-attachment"${sizeAttr}${mimeAttr} data-file-name="${safeName}"><a href="${escapeHtml(url)}">${safeName}</a></div>`;
 }
 
 /** Extract the attachment reference from a `div.wp-attachment` block. */
