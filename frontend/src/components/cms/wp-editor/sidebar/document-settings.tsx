@@ -2,6 +2,7 @@
 
 import { ExcerptPanel } from "@/components/cms/wp-editor/sidebar/excerpt-panel";
 import { PageSettings } from "@/components/cms/wp-editor/sidebar/page-settings";
+import { PdfViewerPanel } from "@/components/cms/wp-editor/sidebar/pdf-viewer-panel";
 import { PermalinkPanel } from "@/components/cms/wp-editor/sidebar/permalink-panel";
 import { PostSettings } from "@/components/cms/wp-editor/sidebar/post-settings";
 import { StatusPanel } from "@/components/cms/wp-editor/sidebar/status-panel";
@@ -14,6 +15,7 @@ export function DocumentSettings({ document, onChange, onSlugChange }: { documen
       <StatusPanel document={document} onChange={onChange} />
       <PermalinkPanel slug={document.slug} onChange={onSlugChange} />
       {document.type === "post" ? <PostSettings document={document} onChange={onChange} /> : <PageSettings />}
+      <PdfViewerPanel document={document} onChange={onChange} />
       <ExcerptPanel value={document.excerpt} onChange={(excerpt) => onChange({ excerpt })} />
     </div>
   );
