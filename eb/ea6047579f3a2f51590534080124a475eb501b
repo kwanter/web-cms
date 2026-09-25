@@ -1,0 +1,27 @@
+backend/tests/Feature/Api/V1/Contract/PublicWireShapeSnapshotTest.php
+  s_0732e313cece3f::t_9f1388a0e06463 216,257,274,299
+frontend/src/lib/cms-types.ts
+  s_0732e313cece3f::t_826db32f4fb226 375
+backend/app/Http/Resources/Api/V1/Public/PublicPostResource.php
+  s_0732e313cece3f::t_ad5a901e9552be 37
+backend/tests/Feature/Api/V1/Contract/PublicPostContractTest.php
+  s_0732e313cece3f::t_76c10eff2315f6 111,155
+  s_0732e313cece3f::t_e762544e2475d6 56-81
+  s_0732e313cece3f::t_d91d98d69dc64c 9
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "ebea6047579f3a2f51590534080124a475eb501b",
+  "prompts": {},
+  "sessions": {
+    "s_0732e313cece3f": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_f2bfce8c6ffeed2k0pd3txMZIh",
+        "model": "unknown"
+      },
+      "human_author": "ragrin <kwanterpepen@gmail.com>"
+    }
+  }
+}
