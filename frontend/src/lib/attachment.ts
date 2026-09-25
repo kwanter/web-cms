@@ -23,6 +23,20 @@ export type WpAttachmentInsertValue = {
   mime_type?: string;
 };
 
+export type PdfPresentation = "viewer" | "card";
+
+/**
+ * Resolve how a published PDF attachment block presents (spec
+ * spec-feature-pdf-viewer-toggle §3.2 REQ-004): the stored tri-state
+ * `data-pdf-embed` attribute wins ("1" viewer, "0" download card); absence —
+ * and any unexpected value — inherits the document-level toggle.
+ */
+export function resolvePdfPresentation(attr: string | null, pdfViewerEnabled: boolean): PdfPresentation {
+  if (attr === "0") return "card";
+  if (attr === "1") return "viewer";
+  return pdfViewerEnabled ? "viewer" : "card";
+}
+
 const LOCAL_ATTACHMENT_PATH = ATTACHMENT_PROXY_STORAGE_PATH_PATTERN;
 
 function escapeHtml(value: string): string {
@@ -121,11 +135,14 @@ function appendAttachmentMeta(parent: HTMLElement, attachment: WpAttachment, cla
 
 /**
  * Replace every `div.wp-attachment` in the container with its published
- * rendering: a pdf.js viewer placeholder + download link for PDFs, a download
- * card for other documents. Idempotent — upgraded blocks no longer match
- * `div.wp-attachment > a[href]`.
+ * rendering: a pdf.js viewer placeholder + download link for PDFs that resolve
+ * to the viewer presentation, a download card otherwise (other documents, and
+ * PDFs when the document toggle or a `data-pdf-embed` override says so). See
+ * spec-feature-pdf-viewer-toggle.md §3.2. Idempotent — upgraded blocks no
+ * longer match `div.wp-attachment > a[href]`.
  */
-export function upgradeAttachmentBlocks(container: HTMLElement): void {
+export function upgradeAttachmentBlocks(container: HTMLElement, options?: { pdfViewerEnabled?: boolean }): void {
+  const pdfViewerEnabled = options?.pdfViewerEnabled ?? true;
   const blocks = Array.from(container.querySelectorAll<HTMLElement>("div.wp-attachment"));
   for (const block of blocks) {
     if (block.querySelector(".wp-attachment-viewer, .wp-attachment-card, .wp-attachment-media")) continue;
@@ -138,7 +155,10 @@ export function upgradeAttachmentBlocks(container: HTMLElement): void {
     download.setAttribute("download", attachment.name);
     download.textContent = `Unduh ${attachment.name}`;
 
-    if (attachment.isPdf) {
+    if (
+      attachment.isPdf &&
+      resolvePdfPresentation(block.getAttribute("data-pdf-embed"), pdfViewerEnabled) === "viewer"
+    ) {
       block.innerHTML = "";
       const viewer = document.createElement("div");
       viewer.className = "wp-attachment-viewer";
