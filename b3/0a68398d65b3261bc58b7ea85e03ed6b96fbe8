@@ -1,0 +1,19 @@
+backend/tests/Feature/PdfEmbedBackfillMigrationTest.php
+  s_53886809fad91c::t_155dcd671a709f 6,27
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "b30a68398d65b3261bc58b7ea85e03ed6b96fbe8",
+  "prompts": {},
+  "sessions": {
+    "s_53886809fad91c": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_f279bc765ffegzQ5h314HToVyK",
+        "model": "unknown"
+      },
+      "human_author": "ragrin <kwanterpepen@gmail.com>"
+    }
+  }
+}
