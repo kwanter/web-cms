@@ -103,6 +103,7 @@ export function mapPostDetailScreenData(
       sidebarLatestItems: [],
       sidebarSurveyItems: [],
       sidebarSurveyFormUrl: "",
+      pdfViewerEnabled: true,
     };
   }
 
@@ -129,6 +130,7 @@ export function mapPostDetailScreenData(
       { label: "Kategori", value: categoryLabel(post.type_category) },
     ],
     bodyHtml: post.content ?? "<p>Konten belum tersedia.</p>",
+    pdfViewerEnabled: post.pdf_viewer_enabled,
     mediaItems: media
       .filter((item) => {
         const hasValidContent = item.file_path !== null || item.embed_url !== null;
