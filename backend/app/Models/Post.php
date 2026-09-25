@@ -20,6 +20,15 @@ class Post extends Model
     use HasFactory;
     use SoftDeletes;
 
+    /**
+     * Mirrors the posts.pdf_viewer_enabled DB default (spec
+     * spec-feature-pdf-viewer-toggle §3.1 REQ-001) so a freshly created model
+     * reports true when the field is omitted, instead of an unset null.
+     */
+    protected $attributes = [
+        'pdf_viewer_enabled' => true,
+    ];
+
     protected static function booted(): void
     {
         static::saving(function (Post $post): void {
@@ -31,15 +40,6 @@ class Post extends Model
             }
         });
     }
-
-    /**
-     * Mirrors the posts.pdf_viewer_enabled DB default (spec
-     * spec-feature-pdf-viewer-toggle §3.1 REQ-001) so a freshly created model
-     * reports true when the field is omitted, instead of an unset null.
-     */
-    protected $attributes = [
-        'pdf_viewer_enabled' => true,
-    ];
 
     protected $fillable = [
         'title',

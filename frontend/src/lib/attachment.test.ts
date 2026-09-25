@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { attachmentHtml, attachmentProxyUrl, parseAttachmentBlock, renderPdfViewers, resolvePdfPresentation, upgradeAttachmentBlocks } from "./attachment";
+import { attachmentHtml, attachmentProxyUrl, isPdfAttachment, parseAttachmentBlock, renderPdfViewers, resolvePdfPresentation, upgradeAttachmentBlocks } from "./attachment";
 import { sanitizeHtml } from "./sanitize-html";
 
 const { getDocumentMock, pdfModuleLoadedMock } = vi.hoisted(() => ({
@@ -150,6 +150,17 @@ describe("parseAttachmentBlock", () => {
       mimeType: "application/pdf",
       size: 1048576,
     });
+  });
+});
+
+describe("isPdfAttachment", () => {
+  it.each([
+    [{ mimeType: "application/pdf", name: "download" }, true],
+    [{ mimeType: "application/octet-stream", name: "manual.pdf" }, true],
+    [{ mimeType: "application/octet-stream", name: "manual.PDF" }, true],
+    [{ mimeType: "application/msword", name: "letter.doc" }, false],
+  ])("classifies %j as PDF: %s", (attachment, expected) => {
+    expect(isPdfAttachment(attachment)).toBe(expected);
   });
 });
 
@@ -808,6 +819,16 @@ describe("pdf viewer toggle presentation (spec-feature-pdf-viewer-toggle)", () =
 
     expect(container.querySelector("video")).not.toBeNull();
     expect(container.querySelector(".wp-attachment-card")).toBeNull();
+  });
+
+  it.each([
+    ["audio", '<div class="wp-attachment" data-file-mime="audio/mpeg" data-file-name="intro.mp3"><a href="/storage/media/aB3xY9zQ/2026/09/intro.mp3">intro.mp3</a></div>', "audio"],
+    ["document", '<div class="wp-attachment" data-file-mime="application/vnd.openxmlformats-officedocument.wordprocessingml.document" data-file-name="manual.docx"><a href="/storage/attachments/manual.docx">manual.docx</a></div>', ".wp-attachment-card"],
+  ])("leaves %s attachment rendering unchanged when the PDF toggle is off (AC-010)", (_kind, html, expectedSelector) => {
+    const container = upgradeWithOptions(html, { pdfViewerEnabled: false });
+
+    expect(container.querySelector(expectedSelector)).not.toBeNull();
+    expect(container.querySelector(".wp-attachment-viewer")).toBeNull();
   });
 
   it("stays idempotent when upgraded twice with the toggle off", () => {

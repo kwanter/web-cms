@@ -2,6 +2,8 @@ import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { pdfEmbedToOverride } from "@/lib/attachment";
+
 import { BlockSettings } from "./block-settings";
 
 import type { WpBlockCanvasHandle } from "../wp-block-canvas";
@@ -74,6 +76,14 @@ describe("BlockSettings pdf viewer override (spec-feature-pdf-viewer-toggle §3.
     pos: 6,
     attrs: { fileName: "standar.docx", fileMime: "application/vnd.openxmlformats-officedocument.wordprocessingml.document" },
   };
+
+  it.each([
+    [undefined, "inherit"],
+    ["1", "viewer"],
+    ["0", "card"],
+  ])("maps stored override %j to %s", (value, expected) => {
+    expect(pdfEmbedToOverride(value)).toBe(expected);
+  });
 
   it("offers the tri-state override for pdf attachment blocks, defaulting to inherit", () => {
     renderSidebar({}, pdfAttachmentBlock);
