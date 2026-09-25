@@ -10,8 +10,11 @@ export const WpAttachmentNode = Node.create({
 
   addAttributes() {
     return {
+      // spec-feature-pdf-viewer-toggle §3.2 REQ-005: absence must survive
+      // round-trips so unmarked blocks inherit the document-level toggle.
+      // "1"/"0" remain explicit viewer/card overrides.
       pdfEmbed: {
-        default: "1",
+        default: null,
         parseHTML: (element: HTMLElement) => element.getAttribute("data-pdf-embed"),
         renderHTML: (attributes: { pdfEmbed?: string | null }) =>
           attributes.pdfEmbed ? { "data-pdf-embed": attributes.pdfEmbed } : {},
