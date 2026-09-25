@@ -16,6 +16,8 @@ export type WpEditorDocument = {
   tags: string[];
   featuredImagePath: string | null;
   videoUrl: string | null;
+  /** Document-level PDF viewer toggle (spec-feature-pdf-viewer-toggle §3.1). */
+  pdfViewerEnabled: boolean;
 };
 
 export type WpEditorScreenProps = {

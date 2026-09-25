@@ -46,7 +46,18 @@ describe("mapWpDocumentToPayload", () => {
       featured_image_path: "/storage/hero.jpg",
       video_url: "https://youtu.be/x",
       published_at: null,
+      pdf_viewer_enabled: true,
     });
+  });
+
+  it("carries an explicit pdf viewer toggle value into the payload (spec-feature-pdf-viewer-toggle §3.3 REQ-008)", () => {
+    expect(mapWpDocumentToPayload(baseDoc({ pdfViewerEnabled: false })).pdf_viewer_enabled).toBe(false);
+    expect(mapWpDocumentToPayload(baseDoc({ pdfViewerEnabled: true })).pdf_viewer_enabled).toBe(true);
+  });
+
+  it("sends the toggle for page documents too (REQ-008 covers both editors)", () => {
+    const pagePayload = mapWpDocumentToPayload(baseDoc({ type: "page", pdfViewerEnabled: false }));
+    expect(pagePayload.pdf_viewer_enabled).toBe(false);
   });
 
   it("omits post-only fields for page documents", () => {
@@ -106,5 +117,26 @@ describe("mapAdminPostToWpDocument", () => {
     );
     expect(doc.typeCategory).toBe("berita");
     expect(doc.status).toBe("draft");
+  });
+
+  it("maps pdf_viewer_enabled and falls back to enabled when absent (deploy skew)", () => {
+    const doc = mapAdminPostToWpDocument("post", {
+      id: 2,
+      title: "Off",
+      slug: "off",
+      status: "draft",
+      content: "",
+      pdf_viewer_enabled: false,
+    } as AdminPost);
+    expect(doc.pdfViewerEnabled).toBe(false);
+
+    const legacy = mapAdminPostToWpDocument("post", {
+      id: 3,
+      title: "Legacy",
+      slug: "legacy",
+      status: "draft",
+      content: "",
+    } as unknown as AdminPost);
+    expect(legacy.pdfViewerEnabled).toBe(true);
   });
 });
