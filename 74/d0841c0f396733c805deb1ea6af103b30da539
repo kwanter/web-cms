@@ -1,0 +1,45 @@
+frontend/src/components/public-pages.test.tsx
+  s_0732e313cece3f::t_229b812776a20a 200
+  s_0732e313cece3f::t_8ac52360c4f75b 180
+frontend/src/lib/cms-mappers/pages.test.ts
+  s_0732e313cece3f::t_053f0a527bd5c0 1-35
+frontend/src/lib/cms-mappers/posts.test.ts
+  s_0732e313cece3f::t_556cf02f26f777 36,172
+  s_0732e313cece3f::t_8c12a105fa393b 220-233
+frontend/src/components/public/pdf-toggle-screens.test.tsx
+  s_0732e313cece3f::t_d23642ac55b683 68-70
+  s_0732e313cece3f::t_c0a74e14757ba7 1-67,71-86
+frontend/src/lib/cms-types.ts
+  s_0732e313cece3f::t_684ccad746c0ca 220-221,231-232
+frontend/src/lib/cms-mappers/posts.ts
+  s_0732e313cece3f::t_f92d21f943272e 106
+  s_0732e313cece3f::t_c1b19ab26bb51e 133
+frontend/src/lib/cms-mappers/home-sections.test.ts
+  s_0732e313cece3f::t_556cf02f26f777 83
+frontend/src/lib/cms-mappers.home-excerpt.test.ts
+  s_0732e313cece3f::t_556cf02f26f777 39
+frontend/src/components/public/news-detail-screen.tsx
+  s_0732e313cece3f::t_60ee31fb2c09c0 118,120
+frontend/src/lib/cms-mappers/pages.ts
+  s_0732e313cece3f::t_9ab509bbead89e 24
+frontend/src/lib/cms-mappers.test.ts
+  s_0732e313cece3f::t_556cf02f26f777 164,328,364
+frontend/src/components/public/static-page-screen.tsx
+  s_0732e313cece3f::t_a7a9843d5f7296 21,23
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "74d0841c0f396733c805deb1ea6af103b30da539",
+  "prompts": {},
+  "sessions": {
+    "s_0732e313cece3f": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_f2bfce8c6ffeed2k0pd3txMZIh",
+        "model": "unknown"
+      },
+      "human_author": "ragrin <kwanterpepen@gmail.com>"
+    }
+  }
+}
