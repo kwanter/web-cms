@@ -35,6 +35,7 @@ class PostResource extends JsonResource
             'video_url' => $this->video_url,
             'sync_to_gallery' => $this->sync_to_gallery,
             'is_featured' => $this->is_featured,
+            'pdf_viewer_enabled' => $this->pdf_viewer_enabled,
             'seo_title' => $this->seo_title,
             'seo_description' => $this->seo_description,
             'published_at' => $this->published_at?->toIso8601String(),
