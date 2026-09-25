@@ -82,6 +82,17 @@ describe("BlockSettings pdf viewer override (spec-feature-pdf-viewer-toggle §3.
     expect(select.value).toBe("inherit");
   });
 
+  it("uses the English PDF override labels from REQ-009", () => {
+    renderSidebar({}, pdfAttachmentBlock);
+
+    const select = screen.getByLabelText(/pdf viewer/i) as HTMLSelectElement;
+    expect(Array.from(select.options, (option) => option.textContent)).toEqual([
+      "Inherit",
+      "Always viewer",
+      "Always card",
+    ]);
+  });
+
   it("reflects stored data-pdf-embed values as viewer/card", () => {
     const viewer = renderSidebar({}, { ...pdfAttachmentBlock, attrs: { ...pdfAttachmentBlock.attrs, pdfEmbed: "1" } });
     expect((screen.getByLabelText(/pdf viewer/i) as HTMLSelectElement).value).toBe("viewer");
