@@ -1,0 +1,21 @@
+frontend/src/lib/attachment.test.ts
+  s_53886809fad91c::t_2b355c7b03c155 764-772
+frontend/src/components/public/pdf-toggle-screens.test.tsx
+  s_53886809fad91c::t_6a03ad60284b30 67-74
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "86751bc7babff9612883b1e3b2438c64a376f4c5",
+  "prompts": {},
+  "sessions": {
+    "s_53886809fad91c": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_f279bc765ffegzQ5h314HToVyK",
+        "model": "unknown"
+      },
+      "human_author": "ragrin <kwanterpepen@gmail.com>"
+    }
+  }
+}
