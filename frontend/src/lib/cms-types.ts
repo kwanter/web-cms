@@ -372,6 +372,7 @@ export type ApiPost = {
   seo_description: string | null;
   published_at: string | null;
   author_id: number | null;
+  pdf_viewer_enabled: boolean;
   author?: ApiAuthor | null;
   media?: ApiPostMedia[];
   categories?: string[];

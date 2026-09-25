@@ -213,7 +213,7 @@ class PublicWireShapeSnapshotTest extends TestCase
                     'id', 'title', 'slug', 'content', 'excerpt',
                     'featured_image_path', 'post_type', 'status',
                     'type_category', 'published_at', 'created_at', 'updated_at',
-                    'deleted_at', 'video_url', 'author_id', 'seo_title', 'seo_description',
+                    'deleted_at', 'pdf_viewer_enabled', 'video_url', 'author_id', 'seo_title', 'seo_description',
                     'media' => [
                         '*' => [
                             'media_type', 'file_path', 'title', 'mime_type',
@@ -254,7 +254,7 @@ class PublicWireShapeSnapshotTest extends TestCase
                 'id', 'title', 'slug', 'content', 'excerpt',
                 'featured_image_path', 'post_type', 'status',
                 'type_category', 'published_at', 'created_at', 'updated_at',
-                'deleted_at', 'video_url', 'author_id', 'seo_title', 'seo_description',
+                'deleted_at', 'pdf_viewer_enabled', 'video_url', 'author_id', 'seo_title', 'seo_description',
                 'media' => [
                     '*' => [
                         'media_type', 'file_path', 'title', 'mime_type',
@@ -271,7 +271,7 @@ class PublicWireShapeSnapshotTest extends TestCase
                     'id', 'title', 'slug', 'content', 'excerpt',
                     'featured_image_path', 'post_type', 'status',
                     'type_category', 'published_at', 'created_at', 'updated_at',
-                    'deleted_at', 'video_url', 'author_id', 'seo_title', 'seo_description',
+                    'deleted_at', 'pdf_viewer_enabled', 'video_url', 'author_id', 'seo_title', 'seo_description',
                     'media' => [
                         '*' => [
                             'media_type', 'file_path', 'title', 'mime_type',
@@ -296,7 +296,7 @@ class PublicWireShapeSnapshotTest extends TestCase
                 'id', 'title', 'slug', 'content', 'excerpt',
                 'featured_image_path', 'post_type', 'status',
                 'type_category', 'published_at', 'created_at', 'updated_at',
-                'deleted_at', 'video_url', 'author_id', 'seo_title', 'seo_description',
+                'deleted_at', 'pdf_viewer_enabled', 'video_url', 'author_id', 'seo_title', 'seo_description',
                 'media' => [
                     '*' => [
                         'media_type', 'file_path', 'title', 'mime_type',
