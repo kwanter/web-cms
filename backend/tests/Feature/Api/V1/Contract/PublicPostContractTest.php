@@ -6,6 +6,7 @@ use App\Models\Post;
 use App\Models\PostMedia;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\URL;
 use Illuminate\Testing\TestResponse;
 use Tests\TestCase;
 
@@ -52,6 +53,32 @@ class PublicPostContractTest extends TestCase
         ]);
     }
 
+    /**
+     * Pins the public + preview wire contract for the pdf viewer toggle
+     * (spec spec-feature-pdf-viewer-toggle §3.1 REQ-003, §5 AC-006).
+     */
+    public function test_public_and_preview_payloads_expose_pdf_viewer_enabled(): void
+    {
+        $post = $this->signedGetJson('/api/v1/public/posts/'.$this->post->slug)
+            ->assertOk()
+            ->json('post');
+        $this->assertIsBool($post['pdf_viewer_enabled']);
+        $this->assertTrue($post['pdf_viewer_enabled']);
+
+        $pageModel = Post::factory()->create(['post_type' => 'page', 'status' => 'published']);
+        $page = $this->signedGetJson('/api/v1/public/pages/'.$pageModel->slug)
+            ->assertOk()
+            ->json('page');
+        $this->assertTrue($page['pdf_viewer_enabled']);
+
+        // Signed draft preview carries the flag too (AC-006).
+        $previewUrl = URL::temporarySignedRoute('api.v1.public.previews.posts', now()->addMinutes(5), ['post' => $this->post]);
+        $preview = $this->signedGetJson($previewUrl)
+            ->assertOk()
+            ->json('post');
+        $this->assertTrue($preview['pdf_viewer_enabled']);
+    }
+
     public function test_internal_columns_do_not_leak_into_public_wire(): void
     {
         $response = $this->signedGetJson('/api/v1/public/posts/'.$this->post->slug);
@@ -81,7 +108,7 @@ class PublicPostContractTest extends TestCase
         $this->assertSame(
             [
                 'author', 'author_id', 'categories', 'content', 'created_at', 'deleted_at', 'excerpt',
-                'featured_image_path', 'id', 'media', 'post_type', 'published_at',
+                'featured_image_path', 'id', 'media', 'pdf_viewer_enabled', 'post_type', 'published_at',
                 'seo_description', 'seo_title', 'slug', 'status', 'tags', 'title',
                 'type_category', 'updated_at', 'video_url',
             ],
@@ -125,7 +152,7 @@ class PublicPostContractTest extends TestCase
         $this->assertSame(
             [
                 'author', 'author_id', 'content', 'created_at', 'deleted_at', 'excerpt',
-                'featured_image_path', 'id', 'media', 'post_type', 'published_at',
+                'featured_image_path', 'id', 'media', 'pdf_viewer_enabled', 'post_type', 'published_at',
                 'seo_description', 'seo_title', 'slug', 'status', 'title',
                 'type_category', 'updated_at', 'video_url',
             ],
