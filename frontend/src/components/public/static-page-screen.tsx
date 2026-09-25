@@ -18,9 +18,9 @@ export function StaticPageScreen({ data }: { data: StaticPageScreenData }) {
   useEffect(() => {
     const el = articleRef.current;
     if (!el) return;
-    upgradeAttachmentBlocks(el);
+    upgradeAttachmentBlocks(el, { pdfViewerEnabled: data.pdfViewerEnabled });
     void renderPdfViewers(el);
-  }, [data.bodyHtml]);
+  }, [data.bodyHtml, data.pdfViewerEnabled]);
 
   const isKetuaPage = data.variant === "ketua";
 

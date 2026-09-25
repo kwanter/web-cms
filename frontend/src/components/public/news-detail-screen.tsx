@@ -115,9 +115,9 @@ export function NewsDetailScreen({ data }: { data: PostDetailScreenData }) {
   useEffect(() => {
     const el = articleRef.current;
     if (!el) return;
-    upgradeAttachmentBlocks(el);
+    upgradeAttachmentBlocks(el, { pdfViewerEnabled: data.pdfViewerEnabled });
     void renderPdfViewers(el);
-  }, [data.bodyHtml]);
+  }, [data.bodyHtml, data.pdfViewerEnabled]);
 
   return (
     <div className="page-stack">

@@ -217,6 +217,8 @@ export type PostDetailScreenData = {
   sidebarLatestItems: ListItem[];
   sidebarSurveyItems: ListItem[];
   sidebarSurveyFormUrl: string;
+  /** Document-level PDF viewer toggle (spec-feature-pdf-viewer-toggle §3.1). */
+  pdfViewerEnabled: boolean;
 };
 
 export type StaticPageScreenData = {
@@ -226,6 +228,8 @@ export type StaticPageScreenData = {
   description: string;
   metaItems: DetailItem[];
   bodyHtml: string;
+  /** Document-level PDF viewer toggle (spec-feature-pdf-viewer-toggle §3.1). */
+  pdfViewerEnabled: boolean;
 };
 
 export type ApplicationsScreenData = {

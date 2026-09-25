@@ -33,6 +33,7 @@ const payload: ApiPostDetailResponse = {
     created_at: "2026-01-15T00:00:00.000Z",
     updated_at: "2026-01-15T00:00:00.000Z",
     deleted_at: null,
+    pdf_viewer_enabled: true,
     media: [
       {
         title: "Dokumen PDF",
@@ -168,6 +169,7 @@ describe("mapPostDetailScreenData sidebar", () => {
       created_at: "2026-01-10T00:00:00.000Z",
       updated_at: "2026-01-10T00:00:00.000Z",
       deleted_at: null,
+      pdf_viewer_enabled: true,
     };
   }
 
@@ -213,5 +215,19 @@ describe("mapPostDetailScreenData sidebar", () => {
 
     expect(data.sidebarSurveyItems).toEqual(surveyItems);
     expect(data.sidebarSurveyFormUrl).toBe("https://forms.example.com/s");
+  });
+});
+
+describe("mapPostDetailScreenData pdf viewer toggle (spec-feature-pdf-viewer-toggle §3.1 REQ-003)", () => {
+  it("maps pdf_viewer_enabled onto the screen model", () => {
+    const on = mapPostDetailScreenData({ ...payload, post: { ...payload.post, pdf_viewer_enabled: true } });
+    expect(on.pdfViewerEnabled).toBe(true);
+
+    const off = mapPostDetailScreenData({ ...payload, post: { ...payload.post, pdf_viewer_enabled: false } });
+    expect(off.pdfViewerEnabled).toBe(false);
+  });
+
+  it("falls back to enabled on the missing-payload branch", () => {
+    expect(mapPostDetailScreenData(null).pdfViewerEnabled).toBe(true);
   });
 });
