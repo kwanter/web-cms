@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Post;
+use Illuminate\Database\Migrations\Migration;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
@@ -23,7 +24,7 @@ class PdfEmbedBackfillMigrationTest extends TestCase
     private function runBackfill(): void
     {
         $migration = require database_path('migrations/2026_09_25_000002_backfill_strip_redundant_pdf_embed_markers.php');
-        \assert($migration instanceof \Illuminate\Database\Migrations\Migration);
+        \assert($migration instanceof Migration);
         $migration->up();
     }
 
