@@ -1,0 +1,38 @@
+frontend/src/components/cms/wp-editor/sidebar/pdf-viewer-panel.test.tsx
+  s_0732e313cece3f::t_9554c45eb19637 1,3-17,20-26,28-57
+  s_0732e313cece3f::t_2c9b801da66401 2
+  s_0732e313cece3f::t_66866ae94a2052 18-19,27
+frontend/src/components/cms/wp-editor/sidebar/document-settings.tsx
+  s_0732e313cece3f::t_20bae280a8546a 18
+  s_0732e313cece3f::t_aea8f18545965e 5
+frontend/src/lib/cms-admin-types.ts
+  s_0732e313cece3f::t_aa60f8d3440ad7 232,264
+frontend/src/components/cms/wp-editor/wp-editor-types.ts
+  s_0732e313cece3f::t_ad8a0d8d8214c3 19-20
+frontend/src/app/cms/dashboard/posts/page.test.tsx
+  s_0732e313cece3f::t_dc8b48851dd171 50
+frontend/src/components/cms/wp-editor/wp-editor-api.test.ts
+  s_0732e313cece3f::t_0154ff745b4b64 49,53-62,121-141
+frontend/src/components/cms/wp-editor/sidebar/pdf-viewer-panel.tsx
+  s_0732e313cece3f::t_2510b1a6b8f2d7 1-24
+frontend/src/components/cms/wp-editor/wp-editor-api.ts
+  s_0732e313cece3f::t_ec58f08fad98d6 25,49,65
+frontend/src/app/cms/dashboard/pages/page.test.tsx
+  s_0732e313cece3f::t_dc8b48851dd171 51
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "d7ad44859e63e5b922676c527bdac60c12bc412e",
+  "prompts": {},
+  "sessions": {
+    "s_0732e313cece3f": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_f2bfce8c6ffeed2k0pd3txMZIh",
+        "model": "unknown"
+      },
+      "human_author": "ragrin <kwanterpepen@gmail.com>"
+    }
+  }
+}
