@@ -1,0 +1,21 @@
+backend/tests/Feature/PdfEmbedBackfillMigrationTest.php
+  s_53886809fad91c::t_199d24ed65f524 246-251
+backend/database/migrations/2026_09_25_000003_backfill_remaining_pdf_embed_markers.php
+  s_53886809fad91c::t_cd913bb201d1d0 40-45,55-69,73,75,82-85,93-94
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "a576e6d4408d25deafd3c1a7c484d76280da4e5b",
+  "prompts": {},
+  "sessions": {
+    "s_53886809fad91c": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_f279bc765ffegzQ5h314HToVyK",
+        "model": "unknown"
+      },
+      "human_author": "ragrin <kwanterpepen@gmail.com>"
+    }
+  }
+}
