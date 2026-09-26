@@ -1000,7 +1000,7 @@ describe("published media dispatch", () => {
     );
   });
 
-  it("emits data-pdf-embed only for PDFs (CON-002)", () => {
+  it("emits no data-pdf-embed marker for any media type (spec-feature-pdf-viewer-toggle REQ-005, supersedes CON-002)", () => {
     const videoHtml = attachmentHtml({
       url: "/storage/media/aB3xY9zQ/2026/09/promo.mp4",
       name: "promo.mp4",
@@ -1014,7 +1014,7 @@ describe("published media dispatch", () => {
       name: "laporan.pdf",
       mime_type: "application/pdf",
     });
-    expect(pdfHtml).toContain('data-pdf-embed="1"');
+    expect(pdfHtml).not.toContain("data-pdf-embed");
   });
 });
 
