@@ -63,7 +63,7 @@ class AdminListEndpointsContractTest extends TestCase
             [
                 'author', 'author_id', 'content', 'created_at', 'deleted_at', 'excerpt',
                 'featured_image_disk', 'featured_image_path', 'id', 'is_featured',
-                'post_type', 'published_at', 'seo_description', 'seo_title', 'slug',
+                'pdf_viewer_enabled', 'post_type', 'published_at', 'seo_description', 'seo_title', 'slug',
                 'status', 'sync_to_gallery', 'title', 'type_category', 'updated_at',
                 'video_url',
             ],

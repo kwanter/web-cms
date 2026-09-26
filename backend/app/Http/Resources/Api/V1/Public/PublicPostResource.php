@@ -34,6 +34,7 @@ class PublicPostResource extends JsonResource
             'post_type' => $this->post_type,
             'type_category' => $this->type_category,
             'status' => $this->status,
+            'pdf_viewer_enabled' => $this->pdf_viewer_enabled,
             'seo_title' => $this->seo_title,
             'seo_description' => $this->seo_description,
             'published_at' => $this->published_at,

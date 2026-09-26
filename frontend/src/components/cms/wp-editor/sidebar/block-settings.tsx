@@ -1,10 +1,11 @@
 "use client";
 
-import { AlignCenter, AlignJustify, AlignLeft, AlignRight, ArrowDown, ArrowUp, Heading2, MousePointer2, Table2, Trash2 } from "lucide-react";
+import { AlignCenter, AlignJustify, AlignLeft, AlignRight, ArrowDown, ArrowUp, FileText, Heading2, MousePointer2, Table2, Trash2 } from "lucide-react";
 
 import { ImageSettings } from "@/components/cms/wp-editor/sidebar/image-settings";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
+import { isPdfAttachment, pdfEmbedToOverride } from "@/lib/attachment";
 
 import type { WpBlockCanvasHandle } from "@/components/cms/wp-editor/wp-block-canvas";
 import type { WpSelectedBlock } from "@/components/cms/wp-editor/wp-editor-state";
@@ -73,6 +74,22 @@ export function BlockSettings({ block, canvasRef, onReplaceImage, onOpenListView
         <section className="rounded-2xl border border-blue-100 bg-blue-50 p-4 text-sm text-blue-800">
           <div className="mb-2 flex items-center gap-2 font-semibold"><Table2 className="size-4" />Table tools</div>
           Use the inline toolbar while your cursor is inside the table for rows, columns, headers, merge, alignment, and cell background.
+        </section>
+      ) : null}
+
+      {block.type === "wpAttachment" && isPdfAttachment({ mimeType: block.attrs?.fileMime, name: block.attrs?.fileName }) ? (
+        <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+          <div className="mb-3 flex items-center gap-2"><FileText className="size-4 text-blue-500" /><Label htmlFor="wp-block-pdf-viewer-override">PDF Viewer</Label></div>
+          <select
+            id="wp-block-pdf-viewer-override"
+            className="h-9 w-full rounded-md border border-slate-200 bg-white px-2 text-sm"
+            value={pdfEmbedToOverride(block.attrs?.pdfEmbed)}
+            onChange={(event) => canvasRef.current?.setPdfEmbedOverride(block.pos, event.target.value as "inherit" | "viewer" | "card")}
+          >
+            <option value="inherit">Inherit</option>
+            <option value="viewer">Always viewer</option>
+            <option value="card">Always card</option>
+          </select>
         </section>
       ) : null}
 

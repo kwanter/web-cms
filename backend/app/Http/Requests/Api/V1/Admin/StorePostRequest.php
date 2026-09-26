@@ -31,6 +31,7 @@ class StorePostRequest extends FormRequest
             'video_url' => ['nullable', 'string', 'max:500'],
             'sync_to_gallery' => ['boolean'],
             'is_featured' => ['boolean'],
+            'pdf_viewer_enabled' => ['boolean'],
             'seo_title' => ['nullable', 'string', 'max:255'],
             'seo_description' => ['nullable', 'string', 'max:500'],
             'published_at' => ['nullable', 'date'],
@@ -52,6 +53,12 @@ class StorePostRequest extends FormRequest
         if ($this->has('is_featured')) {
             $this->merge([
                 'is_featured' => filter_var($this->input('is_featured'), FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE),
+            ]);
+        }
+
+        if ($this->has('pdf_viewer_enabled')) {
+            $this->merge([
+                'pdf_viewer_enabled' => filter_var($this->input('pdf_viewer_enabled'), FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE),
             ]);
         }
     }

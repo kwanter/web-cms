@@ -217,6 +217,8 @@ export type PostDetailScreenData = {
   sidebarLatestItems: ListItem[];
   sidebarSurveyItems: ListItem[];
   sidebarSurveyFormUrl: string;
+  /** Document-level PDF viewer toggle (spec-feature-pdf-viewer-toggle §3.1). */
+  pdfViewerEnabled: boolean;
 };
 
 export type StaticPageScreenData = {
@@ -226,6 +228,8 @@ export type StaticPageScreenData = {
   description: string;
   metaItems: DetailItem[];
   bodyHtml: string;
+  /** Document-level PDF viewer toggle (spec-feature-pdf-viewer-toggle §3.1). */
+  pdfViewerEnabled: boolean;
 };
 
 export type ApplicationsScreenData = {
@@ -372,6 +376,10 @@ export type ApiPost = {
   seo_description: string | null;
   published_at: string | null;
   author_id: number | null;
+  // Optional by wire contract only for deploy skew: current backends always
+  // send it (pinned by backend contract tests); older ISR/cached payloads may
+  // omit it. Mappers default to true (plan plan-refactor-pdf-viewer-toggle-v1.1 REQ-002).
+  pdf_viewer_enabled?: boolean;
   author?: ApiAuthor | null;
   media?: ApiPostMedia[];
   categories?: string[];

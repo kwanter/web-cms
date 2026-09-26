@@ -122,7 +122,7 @@ export function NewsDetailScreen({
 
   // Attachment blocks: semantic link markup -> viewer placeholder + pdf.js
   // render. Runs after every content change; no-op without attachments.
-  usePdfAttachmentViewers(articleRef, data.bodyHtml, previewProof);
+  usePdfAttachmentViewers(articleRef, data.bodyHtml, data.pdfViewerEnabled, previewProof);
 
   return (
     <div className="page-stack">

@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { attachmentHtml, attachmentProxyUrl, parseAttachmentBlock, renderPdfViewers, setPdfViewerBytes, upgradeAttachmentBlocks } from "./attachment";
+import { attachmentHtml, attachmentProxyUrl, isPdfAttachment, parseAttachmentBlock, renderPdfViewers, resolvePdfPresentation, setPdfViewerBytes, upgradeAttachmentBlocks } from "./attachment";
 import { sanitizeHtml } from "./sanitize-html";
 
 const { getDocumentMock, pdfModuleLoadedMock } = vi.hoisted(() => ({
@@ -82,6 +82,16 @@ describe("attachmentHtml", () => {
     });
 
     expect(html).toContain('data-file-mime="application/pdf"');
+  });
+
+  it("emits no data-pdf-embed marker on insert (spec-feature-pdf-viewer-toggle REQ-005, supersedes CON-002)", () => {
+    const html = attachmentHtml({
+      url: "/storage/attachments/sop.pdf",
+      name: "sop.pdf",
+      mime_type: "application/pdf",
+    });
+
+    expect(html).not.toContain("data-pdf-embed");
   });
 });
 
@@ -218,6 +228,17 @@ describe("parseAttachmentBlock", () => {
   });
 });
 
+describe("isPdfAttachment", () => {
+  it.each([
+    [{ mimeType: "application/pdf", name: "download" }, true],
+    [{ mimeType: "application/octet-stream", name: "manual.pdf" }, true],
+    [{ mimeType: "application/octet-stream", name: "manual.PDF" }, true],
+    [{ mimeType: "application/msword", name: "letter.doc" }, false],
+  ])("classifies %j as PDF: %s", (attachment, expected) => {
+    expect(isPdfAttachment(attachment)).toBe(expected);
+  });
+});
+
 describe("upgradeAttachmentBlocks", () => {
   it("upgrades pdf attachments into a viewer placeholder + download link (AC-004)", () => {
     const container = document.createElement("div");
@@ -243,7 +264,7 @@ describe("upgradeAttachmentBlocks", () => {
     const container = document.createElement("div");
     container.innerHTML = MARKUP;
 
-    upgradeAttachmentBlocks(container, POST_PREVIEW_PROOF);
+    upgradeAttachmentBlocks(container, { previewProof: POST_PREVIEW_PROOF });
 
     const proofQuery = `kind=posts&id=123&expires=1893456000&signature=${"a".repeat(64)}`;
     const viewerSrc = container.querySelector<HTMLElement>(".wp-attachment-viewer")!.dataset.src!;
@@ -260,7 +281,7 @@ describe("upgradeAttachmentBlocks", () => {
     container.innerHTML =
       '<div class="wp-attachment" data-file-name="standar.docx"><a href="/storage/attachments/standar.docx">standar.docx</a></div>';
 
-    upgradeAttachmentBlocks(container, POST_PREVIEW_PROOF);
+    upgradeAttachmentBlocks(container, { previewProof: POST_PREVIEW_PROOF });
 
     expect(container.querySelector("a.wp-attachment-download")?.getAttribute("href")).toBe(
       "/api/attachment/attachments/standar.docx",
@@ -285,7 +306,7 @@ describe("upgradeAttachmentBlocks", () => {
     container.innerHTML =
       '<div class="wp-attachment" data-file-mime="application/pdf"><a href="/storage/attachments/download-123">manual.pdf</a></div>';
 
-    upgradeAttachmentBlocks(container, POST_PREVIEW_PROOF);
+    upgradeAttachmentBlocks(container, { previewProof: POST_PREVIEW_PROOF });
 
     const proofQuery = `kind=posts&id=123&expires=1893456000&signature=${"a".repeat(64)}`;
     expect(container.querySelector<HTMLElement>(".wp-attachment-viewer")?.dataset.src).toBe(
@@ -301,7 +322,7 @@ describe("upgradeAttachmentBlocks", () => {
     container.innerHTML =
       '<div class="wp-attachment"><a href="https://files.example.test/report.pdf">report.pdf</a></div>';
 
-    upgradeAttachmentBlocks(container, POST_PREVIEW_PROOF);
+    upgradeAttachmentBlocks(container, { previewProof: POST_PREVIEW_PROOF });
 
     expect(container.querySelector<HTMLElement>(".wp-attachment-viewer")?.dataset.src).toBe(
       "https://files.example.test/report.pdf",
@@ -994,5 +1015,118 @@ describe("published media dispatch", () => {
       mime_type: "application/pdf",
     });
     expect(pdfHtml).toContain('data-pdf-embed="1"');
+  });
+});
+
+describe("pdf viewer toggle presentation (spec-feature-pdf-viewer-toggle)", () => {
+  const unstampedPdfBlock =
+    '<div class="wp-attachment" data-file-mime="application/pdf" data-file-name="sop.pdf" data-file-size="2048"><a href="/storage/attachments/sop.pdf">sop.pdf</a></div>';
+
+  function upgradeWithOptions(html: string, options?: { pdfViewerEnabled?: boolean }): HTMLElement {
+    const container = document.createElement("div");
+    container.innerHTML = html;
+    upgradeAttachmentBlocks(container, options);
+    return container;
+  }
+
+  describe("resolvePdfPresentation", () => {
+    it.each([
+      ["0", true, "card"],
+      ["0", false, "card"],
+      ["1", true, "viewer"],
+      ["1", false, "viewer"],
+      [null, true, "viewer"],
+      [null, false, "card"],
+      ["", true, "viewer"],
+      ["true", false, "card"],
+      ["2", false, "card"],
+    ] as ReadonlyArray<[string | null, boolean, "viewer" | "card"]>)(
+      "attr %j + document toggle %s resolves to %s",
+      (attr, pdfViewerEnabled, expected) => {
+        expect(resolvePdfPresentation(attr, pdfViewerEnabled)).toBe(expected);
+      },
+    );
+  });
+
+  it("renders a download card for an unmarked pdf block when the document toggle is off (AC-002)", () => {
+    const container = upgradeWithOptions(unstampedPdfBlock, { pdfViewerEnabled: false });
+
+    expect(container.querySelector(".wp-attachment-viewer")).toBeNull();
+    const card = container.querySelector(".wp-attachment-card");
+    expect(card).not.toBeNull();
+    expect(card!.textContent).toContain("sop.pdf");
+    const download = container.querySelector("a.wp-attachment-download")!;
+    expect(download.getAttribute("href")).toBe("/api/attachment/attachments/sop.pdf");
+    expect(download.getAttribute("download")).toBe("sop.pdf");
+  });
+
+  it("does not import pdf.js when the document toggle is off (REQ-007)", async () => {
+    const container = upgradeWithOptions(unstampedPdfBlock, { pdfViewerEnabled: false });
+
+    await renderPdfViewers(container);
+
+    expect(pdfModuleLoadedMock).not.toHaveBeenCalled();
+    expect(getDocumentMock).not.toHaveBeenCalled();
+  });
+
+  it("forces the viewer for an explicit data-pdf-embed=1 block even when the toggle is off (AC-003)", () => {
+    const container = upgradeWithOptions(
+      unstampedPdfBlock.replace('class="wp-attachment"', 'class="wp-attachment" data-pdf-embed="1"'),
+      { pdfViewerEnabled: false },
+    );
+
+    expect(container.querySelector(".wp-attachment-viewer")).not.toBeNull();
+    expect(container.querySelector(".wp-attachment-card")).toBeNull();
+    expect(container.querySelector("a.wp-attachment-download")!.getAttribute("href")).toBe(
+      "/api/attachment/attachments/sop.pdf",
+    );
+  });
+
+  it("forces a download card for an explicit data-pdf-embed=0 block even when the toggle is on (AC-004)", () => {
+    const container = upgradeWithOptions(
+      unstampedPdfBlock.replace('class="wp-attachment"', 'class="wp-attachment" data-pdf-embed="0"'),
+      { pdfViewerEnabled: true },
+    );
+
+    expect(container.querySelector(".wp-attachment-viewer")).toBeNull();
+    expect(container.querySelector(".wp-attachment-card")).not.toBeNull();
+  });
+
+  it("keeps default-call parity: an unmarked pdf block renders the viewer (AC-001)", () => {
+    const container = upgradeWithOptions(unstampedPdfBlock);
+
+    expect(container.querySelector(".wp-attachment-viewer")).not.toBeNull();
+    expect(container.querySelector(".wp-attachment-card")).toBeNull();
+  });
+
+  it("leaves media blocks unaffected by the toggle (AC-010)", () => {
+    const container = upgradeWithOptions(
+      '<div class="wp-attachment" data-file-mime="video/mp4" data-file-size="5000000" data-file-name="promo.mp4"><a href="/storage/media/aB3xY9zQ/2026/09/promo.mp4">promo.mp4</a></div>',
+      { pdfViewerEnabled: false },
+    );
+
+    expect(container.querySelector("video")).not.toBeNull();
+    expect(container.querySelector(".wp-attachment-card")).toBeNull();
+  });
+
+  it.each([
+    ["audio", '<div class="wp-attachment" data-file-mime="audio/mpeg" data-file-name="intro.mp3"><a href="/storage/media/aB3xY9zQ/2026/09/intro.mp3">intro.mp3</a></div>', "audio"],
+    ["document", '<div class="wp-attachment" data-file-mime="application/vnd.openxmlformats-officedocument.wordprocessingml.document" data-file-name="manual.docx"><a href="/storage/attachments/manual.docx">manual.docx</a></div>', ".wp-attachment-card"],
+  ])("leaves %s attachment rendering unchanged when the PDF toggle is off (AC-010)", (_kind, html, expectedSelector) => {
+    const container = upgradeWithOptions(html, { pdfViewerEnabled: false });
+
+    expect(container.querySelector(expectedSelector)).not.toBeNull();
+    expect(container.querySelector(".wp-attachment-viewer")).toBeNull();
+  });
+
+  it("stays idempotent when upgraded twice with the toggle off", () => {
+    const container = upgradeWithOptions(unstampedPdfBlock, { pdfViewerEnabled: false });
+    const firstHtml = container.innerHTML;
+
+    upgradeAttachmentBlocks(container, { pdfViewerEnabled: false });
+
+    expect(container.innerHTML).toBe(firstHtml);
+    expect(container.querySelectorAll(".wp-attachment-card")).toHaveLength(1);
+    expect(container.querySelectorAll("a.wp-attachment-download")).toHaveLength(1);
   });
 });

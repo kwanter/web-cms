@@ -177,6 +177,7 @@ describe("public page screens", () => {
           description: "Ringkasan layanan publik",
           metaItems: [{ label: "Slug", value: "profil-layanan" }],
           bodyHtml: "<p>Konten halaman layanan</p>",
+          pdfViewerEnabled: true,
         }}
       />,
     );
@@ -196,6 +197,7 @@ describe("public page screens", () => {
           description: "Sambutan resmi Ketua Pengadilan Negeri Tanah Grogot.",
           metaItems: [{ label: "Halaman", value: "Resmi" }],
           bodyHtml: "<p>Selamat datang di situs resmi.</p>",
+          pdfViewerEnabled: true,
         }}
       />,
     );

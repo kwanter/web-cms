@@ -161,6 +161,7 @@ describe("cms mappers", () => {
             created_at: "2026-03-13 00:00:00",
             updated_at: "2026-03-13 00:00:00",
             deleted_at: null,
+            pdf_viewer_enabled: true,
           },
         ],
       },
@@ -324,6 +325,7 @@ describe("cms mappers", () => {
         created_at: "2026-03-12 00:00:00",
         updated_at: "2026-03-12 00:00:00",
         deleted_at: null,
+        pdf_viewer_enabled: true,
       },
       related: [],
     };
@@ -359,6 +361,7 @@ describe("cms mappers", () => {
         created_at: "2026-07-17 00:00:00",
         updated_at: "2026-07-17 00:00:00",
         deleted_at: null,
+        pdf_viewer_enabled: true,
       },
     };
 

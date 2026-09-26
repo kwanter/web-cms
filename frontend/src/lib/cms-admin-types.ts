@@ -229,6 +229,7 @@ export type AdminPost = {
   video_url: string | null;
   sync_to_gallery: boolean;
   is_featured: boolean;
+  pdf_viewer_enabled: boolean;
   seo_title: string | null;
   seo_description: string | null;
   published_at: string | null;
@@ -260,6 +261,7 @@ export type AdminPostFormData = {
   featured_image_path?: string | null;
   video_url?: string | null;
   sync_to_gallery?: boolean;
+  pdf_viewer_enabled?: boolean;
   published_at?: string | null;
   categories?: string[];
   tags?: string[];

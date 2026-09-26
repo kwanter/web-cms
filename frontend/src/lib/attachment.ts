@@ -30,6 +30,30 @@ export type WpAttachmentInsertValue = {
   mime_type?: string;
 };
 
+export type PdfPresentation = "viewer" | "card";
+
+/**
+ * Resolve how a published PDF attachment block presents (spec
+ * spec-feature-pdf-viewer-toggle §3.2 REQ-004): the stored tri-state
+ * `data-pdf-embed` attribute wins ("1" viewer, "0" download card); absence —
+ * and any unexpected value — inherits the document-level toggle.
+ */
+export function resolvePdfPresentation(attr: string | null, pdfViewerEnabled: boolean): PdfPresentation {
+  if (attr === "0") return "card";
+  if (attr === "1") return "viewer";
+  return pdfViewerEnabled ? "viewer" : "card";
+}
+
+export function isPdfAttachment({ mimeType, name }: { mimeType?: unknown; name?: unknown }): boolean {
+  return mimeType === "application/pdf" || (typeof name === "string" && name.toLowerCase().endsWith(".pdf"));
+}
+
+export function pdfEmbedToOverride(value: unknown): "inherit" | "viewer" | "card" {
+  if (value === "0") return "card";
+  if (value === "1") return "viewer";
+  return "inherit";
+}
+
 const LOCAL_ATTACHMENT_PATH = ATTACHMENT_PROXY_STORAGE_PATH_PATTERN;
 
 function escapeHtml(value: string): string {
@@ -46,12 +70,10 @@ export function attachmentHtml({ url, name, size, mime_type }: WpAttachmentInser
   const safeName = escapeHtml(name || url.split("/").pop() || "berkas");
   const sizeAttr = typeof size === "number" && Number.isFinite(size) ? ` data-file-size="${size}"` : "";
   const mimeAttr = mime_type ? ` data-file-mime="${escapeHtml(mime_type)}"` : "";
-  // CON-002: the embed flag is the PDF marker; video/audio blocks omit it so
-  // stored markup stays truthful (dispatch reads data-file-mime).
-  const isPdf = mime_type === "application/pdf" || url.toLowerCase().endsWith(".pdf");
-  const pdfAttr = isPdf ? ' data-pdf-embed="1"' : "";
-
-  return `<div class="wp-attachment"${pdfAttr}${sizeAttr}${mimeAttr} data-file-name="${safeName}"><a href="${escapeHtml(url)}">${safeName}</a></div>`;
+  // spec-feature-pdf-viewer-toggle §3.2 REQ-005: stored markup carries no
+  // data-pdf-embed marker — presentation resolves at render time from the
+  // attribute override and the document-level toggle (supersedes CON-002).
+  return `<div class="wp-attachment"${sizeAttr}${mimeAttr} data-file-name="${safeName}"><a href="${escapeHtml(url)}">${safeName}</a></div>`;
 }
 
 /** Extract the attachment reference from a `div.wp-attachment` block. */
@@ -83,7 +105,7 @@ export function parseAttachmentBlock(block: HTMLElement): WpAttachment | null {
     name,
     size: Number.isFinite(size) ? size : undefined,
     mimeType,
-    isPdf: mimeType === "application/pdf" || pathname.toLowerCase().endsWith(".pdf"),
+    isPdf: isPdfAttachment({ mimeType, name: pathname }),
   };
 }
 
@@ -142,11 +164,18 @@ function appendAttachmentMeta(parent: HTMLElement, attachment: WpAttachment, cla
 
 /**
  * Replace every `div.wp-attachment` in the container with its published
- * rendering: a pdf.js viewer placeholder + download link for PDFs, a download
- * card for other documents. Idempotent — upgraded blocks no longer match
- * `div.wp-attachment > a[href]`.
+ * rendering: a pdf.js viewer placeholder + download link for PDFs that resolve
+ * to the viewer presentation, a download card otherwise (other documents, and
+ * PDFs when the document toggle or a `data-pdf-embed` override says so). See
+ * spec-feature-pdf-viewer-toggle.md §3.2. Idempotent — upgraded blocks no
+ * longer match `div.wp-attachment > a[href]`.
  */
-export function upgradeAttachmentBlocks(container: HTMLElement, previewProof?: PdfPreviewProof): void {
+export function upgradeAttachmentBlocks(
+  container: HTMLElement,
+  options?: { pdfViewerEnabled?: boolean; previewProof?: PdfPreviewProof },
+): void {
+  const pdfViewerEnabled = options?.pdfViewerEnabled ?? true;
+  const previewProof = options?.previewProof;
   const blocks = Array.from(container.querySelectorAll<HTMLElement>("div.wp-attachment"));
   for (const block of blocks) {
     if (block.querySelector(".wp-attachment-viewer, .wp-attachment-card, .wp-attachment-media")) continue;
@@ -159,7 +188,10 @@ export function upgradeAttachmentBlocks(container: HTMLElement, previewProof?: P
     download.setAttribute("download", attachment.name);
     download.textContent = `Unduh ${attachment.name}`;
 
-    if (attachment.isPdf) {
+    if (
+      attachment.isPdf &&
+      resolvePdfPresentation(block.getAttribute("data-pdf-embed"), pdfViewerEnabled) === "viewer"
+    ) {
       block.innerHTML = "";
       const viewer = document.createElement("div");
       viewer.className = "wp-attachment-viewer";
@@ -205,7 +237,10 @@ export function upgradeAttachmentBlocks(container: HTMLElement, previewProof?: P
     label.className = "wp-attachment-card__name";
     label.textContent = attachment.name;
     appendAttachmentMeta(card, attachment, "wp-attachment-card");
-    download.href = attachmentProxyUrl(attachment.url);
+    // A PDF forced to the card presentation keeps the exact URL the viewer
+    // branch would use (spec §3.1 SEC-001: same resolved download target),
+    // including the preview proof and the extensionless `?pdf=1` hint.
+    download.href = attachmentProxyUrl(attachment.url, previewProof, attachment.isPdf);
     card.append(label, download);
     block.append(card);
   }
