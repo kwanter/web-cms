@@ -44,6 +44,7 @@ describe("preview PDF proof screen wiring", () => {
           crumbs: [],
           title: "Laporan",
           description: "",
+          pdfViewerEnabled: true,
           metaItems: [],
           bodyHtml: '<div class="wp-attachment"><a href="/storage/attachments/laporan.pdf">laporan.pdf</a></div>',
           mediaItems: [],
@@ -59,7 +60,7 @@ describe("preview PDF proof screen wiring", () => {
 
     expect(upgradeAttachmentBlocksMock).toHaveBeenCalledWith(
       container.querySelector("article.article-body"),
-      POST_PREVIEW_PROOF,
+      { pdfViewerEnabled: true, previewProof: POST_PREVIEW_PROOF },
     );
   });
 
@@ -70,6 +71,7 @@ describe("preview PDF proof screen wiring", () => {
           breadcrumb: "Halaman",
           title: "Panduan",
           description: "",
+          pdfViewerEnabled: true,
           metaItems: [],
           bodyHtml: '<div class="wp-attachment"><a href="/storage/attachments/panduan.pdf">panduan.pdf</a></div>',
         }}
@@ -79,7 +81,7 @@ describe("preview PDF proof screen wiring", () => {
 
     expect(upgradeAttachmentBlocksMock).toHaveBeenCalledWith(
       container.querySelector("article.article-body"),
-      PAGE_PREVIEW_PROOF,
+      { pdfViewerEnabled: true, previewProof: PAGE_PREVIEW_PROOF },
     );
   });
 });
