@@ -77,6 +77,15 @@ class PublicPostContractTest extends TestCase
             ->assertOk()
             ->json('post');
         $this->assertTrue($preview['pdf_viewer_enabled']);
+
+        // Page previews share PublicPostResource; pin the flag there too
+        // (plan plan-refactor-pdf-viewer-toggle-v1.1 TASK-203, SPEC-03).
+        $pagePreviewUrl = URL::temporarySignedRoute('api.v1.public.previews.pages', now()->addMinutes(5), ['post' => $pageModel]);
+        $pagePreview = $this->signedGetJson($pagePreviewUrl)
+            ->assertOk()
+            ->json('page');
+        $this->assertIsBool($pagePreview['pdf_viewer_enabled']);
+        $this->assertTrue($pagePreview['pdf_viewer_enabled']);
     }
 
     public function test_internal_columns_do_not_leak_into_public_wire(): void

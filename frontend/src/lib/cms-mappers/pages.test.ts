@@ -32,4 +32,11 @@ describe("mapStaticPageScreenData pdf viewer toggle (spec-feature-pdf-viewer-tog
     expect(mapStaticPageScreenData(pagePayload(true)).pdfViewerEnabled).toBe(true);
     expect(mapStaticPageScreenData(pagePayload(false)).pdfViewerEnabled).toBe(false);
   });
+
+  it("defaults pdfViewerEnabled to true when the field is absent (deploy skew, plan v1.1 REQ-002)", () => {
+    const page: ApiPageDetailResponse["page"] = { ...pagePayload(true).page };
+    delete (page as { pdf_viewer_enabled?: unknown }).pdf_viewer_enabled;
+
+    expect(mapStaticPageScreenData({ page }).pdfViewerEnabled).toBe(true);
+  });
 });

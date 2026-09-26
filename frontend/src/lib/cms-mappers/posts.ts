@@ -130,7 +130,7 @@ export function mapPostDetailScreenData(
       { label: "Kategori", value: categoryLabel(post.type_category) },
     ],
     bodyHtml: post.content ?? "<p>Konten belum tersedia.</p>",
-    pdfViewerEnabled: post.pdf_viewer_enabled,
+    pdfViewerEnabled: post.pdf_viewer_enabled ?? true,
     mediaItems: media
       .filter((item) => {
         const hasValidContent = item.file_path !== null || item.embed_url !== null;

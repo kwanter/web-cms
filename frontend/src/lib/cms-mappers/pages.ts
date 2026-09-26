@@ -21,6 +21,6 @@ export function mapStaticPageScreenData(payload: ApiPageDetailResponse): StaticP
           { label: "Penulis", value: page.author?.name ?? "Admin PN Tanah Grogot" },
         ],
     bodyHtml: page.content ?? "<p>Konten halaman belum tersedia.</p>",
-    pdfViewerEnabled: page.pdf_viewer_enabled,
+    pdfViewerEnabled: page.pdf_viewer_enabled ?? true,
   };
 }
