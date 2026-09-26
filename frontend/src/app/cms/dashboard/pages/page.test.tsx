@@ -48,6 +48,7 @@ const pageFixture: AdminPost = {
   video_url: null,
   sync_to_gallery: false,
   is_featured: false,
+  pdf_viewer_enabled: true,
   seo_title: null,
   seo_description: null,
   published_at: "2026-08-01T00:00:00.000Z",

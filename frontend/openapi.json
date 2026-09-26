@@ -12808,6 +12808,9 @@
                     "is_featured": {
                         "type": "boolean"
                     },
+                    "pdf_viewer_enabled": {
+                        "type": "boolean"
+                    },
                     "seo_title": {
                         "type": [
                             "string",
@@ -12872,6 +12875,7 @@
                     "video_url",
                     "sync_to_gallery",
                     "is_featured",
+                    "pdf_viewer_enabled",
                     "seo_title",
                     "seo_description",
                     "published_at",

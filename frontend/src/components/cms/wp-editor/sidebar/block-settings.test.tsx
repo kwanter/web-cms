@@ -2,6 +2,8 @@ import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { pdfEmbedToOverride } from "@/lib/attachment";
+
 import { BlockSettings } from "./block-settings";
 
 import type { WpBlockCanvasHandle } from "../wp-block-canvas";
@@ -55,5 +57,79 @@ describe("BlockSettings move actions", () => {
 
     await user.click(screen.getByRole("button", { name: /move down/i }));
     expect(moveBlock).toHaveBeenCalledWith("down", 3);
+  });
+});
+
+describe("BlockSettings pdf viewer override (spec-feature-pdf-viewer-toggle §3.3 REQ-009)", () => {
+  const pdfAttachmentBlock: WpSelectedBlock = {
+    id: "att1",
+    type: "wpAttachment",
+    label: "Attachment: sop.pdf",
+    pos: 4,
+    attrs: { fileName: "sop.pdf", fileMime: "application/pdf" },
+  };
+
+  const docxAttachmentBlock: WpSelectedBlock = {
+    id: "att2",
+    type: "wpAttachment",
+    label: "Attachment: standar.docx",
+    pos: 6,
+    attrs: { fileName: "standar.docx", fileMime: "application/vnd.openxmlformats-officedocument.wordprocessingml.document" },
+  };
+
+  it.each([
+    [undefined, "inherit"],
+    ["1", "viewer"],
+    ["0", "card"],
+  ])("maps stored override %j to %s", (value, expected) => {
+    expect(pdfEmbedToOverride(value)).toBe(expected);
+  });
+
+  it("offers the tri-state override for pdf attachment blocks, defaulting to inherit", () => {
+    renderSidebar({}, pdfAttachmentBlock);
+
+    const select = screen.getByLabelText(/pdf viewer/i) as HTMLSelectElement;
+    expect(select.value).toBe("inherit");
+  });
+
+  it("uses the English PDF override labels from REQ-009", () => {
+    renderSidebar({}, pdfAttachmentBlock);
+
+    const select = screen.getByLabelText(/pdf viewer/i) as HTMLSelectElement;
+    expect(Array.from(select.options, (option) => option.textContent)).toEqual([
+      "Inherit",
+      "Always viewer",
+      "Always card",
+    ]);
+  });
+
+  it("reflects stored data-pdf-embed values as viewer/card", () => {
+    const viewer = renderSidebar({}, { ...pdfAttachmentBlock, attrs: { ...pdfAttachmentBlock.attrs, pdfEmbed: "1" } });
+    expect((screen.getByLabelText(/pdf viewer/i) as HTMLSelectElement).value).toBe("viewer");
+    viewer.unmount();
+
+    renderSidebar({}, { ...pdfAttachmentBlock, attrs: { ...pdfAttachmentBlock.attrs, pdfEmbed: "0" } });
+    expect((screen.getByLabelText(/pdf viewer/i) as HTMLSelectElement).value).toBe("card");
+  });
+
+  it("writes the chosen override through the canvas handle", async () => {
+    const user = userEvent.setup();
+    const setPdfEmbedOverride = vi.fn();
+    renderSidebar({ setPdfEmbedOverride }, pdfAttachmentBlock);
+
+    await user.selectOptions(screen.getByLabelText(/pdf viewer/i), "card");
+    expect(setPdfEmbedOverride).toHaveBeenCalledWith(4, "card");
+
+    await user.selectOptions(screen.getByLabelText(/pdf viewer/i), "viewer");
+    expect(setPdfEmbedOverride).toHaveBeenCalledWith(4, "viewer");
+
+    await user.selectOptions(screen.getByLabelText(/pdf viewer/i), "inherit");
+    expect(setPdfEmbedOverride).toHaveBeenCalledWith(4, "inherit");
+  });
+
+  it("hides the override for non-pdf attachment blocks", () => {
+    renderSidebar({}, docxAttachmentBlock);
+
+    expect(screen.queryByLabelText(/pdf viewer/i)).toBeNull();
   });
 });

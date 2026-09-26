@@ -109,4 +109,41 @@ describe("editor attachment serialization", () => {
     expect(blocks[0]?.content?.[0]).toMatchObject({ text: "before" });
     expect(blocks[2]?.content?.[0]).toMatchObject({ text: "after" });
   });
+
+  it("keeps a markerless pdf block markerless across an editor round-trip (spec-feature-pdf-viewer-toggle §3.2 REQ-005)", () => {
+    const markerlessMarkup = ATTACHMENT_MARKUP.replace(' data-pdf-embed="1"', "");
+    editor = new Editor({
+      content: markerlessMarkup,
+      extensions: [
+        StarterKit.configure({
+          link: { autolink: false, linkOnPaste: false },
+        }),
+        WpAttachmentNode,
+      ],
+    });
+
+    const serialized = editor.getHTML();
+    expect(serialized).toContain('class="wp-attachment"');
+    expect(serialized).not.toContain("data-pdf-embed");
+    expect(serialized).toContain('data-file-mime="application/pdf"');
+  });
+
+  it("round-trips explicit data-pdf-embed overrides verbatim", () => {
+    for (const override of ["1", "0"] as const) {
+      const markedMarkup = ATTACHMENT_MARKUP.replace('data-pdf-embed="1"', `data-pdf-embed="${override}"`);
+      editor = new Editor({
+        content: markedMarkup,
+        extensions: [
+          StarterKit.configure({
+            link: { autolink: false, linkOnPaste: false },
+          }),
+          WpAttachmentNode,
+        ],
+      });
+
+      expect(editor.getHTML()).toContain(`data-pdf-embed="${override}"`);
+      editor.destroy();
+      editor = undefined;
+    }
+  });
 });

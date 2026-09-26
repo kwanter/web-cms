@@ -79,7 +79,7 @@ class AdminPostContractTest extends TestCase
             [
                 'author', 'author_id', 'categories', 'content', 'created_at', 'deleted_at', 'excerpt',
                 'featured_image_disk', 'featured_image_path', 'id', 'is_featured',
-                'post_type', 'published_at', 'seo_description', 'seo_title', 'slug',
+                'pdf_viewer_enabled', 'post_type', 'published_at', 'seo_description', 'seo_title', 'slug',
                 'status', 'sync_to_gallery', 'tags', 'title', 'type_category', 'updated_at',
                 'video_url',
             ],
@@ -94,6 +94,7 @@ class AdminPostContractTest extends TestCase
         $this->assertIsInt($item['id']);
         $this->assertIsBool($item['sync_to_gallery']);
         $this->assertIsBool($item['is_featured']);
+        $this->assertIsBool($item['pdf_viewer_enabled']);
         $this->assertIsString($item['published_at']);
         $this->assertNull($item['deleted_at']);
 
@@ -120,6 +121,50 @@ class AdminPostContractTest extends TestCase
             ],
             $this->sortedKeys($item['media'][0]),
         );
+    }
+
+    /**
+     * Pins the pdf viewer toggle wire contract (spec
+     * spec-feature-pdf-viewer-toggle §3.1 REQ-001/002): column default true,
+     * explicit boolean persisted, update flips it, non-boolean rejected.
+     */
+    public function test_admin_post_pdf_viewer_enabled_default_and_persistence(): void
+    {
+        // Store without the field → column default true (ASSUMPTION-005).
+        $created = $this->postJson('/api/v1/admin/posts', [
+            'title' => 'Viewer Default',
+            'slug' => 'viewer-default',
+            'content' => '<p>x</p>',
+            'status' => 'draft',
+        ]);
+        $created->assertCreated();
+        $this->assertTrue($created->json('data.pdf_viewer_enabled'));
+
+        // Store with explicit false → persisted and returned.
+        $off = $this->postJson('/api/v1/admin/posts', [
+            'title' => 'Viewer Off',
+            'slug' => 'viewer-off',
+            'content' => '<p>x</p>',
+            'status' => 'draft',
+            'pdf_viewer_enabled' => false,
+        ]);
+        $off->assertCreated();
+        $this->assertFalse($off->json('data.pdf_viewer_enabled'));
+        $postId = (int) $off->json('data.id');
+
+        // Update flips it back on.
+        $updated = $this->putJson("/api/v1/admin/posts/{$postId}", ['pdf_viewer_enabled' => true]);
+        $updated->assertOk();
+        $this->assertTrue($updated->json('data.pdf_viewer_enabled'));
+
+        // Non-boolean input is rejected.
+        $this->postJson('/api/v1/admin/posts', [
+            'title' => 'Viewer Bad',
+            'slug' => 'viewer-bad',
+            'content' => '<p>x</p>',
+            'status' => 'draft',
+            'pdf_viewer_enabled' => 'maybe',
+        ])->assertJsonValidationErrors('pdf_viewer_enabled');
     }
 
     public function test_admin_can_store_and_update_post_taxonomy(): void

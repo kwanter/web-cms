@@ -22,6 +22,7 @@ export function createEmptyWpDocument(type: WpContentType): WpEditorDocument {
     tags: [],
     featuredImagePath: null,
     videoUrl: null,
+    pdfViewerEnabled: true,
   };
 }
 
@@ -45,6 +46,7 @@ export function mapAdminPostToWpDocument(type: WpContentType, post: AdminPost): 
     tags: post.tags ?? [],
     featuredImagePath: post.featured_image_path,
     videoUrl: post.video_url,
+    pdfViewerEnabled: post.pdf_viewer_enabled ?? true,
   };
 }
 
@@ -60,6 +62,7 @@ export function mapWpDocumentToPayload(doc: WpEditorDocument): AdminPostFormData
     status: doc.status,
     featured_image_path: doc.type === "post" ? doc.featuredImagePath : undefined,
     video_url: doc.type === "post" ? doc.videoUrl || undefined : undefined,
+    pdf_viewer_enabled: doc.pdfViewerEnabled,
   };
 
   if (doc.status === "scheduled") {

@@ -20,6 +20,15 @@ class Post extends Model
     use HasFactory;
     use SoftDeletes;
 
+    /**
+     * Mirrors the posts.pdf_viewer_enabled DB default (spec
+     * spec-feature-pdf-viewer-toggle §3.1 REQ-001) so a freshly created model
+     * reports true when the field is omitted, instead of an unset null.
+     */
+    protected $attributes = [
+        'pdf_viewer_enabled' => true,
+    ];
+
     protected static function booted(): void
     {
         static::saving(function (Post $post): void {
@@ -46,6 +55,7 @@ class Post extends Model
         'video_url',
         'sync_to_gallery',
         'is_featured',
+        'pdf_viewer_enabled',
         'seo_title',
         'seo_description',
         'published_at',
@@ -60,6 +70,7 @@ class Post extends Model
             'published_at' => 'datetime',
             'sync_to_gallery' => 'boolean',
             'is_featured' => 'boolean',
+            'pdf_viewer_enabled' => 'boolean',
             'is_temporary' => 'boolean',
             'temp_expires_at' => 'datetime',
             'media_items' => 'array',
