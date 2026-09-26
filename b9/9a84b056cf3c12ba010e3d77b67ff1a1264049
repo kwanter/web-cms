@@ -1,0 +1,28 @@
+backend/tests/Feature/PdfEmbedBackfillMigrationTest.php
+  s_53886809fad91c::t_06841036dd1765 43,222-251
+  s_53886809fad91c::t_7897ec581acd5a 132-221
+  s_53886809fad91c::t_dc7033b074ccbc 9,20-24,37-42
+  s_53886809fad91c::t_a1332928ba5a2e 44
+backend/database/migrations/2026_09_25_000003_backfill_remaining_pdf_embed_markers.php
+  s_53886809fad91c::t_6e6bec8026d224 89
+  s_53886809fad91c::t_8d06e5963ff70f 1-41,43-88,90-103
+  s_53886809fad91c::t_66354e3aaf7329 42
+plan/plan-refactor-pdf-viewer-toggle-v1.1.md
+  s_53886809fad91c::t_dc179d2099023f 78-80
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "b99a84b056cf3c12ba010e3d77b67ff1a1264049",
+  "prompts": {},
+  "sessions": {
+    "s_53886809fad91c": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_f279bc765ffegzQ5h314HToVyK",
+        "model": "unknown"
+      },
+      "human_author": "ragrin <kwanterpepen@gmail.com>"
+    }
+  }
+}
