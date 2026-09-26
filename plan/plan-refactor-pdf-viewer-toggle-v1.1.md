@@ -3,7 +3,7 @@ goal: Close post-review PDF Viewer Toggle correctness and contract gaps
 version: 1.1
 date_created: 2026-09-25
 last_updated: 2026-09-26
-status: Planned
+status: Completed
 tags: ["refactor", "clean-code", "architecture", "security", "tdd"]
 upstream_review: c04829b2...227c18fa (post-remediation review)
 upstream_spec: /spec/spec-feature-pdf-viewer-toggle.md
@@ -92,7 +92,7 @@ decision (2026-09-26, Option A): **preserve the dry-run-count requirement.**
 | TASK-203 | **RED/GREEN:** Add a signed page-preview contract assertion to `backend/tests/Feature/Api/V1/Contract/PublicPostContractTest.php` (or the focused preview contract test), then verify `pdf_viewer_enabled` is a boolean in the page preview payload. | TEST-001 | [x] | 2026-09-26 |
 | TASK-204 | Update the `PostResource` response schema and its required-field list in both `backend/storage/api-specs/openapi.json` and `frontend/openapi.json`. Keep both docs-only copies structurally equivalent for the affected schema. | REQ-003 | [x] | 2026-09-26 |
 | TASK-205 | **VERIFY:** Validate both OpenAPI files as JSON; run focused mapper/public-contract tests, then `cd frontend && npm run test && npm run typecheck && npm run lint` and the relevant backend contracts/Pint/PHPStan checks. Then commit Phase 2 as a single atomic commit. | - | [x] | 2026-09-26 |
-| TASK-206 | **APPROVAL:** Stop and wait for explicit approval before any later phase or merge. | - | [ ] | |
+| TASK-206 | **APPROVAL:** Stop and wait for explicit approval before any later phase or merge. | - | [x] | 2026-09-26 |
 
 ## 3. Structural Remedies & Alternatives
 
