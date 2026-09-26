@@ -1,0 +1,20 @@
+frontend/src/lib/attachment.ts
+  s_53886809fad91c::t_02d277ecfe956d 244-248
+  s_53886809fad91c::t_26e0ba204b3bdb 243
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "dd6d82947267ea04c6262b75d458da3a391dd70a",
+  "prompts": {},
+  "sessions": {
+    "s_53886809fad91c": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_f279bc765ffegzQ5h314HToVyK",
+        "model": "unknown"
+      },
+      "human_author": "ragrin <kwanterpepen@gmail.com>"
+    }
+  }
+}
