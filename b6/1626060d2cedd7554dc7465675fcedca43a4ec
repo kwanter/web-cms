@@ -1,0 +1,25 @@
+backend/tests/Feature/PublicApiTest.php
+  s_53886809fad91c::t_4d383735d5c80f 32
+backend/tests/Feature/HomepageSectionBuildersTest.php
+  s_53886809fad91c::t_9f91ebc13f3071 64-99
+backend/tests/Feature/Api/V1/Contract/PublicWireShapeSnapshotTest.php
+  s_53886809fad91c::t_cd7e3b6e325b0f 327
+backend/app/Services/HomepageService.php
+  s_53886809fad91c::t_8ddf0880ffe17e 84
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "b61626060d2cedd7554dc7465675fcedca43a4ec",
+  "prompts": {},
+  "sessions": {
+    "s_53886809fad91c": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_f279bc765ffegzQ5h314HToVyK",
+        "model": "unknown"
+      },
+      "human_author": "ragrin <kwanterpepen@gmail.com>"
+    }
+  }
+}
