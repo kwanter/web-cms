@@ -3,7 +3,7 @@ goal: Ship a Tabby-style Tabs block for the wp-editor (posts and pages) end to e
 version: 1.0
 date_created: 2026-09-26
 last_updated: 2026-09-26
-status: Planned
+status: Completed
 upstream_spec: /spec/spec-feature-editor-tabs-block.md
 target_executor: /tdd-write-code
 tags: ["feature", "tdd", "vertical-slice"]
@@ -126,7 +126,7 @@ native — no custom serializer anywhere.
 
 - [x] **VERIFY PHASE 1:** Full frontend gates (`npm run test && npm run
   typecheck && npm run lint`). (95 files / 847 tests)
-- [ ] **APPROVAL PHASE 1:** 🛑 Stop and wait for user confirmation before Phase 2.
+- [x] **APPROVAL PHASE 1:** 🛑 Stop and wait for user confirmation before Phase 2. (approved 2026-09-26 — "lanjut fase 2")
 
 ### Phase 2: Persistence & Public Reader Slice
 
@@ -191,7 +191,7 @@ native — no custom serializer anywhere.
 
 - [x] **VERIFY PHASE 2:** Full frontend gates green; backend gates green
   (`composer test`, Pint, PHPStan — purifier config touched in Phase 2). (backend 1190 passed)
-- [ ] **APPROVAL PHASE 2:** 🛑 Stop and wait for user confirmation (final gate).
+- [x] **APPROVAL PHASE 2:** 🛑 Stop and wait for user confirmation (final gate). (approved 2026-09-26)
 
 ## 5. Rollback / Recovery Plan
 
@@ -205,9 +205,10 @@ native — no custom serializer anywhere.
 
 ## 6. Final Floor-Guard Gate
 
-- [ ] Backend and frontend suites pass with 0 failures (no new skips).
-- [ ] Zero suppressions (`@ts-ignore`, `eslint-disable`) added.
-- [ ] Stored markup contract pinned: panels-only, `data-title` canonical.
-- [ ] Purifier additions are exactly `section`, `section data-title`,
-  `div[data-tabs]` — nothing broader.
-- [ ] Upgrade idempotency + multi-group scoping pinned by tests.
+- [x] Backend and frontend suites pass with 0 failures (no new skips). (1190 BE / 854 FE)
+- [x] Zero suppressions (`@ts-ignore`, `eslint-disable`) added.
+- [x] Stored markup contract pinned: panels-only, `data-title` canonical.
+- [x] Purifier additions are exactly `section`, `section data-title`,
+  `div[data-tabs]` — nothing broader. (plus the two client-sanitizer
+  allowances `data-tabs`/`data-title` recorded in spec REQ-003)
+- [x] Upgrade idempotency + multi-group scoping pinned by tests.
