@@ -1,0 +1,190 @@
+backend/tests/Feature/PreviewApiTest.php
+  s_53886809fad91c::t_24574073990a91 5,8,10,12,21-36,114-421
+docs/adr/0008-inline-media-playback-range-proxy.md
+  s_53886809fad91c::t_24574073990a91 1-100
+ops/sql/README.md
+  s_53886809fad91c::t_24574073990a91 9-18,37-38,44,63-64,90-118
+  s_53886809fad91c::t_ffc83c6ddd863f 119
+backend/app/Support/Media/PdfPublicationAccess.php
+  s_53886809fad91c::t_24574073990a91 1-127
+frontend/src/components/cms/file-preview.test.tsx
+  s_53886809fad91c::t_24574073990a91 1-207
+frontend/src/app/api/attachment/[...path]/route.ts
+  s_53886809fad91c::t_24574073990a91 7,13-67,76,79,84-96,98-101,103-114,116,121,126-175,182-183,185,191,193,196-209
+frontend/src/lib/cms-admin-client.ts
+  s_53886809fad91c::t_24574073990a91 22
+plan/plan-bugfix-pdf-worker-mime-v1.0.md
+  s_53886809fad91c::t_24574073990a91 14-16,52-55,178-179,183,186-189,269,271-273
+.github/workflows/release.yml
+  s_53886809fad91c::t_24574073990a91 265-267
+backend/app/Services/Media/Actions/MediaReplaceAction.php
+  s_53886809fad91c::t_24574073990a91 11-13,16-23,29-31,36-40,48-49,51-52,54-57,59-64,66-75,79-133
+frontend/src/components/cms/wp-editor/wp-attachment-chip.test.tsx
+  s_53886809fad91c::t_24574073990a91 1-249
+backend/app/Services/Media/MediaFileService.php
+  s_53886809fad91c::t_24574073990a91 447-458
+frontend/src/lib/cms-admin/core.ts
+  s_53886809fad91c::t_24574073990a91 317-383
+backend/app/Support/Media/PdfCutoverPreflight.php
+  s_53886809fad91c::t_24574073990a91 1-190
+backend/tests/Feature/Api/V1/Admin/MediaFileReplaceDataLossTest.php
+  s_53886809fad91c::t_24574073990a91 26-27,112-337
+backend/tests/Feature/WordPressRestImportTest.php
+  s_53886809fad91c::t_24574073990a91 507-509
+frontend/src/components/public/preview-pdf-proof.test.tsx
+  s_53886809fad91c::t_24574073990a91 1-61,63-81,83-85
+  s_53886809fad91c::t_433ba5a7600859 62,82
+backend/tests/Feature/PdfMigrationCommandTest.php
+  s_53886809fad91c::t_24574073990a91 1-398
+frontend/src/lib/cms-admin/media.ts
+  s_53886809fad91c::t_24574073990a91 3,204-228
+  s_53886809fad91c::t_baeddd45e20cc0 229
+frontend/src/app/(public)/preview/preview-pages.test.tsx
+  s_53886809fad91c::t_24574073990a91 1-64
+frontend/src/components/public/news-detail-screen.tsx
+  s_53886809fad91c::t_08a95aaf21540d 125
+  s_53886809fad91c::t_24574073990a91 5,9,16,111-117,119-121,152
+backend/tests/Feature/Api/V1/Admin/MediaFileDeleteProtectionTest.php
+  s_53886809fad91c::t_24574073990a91 32,66-81,279-432
+docs/audit/consistency-audit-pdf-viewer-overlay-navigation-2026-09-23-v5.md
+  s_53886809fad91c::t_24574073990a91 1-109
+docs/audit/consistency-audit-pdf-viewer-overlay-navigation-2026-09-23.md
+  s_53886809fad91c::t_24574073990a91 1-123
+frontend/src/app/(public)/preview/pages/[id]/page.tsx
+  s_53886809fad91c::t_24574073990a91 30-35
+backend/tests/Feature/WordPressImporterStorageGuardTest.php
+  s_53886809fad91c::t_24574073990a91 5-7,9,11-12,21-22,73-323
+spec/spec-feature-pdf-viewer-overlay-navigation.md
+  s_53886809fad91c::t_24574073990a91 1-446
+ops/sql/schema-v1.18.0.sql
+  s_53886809fad91c::t_24574073990a91 1-714
+docs/audit/consistency-audit-pdf-viewer-overlay-navigation-2026-09-23-v3.md
+  s_53886809fad91c::t_24574073990a91 1-128
+frontend/src/components/cms/wp-editor/wp-attachment-chip.tsx
+  s_53886809fad91c::t_24574073990a91 1-163
+backend/app/Support/PreviewUrl.php
+  s_53886809fad91c::t_24574073990a91 21
+backend/tests/Feature/UploadAttachmentTest.php
+  s_53886809fad91c::t_24574073990a91 6,8,12-13,20-21,26,46,48-49,60-195
+docs/audit/clarification-report-pdf-viewer-overlay-navigation-2026-09-23-v3.md
+  s_53886809fad91c::t_24574073990a91 1-125
+backend/app/Support/Imports/WordPress/WordPressMediaImporter.php
+  s_53886809fad91c::t_24574073990a91 9,132-133,164-171,176-177,179-185,188-189,194,197-201,207,210-213,216,224-225,233,238,243-244,247-248,535,538,542-608
+backend/tests/Feature/Api/V1/Admin/CaseStatisticCrudTest.php
+  s_53886809fad91c::t_24574073990a91 24-28
+backend/tests/Feature/Api/V1/Admin/MediaFileBulkAuthorizationTest.php
+  s_53886809fad91c::t_24574073990a91 83-109
+frontend/src/app/api/attachment/[...path]/route.test.ts
+  s_53886809fad91c::t_24574073990a91 3,36-38,48-73,104,107-137,140,145-281,293,346-370,374-452,484-941
+ops/CPANEL_DEPLOYMENT.md
+  s_53886809fad91c::t_24574073990a91 432-449,476,478-479,495-505,533-534,537
+docs/audit/clarification-report-pdf-viewer-overlay-navigation-2026-09-23-v2.md
+  s_53886809fad91c::t_24574073990a91 1-114
+backend/tests/Feature/PdfCutoverPreflightTest.php
+  s_53886809fad91c::t_24574073990a91 1-346
+backend/app/Models/MediaFile.php
+  s_53886809fad91c::t_24574073990a91 70-76
+ops/scripts/cpanel-package.sh
+  s_53886809fad91c::t_24574073990a91 71-82
+backend/app/Support/Media/PdfMigrationService.php
+  s_53886809fad91c::t_24574073990a91 1-907
+frontend/src/app/globals.css
+  s_53886809fad91c::t_24574073990a91 5718-5719,5721-5732,5735-5736,5744-5745,5749,5757-5789,5798-5799,5812-5830,5835-5839,5843-5844,5849,5856-5871
+  s_53886809fad91c::t_639412f1407132 5872
+frontend/src/components/public/use-pdf-attachment-viewers.ts
+  s_53886809fad91c::t_24574073990a91 1-13,18-23,25-29,31,33
+  s_53886809fad91c::t_29b34d63a21106 14-17,24,30,32
+plan/plan-feature-pdf-viewer-overlay-navigation-v1.0.md
+  s_53886809fad91c::t_24574073990a91 1-948
+frontend/src/components/public/static-page-screen.tsx
+  s_53886809fad91c::t_24574073990a91 4,7,11,14-20,22-24,60
+  s_53886809fad91c::t_dd5b6700d89dcb 28
+backend/app/Http/Controllers/PdfDeliveryController.php
+  s_53886809fad91c::t_24574073990a91 1-155
+docs/audit/clarification-report-pdf-viewer-overlay-navigation-2026-09-23.md
+  s_53886809fad91c::t_24574073990a91 1-252
+docs/adr/0007-attachment-proxy-media-folder-allowlist.md
+  s_53886809fad91c::t_24574073990a91 1-102
+frontend/src/components/cms/wp-editor/wp-block-canvas.tsx
+  s_53886809fad91c::t_24574073990a91 14,16,19,30,32,193,199-218,233
+ops/scripts/cpanel-package.test.sh
+  s_53886809fad91c::t_24574073990a91 3-8,12-13,23-32
+backend/config/filesystems.php
+  s_53886809fad91c::t_24574073990a91 36-38
+backend/routes/api.php
+  s_53886809fad91c::t_24574073990a91 174
+plan/plan-bugfix-production-auth-api-base-v1.0.md
+  s_53886809fad91c::t_24574073990a91 150,191-200,237-244,247-249
+CONTEXT.md
+  s_53886809fad91c::t_24574073990a91 68-72
+docs/audit/consistency-audit-pdf-viewer-overlay-navigation-2026-09-23-v4.md
+  s_53886809fad91c::t_24574073990a91 1-119
+frontend/src/components/cms/file-preview.tsx
+  s_53886809fad91c::t_24574073990a91 4,15-16,28-105,108,111-118,159,197-201,204-219
+frontend/scripts/check-browser-artifact.mjs
+  s_53886809fad91c::t_24574073990a91 7,28-56,59,116-122,125-131,133-148,150-153,155-158
+frontend/src/lib/attachment.ts
+  s_53886809fad91c::t_3a8ba91c0e9150 173-176,178,240-242
+  s_53886809fad91c::t_02d277ecfe956d 243
+  s_53886809fad91c::t_24574073990a91 19-25,113-117,125-135,198,223,250-252,256-289,297-310,315-316,322,324,330-333,342-344,349-377,381,387-393,395-397,399,403-412,416,430,432-433,435-439,442-443,447-457
+ops/PDF_CUTOVER_REHEARSAL.md
+  s_53886809fad91c::t_24574073990a91 1-160
+frontend/src/lib/cms-admin/core.test.ts
+  s_53886809fad91c::t_24574073990a91 235-270
+docs/prd/prd-pdf-viewer-overlay-navigation.md
+  s_53886809fad91c::t_24574073990a91 1-423
+docs/adr/0009-private-pdf-delivery-cutover.md
+  s_53886809fad91c::t_24574073990a91 1-61
+frontend/src/components/public/pdf-four-surface-acceptance.test.tsx
+  s_53886809fad91c::t_24574073990a91 1-288,290-326
+  s_53886809fad91c::t_9c1f8451b98991 289
+backend/tests/Feature/Api/V1/Admin/MediaFileDownloadTest.php
+  s_53886809fad91c::t_24574073990a91 8,55-278
+backend/app/Console/Commands/PdfCutoverPreflightCommand.php
+  s_53886809fad91c::t_24574073990a91 1-77
+backend/tests/Feature/PdfDeliveryTest.php
+  s_53886809fad91c::t_24574073990a91 1-563
+docs/ARCHITECTURE.md
+  s_53886809fad91c::t_24574073990a91 22,26,49-52
+ops/README.md
+  s_53886809fad91c::t_24574073990a91 18-19
+backend/routes/web.php
+  s_53886809fad91c::t_24574073990a91 4,20-23
+  s_53886809fad91c::t_6b5a1685cc6626 24
+frontend/scripts/check-browser-artifact.test.mjs
+  s_53886809fad91c::t_24574073990a91 1-32
+frontend/src/app/(public)/preview/posts/[id]/page.tsx
+  s_53886809fad91c::t_24574073990a91 30-35
+backend/app/Services/Media/Actions/MediaUploadAction.php
+  s_53886809fad91c::t_24574073990a91 14,18,31-48,57-80
+backend/app/Console/Commands/MigrateLegacyPdfs.php
+  s_53886809fad91c::t_24574073990a91 1-69
+backend/app/Http/Controllers/Api/V1/Admin/MediaFileController.php
+  s_53886809fad91c::t_24574073990a91 18,25,229-256,266-271
+docs/audit/consistency-audit-pdf-viewer-overlay-navigation-2026-09-23-v2.md
+  s_53886809fad91c::t_24574073990a91 1-144
+frontend/src/lib/attachment.test.ts
+  s_53886809fad91c::t_eebc627d9dc74a 3,86-95,267,284,309,325
+  s_53886809fad91c::t_1a8f8d9b899eb5 1003,1017
+  s_53886809fad91c::t_24574073990a91 31-36,116-120,127-138,149-190,263-266,268-283,285-308,310-324,326-334,452-485,500-505,551-560,574-583,585-586,588-597,608,613,615,620,623,630-640,646-648,650-651,666-669,689,693-694,700,708-709,730,738-739,745,747,753-754,763,776-779,781-785,789,795,801-803,805-814,817,819-863,895-897,975-977
+frontend/src/components/cms/wp-editor/wp-editor-canvas.tsx
+  s_53886809fad91c::t_24574073990a91 18
+ops/PDF_HOST_REHEARSAL.md
+  s_53886809fad91c::t_24574073990a91 1-84
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "7943ab4b4330eead7910ac3c516d115e53aae00f",
+  "prompts": {},
+  "sessions": {
+    "s_53886809fad91c": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_f279bc765ffegzQ5h314HToVyK",
+        "model": "unknown"
+      },
+      "human_author": "ragrin <kwanterpepen@gmail.com>"
+    }
+  }
+}
