@@ -1,0 +1,23 @@
+frontend/src/components/public-pages.test.tsx
+  s_53886809fad91c::t_d8cc2fef21e0d8 106
+  s_53886809fad91c::t_180d0988abeddf 52-55
+  s_53886809fad91c::t_f20d63547b3fdf 101-105,107-108
+  s_53886809fad91c::t_323372d6727fe4 1
+  s_53886809fad91c::t_667553a1c74a00 51
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "15e16a2d79d98db2559b0decd753c873084caff0",
+  "prompts": {},
+  "sessions": {
+    "s_53886809fad91c": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_f279bc765ffegzQ5h314HToVyK",
+        "model": "unknown"
+      },
+      "human_author": "ragrin <kwanterpepen@gmail.com>"
+    }
+  }
+}
