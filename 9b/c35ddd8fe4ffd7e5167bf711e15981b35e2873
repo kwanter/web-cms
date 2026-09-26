@@ -1,0 +1,37 @@
+backend/app/Console/Commands/MigrateLegacyPdfs.php
+  s_d79749604f85c8::t_50d5d0ec928f7b 25-26
+  s_d79749604f85c8::t_1bf0b11274b7d1 50
+backend/app/Support/Media/PdfMigrationService.php
+  s_d79749604f85c8::t_7a6dcd7dc19257 515-525,528-529,531-533
+  s_d79749604f85c8::t_e55a087525cdcb 405
+  s_d79749604f85c8::t_7d22e0654077c3 597-600
+  s_d79749604f85c8::t_d296889acbd3ca 798-801,803-804,806-807
+  s_d79749604f85c8::t_e7e5e2e99cf94a 526-527,530
+  s_d79749604f85c8::t_ba1bd0de452fc0 42,46
+  s_d79749604f85c8::t_52ade42f98cb5f 10
+  s_d79749604f85c8::t_16640e607dc85e 262-277,286
+  s_d79749604f85c8::t_cc79ab7d8b14e5 39
+  s_d79749604f85c8::t_85cc275ba7848f 208
+  s_d79749604f85c8::t_0202c466e01afa 347-350,353-355,363-365
+  s_d79749604f85c8::t_21256509192f55 795-797,802,805,808-826
+  s_d79749604f85c8::t_03037e59378785 534-535
+backend/tests/Feature/PdfMigrationCommandTest.php
+  s_d79749604f85c8::t_e0a6acc812a98d 276-332
+  s_d79749604f85c8::t_ab67439ca5d9cd 347-383
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "9bc35ddd8fe4ffd7e5167bf711e15981b35e2873",
+  "prompts": {},
+  "sessions": {
+    "s_d79749604f85c8": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_f32a4bec3ffeaDd6uYJSfsXgef",
+        "model": "unknown"
+      },
+      "human_author": "ragrin <kwanterpepen@gmail.com>"
+    }
+  }
+}

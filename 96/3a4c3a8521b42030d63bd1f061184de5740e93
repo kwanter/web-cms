@@ -1,0 +1,65 @@
+frontend/src/components/cms/file-preview.tsx
+  s_d79749604f85c8::t_9d55f523ccc42b 75-77
+  s_d79749604f85c8::t_1dc942195b9c3d 108,111-117
+  s_d79749604f85c8::t_a18aa4d8aec9d2 200-210
+  s_d79749604f85c8::t_d8364d24a3ddea 118
+frontend/src/components/cms/wp-editor/wp-attachment-chip.tsx
+  s_d79749604f85c8::t_dd13b69da9d861 64-68
+frontend/src/components/public/news-detail-screen.tsx
+  s_d79749604f85c8::t_434703a2a67121 125
+  s_d79749604f85c8::t_730d0a914f2eff 9
+  s_d79749604f85c8::t_383e5d46e30469 5
+frontend/src/lib/attachment.test.ts
+  s_d79749604f85c8::t_9edbae62090d7f 954-956
+frontend/scripts/check-browser-artifact.mjs
+  s_d79749604f85c8::t_6cca2998441125 116-122,125-131,133-148,150-153,155-158
+  s_d79749604f85c8::t_e803b6a143ba60 28-56,59
+  s_d79749604f85c8::t_380948520d9fdb 7
+frontend/src/lib/cms-admin/core.test.ts
+  s_d79749604f85c8::t_4bacaa0949eed2 235-270
+frontend/src/app/api/attachment/[...path]/route.test.ts
+  s_d79749604f85c8::t_aae74e35d77e40 368,374-451
+  s_d79749604f85c8::t_74c8cb826f78b2 452
+frontend/src/lib/attachment.ts
+  s_d79749604f85c8::t_558d25a1daba57 191
+  s_d79749604f85c8::t_edf6f5a7e182d0 221-225
+  s_d79749604f85c8::t_6730f27465e46a 226-227
+frontend/src/components/cms/file-preview.test.tsx
+  s_d79749604f85c8::t_d8b11c91a60282 169-196
+frontend/src/components/cms/wp-editor/wp-attachment-chip.test.tsx
+  s_d79749604f85c8::t_a03b478880f4ea 23-29
+  s_d79749604f85c8::t_f3665e88993e12 53,60-62
+  s_d79749604f85c8::t_2837732694b7dc 214-226
+  s_d79749604f85c8::t_69d8fbb9e790aa 227-229
+frontend/src/components/public/static-page-screen.tsx
+  s_d79749604f85c8::t_39a42386829034 28
+  s_d79749604f85c8::t_50aac7039041e8 4
+  s_d79749604f85c8::t_85b7e8df0f2938 7
+frontend/scripts/check-browser-artifact.test.mjs
+  s_d79749604f85c8::t_d8cc44f6d039a7 1-32
+frontend/src/app/api/attachment/[...path]/route.ts
+  s_d79749604f85c8::t_74089d1d2aa8e1 15-27
+  s_d79749604f85c8::t_1d2af9557a3ec6 147-149,170-177,183
+frontend/src/lib/cms-admin/core.ts
+  s_d79749604f85c8::t_a717987badee30 356-381
+frontend/src/app/globals.css
+  s_d79749604f85c8::t_a47e3a646388c5 5718,5724,5729,5735-5736,5744-5745,5749,5757,5770-5772,5776,5789,5798-5799,5812-5813,5823-5825,5829-5830,5835-5836,5843-5844,5849,5856,5863,5868
+frontend/src/components/public/use-pdf-attachment-viewers.ts
+  s_d79749604f85c8::t_a8ad9eb0e1f27a 1-28
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "963a4c3a8521b42030d63bd1f061184de5740e93",
+  "prompts": {},
+  "sessions": {
+    "s_d79749604f85c8": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_f32a4bec3ffeaDd6uYJSfsXgef",
+        "model": "unknown"
+      },
+      "human_author": "ragrin <kwanterpepen@gmail.com>"
+    }
+  }
+}
