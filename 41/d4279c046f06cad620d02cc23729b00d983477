@@ -1,0 +1,21 @@
+frontend/src/components/public/pdf-four-surface-acceptance.test.tsx
+  s_53886809fad91c::t_9c1f8451b98991 91
+frontend/src/components/public/preview-pdf-proof.test.tsx
+  s_53886809fad91c::t_c7c7cd87e4a055 47,63,74
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "41d4279c046f06cad620d02cc23729b00d983477",
+  "prompts": {},
+  "sessions": {
+    "s_53886809fad91c": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_f279bc765ffegzQ5h314HToVyK",
+        "model": "unknown"
+      },
+      "human_author": "ragrin <kwanterpepen@gmail.com>"
+    }
+  }
+}
