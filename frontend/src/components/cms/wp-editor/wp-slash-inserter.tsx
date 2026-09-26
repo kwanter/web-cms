@@ -1,6 +1,6 @@
 "use client";
 
-import { Heading2, ImageIcon, List, Minus, Pilcrow, Quote, Table2, Video, Images } from "lucide-react";
+import { Heading2, ImageIcon, Layers, List, Minus, Pilcrow, Quote, Table2, Video, Images } from "lucide-react";
 
 import { insertWpTable } from "@/components/cms/wp-editor/wp-table-tools";
 import { Button } from "@/components/ui/button";
@@ -22,6 +22,7 @@ export function WpSlashInserter({ editor, onImage, onGallery }: { editor: Editor
     { label: "List", icon: List, run: (target) => target.chain().focus().toggleBulletList().run() },
     { label: "Quote", icon: Quote, run: (target) => target.chain().focus().toggleBlockquote().run() },
     { label: "Table", icon: Table2, run: (target) => insertWpTable(target, { rows: 3, cols: 3, withHeaderRow: true }) },
+    { label: "Tabs", icon: Layers, run: (target) => target.chain().focus().insertTabsBlock().run() },
     { label: "Image", icon: ImageIcon, run: () => onImage() },
     { label: "Gallery", icon: Images, run: () => onGallery() },
     { label: "YouTube", icon: Video, run: (target) => {

@@ -43,6 +43,35 @@ describe("WpBlockCanvas attachment insertion", () => {
   });
 });
 
+describe("WpBlockCanvas tabs block (spec-feature-editor-tabs-block)", () => {
+  it.each(["post", "page"] as const)(
+    "inserts a panels-only tabs group in the %s editor (REQ-002, REQ-006, AC-001)",
+    async (postType) => {
+      const onChange = vi.fn();
+      const ref = { current: null as WpBlockCanvasHandle | null };
+      render(
+        <WpBlockCanvas value="<p>before</p>" onChange={onChange} postType={postType} ref={ref} />,
+      );
+      await waitFor(() => expect(ref.current).not.toBeNull());
+
+      ref.current!.insertTabsBlock();
+
+      await waitFor(() =>
+        expect(onChange).toHaveBeenLastCalledWith(expect.stringContaining('class="wp-tabs" data-tabs')),
+      );
+      const html = onChange.mock.lastCall?.[0] as string;
+      expect(html).toContain('data-title="Tab 1"');
+      expect(html).toContain('data-title="Tab 2"');
+      expect(html).not.toContain("wp-tabs__tablist");
+      expect(html).not.toContain("<button");
+
+      // NodeView: per-panel title inputs exist for live authoring.
+      expect(await screen.findByLabelText("Judul tab 1")).toBeInTheDocument();
+      expect(screen.getByLabelText("Judul tab 2")).toBeInTheDocument();
+    },
+  );
+});
+
 describe("WpBlockCanvas pdf embed override (spec-feature-pdf-viewer-toggle §3.3 REQ-009)", () => {
   const ATTACHMENT_MARKUP =
     '<div class="wp-attachment" data-file-mime="application/pdf" data-file-name="sop.pdf"><a href="/storage/attachments/sop.pdf">sop.pdf</a></div>';

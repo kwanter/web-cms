@@ -26,6 +26,8 @@ import { WpGalleryInsertDialog } from "@/components/cms/wp-editor/wp-gallery-ins
 import { WpInlineToolbar } from "@/components/cms/wp-editor/wp-inline-toolbar";
 import { WpMediaInsertDialog } from "@/components/cms/wp-editor/wp-media-insert-dialog";
 import { WpSlashInserter } from "@/components/cms/wp-editor/wp-slash-inserter";
+import { WpTabs, WpTabPanel, WpTabsInvariants } from "@/components/cms/wp-editor/wp-tabs-node";
+import { WpTabPanelView } from "@/components/cms/wp-editor/wp-tabs-node-view";
 
 import type { WpAttachmentChipContext } from "@/components/cms/wp-editor/wp-attachment-chip";
 import type { WpImageAttrs, WpLiveEditorState } from "@/components/cms/wp-editor/wp-editor-state";
@@ -46,6 +48,8 @@ export type WpBlockCanvasHandle = {
   setHeadingLevel: (level: 2 | 3 | 4) => void;
   /** Tri-state pdf embed override on a wpAttachment block (spec §3.3 REQ-009). */
   setPdfEmbedOverride: (pos: number, value: "inherit" | "viewer" | "card") => void;
+  /** Insert a Tabs block (spec-feature-editor-tabs-block REQ-002). */
+  insertTabsBlock: () => void;
 };
 
 function tableCellBackgroundAttributes() {
@@ -216,6 +220,16 @@ export function WpBlockCanvas({ value, onChange, onEditorStateChange, postId, po
     [],
   );
 
+  const tabPanelNode = useMemo(
+    () =>
+      WpTabPanel.extend({
+        addNodeView() {
+          return ReactNodeViewRenderer(WpTabPanelView);
+        },
+      }),
+    [],
+  );
+
   const emitEditorState = useCallback((targetEditor: NonNullable<ReturnType<typeof useEditor>>) => {
     onEditorStateChange?.(getLiveEditorState(targetEditor));
   }, [onEditorStateChange]);
@@ -231,6 +245,9 @@ export function WpBlockCanvas({ value, onChange, onEditorStateChange, postId, po
       }),
       WpMoveBlockShortcuts,
       attachmentNode,
+      WpTabs,
+      tabPanelNode,
+      WpTabsInvariants,
       WpImage.configure({ inline: false, allowBase64: false }),
       WpTable.configure({ resizable: true, handleWidth: 5, cellMinWidth: 80 }),
       TableRow,
@@ -323,18 +340,28 @@ export function WpBlockCanvas({ value, onChange, onEditorStateChange, postId, po
     emitEditorState(editor);
   }, [editor, emitEditorState, onChange]);
 
-  useImperativeHandle(ref, () => ({
-    focus: () => editor?.chain().focus().run(),
-    focusBlock,
-    updateImage,
-    deleteSelectionOrBlock,
-    moveBlock,
-    replaceSelectedImage,
-    openReplaceImageDialog,
+  const insertTabsBlock = useCallback(() => {
+    if (!editor) return;
+    editor.commands.insertTabsBlock();
+    onChange(editor.getHTML());
+    emitEditorState(editor);
+  }, [editor, emitEditorState, onChange]);
+
+  useImperativeHandle(
+    ref,
+    () => ({
+      focus: () => editor?.chain().focus().run(),
+      focusBlock,
+      updateImage,
+      deleteSelectionOrBlock,
+      moveBlock,
+      replaceSelectedImage,
+      openReplaceImageDialog,
     setTextAlign: (align) => editor?.chain().focus().setTextAlign(align).run(),
     setHeadingLevel: (level) => editor?.chain().focus().setHeading({ level }).run(),
     setPdfEmbedOverride,
-  }), [deleteSelectionOrBlock, editor, focusBlock, moveBlock, openReplaceImageDialog, replaceSelectedImage, setPdfEmbedOverride, updateImage]);
+    insertTabsBlock,
+  }), [deleteSelectionOrBlock, editor, focusBlock, insertTabsBlock, moveBlock, openReplaceImageDialog, replaceSelectedImage, setPdfEmbedOverride, updateImage]);
 
   useEffect(() => {
     if (!editor) return;
