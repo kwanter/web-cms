@@ -140,6 +140,60 @@ describe("mapTopicTabsSection", () => {
 
     expect(section.latestTopicTabs.map((tab) => tab.label)).toEqual(["Berita"]);
   });
+
+  it("orders tabs berita, kegiatan, pengumuman, relaas when all are populated (REQ-002, AC-002)", () => {
+    const section = mapTopicTabsSection(
+      emptyHomepage({
+        latest_topics: {
+          relaas: [post("r-1", "relaas")],
+          pengumuman: [post("p-1", "pengumuman")],
+          kegiatan: [post("k-1", "kegiatan")],
+          berita: [post("b-1", "berita")],
+        },
+      }),
+    );
+
+    expect(section.latestTopicTabs.map((tab) => tab.id)).toEqual([
+      "berita",
+      "kegiatan",
+      "pengumuman",
+      "relaas",
+    ]);
+    expect(section.latestTopicTabs[1].label).toBe("Kegiatan");
+    expect(section.latestTopicTabs[1].items).toHaveLength(1);
+  });
+
+  it("keeps the current tab order when kegiatan is absent (AC-003)", () => {
+    const section = mapTopicTabsSection(
+      emptyHomepage({
+        latest_topics: {
+          berita: [post("b-1", "berita")],
+          pengumuman: [post("p-1", "pengumuman")],
+          relaas: [post("r-1", "relaas")],
+        },
+      }),
+    );
+
+    expect(section.latestTopicTabs.map((tab) => tab.id)).toEqual([
+      "berita",
+      "pengumuman",
+      "relaas",
+    ]);
+  });
+
+  it("drops an empty kegiatan slice instead of rendering an empty tab (DEC-1, AC-005)", () => {
+    const section = mapTopicTabsSection(
+      emptyHomepage({
+        latest_topics: {
+          berita: [post("b-1", "berita")],
+          kegiatan: [],
+          pengumuman: [post("p-1", "pengumuman")],
+        },
+      }),
+    );
+
+    expect(section.latestTopicTabs.map((tab) => tab.id)).toEqual(["berita", "pengumuman"]);
+  });
 });
 
 describe("mapStatisticsSection", () => {
