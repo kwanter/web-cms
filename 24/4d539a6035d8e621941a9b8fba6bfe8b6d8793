@@ -1,0 +1,23 @@
+backend/tests/Feature/PurifierTabsBlockTest.php
+  s_53886809fad91c::t_af87a04dd827f0 29
+  s_53886809fad91c::t_c98c698c1aadb6 1-28,30-69
+backend/config/purifier.php
+  s_53886809fad91c::t_2219f47332ea6d 159-160
+  s_53886809fad91c::t_b5c56ffe69c0c0 59
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "244d539a6035d8e621941a9b8fba6bfe8b6d8793",
+  "prompts": {},
+  "sessions": {
+    "s_53886809fad91c": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_f279bc765ffegzQ5h314HToVyK",
+        "model": "unknown"
+      },
+      "human_author": "ragrin <kwanterpepen@gmail.com>"
+    }
+  }
+}
