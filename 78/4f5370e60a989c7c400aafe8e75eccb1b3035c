@@ -1,0 +1,29 @@
+plan/plan-feature-home-topics-kegiatan-v1.0.md
+  s_53886809fad91c::t_736d8e21e82158 135-138
+  s_53886809fad91c::t_f8c2aa84e67448 82
+  s_53886809fad91c::t_b4e008506f5b75 67,73-76,78-79,81
+  s_53886809fad91c::t_33aee8b3ca7a84 1-4,6-33,37-49,53-66,68-72,77,80,83-85,87-88,90,99,105-109,111-112,121,124-134
+  s_53886809fad91c::t_590900d595874c 93,97-98,101-104
+  s_53886809fad91c::t_75ba957bdcd104 110,113-120,122
+  s_53886809fad91c::t_9ac6046b5dc4ec 86,89,91-92,94-96,100
+  s_53886809fad91c::t_355d8316b7b257 34-36
+  s_53886809fad91c::t_5a7c0e3c6db352 50-52
+  s_53886809fad91c::t_8824d3fba52e95 123
+  s_53886809fad91c::t_d81030f89b442d 5
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "784f5370e60a989c7c400aafe8e75eccb1b3035c",
+  "prompts": {},
+  "sessions": {
+    "s_53886809fad91c": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_f279bc765ffegzQ5h314HToVyK",
+        "model": "unknown"
+      },
+      "human_author": null
+    }
+  }
+}
