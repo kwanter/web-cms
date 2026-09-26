@@ -243,6 +243,12 @@ class PdfEmbedBackfillMigrationTest extends TestCase
             '<div class="WP-Attachment" data-file-name="b.pdf">',
             $migration::stripRedundantMarkers('<div class="WP-Attachment" data-file-name="b.pdf" DATA-PDF-EMBED="1">'),
         );
+        // Token inside a NON-class attribute value does not qualify the tag
+        // (review STD-02: the docblock promises div.wp-attachment start tags).
+        $this->assertSame(
+            '<div data-file-name="wp-attachment.txt" data-pdf-embed="1">',
+            $migration::stripRedundantMarkers('<div data-file-name="wp-attachment.txt" data-pdf-embed="1">'),
+        );
         // Foreign divs are untouched.
         $this->assertSame(
             '<div class="some-box" data-pdf-embed="1">',
