@@ -1,0 +1,30 @@
+docs/audit/clarification-report-pdf-toggle-remediation-v1.1-2026-09-26.md
+  s_53886809fad91c::t_79bac5feab9434 1-48
+plan/plan-refactor-pdf-viewer-toggle-v1.1.md
+  s_53886809fad91c::t_16701c7b393f4f 59-62
+  s_53886809fad91c::t_dde764be9b0470 77
+  s_53886809fad91c::t_aa4c436fdb300b 80
+  s_53886809fad91c::t_2d20f9041719c6 78
+  s_53886809fad91c::t_17aac7ac616a31 79
+  s_53886809fad91c::t_3f4727b39f2c9b 94
+  s_53886809fad91c::t_6c1d7403bb702e 5
+  s_53886809fad91c::t_725d6bb1d7bece 53-58
+  s_53886809fad91c::t_ab126f0535f34c 42-44
+  s_53886809fad91c::t_3a9185acb9aad4 49-52,63-67
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "440f9f37ea44b88c63073da2c96c48b0d884cdd8",
+  "prompts": {},
+  "sessions": {
+    "s_53886809fad91c": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_f279bc765ffegzQ5h314HToVyK",
+        "model": "unknown"
+      },
+      "human_author": "ragrin <kwanterpepen@gmail.com>"
+    }
+  }
+}
