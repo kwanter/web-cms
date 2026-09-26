@@ -37,19 +37,12 @@ return new class extends Migration
 
         // Plain query builder on purpose: no Eloquent global scopes, so
         // soft-deleted rows are covered (plan v1.1 ALT-001).
-        DB::table('posts')
-            ->where('content', 'like', '%data-pdf-embed="1"%')
-            ->where('content', 'like', '%wp-attachment%')
-            ->orderBy('id')
-            ->chunkById(200, function ($rows): void {
-                foreach ($rows as $row) {
-                    $content = (string) $row->content;
-                    $stripped = self::stripRedundantMarkers($content);
-                    if ($stripped !== $content) {
-                        DB::table('posts')->where('id', $row->id)->update(['content' => $stripped]);
-                    }
-                }
-            });
+        $this->scanEligible(function (int $id, string $content): void {
+            $stripped = self::stripRedundantMarkers($content);
+            if ($stripped !== $content) {
+                DB::table('posts')->where('id', $id)->update(['content' => $stripped]);
+            }
+        });
     }
 
     /**
@@ -59,26 +52,37 @@ return new class extends Migration
     public function eligibleCount(): int
     {
         $count = 0;
-        DB::table('posts')
-            ->where('content', 'like', '%data-pdf-embed="1"%')
-            ->where('content', 'like', '%wp-attachment%')
-            ->orderBy('id')
-            ->chunkById(200, function ($rows) use (&$count): void {
-                foreach ($rows as $row) {
-                    $content = (string) $row->content;
-                    if (self::stripRedundantMarkers($content) !== $content) {
-                        $count++;
-                    }
-                }
-            });
+        $this->scanEligible(function (int $id, string $content) use (&$count): void {
+            if (self::stripRedundantMarkers($content) !== $content) {
+                $count++;
+            }
+        });
 
         return $count;
     }
 
     /**
+     * Shared scan for rows that may carry an eligible marker (review STD-01):
+     * chunkById pages by id ascending on its own, so no explicit orderBy.
+     */
+    private function scanEligible(\Closure $each): void
+    {
+        DB::table('posts')
+            ->where('content', 'like', '%data-pdf-embed="1"%')
+            ->where('content', 'like', '%wp-attachment%')
+            ->chunkById(200, function ($rows) use ($each): void {
+                foreach ($rows as $row) {
+                    $each((int) $row->id, (string) $row->content);
+                }
+            });
+    }
+
+    /**
      * Order-independent variant of the original strip: matches any
-     * div.wp-attachment start tag (the pattern cannot cross the closing ">"
-     * of the tag) and removes the exact redundant marker attribute.
+     * div start tag whose class attribute carries the wp-attachment token
+     * (review STD-02: a token elsewhere in the tag does not qualify). The
+     * pattern cannot cross the closing ">" of the tag, and removes only the
+     * exact redundant marker attribute.
      */
     public static function stripRedundantMarkers(string $content): string
     {
@@ -86,7 +90,8 @@ return new class extends Migration
             '/<div\b[^>]*>/i',
             function (array $matches): string {
                 $tag = $matches[0];
-                if (stripos($tag, 'wp-attachment') === false) {
+                $hasClassToken = (bool) preg_match('/\bclass\s*=\s*["\'][^"\']*\bwp-attachment\b[^"\']*["\']/i', $tag);
+                if (! $hasClassToken) {
                     return $tag;
                 }
 
