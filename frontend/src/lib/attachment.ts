@@ -240,7 +240,12 @@ export function upgradeAttachmentBlocks(
     // A PDF forced to the card presentation keeps the exact URL the viewer
     // branch would use (spec §3.1 SEC-001: same resolved download target),
     // including the preview proof and the extensionless `?pdf=1` hint.
-    download.href = attachmentProxyUrl(attachment.url, previewProof, attachment.isPdf);
+    // Non-PDF assets never carry the proof (master contract preserved).
+    download.href = attachmentProxyUrl(
+      attachment.url,
+      attachment.isPdf ? previewProof : undefined,
+      attachment.isPdf,
+    );
     card.append(label, download);
     block.append(card);
   }
