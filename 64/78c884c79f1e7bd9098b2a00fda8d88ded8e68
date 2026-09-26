@@ -1,0 +1,21 @@
+frontend/src/lib/cms-mappers/home-sections.test.ts
+  s_53886809fad91c::t_8a952b44b8d1db 143-196
+frontend/src/lib/cms-mappers/home-sections.ts
+  s_53886809fad91c::t_7dedabf0ae8f52 76
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "6478c884c79f1e7bd9098b2a00fda8d88ded8e68",
+  "prompts": {},
+  "sessions": {
+    "s_53886809fad91c": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_f279bc765ffegzQ5h314HToVyK",
+        "model": "unknown"
+      },
+      "human_author": "ragrin <kwanterpepen@gmail.com>"
+    }
+  }
+}
