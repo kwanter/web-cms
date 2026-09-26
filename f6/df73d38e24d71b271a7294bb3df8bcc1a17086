@@ -1,0 +1,20 @@
+plan/plan-refactor-pdf-viewer-toggle-v1.1.md
+  s_53886809fad91c::t_172460ff52b837 95
+  s_53886809fad91c::t_b4ae5da293cd12 6
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "f6df73d38e24d71b271a7294bb3df8bcc1a17086",
+  "prompts": {},
+  "sessions": {
+    "s_53886809fad91c": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_f279bc765ffegzQ5h314HToVyK",
+        "model": "unknown"
+      },
+      "human_author": "ragrin <kwanterpepen@gmail.com>"
+    }
+  }
+}
