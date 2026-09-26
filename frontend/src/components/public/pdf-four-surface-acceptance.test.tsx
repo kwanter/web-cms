@@ -88,6 +88,7 @@ function postScreenData(
     crumbs: [],
     title: "Laporan",
     description: "",
+    pdfViewerEnabled: true,
     metaItems: [],
     bodyHtml,
     mediaItems: [],
@@ -286,7 +287,7 @@ describe("protected four-surface PDF reading (AC-001-022 acceptance)", () => {
   it("non-PDF assets keep their previous behavior on every surface", async () => {
     const container = document.createElement("div");
     container.innerHTML = DOCX_BLOCK;
-    upgradeAttachmentBlocks(container, PREVIEW_PROOF);
+    upgradeAttachmentBlocks(container, { previewProof: PREVIEW_PROOF });
 
     expect(container.querySelector(".wp-attachment-viewer")).toBeNull();
     expect(container.querySelector(".wp-attachment-card")).not.toBeNull();
