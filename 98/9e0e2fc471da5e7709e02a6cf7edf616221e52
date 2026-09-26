@@ -1,0 +1,36 @@
+frontend/src/components/cms/wp-editor/wp-block-canvas.tsx
+  s_53886809fad91c::t_45314aef431d75 29-30
+  s_53886809fad91c::t_b621cbaf5aeaef 223-232
+  s_53886809fad91c::t_e46d58fcadc99f 51-52
+  s_53886809fad91c::t_355917906a518d 343-352
+  s_53886809fad91c::t_41500fe8c85feb 363-364
+  s_53886809fad91c::t_aa332ee8d36c21 353-359
+  s_53886809fad91c::t_4d33c337a8e39c 248-250
+frontend/src/components/cms/wp-editor/wp-slash-inserter.tsx
+  s_53886809fad91c::t_d75ecc64314138 3
+  s_53886809fad91c::t_711e9d84735808 25
+frontend/src/components/cms/wp-editor/wp-block-canvas.test.tsx
+  s_53886809fad91c::t_917ef6b56722fd 46-74
+frontend/src/components/cms/wp-editor/wp-tabs-node-view.tsx
+  s_53886809fad91c::t_af3051464afc41 43,103
+  s_53886809fad91c::t_1b067f55582ff5 1-2,5-23,31-42,44-102,104-105
+  s_53886809fad91c::t_48998745cee5a8 3
+  s_53886809fad91c::t_4531bd4b113e37 24-30
+  s_53886809fad91c::t_45314aef431d75 4
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "989e0e2fc471da5e7709e02a6cf7edf616221e52",
+  "prompts": {},
+  "sessions": {
+    "s_53886809fad91c": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_f279bc765ffegzQ5h314HToVyK",
+        "model": "unknown"
+      },
+      "human_author": "ragrin <kwanterpepen@gmail.com>"
+    }
+  }
+}
