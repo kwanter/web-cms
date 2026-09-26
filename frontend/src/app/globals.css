@@ -8450,3 +8450,69 @@ body[data-contrast="yellow_black"] .maklumat-lightbox-header h2 {
   background: rgba(255, 255, 255, 0.1);
   transform: scale(1.1);
 }
+
+/* ── Tabs block (spec-feature-editor-tabs-block REQ-004/REQ-005) ────────── */
+.wp-tabs {
+  margin: 1.25rem 0;
+  border: 1px solid var(--line, rgba(15, 23, 42, 0.08));
+  border-radius: 0.9rem;
+  overflow: hidden;
+  background: var(--surface, #ffffff);
+}
+
+.wp-tabs__tablist {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  padding: 0.4rem;
+  border-bottom: 1px solid var(--line, rgba(15, 23, 42, 0.08));
+  background: color-mix(in srgb, var(--surface, #ffffff) 92%, var(--muted, #64748b));
+}
+
+.wp-tabs__tab {
+  appearance: none;
+  border: 0;
+  border-radius: 0.6rem;
+  padding: 0.45rem 0.9rem;
+  font: inherit;
+  font-weight: 600;
+  color: var(--muted, #475569);
+  background: transparent;
+  cursor: pointer;
+}
+
+.wp-tabs__tab[aria-selected="true"] {
+  color: var(--fg, #0f172a);
+  background: var(--surface, #ffffff);
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.12);
+}
+
+.wp-tabs__tab:focus-visible {
+  outline: 2px solid var(--focus, #2563eb);
+  outline-offset: 2px;
+}
+
+.wp-tabs__panel {
+  padding: 1rem 1.1rem;
+}
+
+/* Narrow viewports: the tab row stacks as headers and only the active panel
+   stays expanded — Tabby's accordion contract, same markup (REQ-005). */
+@media (max-width: 767px) {
+  .wp-tabs__tablist {
+    flex-direction: column;
+    flex-wrap: nowrap;
+    border-bottom: 0;
+  }
+
+  .wp-tabs__tab {
+    width: 100%;
+    text-align: left;
+    border-bottom: 1px solid var(--line, rgba(15, 23, 42, 0.08));
+    border-radius: 0;
+  }
+
+  .wp-tabs__panel {
+    border-top: 1px solid var(--line, rgba(15, 23, 42, 0.08));
+  }
+}

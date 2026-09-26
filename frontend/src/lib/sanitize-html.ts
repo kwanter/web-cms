@@ -40,7 +40,7 @@ export function sanitizeHtml(dirty: string | null | undefined): string {
             'col': ['class', 'style', 'span', 'width'],
             'th': ['class', 'style', 'colspan', 'rowspan', 'width', 'height'],
             'td': ['class', 'style', 'colspan', 'rowspan', 'width', 'height'],
-            '*': ['class', 'id', 'title', 'style', 'data-pdf-embed', 'data-file-name', 'data-file-size', 'data-file-mime', 'containerstyle', 'wrapperstyle'],
+            '*': ['class', 'id', 'title', 'style', 'data-pdf-embed', 'data-file-name', 'data-file-size', 'data-file-mime', 'data-tabs', 'data-title', 'containerstyle', 'wrapperstyle'],
         },
         allowedStyles: {
             '*': {

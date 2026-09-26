@@ -200,6 +200,28 @@ describe("public page screens", () => {
     expect(screen.getByText("profil-layanan")).toBeInTheDocument();
   });
 
+  it("upgrades a wp-tabs block into an interactive tablist (spec-feature-editor-tabs-block REQ-004)", async () => {
+    render(
+      <StaticPageScreen
+        data={{
+          breadcrumb: "Halaman",
+          title: "Panduan",
+          description: "",
+          metaItems: [],
+          bodyHtml:
+            '<div class="wp-tabs" data-tabs><section class="wp-tabs__panel" data-title="Satu"><p>Isi satu</p></section><section class="wp-tabs__panel" data-title="Dua"><p>Isi dua</p></section></div>',
+          pdfViewerEnabled: true,
+        }}
+      />,
+    );
+
+    const tabs = await screen.findAllByRole("tab");
+    expect(tabs.map((tab) => tab.textContent)).toEqual(["Satu", "Dua"]);
+    expect(tabs[0].getAttribute("aria-selected")).toBe("true");
+    expect(screen.getByText("Isi satu")).toBeVisible();
+    expect(screen.getByText("Isi dua")).not.toBeVisible();
+  });
+
   it("renders a dedicated pengantar ketua page variant", () => {
     render(
       <StaticPageScreen
