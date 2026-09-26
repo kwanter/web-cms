@@ -3,6 +3,7 @@
 import { useEffect } from "react";
 
 import { renderPdfViewers, upgradeAttachmentBlocks } from "@/lib/attachment";
+import { upgradeTabsBlocks } from "@/lib/tabs-block";
 
 import type { PdfPreviewProof } from "@/lib/attachment";
 import type { RefObject } from "react";
@@ -28,6 +29,7 @@ export function usePdfAttachmentViewers(
     const el = articleRef.current;
     if (!el) return;
     upgradeAttachmentBlocks(el, { pdfViewerEnabled, previewProof });
+    upgradeTabsBlocks(el);
     void renderPdfViewers(el);
   }, [articleRef, bodyHtml, pdfViewerEnabled, previewProof]);
 }
