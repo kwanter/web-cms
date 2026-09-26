@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { attachmentHtml, attachmentProxyUrl, isPdfAttachment, parseAttachmentBlock, renderPdfViewers, resolvePdfPresentation, upgradeAttachmentBlocks } from "./attachment";
+import { attachmentHtml, attachmentProxyUrl, isPdfAttachment, parseAttachmentBlock, renderPdfViewers, resolvePdfPresentation, setPdfViewerBytes, upgradeAttachmentBlocks } from "./attachment";
 import { sanitizeHtml } from "./sanitize-html";
 
 const { getDocumentMock, pdfModuleLoadedMock } = vi.hoisted(() => ({
@@ -28,6 +28,12 @@ afterEach(() => {
 
 const MARKUP =
   '<div class="wp-attachment" data-pdf-embed="1" data-file-name="Laporan 2026.pdf" data-file-size="1048576"><a href="https://api.pn-tanahgrogot.go.id/storage/attachments/laporan-2026.pdf">Laporan 2026.pdf</a></div>';
+const POST_PREVIEW_PROOF = {
+  kind: "posts" as const,
+  id: "123",
+  expires: "1893456000",
+  signature: "a".repeat(64),
+};
 
 function blockWith(href: string, text?: string): HTMLElement {
   const container = document.createElement("div");
@@ -77,6 +83,16 @@ describe("attachmentHtml", () => {
 
     expect(html).toContain('data-file-mime="application/pdf"');
   });
+
+  it("emits no data-pdf-embed marker on insert (spec-feature-pdf-viewer-toggle REQ-005, supersedes CON-002)", () => {
+    const html = attachmentHtml({
+      url: "/storage/attachments/sop.pdf",
+      name: "sop.pdf",
+      mime_type: "application/pdf",
+    });
+
+    expect(html).not.toContain("data-pdf-embed");
+  });
 });
 
 describe("attachmentProxyUrl", () => {
@@ -97,9 +113,26 @@ describe("attachmentProxyUrl", () => {
     expect(attachmentProxyUrl(url)).toBe(url);
   });
 
+  it("does not attach preview proof to storage paths outside the allowlisted roots", () => {
+    const url = "/storage/posts/x.png";
+    expect(attachmentProxyUrl(url, POST_PREVIEW_PROOF)).toBe(url);
+  });
+
   it("rewrites relative media library paths (AC-004)", () => {
     expect(attachmentProxyUrl("/storage/media/aB3xY9zQ/2026/09/laporan.pdf")).toBe(
       "/api/attachment/media/aB3xY9zQ/2026/09/laporan.pdf",
+    );
+  });
+
+  it("adds a non-authorizing PDF hint for allowlisted extensionless PDFs (T13)", () => {
+    expect(attachmentProxyUrl("/storage/media/aB3xY9zQ/2026/09/laporan.bin", undefined, true)).toBe(
+      "/api/attachment/media/aB3xY9zQ/2026/09/laporan.bin?pdf=1",
+    );
+    expect(attachmentProxyUrl("/storage/media/aB3xY9zQ/2026/09/laporan.pdf", undefined, true)).toBe(
+      "/api/attachment/media/aB3xY9zQ/2026/09/laporan.pdf",
+    );
+    expect(attachmentProxyUrl("/storage/media/aB3xY9zQ/2026/09/laporan.bin")).toBe(
+      "/api/attachment/media/aB3xY9zQ/2026/09/laporan.bin",
     );
   });
 
@@ -112,6 +145,48 @@ describe("attachmentProxyUrl", () => {
   it("does not rewrite an external origin with a storage-looking pathname", () => {
     const url = "https://files.example.test/storage/attachments/report.pdf";
     expect(attachmentProxyUrl(url)).toBe(url);
+  });
+
+  it("adds the exact signed preview proof to an allowlisted PDF proxy URL", () => {
+    expect(attachmentProxyUrl("/storage/attachments/report.pdf", POST_PREVIEW_PROOF)).toBe(
+      `/api/attachment/attachments/report.pdf?kind=posts&id=123&expires=1893456000&signature=${"a".repeat(64)}`,
+    );
+  });
+
+  it("uses the signed preview proof instead of the published PDF hint", () => {
+    const url = attachmentProxyUrl("/storage/media/aB3xY9zQ/2026/09/laporan.bin", POST_PREVIEW_PROOF, true);
+    expect(url).toBe(
+      `/api/attachment/media/aB3xY9zQ/2026/09/laporan.bin?kind=posts&id=123&expires=1893456000&signature=${"a".repeat(64)}`,
+    );
+  });
+
+  it("does not attach proof to external URLs or source URLs with their own query or fragment", () => {
+    expect(
+      attachmentProxyUrl("https://files.example.test/storage/attachments/report.pdf", POST_PREVIEW_PROOF),
+    ).toBe("https://files.example.test/storage/attachments/report.pdf");
+    expect(attachmentProxyUrl("/storage/attachments/report.pdf?download=1", POST_PREVIEW_PROOF)).toBe(
+      "/storage/attachments/report.pdf?download=1",
+    );
+    expect(attachmentProxyUrl("/storage/attachments/report.pdf#page=2", POST_PREVIEW_PROOF)).toBe(
+      "/storage/attachments/report.pdf#page=2",
+    );
+  });
+
+  it("serializes only the four preview proof fields for proxy validation", () => {
+    const proofWithExtraField = {
+      ...POST_PREVIEW_PROOF,
+      signature: "not-a-signature",
+      unrelated: "must-not-forward",
+    };
+    const url = attachmentProxyUrl("/storage/attachments/report.pdf", proofWithExtraField);
+
+    expect([...new URL(url, "http://localhost").searchParams.keys()]).toEqual([
+      "kind",
+      "id",
+      "expires",
+      "signature",
+    ]);
+    expect(new URL(url, "http://localhost").searchParams.get("signature")).toBe("not-a-signature");
   });
 });
 
@@ -183,6 +258,78 @@ describe("upgradeAttachmentBlocks", () => {
     expect(download!.getAttribute("href")).toBe("/api/attachment/attachments/laporan-2026.pdf");
     expect(download!.getAttribute("download")).toBe("Laporan 2026.pdf");
     expect(container.querySelector("a[href*='/storage/']")).toBeNull();
+  });
+
+  it("scopes preview proof to internal PDF viewer and download URLs", () => {
+    const container = document.createElement("div");
+    container.innerHTML = MARKUP;
+
+    upgradeAttachmentBlocks(container, { previewProof: POST_PREVIEW_PROOF });
+
+    const proofQuery = `kind=posts&id=123&expires=1893456000&signature=${"a".repeat(64)}`;
+    const viewerSrc = container.querySelector<HTMLElement>(".wp-attachment-viewer")!.dataset.src!;
+    const downloadHref = container.querySelector<HTMLAnchorElement>("a.wp-attachment-download")!.getAttribute("href");
+    expect(viewerSrc).toBe(`/api/attachment/attachments/laporan-2026.pdf?${proofQuery}`);
+    expect(downloadHref).toBe(`/api/attachment/attachments/laporan-2026.pdf?${proofQuery}`);
+    expect(new URL(viewerSrc, "http://localhost").searchParams.getAll("signature")).toEqual([
+      POST_PREVIEW_PROOF.signature,
+    ]);
+  });
+
+  it("does not attach preview proof to non-PDF attachments", () => {
+    const container = document.createElement("div");
+    container.innerHTML =
+      '<div class="wp-attachment" data-file-name="standar.docx"><a href="/storage/attachments/standar.docx">standar.docx</a></div>';
+
+    upgradeAttachmentBlocks(container, { previewProof: POST_PREVIEW_PROOF });
+
+    expect(container.querySelector("a.wp-attachment-download")?.getAttribute("href")).toBe(
+      "/api/attachment/attachments/standar.docx",
+    );
+    expect(container.querySelector("a.wp-attachment-download")?.getAttribute("href")).not.toContain("?");
+  });
+
+  it("marks a published MIME-PDF with an extensionless path for the proxy (T13)", () => {
+    const container = document.createElement("div");
+    container.innerHTML =
+      '<div class="wp-attachment" data-file-mime="application/pdf"><a href="/storage/media/aB3xY9zQ/2026/09/report.bin">report.pdf</a></div>';
+
+    upgradeAttachmentBlocks(container);
+
+    const expected = "/api/attachment/media/aB3xY9zQ/2026/09/report.bin?pdf=1";
+    expect(container.querySelector<HTMLElement>(".wp-attachment-viewer")?.dataset.src).toBe(expected);
+    expect(container.querySelector("a.wp-attachment-download")?.getAttribute("href")).toBe(expected);
+  });
+
+  it("forwards preview proof for MIME-marked PDFs with extensionless storage paths", () => {
+    const container = document.createElement("div");
+    container.innerHTML =
+      '<div class="wp-attachment" data-file-mime="application/pdf"><a href="/storage/attachments/download-123">manual.pdf</a></div>';
+
+    upgradeAttachmentBlocks(container, { previewProof: POST_PREVIEW_PROOF });
+
+    const proofQuery = `kind=posts&id=123&expires=1893456000&signature=${"a".repeat(64)}`;
+    expect(container.querySelector<HTMLElement>(".wp-attachment-viewer")?.dataset.src).toBe(
+      `/api/attachment/attachments/download-123?${proofQuery}`,
+    );
+    expect(container.querySelector("a.wp-attachment-download")?.getAttribute("href")).toBe(
+      `/api/attachment/attachments/download-123?${proofQuery}`,
+    );
+  });
+
+  it("does not attach preview proof to an external PDF URL", () => {
+    const container = document.createElement("div");
+    container.innerHTML =
+      '<div class="wp-attachment"><a href="https://files.example.test/report.pdf">report.pdf</a></div>';
+
+    upgradeAttachmentBlocks(container, { previewProof: POST_PREVIEW_PROOF });
+
+    expect(container.querySelector<HTMLElement>(".wp-attachment-viewer")?.dataset.src).toBe(
+      "https://files.example.test/report.pdf",
+    );
+    expect(container.querySelector("a.wp-attachment-download")?.getAttribute("href")).toBe(
+      "https://files.example.test/report.pdf",
+    );
   });
 
   it("is idempotent when the published effect runs twice", () => {
@@ -302,6 +449,40 @@ describe("renderPdfViewers", () => {
     expect(pdfjs.GlobalWorkerOptions.workerSrc).toBe("/pdf.worker.min.js");
   });
 
+  it("renders from registered in-memory bytes without any blob URL (T09)", async () => {
+    const container = pdfContainer();
+    const placeholder = container.querySelector<HTMLElement>(".wp-attachment-viewer")!;
+    const bytes = new Uint8Array([0x25, 0x50, 0x44, 0x46]);
+    setPdfViewerBytes(placeholder, bytes);
+    getDocumentMock.mockReturnValue({
+      promise: Promise.resolve({
+        numPages: 1,
+        getPage: vi.fn(async () => ({
+          getViewport: vi.fn(() => ({ width: 150, height: 212 })),
+          render: vi.fn(() => ({ promise: Promise.resolve() })),
+        })),
+      }),
+    });
+
+    await renderPdfViewers(container);
+
+    expect(getDocumentMock).toHaveBeenCalledWith({ data: bytes });
+    expect(container.querySelector(".wp-attachment-viewer")?.getAttribute("data-pdf-render-state")).toBe(
+      "rendered",
+    );
+    expect(container.innerHTML).not.toContain("blob:");
+  });
+
+  it("skips a placeholder that has neither a src nor registered bytes", async () => {
+    const container = document.createElement("div");
+    container.innerHTML = '<div class="wp-attachment-viewer" data-name="kosong.pdf"></div>';
+
+    await renderPdfViewers(container);
+
+    expect(getDocumentMock).not.toHaveBeenCalled();
+    expect(container.querySelector<HTMLElement>(".wp-attachment-viewer")?.dataset.pdfRenderState).toBeUndefined();
+  });
+
   it("does not load pdf.js when there is no attachment (AC-009)", async () => {
     const container = document.createElement("div");
     container.innerHTML = "<p>tanpa lampiran</p>";
@@ -316,7 +497,12 @@ describe("renderPdfViewers", () => {
     getDocumentMock.mockReturnValue({ promise: Promise.reject(new Error("bad pdf")) });
 
     await expect(renderPdfViewers(container)).resolves.toBeUndefined();
-    expect(container.querySelector(".wp-attachment-viewer")!.textContent).toContain("PDF tidak dapat ditampilkan");
+    const viewer = container.querySelector<HTMLElement>(".wp-attachment-viewer")!;
+    expect(viewer.textContent).toContain("PDF tidak dapat ditampilkan");
+    expect(viewer.textContent).toContain("Tidak ada halaman yang berhasil ditampilkan");
+    expect(viewer.getAttribute("role")).toBe("status");
+    expect(viewer.querySelector("canvas")).toBeNull();
+    expect(container.querySelector("a.wp-attachment-download")).not.toBeNull();
   });
 
   it("does not fetch or render the same viewer twice", async () => {
@@ -362,10 +548,16 @@ describe("renderPdfViewers pagination", () => {
 
   function viewerParts(container: HTMLElement) {
     const viewer = container.querySelector<HTMLElement>(".wp-attachment-viewer")!;
-    const prev = viewer.querySelector<HTMLButtonElement>(".wp-attachment-viewer__prev")!;
-    const next = viewer.querySelector<HTMLButtonElement>(".wp-attachment-viewer__next")!;
-    const status = viewer.querySelector<HTMLElement>(".wp-attachment-viewer__status")!;
-    return { viewer, prev, next, status };
+    const controls = viewer.querySelector<HTMLElement>(".wp-attachment-viewer__controls")!;
+    const overlay = viewer.querySelector<HTMLElement>(".wp-attachment-viewer__overlay")!;
+    const prev = controls.querySelector<HTMLButtonElement>(".wp-attachment-viewer__prev")!;
+    const next = controls.querySelector<HTMLButtonElement>(".wp-attachment-viewer__next")!;
+    const overlayPrev = overlay.querySelector<HTMLButtonElement>(".wp-attachment-viewer__prev")!;
+    const overlayNext = overlay.querySelector<HTMLButtonElement>(".wp-attachment-viewer__next")!;
+    const status = controls.querySelector<HTMLElement>(".wp-attachment-viewer__status")!;
+    const overlayStatus = overlay.querySelector<HTMLElement>(".wp-attachment-viewer__overlay-status")!;
+    const announcement = viewer.querySelector<HTMLElement>(".wp-attachment-viewer__announcement")!;
+    return { viewer, controls, overlay, prev, next, overlayPrev, overlayNext, status, overlayStatus, announcement };
   }
 
   it("renders page 1 only with current/total status and boundary controls", async () => {
@@ -379,10 +571,30 @@ describe("renderPdfViewers pagination", () => {
     expect(doc.getPage).toHaveBeenCalledTimes(1);
     expect(doc.getPage).toHaveBeenCalledWith(1);
     expect(container.querySelectorAll(".wp-attachment-viewer__page")).toHaveLength(1);
-    const { prev, next, status } = viewerParts(container);
+    const {
+      overlay,
+      prev,
+      next,
+      overlayPrev,
+      overlayNext,
+      status,
+      overlayStatus,
+      announcement,
+    } = viewerParts(container);
     expect(status.textContent).toContain("Halaman 1 dari 3");
-    expect(prev.disabled).toBe(true);
+    expect(prev.disabled).toBe(false);
+    expect(prev.getAttribute("aria-disabled")).toBe("true");
     expect(next.disabled).toBe(false);
+    expect(next.getAttribute("aria-disabled")).toBe("false");
+    expect(overlayPrev.getAttribute("aria-disabled")).toBe("true");
+    expect(overlayNext.getAttribute("aria-disabled")).toBe("false");
+    expect(overlay.getAttribute("aria-hidden")).toBe("true");
+    expect(overlayPrev.tabIndex).toBe(-1);
+    expect(overlayNext.tabIndex).toBe(-1);
+    expect(prev.tabIndex).toBe(0);
+    expect(next.tabIndex).toBe(0);
+    expect(overlayStatus.textContent).toBe(status.textContent);
+    expect(announcement.getAttribute("aria-live")).toBe("polite");
     expect(container.querySelector("a.wp-attachment-download")).not.toBeNull();
   });
 
@@ -393,36 +605,50 @@ describe("renderPdfViewers pagination", () => {
     getDocumentMock.mockReturnValue({ promise: Promise.resolve(doc) });
 
     await renderPdfViewers(container);
-    const { prev, next, status } = viewerParts(container);
+    const { prev, next, overlayStatus, status } = viewerParts(container);
 
     next.click();
     await vi.waitFor(() => expect(doc.getPage).toHaveBeenCalledWith(2));
     await vi.waitFor(() => expect(status.textContent).toContain("Halaman 2 dari 3"));
+    expect(overlayStatus.textContent).toBe(status.textContent);
     expect(container.querySelectorAll(".wp-attachment-viewer__page")).toHaveLength(1);
-    expect(prev.disabled).toBe(false);
+    expect(prev.getAttribute("aria-disabled")).toBe("false");
 
     prev.click();
     await vi.waitFor(() => expect(status.textContent).toContain("Halaman 1 dari 3"));
     expect(container.querySelectorAll(".wp-attachment-viewer__page")).toHaveLength(1);
-    expect(viewerParts(container).prev.disabled).toBe(true);
+    expect(viewerParts(container).prev.getAttribute("aria-disabled")).toBe("true");
   });
 
-  it("disables Next on the last page and both controls for single-page documents", async () => {
+  it("keeps unavailable boundary controls focusable and guards their activation", async () => {
     const container = pdfContainer();
     const renderMock = vi.fn(() => ({ promise: Promise.resolve() }));
     const doc = threePageDoc(renderMock);
     getDocumentMock.mockReturnValue({ promise: Promise.resolve(doc) });
 
     await renderPdfViewers(container);
-    const { next, status } = viewerParts(container);
+    const { prev, next, status } = viewerParts(container);
+
+    document.body.append(container);
+    try {
+      prev.focus();
+      expect(document.activeElement).toBe(prev);
+      prev.click();
+    } finally {
+      container.remove();
+    }
+    expect(doc.getPage).toHaveBeenCalledTimes(1);
 
     next.click();
     await vi.waitFor(() => expect(status.textContent).toContain("Halaman 2 dari 3"));
     viewerParts(container).next.click();
     await vi.waitFor(() => expect(status.textContent).toContain("Halaman 3 dari 3"));
-    expect(viewerParts(container).next.disabled).toBe(true);
-    expect(viewerParts(container).prev.disabled).toBe(false);
+    expect(viewerParts(container).next.disabled).toBe(false);
+    expect(viewerParts(container).next.getAttribute("aria-disabled")).toBe("true");
+    expect(viewerParts(container).prev.getAttribute("aria-disabled")).toBe("false");
     expect(doc.getPage).toHaveBeenCalledWith(3);
+    viewerParts(container).next.click();
+    expect(doc.getPage).toHaveBeenCalledTimes(3);
 
     const single = pdfContainer();
     const singleRender = vi.fn(() => ({ promise: Promise.resolve() }));
@@ -437,8 +663,10 @@ describe("renderPdfViewers pagination", () => {
     });
     await renderPdfViewers(single);
     const singleParts = viewerParts(single);
-    expect(singleParts.prev.disabled).toBe(true);
-    expect(singleParts.next.disabled).toBe(true);
+    expect(singleParts.prev.disabled).toBe(false);
+    expect(singleParts.next.disabled).toBe(false);
+    expect(singleParts.prev.getAttribute("aria-disabled")).toBe("true");
+    expect(singleParts.next.getAttribute("aria-disabled")).toBe("true");
   });
 
   it("locks navigation while a page render is pending", async () => {
@@ -458,17 +686,18 @@ describe("renderPdfViewers pagination", () => {
     getDocumentMock.mockReturnValue({ promise: Promise.resolve({ numPages: 3, getPage }) });
 
     await renderPdfViewers(container);
-    const { next } = viewerParts(container);
+    const { next, overlayNext } = viewerParts(container);
 
     next.click();
     await vi.waitFor(() => {
-      expect(viewerParts(container).prev.disabled).toBe(true);
-      expect(viewerParts(container).next.disabled).toBe(true);
+      expect(viewerParts(container).prev.getAttribute("aria-disabled")).toBe("true");
+      expect(viewerParts(container).next.getAttribute("aria-disabled")).toBe("true");
     });
     expect(
       container.querySelector(".wp-attachment-viewer__pages")!.getAttribute("aria-busy"),
     ).toBe("true");
     next.click();
+    overlayNext.click();
     next.click();
     releaseSecondPage();
     await vi.waitFor(() =>
@@ -476,8 +705,8 @@ describe("renderPdfViewers pagination", () => {
     );
 
     expect(getPage.mock.calls.filter(([n]) => n === 2)).toHaveLength(1);
-    expect(viewerParts(container).prev.disabled).toBe(false);
-    expect(viewerParts(container).next.disabled).toBe(false);
+    expect(viewerParts(container).prev.getAttribute("aria-disabled")).toBe("false");
+    expect(viewerParts(container).next.getAttribute("aria-disabled")).toBe("false");
     expect(
       container.querySelector(".wp-attachment-viewer__pages")!.getAttribute("aria-busy"),
     ).toBe("false");
@@ -498,6 +727,7 @@ describe("renderPdfViewers pagination", () => {
     getDocumentMock.mockReturnValue({ promise: Promise.resolve({ numPages: 3, getPage }) });
 
     await renderPdfViewers(container);
+    const { overlayPrev, overlayNext } = viewerParts(container);
     viewerParts(container).next.click();
     await vi.waitFor(() =>
       expect(viewerParts(container).status.textContent).toContain("Halaman 2 dari 3"),
@@ -505,22 +735,23 @@ describe("renderPdfViewers pagination", () => {
 
     viewerParts(container).next.click();
     await vi.waitFor(() => {
-      expect(viewerParts(container).prev.disabled).toBe(true);
-      expect(viewerParts(container).next.disabled).toBe(true);
+      expect(viewerParts(container).prev.getAttribute("aria-disabled")).toBe("true");
+      expect(viewerParts(container).next.getAttribute("aria-disabled")).toBe("true");
     });
     expect(
       container.querySelector(".wp-attachment-viewer__pages")!.getAttribute("aria-busy"),
     ).toBe("true");
     // Competing navigation while the render is pending must be ignored.
-    viewerParts(container).prev.click();
+    overlayPrev.click();
     viewerParts(container).next.click();
+    overlayNext.click();
 
     releaseRender();
     await vi.waitFor(() =>
       expect(viewerParts(container).status.textContent).toContain("Halaman 3 dari 3"),
     );
-    expect(viewerParts(container).prev.disabled).toBe(false);
-    expect(viewerParts(container).next.disabled).toBe(true);
+    expect(viewerParts(container).prev.getAttribute("aria-disabled")).toBe("false");
+    expect(viewerParts(container).next.getAttribute("aria-disabled")).toBe("true");
     expect(
       container.querySelector(".wp-attachment-viewer__pages")!.getAttribute("aria-busy"),
     ).toBe("false");
@@ -529,7 +760,7 @@ describe("renderPdfViewers pagination", () => {
     expect(container.querySelectorAll(".wp-attachment-viewer__page")).toHaveLength(1);
   });
 
-  it("shows the fallback and keeps the download when a later page fails", async () => {
+  it("announces a failed page render while retaining the last successful canvas and scroll", async () => {
     const container = pdfContainer();
     const renderMock = vi.fn(() => ({ promise: Promise.resolve() }));
     const getPage = vi.fn(async (pageNumber: number) => {
@@ -542,39 +773,94 @@ describe("renderPdfViewers pagination", () => {
     getDocumentMock.mockReturnValue({ promise: Promise.resolve({ numPages: 3, getPage }) });
 
     await renderPdfViewers(container);
+    const initialParts = viewerParts(container);
+    const displayedCanvas = container.querySelector("canvas")!;
+    const pageWrap = container.querySelector<HTMLElement>(".wp-attachment-viewer__pages")!;
+    pageWrap.scrollTop = 73;
     viewerParts(container).next.click();
-    await vi.waitFor(() =>
-      expect(container.querySelector(".wp-attachment-viewer")!.textContent).toContain(
-        "PDF tidak dapat ditampilkan",
-      ),
-    );
+    await vi.waitFor(() => expect(initialParts.announcement.textContent).toContain("gagal"));
+    expect(container.querySelector("canvas")).toBe(displayedCanvas);
+    expect(pageWrap.scrollTop).toBe(73);
+    expect(initialParts.status.textContent).toContain("Halaman 1 dari 3");
+    expect(initialParts.announcement.textContent).toContain("Tetap menampilkan halaman 1 dari 3");
     expect(container.querySelector("a.wp-attachment-download")).not.toBeNull();
   });
 
-  it("shows the fallback and keeps the download when the page render promise rejects", async () => {
+  it("keeps the previous page after a render promise rejects and resets internal scroll on success", async () => {
     const container = pdfContainer();
     const getPage = vi.fn(async (pageNumber: number) => ({
       getViewport: vi.fn(() => ({ width: 150, height: 212 })),
       render: vi.fn(() => ({
         promise:
-          pageNumber === 2 ? Promise.reject(new Error("bad render")) : Promise.resolve(),
+          pageNumber === 3 ? Promise.reject(new Error("bad render")) : Promise.resolve(),
       })),
     }));
     getDocumentMock.mockReturnValue({ promise: Promise.resolve({ numPages: 3, getPage }) });
 
     await renderPdfViewers(container);
+    const parts = viewerParts(container);
+    const pageWrap = container.querySelector<HTMLElement>(".wp-attachment-viewer__pages")!;
+    pageWrap.scrollTop = 91;
     viewerParts(container).next.click();
-    await vi.waitFor(() =>
-      expect(container.querySelector(".wp-attachment-viewer")!.textContent).toContain(
-        "PDF tidak dapat ditampilkan",
-      ),
-    );
-    const viewer = container.querySelector(".wp-attachment-viewer")!;
-    expect(viewer.textContent).toContain("Laporan 2026.pdf");
+    await vi.waitFor(() => expect(parts.status.textContent).toContain("Halaman 2 dari 3"));
+    expect(pageWrap.scrollTop).toBe(0);
+    const pageTwoCanvas = container.querySelector("canvas")!;
+    pageWrap.scrollTop = 37;
+    viewerParts(container).next.click();
+    await vi.waitFor(() => expect(parts.announcement.textContent).toContain("gagal"));
+    expect(container.querySelector("canvas")).toBe(pageTwoCanvas);
+    expect(pageWrap.scrollTop).toBe(37);
+    const viewer = container.querySelector<HTMLElement>(".wp-attachment-viewer")!;
+    expect(parts.status.textContent).toContain("Halaman 2 dari 3");
     const download = container.querySelector("a.wp-attachment-download")!;
     expect(download.getAttribute("href")).toBe("/api/attachment/attachments/laporan-2026.pdf");
-    // The failed viewer stays inert without throwing on re-init.
+    // A failed later page leaves the initialized viewer available for retry.
     await expect(renderPdfViewers(container)).resolves.toBeUndefined();
+    expect(viewer.dataset.pdfRenderState).toBe("rendered");
+  });
+
+  it("keeps the first toolbar touch active, reveals on a page touch, and hides outside", async () => {
+    const container = pdfContainer();
+    document.body.append(container);
+    const doc = threePageDoc(vi.fn(() => ({ promise: Promise.resolve() })));
+    getDocumentMock.mockReturnValue({ promise: Promise.resolve(doc) });
+
+    try {
+      await renderPdfViewers(container);
+      const { viewer, overlay, overlayNext, next, status } = viewerParts(container);
+      const firstTouch = new Event("pointerdown", { bubbles: true });
+      Object.defineProperty(firstTouch, "pointerType", { value: "touch" });
+      next.dispatchEvent(firstTouch);
+      next.click();
+
+      await vi.waitFor(() => expect(status.textContent).toContain("Halaman 2 dari 3"));
+      expect(overlay.classList.contains("is-revealed")).toBe(true);
+      expect(doc.getPage).toHaveBeenCalledTimes(2);
+
+      const outsideTouch = new Event("pointerdown", { bubbles: true });
+      Object.defineProperty(outsideTouch, "pointerType", { value: "touch" });
+      document.body.dispatchEvent(outsideTouch);
+      expect(overlay.classList.contains("is-revealed")).toBe(false);
+
+      const pageTouch = new Event("pointerdown", { bubbles: true });
+      Object.defineProperty(pageTouch, "pointerType", { value: "touch" });
+      viewer.querySelector(".wp-attachment-viewer__pages")!.dispatchEvent(pageTouch);
+      expect(overlay.classList.contains("is-revealed")).toBe(true);
+      expect(doc.getPage).toHaveBeenCalledTimes(2);
+
+      const secondTouch = new Event("pointerdown", { bubbles: true });
+      Object.defineProperty(secondTouch, "pointerType", { value: "touch" });
+      overlayNext.dispatchEvent(secondTouch);
+      overlayNext.click();
+      await vi.waitFor(() => expect(doc.getPage).toHaveBeenCalledWith(3));
+
+      const finalOutsideTouch = new Event("pointerdown", { bubbles: true });
+      Object.defineProperty(finalOutsideTouch, "pointerType", { value: "touch" });
+      document.body.dispatchEvent(finalOutsideTouch);
+      expect(viewer.querySelector(".wp-attachment-viewer__overlay")?.classList.contains("is-revealed")).toBe(false);
+    } finally {
+      container.remove();
+    }
   });
 
   it.each([0, NaN])("shows the fallback for an invalid page count (%s)", async (numPages) => {
@@ -606,7 +892,9 @@ describe("renderPdfViewers pagination", () => {
     const viewers = Array.from(container.querySelectorAll<HTMLElement>(".wp-attachment-viewer"));
     expect(viewers).toHaveLength(2);
     const nextButtons = Array.from(
-      container.querySelectorAll<HTMLButtonElement>(".wp-attachment-viewer__next"),
+      container.querySelectorAll<HTMLButtonElement>(
+        ".wp-attachment-viewer__controls .wp-attachment-viewer__next",
+      ),
     );
     expect(nextButtons).toHaveLength(2);
 
@@ -684,7 +972,9 @@ describe("published media dispatch", () => {
     video.dispatchEvent(new Event("error"));
 
     const block = container.querySelector(".wp-attachment")!;
-    expect(block.textContent).toContain("PDF tidak dapat ditampilkan");
+    // A failed player must not be announced as a PDF failure (T15 review).
+    expect(block.textContent).toContain("Media tidak dapat diputar");
+    expect(block.textContent).not.toContain("PDF tidak dapat ditampilkan");
     expect(block.textContent).toContain("promo.mp4");
     expect(container.querySelector("a.wp-attachment-download")).not.toBeNull();
   });
@@ -710,7 +1000,7 @@ describe("published media dispatch", () => {
     );
   });
 
-  it("emits no data-pdf-embed marker; presentation resolves at render time (spec-feature-pdf-viewer-toggle §3.2 REQ-005; supersedes CON-002)", () => {
+  it("emits data-pdf-embed only for PDFs (CON-002)", () => {
     const videoHtml = attachmentHtml({
       url: "/storage/media/aB3xY9zQ/2026/09/promo.mp4",
       name: "promo.mp4",
@@ -724,9 +1014,7 @@ describe("published media dispatch", () => {
       name: "laporan.pdf",
       mime_type: "application/pdf",
     });
-    expect(pdfHtml).not.toContain("data-pdf-embed");
-    // Stored markup stays truthful about the file kind via the MIME attribute.
-    expect(pdfHtml).toContain('data-file-mime="application/pdf"');
+    expect(pdfHtml).toContain('data-pdf-embed="1"');
   });
 });
 

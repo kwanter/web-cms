@@ -232,6 +232,42 @@ describe("adminBlobRequest", () => {
   });
 });
 
+describe("adminBytesRequest body timeout", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+
+  it("rejects when the response body stalls past the deadline", async () => {
+    const stalled = {
+      ok: true,
+      status: 200,
+      body: null,
+      arrayBuffer: () => new Promise<ArrayBuffer>(() => {}),
+    } as unknown as Response;
+    const fetchMock = vi.fn(async () => stalled);
+    vi.stubGlobal("fetch", fetchMock);
+
+    const { adminBytesRequest } = await importCore();
+
+    await expect(
+      adminBytesRequest("admin/media-files/7/download", { timeoutMs: 30 }),
+    ).rejects.toThrow(/timed out/i);
+  });
+
+  it("returns bytes when the body resolves before the deadline", async () => {
+    const bytes = new Uint8Array([0x25, 0x50, 0x44, 0x46]);
+    const fetchMock = vi.fn(async () => new Response(bytes, { status: 200 }));
+    vi.stubGlobal("fetch", fetchMock);
+
+    const { adminBytesRequest } = await importCore();
+
+    await expect(
+      adminBytesRequest("admin/media-files/7/download", { timeoutMs: 1000 }),
+    ).resolves.toEqual(bytes);
+  });
+});
+
 // ── E3: CSRF + error mapping + method spoofing ──────────────
 //
 // Same harness as above: importCore() resets module state (cached CSRF

@@ -11,11 +11,12 @@ import { TableRow } from "@tiptap/extension-table-row";
 import TextAlign from "@tiptap/extension-text-align";
 import { FontSize, TextStyle } from "@tiptap/extension-text-style";
 import Youtube from "@tiptap/extension-youtube";
-import { EditorContent, useEditor } from "@tiptap/react";
+import { EditorContent, ReactNodeViewRenderer, useEditor } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
-import { useCallback, useEffect, useImperativeHandle, useState } from "react";
+import { useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState } from "react";
 
 import { normalizeImagePatch } from "@/components/cms/wp-editor/image-attrs";
+import { WpAttachmentChip } from "@/components/cms/wp-editor/wp-attachment-chip";
 import { insertAttachmentAfterActiveBlock } from "@/components/cms/wp-editor/wp-attachment-insert";
 import { WpAttachmentInsertDialog } from "@/components/cms/wp-editor/wp-attachment-insert-dialog";
 import { WpAttachmentNode } from "@/components/cms/wp-editor/wp-attachment-node";
@@ -26,7 +27,9 @@ import { WpInlineToolbar } from "@/components/cms/wp-editor/wp-inline-toolbar";
 import { WpMediaInsertDialog } from "@/components/cms/wp-editor/wp-media-insert-dialog";
 import { WpSlashInserter } from "@/components/cms/wp-editor/wp-slash-inserter";
 
+import type { WpAttachmentChipContext } from "@/components/cms/wp-editor/wp-attachment-chip";
 import type { WpImageAttrs, WpLiveEditorState } from "@/components/cms/wp-editor/wp-editor-state";
+import type { WpContentType } from "@/components/cms/wp-editor/wp-editor-types";
 import type { WpImageInsertValue } from "@/components/cms/wp-editor/wp-media-insert-dialog";
 import type { WpAttachmentInsertValue } from "@/lib/attachment";
 import type { Ref } from "react";
@@ -187,11 +190,31 @@ function imageHtml({ src, alt, caption }: WpImageInsertValue): string {
   return `<figure class="wp-block-image alignnone">${img}<figcaption>${escapeHtml(caption)}</figcaption></figure><p></p>`;
 }
 
-export function WpBlockCanvas({ value, onChange, onEditorStateChange, ref }: { value: string; onChange: (value: string) => void; onEditorStateChange?: (state: WpLiveEditorState) => void; ref?: Ref<WpBlockCanvasHandle> }) {
+export function WpBlockCanvas({ value, onChange, onEditorStateChange, postId, postType = "post", ref }: { value: string; onChange: (value: string) => void; onEditorStateChange?: (state: WpLiveEditorState) => void; postId?: number; postType?: WpContentType; ref?: Ref<WpBlockCanvasHandle> }) {
   const [imageDialogOpen, setImageDialogOpen] = useState(false);
   const [attachmentDialogOpen, setAttachmentDialogOpen] = useState(false);
   const [galleryDialogOpen, setGalleryDialogOpen] = useState(false);
   const [imageDialogMode, setImageDialogMode] = useState<"insert" | "replace">("insert");
+
+  // The chip reads the current post context through a stable ref so saving a
+  // new draft (undefined id -> real id) never forces the editor to recreate.
+  const postContextRef = useRef<WpAttachmentChipContext>({ postId, postType });
+
+  useEffect(() => {
+    postContextRef.current = { postId, postType };
+  }, [postId, postType]);
+
+  const attachmentNode = useMemo(
+    () =>
+      WpAttachmentNode.extend({
+        addNodeView() {
+          return ReactNodeViewRenderer((props) => (
+            <WpAttachmentChip {...props} postContextRef={postContextRef} />
+          ));
+        },
+      }),
+    [],
+  );
 
   const emitEditorState = useCallback((targetEditor: NonNullable<ReturnType<typeof useEditor>>) => {
     onEditorStateChange?.(getLiveEditorState(targetEditor));
@@ -207,7 +230,7 @@ export function WpBlockCanvas({ value, onChange, onEditorStateChange, ref }: { v
         link: { autolink: false, linkOnPaste: false },
       }),
       WpMoveBlockShortcuts,
-      WpAttachmentNode,
+      attachmentNode,
       WpImage.configure({ inline: false, allowBase64: false }),
       WpTable.configure({ resizable: true, handleWidth: 5, cellMinWidth: 80 }),
       TableRow,

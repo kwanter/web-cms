@@ -11,7 +11,9 @@ tags: ["bug-fix", "remediation", "patch", "tdd"]
 ![Status: In progress](https://img.shields.io/badge/status-In_progress-blue)
 
 The reported published PDF falls back to the download message in production
-(`spec/spec-feature-editor-attachment-library-picker.md` §9.1 KL-002).
+(`spec/spec-feature-editor-attachment-library-picker.md` §9.1 KL-002 — that
+picker spec was never checked in; the regression is pinned instead by
+`frontend/scripts/copy-pdf-worker.test.mjs`).
 The worker MIME mismatch is the leading diagnosis from HTTP observations on
 2026-09-22; browser reproduction remains pending:
 
@@ -47,8 +49,10 @@ verify the actual deployed response before closing KL-002.
 - **REQ-004**: The app MUST declare `Content-Type: text/javascript` for the
   worker path via `next.config.ts` `headers()` — the response MIME must not
   depend on host defaults.
-- **REQ-005**: The viewer degradation contract (picker spec REQ-006 / AC-014)
-  MUST keep holding for any remaining failure cause.
+- **REQ-005**: The viewer degradation contract
+  (`spec/spec-feature-pdf-viewer-overlay-navigation.md` — REQ-009–011 and
+  AC-001–003: a failed viewer keeps the page usable and the download link
+  available) MUST keep holding for any remaining failure cause.
 - **CON-001**: No backend changes.
 - **CON-002**: No new runtime dependency; the copy script stays
   dependency-free (`node:fs`, `node:module`).
@@ -171,14 +175,18 @@ Notes:
 Notes:
 
 - **N7 (TASK-011)** — bump `VERSION`; run `npm run build:release`; package
-  with the production browser base:
+  with the production browser base (the package version must match the
+  `VERSION` file — `cpanel-package.sh` refuses an explicit version mismatch):
 
   ```bash
   NEXT_PUBLIC_BACKEND_API_BASE_URL=https://api.pn-tanahgrogot.go.id/api/v1 \
-    bash ops/scripts/cpanel-package.sh 1.16.6
+    bash ops/scripts/cpanel-package.sh "$(tr -d '[:space:]' < VERSION)"
   ```
 
-  Then verify with `ops/scripts/cpanel-package.test.sh` on the archive.
+  Then verify with `ops/scripts/cpanel-package.test.sh` on the archive it
+  produced (`web-cms-$(tr -d '[:space:]' < VERSION).tar.gz`). Historical
+  revisions of this plan referenced the 1.16.6 artifacts; the current `VERSION`
+  is 1.18.0 — always derive the name from `VERSION`.
 - **N8 (TASK-014)** — on the live host:
   `curl -I https://test.pn-tanahgrogot.go.id/pdf.worker.min.js` must return
   `text/javascript`; open the published attachment page in a fresh session and
@@ -258,9 +266,11 @@ browser session. No upload or remote push has been performed by this session.
 - **FILE-004**: `frontend/src/lib/attachment.test.ts` — pin update
   (line 263) and the new contract assertion (TASK-003).
 - **FILE-005**: `frontend/next.config.ts` — worker `Content-Type` header rule.
-- **FILE-006**: `VERSION` — `1.16.6`.
+- **FILE-006**: `VERSION` — `1.16.6` (historical; current `VERSION` is 1.18.0).
 - **FILE-007**: `spec/spec-feature-editor-attachment-library-picker.md` §9.1 —
-  mark KL-002 resolved (doc-only, after TASK-014).
+  mark KL-002 resolved (doc-only, after TASK-014). *(That spec was never
+  checked in; the equivalent pin now lives in
+  `frontend/scripts/copy-pdf-worker.test.mjs`.)*
 
 ## 6. Testing Strategy & Edge Cases
 

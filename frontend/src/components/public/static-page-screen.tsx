@@ -1,26 +1,31 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef } from "react";
+import { useRef } from "react";
 
 import { MetaList, ScreenIntro } from "@/components/public/shared";
+import { usePdfAttachmentViewers } from "@/components/public/use-pdf-attachment-viewers";
 import { ReadingProgress } from "@/components/reading-progress";
-import { renderPdfViewers, upgradeAttachmentBlocks } from "@/lib/attachment";
 import { sanitizeHtml } from "@/lib/sanitize-html";
 
+import type { PdfPreviewProof } from "@/lib/attachment";
 import type { StaticPageScreenData } from "@/lib/cms-types";
 
-export function StaticPageScreen({ data }: { data: StaticPageScreenData }) {
+export function StaticPageScreen({
+  data,
+  previewProof,
+}: {
+  data: StaticPageScreenData;
+  previewProof?: PdfPreviewProof;
+}) {
   const articleRef = useRef<HTMLElement>(null);
+  const previewProofKey = previewProof
+    ? `${previewProof.kind}:${previewProof.id}:${previewProof.expires}:${previewProof.signature}`
+    : undefined;
 
   // Attachment blocks: semantic link markup -> viewer placeholder + pdf.js
   // render. Runs after every content change; no-op without attachments.
-  useEffect(() => {
-    const el = articleRef.current;
-    if (!el) return;
-    upgradeAttachmentBlocks(el, { pdfViewerEnabled: data.pdfViewerEnabled });
-    void renderPdfViewers(el);
-  }, [data.bodyHtml, data.pdfViewerEnabled]);
+  usePdfAttachmentViewers(articleRef, data.bodyHtml, data.pdfViewerEnabled, previewProof);
 
   const isKetuaPage = data.variant === "ketua";
 
@@ -52,6 +57,7 @@ export function StaticPageScreen({ data }: { data: StaticPageScreenData }) {
 
           <MetaList items={data.metaItems} />
           <article
+            key={previewProofKey}
             ref={articleRef}
             className={
               isKetuaPage ? "article-body ketua-page__article" : "article-body article-body--wide"

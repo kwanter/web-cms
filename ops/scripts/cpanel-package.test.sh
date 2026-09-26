@@ -1,9 +1,16 @@
 #!/usr/bin/env bash
 # Regression test for cPanel package closure and secret-file exclusions.
+#
+# Prerequisites: Node.js on PATH and an archive produced by
+# ops/scripts/cpanel-package.sh (the release build must have recorded
+# frontend/.next/browser-artifact.json; the browser check derives the expected
+# base from that packaged receipt, so no API env vars are needed here).
+# Usage: bash ops/scripts/cpanel-package.test.sh [path/to/web-cms-<VERSION>.tar.gz]
 set -euo pipefail
 
 PROJECT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
-PACKAGE="${1:-$PROJECT_DIR/web-cms-1.16.4.tar.gz}"
+VERSION="$(tr -d '[:space:]' < "$PROJECT_DIR/VERSION")"
+PACKAGE="${1:-$PROJECT_DIR/web-cms-${VERSION}.tar.gz}"
 TMP_DIR="$(mktemp -d "${TMPDIR:-/tmp}/web-cms-package-test.XXXXXX")"
 trap 'rm -rf "$TMP_DIR"' EXIT
 
@@ -13,6 +20,16 @@ if [ ! -f "$PACKAGE" ]; then
 fi
 
 tar -xzf "$PACKAGE" -C "$TMP_DIR"
+
+# The packaged browser receipt is the verification target; a package without it
+# was not produced by the release pipeline and must fail here, not later.
+RECEIPT="$TMP_DIR/frontend/.next/browser-artifact.json"
+if [ ! -f "$RECEIPT" ]; then
+  echo "FAIL: package does not contain frontend/.next/browser-artifact.json" >&2
+  exit 1
+fi
+NEXT_PUBLIC_BACKEND_API_BASE_URL="$(node -e "process.stdout.write(JSON.parse(require('fs').readFileSync(process.argv[1],'utf8')).base)" "$RECEIPT")"
+export NEXT_PUBLIC_BACKEND_API_BASE_URL
 node "$PROJECT_DIR/frontend/scripts/check-browser-artifact.mjs" "$TMP_DIR/frontend"
 
 if find "$TMP_DIR" -type f \( -name '.env' -o -name '.env.*' \) -print -quit | grep -q .; then
