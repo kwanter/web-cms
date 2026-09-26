@@ -1,4 +1,4 @@
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 
 import {
@@ -49,6 +49,11 @@ describe("public page screens", () => {
               items: [{ title: "Berita utama", meta: "Berita" }],
             },
             {
+              id: "kegiatan",
+              label: "Kegiatan",
+              items: [{ title: "Kegiatan utama", meta: "Kegiatan" }],
+            },
+            {
               id: "pengumuman",
               label: "Pengumuman",
               items: [{ title: "Pengumuman utama", meta: "Pengumuman" }],
@@ -93,6 +98,14 @@ describe("public page screens", () => {
     expect(screen.getByText("Berita utama")).toBeInTheDocument();
     expect(screen.getByRole("tab", { name: "Pengumuman" })).toBeInTheDocument();
     expect(screen.getByTitle("Video")).toBeInTheDocument();
+
+    // AC-004: the Kegiatan tab sits right after Berita and, once selected,
+    // lists its own items inside the shared panel.
+    const tabs = screen.getAllByRole("tab");
+    expect(tabs.map((tab) => tab.textContent)).toEqual(["Berita", "Kegiatan", "Pengumuman"]);
+    fireEvent.click(screen.getByRole("tab", { name: "Kegiatan" }));
+    expect(screen.getByRole("tab", { name: "Kegiatan", selected: true })).toBeInTheDocument();
+    expect(screen.getByText("Kegiatan utama")).toBeInTheDocument();
   });
 
   it("renders schedule cards with correct data", () => {
