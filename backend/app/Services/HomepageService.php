@@ -81,6 +81,7 @@ class HomepageService
     {
         return [
             'berita' => $this->latestPosts('berita'),
+            'kegiatan' => $this->latestPosts('kegiatan'),
             'pengumuman' => $this->latestPosts('pengumuman'),
             'relaas' => $this->latestPosts('relaas'),
         ];

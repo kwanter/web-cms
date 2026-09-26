@@ -29,7 +29,7 @@ class PublicApiTest extends TestCase
                 'settings',
                 'navigation',
                 'hero' => ['title', 'tagline', 'image', 'quick_links'],
-                'latest_topics',
+                'latest_topics' => ['berita', 'kegiatan', 'pengumuman', 'relaas'],
                 'sidebar' => ['office_panels', 'innovation_banners', 'survey_links', 'ucapan', 'achievements'],
                 'statistics' => ['highlights'],
                 'gallery',
