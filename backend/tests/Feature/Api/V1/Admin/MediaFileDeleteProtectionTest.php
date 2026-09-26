@@ -29,6 +29,7 @@ class MediaFileDeleteProtectionTest extends TestCase
     {
         parent::setUp();
         Storage::fake('public');
+        Storage::fake('local');
     }
 
     private function admin(): User
@@ -60,6 +61,22 @@ class MediaFileDeleteProtectionTest extends TestCase
         ]);
 
         return $file;
+    }
+
+    private function privatePdf(User $uploader, string $filename): MediaFile
+    {
+        $path = 'media/private/'.$filename;
+        Storage::disk('local')->put($path, '%PDF-1.7 private bytes');
+
+        return MediaFile::query()->create([
+            'filename' => basename($path),
+            'original_name' => basename($path),
+            'mime_type' => 'application/pdf',
+            'size' => 22,
+            'disk' => 'local',
+            'path' => $path,
+            'uploaded_by' => $uploader->id,
+        ]);
     }
 
     public function test_usage_reports_file_referenced_by_posts_media_items(): void
@@ -258,5 +275,159 @@ class MediaFileDeleteProtectionTest extends TestCase
         $fresh = $file->fresh();
         $this->assertSame(1, (int) $fresh->usage_count);
         $this->assertTrue((bool) $fresh->is_used);
+    }
+
+    public function test_private_pdf_trash_and_restore_keep_bytes_on_local_disk(): void
+    {
+        $staff = User::factory()->staff()->create();
+        $file = $this->privatePdf($staff, 'trash-restore.pdf');
+
+        $this->actingAs($staff, 'sanctum')
+            ->postJson("/api/v1/admin/media-files/{$file->id}/trash")
+            ->assertOk();
+
+        $trashed = MediaFile::withTrashed()->findOrFail($file->id);
+        $this->assertNotNull($trashed->deleted_at);
+        $this->assertSame('local', $trashed->disk);
+        Storage::disk('local')->assertExists($file->path);
+        Storage::disk('public')->assertMissing($file->path);
+
+        // Normal model binding hides trashed files from download until restore.
+        $this->actingAs($staff, 'sanctum')
+            ->get("/api/v1/admin/media-files/{$file->id}/download")
+            ->assertNotFound();
+
+        $this->actingAs($staff, 'sanctum')
+            ->postJson("/api/v1/admin/media-files/{$file->id}/restore")
+            ->assertOk();
+
+        $restored = $file->fresh();
+        $this->assertNotNull($restored);
+        $this->assertSame('local', $restored->disk);
+        Storage::disk('local')->assertExists($restored->path);
+        Storage::disk('public')->assertMissing($restored->path);
+
+        $download = $this->actingAs($staff, 'sanctum')
+            ->get("/api/v1/admin/media-files/{$file->id}/download");
+        $download->assertOk();
+        $this->assertSame('%PDF-1.7 private bytes', $download->streamedContent());
+    }
+
+    public function test_private_pdf_destroy_removes_bytes_from_local_disk_only(): void
+    {
+        $admin = $this->admin();
+        $file = $this->privatePdf($admin, 'destroy.pdf');
+
+        $this->actingAs($admin, 'sanctum')
+            ->deleteJson("/api/v1/admin/media-files/{$file->id}")
+            ->assertNoContent();
+
+        Storage::disk('local')->assertMissing($file->path);
+        Storage::disk('public')->assertMissing($file->path);
+        $deleted = MediaFile::withTrashed()->findOrFail($file->id);
+        $this->assertSame('local', $deleted->disk);
+        $this->assertNotNull($deleted->deleted_at);
+    }
+
+    public function test_private_pdf_bulk_delete_removes_bytes_from_local_disk(): void
+    {
+        $admin = $this->admin();
+        $file = $this->privatePdf($admin, 'bulk-delete.pdf');
+
+        $this->actingAs($admin, 'sanctum')
+            ->postJson('/api/v1/admin/media-files/bulk-delete', ['ids' => [$file->id]])
+            ->assertOk()
+            ->assertJsonPath('deleted', 1);
+
+        Storage::disk('local')->assertMissing($file->path);
+        Storage::disk('public')->assertMissing($file->path);
+        $deleted = MediaFile::withTrashed()->findOrFail($file->id);
+        $this->assertSame('local', $deleted->disk);
+        $this->assertNotNull($deleted->deleted_at);
+    }
+
+    public function test_empty_trash_force_deletes_expired_private_pdf_from_local_disk(): void
+    {
+        $admin = $this->admin();
+        $file = $this->privatePdf($admin, 'expired.pdf');
+        $file->deleted_at = Carbon::now()->subDays(31);
+        $file->trash_expires_at = Carbon::now()->subDay();
+        $file->save();
+
+        $this->actingAs($admin, 'sanctum')
+            ->postJson('/api/v1/admin/media-files/empty-trash')
+            ->assertOk()
+            ->assertJsonPath('deleted', 1);
+
+        Storage::disk('local')->assertMissing($file->path);
+        Storage::disk('public')->assertMissing($file->path);
+        $this->assertNull(MediaFile::withTrashed()->find($file->id));
+    }
+
+    public function test_empty_trash_keeps_unexpired_private_pdf_on_local_disk(): void
+    {
+        $admin = $this->admin();
+        $file = $this->privatePdf($admin, 'not-expired.pdf');
+        $file->deleted_at = Carbon::now()->subDay();
+        $file->trash_expires_at = Carbon::now()->addDay();
+        $file->save();
+
+        $this->actingAs($admin, 'sanctum')
+            ->postJson('/api/v1/admin/media-files/empty-trash')
+            ->assertOk()
+            ->assertJsonPath('deleted', 0);
+
+        $retained = MediaFile::withTrashed()->findOrFail($file->id);
+        $this->assertSame('local', $retained->disk);
+        Storage::disk('local')->assertExists($file->path);
+        Storage::disk('public')->assertMissing($file->path);
+    }
+
+    public function test_private_pdf_bulk_trash_and_restore_keep_bytes_local(): void
+    {
+        $staff = User::factory()->staff()->create();
+        $file = $this->privatePdf($staff, 'bulk-trash-restore.pdf');
+
+        $this->actingAs($staff, 'sanctum')
+            ->postJson('/api/v1/admin/media-files/bulk-trash', ['ids' => [$file->id]])
+            ->assertOk()
+            ->assertJsonPath('trashed', 1);
+
+        $this->assertNotNull($file->fresh()->deleted_at);
+        Storage::disk('local')->assertExists($file->path);
+        Storage::disk('public')->assertMissing($file->path);
+
+        $this->actingAs($staff, 'sanctum')
+            ->postJson('/api/v1/admin/media-files/bulk-restore', ['ids' => [$file->id]])
+            ->assertOk()
+            ->assertJsonPath('restored', 1);
+
+        $restored = $file->fresh();
+        $this->assertNotNull($restored);
+        $this->assertNull($restored->deleted_at);
+        $this->assertSame('local', $restored->disk);
+        Storage::disk('local')->assertExists($restored->path);
+        Storage::disk('public')->assertMissing($restored->path);
+    }
+
+    public function test_content_staff_can_restore_private_pdf_under_existing_role_policy(): void
+    {
+        $owner = User::factory()->staff()->create();
+        $otherStaff = User::factory()->staff()->create();
+        $file = $this->privatePdf($owner, 'owned-private.pdf');
+        $file->deleted_at = Carbon::now()->subDay();
+        $file->trash_expires_at = Carbon::now()->addDays(29);
+        $file->save();
+
+        $this->actingAs($otherStaff, 'sanctum')
+            ->postJson("/api/v1/admin/media-files/{$file->id}/restore")
+            ->assertOk();
+
+        $restored = $file->fresh();
+        $this->assertNotNull($restored);
+        $this->assertNull($restored->deleted_at);
+        $this->assertSame('local', $restored->disk);
+        Storage::disk('local')->assertExists($restored->path);
+        Storage::disk('public')->assertMissing($file->path);
     }
 }

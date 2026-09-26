@@ -18,7 +18,7 @@ final class PreviewUrl
 
         $apiSignedUrl = URL::temporarySignedRoute(
             'api.v1.public.previews.'.$plural,
-            now()->addMinutes(15)->timestamp,
+            now()->addMinutes(15),
             ['post' => $post->id],
         );
 

@@ -429,6 +429,24 @@ File Manager upload can replace files, but it cannot safely run migrations or
 cache commands. Avoid manual update fallback for releases that require database
 migrations.
 
+### 3.12 Private PDF cutover guard (blocked until rehearsed)
+
+Releases that switch PDF delivery to private storage must not be activated on a
+host until the per-layout cutover rehearsal is recorded. Do not install a
+storage-wide deny from this guide: the rehearsal is operator-owned and is not yet
+authorized.
+
+- Contract and evidence manifest:
+  [Private PDF host cutover rehearsal](<repo-root>/ops/PDF_CUTOVER_REHEARSAL.md)
+- Pre-migration boundary proof:
+  [Private PDF host rehearsal (T00)](<repo-root>/ops/PDF_HOST_REHEARSAL.md)
+- Release gate (refuses activation without complete per-layout evidence):
+
+```bash
+cd backend
+php artisan media:pdf-cutover-preflight --manifest=/path/to/cutover-evidence.json
+```
+
 ---
 
 ## 4. Local build before upload
@@ -455,7 +473,10 @@ cd frontend
 rm -rf .next
 npm install
 NEXT_PUBLIC_BACKEND_API_BASE_URL=https://api.pn-tanahgrogot.go.id/api/v1 \
+  BACKEND_API_BASE_URL=https://api.pn-tanahgrogot.go.id/api/v1/public \
   BACKEND_API_KEY_ID=build-v1 \
+  NEXT_PUBLIC_APP_VERSION="$(tr -d '[:space:]' < ../VERSION)" \
+  NEXT_PUBLIC_GIT_SHA="$(git rev-parse HEAD)" \
   npm run build:release
 cd ..
 ```
@@ -471,6 +492,17 @@ frontend.
   `.env.production.local` > `.env.local` > `.env.production` > `.env`, so a
   personal `.env.local` silently wins and bakes `http://localhost:8000` into
   the bundle. Changing `.env` in cPanel after upload cannot repair it.
+- `BACKEND_API_BASE_URL` (server-only, suffix **`/api/v1/public`**) is used by
+  the signed prerender reads during the release build. Pin it explicitly as
+  shown; a local dotenv file or the loopback default would otherwise silently
+  change the release target. The repository-variable equivalents
+  (`PRODUCTION_API_URL` / `NEXT_PUBLIC_BACKEND_API_BASE_URL`) are what
+  `release.yml` selects for CI builds — verify those configured values before
+  choosing this local target.
+- `NEXT_PUBLIC_APP_VERSION` and `NEXT_PUBLIC_GIT_SHA` populate the release
+  identity shown at `/cms/dashboard/system-updates`; derive them from `VERSION`
+  and the packaged commit as shown so a correctly versioned package cannot
+  report a stale or `dev` identity.
 - `BACKEND_API_KEY_ID=build-v1` selects `BACKEND_API_BUILD_SHARED_SECRET` for
   signed release prerender reads. It is a different key from the runtime
   `BACKEND_API_SHARED_SECRET`; the wrong combination fails signed reads.
@@ -498,11 +530,11 @@ chunks **before creating any archive**, and again on the staged copy. Packaging
 fails closed if the compiled browser base is missing, loopback, different from
 the selected target, or if any file changed after the receipt was written.
 
-Verify an archive before uploading:
+Verify an archive before uploading (the archive name is derived from `VERSION`,
+matching the package builder's output):
 
 ```bash
-NEXT_PUBLIC_BACKEND_API_BASE_URL=https://api.pn-tanahgrogot.go.id/api/v1 \
-  bash ops/scripts/cpanel-package.test.sh web-cms-1.16.5.tar.gz
+bash ops/scripts/cpanel-package.test.sh "web-cms-$(tr -d '[:space:]' < VERSION).tar.gz"
 ```
 
 The same variable is required when *creating* the package. `cpanel-package.sh`

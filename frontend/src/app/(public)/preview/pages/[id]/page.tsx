@@ -27,5 +27,10 @@ export default async function PreviewPagePage({
     notFound();
   }
 
-  return <StaticPageScreen data={mapStaticPageScreenData(payload)} />;
+  return (
+    <StaticPageScreen
+      data={mapStaticPageScreenData(payload)}
+      previewProof={{ kind: "pages", id, expires, signature }}
+    />
+  );
 }

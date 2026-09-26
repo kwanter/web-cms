@@ -80,6 +80,33 @@ class MediaFileBulkAuthorizationTest extends TestCase
         $response->assertSuccessful();
     }
 
+    public function test_owner_can_bulk_download_a_private_pdf_from_the_local_disk(): void
+    {
+        Storage::fake('public');
+        Storage::fake('local');
+        $owner = User::factory()->create(['role' => 'staff_humas']);
+        $path = 'media/private/bulk-report.pdf';
+        Storage::disk('local')->put($path, '%PDF-1.7 private bulk bytes');
+
+        $file = MediaFile::query()->create([
+            'filename' => 'bulk-report.pdf',
+            'original_name' => 'bulk-report.pdf',
+            'mime_type' => 'application/pdf',
+            'size' => 28,
+            'disk' => 'local',
+            'path' => $path,
+            'uploaded_by' => $owner->id,
+        ]);
+
+        $response = $this->actingAs($owner, 'sanctum')
+            ->postJson('/api/v1/admin/media-files/bulk-download', ['ids' => [$file->id]]);
+
+        $response->assertSuccessful();
+        $this->assertStringContainsString('application/zip', (string) $response->headers->get('Content-Type'));
+        Storage::disk('local')->assertExists($path);
+        Storage::disk('public')->assertMissing($path);
+    }
+
     public function test_staff_humas_cannot_bulk_favorite_another_users_media(): void
     {
         Storage::fake('public');

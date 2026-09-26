@@ -33,7 +33,9 @@ return [
         'local' => [
             'driver' => 'local',
             'root' => storage_path('app/private'),
-            'serve' => true,
+            // PDF reads use the publication-checked /storage route instead of
+            // Laravel's automatically registered storage.local file server.
+            'serve' => false,
             'throw' => false,
             'report' => false,
         ],
