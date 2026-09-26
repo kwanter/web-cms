@@ -1,0 +1,22 @@
+plan/plan-feature-editor-tabs-block-v1.0.md
+  s_53886809fad91c::t_f0d3cfb33e6ebe 129
+  s_53886809fad91c::t_4e2ce6c27cb82d 194
+  s_53886809fad91c::t_121c9b344b2e06 208-214
+  s_53886809fad91c::t_a6b3a8fa10ee8e 6
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "d1d9bf4960428c568c65cd65f825e43dc4887cf2",
+  "prompts": {},
+  "sessions": {
+    "s_53886809fad91c": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_f279bc765ffegzQ5h314HToVyK",
+        "model": "unknown"
+      },
+      "human_author": "ragrin <kwanterpepen@gmail.com>"
+    }
+  }
+}
