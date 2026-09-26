@@ -81,6 +81,15 @@ describe("mapPostDetailScreenData media mapping", () => {
     ]);
   });
 
+  it("defaults pdfViewerEnabled to true when the field is absent (deploy skew, plan v1.1 REQ-002)", () => {
+    const post: ApiPostDetailResponse["post"] = { ...payload.post };
+    delete (post as { pdf_viewer_enabled?: unknown }).pdf_viewer_enabled;
+
+    const data = mapPostDetailScreenData({ ...payload, post });
+
+    expect(data.pdfViewerEnabled).toBe(true);
+  });
+
   it("excludes non-PDF and null-mime attachments from mediaItems", () => {
     const data = mapPostDetailScreenData(payload);
 

@@ -376,7 +376,10 @@ export type ApiPost = {
   seo_description: string | null;
   published_at: string | null;
   author_id: number | null;
-  pdf_viewer_enabled: boolean;
+  // Optional by wire contract only for deploy skew: current backends always
+  // send it (pinned by backend contract tests); older ISR/cached payloads may
+  // omit it. Mappers default to true (plan plan-refactor-pdf-viewer-toggle-v1.1 REQ-002).
+  pdf_viewer_enabled?: boolean;
   author?: ApiAuthor | null;
   media?: ApiPostMedia[];
   categories?: string[];
