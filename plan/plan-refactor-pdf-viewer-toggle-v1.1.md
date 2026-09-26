@@ -2,7 +2,7 @@
 goal: Close post-review PDF Viewer Toggle correctness and contract gaps
 version: 1.1
 date_created: 2026-09-25
-last_updated: 2026-09-25
+last_updated: 2026-09-26
 status: Planned
 tags: ["refactor", "clean-code", "architecture", "security", "tdd"]
 upstream_review: c04829b2...227c18fa (post-remediation review)
@@ -39,21 +39,32 @@ supersedes_plan: /plan/plan-refactor-pdf-viewer-toggle-v1.0.md (completed)
 > **Execution directive:** Execute phase by phase using strict RED-GREEN-VERIFY.
 > Stop for user approval after every phase. Resolve TASK-101 before writing
 > production code. Do not modify v1.0 or unrelated dirty/untracked files.
+> Commit granularity ([Assumed / Auto-Resolved], clarify session 2026-09-26):
+> one atomic commit per phase — Phase 1 after TASK-104, Phase 2 after TASK-205
+> — mirroring the completed v1.0 plan's per-phase commit convention.
 
 ### Pre-Implementation Decision: REQ-006 Dry-Run Count
 
 DEC-1 selected an automatic release migration with no manual operations gate;
-it did not explicitly remove REQ-006's dry-run-count clause. Before code changes,
-the user must select one outcome:
+it did not explicitly remove REQ-006's dry-run-count clause. Resolved by user
+decision (2026-09-26, Option A): **preserve the dry-run-count requirement.**
 
-1. **Preserve the requirement:** add a read-only way to report the eligible
-   change count while keeping migration execution automatic and non-interactive.
-2. **Revise the requirement:** update the spec to remove the dry-run-count
-   clause, recording that DEC-1 intentionally favors the automatic migration
-   and its existing hostile-content/idempotency tests over a preflight count.
-
-Do not implement an operational gate or silently treat DEC-1 as superseding the
-count requirement.
+- The corrective backfill ships with a read-only reporting seam that returns the
+  number of rows still carrying eligible redundant markers. Seam shape resolved
+  by user decision (2026-09-26): a count helper on the corrective migration
+  class itself (e.g. `eligibleCount(): int`), invoked through the required
+  migration instance exactly like the existing backfill test pattern
+  (`require database_path(...)` then call the method); no separate artisan
+  command or CLI surface.
+- Reporting semantics resolved by user decision (2026-09-26, deploy-log
+  option): `up()` writes the pre-mutation eligible count as a single
+  `Log::info` line before mutating rows, so the dry-run count is recorded
+  automatically in deploy logs; an idempotent re-run logs zero.
+- Migration execution remains automatic and non-interactive per DEC-1; no
+  manual operations gate is introduced.
+- The count seam is idempotent-safe and mutates nothing.
+- No operational gate is implemented; DEC-1 is not treated as superseding the
+  count requirement.
 
 ### Implementation Phase 1: Backfill Completeness
 
@@ -63,10 +74,10 @@ count requirement.
 
 | Task ID  | Description (Exact File Paths & TDD Steps) | Ref ID | Completed | Date |
 | -------- | ------------------------------------------ | ------ | :-------: | :--: |
-| TASK-101 | **DECISION:** Resolve REQ-006's dry-run-count wording using one of the two options above. Update the approved spec/plan wording as needed before implementation. | REQ-004 | [ ] | |
-| TASK-102 | **RED:** In `backend/tests/Feature/PdfEmbedBackfillMigrationTest.php`, add regression rows for a soft-deleted post with a legacy marker and a valid attachment tag where `data-pdf-embed="1"` precedes the `wp-attachment` class token. Assert both are corrected and marker text, explicit `"0"`, foreign markup, and unrelated bytes remain unchanged. | REQ-001, TEST-001 | [ ] | |
-| TASK-103 | **GREEN:** Add a new idempotent corrective migration, e.g. `backend/database/migrations/2026_09_25_000003_backfill_remaining_pdf_embed_markers.php`, that queries all rows without the `SoftDeletes` global scope and removes the marker independent of attribute order while remaining bounded to qualifying `div.wp-attachment` start tags. Keep the already-applied migration immutable. | REQ-001 | [ ] | |
-| TASK-104 | **VERIFY:** Run `cd backend && php artisan test --filter=PdfEmbedBackfillMigrationTest && composer test && ./vendor/bin/phpstan analyse --no-progress --memory-limit=1G && ./vendor/bin/pint --test`. Confirm the corrective migration is safe after the original migration and a second run is a no-op. | - | [ ] | |
+| TASK-101 | **DECISION (resolved 2026-09-26, user Option A):** Preserve REQ-006's dry-run count as a read-only reporting seam; keep migration execution automatic per DEC-1. See the resolved decision block above. | REQ-004 | [x] | 2026-09-26 |
+| TASK-102 | **RED:** In `backend/tests/Feature/PdfEmbedBackfillMigrationTest.php`, add regression rows for a soft-deleted post with a legacy marker and a valid attachment tag where `data-pdf-embed="1"` precedes the `wp-attachment` class token. Assert both are corrected and marker text, explicit `"0"`, foreign markup, and unrelated bytes remain unchanged. Also pin the Option-A read-only count seam (migration-class count helper): it returns the number of eligible rows, mutates nothing, and drops to zero after a backfill run; assert `up()` logs the pre-mutation eligible count once (zero on an idempotent re-run). | REQ-001, REQ-004, TEST-001 | [ ] | |
+| TASK-103 | **GREEN:** Add a new idempotent corrective migration, e.g. `backend/database/migrations/2026_09_25_000003_backfill_remaining_pdf_embed_markers.php`, that queries all rows without the `SoftDeletes` global scope and removes the marker independent of attribute order while remaining bounded to qualifying `div.wp-attachment` start tags. Expose the Option-A read-only count helper alongside `up()` as a single eligible-row count method on the migration class (no separate artisan command); `up()` logs the pre-mutation eligible count as one log line before mutating. Keep the already-applied migration immutable. | REQ-001, REQ-004 | [ ] | |
+| TASK-104 | **VERIFY:** Run `cd backend && php artisan test --filter=PdfEmbedBackfillMigrationTest && composer test && ./vendor/bin/phpstan analyse --no-progress --memory-limit=1G && ./vendor/bin/pint --test`. Confirm the corrective migration is safe after the original migration and a second run is a no-op. Then commit Phase 1 as a single atomic commit. | - | [ ] | |
 | TASK-105 | **APPROVAL:** Stop and wait for explicit approval before Phase 2. | - | [ ] | |
 
 ### Implementation Phase 2: Deploy-Skew Defaults and Contract Documentation
@@ -80,7 +91,7 @@ count requirement.
 | TASK-202 | **GREEN:** Apply the explicit `?? true` fallback in `frontend/src/lib/cms-mappers/posts.ts` and `frontend/src/lib/cms-mappers/pages.ts`. Update the public API wire type in `frontend/src/lib/cms-types.ts` to model the field as optional only if needed to express legacy responses; keep backend contract assertions requiring the field on current responses. | REQ-002 | [ ] | |
 | TASK-203 | **RED/GREEN:** Add a signed page-preview contract assertion to `backend/tests/Feature/Api/V1/Contract/PublicPostContractTest.php` (or the focused preview contract test), then verify `pdf_viewer_enabled` is a boolean in the page preview payload. | TEST-001 | [ ] | |
 | TASK-204 | Update the `PostResource` response schema and its required-field list in both `backend/storage/api-specs/openapi.json` and `frontend/openapi.json`. Keep both docs-only copies structurally equivalent for the affected schema. | REQ-003 | [ ] | |
-| TASK-205 | **VERIFY:** Validate both OpenAPI files as JSON; run focused mapper/public-contract tests, then `cd frontend && npm run test && npm run typecheck && npm run lint` and the relevant backend contracts/Pint/PHPStan checks. | - | [ ] | |
+| TASK-205 | **VERIFY:** Validate both OpenAPI files as JSON; run focused mapper/public-contract tests, then `cd frontend && npm run test && npm run typecheck && npm run lint` and the relevant backend contracts/Pint/PHPStan checks. Then commit Phase 2 as a single atomic commit. | - | [ ] | |
 | TASK-206 | **APPROVAL:** Stop and wait for explicit approval before any later phase or merge. | - | [ ] | |
 
 ## 3. Structural Remedies & Alternatives
