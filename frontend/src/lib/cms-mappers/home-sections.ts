@@ -73,6 +73,7 @@ export function mapTopicTabsSection(homepage: ApiHomepageResponse | null): Topic
   return {
     latestTopicTabs: [
       mapTopicTab("berita", "Berita", homepage?.latest_topics?.berita),
+      mapTopicTab("kegiatan", "Kegiatan", homepage?.latest_topics?.kegiatan),
       mapTopicTab("pengumuman", "Pengumuman", homepage?.latest_topics?.pengumuman),
       mapTopicTab("relaas", "Relaas", homepage?.latest_topics?.relaas),
     ].filter((tab): tab is TopicTab => tab !== null),
