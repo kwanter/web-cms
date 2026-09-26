@@ -1,0 +1,37 @@
+backend/storage/api-specs/openapi.json
+  s_53886809fad91c::t_9d42a00694a6b8 12811-12813,12878
+frontend/openapi.json
+  s_53886809fad91c::t_9d42a00694a6b8 12811-12813,12878
+frontend/src/lib/cms-mappers/posts.test.ts
+  s_53886809fad91c::t_c6f9018832d1e4 84-92
+backend/tests/Feature/Api/V1/Contract/PublicPostContractTest.php
+  s_53886809fad91c::t_b0732dc149e965 80-85,87-88
+  s_53886809fad91c::t_dfcfbe45f7f012 86
+plan/plan-refactor-pdf-viewer-toggle-v1.1.md
+  s_53886809fad91c::t_79fa5575220ca4 81
+  s_53886809fad91c::t_90aa5dfa2e867b 90-94
+frontend/src/lib/cms-mappers/pages.test.ts
+  s_53886809fad91c::t_06977c51e150bc 35-41
+frontend/src/lib/cms-types.ts
+  s_53886809fad91c::t_80559d0d06b578 379-382
+frontend/src/lib/cms-mappers/pages.ts
+  s_53886809fad91c::t_23fb15d842b84a 24
+frontend/src/lib/cms-mappers/posts.ts
+  s_53886809fad91c::t_3f3f8e351864ce 133
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "580f94c771e7b442d007ceafad0b0af4a72e9278",
+  "prompts": {},
+  "sessions": {
+    "s_53886809fad91c": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_f279bc765ffegzQ5h314HToVyK",
+        "model": "unknown"
+      },
+      "human_author": "ragrin <kwanterpepen@gmail.com>"
+    }
+  }
+}
