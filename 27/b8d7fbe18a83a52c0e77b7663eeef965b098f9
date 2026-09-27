@@ -1,0 +1,29 @@
+frontend/src/components/cms/wp-editor/wp-tabs-node.test.ts
+  s_2fa30cfb855adb::t_a592d732081dc5 157-201
+frontend/src/app/globals.css.contract.test.ts
+  s_2fa30cfb855adb::t_b5320ca86d5ebf 1-75
+backend/tests/Feature/PurifierTabsBlockTest.php
+  s_2fa30cfb855adb::t_91579364d830a2 69-90
+frontend/src/components/cms/wp-editor/wp-tabs-node.ts
+  s_2fa30cfb855adb::t_8fbc4e3eb24752 217-226
+  s_2fa30cfb855adb::t_ceba8f6f8c1a28 258-267
+  s_2fa30cfb855adb::t_70dfeed20b6ed8 46-93
+frontend/src/app/globals.css
+  s_2fa30cfb855adb::t_722a55e8c24bb2 8519-8603
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "27b8d7fbe18a83a52c0e77b7663eeef965b098f9",
+  "prompts": {},
+  "sessions": {
+    "s_2fa30cfb855adb": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_f1f8c5f86ffe7loJP6rwM8ZvPV",
+        "model": "unknown"
+      },
+      "human_author": "ragrin <kwanterpepen@gmail.com>"
+    }
+  }
+}
