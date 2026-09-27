@@ -66,4 +66,26 @@ class PurifierTabsBlockTest extends TestCase
         $this->assertStringContainsString('wp-tabs__panel', $cleaned);
         $this->assertStringContainsString('data-title="X"', $cleaned);
     }
+
+    public function test_fresh_editor_serialization_with_blank_panel_placeholders_survives(): void
+    {
+        // Cross-stack contract (plan-bugfix-tabs-block-not-rendering v1.1
+        // REQ-101): the editor serializes a freshly inserted block with a
+        // `<p><br /></p>` placeholder in every blank panel because
+        // AutoFormat.RemoveEmpty erases truly empty elements. If a purifier
+        // edit ever erases this shape, fresh tabs blocks vanish from the
+        // database again (the v1.1 root cause).
+        $fresh = '<div class="wp-tabs" data-tabs="">'
+            .'<section class="wp-tabs__panel" data-title="Tab 1"><p><br /></p></section>'
+            .'<section class="wp-tabs__panel" data-title="Tab 2"><p><br /></p></section>'
+            .'</div>';
+
+        $cleaned = clean($fresh, 'post-content');
+
+        $this->assertStringContainsString('<div class="wp-tabs" data-tabs', $cleaned);
+        $this->assertSame(2, substr_count($cleaned, '<section class="wp-tabs__panel" data-title='));
+        $this->assertStringContainsString('data-title="Tab 1"', $cleaned);
+        $this->assertStringContainsString('data-title="Tab 2"', $cleaned);
+        $this->assertSame(2, substr_count($cleaned, '<p><br'));
+    }
 }

@@ -154,4 +154,49 @@ describe("editor tabs block (spec-feature-editor-tabs-block)", () => {
     });
     expect(count).toBe(1);
   });
+
+  it("serializes blank panels with a purifier-proof placeholder (v1.1 REQ-101)", () => {
+    // AutoFormat.RemoveEmpty erases truly empty elements on save, so a freshly
+    // inserted block (blank panels) must serialize non-empty placeholders or it
+    // vanishes from the database (plan-bugfix-tabs-block-not-rendering v1.1).
+    editor = makeEditor("");
+    editor.commands.insertTabsBlock();
+
+    const html = editor.getHTML();
+    expect(html).toContain('data-title="Tab 1"><p><br');
+    expect(html).toContain('data-title="Tab 2"><p><br');
+    expect(html).not.toContain('data-title="Tab 1"></section>');
+    expect(html).not.toContain('data-title="Tab 2"></section>');
+  });
+
+  it("normalizes placeholder markup to blank paragraphs and re-serializes idempotently (v1.1 REQ-102)", () => {
+    editor = makeEditor(tabsMarkup(panelMarkup("A", "<p><br /></p>")));
+
+    // The editing doc must hold a truly empty paragraph — no hardBreak leak —
+    // so the author types into a clean panel.
+    const panel = (tabsJson(editor).content ?? [])[0] as { content?: unknown[] };
+    expect(panel.content).toEqual([{ type: "paragraph" }]);
+
+    const once = editor.getHTML();
+    const reparsed = makeEditor(once);
+    expect(reparsed.getHTML()).toBe(once);
+    reparsed.destroy();
+  });
+
+  it("adds the placeholder only to blank panels (v1.1 TEST-103)", () => {
+    editor = makeEditor(tabsMarkup(panelMarkup("A", "") + panelMarkup("B", "<p>isi</p>")));
+
+    const html = editor.getHTML();
+    expect(html).toContain('data-title="A"><p><br');
+    expect(html).toContain('data-title="B"><p>isi</p></section>');
+  });
+
+  it("keeps healthy panel serialization unchanged (v1.1 REQ-103 / CON-101)", () => {
+    editor = makeEditor(tabsMarkup(panelMarkup("Judul A") + panelMarkup("Judul B")));
+
+    const html = editor.getHTML();
+    expect(html).toContain('data-title="Judul A"><p>x</p></section>');
+    expect(html).toContain('data-title="Judul B"><p>x</p></section>');
+    expect(html).not.toContain("<p><br");
+  });
 });

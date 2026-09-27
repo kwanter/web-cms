@@ -8516,3 +8516,88 @@ body[data-contrast="yellow_black"] .maklumat-lightbox-header h2 {
     border-top: 1px solid var(--line, rgba(15, 23, 42, 0.08));
   }
 }
+
+/* ── Tabs block editor NodeView (plan-bugfix-tabs-block-not-rendering v1.1
+   REQ-104) — scoped to .wp-editor-canvas so the public .wp-tabs* block above
+   stays untouched. Covers every class wp-tabs-node-view.tsx renders; the
+   contract is pinned by globals.css.contract.test.ts. */
+.wp-editor-canvas .wp-tabs__panel-host {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0.85rem 0;
+  border: 1px solid rgb(203 213 225);
+  border-radius: 0.75rem;
+  padding: 0.75rem;
+  background: rgb(248 250 252);
+}
+
+.wp-editor-canvas .wp-tabs__panel-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.wp-editor-canvas .wp-tabs__title-input {
+  flex: 1 1 12rem;
+  min-width: 0;
+  min-height: 2.25rem;
+  border: 1px solid rgb(203 213 225);
+  border-radius: 0.5rem;
+  padding: 0.35rem 0.65rem;
+  background: #ffffff;
+  color: rgb(15 23 42);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.wp-editor-canvas .wp-tabs__title-input:focus-visible {
+  outline: 2px solid rgb(37 99 235);
+  outline-offset: 1px;
+}
+
+.wp-editor-canvas .wp-tabs__tool {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border: 1px solid rgb(203 213 225);
+  border-radius: 0.5rem;
+  background: #ffffff;
+  color: rgb(51 65 85);
+  cursor: pointer;
+}
+
+.wp-editor-canvas .wp-tabs__tool:hover:not(:disabled) {
+  background: rgb(241 245 249);
+}
+
+.wp-editor-canvas .wp-tabs__tool:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+
+.wp-editor-canvas .wp-tabs__tool:focus-visible {
+  outline: 2px solid rgb(37 99 235);
+  outline-offset: 2px;
+}
+
+.wp-editor-canvas .wp-tabs__panel-content {
+  min-height: 5.5rem;
+  border: 1px dashed rgb(203 213 225);
+  border-radius: 0.5rem;
+  padding: 0.65rem 0.75rem;
+  background: #ffffff;
+  cursor: text;
+}
+
+/* Placeholder affordance for a blank panel: ProseMirror renders an empty
+   textblock as <p><br class="ProseMirror-trailingBreak"></p>; once the author
+   types, the trailing break is gone and the hint disappears. */
+.wp-editor-canvas .wp-tabs__panel-content:has(> p:only-child:empty)::before,
+.wp-editor-canvas .wp-tabs__panel-content:has(> p:only-child > br.ProseMirror-trailingBreak:only-child)::before {
+  content: "Ketik isi tab…";
+  color: rgb(148 163 184);
+  pointer-events: none;
+}
