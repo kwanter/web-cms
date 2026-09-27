@@ -43,6 +43,54 @@ function isTabsNode(
   );
 }
 
+/** Minimal ProseMirror node shape needed for the blank-panel checks. */
+type PmNodeLike = {
+  childCount: number;
+  child(index: number): PmNodeLike;
+  type: { name: string };
+  text?: string;
+};
+
+/** True when a panel's inline content holds nothing worth storing. */
+function isBlankInline(node: PmNodeLike): boolean {
+  for (let index = 0; index < node.childCount; index += 1) {
+    const child = node.child(index);
+    if (child.type.name === "hardBreak") continue;
+    if (child.type.name === "text" && (child.text ?? "").trim() === "") continue;
+    return false;
+  }
+  return true;
+}
+
+/**
+ * True when every child is an empty/hardBreak-only paragraph (or the panel has
+ * no children at all). Such a panel serializes with a `<p><br /></p>`
+ * placeholder: `AutoFormat.RemoveEmpty` in the post-content purifier erases
+ * truly empty elements, which deleted freshly inserted tabs blocks outright
+ * (plan-bugfix-tabs-block-not-rendering v1.1 REQ-101).
+ */
+function isBlankPanel(node: PmNodeLike): boolean {
+  for (let index = 0; index < node.childCount; index += 1) {
+    const child = node.child(index);
+    if (child.type.name !== "paragraph" || !isBlankInline(child)) return false;
+  }
+  return true;
+}
+
+/** DOM twin of isBlankInline: a <p> holding only <br> runs or whitespace. */
+function isBreakOnlyParagraph(paragraph: Element): boolean {
+  let breaks = 0;
+  for (const child of Array.from(paragraph.childNodes)) {
+    if (child.nodeName === "BR") {
+      breaks += 1;
+      continue;
+    }
+    if (child.nodeName === "#text" && (child.textContent ?? "").trim() === "") continue;
+    return false;
+  }
+  return breaks > 0;
+}
+
 declare module "@tiptap/core" {
   interface Commands<ReturnType> {
     wpTabs: {
@@ -166,8 +214,16 @@ export const WpTabPanel = Node.create({
     return [{ tag: "section.wp-tabs__panel" }];
   },
 
-  renderHTML({ HTMLAttributes }) {
-    return ["section", mergeAttributes({ class: "wp-tabs__panel" }, HTMLAttributes), 0];
+  renderHTML({ node, HTMLAttributes }) {
+    const attrs = mergeAttributes({ class: "wp-tabs__panel" }, HTMLAttributes);
+    // A blank panel cannot serialize as empty markup: the post-content purifier
+    // (AutoFormat.RemoveEmpty) erases empty elements and with them the whole
+    // freshly inserted block (v1.1 root cause). The `<p><br /></p>` placeholder
+    // is the minimal content `clean()` preserves; WpTabsInvariants normalizes it
+    // back to an empty paragraph on parse so the editing doc stays clean.
+    return isBlankPanel(node)
+      ? ["section", attrs, ["p", ["br"]]]
+      : ["section", attrs, 0];
   },
 });
 
@@ -198,6 +254,16 @@ export const WpTabsInvariants = Extension.create({
           panel.querySelectorAll(":scope div.wp-tabs").forEach((nested) => nested.remove());
           touched = true;
         }
+      });
+      // v1.1 REQ-102: collapse the serializer's `<p><br /></p>` placeholder back
+      // to a truly empty paragraph so the editing doc holds no hardBreak leak.
+      // Runs after the clamp and nested-group passes (RISK-106 ordering).
+      group.querySelectorAll(":scope > section.wp-tabs__panel").forEach((panel) => {
+        panel.querySelectorAll(":scope > p").forEach((paragraph) => {
+          if (!isBreakOnlyParagraph(paragraph)) return;
+          paragraph.replaceChildren();
+          touched = true;
+        });
       });
     });
     if (touched) editor.options.content = host.innerHTML;
