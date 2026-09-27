@@ -257,7 +257,7 @@ export const WpTabsInvariants = Extension.create({
       });
       // v1.1 REQ-102: collapse the serializer's `<p><br /></p>` placeholder back
       // to a truly empty paragraph so the editing doc holds no hardBreak leak.
-      // Runs after the clamp and nested-group passes (RISK-106 ordering).
+      // Runs after the clamp and nested-group passes (plan v1.0 RISK-006 ordering).
       group.querySelectorAll(":scope > section.wp-tabs__panel").forEach((panel) => {
         panel.querySelectorAll(":scope > p").forEach((paragraph) => {
           if (!isBreakOnlyParagraph(paragraph)) return;

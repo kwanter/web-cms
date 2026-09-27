@@ -82,7 +82,7 @@ class PurifierTabsBlockTest extends TestCase
 
         $cleaned = clean($fresh, 'post-content');
 
-        $this->assertStringContainsString('<div class="wp-tabs" data-tabs', $cleaned);
+        $this->assertStringContainsString('<div class="wp-tabs" data-tabs=""', $cleaned);
         $this->assertSame(2, substr_count($cleaned, '<section class="wp-tabs__panel" data-title='));
         $this->assertStringContainsString('data-title="Tab 1"', $cleaned);
         $this->assertStringContainsString('data-title="Tab 2"', $cleaned);
