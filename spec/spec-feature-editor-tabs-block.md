@@ -122,6 +122,15 @@ vanilla-JS DOM script (the `upgradeAttachmentBlocks` precedent, no jQuery).
     wrapper marker and titles.
   The button row, `role`, `aria-*`, `id`, and `hidden` are **never stored**, so
   neither sanitizer needs them.
+  - **Blank-panel serialization (added 2026-09-27, bugfix v1.1)**: the
+    `post-content` purifier runs `AutoFormat.RemoveEmpty`, which erases **any**
+    empty element regardless of attributes — including a
+    `section.wp-tabs__panel` with no children. A blank panel therefore
+    serializes as `<p><br /></p>` (the minimal shape `clean()` preserves) and
+    `WpTabsInvariants` normalizes it back to an empty paragraph on parse, so
+    the editing doc stays clean and serialization stays idempotent. Without
+    this placeholder a freshly inserted block was erased on save (stored
+    `content = ""`); see `plan/plan-bugfix-tabs-block-not-rendering-v1.1.md`.
 - **REQ-004 (public upgrade)**: A `upgradeTabsBlocks(root)` DOM script (same
   shape as `upgradeAttachmentBlocks`, idempotent, skips `[data-ready]`) wires:
   click + ArrowLeft/ArrowRight/Home/End keyboard on tabs with correct

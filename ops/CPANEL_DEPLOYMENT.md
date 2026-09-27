@@ -814,6 +814,34 @@ On cPanel, do NOT use `www-data`; the owner should be the cPanel account user.
 If cPanel Terminal is unavailable, the browser bootstrap in section 3.6 runs the
 cache commands for the first install.
 
+### Purifier config changes (`backend/config/purifier.php`)
+
+**Any change to `backend/config/purifier.php` stays invisible on the host until
+the config cache is rebuilt.** A stale `bootstrap/cache/config.php` keeps the
+old allowlist in effect and silently degrades or deletes saved content
+(observed 2026-09-27: `AutoFormat.RemoveEmpty` erased freshly inserted tabs
+blocks whose panels were still empty, storing `content = ""` — see
+`plan/plan-bugfix-tabs-block-not-rendering-v1.1.md`).
+
+After every `backend/config/purifier.php` change — including a manual zip
+upload, which must run the same steps as `ops/scripts/cpanel-deploy.sh`:
+
+```bash
+php artisan optimize:clear
+php artisan config:cache
+```
+
+If config caching is disabled on the host, `php artisan config:clear` suffices.
+
+Behavior pinned by `backend/tests/Feature/PurifierTabsBlockTest.php`:
+
+- `AutoFormat.RemoveEmpty` (enabled for the `post-content` profile) erases **any**
+  empty element regardless of its attributes. Block skeletons that may legally
+  hold empty children — e.g. the tabs block's `section.wp-tabs__panel` — must
+  serialize with minimal non-empty content (the editor emits a `<p><br /></p>`
+  placeholder). Do not drop that placeholder contract without reading the
+  "Blank-panel serialization" note in `spec/spec-feature-editor-tabs-block.md`.
+
 ---
 
 ## 10. Frontend cPanel Node app setup
