@@ -8595,7 +8595,6 @@ body[data-contrast="yellow_black"] .maklumat-lightbox-header h2 {
 /* Placeholder affordance for a blank panel: ProseMirror renders an empty
    textblock as <p><br class="ProseMirror-trailingBreak"></p>; once the author
    types, the trailing break is gone and the hint disappears. */
-.wp-editor-canvas .wp-tabs__panel-content:has(> p:only-child:empty)::before,
 .wp-editor-canvas .wp-tabs__panel-content:has(> p:only-child > br.ProseMirror-trailingBreak:only-child)::before {
   content: "Ketik isi tab…";
   color: rgb(148 163 184);
