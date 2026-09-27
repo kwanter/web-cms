@@ -1,0 +1,37 @@
+spec/spec-feature-editor-tabs-block.md
+  s_2fa30cfb855adb::t_cc8673aadd457c 125-133
+plan/plan-bugfix-tabs-block-not-rendering-v1.1.md
+  s_2fa30cfb855adb::t_5d3d7afc47ed4e 6
+  s_2fa30cfb855adb::t_3b01e170009f43 1-5,7-154
+ops/CPANEL_DEPLOYMENT.md
+  s_2fa30cfb855adb::t_034f4b339ee70b 817-844
+plan/plan-bugfix-tabs-block-not-rendering-v1.0.md
+  s_53886809fad91c::t_5c7c3a5eb6c1eb 1-5,7-191
+  s_2fa30cfb855adb::t_2113aeb10296a8 6
+ops/DEPLOYMENT.md
+  s_2fa30cfb855adb::t_6de0e1daaec1ba 172-178
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "289085a5a7a5894ba2745470be48e87652b422a1",
+  "prompts": {},
+  "sessions": {
+    "s_2fa30cfb855adb": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_f1f8c5f86ffe7loJP6rwM8ZvPV",
+        "model": "unknown"
+      },
+      "human_author": "ragrin <kwanterpepen@gmail.com>"
+    },
+    "s_53886809fad91c": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_f279bc765ffegzQ5h314HToVyK",
+        "model": "unknown"
+      },
+      "human_author": "ragrin <kwanterpepen@gmail.com>"
+    }
+  }
+}
