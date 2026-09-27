@@ -169,6 +169,13 @@ If Composer is unavailable on hosting, run Composer locally with production flag
 
 Note: `storage:link` is NOT used. Media is served from a real directory at `backend/public/storage/` configured via `PUBLIC_DISK_ROOT` env var.
 
+**Purifier config rule:** any change to `backend/config/purifier.php` requires
+`php artisan optimize:clear` + `php artisan config:cache` on the host (a manual
+zip upload must run the same steps as `ops/scripts/cpanel-deploy.sh`), or the
+old allowlist keeps applying from the config cache and saved content can be
+silently degraded. Details: `ops/CPANEL_DEPLOYMENT.md` section 9,
+"Purifier config changes".
+
 ## Frontend deploy sequence
 
 Preferred on low-memory shared hosting: build locally, upload prebuilt standalone output.
