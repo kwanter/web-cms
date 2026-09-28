@@ -199,4 +199,35 @@ describe("editor tabs block (spec-feature-editor-tabs-block)", () => {
     expect(html).toContain('data-title="Judul B"><p>x</p></section>');
     expect(html).not.toContain("<p><br");
   });
+
+  it("inserted panels contain a default textblock so the caret can enter immediately (deadzone fix REQ-001)", () => {
+    editor = makeEditor("");
+    expect(editor.commands.insertTabsBlock()).toBe(true);
+
+    const panels: Array<{ childCount: number; firstChild: { isTextblock: boolean } | null }> = [];
+    editor.state.doc.descendants((node) => {
+      if (node.type.name === "wpTabPanel") panels.push(node);
+    });
+    expect(panels.length).toBeGreaterThanOrEqual(2);
+    for (const panel of panels) {
+      expect(panel.childCount).toBeGreaterThanOrEqual(1);
+      expect(panel.firstChild?.isTextblock).toBe(true);
+    }
+  });
+
+  it("added panels contain a default textblock so the caret can enter immediately (deadzone fix REQ-002)", () => {
+    editor = makeEditor("");
+    editor.commands.insertTabsBlock();
+    const groupPos = groupPosition(editor);
+    expect(editor.commands.addTabPanel(groupPos)).toBe(true);
+
+    const panels: Array<{ childCount: number; firstChild: { isTextblock: boolean } | null }> = [];
+    editor.state.doc.descendants((node) => {
+      if (node.type.name === "wpTabPanel") panels.push(node);
+    });
+    expect(panels.length).toBe(3);
+    const last = panels[panels.length - 1];
+    expect(last.childCount).toBeGreaterThanOrEqual(1);
+    expect(last.firstChild?.isTextblock).toBe(true);
+  });
 });

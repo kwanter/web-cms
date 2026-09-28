@@ -127,7 +127,8 @@ export const WpTabs = Node.create({
       insertTabsBlock:
         () =>
         ({ state, dispatch, tr }: CommandProps) => {
-          const panel = (title: string) => state.schema.nodes.wpTabPanel.create({ title });
+          const panel = (title: string) =>
+            state.schema.nodes.wpTabPanel.create({ title }, state.schema.nodes.paragraph.create());
           const group = state.schema.nodes.wpTabs.create({}, [panel("Tab 1"), panel("Tab 2")]);
           if (dispatch) dispatch(tr.insert(state.doc.content.size, group));
           return true;
@@ -137,9 +138,10 @@ export const WpTabs = Node.create({
         ({ state, dispatch, tr }: CommandProps) => {
           const group = state.doc.nodeAt(groupPos);
           if (!isTabsNode(group) || group.childCount >= MAX_PANELS) return false;
-          const panel = state.schema.nodes.wpTabPanel.create({
-            title: `Tab ${group.childCount + 1}`,
-          });
+          const panel = state.schema.nodes.wpTabPanel.create(
+            { title: `Tab ${group.childCount + 1}` },
+            state.schema.nodes.paragraph.create(),
+          );
           if (dispatch) dispatch(tr.insert(groupPos + group.nodeSize - 1, panel));
           return true;
         },
@@ -193,9 +195,10 @@ export const WpTabs = Node.create({
 export const WpTabPanel = Node.create({
   name: "wpTabPanel",
   group: "block",
-  // block* (not block+): a freshly inserted panel starts empty; the author
-  // types into it via the NodeView. Panel counts are guarded on the wrapper
-  // (MIN_PANELS / WpTabsInvariants clamp), not on the panel itself.
+  // block* (not block+): a freshly inserted panel starts with one empty
+  // paragraph seeded by the panel factories (insert path mirrors the parse
+  // path). Panel counts are guarded on the wrapper (MIN_PANELS /
+  // WpTabsInvariants clamp), not on the panel itself.
   content: "block*",
   defining: true,
 
