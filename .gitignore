@@ -106,5 +106,9 @@ __pycache__/
 .impeccable/
 .video_agent/
 
+# Session scratch + test-runner cache (never commit)
+.tmp/
+frontend/.vitest/
+
 # Extracted release packages (never commit build/vendor output)
 web-cms-*/
