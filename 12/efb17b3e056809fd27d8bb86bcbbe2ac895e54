@@ -1,0 +1,29 @@
+docs/audit/clarification-report-pdf-viewer-toggle-2026-09-25.md
+  s_5acd42377ddbca::t_973e7bec6fb38a 1-119
+plan/plan-refactor-pdf-viewer-toggle-v1.0.md
+  s_53886809fad91c::t_16aadf2afe8104 1-98
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "12efb17b3e056809fd27d8bb86bcbbe2ac895e54",
+  "prompts": {},
+  "sessions": {
+    "s_53886809fad91c": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_f279bc765ffegzQ5h314HToVyK",
+        "model": "unknown"
+      },
+      "human_author": "ragrin <kwanterpepen@gmail.com>"
+    },
+    "s_5acd42377ddbca": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a0d174-a095-7550-8b7c-f4b9d6dcbecb",
+        "model": "gpt-6-luna"
+      },
+      "human_author": "ragrin <kwanterpepen@gmail.com>"
+    }
+  }
+}
