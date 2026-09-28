@@ -1,0 +1,19 @@
+.gitignore
+  s_be0a6b43855f71::t_9f35be735de35e 109-112
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "6d8b8d44f8b6770411c7d96290b6d1f6d2fcab62",
+  "prompts": {},
+  "sessions": {
+    "s_be0a6b43855f71": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_f1a2478fdffelsKtTIDCuHDe26",
+        "model": "unknown"
+      },
+      "human_author": "ragrin <kwanterpepen@gmail.com>"
+    }
+  }
+}
