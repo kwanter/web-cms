@@ -1,0 +1,19 @@
+plan/plan-bugfix-tabs-panel-deadzone-v1.0.md
+  s_be0a6b43855f71::t_1ef11460a48470 1-130
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "1ea662c672b86ea90953fe5a4f3a0df694d72055",
+  "prompts": {},
+  "sessions": {
+    "s_be0a6b43855f71": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_f1a2478fdffelsKtTIDCuHDe26",
+        "model": "unknown"
+      },
+      "human_author": "ragrin <kwanterpepen@gmail.com>"
+    }
+  }
+}
