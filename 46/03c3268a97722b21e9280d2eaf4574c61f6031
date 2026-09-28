@@ -1,0 +1,22 @@
+docs/audit/clarification-report-editor-attachment-library-picker-2026-09-22-v2.md
+  h_00672522f4dbdd 1-207
+docs/audit/clarification-report-editor-attachment-library-picker-2026-09-22.md
+  h_00672522f4dbdd 1-142
+docs/audit/consistency-audit-editor-attachment-library-picker-2026-09-22.md
+  h_00672522f4dbdd 1-111
+plan/plan-feature-editor-attachment-library-picker-v1.0.md
+  h_00672522f4dbdd 1-299
+spec/spec-feature-editor-attachment-library-picker.md
+  h_00672522f4dbdd 1-514
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "4603c3268a97722b21e9280d2eaf4574c61f6031",
+  "prompts": {},
+  "humans": {
+    "h_00672522f4dbdd": {
+      "author": "ragrin <kwanterpepen@gmail.com>"
+    }
+  }
+}
