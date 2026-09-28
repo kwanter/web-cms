@@ -1,0 +1,14 @@
+spec/spec-feature-home-topics-kegiatan.md
+  h_00672522f4dbdd 1-225
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "7e3226020a05e3f06fb7a8e7a26e4a79c0c49965",
+  "prompts": {},
+  "humans": {
+    "h_00672522f4dbdd": {
+      "author": "ragrin <kwanterpepen@gmail.com>"
+    }
+  }
+}
