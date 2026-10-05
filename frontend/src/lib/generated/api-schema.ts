@@ -1998,6 +1998,7 @@ export interface components {
             video_url: string | null;
             sync_to_gallery: boolean;
             is_featured: boolean;
+            pdf_viewer_enabled: boolean;
             seo_title: string | null;
             seo_description: string | null;
             published_at: string | null;

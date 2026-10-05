@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Security
+
+- Upgrade Next.js and its ESLint configuration to 16.3.8 to resolve the
+  production dependency audit failure.
+- Upgrade league/commonmark to 2.10.3 to resolve the raw HTML filtering and
+  Markdown table denial-of-service advisories.
+
+### Fixed
+
+- Regenerate API types to include the existing `pdf_viewer_enabled` contract
+  field and restore the API type drift check.
+
 ## [1.14.0] - 2026-09-18
 ### Security
 - Public API responses now go through tight, positive-whitelist resources so
