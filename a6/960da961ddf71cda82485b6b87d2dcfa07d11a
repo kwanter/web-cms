@@ -1,0 +1,29 @@
+VERSION
+  s_736d3fcacaf341::t_433dc9abb38b5e 1
+frontend/src/lib/generated/api-schema.ts
+  s_736d3fcacaf341::t_acc3fe30536f11 812-827,1996,2170,2291,4094,4606-4646
+  s_736d3fcacaf341::t_00a56751241390 4647
+CHANGELOG.md
+  s_736d3fcacaf341::t_433dc9abb38b5e 19-21
+backend/storage/api-specs/openapi.json
+  s_736d3fcacaf341::t_3b376b5e380f08 3934-3937,3949,5177-5281,12814-12816,12842-12843,13592-13594,14275-14277
+  s_736d3fcacaf341::t_b5445a6083d946 5
+frontend/openapi.json
+  s_736d3fcacaf341::t_acc3fe30536f11 5,3934-3937,3949,5177-5281,12814-12816,12842-12843,13592-13594,14275-14277
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "a6960da961ddf71cda82485b6b87d2dcfa07d11a",
+  "prompts": {},
+  "sessions": {
+    "s_736d3fcacaf341": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a109f6-dc77-7161-b887-bd1c9a912d28",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "ragrin <kwanterpepen@gmail.com>"
+    }
+  }
+}
