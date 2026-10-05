@@ -809,6 +809,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/admin/media-files/resolve-pdf": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["mediaFile.resolvePdf"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/media-files": {
         parameters: {
             query?: never;
@@ -1977,6 +1993,7 @@ export interface components {
             /** Format: date-time */
             temp_expires_at: string | null;
             media_items: unknown[] | null;
+            pdf_viewer_enabled: boolean;
         };
         /** PostResource */
         PostResource: {
@@ -2150,6 +2167,7 @@ export interface components {
             video_url?: string | null;
             sync_to_gallery?: boolean;
             is_featured?: boolean;
+            pdf_viewer_enabled?: boolean;
             seo_title?: string | null;
             seo_description?: string | null;
             /** Format: date-time */
@@ -2270,6 +2288,7 @@ export interface components {
             video_url?: string | null;
             sync_to_gallery?: boolean;
             is_featured?: boolean;
+            pdf_viewer_enabled?: boolean;
             seo_title?: string | null;
             seo_description?: string | null;
             /** Format: date-time */
@@ -4072,6 +4091,7 @@ export interface operations {
                         };
                         latest_topics: {
                             berita: unknown[];
+                            kegiatan: unknown[];
                             pengumuman: unknown[];
                             relaas: unknown[];
                         };
@@ -4582,6 +4602,48 @@ export interface operations {
             };
             401: components["responses"]["AuthenticationException"];
             403: components["responses"]["AuthorizationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "mediaFile.resolvePdf": {
+        parameters: {
+            query: {
+                path: string;
+                post_type: "post" | "page";
+                post_id: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: number;
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        message: "PDF is missing from storage.";
+                    } | {
+                        /** @constant */
+                        message: "PDF is not referenced by this content.";
+                    };
+                };
+            };
             422: components["responses"]["ValidationException"];
         };
     };

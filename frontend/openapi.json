@@ -2,7 +2,7 @@
     "openapi": "3.1.0",
     "info": {
         "title": "Web-CMS",
-        "version": "1.14.0",
+        "version": "1.21.1",
         "description": "PN Tanah Grogot CMS \u2014 public + admin API. Public reads use HMAC-signed requests; admin endpoints use Sanctum bearer tokens."
     },
     "servers": [
@@ -3931,6 +3931,10 @@
                                                     "type": "array",
                                                     "items": {}
                                                 },
+                                                "kegiatan": {
+                                                    "type": "array",
+                                                    "items": {}
+                                                },
                                                 "pengumuman": {
                                                     "type": "array",
                                                     "items": {}
@@ -3942,6 +3946,7 @@
                                             },
                                             "required": [
                                                 "berita",
+                                                "kegiatan",
                                                 "pengumuman",
                                                 "relaas"
                                             ]
@@ -5165,6 +5170,111 @@
                     },
                     "422": {
                         "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            }
+        },
+        "/admin/media-files/resolve-pdf": {
+            "get": {
+                "operationId": "mediaFile.resolvePdf",
+                "tags": [
+                    "MediaFile"
+                ],
+                "parameters": [
+                    {
+                        "name": "path",
+                        "in": "query",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "pattern": "~^(?:attachments|media)/(?:[A-Za-z0-9_-]+(?:\\.[A-Za-z0-9_-]+)*/)*[A-Za-z0-9_-]+(?:\\.[A-Za-z0-9_-]+)*$~D",
+                            "maxLength": 255
+                        }
+                    },
+                    {
+                        "name": "post_type",
+                        "in": "query",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "enum": [
+                                "post",
+                                "page"
+                            ]
+                        }
+                    },
+                    {
+                        "name": "post_id",
+                        "in": "query",
+                        "required": true,
+                        "schema": {
+                            "type": "integer",
+                            "minimum": 1
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "id": {
+                                            "type": "integer"
+                                        }
+                                    },
+                                    "required": [
+                                        "id"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "anyOf": [
+                                        {
+                                            "type": "object",
+                                            "properties": {
+                                                "message": {
+                                                    "type": "string",
+                                                    "const": "PDF is missing from storage."
+                                                }
+                                            },
+                                            "required": [
+                                                "message"
+                                            ]
+                                        },
+                                        {
+                                            "type": "object",
+                                            "properties": {
+                                                "message": {
+                                                    "type": "string",
+                                                    "const": "PDF is not referenced by this content."
+                                                }
+                                            },
+                                            "required": [
+                                                "message"
+                                            ]
+                                        }
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
                     }
                 }
             }
@@ -12701,6 +12811,9 @@
                             "null"
                         ],
                         "items": {}
+                    },
+                    "pdf_viewer_enabled": {
+                        "type": "boolean"
                     }
                 },
                 "required": [
@@ -12726,7 +12839,8 @@
                     "deleted_at",
                     "is_temporary",
                     "temp_expires_at",
-                    "media_items"
+                    "media_items",
+                    "pdf_viewer_enabled"
                 ],
                 "title": "Post"
             },
@@ -13475,6 +13589,9 @@
                     "is_featured": {
                         "type": "boolean"
                     },
+                    "pdf_viewer_enabled": {
+                        "type": "boolean"
+                    },
                     "seo_title": {
                         "type": [
                             "string",
@@ -14153,6 +14270,9 @@
                         "type": "boolean"
                     },
                     "is_featured": {
+                        "type": "boolean"
+                    },
+                    "pdf_viewer_enabled": {
                         "type": "boolean"
                     },
                     "seo_title": {
