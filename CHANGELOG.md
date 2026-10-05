@@ -16,8 +16,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
-- Regenerate API types to include the existing `pdf_viewer_enabled` contract
-  field and restore the API type drift check.
+- Synchronize backend and frontend OpenAPI documents with the existing PDF
+  resolver, homepage activities, and `pdf_viewer_enabled` contracts; regenerate
+  API types to restore the drift checks.
 
 ## [1.14.0] - 2026-09-18
 ### Security
