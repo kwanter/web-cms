@@ -1,0 +1,19 @@
+VERSION
+  s_fb81a98de6f30e::t_0f9d3a2d3fdda9 1
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "a8a701b56bc73f9c8411d30f9a83ad236fa19995",
+  "prompts": {},
+  "sessions": {
+    "s_fb81a98de6f30e": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_ecc01bcceffelRcP6b3mMAwe5M",
+        "model": "unknown"
+      },
+      "human_author": "ragrin <kwanterpepen@gmail.com>"
+    }
+  }
+}
