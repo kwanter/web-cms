@@ -3520,6 +3520,33 @@ body[data-contrast="yellow_black"] .ketua-page__profile-copy p:not(.ketua-page__
 }
 
 
+/* Home stacks its columns at <=1024px. Stretch the container so the content
+   column takes the full width; with flex-start it sized to max-content and the
+   page scrolled sideways (4410px at 390px). */
+/* Maklumat cards on mobile and tablet: thumbnail beside text. The posters are
+   square, so a 4:3 box left them small inside a tall frame. Desktop keeps the
+   4:3 box. Declared after the <=760px rules above so these win. */
+@media (max-width: 1024px) {
+  .two-column-grid--home {
+    align-items: stretch;
+  }
+
+  .maklumat-card {
+    grid-template-columns: 140px minmax(0, 1fr);
+  }
+
+  .maklumat-card__image {
+    min-height: 0;
+    aspect-ratio: 1 / 1;
+  }
+}
+
+@media (max-width: 760px) {
+  .maklumat-card {
+    grid-template-columns: 124px minmax(0, 1fr);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .maklumat-card,
   .ketua-greeting-card {
