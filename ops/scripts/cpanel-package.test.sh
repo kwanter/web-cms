@@ -37,6 +37,15 @@ if find "$TMP_DIR" -type f \( -name '.env' -o -name '.env.*' \) -print -quit | g
   exit 1
 fi
 
+# Graphify output is a gitignored, developer-local knowledge graph; shipping it
+# only bloats the archive (4.9 MB in 1.21.2 before the backend exclude landed).
+for artifact in backend/graphify-out frontend/graphify-out; do
+  if [ -d "$TMP_DIR/$artifact" ]; then
+    echo "FAIL: package contains $artifact (developer-local graphify artifact)" >&2
+    exit 1
+  fi
+done
+
 if ! grep -qE '^APP_KEY=' "$PROJECT_DIR/ops/cpanel.env.template"; then
   echo "FAIL: cPanel environment template does not declare APP_KEY" >&2
   exit 1
