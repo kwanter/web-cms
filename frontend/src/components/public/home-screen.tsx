@@ -168,7 +168,7 @@ function MaklumatCards({ cards }: { cards: MaklumatCard[] }) {
         {cards.map((card) => (
           <a key={card.id} href={card.href} className="maklumat-card">
             <div className="maklumat-card__image">
-              <Image src={card.image} alt={`${card.title} Pengadilan Negeri Tanah Grogot`} fill sizes="(max-width: 768px) 100vw, 50vw" />
+              <Image src={card.image} alt={`${card.title} Pengadilan Negeri Tanah Grogot`} fill sizes="(max-width: 760px) 124px, (max-width: 1024px) 140px, 50vw" />
             </div>
             <div className="maklumat-card__content">
               {card.badge ? <span className="maklumat-card__badge">{card.badge}</span> : null}

@@ -145,3 +145,32 @@ describe("profile card table CSS contract", () => {
     ).toBe(true);
   });
 });
+
+describe("home maklumat widget CSS contract", () => {
+  // Home sections stack in a column at <=1024px. With align-items: flex-start
+  // the content column sized to its max-content width (4410px at 390px) and
+  // the whole page scrolled sideways. The home container must stretch.
+  it("stretches the home two-column container in the stacked layout", () => {
+    const stacked = css.match(/@media \(max-width: 1024px\) \{[\s\S]*?\n\}/g) ?? [];
+    expect(
+      stacked.some((block) => /\.two-column-grid--home\s*\{[^}]*align-items:\s*stretch/.test(block)),
+      "home two-column container needs align-items: stretch at <=1024px",
+    ).toBe(true);
+  });
+
+  // Mobile and tablet maklumat cards: horizontal layout with a compact square
+  // thumbnail. The desktop 4:3 box stays unchanged.
+  it("gives maklumat cards a compact thumbnail layout at <=1024px", () => {
+    const stacked = css.match(/@media \(max-width: 1024px\) \{[\s\S]*?\n\}/g) ?? [];
+    const cardBlocks = stacked.filter((block) => block.includes(".maklumat-card__image"));
+    expect(cardBlocks, "no <=1024px maklumat card rule").not.toHaveLength(0);
+    expect(
+      cardBlocks.some((block) => /\.maklumat-card__image\s*\{[^}]*aspect-ratio:\s*1\s*\/\s*1/.test(block)),
+      "maklumat thumbnail must be square (source posters are 1:1)",
+    ).toBe(true);
+    expect(
+      cardBlocks.some((block) => /\.maklumat-card\s*\{[^}]*grid-template-columns:\s*\d+px/.test(block)),
+      "maklumat card must lay out thumbnail and text side by side",
+    ).toBe(true);
+  });
+});
