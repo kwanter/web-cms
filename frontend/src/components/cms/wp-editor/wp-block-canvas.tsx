@@ -28,6 +28,7 @@ import { WpMediaInsertDialog } from "@/components/cms/wp-editor/wp-media-insert-
 import { WpSlashInserter } from "@/components/cms/wp-editor/wp-slash-inserter";
 import { WpTabs, WpTabPanel, WpTabsInvariants } from "@/components/cms/wp-editor/wp-tabs-node";
 import { WpTabPanelView } from "@/components/cms/wp-editor/wp-tabs-node-view";
+import { buildImageStyle } from "@/lib/image-style";
 
 import type { WpAttachmentChipContext } from "@/components/cms/wp-editor/wp-attachment-chip";
 import type { WpImageAttrs, WpLiveEditorState } from "@/components/cms/wp-editor/wp-editor-state";
@@ -171,6 +172,23 @@ const WpImage = BaseImage.extend({
         default: null,
         parseHTML: (element) => element.getAttribute("data-border-radius"),
         renderHTML: (attributes) => attributes.borderRadius ? { "data-border-radius": attributes.borderRadius } : {},
+      },
+      // The backend purifier drops aspect-ratio/object-fit/object-position/
+      // border-radius from an inline style, so the data-* attributes above are
+      // the stored source of truth. Declaring `style` keeps the canvas
+      // WYSIWYG: it parses the surviving inline style, falls back to the
+      // data-* metadata, and re-renders both.
+      style: {
+        default: null,
+        parseHTML: (element) => element.getAttribute("style")
+          || buildImageStyle({
+            aspectRatio: element.getAttribute("data-aspect-ratio"),
+            objectFit: element.getAttribute("data-object-fit"),
+            objectPosition: element.getAttribute("data-object-position"),
+            borderRadius: element.getAttribute("data-border-radius"),
+          })
+          || null,
+        renderHTML: (attributes) => attributes.style ? { style: attributes.style } : {},
       },
     };
   },

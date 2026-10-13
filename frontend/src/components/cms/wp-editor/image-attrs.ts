@@ -1,3 +1,5 @@
+import { buildImageStyle } from "@/lib/image-style";
+
 import type { WpImageAttrs } from "./wp-editor-state";
 
 export const IMAGE_ALIGNMENTS = ["alignnone", "alignleft", "aligncenter", "alignright", "alignwide", "alignfull"] as const;
@@ -23,46 +25,19 @@ export const IMAGE_ASPECT_RATIOS = [
   { label: "4:3", value: "4 / 3" },
   { label: "16:9", value: "16 / 9" },
   { label: "3:2", value: "3 / 2" },
+  { label: "3:4", value: "3 / 4" },
+  { label: "2:3", value: "2 / 3" },
 ] as const;
 
 export const IMAGE_OBJECT_POSITIONS = ["center", "top", "bottom", "left", "right"] as const;
 
-function cssLength(value: unknown): string | undefined {
-  if (typeof value === "number" && Number.isFinite(value)) return `${value}px`;
-  if (typeof value !== "string") return undefined;
-  const trimmed = value.trim();
-  if (!trimmed) return undefined;
-  if (/^\d+(\.\d+)?(px|%|rem|em|vw|vh)?$/.test(trimmed)) return /^\d+(\.\d+)?$/.test(trimmed) ? `${trimmed}px` : trimmed;
-  return undefined;
-}
-
-function safeAspectRatio(value: unknown): string | undefined {
-  if (typeof value !== "string") return undefined;
-  const trimmed = value.trim();
-  return /^(\d+(\.\d+)?\s*\/\s*\d+(\.\d+)?|auto)$/.test(trimmed) && trimmed !== "auto" ? trimmed : undefined;
-}
-
-function safeObjectFit(value: unknown): string | undefined {
-  return value === "cover" || value === "contain" || value === "fill" ? value : undefined;
-}
-
-function safeObjectPosition(value: unknown): string | undefined {
-  return typeof value === "string" && IMAGE_OBJECT_POSITIONS.includes(value as never) ? value : undefined;
-}
-
 export function buildSafeImageStyle(attrs: WpImageAttrs): string | undefined {
-  const declarations: string[] = [];
-  const radius = cssLength(attrs.borderRadius);
-  const aspectRatio = safeAspectRatio(attrs.aspectRatio);
-  const objectFit = safeObjectFit(attrs.objectFit);
-  const objectPosition = safeObjectPosition(attrs.objectPosition);
-
-  if (radius) declarations.push(`border-radius: ${radius}`);
-  if (aspectRatio) declarations.push(`aspect-ratio: ${aspectRatio}`);
-  if (objectFit) declarations.push(`object-fit: ${objectFit}`);
-  if (objectPosition) declarations.push(`object-position: ${objectPosition}`);
-
-  return declarations.length ? `${declarations.join("; ")};` : undefined;
+  return buildImageStyle({
+    borderRadius: attrs.borderRadius,
+    aspectRatio: attrs.aspectRatio,
+    objectFit: attrs.objectFit,
+    objectPosition: attrs.objectPosition,
+  });
 }
 
 export function normalizeImagePatch(attrs: WpImageAttrs): WpImageAttrs {

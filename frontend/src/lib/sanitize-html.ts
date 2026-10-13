@@ -1,6 +1,7 @@
 import sanitize from 'sanitize-html';
 
 import { EMBED_HOSTS } from './embed-hosts';
+import { buildImageStyle, mergeImageStyle } from './image-style';
 
 const ALLOWED_TAGS = [
     "a", "abbr", "address", "article", "aside", "b", "blockquote", "br", "button",
@@ -25,6 +26,23 @@ function isAllowedIframeSrc(src: string | undefined): boolean {
     } catch {
         return false;
     }
+}
+
+// The editor persists crop/style choices as data-* attributes because the
+// backend purifier drops the matching inline style declarations on save. The
+// render path rebuilds them here so a published photo keeps the author's
+// aspect ratio / object-fit / radius instead of falling back to its natural
+// ratio (which makes staff grids uneven).
+function withImageStyle(attribs: Record<string, string>): Record<string, string> {
+    const generated = buildImageStyle({
+        aspectRatio: attribs['data-aspect-ratio'],
+        objectFit: attribs['data-object-fit'],
+        objectPosition: attribs['data-object-position'],
+        borderRadius: attribs['data-border-radius'],
+    });
+    const style = mergeImageStyle(attribs.style, generated);
+
+    return style ? { ...attribs, style } : attribs;
 }
 
 export function sanitizeHtml(dirty: string | null | undefined): string {
@@ -65,6 +83,10 @@ export function sanitizeHtml(dirty: string | null | undefined): string {
                     sandbox: "allow-scripts allow-presentation",
                     referrerpolicy: "no-referrer",
                 },
+            }),
+            img: (tagName, attribs) => ({
+                tagName,
+                attribs: withImageStyle(attribs),
             }),
         },
         exclusiveFilter: (frame) => frame.tag === "iframe" && !isAllowedIframeSrc(frame.attribs.src),

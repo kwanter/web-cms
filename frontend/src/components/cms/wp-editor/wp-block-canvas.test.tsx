@@ -96,3 +96,20 @@ describe("WpBlockCanvas pdf embed override (spec-feature-pdf-viewer-toggle §3.3
     });
   });
 });
+
+describe("WpBlockCanvas image style metadata (canvas parity with published pages)", () => {
+  it("re-renders the stored data-* crop metadata as an inline style", async () => {
+    const onChange = vi.fn();
+    render(
+      <WpBlockCanvas
+        value='<img src="/storage/posts/editor/staff.jpg" alt="Staff" width="300" class="aligncenter" data-aspect-ratio="3 / 4" data-object-fit="contain" data-object-position="center" data-border-radius="16px" />'
+        onChange={onChange}
+      />,
+    );
+
+    const image = await screen.findByAltText("Staff");
+    expect(image.getAttribute("style")).toBe(
+      "border-radius: 16px; aspect-ratio: 3 / 4; object-fit: contain; object-position: center;",
+    );
+  });
+});
