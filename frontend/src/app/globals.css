@@ -5662,6 +5662,70 @@ body[data-contrast="yellow_black"] .ketua-page__profile-copy p:not(.ketua-page__
   margin-left: auto;
 }
 
+/* Profile cards: an outer table whose first cell holds a styled photo.
+   table-layout: auto + the shrink-to-fit wp-table--center variant let every
+   card size itself from its own bio text, so card widths and photo columns
+   drifted (935-1168px on profil-kepaniteraan). Pin the geometry instead:
+   full-width table, fixed layout, stable photo column. The :has() shape only
+   matches photo-first tables, so data tables and plain centered tables are
+   untouched. */
+.article-body table:is(
+  :has(> tbody > tr > *:first-child > img[data-aspect-ratio]),
+  :has(> tbody > tr > *:first-child > figure > img[data-aspect-ratio])
+) {
+  table-layout: fixed;
+  width: 100%;
+}
+
+/* Desktop: the photo column is a fixed px width. min() is ignored when the
+   browser sizes fixed-layout columns. The nested bio table fills its cell and
+   wraps its text. Below 900px the card stacks (photo above bio): a 360px photo
+   column leaves less room than the nested bio table needs (~325px + padding),
+   which overflowed the page on phones and small tablets. */
+.article-body table:is(
+  :has(> tbody > tr > *:first-child > img[data-aspect-ratio]),
+  :has(> tbody > tr > *:first-child > figure > img[data-aspect-ratio])
+) > tbody > tr:first-child > *:first-child {
+  width: 360px;
+}
+
+.article-body table:is(
+  :has(> tbody > tr > *:first-child > img[data-aspect-ratio]),
+  :has(> tbody > tr > *:first-child > figure > img[data-aspect-ratio])
+) table {
+  width: 100%;
+  max-width: 100%;
+}
+
+@media (max-width: 899px) {
+  .article-body table:is(
+    :has(> tbody > tr > *:first-child > img[data-aspect-ratio]),
+    :has(> tbody > tr > *:first-child > figure > img[data-aspect-ratio])
+  ),
+  .article-body table:is(
+    :has(> tbody > tr > *:first-child > img[data-aspect-ratio]),
+    :has(> tbody > tr > *:first-child > figure > img[data-aspect-ratio])
+  ) > tbody,
+  .article-body table:is(
+    :has(> tbody > tr > *:first-child > img[data-aspect-ratio]),
+    :has(> tbody > tr > *:first-child > figure > img[data-aspect-ratio])
+  ) > tbody > tr,
+  .article-body table:is(
+    :has(> tbody > tr > *:first-child > img[data-aspect-ratio]),
+    :has(> tbody > tr > *:first-child > figure > img[data-aspect-ratio])
+  ) > tbody > tr > * {
+    display: block;
+    width: 100%;
+  }
+
+  .article-body table:is(
+    :has(> tbody > tr > *:first-child > img[data-aspect-ratio]),
+    :has(> tbody > tr > *:first-child > figure > img[data-aspect-ratio])
+  ) > tbody > tr:first-child > *:first-child {
+    width: 100%;
+  }
+}
+
 .article-body blockquote p { margin: 0; }
 
 .article-body img {
@@ -7846,6 +7910,34 @@ body[data-contrast="yellow_black"] .ketua-page__profile-copy p:not(.ketua-page__
 .ProseMirror table.wp-table--right,
 .wp-editor-canvas table.wp-table--right {
   margin-left: auto;
+}
+
+/* Editor parity with the published profile card rule: photo-first tables get
+   fixed layout, full width, and a stable photo column (see the .article-body
+   rule above). */
+.wp-editor-canvas table:is(
+  :has(> tbody > tr > *:first-child > img[data-aspect-ratio]),
+  :has(> tbody > tr > *:first-child > figure > img[data-aspect-ratio])
+) {
+  table-layout: fixed;
+  width: 100%;
+}
+
+.wp-editor-canvas table:is(
+  :has(> tbody > tr > *:first-child > img[data-aspect-ratio]),
+  :has(> tbody > tr > *:first-child > figure > img[data-aspect-ratio])
+) > tbody > tr:first-child > *:first-child {
+  width: 360px;
+}
+
+/* The editor preview keeps the desktop geometry. Stacking is viewport-based
+   (published page); the canvas width depends on the editor sidebar. */
+.wp-editor-canvas table:is(
+  :has(> tbody > tr > *:first-child > img[data-aspect-ratio]),
+  :has(> tbody > tr > *:first-child > figure > img[data-aspect-ratio])
+) table {
+  width: 100%;
+  max-width: 100%;
 }
 
 .wp-editor-canvas figure.wp-block-image {
