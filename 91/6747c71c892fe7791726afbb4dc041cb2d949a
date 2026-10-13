@@ -1,0 +1,21 @@
+ops/scripts/cpanel-package.test.sh
+  s_fb81a98de6f30e::t_63a0062c0cb10e 40-48
+ops/scripts/cpanel-package.sh
+  s_fb81a98de6f30e::t_2d155c195a9db5 137
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "916747c71c892fe7791726afbb4dc041cb2d949a",
+  "prompts": {},
+  "sessions": {
+    "s_fb81a98de6f30e": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_ecc01bcceffelRcP6b3mMAwe5M",
+        "model": "unknown"
+      },
+      "human_author": "ragrin <kwanterpepen@gmail.com>"
+    }
+  }
+}
