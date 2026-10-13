@@ -1,0 +1,23 @@
+frontend/src/components/public/home-screen.tsx
+  s_fb81a98de6f30e::t_0d7fc544e0cbe7 171
+frontend/src/app/globals.css.contract.test.ts
+  s_fb81a98de6f30e::t_cd34dac01209ce 148-176
+frontend/src/app/globals.css
+  s_fb81a98de6f30e::t_d46ac1ab8c2649 3523-3549
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "f01b1a828db137dc1fd30a9970e070a1c72b9011",
+  "prompts": {},
+  "sessions": {
+    "s_fb81a98de6f30e": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_ecc01bcceffelRcP6b3mMAwe5M",
+        "model": "unknown"
+      },
+      "human_author": "ragrin <kwanterpepen@gmail.com>"
+    }
+  }
+}
