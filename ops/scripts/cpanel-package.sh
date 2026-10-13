@@ -134,6 +134,7 @@ rsync -a \
   --exclude='1' \
   --exclude='.atlas/' \
   --exclude='.remember/' \
+  --exclude='graphify-out/' \
   --exclude='README.md' \
   --exclude='package.json' \
   "$PROJECT_DIR/backend/" "$BUILD_DIR/backend/"
