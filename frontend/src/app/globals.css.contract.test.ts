@@ -73,3 +73,75 @@ describe("editor NodeView CSS contract (v1.1 REQ-104)", () => {
     ).toBe(true);
   });
 });
+
+describe("profile card table CSS contract", () => {
+  // Profile pages build staff cards as a 2-column table whose first cell
+  // holds a styled photo. table-layout: auto + the shrink-to-fit
+  // wp-table--center variant let every card size itself from its own bio
+  // text, so card widths drifted (935-1168px on profil-kepaniteraan).
+  // The published rule pins the geometry: fixed layout, full width, and a
+  // stable first column.
+  //
+  // parseRules captures everything after the previous closing brace — a
+  // leading comment or newline in a multi-line selector is included — so
+  // normalize before matching.
+  const normalize = (selector: string): string => selector.replace(/\/\*[\s\S]*?\*\//g, "").trim();
+  const cardTableRules = rules.filter(
+    (rule) =>
+      rule.selector.includes('img[data-aspect-ratio]') &&
+      normalize(rule.selector).startsWith(".article-body"),
+  );
+  const cardCellRules = rules.filter(
+    (rule) =>
+      rule.selector.includes('img[data-aspect-ratio]') &&
+      rule.selector.includes("> *:first-child") &&
+      normalize(rule.selector).startsWith(".article-body"),
+  );
+  const canvasCardTableRules = rules.filter(
+    (rule) =>
+      rule.selector.includes('img[data-aspect-ratio]') &&
+      normalize(rule.selector).startsWith(".wp-editor-canvas"),
+  );
+
+  it("pins the profile card table to fixed layout at full width", () => {
+    expect(cardTableRules, "no .article-body profile card table rule").not.toHaveLength(0);
+    expect(
+      cardTableRules.some(
+        (rule) => rule.body.includes("table-layout: fixed") && rule.body.includes("width: 100%"),
+      ),
+      "profile card tables need table-layout: fixed + width: 100%",
+    ).toBe(true);
+  });
+
+  it("gives the photo column a stable width", () => {
+    expect(cardCellRules, "no .article-body profile card cell rule").not.toHaveLength(0);
+    expect(
+      cardCellRules.some((rule) => /width:\s*\d+px\b/.test(rule.body)),
+      "photo column needs a fixed px width (min() is ignored in fixed-layout column sizing)",
+    ).toBe(true);
+  });
+
+  it("stacks profile cards below 900px so the nested bio table never overflows", () => {
+    const stack = css.match(/@media \(max-width: 899px\) \{[\s\S]*?\n\}/)?.[0] ?? "";
+    expect(stack, "profile cards need a stacking breakpoint below 900px").toContain("display: block");
+    expect(stack, "the stacking rule must target the photo-first card table").toContain(
+      "img[data-aspect-ratio]",
+    );
+  });
+
+  it("lets the nested bio table fill its cell and wrap", () => {
+    expect(
+      css,
+      "nested tables inside profile cards need width: 100% (min-content overflow otherwise)",
+    ).toMatch(/img\[data-aspect-ratio\]\)\s*\)\s+table \{\s+width: 100%;/);
+  });
+
+  it("keeps the editor canvas in parity with the published geometry", () => {
+    expect(
+      canvasCardTableRules.some(
+        (rule) => rule.body.includes("table-layout: fixed") && rule.body.includes("width: 100%"),
+      ),
+      "wp-editor-canvas needs the same fixed/full-width rule",
+    ).toBe(true);
+  });
+});
