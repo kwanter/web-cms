@@ -9,6 +9,7 @@ use App\Http\Resources\Api\V1\Admin\IntegrationRunResource;
 use App\Http\Resources\Api\V1\Admin\SippScheduleResource;
 use App\Models\IntegrationRun;
 use App\Models\SippSchedule;
+use App\Services\Integrations\IntegrationRunCoordinator;
 use App\Services\Integrations\SippSyncService;
 use App\Support\LikePattern;
 use Illuminate\Http\JsonResponse;
@@ -18,6 +19,10 @@ class AdminSippScheduleController extends Controller
 {
     public function status(): JsonResponse
     {
+        // Dead-process sweep: a "running" row older than the stale threshold
+        // is finalized so the dashboard never shows a zombie sync state.
+        app(IntegrationRunCoordinator::class)->finalizeStaleRuns('sipp');
+
         $lastRun = IntegrationRun::where('integration_name', 'sipp')
             ->orderByDesc('started_at')
             ->orderByDesc('id')

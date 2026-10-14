@@ -7,6 +7,7 @@ use App\Http\Resources\Api\V1\Admin\IntegrationRunResource;
 use App\Http\Resources\Api\V1\Admin\YoutubeItemResource;
 use App\Models\IntegrationRun;
 use App\Models\YoutubeItem;
+use App\Services\Integrations\IntegrationRunCoordinator;
 use App\Services\Integrations\IntegrationSettings;
 use App\Services\Integrations\YoutubeSyncService;
 use App\Support\LikePattern;
@@ -17,6 +18,10 @@ class AdminYoutubeFeedController extends Controller
 {
     public function status(): JsonResponse
     {
+        // Dead-process sweep: a "running" row older than the stale threshold
+        // is finalized so the dashboard never shows a zombie sync state.
+        app(IntegrationRunCoordinator::class)->finalizeStaleRuns('youtube');
+
         $lastRun = IntegrationRun::where('integration_name', 'youtube')
             ->orderByDesc('started_at')
             ->orderByDesc('id')
