@@ -7,6 +7,7 @@ use App\Services\Cache\PublicCacheInvalidator;
 use App\Support\Net\SafeOutboundUrl;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 use Throwable;
 
 class YoutubeSyncService
@@ -21,12 +22,108 @@ class YoutubeSyncService
     public function sync(?string $feedUrl = null): int
     {
         $feedUrl ??= IntegrationSettings::youtubeFeedUrl();
+        $apiKey = IntegrationSettings::youtubeApiKey();
 
-        $count = $this->runs->run('youtube', $feedUrl, fn (): int => $this->syncFeed($feedUrl));
+        $count = $this->runs->run('youtube', $feedUrl, function () use ($feedUrl, $apiKey): int {
+            // The public RSS endpoint (youtube.com/feeds/videos.xml) has been
+            // flapping global 404s since early 2026, so when a Data API key is
+            // configured it is the primary source; the XML feed is the
+            // fallback that keeps the sync working while no key is set.
+            if ($apiKey !== '') {
+                try {
+                    return $this->syncViaApi($apiKey, $feedUrl);
+                } catch (Throwable $apiError) {
+                    Log::warning('YouTube Data API sync failed; falling back to the XML feed.', [
+                        'error' => $apiError->getMessage(),
+                    ]);
+                }
+            }
+
+            return $this->syncFeed($feedUrl);
+        });
 
         if ($count > 0) {
             app(PublicCacheInvalidator::class)->invalidate();
         }
+
+        return $count;
+    }
+
+    /** Extract the UC… channel id from a videos.xml feed URL, if present. */
+    public static function channelIdFromFeedUrl(string $feedUrl): ?string
+    {
+        if (preg_match('/[?&]channel_id=([A-Za-z0-9_-]+)/', $feedUrl, $matches) === 1
+            && str_starts_with($matches[1], 'UC')) {
+            return $matches[1];
+        }
+
+        return null;
+    }
+
+    /**
+     * Primary source: YouTube Data API v3 playlistItems over the channel's
+     * uploads playlist (channel id with the UC prefix swapped for UU).
+     * Two quota units per sync (channels.list + playlistItems.list).
+     */
+    protected function syncViaApi(string $apiKey, string $feedUrl): int
+    {
+        $channelId = self::channelIdFromFeedUrl($feedUrl);
+
+        if ($channelId === null) {
+            throw new \RuntimeException("YouTube feed URL {$feedUrl} does not contain a channel_id; the Data API path needs one.");
+        }
+
+        $channelTitle = 'YouTube';
+        $channelResponse = Http::timeout(20)
+            ->withOptions(SafeOutboundUrl::fetchOptions('https://www.googleapis.com/youtube/v3/channels'))
+            ->get('https://www.googleapis.com/youtube/v3/channels', [
+                'part' => 'snippet',
+                'id' => $channelId,
+                'key' => $apiKey,
+            ]);
+        $channelResponse->throw();
+        $channelTitle = trim((string) data_get($channelResponse->json(), 'items.0.snippet.title', 'YouTube')) ?: 'YouTube';
+
+        $response = Http::timeout(20)
+            ->withOptions(SafeOutboundUrl::fetchOptions('https://www.googleapis.com/youtube/v3/playlistItems'))
+            ->get('https://www.googleapis.com/youtube/v3/playlistItems', [
+                'part' => 'snippet',
+                'playlistId' => 'UU'.substr($channelId, 2),
+                'maxResults' => 50,
+                'key' => $apiKey,
+            ]);
+        $response->throw();
+
+        $count = 0;
+        $syncedIds = [];
+
+        foreach (data_get($response->json(), 'items', []) as $item) {
+            $videoId = trim((string) data_get($item, 'snippet.resourceId.videoId', ''));
+
+            if ($videoId === '') {
+                continue;
+            }
+
+            YoutubeItem::query()->updateOrCreate(
+                ['video_id' => $videoId],
+                [
+                    'source_name' => $channelTitle,
+                    'source_url' => $feedUrl,
+                    'title' => trim((string) data_get($item, 'snippet.title', 'Untitled Video')),
+                    'watch_url' => "https://www.youtube.com/watch?v={$videoId}",
+                    'embed_url' => "https://www.youtube.com/embed/{$videoId}",
+                    'thumbnail_url' => trim((string) data_get($item, 'snippet.thumbnails.medium.url', "https://i.ytimg.com/vi/{$videoId}/hqdefault.jpg")),
+                    'summary' => trim((string) data_get($item, 'snippet.description', '')),
+                    'published_at' => $this->normalizeDate((string) data_get($item, 'snippet.publishedAt')),
+                    'is_active' => true,
+                ]
+            );
+
+            $syncedIds[] = $videoId;
+            $count++;
+        }
+
+        $this->deactivateStaleItems($syncedIds);
 
         return $count;
     }
@@ -90,13 +187,19 @@ class YoutubeSyncService
         // current feed no longer lists (e.g. after the feed URL changes in
         // settings) must be deactivated — otherwise stale entries linger on
         // the homepage indefinitely.
+        $this->deactivateStaleItems($syncedIds);
+
+        return $count;
+    }
+
+    /** @param list<string> $syncedIds */
+    protected function deactivateStaleItems(array $syncedIds): void
+    {
         $stale = YoutubeItem::query()->where('is_active', true);
         if ($syncedIds !== []) {
             $stale->whereNotIn('video_id', $syncedIds);
         }
         $stale->update(['is_active' => false]);
-
-        return $count;
     }
 
     protected function normalizeDate(?string $value): ?string
