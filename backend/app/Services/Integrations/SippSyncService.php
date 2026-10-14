@@ -27,7 +27,7 @@ class SippSyncService
 {
     private const LOCK_KEY = 'sipp-sync';
 
-    private const LOCK_TTL_SECONDS = 900;
+    private const LOCK_TTL_SECONDS = 600;
 
     public const STATUS_RUNNING = 'running';
 
@@ -147,9 +147,16 @@ class SippSyncService
     /** @param list<string> $dates Y-m-d dates the operation will attempt. */
     protected function runWithLock(array $dates, string $sourceUrl, ?string $date, bool $isRolling): SippSyncSummary
     {
+        // 600s: comfortably above the rolling-window worst case (15 dates ×
+        // 20s fetch timeout ≈ 300s) while halving the time a lock left behind
+        // by a dead process can block new syncs.
         $lock = Cache::lock(self::LOCK_KEY, self::LOCK_TTL_SECONDS);
 
         if (! $lock->get()) {
+            // Dead-process sweep first: a "running" row older than the stale
+            // threshold is finalized so it cannot block new syncs forever.
+            app(IntegrationRunCoordinator::class)->finalizeStaleRuns('sipp');
+
             $activeRun = IntegrationRun::query()
                 ->where('integration_name', 'sipp')
                 ->where('status', self::STATUS_RUNNING)
@@ -157,18 +164,24 @@ class SippSyncService
                 ->latest('id')
                 ->first();
 
-            $summary = new SippSyncSummary(
-                status: self::STATUS_RUNNING,
-                requestedDates: $dates,
-                lock: ['acquired' => false],
-                activeRunId: $activeRun?->getKey(),
-                runId: null,
-                date: $date,
-            );
+            if ($activeRun !== null) {
+                return $this->lockHeldSummary($dates, $date, (int) $activeRun->getKey());
+            }
 
-            $this->invalidatePublicCaches();
+            // Orphaned lock: no live run row exists, so the process holding
+            // the lock died (deploy/restart mid-sync). Break it and retry
+            // once; re-acquire is atomic, so two concurrent callers cannot
+            // both win.
+            $lock->forceRelease();
+            $lock = Cache::lock(self::LOCK_KEY, self::LOCK_TTL_SECONDS);
 
-            return $summary;
+            if (! $lock->get()) {
+                return $this->lockHeldSummary($dates, $date);
+            }
+
+            $orphanBreakAt = now();
+        } else {
+            $orphanBreakAt = null;
         }
 
         $run = null;
@@ -189,6 +202,50 @@ class SippSyncService
                     'requested_dates' => $dates,
                 ],
             ]);
+
+            // Race guard for the orphan-break path: two dashboard clicks at
+            // once can both break the orphan and acquire in quick succession.
+            // The lower run id wins; the loser yields instead of racing a
+            // second rolling window against the winner (double upserts plus
+            // deactivate races would corrupt the schedule data).
+            if ($orphanBreakAt !== null) {
+                $raced = IntegrationRun::query()
+                    ->where('integration_name', 'sipp')
+                    ->where('status', self::STATUS_RUNNING)
+                    ->where('id', '!=', $run->getKey())
+                    ->where('started_at', '>=', $orphanBreakAt)
+                    ->where('id', '<', $run->getKey())
+                    ->exists();
+
+                if ($raced) {
+                    $run->update([
+                        'status' => self::STATUS_FAILED,
+                        'finished_at' => now(),
+                        'error_message' => 'Yielded to a concurrent sync after breaking an orphaned lock.',
+                        'meta_json' => $this->runMeta($isRolling, $dates, [], [], [], 0, 0, ['yielded' => true]),
+                    ]);
+                    $lock->release();
+
+                    $failedDates = array_map(
+                        fn (string $targetDate): array => ['date' => $targetDate, 'message' => 'yielded to a concurrent sync'],
+                        $dates,
+                    );
+
+                    return new SippSyncSummary(
+                        status: self::STATUS_FAILED,
+                        requestedDates: $dates,
+                        successfulDates: [],
+                        failedDates: $failedDates,
+                        warnings: [],
+                        rowsUpserted: 0,
+                        rowsDeactivated: 0,
+                        lock: ['acquired' => true],
+                        activeRunId: null,
+                        runId: $run->getKey(),
+                        date: $date,
+                    );
+                }
+            }
 
             foreach ($dates as $targetDate) {
                 $outcome = $this->syncOneDate($sourceUrl, $targetDate);
@@ -259,6 +316,23 @@ class SippSyncService
         } finally {
             optional($lock)->release();
         }
+    }
+
+    /** @param list<string> $dates Y-m-d dates the operation would have attempted. 409-shape summary for the controller when the sync lock is held. */
+    protected function lockHeldSummary(array $dates, ?string $date, ?int $activeRunId = null): SippSyncSummary
+    {
+        $summary = new SippSyncSummary(
+            status: self::STATUS_RUNNING,
+            requestedDates: $dates,
+            lock: ['acquired' => false],
+            activeRunId: $activeRunId,
+            runId: null,
+            date: $date,
+        );
+
+        $this->invalidatePublicCaches();
+
+        return $summary;
     }
 
     /** Fetch + reconcile a single date. Never throws so one failure doesn't abort the rolling op. */
