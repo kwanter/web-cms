@@ -242,6 +242,31 @@ describe("public page screens", () => {
     expect(screen.getByRole("link", { name: "Kembali ke Beranda" })).toBeInTheDocument();
   });
 
+  it("renders the configured chair portrait instead of the placeholder on the ketua page", () => {
+    render(
+      <StaticPageScreen
+        data={{
+          variant: "ketua",
+          breadcrumb: "Pengantar Ketua",
+          title: "Pengantar Ketua Pengadilan Negeri Tanah Grogot",
+          description: "",
+          metaItems: [],
+          bodyHtml: "<p>Selamat datang di situs resmi.</p>",
+          pdfViewerEnabled: true,
+          ketuaProfile: {
+            image: "https://api.example/storage/ketua/p.jpg",
+            name: "Andi Hardiansyah",
+          },
+        }}
+      />,
+    );
+
+    expect(screen.getByRole("img", { name: "Andi Hardiansyah" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Andi Hardiansyah" })).toBeInTheDocument();
+    // The placeholder monogram only renders when no portrait is configured.
+    expect(screen.queryByText("PN")).not.toBeInTheDocument();
+  });
+
   it("renders 404 screen without embedded chrome", () => {
     render(<NotFoundScreen />);
 

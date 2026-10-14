@@ -230,6 +230,18 @@ export type StaticPageScreenData = {
   bodyHtml: string;
   /** Document-level PDF viewer toggle (spec-feature-pdf-viewer-toggle §3.1). */
   pdfViewerEnabled: boolean;
+  /**
+   * Chair portrait + name for the pengantar-ketua variant, sourced from the
+   * public site settings (ketua_greeting_*). Null when unconfigured; the
+   * screen then falls back to its monogram placeholder.
+   */
+  ketuaProfile?: KetuaProfile | null;
+};
+
+export type KetuaProfile = {
+  /** Resolved public portrait URL, or null when no image is configured. */
+  image: string | null;
+  name: string;
 };
 
 export type ApplicationsScreenData = {

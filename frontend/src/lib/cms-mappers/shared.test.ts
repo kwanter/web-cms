@@ -9,6 +9,7 @@ import {
   isEmbedHost,
   mapApplicationListItem,
   mapApplicationSlide,
+  mapKetuaProfile,
   mapMenu,
   safeRemoteUrl,
 } from "@/lib/cms-mappers/shared";
@@ -185,5 +186,29 @@ describe("setting getters", () => {
   it("getRecordSetting keeps only string values", () => {
     expect(getRecordSetting(settings, "record")).toEqual({ a: "x", c: "y" });
     expect(getRecordSetting(settings, "missing")).toEqual({});
+  });
+});
+
+describe("mapKetuaProfile", () => {
+  it("resolves the configured portrait and name from settings", () => {
+    const profile = mapKetuaProfile({
+      ketua_greeting_image: "/storage/ketua/p.jpg",
+      ketua_greeting_name: "Andi Hardiansyah",
+    });
+
+    expect(profile.image).toContain("/storage/ketua/p.jpg");
+    expect(profile.image).toMatch(/^https?:\/\//);
+    expect(profile.name).toBe("Andi Hardiansyah");
+  });
+
+  it("returns a null image and the default name when unconfigured", () => {
+    expect(mapKetuaProfile({})).toEqual({
+      image: null,
+      name: "Ketua Pengadilan Negeri Tanah Grogot",
+    });
+    expect(mapKetuaProfile(undefined)).toEqual({
+      image: null,
+      name: "Ketua Pengadilan Negeri Tanah Grogot",
+    });
   });
 });
