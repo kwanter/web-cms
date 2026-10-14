@@ -10,6 +10,7 @@ use App\Services\Cache\PublicCacheInvalidator;
 use App\Services\Integrations\Sipp\SippHtmlParser;
 use App\Services\Integrations\Sipp\SippScheduleRepository;
 use App\Services\Integrations\Sipp\SippSyncCoordinator;
+use App\Support\Net\HostDiagnostics;
 use App\Support\Net\SafeOutboundUrl;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
@@ -279,12 +280,17 @@ class SippSyncService
 
             $response->throw();
         } catch (Throwable $exception) {
+            // Surface what the host resolved to — a refused connection against
+            // a DNS record that points somewhere unexpected (e.g. an internal
+            // address) reads as an application bug otherwise.
+            $diagnostic = HostDiagnostics::describe($sourceUrl);
+
             return [
                 'success' => false,
                 'rows_upserted' => 0,
                 'rows_deactivated' => 0,
                 'warnings' => [],
-                'failure_message' => 'fetch: '.$exception->getMessage(),
+                'failure_message' => 'fetch: '.$exception->getMessage().($diagnostic !== null ? " [{$diagnostic}]" : ''),
             ];
         }
 

@@ -9,6 +9,7 @@ use App\Models\Setting;
 use App\Models\SippSchedule;
 use App\Services\Integrations\SippSyncService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
@@ -345,6 +346,46 @@ class SippRollingSyncTest extends TestCase
     {
         $this->expectException(\InvalidArgumentException::class);
         app(SippSyncService::class)->syncDate('07/07/2026');
+    }
+
+    public function test_fetch_failure_message_carries_a_host_diagnostic_suffix(): void
+    {
+        // A real, DNS-resolvable host: the SSRF guard must pass, the fake HTTP
+        // layer then refuses the connection, and the diagnostic suffix names
+        // the resolved address.
+        Setting::query()->updateOrCreate(
+            ['key' => 'sipp_schedule_url'],
+            [
+                'group' => 'integrations',
+                'value' => 'https://sipp.pn-tanahgrogot.go.id/list_jadwal_sidang',
+                'is_public' => true,
+            ],
+        );
+
+        Http::fake(fn () => throw new ConnectionException(
+            'cURL error 7: Failed to connect — Connection refused'
+        ));
+
+        app(SippSyncService::class)->syncRollingWindow();
+
+        $run = IntegrationRun::query()
+            ->where('integration_name', 'sipp')
+            ->latest('id')
+            ->first();
+
+        $this->assertNotNull($run);
+        $failed = $run->meta_json['failed_dates'] ?? [];
+        $this->assertNotEmpty($failed);
+
+        // The diagnostic suffix is environment-agnostic on purpose: from the
+        // office LAN the host resolves to a private address (guard rejects
+        // before any HTTP), from public hosting it resolves to the published
+        // IP and the connection itself is refused. Either way the message
+        // names the resolution so the dashboard shows the real cause.
+        $this->assertStringContainsString(
+            '[sipp.pn-tanahgrogot.go.id resolves to ',
+            (string) $failed[0]['message'],
+        );
     }
 
     public function test_throwable_mid_rolling_sync_finalizes_run_as_failed_and_clears_cache(): void
