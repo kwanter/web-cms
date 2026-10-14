@@ -25,9 +25,20 @@ class IntegrationRunCoordinator
 
     public const STATUS_FAILED = 'failed';
 
+    /**
+     * A running run older than this is dead (the process died mid-sync —
+     * server restart, killed worker — so nothing will ever finalize it).
+     * Matches the SIPP sync lock TTL; RSS/YouTube finish in seconds.
+     */
+    public const STALE_THRESHOLD_SECONDS = 900;
+
     /** @param array<string, mixed> $meta */
     public function start(string $integration, string $source, array $meta = []): IntegrationRun
     {
+        // A dead predecessor must not linger as "running" — finalize it before
+        // recording the new run so history stays truthful.
+        $this->finalizeStaleRuns($integration);
+
         $attributes = [
             'integration_name' => $integration,
             'source' => $source,
@@ -40,6 +51,40 @@ class IntegrationRunCoordinator
         }
 
         return IntegrationRun::query()->create($attributes);
+    }
+
+    /**
+     * Finalize runs stuck in "running" past the stale threshold (dead
+     * process: crash, restart, killed worker — their catch blocks never ran).
+     * Called from start() and from the admin status endpoints so the
+     * dashboard can never show a zombie "running" state indefinitely.
+     *
+     * @return int the number of runs finalized
+     */
+    public function finalizeStaleRuns(string $integration): int
+    {
+        $stale = IntegrationRun::query()
+            ->where('integration_name', $integration)
+            ->where('status', self::STATUS_RUNNING)
+            ->where('started_at', '<=', now()->subSeconds(self::STALE_THRESHOLD_SECONDS))
+            ->get();
+
+        foreach ($stale as $run) {
+            $this->fail($run, sprintf(
+                'Run never completed within %d seconds (the sync process most likely died mid-run, e.g. a server restart); auto-finalized.',
+                self::STALE_THRESHOLD_SECONDS,
+            ));
+        }
+
+        if ($stale->isNotEmpty()) {
+            Log::warning('Auto-finalized stale integration runs.', [
+                'integration' => $integration,
+                'count' => $stale->count(),
+                'run_ids' => $stale->pluck('id')->all(),
+            ]);
+        }
+
+        return $stale->count();
     }
 
     /**
