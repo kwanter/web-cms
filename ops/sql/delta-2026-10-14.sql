@@ -6,6 +6,7 @@
 -- this pack only INSERTs into the existing `settings` table):
 --   1. 2026_10_14_000001_add_hero_image_setting      (hero_title, hero_image)
 --   2. 2026_10_14_000002_add_youtube_api_key_setting (youtube_api_key)
+--   3. 2026_10_14_000003_add_sipp_api_settings       (sipp_api_url, sipp_api_key)
 --
 -- Why: hero_image and youtube_api_key never existed as rows (hero_image was
 -- only creatable through the Filament form), so the admin settings form
@@ -34,6 +35,16 @@ VALUES ('general', 'hero_image', '/assets/hero-cleaner.jpg', 1, NOW(), NOW());
 INSERT IGNORE INTO `settings` (`group`, `key`, `value`, `is_public`, `created_at`, `updated_at`)
 VALUES ('integrations', 'youtube_api_key', '', 0, NOW(), NOW());
 
+-- ── 3b. sipp_api_url / sipp_api_key — new; the SIPP web's own JSON API
+--       (api/v1/jadwal-sidang) becomes the primary sync source once a key is
+--       configured. The key is PRIVATE (is_public = 0); ask the SIPP web
+--       admin for a key (format sipp_ + 48 hex chars). ─────────────────────
+INSERT IGNORE INTO `settings` (`group`, `key`, `value`, `is_public`, `created_at`, `updated_at`)
+VALUES ('integrations', 'sipp_api_url', 'https://sipp.pn-tanahgrogot.go.id/api/v1/jadwal-sidang', 1, NOW(), NOW());
+
+INSERT IGNORE INTO `settings` (`group`, `key`, `value`, `is_public`, `created_at`, `updated_at`)
+VALUES ('integrations', 'sipp_api_key', '', 0, NOW(), NOW());
+
 -- ── 4. Record both migrations as applied (idempotent, keyed by name) ─────
 INSERT INTO `migrations` (`migration`, `batch`)
 SELECT '2026_10_14_000001_add_hero_image_setting',
@@ -53,7 +64,16 @@ WHERE NOT EXISTS (
   WHERE `m`.`migration` = '2026_10_14_000002_add_youtube_api_key_setting'
 );
 
--- ── 5. Verify (should return 3 rows, is_public matching the values above) ─
+INSERT INTO `migrations` (`migration`, `batch`)
+SELECT '2026_10_14_000003_add_sipp_api_settings',
+       (SELECT COALESCE(MAX(`batch`), 0) + 1 FROM (SELECT `batch` FROM `migrations`) AS b)
+FROM DUAL
+WHERE NOT EXISTS (
+  SELECT 1 FROM (SELECT `migration` FROM `migrations`) AS m
+  WHERE `m`.`migration` = '2026_10_14_000003_add_sipp_api_settings'
+);
+
+-- ── 5. Verify (should return 5 rows, is_public matching the values above) ─
 SELECT `group`, `key`, `value`, `is_public` FROM `settings`
-WHERE `key` IN ('hero_title', 'hero_image', 'youtube_api_key')
+WHERE `key` IN ('hero_title', 'hero_image', 'youtube_api_key', 'sipp_api_url', 'sipp_api_key')
 ORDER BY `key`;

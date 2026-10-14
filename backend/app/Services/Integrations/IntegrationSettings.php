@@ -37,6 +37,19 @@ class IntegrationSettings
         );
     }
 
+    public static function sippApiUrl(): string
+    {
+        return (string) Setting::value(
+            'sipp_api_url',
+            'https://sipp.pn-tanahgrogot.go.id/api/v1/jadwal-sidang'
+        );
+    }
+
+    public static function sippApiKey(): string
+    {
+        return (string) Setting::value('sipp_api_key', '');
+    }
+
     public static function toggles(): array
     {
         $toggles = Setting::value('integration_toggles', [
