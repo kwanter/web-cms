@@ -159,14 +159,20 @@ describe("home maklumat widget CSS contract", () => {
   });
 
   // Mobile and tablet maklumat cards: horizontal layout with a compact square
-  // thumbnail. The desktop 4:3 box stays unchanged.
+  // thumbnail centered against the text block. The source posters are square
+  // (1080x1080), so the frame stays 1:1; f01b1a82 left it top-aligned, which
+  // read as off-center with a void under it. The desktop 4:3 box is unchanged.
   it("gives maklumat cards a compact thumbnail layout at <=1024px", () => {
     const stacked = css.match(/@media \(max-width: 1024px\) \{[\s\S]*?\n\}/g) ?? [];
     const cardBlocks = stacked.filter((block) => block.includes(".maklumat-card__image"));
     expect(cardBlocks, "no <=1024px maklumat card rule").not.toHaveLength(0);
     expect(
       cardBlocks.some((block) => /\.maklumat-card__image\s*\{[^}]*aspect-ratio:\s*1\s*\/\s*1/.test(block)),
-      "maklumat thumbnail must be square (source posters are 1:1)",
+      "maklumat thumbnail must stay square (source posters are 1080x1080)",
+    ).toBe(true);
+    expect(
+      cardBlocks.some((block) => /\.maklumat-card__image\s*\{[^}]*align-self:\s*center/.test(block)),
+      "maklumat thumbnail must center vertically against the text block",
     ).toBe(true);
     expect(
       cardBlocks.some((block) => /\.maklumat-card\s*\{[^}]*grid-template-columns:\s*\d+px/.test(block)),
