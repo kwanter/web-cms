@@ -40,3 +40,25 @@ describe("mapStaticPageScreenData pdf viewer toggle (spec-feature-pdf-viewer-tog
     expect(mapStaticPageScreenData({ page }).pdfViewerEnabled).toBe(true);
   });
 });
+
+describe("mapStaticPageScreenData ketua profile", () => {
+  const ketuaPayload = (): ApiPageDetailResponse => ({
+    page: { ...pagePayload(true).page, slug: "pengantar-ketua", title: "Pengantar Ketua" },
+  });
+
+  it("passes the supplied ketua profile through on the ketua variant", () => {
+    const profile = { image: "https://api.example/storage/ketua/p.jpg", name: "Andi Hardiansyah" };
+
+    expect(mapStaticPageScreenData(ketuaPayload(), profile).ketuaProfile).toEqual(profile);
+  });
+
+  it("falls back to a null profile when no settings profile is supplied", () => {
+    expect(mapStaticPageScreenData(ketuaPayload()).ketuaProfile).toBeNull();
+  });
+
+  it("ignores a supplied profile on non-ketua pages", () => {
+    const profile = { image: "https://api.example/storage/ketua/p.jpg", name: "Andi Hardiansyah" };
+
+    expect(mapStaticPageScreenData(pagePayload(true), profile).ketuaProfile).toBeNull();
+  });
+});

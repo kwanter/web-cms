@@ -19,6 +19,7 @@ import type {
   ChartDatum,
   GroupedStats,
   KetuaGreeting,
+  KetuaProfile,
   ListItem,
   MaklumatCard,
   MenuItem,
@@ -271,6 +272,15 @@ export function mapHomepageKetuaGreeting(settings: Record<string, unknown> | und
       safeRemoteUrl(getStringSetting(settings, "ketua_greeting_href", "/halaman/pengantar-ketua"), {
         allowRelative: true,
       }) ?? "/halaman/pengantar-ketua",
+  };
+}
+
+export function mapKetuaProfile(settings: Record<string, unknown> | undefined): KetuaProfile {
+  const rawImage = getStringSetting(settings, "ketua_greeting_image", "");
+
+  return {
+    image: rawImage ? resolvePublicMedia(rawImage, "") || null : null,
+    name: getStringSetting(settings, "ketua_greeting_name", "Ketua Pengadilan Negeri Tanah Grogot"),
   };
 }
 

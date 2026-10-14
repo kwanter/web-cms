@@ -1,8 +1,9 @@
 import { notFound } from "next/navigation";
 
 import { StaticPageScreen } from "@/components/public-pages";
-import { getPage } from "@/lib/cms-client";
-import { mapStaticPageScreenData } from "@/lib/cms-mappers";
+import { getChrome, getPage } from "@/lib/cms-client";
+import { mapChromeViewModel, mapStaticPageScreenData } from "@/lib/cms-mappers";
+import { mapKetuaProfile } from "@/lib/cms-mappers/shared";
 import { buildPostMetadata } from "@/lib/seo";
 
 import type { Metadata } from "next";
@@ -39,5 +40,12 @@ export default async function StaticTemplatePage({
     notFound();
   }
 
-  return <StaticPageScreen data={mapStaticPageScreenData(page)} />;
+  // The chair portrait lives in the public site settings; getChrome() is
+  // per-request cached, so the public layout's chrome read is reused.
+  const ketuaProfile =
+    slug === "pengantar-ketua"
+      ? mapKetuaProfile(mapChromeViewModel(await getChrome(), { header: [], footer: [] }).settings)
+      : undefined;
+
+  return <StaticPageScreen data={mapStaticPageScreenData(page, ketuaProfile)} />;
 }

@@ -3388,6 +3388,18 @@ body[data-contrast="yellow_black"] .ketua-greeting-card__cta {
   color: #fff8ec;
 }
 
+.ketua-page__photo {
+  position: relative;
+  min-height: 170px;
+  overflow: hidden;
+  border-radius: 24px;
+  background: radial-gradient(circle at 30% 20%, rgba(217, 178, 111, 0.42), transparent 44%), #f6e4c8;
+}
+
+.ketua-page__photo img {
+  object-fit: cover;
+}
+
 .ketua-page__placeholder span {
   display: grid;
   width: 96px;
@@ -3512,6 +3524,10 @@ body[data-contrast="yellow_black"] .ketua-page__profile-copy p:not(.ketua-page__
 
   .ketua-page__placeholder {
     min-height: 150px;
+  }
+
+  .ketua-page__photo {
+    min-height: 220px;
   }
 
   .ketua-page__actions {

@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { useRef } from "react";
 
@@ -28,6 +29,7 @@ export function StaticPageScreen({
   usePdfAttachmentViewers(articleRef, data.bodyHtml, data.pdfViewerEnabled, previewProof);
 
   const isKetuaPage = data.variant === "ketua";
+  const ketuaProfile = isKetuaPage ? (data.ketuaProfile ?? null) : null;
 
   return (
     <div className="page-stack">
@@ -42,15 +44,26 @@ export function StaticPageScreen({
         <div className={isKetuaPage ? "content-column ketua-page" : "content-column"}>
           {isKetuaPage ? (
             <section className="ketua-page__profile" aria-label="Informasi Ketua Pengadilan">
-              <div className="ketua-page__placeholder" aria-hidden="true">
-                <span>
-                  <strong>PN</strong>
-                  <small>Tanah Grogot</small>
-                </span>
-              </div>
+              {ketuaProfile?.image ? (
+                <div className="ketua-page__photo">
+                  <Image
+                    src={ketuaProfile.image}
+                    alt={ketuaProfile.name}
+                    fill
+                    sizes="(max-width: 899px) 100vw, 190px"
+                  />
+                </div>
+              ) : (
+                <div className="ketua-page__placeholder" aria-hidden="true">
+                  <span>
+                    <strong>PN</strong>
+                    <small>Tanah Grogot</small>
+                  </span>
+                </div>
+              )}
               <div className="ketua-page__profile-copy">
                 <p className="ketua-page__eyebrow">Sambutan Pimpinan</p>
-                <h2>Ketua Pengadilan Negeri Tanah Grogot</h2>
+                <h2>{ketuaProfile?.name ?? "Ketua Pengadilan Negeri Tanah Grogot"}</h2>
               </div>
             </section>
           ) : null}

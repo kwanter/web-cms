@@ -1,8 +1,9 @@
 import { notFound } from "next/navigation";
 
 import { StaticPageScreen } from "@/components/public-pages";
-import { getPreviewPage } from "@/lib/cms-client";
-import { mapStaticPageScreenData } from "@/lib/cms-mappers";
+import { getChrome, getPreviewPage } from "@/lib/cms-client";
+import { mapChromeViewModel, mapStaticPageScreenData } from "@/lib/cms-mappers";
+import { mapKetuaProfile } from "@/lib/cms-mappers/shared";
 
 /** Intentionally dynamic: query/signature-driven; no stale Full Route Cache reuse. */
 export const dynamic = "force-dynamic";
@@ -27,9 +28,14 @@ export default async function PreviewPagePage({
     notFound();
   }
 
+  const ketuaProfile =
+    payload.page.slug === "pengantar-ketua"
+      ? mapKetuaProfile(mapChromeViewModel(await getChrome(), { header: [], footer: [] }).settings)
+      : undefined;
+
   return (
     <StaticPageScreen
-      data={mapStaticPageScreenData(payload)}
+      data={mapStaticPageScreenData(payload, ketuaProfile)}
       previewProof={{ kind: "pages", id, expires, signature }}
     />
   );

@@ -1,8 +1,11 @@
 import { formatDate } from "./shared";
 
-import type { ApiPageDetailResponse, StaticPageScreenData } from "@/lib/cms-types";
+import type { ApiPageDetailResponse, KetuaProfile, StaticPageScreenData } from "@/lib/cms-types";
 
-export function mapStaticPageScreenData(payload: ApiPageDetailResponse): StaticPageScreenData {
+export function mapStaticPageScreenData(
+  payload: ApiPageDetailResponse,
+  ketuaProfile?: KetuaProfile,
+): StaticPageScreenData {
   const { page } = payload;
 
   const isKetuaPage = page.slug === "pengantar-ketua";
@@ -22,5 +25,6 @@ export function mapStaticPageScreenData(payload: ApiPageDetailResponse): StaticP
         ],
     bodyHtml: page.content ?? "<p>Konten halaman belum tersedia.</p>",
     pdfViewerEnabled: page.pdf_viewer_enabled ?? true,
+    ketuaProfile: isKetuaPage ? (ketuaProfile ?? null) : null,
   };
 }
