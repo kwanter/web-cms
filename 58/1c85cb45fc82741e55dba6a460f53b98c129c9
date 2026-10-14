@@ -1,0 +1,26 @@
+backend/app/Services/Integrations/SippSyncService.php
+  s_85bb3573b41893::t_d58c61eddc4eb2 321
+  s_85bb3573b41893::t_525b79817cf58f 30,322-335
+  s_85bb3573b41893::t_eb3fc2c8dd669e 150-152,156-159,167-169,171-180,182-184,206-248
+  s_85bb3573b41893::t_337dc6c99a0f20 249
+  s_85bb3573b41893::t_6a5b7b5c317231 336-337
+backend/tests/Feature/SippRollingSyncTest.php
+  s_85bb3573b41893::t_a673ff2bdb9f73 268,272-274,278-284,292,298-339
+  s_85bb3573b41893::t_058ba2b697a8ef 340
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "581c85cb45fc82741e55dba6a460f53b98c129c9",
+  "prompts": {},
+  "sessions": {
+    "s_85bb3573b41893": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_ec8502af5ffe7UjEgqZ3g2xBiD",
+        "model": "unknown"
+      },
+      "human_author": "ragrin <kwanterpepen@gmail.com>"
+    }
+  }
+}
