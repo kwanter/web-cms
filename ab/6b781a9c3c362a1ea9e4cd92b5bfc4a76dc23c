@@ -1,0 +1,27 @@
+backend/database/seeders/DefaultSettingsSeeder.php
+  s_85bb3573b41893::t_faea7e8ae94fe7 24-25
+backend/database/migrations/2026_10_14_000001_add_hero_image_setting.php
+  s_85bb3573b41893::t_ba3a9028fed6ed 1-41
+backend/tests/Feature/PublicApiTest.php
+  s_85bb3573b41893::t_4209cbf8b88440 7
+  s_85bb3573b41893::t_87b17c8669c666 64-89
+  s_85bb3573b41893::t_9d644f83fb7dc0 90
+frontend/src/app/cms/dashboard/settings/page.tsx
+  s_85bb3573b41893::t_486d319d4a13d1 16-17
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "ab6b781a9c3c362a1ea9e4cd92b5bfc4a76dc23c",
+  "prompts": {},
+  "sessions": {
+    "s_85bb3573b41893": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_ec8502af5ffe7UjEgqZ3g2xBiD",
+        "model": "unknown"
+      },
+      "human_author": "ragrin <kwanterpepen@gmail.com>"
+    }
+  }
+}
