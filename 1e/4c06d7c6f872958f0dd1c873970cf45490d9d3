@@ -1,0 +1,19 @@
+ops/sql/delta-2026-10-14.sql
+  s_85bb3573b41893::t_4b729534da599f 1-59
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "1e4c06d7c6f872958f0dd1c873970cf45490d9d3",
+  "prompts": {},
+  "sessions": {
+    "s_85bb3573b41893": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_ec8502af5ffe7UjEgqZ3g2xBiD",
+        "model": "unknown"
+      },
+      "human_author": "ragrin <kwanterpepen@gmail.com>"
+    }
+  }
+}
