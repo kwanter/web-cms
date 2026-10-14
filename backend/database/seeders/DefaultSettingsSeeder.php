@@ -21,6 +21,8 @@ class DefaultSettingsSeeder extends Seeder
     public function run(): void
     {
         $settings = [
+            ['group' => 'general', 'key' => 'hero_title', 'value' => 'Melayani Transparan, Akuntabel, dan Responsif'],
+            ['group' => 'general', 'key' => 'hero_image', 'value' => '/assets/hero-cleaner.jpg'],
             ['group' => 'general', 'key' => 'maklumat_publik_image', 'value' => '/assets/quick-maklumat.jpg'],
             ['group' => 'general', 'key' => 'maklumat_informasi_image', 'value' => '/assets/quick-informasi-perkara.jpg'],
             ['group' => 'general', 'key' => 'ketua_greeting_enabled', 'value' => 'true'],
