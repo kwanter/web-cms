@@ -11,6 +11,7 @@ use App\Services\Integrations\SippSyncService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
@@ -578,5 +579,141 @@ class SippRollingSyncTest extends TestCase
         $months = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
 
         return $day.' '.($months[(int) $month - 1] ?? 'Jan').'. '.$year;
+    }
+
+    private function sippApiSettings(): void
+    {
+        Setting::query()->updateOrCreate(
+            ['key' => 'sipp_schedule_url'],
+            ['group' => 'integrations', 'value' => 'https://1.1.1.1/sipp-base/list_jadwal_sidang', 'is_public' => true],
+        );
+        Setting::query()->updateOrCreate(
+            ['key' => 'sipp_api_url'],
+            ['group' => 'integrations', 'value' => 'https://1.1.1.1/sipp-api/api/v1/jadwal-sidang', 'is_public' => true],
+        );
+        Setting::query()->updateOrCreate(
+            ['key' => 'sipp_api_key'],
+            ['group' => 'integrations', 'value' => 'sipp_test_key', 'is_public' => false],
+        );
+    }
+
+    private function apiItem(string $caseNumber, string $date, ?string $party = null): array
+    {
+        return [
+            'no_perkara' => $caseNumber,
+            'jenis_perkara' => 'Perceraian',
+            'jenis_alur' => 'perdata',
+            'tanggal' => $date,
+            'hari' => 'Selasa',
+            'jam_mulai' => '09:00:00',
+            'jam_selesai' => '09:30:00',
+            'agenda' => 'Sidang '.$caseNumber,
+            'ruangan' => 'Ruang 1',
+            'sidang_keliling' => false,
+            'pihak_dipublikasikan' => $party !== null,
+            'pihak_label' => $party !== null ? 'Pihak' : null,
+            'pihak' => $party,
+        ];
+    }
+
+    public function test_sipp_api_sync_maps_json_rows_and_deactivates_missing_ones(): void
+    {
+        $this->travelTo(Carbon::create(2026, 7, 7));
+        $this->sippApiSettings();
+        $today = now(config('app.timezone'))->format('Y-m-d');
+
+        SippSchedule::query()->create([
+            'external_id' => 'stale-html-row',
+            'hearing_date' => $today,
+            'hearing_time' => '08:00',
+            'case_number' => '99/Hapus/2026/PN.Tgt',
+            'agenda' => 'Baris lama yang tidak dikirim API lagi',
+            'source_url' => 'https://1.1.1.1/sipp-base/list_jadwal_sidang',
+            'is_active' => true,
+        ]);
+
+        Http::fake(function (Request $request) use ($today) {
+            if (str_contains($request->url(), '/sipp-api/api/v1/jadwal-sidang')) {
+                $page = (string) ($request['page'] ?? '1');
+
+                $items = $page === '1'
+                    ? [$this->apiItem('11/Pdt/2026/PN.Tgt', $today, 'Pihak A')]
+                    : [$this->apiItem('22/Pid/2026/PN.Tgt', $today)];
+
+                return Http::response([
+                    'status' => true,
+                    'meta' => ['total' => 2, 'total_pages' => 2, 'page' => (int) $page, 'per_page' => 50],
+                    'data' => $items,
+                ]);
+            }
+
+            // The HTML scraper path must never run while the API answers.
+            return Http::response('<html>scraper must not be used</html>', 500);
+        });
+
+        $summary = app(SippSyncService::class)->syncRollingWindow();
+
+        $this->assertSame('success', $summary->status);
+
+        $this->assertDatabaseHas('sipp_schedules', [
+            'case_number' => '11/Pdt/2026/PN.Tgt',
+            'parties_summary' => 'Pihak: Pihak A',
+            'is_active' => true,
+        ]);
+        $this->assertDatabaseHas('sipp_schedules', [
+            'case_number' => '22/Pid/2026/PN.Tgt',
+            'hearing_time' => '09:00',
+            'is_active' => true,
+        ]);
+
+        // Pagination page 2 was actually requested.
+        Http::assertSent(fn (Request $request) => str_contains($request->url(), 'page=2'));
+        // The key rides in the header, never the URL.
+        Http::assertSent(fn (Request $request) => $request->hasHeader('X-API-KEY', 'sipp_test_key'));
+
+        $this->assertFalse(
+            SippSchedule::query()->where('external_id', 'stale-html-row')->value('is_active'),
+            'Rows the API no longer returns must be deactivated for that date.',
+        );
+    }
+
+    public function test_sipp_sync_falls_back_to_html_scraping_when_the_api_fails(): void
+    {
+        $this->travelTo(Carbon::create(2026, 7, 7));
+        $this->sippApiSettings();
+        $today = now(config('app.timezone'))->format('Y-m-d');
+        $todayUrl = 'https://1.1.1.1/sipp-base/list_jadwal_sidang/search/1/'.implode('/', array_reverse(explode('-', $today)));
+
+        Http::fake([
+            '1.1.1.1/sipp-api/*' => Http::response('<html>403 flood protection</html>', 403),
+            $todayUrl => Http::response(file_get_contents(base_path('tests/Fixtures/Sipp/recognized-with-rows.html'))),
+            '1.1.1.1/sipp-base/*' => Http::response($this->recognizedEmptyHtmlForDate($today)),
+        ]);
+
+        $summary = app(SippSyncService::class)->syncRollingWindow();
+
+        $this->assertSame('success', $summary->status);
+        $this->assertGreaterThan(0, SippSchedule::query()->count());
+    }
+
+    public function test_sipp_sync_uses_html_scraping_when_no_api_key_is_configured(): void
+    {
+        $this->travelTo(Carbon::create(2026, 7, 7));
+        Setting::query()->updateOrCreate(
+            ['key' => 'sipp_schedule_url'],
+            ['group' => 'integrations', 'value' => 'https://1.1.1.1/sipp-base/list_jadwal_sidang', 'is_public' => true],
+        );
+        $today = now(config('app.timezone'))->format('Y-m-d');
+        $todayUrl = 'https://1.1.1.1/sipp-base/list_jadwal_sidang/search/1/'.implode('/', array_reverse(explode('-', $today)));
+
+        Http::fake([
+            $todayUrl => Http::response(file_get_contents(base_path('tests/Fixtures/Sipp/recognized-with-rows.html'))),
+            '1.1.1.1/sipp-base/*' => Http::response($this->recognizedEmptyHtmlForDate($today)),
+        ]);
+
+        $summary = app(SippSyncService::class)->syncRollingWindow();
+
+        $this->assertSame('success', $summary->status);
+        $this->assertGreaterThan(0, SippSchedule::query()->count());
     }
 }

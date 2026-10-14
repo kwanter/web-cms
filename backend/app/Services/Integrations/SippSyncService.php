@@ -7,6 +7,7 @@ namespace App\Services\Integrations;
 use App\Models\CaseStatistic;
 use App\Models\IntegrationRun;
 use App\Services\Cache\PublicCacheInvalidator;
+use App\Services\Integrations\Sipp\SippApiRowMapper;
 use App\Services\Integrations\Sipp\SippHtmlParser;
 use App\Services\Integrations\Sipp\SippScheduleRepository;
 use App\Services\Integrations\Sipp\SippSyncCoordinator;
@@ -342,6 +343,33 @@ class SippSyncService
             ->format('d/m/Y');
         $sourceUrl = rtrim($baseUrl, '/').'/search/1/'.$urlDate;
 
+        // Primary source: the SIPP web's own JSON API (sipp_api_key + sipp_api_url
+        // settings). Falls back to the legacy HTML scrape when the key is absent
+        // or the API fails — same primary/fallback split as the YouTube sync.
+        $apiKey = IntegrationSettings::sippApiKey();
+
+        if ($apiKey !== '') {
+            try {
+                $rows = $this->fetchApiRows($date);
+
+                $upserted = $this->repository->upsertReturnedRows($rows);
+                $deactivated = $this->repository->deactivateMissingRowsForDate($date, $rows);
+
+                return [
+                    'success' => true,
+                    'rows_upserted' => $upserted,
+                    'rows_deactivated' => $deactivated,
+                    'warnings' => [],
+                    'failure_message' => null,
+                ];
+            } catch (Throwable $apiException) {
+                Log::warning('SIPP API sync failed; falling back to HTML scraping.', [
+                    'date' => $date,
+                    'error' => $apiException->getMessage(),
+                ]);
+            }
+        }
+
         try {
             // SSRF guard: DNS pin + reject private/internal hosts and redirects.
             $response = Http::timeout(20)
@@ -395,6 +423,74 @@ class SippSyncService
             'warnings' => $result->warnings,
             'failure_message' => null,
         ];
+    }
+
+    /**
+     * Fetch one date from the SIPP web JSON API, following pagination.
+     *
+     * The SIPP web server sits behind Apache mod_evasive (plain-HTML 403
+     * before the app ever runs) and a per-key application rate limit
+     * (JSON 429), so callers must treat any throw as "fall back to scraping".
+     *
+     * @return list<array<string, mixed>> rows for SippScheduleRepository
+     *
+     * @throws \RuntimeException on any API-level failure
+     */
+    protected function fetchApiRows(string $date): array
+    {
+        $apiUrl = IntegrationSettings::sippApiUrl();
+        $apiKey = IntegrationSettings::sippApiKey();
+        $rows = [];
+        $page = 1;
+        $totalPages = 1;
+
+        do {
+            $response = Http::timeout(20)
+                ->withOptions(SafeOutboundUrl::fetchOptions($apiUrl))
+                ->acceptJson()
+                ->withHeaders(['X-API-KEY' => $apiKey])
+                ->get($apiUrl, [
+                    'tanggal' => $date,
+                    'page' => $page,
+                    'per_page' => 50,
+                ]);
+
+            // mod_evasive answers a plain HTML 403 before the application runs;
+            // a JSON envelope with status=false is an application-level error.
+            $contentType = (string) $response->header('Content-Type');
+            $body = $response->body();
+
+            if (! str_contains($contentType, 'json') || str_starts_with(ltrim($body), '<')) {
+                throw new \RuntimeException("SIPP API returned non-JSON ({$contentType}); the web server's flood protection likely tripped — slow down.");
+            }
+
+            $response->throw();
+
+            $payload = $response->json();
+
+            if (! is_array($payload) || ($payload['status'] ?? false) !== true) {
+                $code = is_array($payload) ? (string) data_get($payload, 'error.code', 'UNKNOWN') : 'UNKNOWN';
+
+                throw new \RuntimeException("SIPP API error ({$code}).");
+            }
+
+            foreach (data_get($payload, 'data', []) as $item) {
+                if (is_array($item)) {
+                    $rows[] = SippApiRowMapper::toRow($item, $apiUrl);
+                }
+            }
+
+            // Safety cap: one hearing day never legitimately needs more pages
+            // than this; stop rather than hammer the rate limit.
+            $totalPages = min((int) data_get($payload, 'meta.total_pages', 1), 10);
+            $page++;
+
+            if ($page <= $totalPages) {
+                usleep(300000);
+            }
+        } while ($page <= $totalPages);
+
+        return $rows;
     }
 
     /** Unconditional post-run cache invalidation so admin status refreshes after every terminal state. */

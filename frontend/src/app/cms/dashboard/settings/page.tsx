@@ -16,6 +16,8 @@ const FRIENDLY_LABELS: Record<string, string> = {
   hero_title: "Judul Hero",
   hero_image: "Gambar Hero",
   youtube_api_key: "YouTube API Key",
+  sipp_api_url: "SIPP API URL",
+  sipp_api_key: "SIPP API Key",
   service_hours_mon_thu: "Jam Layanan Senin — Kamis",
   break_hours_mon_thu:   "Jam Istirahat Senin — Kamis",
   service_hours_fri:     "Jam Layanan Jumat",
