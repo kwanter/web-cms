@@ -1,0 +1,30 @@
+backend/app/Services/Integrations/IntegrationRunCoordinator.php
+  s_85bb3573b41893::t_76f2930330571e 28-34,38-41,56-87
+  s_85bb3573b41893::t_26005b886cb99e 88-89
+backend/app/Http/Controllers/Api/V1/Admin/AdminRssController.php
+  s_85bb3573b41893::t_8e188ba23be49f 10
+  s_85bb3573b41893::t_78caefa8a86c9a 20-23
+backend/tests/Feature/IntegrationRunCoordinatorTest.php
+  s_85bb3573b41893::t_62dfb119f5c443 1-103
+backend/app/Http/Controllers/Api/V1/Admin/AdminYoutubeFeedController.php
+  s_85bb3573b41893::t_be62d3ec9652ac 10,21-24
+backend/app/Http/Controllers/Api/V1/Admin/AdminSippScheduleController.php
+  s_85bb3573b41893::t_25210ce231d10e 22-25
+  s_85bb3573b41893::t_e9ddc13abd127b 12
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "a37c497dc4455d74c694974c71093c05b1c18df9",
+  "prompts": {},
+  "sessions": {
+    "s_85bb3573b41893": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_ec8502af5ffe7UjEgqZ3g2xBiD",
+        "model": "unknown"
+      },
+      "human_author": "ragrin <kwanterpepen@gmail.com>"
+    }
+  }
+}
