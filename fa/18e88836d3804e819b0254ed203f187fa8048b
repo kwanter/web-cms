@@ -1,0 +1,29 @@
+backend/tests/Feature/IntegrationSyncTest.php
+  s_85bb3573b41893::t_f740de12f4989b 82-93,102-138,147-175,180-185
+  s_85bb3573b41893::t_14c9b4a307fc86 94-101,139-146,176-179
+backend/database/migrations/2026_10_14_000002_add_youtube_api_key_setting.php
+  s_85bb3573b41893::t_9f9cc881588b1e 1-32
+backend/app/Services/Integrations/YoutubeSyncService.php
+  s_85bb3573b41893::t_226b80a42c6f46 195
+  s_85bb3573b41893::t_65881a6b4d87b1 10,25-40,42-43,52-130,190-194,196-197
+frontend/src/app/cms/dashboard/settings/page.tsx
+  s_85bb3573b41893::t_c37aa6a110813d 18
+backend/app/Services/Integrations/IntegrationSettings.php
+  s_85bb3573b41893::t_a7ca7fc6c2461a 27-31
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "fa18e88836d3804e819b0254ed203f187fa8048b",
+  "prompts": {},
+  "sessions": {
+    "s_85bb3573b41893": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_ec8502af5ffe7UjEgqZ3g2xBiD",
+        "model": "unknown"
+      },
+      "human_author": "ragrin <kwanterpepen@gmail.com>"
+    }
+  }
+}
