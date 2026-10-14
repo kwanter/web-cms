@@ -79,6 +79,110 @@ class IntegrationSyncTest extends TestCase
         $this->assertSame(1, YoutubeItem::query()->count());
     }
 
+    public function test_youtube_sync_uses_the_data_api_when_a_key_is_configured(): void
+    {
+        YoutubeItem::query()->create([
+            'video_id' => 'staleVideo',
+            'source_name' => 'PN Tanah Grogot',
+            'source_url' => 'https://1.1.1.1/youtube-feed',
+            'title' => 'Video lama',
+            'watch_url' => 'https://www.youtube.com/watch?v=staleVideo',
+            'embed_url' => 'https://www.youtube.com/embed/staleVideo',
+            'is_active' => true,
+        ]);
+
+        Setting::query()->updateOrCreate(
+            ['key' => 'youtube_feed_url'],
+            ['group' => 'integrations', 'value' => 'https://www.youtube.com/feeds/videos.xml?channel_id=UC6YELo56YyIEIhLoZ4etmg', 'is_public' => true],
+        );
+        Setting::query()->updateOrCreate(
+            ['key' => 'youtube_api_key'],
+            ['group' => 'integrations', 'value' => 'test-api-key', 'is_public' => false],
+        );
+
+        Http::fake([
+            'https://www.googleapis.com/youtube/v3/channels*' => Http::response([
+                'items' => [['snippet' => ['title' => 'PN Tanah Grogot']]],
+            ]),
+            'https://www.googleapis.com/youtube/v3/playlistItems*' => Http::response([
+                'items' => [[
+                    'snippet' => [
+                        'title' => 'Video Layanan API',
+                        'description' => 'Video resmi',
+                        'publishedAt' => '2026-03-13T02:00:00Z',
+                        'resourceId' => ['videoId' => 'videoApi001'],
+                        'thumbnails' => ['medium' => ['url' => 'https://i.ytimg.com/vi/videoApi001/mqdefault.jpg']],
+                    ],
+                ]],
+            ]),
+        ]);
+
+        $this->artisan('integrations:sync-youtube')
+            ->assertSuccessful();
+
+        $this->assertDatabaseHas('youtube_items', [
+            'video_id' => 'videoApi001',
+            'title' => 'Video Layanan API',
+            'source_name' => 'PN Tanah Grogot',
+            'is_active' => true,
+        ]);
+
+        // Uploads playlist id = channel id with the UC prefix swapped for UU.
+        Http::assertSent(fn ($request) => str_contains($request->url(), 'playlistId=UU6YELo56YyIEIhLoZ4etmg'));
+
+        // The video the new source no longer lists is deactivated.
+        $this->assertFalse(YoutubeItem::query()->where('video_id', 'staleVideo')->value('is_active'));
+    }
+
+    public function test_youtube_sync_falls_back_to_the_xml_feed_when_the_api_fails(): void
+    {
+        Setting::query()->updateOrCreate(
+            ['key' => 'youtube_feed_url'],
+            ['group' => 'integrations', 'value' => 'https://1.1.1.1/youtube-feed', 'is_public' => true],
+        );
+        Setting::query()->updateOrCreate(
+            ['key' => 'youtube_api_key'],
+            ['group' => 'integrations', 'value' => 'test-api-key', 'is_public' => false],
+        );
+
+        Http::fake([
+            'https://www.googleapis.com/*' => Http::response(
+                ['error' => ['message' => 'YouTube Data API quota exceeded']],
+                403,
+            ),
+            'https://1.1.1.1/youtube-feed' => Http::response(<<<'XML'
+                <feed xmlns:yt="http://www.youtube.com/xml/schemas/2015" xmlns:media="http://search.yahoo.com/mrss/">
+                  <title>PN Tanah Grogot</title>
+                  <entry>
+                    <yt:videoId>videoXml001</yt:videoId>
+                    <title>Video dari feed XML</title>
+                    <published>2026-03-13T02:00:00+00:00</published>
+                  </entry>
+                </feed>
+            XML),
+        ]);
+
+        $this->artisan('integrations:sync-youtube')
+            ->assertSuccessful();
+
+        $this->assertDatabaseHas('youtube_items', [
+            'video_id' => 'videoXml001',
+            'title' => 'Video dari feed XML',
+        ]);
+    }
+
+    public function test_youtube_api_key_stays_out_of_the_public_payload(): void
+    {
+        Setting::query()->updateOrCreate(
+            ['key' => 'youtube_api_key'],
+            ['group' => 'integrations', 'value' => 'secret-key-value', 'is_public' => false],
+        );
+
+        $this->signedGetJson('/api/v1/public/chrome')
+            ->assertOk()
+            ->assertJsonMissing(['youtube_api_key' => 'secret-key-value']);
+    }
+
     public function test_sipp_sync_populates_public_schedule_endpoint(): void
     {
         // Fixture recognized-with-rows.html contains "Selasa, 07 Jul. 2026".

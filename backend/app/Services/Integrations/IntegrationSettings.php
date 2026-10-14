@@ -24,6 +24,11 @@ class IntegrationSettings
         );
     }
 
+    public static function youtubeApiKey(): string
+    {
+        return (string) Setting::value('youtube_api_key', '');
+    }
+
     public static function sippScheduleUrl(): string
     {
         return (string) Setting::value(
