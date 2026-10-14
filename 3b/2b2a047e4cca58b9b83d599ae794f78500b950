@@ -1,0 +1,39 @@
+backend/tests/Unit/Services/Integrations/SippApiRowMapperTest.php
+  s_85bb3573b41893::t_0dd72dd89c56d9 1-98
+backend/app/Services/Integrations/SippSyncService.php
+  s_85bb3573b41893::t_4d0e42da1b554a 10,428-493
+  s_85bb3573b41893::t_8a60393f5f2fde 346-372
+  s_85bb3573b41893::t_74fa5bb7a8cc89 494-495
+ops/sql/delta-2026-10-14.sql
+  s_85bb3573b41893::t_ac8c6a3a3e1f6b 9,38-47,67-76,78
+backend/app/Services/Integrations/IntegrationSettings.php
+  s_85bb3573b41893::t_4e64d46e712671 40-52
+backend/database/migrations/2026_10_14_000003_add_sipp_api_settings.php
+  s_85bb3573b41893::t_85268bc5387214 1-40
+backend/tests/Feature/SippRollingSyncTest.php
+  s_85bb3573b41893::t_43d70ab427f6c7 14
+  s_85bb3573b41893::t_3bc87801f36c12 610
+  s_85bb3573b41893::t_f0772c1bb970ab 583-609,611-718
+backend/app/Services/Integrations/Sipp/SippApiRowMapper.php
+  s_85bb3573b41893::t_b63d5fe8c00c60 50
+  s_85bb3573b41893::t_b882d0472c1c68 33-41
+  s_85bb3573b41893::t_4218bca139d06f 1-32,42-49,51-56
+frontend/src/app/cms/dashboard/settings/page.tsx
+  s_85bb3573b41893::t_4d73065c01d3bb 19-20
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "3b2b2a047e4cca58b9b83d599ae794f78500b950",
+  "prompts": {},
+  "sessions": {
+    "s_85bb3573b41893": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_ec8502af5ffe7UjEgqZ3g2xBiD",
+        "model": "unknown"
+      },
+      "human_author": "ragrin <kwanterpepen@gmail.com>"
+    }
+  }
+}
