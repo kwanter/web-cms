@@ -1,0 +1,23 @@
+frontend/src/app/globals.css.contract.test.ts
+  s_85bb3573b41893::t_13679b25d689bf 172-175
+  s_85bb3573b41893::t_39cd4771acbd2e 162-164,171
+frontend/src/app/globals.css
+  s_85bb3573b41893::t_ba128f653baa8f 3526-3530
+  s_85bb3573b41893::t_fdced97b240443 3543
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "5199dd3ea06a86900bd9a831eda299351f1766f1",
+  "prompts": {},
+  "sessions": {
+    "s_85bb3573b41893": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_ec8502af5ffe7UjEgqZ3g2xBiD",
+        "model": "unknown"
+      },
+      "human_author": null
+    }
+  }
+}
