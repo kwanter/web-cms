@@ -265,13 +265,22 @@ class SippRollingSyncTest extends TestCase
         $this->assertCount(0, SippSchedule::public()->get());
     }
 
-    public function test_lock_blocks_second_entrance_with_no_new_run_row(): void
+    public function test_lock_with_a_fresh_running_run_still_blocks(): void
     {
         $today = now()->format('Y-m-d');
 
-        // Pre-acquire the lock to simulate an in-flight sync.
+        // Pre-acquire the lock to simulate an in-flight sync whose run row is
+        // fresh — this is a genuinely live sync, so the second entrance must
+        // still be refused.
         $held = Cache::lock('sipp-sync', 900)->get();
         $this->assertTrue($held);
+
+        IntegrationRun::query()->create([
+            'integration_name' => 'sipp',
+            'source' => 'https://1.1.1.1/sipp',
+            'status' => 'running',
+            'started_at' => now()->subSeconds(5),
+        ]);
 
         $runsBefore = IntegrationRun::query()->where('integration_name', 'sipp')->count();
 
@@ -280,9 +289,53 @@ class SippRollingSyncTest extends TestCase
         $summary = app(SippSyncService::class)->syncRollingWindow();
 
         $this->assertFalse($summary->lock['acquired']);
+        $this->assertNotNull($summary->activeRunId);
         $this->assertNull($summary->runId);
         $runsAfter = IntegrationRun::query()->where('integration_name', 'sipp')->count();
         $this->assertSame($runsBefore, $runsAfter, 'Locked entrance must not write an IntegrationRun row.');
+    }
+
+    public function test_orphaned_lock_is_broken_and_the_sync_proceeds(): void
+    {
+        $today = now()->format('Y-m-d');
+
+        // Simulate a dead process: the lock is held but no run row exists —
+        // exactly the state a deploy/restart mid-sync leaves behind. The
+        // orphaned lock must be broken, not honored for its whole TTL.
+        $held = Cache::lock('sipp-sync', 900)->get();
+        $this->assertTrue($held);
+
+        Http::fake(fn () => Http::response($this->recognizedEmptyHtmlForDate($today)));
+
+        $summary = app(SippSyncService::class)->syncRollingWindow();
+
+        $this->assertTrue($summary->lock['acquired']);
+        $this->assertSame('success', $summary->status);
+    }
+
+    public function test_stale_running_run_is_swept_and_the_sync_proceeds(): void
+    {
+        $today = now()->format('Y-m-d');
+
+        $held = Cache::lock('sipp-sync', 900)->get();
+        $this->assertTrue($held);
+
+        $zombie = IntegrationRun::query()->create([
+            'integration_name' => 'sipp',
+            'source' => 'https://1.1.1.1/sipp',
+            'status' => 'running',
+            'started_at' => now()->subSeconds(901),
+        ]);
+
+        Http::fake(fn () => Http::response($this->recognizedEmptyHtmlForDate($today)));
+
+        $summary = app(SippSyncService::class)->syncRollingWindow();
+
+        $this->assertTrue($summary->lock['acquired']);
+        $this->assertSame('success', $summary->status);
+        $zombie->refresh();
+        $this->assertSame('failed', $zombie->status);
+        $this->assertStringContainsString('auto-finalized', (string) $zombie->error_message);
     }
 
     public function test_terminal_runs_invalidate_homepage_payload_cache(): void
