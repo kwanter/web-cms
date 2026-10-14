@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\Menu;
 use App\Models\Post;
+use App\Models\Setting;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Concerns\SignsApiRequests;
@@ -58,6 +59,33 @@ class PublicApiTest extends TestCase
             ->assertJsonPath('settings.ketua_greeting_role', 'Ketua Pengadilan Negeri Tanah Grogot')
             ->assertJsonPath('settings.ketua_greeting_image', '')
             ->assertJsonPath('settings.ketua_greeting_href', '/halaman/pengantar-ketua');
+    }
+
+    /**
+     * Regression: the hero_image settings row only came into existence through
+     * the Filament form, so most databases never had it. The admin settings
+     * form renders existing rows only, which left the homepage hero image
+     * permanently pinned to the static fallback asset.
+     */
+    public function test_homepage_seeds_a_default_hero_image_setting(): void
+    {
+        $this->signedGetJson('/api/v1/public/homepage')
+            ->assertOk()
+            ->assertJsonPath('settings.hero_image', '/assets/hero-cleaner.jpg')
+            ->assertJsonPath('hero.image', '/assets/hero-cleaner.jpg');
+    }
+
+    public function test_homepage_hero_image_follows_the_public_setting(): void
+    {
+        Setting::query()->updateOrCreate(
+            ['key' => 'hero_image'],
+            ['group' => 'general', 'value' => '/storage/hero/portrait.jpg', 'is_public' => true],
+        );
+
+        $this->signedGetJson('/api/v1/public/homepage')
+            ->assertOk()
+            ->assertJsonPath('settings.hero_image', '/storage/hero/portrait.jpg')
+            ->assertJsonPath('hero.image', '/storage/hero/portrait.jpg');
     }
 
     public function test_pengantar_ketua_page_is_seeded_and_publicly_available(): void
