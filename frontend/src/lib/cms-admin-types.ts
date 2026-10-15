@@ -570,6 +570,14 @@ export type AdminSippSyncConflictResponse = {
   message?: string;
 };
 
+// Response for POST /admin/sipp-schedules/push-token — the office-LAN
+// machine's Sanctum token (plaintext, shown exactly once) plus a
+// ready-to-run command line.
+export type AdminSippPushTokenResponse = {
+  token: string;
+  command: string;
+};
+
 // Response for GET /admin/sipp-schedules/ping — reachability + key probe
 // from THIS server toward the SIPP web (DNS + HTTP + API key acceptance).
 export type AdminSippPingResponse = {

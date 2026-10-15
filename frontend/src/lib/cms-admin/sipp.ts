@@ -3,6 +3,7 @@ import { adminRequest } from "./core";
 import type {
   AdminPaginatedResponse,
   AdminSippPingResponse,
+  AdminSippPushTokenResponse,
   AdminSippSchedule,
   AdminSippStatusResponse,
   AdminSippSyncResponse,
@@ -25,6 +26,14 @@ export async function getSippScheduleStatus(): Promise<AdminSippStatusResponse> 
 /** Probe SIPP web reachability + API key acceptance from this server. */
 export async function pingSippServer(): Promise<AdminSippPingResponse> {
   return adminRequest<AdminSippPingResponse>("admin/sipp-schedules/ping", {
+    timeoutMs: 30_000,
+  });
+}
+
+/** Issue the office-LAN push token (plaintext returned exactly once). */
+export async function issueSippPushToken(): Promise<AdminSippPushTokenResponse> {
+  return adminRequest<AdminSippPushTokenResponse>("admin/sipp-schedules/push-token", {
+    method: "POST",
     timeoutMs: 30_000,
   });
 }

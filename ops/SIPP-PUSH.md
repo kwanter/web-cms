@@ -14,15 +14,14 @@ no longer returns, `IntegrationRun` record, public-cache invalidation).
 
 ## One-time setup
 
-1. On **production** (cPanel Terminal, or the updater shell):
+1. **On the dashboard** (no terminal needed on the hosting):
 
-   ```bash
-   cd web-cms/backend
-   php artisan sipp:push-token <NIP-admin-it>
-   ```
+   `/cms/dashboard/sipp-schedules` → card **"Sinkronisasi dari Jaringan Kantor"** →
+   **"Terbitkan Token Push"**. The token is displayed once together with the
+   ready-to-run command — copy it now.
 
-   Copy the printed token — it is shown once. Only an active `admin_it` user
-   can be used.
+   > Terminal alternative (when available): `php artisan sipp:push-token <NIP>`
+   > from `web-cms/backend` on the production server.
 
 2. On the **office-LAN machine** (needs this repo + PHP; the LAN can reach SIPP):
 

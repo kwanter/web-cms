@@ -1,0 +1,79 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature;
+
+use App\Models\SippSchedule;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
+
+/**
+ * The hosting has no terminal, so the office-LAN push token must be issuable
+ * from the dashboard. The endpoint returns the plaintext token exactly once
+ * and it must immediately work against the push-import endpoints.
+ */
+class SippPushTokenTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_admin_can_issue_a_push_token_from_the_dashboard(): void
+    {
+        $admin = User::factory()->create([
+            'role' => 'admin_it',
+            'password' => 'password',
+            'is_active' => true,
+        ]);
+
+        $response = $this->actingAs($admin)
+            ->postJson('/api/v1/admin/sipp-schedules/push-token')
+            ->assertOk()
+            ->assertJsonStructure(['token', 'command']);
+
+        $token = (string) $response->json('token');
+
+        $this->assertNotEmpty($token);
+        $this->assertSame(1, $admin->tokens()->count());
+        $this->assertStringContainsString('sipp:push', (string) $response->json('command'));
+        $this->assertStringContainsString($token, (string) $response->json('command'));
+
+        // The freshly issued token authenticates a push import right away.
+        $this->withHeader('Authorization', "Bearer {$token}")
+            ->postJson('/api/v1/admin/sipp-schedules/import', [
+                'dates' => ['2026-10-15'],
+                'rows' => [[
+                    'external_id' => 'issued-token-row',
+                    'hearing_date' => '2026-10-15',
+                    'case_number' => '11/Pdt/2026/PN.Tgt',
+                    'source_url' => 'https://sipp.pn-tanahgrogot.go.id/api/v1/jadwal-sidang',
+                ]],
+            ])
+            ->assertOk();
+
+        $this->assertDatabaseHas('sipp_schedules', ['external_id' => 'issued-token-row']);
+    }
+
+    public function test_staff_cannot_issue_a_push_token(): void
+    {
+        $staff = User::factory()->create([
+            'role' => 'staff_humas',
+            'password' => 'password',
+            'is_active' => true,
+        ]);
+
+        $this->actingAs($staff)
+            ->postJson('/api/v1/admin/sipp-schedules/push-token')
+            ->assertStatus(403);
+
+        $this->assertSame(0, $staff->tokens()->count());
+    }
+
+    public function test_guests_cannot_issue_a_push_token(): void
+    {
+        $this->postJson('/api/v1/admin/sipp-schedules/push-token')
+            ->assertStatus(401);
+
+        $this->assertSame(0, SippSchedule::query()->count());
+    }
+}

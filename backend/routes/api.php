@@ -159,6 +159,9 @@ Route::prefix('v1/admin')->middleware(['web', 'auth:sanctum', 'admin.role', 'thr
         // fetched rows here — see the `sipp:push` command.
         Route::post('/import', [AdminSippScheduleController::class, 'import'])
             ->middleware('admin.role:admin_it');
+        // Token issuance for that machine, dashboard-side (hosting has no terminal).
+        Route::post('/push-token', [AdminSippScheduleController::class, 'issuePushToken'])
+            ->middleware('admin.role:admin_it');
         Route::post('/sync', [AdminSippScheduleController::class, 'sync'])
             ->middleware('admin.role:admin_it');
     });
