@@ -1,0 +1,22 @@
+ops/SIPP-PUSH.md
+  s_9032e5f89bca8f::t_344ab1cc4e7d4d 205,208-214,219-221
+  s_9032e5f89bca8f::t_8d9dbb5af9a1e5 102-107
+  s_9032e5f89bca8f::t_2f6b89d094fb16 93-94
+  s_9032e5f89bca8f::t_4300690e7cbc98 222
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "80cda229a1407bcc51f6be6fbd8ae758cbb660ba",
+  "prompts": {},
+  "sessions": {
+    "s_9032e5f89bca8f": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_ec134e4feffdXrvCIWXsrjvhrh",
+        "model": "unknown"
+      },
+      "human_author": "ragrin <kwanterpepen@gmail.com>"
+    }
+  }
+}
