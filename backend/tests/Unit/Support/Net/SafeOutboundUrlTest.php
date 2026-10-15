@@ -120,4 +120,95 @@ class SafeOutboundUrlTest extends TestCase
 
         SafeOutboundUrl::fetchOptions('http://127.0.0.1/internal');
     }
+
+    public function test_rejects_private_literal_by_default(): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+
+        SafeOutboundUrl::validate('http://192.168.5.11/list_jadwal_sidang');
+    }
+
+    public function test_allowlisted_host_may_resolve_to_a_private_address(): void
+    {
+        // Office-LAN runner: SIPP only answers on its private address, so the
+        // operator opts that one hostname out of the private-range rejection.
+        $result = SafeOutboundUrl::validate('http://192.168.5.11/list_jadwal_sidang', false, ['192.168.5.11']);
+
+        $this->assertSame('192.168.5.11', $result['host']);
+        $this->assertSame(['192.168.5.11'], $result['addresses']);
+    }
+
+    public function test_allowlist_entries_are_trimmed_and_empties_ignored(): void
+    {
+        $result = SafeOutboundUrl::validate('http://192.168.5.11/feed', false, [' 192.168.5.11 ', '', '  ']);
+
+        $this->assertSame('192.168.5.11', $result['host']);
+    }
+
+    public function test_allowlist_is_scoped_to_the_listed_host(): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+
+        SafeOutboundUrl::validate('http://192.168.5.12/feed', false, ['192.168.5.11']);
+    }
+
+    public function test_allowlist_never_exempts_reserved_space(): void
+    {
+        // Only RFC1918/ULA space is exemptible: a listed host must never reach
+        // reserved space (loopback, link-local, unspecified, IPv4-mapped),
+        // which are the classic SSRF pivot targets.
+        $cases = [
+            ['http://127.0.0.1/feed', '127.0.0.1'],
+            ['http://0.0.0.0/feed', '0.0.0.0'],
+            ['http://169.254.1.1/feed', '169.254.1.1'],
+            ['http://[::1]/feed', '::1'],
+            ['http://[fe80::1]/feed', 'fe80::1'],
+            ['http://[::ffff:127.0.0.1]/feed', '::ffff:127.0.0.1'],
+        ];
+
+        foreach ($cases as [$url, $allowlisted]) {
+            try {
+                SafeOutboundUrl::validate($url, false, [$allowlisted]);
+                $this->fail("Expected {$url} to stay rejected even when allowlisted.");
+            } catch (InvalidArgumentException) {
+                $this->addToAssertionCount(1);
+            }
+        }
+    }
+
+    public function test_hostname_allowlist_entry_does_not_exempt_an_ip_literal_url(): void
+    {
+        // The documented deployment allowlists the hostname (the form the SIPP
+        // URL setting uses). Matching is exact, so an operator who points the
+        // setting at the bare address must allowlist that address instead — a
+        // mismatch fails closed rather than widening the exemption.
+        $this->expectException(InvalidArgumentException::class);
+
+        SafeOutboundUrl::validate('http://192.168.5.11/feed', false, ['sipp.pn-tanahgrogot.go.id']);
+    }
+
+    public function test_allowlist_exempts_ipv6_ula(): void
+    {
+        $result = SafeOutboundUrl::validate('http://[fd00::1]/feed', false, ['fd00::1']);
+
+        $this->assertSame('fd00::1', $result['host']);
+        $this->assertContains('fd00::1', $result['addresses']);
+    }
+
+    public function test_allowlist_matching_is_case_insensitive(): void
+    {
+        $result = SafeOutboundUrl::validate('http://[fd00::1]/feed', false, ['FD00::1']);
+
+        $this->assertSame('fd00::1', $result['host']);
+    }
+
+    public function test_fetch_options_still_pins_dns_for_an_allowlisted_private_host(): void
+    {
+        // The exemption relaxes the address-range policy only: the DNS pin and
+        // the redirect ban still apply, so the SSRF TOCTOU window stays closed.
+        $opts = SafeOutboundUrl::fetchOptions('http://192.168.5.11/list_jadwal_sidang', ['192.168.5.11']);
+
+        $this->assertFalse($opts['allow_redirects']);
+        $this->assertContains('192.168.5.11:80:192.168.5.11', $opts['curl'][CURLOPT_RESOLVE]);
+    }
 }

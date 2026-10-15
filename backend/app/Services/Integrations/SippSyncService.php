@@ -84,7 +84,7 @@ class SippSyncService
         try {
             // SSRF guard: DNS pin + reject private/internal hosts and redirects.
             $response = Http::timeout(20)
-                ->withOptions(SafeOutboundUrl::fetchOptions($sourceUrl))
+                ->withOptions($this->guardOptions($sourceUrl))
                 ->get($sourceUrl);
 
             if ($response->redirect()) {
@@ -373,7 +373,7 @@ class SippSyncService
         try {
             // SSRF guard: DNS pin + reject private/internal hosts and redirects.
             $response = Http::timeout(20)
-                ->withOptions(SafeOutboundUrl::fetchOptions($sourceUrl))
+                ->withOptions($this->guardOptions($sourceUrl))
                 ->get($sourceUrl);
 
             if ($response->redirect()) {
@@ -446,7 +446,7 @@ class SippSyncService
 
         do {
             $response = Http::timeout(20)
-                ->withOptions(SafeOutboundUrl::fetchOptions($apiUrl))
+                ->withOptions($this->guardOptions($apiUrl))
                 ->acceptJson()
                 ->withHeaders(['X-API-KEY' => $apiKey])
                 ->get($apiUrl, [
@@ -577,7 +577,7 @@ class SippSyncService
         }
 
         $response = Http::timeout(20)
-            ->withOptions(SafeOutboundUrl::fetchOptions($statistikUrl))
+            ->withOptions($this->guardOptions($statistikUrl))
             ->acceptJson()
             ->withHeaders(['X-API-KEY' => $apiKey])
             ->get($statistikUrl, [
@@ -631,7 +631,7 @@ class SippSyncService
     {
         // SSRF guard: DNS pin + reject private/internal hosts and redirects.
         $response = Http::timeout(20)
-            ->withOptions(SafeOutboundUrl::fetchOptions($statsUrl))
+            ->withOptions($this->guardOptions($statsUrl))
             ->asForm()
             ->post($statsUrl, [
                 'bulan' => $month,
@@ -658,5 +658,20 @@ class SippSyncService
         }
 
         return $synced;
+    }
+
+    /**
+     * SSRF guard options for a SIPP fetch.
+     *
+     * SIPP is an office-LAN service: on the push runner its hostname resolves
+     * to a private address, which the guard rejects by default. The exemption
+     * is env-gated (OUTBOUND_ALLOWED_PRIVATE_HOSTS) and exact-host, so the
+     * strict policy stays in force for every other host and integration.
+     *
+     * @return array{allow_redirects: false, curl: array<int, list<string>>}
+     */
+    private function guardOptions(string $url): array
+    {
+        return SafeOutboundUrl::fetchOptions($url, (array) config('app.outbound_allowed_private_hosts', []));
     }
 }

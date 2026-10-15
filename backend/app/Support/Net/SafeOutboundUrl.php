@@ -17,13 +17,14 @@ final class SafeOutboundUrl
      * pinned via CURLOPT_RESOLVE, closing the DNS-rebinding TOCTOU window
      * between validation and fetch (AUD-39).
      *
+     * @param  list<string>  $allowedPrivateHosts  exact hostnames exempt from the private-range rejection
      * @return array{allow_redirects: false, curl: array<int, list<string>>}
      *
      * @throws InvalidArgumentException when the URL must not be fetched
      */
-    public static function fetchOptions(string $url): array
+    public static function fetchOptions(string $url, array $allowedPrivateHosts = []): array
     {
-        $result = self::validate($url);
+        $result = self::validate($url, false, $allowedPrivateHosts);
 
         $scheme = strtolower((string) parse_url($url, PHP_URL_SCHEME));
         // Pin the exact connect target: an explicit URL port, else the scheme
@@ -42,13 +43,21 @@ final class SafeOutboundUrl
     /**
      * Validate a URL before an outbound HTTP request.
      *
+     * Private-range addresses are rejected unless the URL host is listed in
+     * $allowedPrivateHosts — the escape hatch for integrations that only exist
+     * on an office LAN (SIPP). Matching is exact (case-insensitive) and
+     * per-host, so one allowlisted name never widens the policy for others.
+     * Reserved space (loopback, link-local) is never exemptible.
+     *
+     * @param  list<string>  $allowedPrivateHosts  exact hostnames exempt from the private-range rejection
      * @return array{host: string, addresses: list<string>} lowercased host and
      *                                                      its resolved addresses (never empty — unresolvable hosts are rejected)
      *
      * @throws InvalidArgumentException when the URL must not be fetched
      */
-    public static function validate(string $url, bool $requireHttps = false): array
+    public static function validate(string $url, bool $requireHttps = false, array $allowedPrivateHosts = []): array
     {
+        $allowedPrivateHosts = self::normalizeHostAllowlist($allowedPrivateHosts);
         $parts = parse_url($url);
         $scheme = strtolower((string) ($parts['scheme'] ?? ''));
         $host = strtolower((string) ($parts['host'] ?? ''));
@@ -104,7 +113,7 @@ final class SafeOutboundUrl
         }
 
         foreach ($addresses ?: [] as $address) {
-            if (! filter_var($address, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE)) {
+            if (self::addressIsForbidden($address, $host, $allowedPrivateHosts)) {
                 throw new InvalidArgumentException('URL tidak boleh mengarah ke alamat privat/internal.');
             }
         }
@@ -118,6 +127,48 @@ final class SafeOutboundUrl
         }
 
         return ['host' => $host, 'addresses' => $addresses];
+    }
+
+    /**
+     * Policy for a single resolved address: reserved space (loopback,
+     * link-local, broadcast) is always forbidden; private space (RFC1918, ULA)
+     * is forbidden unless the URL host was explicitly allowlisted.
+     *
+     * The two flag checks are deliberately separate — FILTER_FLAG_NO_RES_RANGE
+     * does not cover 192.168.0.0/16 or fc00::/7, and lumping them together
+     * would make loopback exemptible along with the LAN.
+     *
+     * @param  list<string>  $allowedPrivateHosts  normalized allowlist
+     */
+    private static function addressIsForbidden(string $address, string $host, array $allowedPrivateHosts): bool
+    {
+        if (filter_var($address, FILTER_VALIDATE_IP, FILTER_FLAG_NO_RES_RANGE) === false) {
+            return true;
+        }
+
+        if (filter_var($address, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE) !== false) {
+            return false;
+        }
+
+        return ! in_array($host, $allowedPrivateHosts, true);
+    }
+
+    /**
+     * Lowercase, trim and drop empty allowlist entries. Normalizing here keeps
+     * matching reliable: an unnormalized entry would silently miss and fail
+     * closed (host stays rejected) instead of surfacing as a config error.
+     *
+     * @param  array<int, mixed>  $hosts
+     * @return list<string>
+     */
+    private static function normalizeHostAllowlist(array $hosts): array
+    {
+        $normalized = array_map(
+            static fn ($host): string => strtolower(trim((string) $host)),
+            array_values($hosts),
+        );
+
+        return array_values(array_filter($normalized, static fn (string $host): bool => $host !== ''));
     }
 
     /**
