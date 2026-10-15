@@ -90,7 +90,8 @@ The runner for PN Tanah Grogot lives on `192.168.5.14` (`production-server`):
 | CA bundle | `/opt/web-cms-runner/ca/full-bundle.pem` |
 | Wrapper | `/opt/web-cms-runner/sipp-push.sh` (injects the CA bundle, reads the env file) |
 | Secrets | `/opt/web-cms-runner/sipp-push.env` (mode `600`) |
-| Cron | `/etc/cron.d/sipp-push` |
+| Cron | `/etc/cron.d/sipp-push` (`0 10,22` UTC = 06:00/18:00 WITA) |
+| Log rotation | `/etc/logrotate.d/sipp-push` (daily, 14, compressed) |
 | Log | `/opt/web-cms-runner/logs/sipp-push.log` |
 
 The wrapper keeps the token out of the crontab and the process list: fill
@@ -98,9 +99,12 @@ The wrapper keeps the token out of the crontab and the process list: fill
 picks them up. It also passes the CA bundle, so the cron entry stays one line.
 
 > [!IMPORTANT]
-> As of 2026-10-15 the cron line is **commented out**: `sipp-push.env` has no
-> token yet, so every run would fail. Uncomment it once the token and the SIPP
-> API key are in place and one manual run succeeds.
+> As of 2026-10-15 the cron line is **enabled** and the runner's env file holds
+> the token and the SIPP API key. The push still fails with `419 CSRF token
+> mismatch` until the release that moves the two `/import` endpoints out of the
+> `web` middleware group reaches production (commit `05c696df`, in 1.21.6) —
+> the local fetch succeeds either way, so the log shows a fetch followed by a
+> rejected push.
 
 Redeploying the runner after a code change is a `tar` of `backend/` (excluding
 `.env`, `storage/`, `bootstrap/cache`, `graphify-out`, `tests` optional), then
@@ -198,12 +202,23 @@ wrapper rather than the command, so the CA bundle and the stored secrets apply
 without repeating them:
 
 ```cron
-0 6,18 * * * sipprunner /opt/web-cms-runner/sipp-push.sh >> /opt/web-cms-runner/logs/sipp-push.log 2>&1
+0 10,22 * * * sipprunner /opt/web-cms-runner/sipp-push.sh >> /opt/web-cms-runner/logs/sipp-push.log 2>&1
 ```
+
+> [!IMPORTANT]
+> Those hours are **UTC**, not local. The deployed runner box (`192.168.5.14`)
+> runs `Etc/UTC` while the office runs WITA (UTC+8), and Debian's cron build
+> has no `CRON_TZ` support (`strings /usr/sbin/cron` finds none), so 10:00 and
+> 22:00 UTC fire at 06:00 and 18:00 WITA. Adjust the hour field when moving the
+> runner to a box with a different clock.
 
 The wrapper reads `SIPP_PUSH_TARGET`, `SIPP_PUSH_TOKEN` and `SIPP_API_KEY` from
 `/opt/web-cms-runner/sipp-push.env` (mode `600`). Keeping the token there rather
 than in the crontab keeps it out of `crontab -l` and the process list.
+
+Log growth is bounded by `/etc/logrotate.d/sipp-push` (daily, 14 rotations,
+compressed, `su sipprunner`). Check it after a runner change with
+`logrotate --debug /etc/logrotate.d/sipp-push`.
 
 ## Security notes
 
