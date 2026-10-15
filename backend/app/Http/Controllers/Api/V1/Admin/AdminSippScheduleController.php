@@ -9,8 +9,10 @@ use App\Http\Resources\Api\V1\Admin\IntegrationRunResource;
 use App\Http\Resources\Api\V1\Admin\SippScheduleResource;
 use App\Models\IntegrationRun;
 use App\Models\SippSchedule;
+use App\Services\Cache\PublicCacheInvalidator;
 use App\Services\Integrations\IntegrationRunCoordinator;
 use App\Services\Integrations\IntegrationSettings;
+use App\Services\Integrations\Sipp\SippScheduleRepository;
 use App\Services\Integrations\SippSyncService;
 use App\Support\LikePattern;
 use App\Support\Net\HostDiagnostics;
@@ -203,6 +205,79 @@ class AdminSippScheduleController extends Controller
         $payload['message'] = "SIPP web dapat dijangkau (HTTP {$response->status()}), tetapi responsnya bukan ping yang diharapkan.";
 
         return response()->json($payload);
+    }
+
+    /**
+     * Push-import: accept schedule rows fetched by a machine that CAN reach
+     * SIPP (office LAN) and reconcile them here exactly like the local sync
+     * would — upsert, deactivate rows the confident fetch no longer returns
+     * for the covered dates, record the run, bust the public caches.
+     *
+     * Restricted to admin_it via route middleware; authenticated with a
+     * Sanctum token (see `sipp:push-token`).
+     */
+    public function import(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'operation' => ['nullable', 'string', 'max:64'],
+            'dates' => ['required', 'array', 'min:1', 'max:31'],
+            'dates.*' => ['date_format:Y-m-d'],
+            'rows' => ['present', 'array', 'max:2000'],
+            'rows.*.external_id' => ['required', 'string', 'max:64'],
+            'rows.*.hearing_date' => ['required', 'date_format:Y-m-d'],
+            'rows.*.hearing_time' => ['nullable', 'string', 'max:16'],
+            'rows.*.case_number' => ['required', 'string', 'max:255'],
+            'rows.*.agenda' => ['nullable', 'string', 'max:255'],
+            'rows.*.courtroom' => ['nullable', 'string', 'max:255'],
+            'rows.*.parties_summary' => ['nullable', 'string', 'max:2000'],
+            'rows.*.source_url' => ['required', 'string', 'max:512'],
+            'rows.*.raw_payload' => ['nullable', 'array'],
+        ]);
+
+        /** @var list<array<string, mixed>> $rows */
+        $rows = $validated['rows'];
+        /** @var list<string> $dates */
+        $dates = array_values(array_unique($validated['dates']));
+
+        $repository = app(SippScheduleRepository::class);
+        $coordinator = app(IntegrationRunCoordinator::class);
+
+        $run = $coordinator->start('sipp', 'push', [
+            'operation' => $validated['operation'] ?? 'push_import',
+            'requested_dates' => $dates,
+        ]);
+
+        $upserted = $repository->upsertReturnedRows($rows);
+        $deactivated = 0;
+
+        foreach ($dates as $date) {
+            $rowsForDate = array_values(array_filter(
+                $rows,
+                fn (array $row): bool => ($row['hearing_date'] ?? null) === $date,
+            ));
+
+            $deactivated += $repository->deactivateMissingRowsForDate($date, $rowsForDate);
+        }
+
+        $coordinator->succeed($run, $upserted, [
+            'operation' => $validated['operation'] ?? 'push_import',
+            'requested_dates' => $dates,
+            'successful_dates' => $dates,
+            'failed_dates' => [],
+            'warnings' => [],
+            'rows_upserted' => $upserted,
+            'rows_deactivated' => $deactivated,
+        ]);
+
+        app(PublicCacheInvalidator::class)->invalidate();
+
+        return response()->json([
+            'status' => 'success',
+            'rows_upserted' => $upserted,
+            'rows_deactivated' => $deactivated,
+            'dates' => $dates,
+            'run_id' => $run->getKey(),
+        ]);
     }
 
     public function index(Request $request): JsonResponse

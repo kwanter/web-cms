@@ -108,6 +108,9 @@ Route::prefix('v1/admin')->middleware(['web', 'auth:sanctum', 'admin.role', 'thr
 
     // Case Statistics CRUD, admin_it only (sensitive judicial data)
     Route::post('case-statistics/sync', [App\Http\Controllers\Api\V1\Admin\CaseStatisticController::class, 'sync'])->middleware('admin.role:admin_it');
+    // Push-import: an office-LAN machine (which can reach SIPP) posts the
+    // fetched figures here — see the `sipp:push` command.
+    Route::post('case-statistics/import', [App\Http\Controllers\Api\V1\Admin\CaseStatisticController::class, 'import'])->middleware('admin.role:admin_it');
     Route::apiResource('case-statistics', App\Http\Controllers\Api\V1\Admin\CaseStatisticController::class)->except(['destroy'])->middleware('admin.role:admin_it');
     Route::delete('case-statistics/{case_statistic}', [App\Http\Controllers\Api\V1\Admin\CaseStatisticController::class, 'destroy'])->middleware('admin.role:admin_it');
 
@@ -151,6 +154,10 @@ Route::prefix('v1/admin')->middleware(['web', 'auth:sanctum', 'admin.role', 'thr
         Route::get('/', [AdminSippScheduleController::class, 'index']);
         Route::get('/status', [AdminSippScheduleController::class, 'status']);
         Route::get('/ping', [AdminSippScheduleController::class, 'ping'])
+            ->middleware('admin.role:admin_it');
+        // Push-import: an office-LAN machine (which can reach SIPP) posts the
+        // fetched rows here — see the `sipp:push` command.
+        Route::post('/import', [AdminSippScheduleController::class, 'import'])
             ->middleware('admin.role:admin_it');
         Route::post('/sync', [AdminSippScheduleController::class, 'sync'])
             ->middleware('admin.role:admin_it');

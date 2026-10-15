@@ -8,6 +8,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Resources\Api\V1\Admin\CaseStatisticResource;
 use App\Models\CaseStatistic;
 use App\Services\Cache\PublicCacheInvalidator;
+use App\Services\Integrations\IntegrationRunCoordinator;
 use App\Services\Integrations\SippSyncService;
 use App\Support\LikePattern;
 use Illuminate\Http\JsonResponse;
@@ -67,6 +68,71 @@ class CaseStatisticController extends Controller
         $caseStatistic = CaseStatistic::query()->create($validated);
 
         return response()->json(['data' => $caseStatistic], 201);
+    }
+
+    /**
+     * Push-import: accept statistics fetched by a machine that CAN reach SIPP
+     * (office LAN). Upsert semantics match the local sync — existing
+     * (period, case_type, classification) rows are updated, not duplicated.
+     */
+    public function import(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'period' => ['required', 'string', 'regex:/^\d{4}-\d{2}$/'],
+            'rows' => ['present', 'array', 'max:100'],
+            'rows.*.case_type' => ['required', 'in:pidana,perdata'],
+            'rows.*.classification' => ['required', 'string', 'max:255'],
+            'rows.*.sisa_bulan_lalu' => ['required', 'integer', 'min:0'],
+            'rows.*.perkara_masuk' => ['required', 'integer', 'min:0'],
+            'rows.*.putus' => ['required', 'integer', 'min:0'],
+            'rows.*.minutasi' => ['required', 'integer', 'min:0'],
+            'rows.*.belum_minutasi' => ['required', 'integer', 'min:0'],
+            'rows.*.sisa' => ['required', 'integer', 'min:0'],
+        ]);
+
+        $period = $validated['period'];
+        $coordinator = app(IntegrationRunCoordinator::class);
+
+        $run = $coordinator->start('sipp_stats', 'push', [
+            'operation' => 'push_import',
+            'period' => $period,
+        ]);
+
+        $upserted = 0;
+
+        foreach ($validated['rows'] as $row) {
+            CaseStatistic::query()->updateOrCreate(
+                [
+                    'period' => $period,
+                    'case_type' => $row['case_type'],
+                    'classification' => $row['classification'],
+                ],
+                [
+                    'sisa_bulan_lalu' => $row['sisa_bulan_lalu'],
+                    'perkara_masuk' => $row['perkara_masuk'],
+                    'putus' => $row['putus'],
+                    'minutasi' => $row['minutasi'],
+                    'belum_minutasi' => $row['belum_minutasi'],
+                    'sisa' => $row['sisa'],
+                ],
+            );
+            $upserted++;
+        }
+
+        $coordinator->succeed($run, $upserted, [
+            'operation' => 'push_import',
+            'period' => $period,
+            'rows_upserted' => $upserted,
+        ]);
+
+        app(PublicCacheInvalidator::class)->invalidate();
+
+        return response()->json([
+            'status' => 'success',
+            'rows_upserted' => $upserted,
+            'period' => $period,
+            'run_id' => $run->getKey(),
+        ]);
     }
 
     /**

@@ -1,0 +1,209 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature;
+
+use App\Models\CaseStatistic;
+use App\Models\IntegrationRun;
+use App\Models\SippSchedule;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Cache;
+use Tests\TestCase;
+
+/**
+ * Push-import endpoints: an office-LAN machine fetches SIPP (which the
+ * hosting cannot reach) and POSTs the result to production. Semantics must
+ * match the local SIPP sync: upsert + bump last_seen_at, deactivate rows the
+ * confident fetch no longer returns, record an IntegrationRun, and bust the
+ * public caches.
+ */
+class SippPushImportTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private function adminToken(): string
+    {
+        $admin = User::factory()->create([
+            'role' => 'admin_it',
+            'password' => 'password',
+            'is_active' => true,
+        ]);
+
+        return $admin->createToken('office-sync')->plainTextToken;
+    }
+
+    private function schedulePayload(string $date = '2026-10-15'): array
+    {
+        return [
+            'operation' => 'rolling_window',
+            'dates' => [$date],
+            'rows' => [[
+                'external_id' => 'push-row-1',
+                'hearing_date' => $date,
+                'hearing_time' => '09:00',
+                'case_number' => '11/Pdt/2026/PN.Tgt',
+                'agenda' => 'Sidang Pertama',
+                'courtroom' => 'Ruang 1',
+                'parties_summary' => 'Pihak: A',
+                'source_url' => 'https://sipp.pn-tanahgrogot.go.id/api/v1/jadwal-sidang',
+            ]],
+        ];
+    }
+
+    public function test_push_import_upserts_rows_and_deactivates_missing_ones(): void
+    {
+        $token = $this->adminToken();
+
+        SippSchedule::query()->create([
+            'external_id' => 'stale-row',
+            'hearing_date' => '2026-10-15',
+            'hearing_time' => '08:00',
+            'case_number' => '99/Lama/2026/PN.Tgt',
+            'source_url' => 'https://sipp.pn-tanahgrogot.go.id/list_jadwal_sidang',
+            'is_active' => true,
+        ]);
+
+        Cache::put('homepage:payload', ['stale' => true], now()->addHour());
+
+        $this->withHeader('Authorization', "Bearer {$token}")
+            ->postJson('/api/v1/admin/sipp-schedules/import', $this->schedulePayload())
+            ->assertOk()
+            ->assertJsonPath('status', 'success')
+            ->assertJsonPath('rows_upserted', 1)
+            ->assertJsonPath('rows_deactivated', 1);
+
+        $this->assertDatabaseHas('sipp_schedules', [
+            'external_id' => 'push-row-1',
+            'case_number' => '11/Pdt/2026/PN.Tgt',
+            'is_active' => true,
+        ]);
+        $this->assertNotNull(SippSchedule::query()->where('external_id', 'push-row-1')->value('last_seen_at'));
+
+        $this->assertFalse(
+            SippSchedule::query()->where('external_id', 'stale-row')->value('is_active'),
+            'Rows the pushed payload does not contain must be deactivated for the covered dates.',
+        );
+
+        $this->assertDatabaseHas('integration_runs', [
+            'integration_name' => 'sipp',
+            'status' => 'success',
+        ]);
+        $this->assertFalse(Cache::has('homepage:payload'), 'Push import must bust public caches.');
+    }
+
+    public function test_push_import_validates_rows(): void
+    {
+        $token = $this->adminToken();
+
+        $payload = $this->schedulePayload();
+        unset($payload['rows'][0]['external_id']);
+
+        $this->withHeader('Authorization', "Bearer {$token}")
+            ->postJson('/api/v1/admin/sipp-schedules/import', $payload)
+            ->assertStatus(422)
+            ->assertJsonValidationErrors(['rows.0.external_id']);
+    }
+
+    public function test_push_import_requires_an_admin_token(): void
+    {
+        $this->postJson('/api/v1/admin/sipp-schedules/import', $this->schedulePayload())
+            ->assertStatus(401);
+
+        $staff = User::factory()->create([
+            'role' => 'staff_humas',
+            'password' => 'password',
+            'is_active' => true,
+        ]);
+
+        $this->withHeader('Authorization', 'Bearer '.$staff->createToken('staff')->plainTextToken)
+            ->postJson('/api/v1/admin/sipp-schedules/import', $this->schedulePayload())
+            ->assertStatus(403);
+    }
+
+    public function test_statistics_push_import_upserts_and_records_a_run(): void
+    {
+        $token = $this->adminToken();
+
+        Cache::put('homepage:payload', ['stale' => true], now()->addHour());
+
+        $this->withHeader('Authorization', "Bearer {$token}")
+            ->postJson('/api/v1/admin/case-statistics/import', [
+                'period' => '2026-10',
+                'rows' => [[
+                    'case_type' => 'perdata',
+                    'classification' => 'Gugatan',
+                    'sisa_bulan_lalu' => 3,
+                    'perkara_masuk' => 4,
+                    'putus' => 2,
+                    'minutasi' => 2,
+                    'belum_minutasi' => 0,
+                    'sisa' => 5,
+                ]],
+            ])
+            ->assertOk()
+            ->assertJsonPath('status', 'success')
+            ->assertJsonPath('rows_upserted', 1);
+
+        $this->assertDatabaseHas('case_statistics', [
+            'period' => '2026-10',
+            'case_type' => 'perdata',
+            'classification' => 'Gugatan',
+            'sisa' => 5,
+        ]);
+
+        $this->assertDatabaseHas('integration_runs', [
+            'integration_name' => 'sipp_stats',
+            'status' => 'success',
+        ]);
+        $this->assertFalse(Cache::has('homepage:payload'));
+
+        // Re-push updates in place instead of duplicating.
+        $this->withHeader('Authorization', "Bearer {$token}")
+            ->postJson('/api/v1/admin/case-statistics/import', [
+                'period' => '2026-10',
+                'rows' => [[
+                    'case_type' => 'perdata',
+                    'classification' => 'Gugatan',
+                    'sisa_bulan_lalu' => 3,
+                    'perkara_masuk' => 9,
+                    'putus' => 2,
+                    'minutasi' => 2,
+                    'belum_minutasi' => 0,
+                    'sisa' => 10,
+                ]],
+            ])
+            ->assertOk();
+
+        $this->assertSame(1, CaseStatistic::query()->where('period', '2026-10')->count());
+        $this->assertSame(9, (int) CaseStatistic::query()->where('period', '2026-10')->value('perkara_masuk'));
+    }
+
+    public function test_statistics_push_import_validates_case_type(): void
+    {
+        $token = $this->adminToken();
+
+        $this->withHeader('Authorization', "Bearer {$token}")
+            ->postJson('/api/v1/admin/case-statistics/import', [
+                'period' => '2026-10',
+                'rows' => [['case_type' => 'pidana_anak', 'classification' => 'X']],
+            ])
+            ->assertStatus(422)
+            ->assertJsonValidationErrors(['rows.0.case_type']);
+    }
+
+    public function test_run_is_not_recorded_when_validation_fails(): void
+    {
+        $token = $this->adminToken();
+
+        $this->withHeader('Authorization', "Bearer {$token}")
+            ->postJson('/api/v1/admin/sipp-schedules/import', [
+                'dates' => [], // min:1 fails
+                'rows' => [],
+            ])
+            ->assertStatus(422);
+
+        $this->assertSame(0, IntegrationRun::query()->count());
+    }
+}
