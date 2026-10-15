@@ -1,0 +1,28 @@
+backend/tests/Feature/SippPushImportTest.php
+  s_9032e5f89bca8f::t_b2939175b5d7df 213-239
+  s_9032e5f89bca8f::t_9df6bc926a09bd 11,13-14,16
+backend/tests/Feature/Middleware/RouteMiddlewareMatrixTest.php
+  s_9032e5f89bca8f::t_5b64ab7135b1cd 120-122,125
+  s_9032e5f89bca8f::t_d800fc0e582291 20-33
+  s_9032e5f89bca8f::t_8bab54ce5f4ec5 66-85
+  s_9032e5f89bca8f::t_64cbc70a4b6d53 179
+  s_9032e5f89bca8f::t_3fa6e29d553d99 229
+backend/routes/api.php
+  s_9032e5f89bca8f::t_cbce2bef70f098 49-62
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "05c696dff52946837904d07857ca5169fd16c563",
+  "prompts": {},
+  "sessions": {
+    "s_9032e5f89bca8f": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_ec134e4feffdXrvCIWXsrjvhrh",
+        "model": "unknown"
+      },
+      "human_author": "ragrin <kwanterpepen@gmail.com>"
+    }
+  }
+}
