@@ -46,6 +46,20 @@ Route::prefix('v1/auth')->middleware(['web', 'throttle:api'])->group(function ()
     Route::get('/user', MeController::class)->middleware('auth:sanctum')->name('api.v1.auth.user');
 });
 
+// Push-import endpoints for the office-LAN `sipp:push` runner. Deliberately
+// OUTSIDE the `web` group below: that client authenticates with a Sanctum
+// personal access token and has no session, so the session + CSRF middleware the
+// rest of the admin API depends on can never be satisfied — production answered
+// 419 CSRF mismatch for a valid token. Staying stateless also means a logged-in
+// admin's browser cannot drive these write endpoints cross-site.
+Route::prefix('v1/admin')->middleware(['auth:sanctum', 'throttle:api'])->group(function (): void {
+    Route::post('sipp-schedules/import', [AdminSippScheduleController::class, 'import'])
+        ->middleware('admin.role:admin_it');
+
+    Route::post('case-statistics/import', [App\Http\Controllers\Api\V1\Admin\CaseStatisticController::class, 'import'])
+        ->middleware('admin.role:admin_it');
+});
+
 // Admin API routes (requires Sanctum auth + admin role)
 Route::prefix('v1/admin')->middleware(['web', 'auth:sanctum', 'admin.role', 'throttle:api'])->group(function (): void {
     // Dashboard
@@ -108,9 +122,6 @@ Route::prefix('v1/admin')->middleware(['web', 'auth:sanctum', 'admin.role', 'thr
 
     // Case Statistics CRUD, admin_it only (sensitive judicial data)
     Route::post('case-statistics/sync', [App\Http\Controllers\Api\V1\Admin\CaseStatisticController::class, 'sync'])->middleware('admin.role:admin_it');
-    // Push-import: an office-LAN machine (which can reach SIPP) posts the
-    // fetched figures here — see the `sipp:push` command.
-    Route::post('case-statistics/import', [App\Http\Controllers\Api\V1\Admin\CaseStatisticController::class, 'import'])->middleware('admin.role:admin_it');
     Route::apiResource('case-statistics', App\Http\Controllers\Api\V1\Admin\CaseStatisticController::class)->except(['destroy'])->middleware('admin.role:admin_it');
     Route::delete('case-statistics/{case_statistic}', [App\Http\Controllers\Api\V1\Admin\CaseStatisticController::class, 'destroy'])->middleware('admin.role:admin_it');
 
@@ -154,10 +165,6 @@ Route::prefix('v1/admin')->middleware(['web', 'auth:sanctum', 'admin.role', 'thr
         Route::get('/', [AdminSippScheduleController::class, 'index']);
         Route::get('/status', [AdminSippScheduleController::class, 'status']);
         Route::get('/ping', [AdminSippScheduleController::class, 'ping'])
-            ->middleware('admin.role:admin_it');
-        // Push-import: an office-LAN machine (which can reach SIPP) posts the
-        // fetched rows here — see the `sipp:push` command.
-        Route::post('/import', [AdminSippScheduleController::class, 'import'])
             ->middleware('admin.role:admin_it');
         // Token issuance for that machine, dashboard-side (hosting has no terminal).
         Route::post('/push-token', [AdminSippScheduleController::class, 'issuePushToken'])
