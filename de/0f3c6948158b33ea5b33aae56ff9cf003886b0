@@ -1,0 +1,21 @@
+backend/app/Support/Net/SafeOutboundUrl.php
+  s_9032e5f89bca8f::t_20e69df6116572 44-53,60-65
+backend/tests/Unit/Support/Net/SafeOutboundUrlTest.php
+  s_9032e5f89bca8f::t_715855efc2128b 248-256
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "de0f3c6948158b33ea5b33aae56ff9cf003886b0",
+  "prompts": {},
+  "sessions": {
+    "s_9032e5f89bca8f": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_ec134e4feffdXrvCIWXsrjvhrh",
+        "model": "unknown"
+      },
+      "human_author": "ragrin <kwanterpepen@gmail.com>"
+    }
+  }
+}
