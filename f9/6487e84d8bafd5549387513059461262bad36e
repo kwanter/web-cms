@@ -1,0 +1,50 @@
+backend/app/Http/Controllers/Api/V1/Admin/AdminSippScheduleController.php
+  s_85bb3573b41893::t_6f3c0c3c1416bb 13,16-17,20-21
+  s_85bb3573b41893::t_362542fb978222 154
+  s_85bb3573b41893::t_2a91bdad910f37 78
+  s_85bb3573b41893::t_6e39f4f836b97d 113-153,155-207
+  s_85bb3573b41893::t_8438396e4785fe 22
+frontend/src/hooks/use-sipp-schedules.ts
+  s_85bb3573b41893::t_fd910160ea6ded 11,18,44-46,54-55,128-147,168-170
+frontend/src/components/cms/sipp-sync-status-card.test.tsx
+  s_85bb3573b41893::t_f9385f99cbc193 1-118,120-121
+  s_85bb3573b41893::t_97801e76be7d6f 119
+frontend/src/components/cms/sipp-sync-status-card.tsx
+  s_85bb3573b41893::t_be539562377c3e 12,20-22,31-33,87-144
+  s_85bb3573b41893::t_281f3ab6e7093c 197-198
+  s_85bb3573b41893::t_020be99e83b51c 145-146
+frontend/src/app/cms/dashboard/sipp-schedules/page.tsx
+  s_85bb3573b41893::t_579e0458664935 70-72
+  s_85bb3573b41893::t_df8230070612da 93-95
+backend/routes/api.php
+  s_85bb3573b41893::t_76b1a8a70dd48a 153-154
+backend/app/Support/Net/HostDiagnostics.php
+  s_85bb3573b41893::t_a429f88814bb02 15-43
+  s_85bb3573b41893::t_27984d880a4937 14
+backend/tests/Feature/SippPingTest.php
+  s_85bb3573b41893::t_2a91bdad910f37 10,71
+  s_85bb3573b41893::t_1cd81af7267fd6 64,116
+  s_85bb3573b41893::t_b2744608cd58a0 1-9,11-63,65-70,72-73,78-115,117-120
+  s_85bb3573b41893::t_c459ebd41ee604 74-77
+frontend/src/lib/cms-admin-types.ts
+  s_85bb3573b41893::t_5dc150dd080a19 573-590
+frontend/src/lib/cms-admin/sipp.ts
+  s_85bb3573b41893::t_454da30fdc0f0d 5,25-29
+  s_85bb3573b41893::t_d27e0c08fa5c02 30-31
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "f96487e84d8bafd5549387513059461262bad36e",
+  "prompts": {},
+  "sessions": {
+    "s_85bb3573b41893": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_ec8502af5ffe7UjEgqZ3g2xBiD",
+        "model": "unknown"
+      },
+      "human_author": "ragrin <kwanterpepen@gmail.com>"
+    }
+  }
+}
