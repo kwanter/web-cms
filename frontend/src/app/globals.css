@@ -171,10 +171,19 @@ body {
   font-size: calc(16px * var(--user-font-scale));
 }
 
-
-a {
-  color: inherit;
-  text-decoration: none;
+@layer base {
+  /* This reset must stay in the base layer. An unlayered `a { color }` wins
+     over every layered Tailwind utility regardless of specificity (cascade
+     layers: unlayered normal declarations beat layered ones), which silently
+     killed `text-*` on anchors — so a `Button asChild` + <Link>, and a Badge
+     rendered as an anchor, painted inherited dark text on the maroon
+     `bg-primary` background. Scoped overrides that must still beat utilities
+     (`.public-shell a`, `body[data-contrast=…] a`, `.article-body a`) stay
+     unlayered on purpose. */
+  a {
+    color: inherit;
+    text-decoration: none;
+  }
 }
 
 img {
