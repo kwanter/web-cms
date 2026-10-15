@@ -4248,6 +4248,10 @@ body[data-contrast="yellow_black"] .ketua-page__profile-copy p:not(.ketua-page__
   font-size: 0.925rem;
   line-height: 1.6;
   color: var(--text);
+  /* SIPP sends one <br /> per defendant; SippPartyText::normalize() keeps
+     those as newlines, so the dialog shows one defendant per line. The
+     homepage card stays single-line (white-space: nowrap + ellipsis). */
+  white-space: pre-line;
 }
 
 .perkara-detail__parties--empty {

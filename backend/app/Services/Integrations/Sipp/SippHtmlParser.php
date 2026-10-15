@@ -232,15 +232,6 @@ class SippHtmlParser
         $courtroom = $hasDateInSecondCell
             ? ($cells[4] ?? null)
             : ($cells[count($cells) - 1] ?? null);
-        $parties = collect($cells)
-            ->filter(fn (string $cell): bool => $cell !== $caseNumber
-                && $cell !== $agenda
-                && $cell !== $courtroom
-                && $cell !== ''
-                && $cell !== '[Detil]'
-                && ! in_array(mb_strtoupper($cell), ['TIDAK', 'YA'], true)
-            )
-            ->implode(' | ');
 
         return [
             'external_id' => sha1(implode('|', [$caseNumber, $dateValue ?? '', $hearingTime ?? '', $agenda ?? ''])),
@@ -249,7 +240,14 @@ class SippHtmlParser
             'case_number' => $caseNumber,
             'agenda' => $agenda,
             'courtroom' => $courtroom,
-            'parties_summary' => $parties ?: null,
+            // This table has no parties column (No | Tanggal Sidang | Nomor
+            // Perkara | Sidang Keliling | Ruangan | Agenda | Detil), so there is
+            // nothing to read here. Joining the leftover cells used to store
+            // "1 | Kamis, 15 Okt. 2026" — the row index and date — and that junk
+            // replaced real defendant data whenever the sync fell back to
+            // scraping. The JSON API is the only source of parties; leave it
+            // null so the UI shows its empty state instead of a wrong answer.
+            'parties_summary' => null,
             'source_url' => $sourceUrl,
             'raw_payload' => $cells,
             'is_active' => true,

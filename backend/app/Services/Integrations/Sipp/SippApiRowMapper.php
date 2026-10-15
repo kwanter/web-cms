@@ -103,7 +103,7 @@ class SippApiRowMapper
             'case_number' => $caseNumber,
             'agenda' => $agenda,
             'courtroom' => isset($item['ruangan']) && is_string($item['ruangan']) && $item['ruangan'] !== '' ? $item['ruangan'] : null,
-            'parties_summary' => $party,
+            'parties_summary' => SippPartyText::normalize($party),
             'source_url' => $sourceUrl,
             'raw_payload' => $item,
             'is_active' => true,
