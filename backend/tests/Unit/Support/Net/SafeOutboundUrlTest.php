@@ -211,4 +211,47 @@ class SafeOutboundUrlTest extends TestCase
         $this->assertFalse($opts['allow_redirects']);
         $this->assertContains('192.168.5.11:80:192.168.5.11', $opts['curl'][CURLOPT_RESOLVE]);
     }
+
+    public function test_fetch_options_brackets_ipv6_addresses_in_the_resolve_pin(): void
+    {
+        // curl's CURLOPT_RESOLVE parser requires bracketed IPv6 literals: the
+        // unbracketed host:port:addr form is rejected outright ("Could not
+        // parse CURLOPT_RESOLVE entry"), which fails the whole request for any
+        // host that resolves to an IPv6 address.
+        $opts = SafeOutboundUrl::fetchOptions('https://[2606:4700:4700::1111]/feed');
+
+        $this->assertContains(
+            '[2606:4700:4700::1111]:443:[2606:4700:4700::1111]',
+            $opts['curl'][CURLOPT_RESOLVE],
+        );
+    }
+
+    public function test_resolve_pin_uses_one_comma_separated_entry_per_host_port(): void
+    {
+        // curl honours only one CURLOPT_RESOLVE entry per host:port and ignores
+        // the rest — emitting one entry per address made a dual-stack host pin
+        // to whichever family came last, so an unreachable family failed the
+        // whole fetch instead of falling back. All validated addresses must
+        // ride in a single entry.
+        $pin = SafeOutboundUrl::buildResolvePin('example.com', 443, ['1.1.1.1', '2606:4700:4700::1111']);
+
+        $this->assertSame(['example.com:443:1.1.1.1,[2606:4700:4700::1111]'], $pin);
+    }
+
+    public function test_resolve_pin_brackets_an_ipv6_literal_host(): void
+    {
+        $pin = SafeOutboundUrl::buildResolvePin('2606:4700:4700::1111', 443, ['2606:4700:4700::1111']);
+
+        $this->assertSame(['[2606:4700:4700::1111]:443:[2606:4700:4700::1111]'], $pin);
+    }
+
+    public function test_resolve_pin_keeps_ipv4_entries_unchanged(): void
+    {
+        $this->assertSame(['1.1.1.1:80:1.1.1.1'], SafeOutboundUrl::buildResolvePin('1.1.1.1', 80, ['1.1.1.1']));
+    }
+
+    public function test_resolve_pin_is_empty_without_addresses(): void
+    {
+        $this->assertSame([], SafeOutboundUrl::buildResolvePin('example.com', 443, []));
+    }
 }
