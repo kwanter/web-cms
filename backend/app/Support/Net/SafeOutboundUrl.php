@@ -32,12 +32,45 @@ final class SafeOutboundUrl
         // a host:443 entry curl never uses, leaving the real connect unpinned.
         $port = parse_url($url, PHP_URL_PORT) ?? ($scheme === 'https' ? 443 : 80);
 
-        $resolve = [];
-        foreach ($result['addresses'] as $ip) {
-            $resolve[] = "{$result['host']}:{$port}:{$ip}";
-        }
+        $resolve = self::buildResolvePin($result['host'], (int) $port, $result['addresses']);
 
         return ['allow_redirects' => false, 'curl' => [CURLOPT_RESOLVE => $resolve]];
+    }
+
+    /**
+     * Build the CURLOPT_RESOLVE pin for one host.
+     *
+     * One entry per host:port, with every validated address comma-separated
+     * inside it — curl honours only the first entry it sees for a host:port and
+     * drops the rest, so one entry per address would pin a dual-stack host to
+     * whichever family came last and fail the fetch instead of falling back.
+     * Inside the entry, curl also needs IPv6 literals bracketed (host field and
+     * address field both): the plain `host:port:addr` form is rejected outright
+     * with "Could not parse CURLOPT_RESOLVE entry".
+     *
+     * @param  list<string>  $addresses  addresses that already passed validate()
+     * @return list<string>
+     */
+    public static function buildResolvePin(string $host, int $port, array $addresses): array
+    {
+        if ($addresses === []) {
+            return [];
+        }
+
+        $pinned = implode(',', array_map(
+            static fn (string $address): string => self::bracketIfIpv6Literal($address),
+            $addresses,
+        ));
+
+        return [self::bracketIfIpv6Literal($host).":{$port}:".$pinned];
+    }
+
+    /**
+     * curl's CURLOPT_RESOLVE parser needs IPv6 literals bracketed.
+     */
+    private static function bracketIfIpv6Literal(string $value): string
+    {
+        return str_contains($value, ':') ? "[{$value}]" : $value;
     }
 
     /**
