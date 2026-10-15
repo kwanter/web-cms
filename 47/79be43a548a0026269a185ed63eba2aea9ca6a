@@ -1,0 +1,38 @@
+frontend/src/components/cms/sipp-push-token-card.tsx
+  s_85bb3573b41893::t_9f5ab263b9b3f8 1-72
+frontend/src/components/cms/sipp-push-token-card.test.tsx
+  s_85bb3573b41893::t_406f8194fb770a 1-69
+backend/tests/Feature/SippPushTokenTest.php
+  s_85bb3573b41893::t_65473e1dc442c8 1-79
+frontend/src/lib/cms-admin-types.ts
+  s_85bb3573b41893::t_d0e2612872c193 573-580
+ops/SIPP-PUSH.md
+  s_85bb3573b41893::t_ed89254e357a56 17,19-21,23-24
+frontend/src/app/cms/dashboard/sipp-schedules/page.tsx
+  s_85bb3573b41893::t_967b47176930f8 7,99
+  s_85bb3573b41893::t_cb96ab9eba808b 100
+backend/app/Http/Controllers/Api/V1/Admin/AdminSippScheduleController.php
+  s_85bb3573b41893::t_7d7ac965bb2ff5 211-225
+  s_85bb3573b41893::t_45caa5008d8b62 210
+frontend/src/lib/cms-admin/sipp.ts
+  s_85bb3573b41893::t_346dc180780fda 6
+  s_85bb3573b41893::t_7526d639cc61ed 33-40
+backend/routes/api.php
+  s_85bb3573b41893::t_24071b1237531c 162-164
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "4779be43a548a0026269a185ed63eba2aea9ca6a",
+  "prompts": {},
+  "sessions": {
+    "s_85bb3573b41893": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_ec8502af5ffe7UjEgqZ3g2xBiD",
+        "model": "unknown"
+      },
+      "human_author": "ragrin <kwanterpepen@gmail.com>"
+    }
+  }
+}
