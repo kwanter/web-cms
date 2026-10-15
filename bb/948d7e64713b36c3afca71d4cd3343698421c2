@@ -1,0 +1,32 @@
+ops/SIPP-PUSH.md
+  s_9032e5f89bca8f::t_180190d5574a85 110-116
+  s_9032e5f89bca8f::t_c399aa8c932379 5-10,21-22,24-25,31-41,43-58,60-68,72-99,105-109
+  s_9032e5f89bca8f::t_baf48ee983a2b7 196-198,201,204-206
+  s_9032e5f89bca8f::t_3773d8c1db4c62 100-104
+  s_9032e5f89bca8f::t_6a1593ebce44b7 129-138,141-142,145-150
+  s_e3c018eb2a5f05::t_bb0e5ae24789b1 117,151,207
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "bb948d7e64713b36c3afca71d4cd3343698421c2",
+  "prompts": {},
+  "sessions": {
+    "s_9032e5f89bca8f": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_ec134e4feffdXrvCIWXsrjvhrh",
+        "model": "unknown"
+      },
+      "human_author": "ragrin <kwanterpepen@gmail.com>"
+    },
+    "s_e3c018eb2a5f05": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a12b38-04d3-7f12-a790-f3e9b3add0b6",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "ragrin <kwanterpepen@gmail.com>"
+    }
+  }
+}
