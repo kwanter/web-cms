@@ -219,6 +219,12 @@ class SippPushImportTest extends TestCase
         // token while these tests passed, because Laravel skips CSRF under
         // runningUnitTests() — hence an assertion on the middleware stack
         // itself rather than on a response.
+        //
+        // There is deliberately no behavioural counterpart asserting that a
+        // session-authenticated client is rejected: actingAs() injects a user
+        // into the `web` guard, which Sanctum checks before the bearer token,
+        // so such a test would assert the opposite of the production invariant.
+        // Absence of StartSession below is what makes a session impossible.
         $router = app('router');
 
         foreach ([
