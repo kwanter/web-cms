@@ -190,6 +190,30 @@ class SippPushCommandTest extends TestCase
             ->assertFailed();
     }
 
+    public function test_push_accepts_and_persists_the_sipp_api_key(): void
+    {
+        // A fresh runner has no dashboard: the key must be settable here.
+        Setting::query()->where('key', 'sipp_api_key')->update(['value' => '']);
+
+        $this->fakeSippAndTarget();
+
+        $this->artisan('sipp:push', [
+            '--target' => self::TARGET,
+            '--token' => 'test-token',
+            '--sipp-api-key' => 'sipp_runner_key',
+            '--skip-statistics' => true,
+        ])->assertSuccessful();
+
+        $this->assertSame(
+            'sipp_runner_key',
+            Setting::query()->where('key', 'sipp_api_key')->value('value'),
+        );
+
+        // The API path was used (key accepted), not the HTML scrape.
+        Http::assertSent(fn (Request $request) => str_contains($request->url(), 'sipp-api/api/v1/jadwal-sidang')
+            && $request->hasHeader('X-API-KEY', 'sipp_runner_key'));
+    }
+
     public function test_local_sync_rows_are_staged_before_pushing(): void
     {
         $this->fakeSippAndTarget();
