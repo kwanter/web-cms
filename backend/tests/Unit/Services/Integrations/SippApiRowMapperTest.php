@@ -95,4 +95,60 @@ class SippApiRowMapperTest extends TestCase
             $row['external_id'],
         );
     }
+
+    public function test_case_type_follows_the_official_classification_ranges(): void
+    {
+        $this->assertSame('perdata', SippApiRowMapper::caseTypeForClassification(1));
+        $this->assertSame('perdata', SippApiRowMapper::caseTypeForClassification(100));
+        $this->assertSame('pidana', SippApiRowMapper::caseTypeForClassification(111));
+        $this->assertSame('pidana', SippApiRowMapper::caseTypeForClassification(118));
+        $this->assertNull(SippApiRowMapper::caseTypeForClassification(0));
+        $this->assertNull(SippApiRowMapper::caseTypeForClassification(105));
+    }
+
+    public function test_statistics_row_skips_suppressed_and_unknown_classifications(): void
+    {
+        $suppressed = SippApiRowMapper::statisticsRowFromApi([
+            'klasifikasi' => 118,
+            'nama' => 'Pidana Anak',
+            'disuppress' => true,
+        ], '2026-07');
+
+        $this->assertNull($suppressed);
+
+        $unknown = SippApiRowMapper::statisticsRowFromApi([
+            'klasifikasi' => 105,
+            'nama' => 'Abstrak',
+            'sisa' => 3,
+        ], '2026-07');
+
+        $this->assertNull($unknown);
+    }
+
+    public function test_statistics_row_maps_the_full_sipp_figures(): void
+    {
+        $row = SippApiRowMapper::statisticsRowFromApi([
+            'klasifikasi' => 111,
+            'nama' => 'Penipuan',
+            'sisa_bulan_lalu' => 2,
+            'masuk' => 5,
+            'putus' => 1,
+            'putus_sudah_minutasi' => 1,
+            'belum_minutasi' => 0,
+            'sisa' => 6,
+            'disuppress' => false,
+        ], '2026-07');
+
+        $this->assertSame([
+            'period' => '2026-07',
+            'case_type' => 'pidana',
+            'classification' => 'Penipuan',
+            'sisa_bulan_lalu' => 2,
+            'perkara_masuk' => 5,
+            'putus' => 1,
+            'minutasi' => 1,
+            'belum_minutasi' => 0,
+            'sisa' => 6,
+        ], $row);
+    }
 }
