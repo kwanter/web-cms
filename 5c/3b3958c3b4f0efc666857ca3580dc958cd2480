@@ -1,0 +1,33 @@
+backend/tests/Unit/Support/Net/SafeOutboundUrlTest.php
+  s_9032e5f89bca8f::t_8056fa1b7f3e29 123-154,156-157,170,172-176,188-213
+  s_9032e5f89bca8f::t_aa30eddda8c58b 155,158-169,171,177-187
+backend/tests/Feature/SippPrivateHostAllowlistTest.php
+  s_9032e5f89bca8f::t_52b56f8a1aba6b 1-95
+backend/app/Support/Net/SafeOutboundUrl.php
+  s_9032e5f89bca8f::t_507343b7272f28 46-52,58,60
+  s_9032e5f89bca8f::t_12a9d644564607 116
+  s_9032e5f89bca8f::t_af7f80d8cda79a 20,25,27
+  s_9032e5f89bca8f::t_4ad015416e7d0e 132-173
+backend/config/app.php
+  s_9032e5f89bca8f::t_33d171a08340e9 169-172
+  s_9032e5f89bca8f::t_0338be5598efb8 153-168,173
+backend/app/Services/Integrations/SippSyncService.php
+  s_9032e5f89bca8f::t_a7f1be4e289fc3 662-676
+  s_9032e5f89bca8f::t_8bb5427b646c27 87,376,449,580,634
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "5c3b3958c3b4f0efc666857ca3580dc958cd2480",
+  "prompts": {},
+  "sessions": {
+    "s_9032e5f89bca8f": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_ec134e4feffdXrvCIWXsrjvhrh",
+        "model": "unknown"
+      },
+      "human_author": "ragrin <kwanterpepen@gmail.com>"
+    }
+  }
+}
