@@ -17,6 +17,20 @@ use Tests\TestCase;
  */
 class RouteMiddlewareMatrixTest extends TestCase
 {
+    /**
+     * Admin routes that must stay stateless. The office-LAN `sipp:push` runner
+     * authenticates with a Sanctum personal access token and has no session, so
+     * the session/CSRF half of the admin base is unsatisfiable there —
+     * production answered 419 for a valid token. These routes must still carry
+     * the auth and role tiers, and must never gain a session.
+     *
+     * @var list<string>
+     */
+    private const STATELESS_ADMIN_ROUTES = [
+        'api/v1/admin/sipp-schedules/import',
+        'api/v1/admin/case-statistics/import',
+    ];
+
     public function test_every_route_matches_its_pinned_tier(): void
     {
         foreach ($this->rows() as [$method, $uri, $required, $forbidden]) {
@@ -48,6 +62,26 @@ class RouteMiddlewareMatrixTest extends TestCase
             }
 
             $middleware = $route->gatherMiddleware();
+
+            if (in_array($route->uri(), self::STATELESS_ADMIN_ROUTES, true)) {
+                foreach (['auth:sanctum', 'admin.role:admin_it', 'throttle:api'] as $token) {
+                    $this->assertContains($token, $middleware, $route->uri()." lost [{$token}].");
+                }
+
+                $this->assertNotContains(
+                    'web',
+                    $middleware,
+                    $route->uri().' must stay stateless: a token-only client cannot satisfy CSRF.',
+                );
+
+                $this->assertNotContains(
+                    'api.signature',
+                    $middleware,
+                    $route->uri().' must not use the public read signature.',
+                );
+
+                continue;
+            }
 
             foreach (['web', 'auth:sanctum', 'admin.role', 'throttle:api'] as $token) {
                 $this->assertContains($token, $middleware, $route->uri()." lost [{$token}].");
@@ -83,8 +117,12 @@ class RouteMiddlewareMatrixTest extends TestCase
     {
         $adminBase = ['web', 'auth:sanctum', 'admin.role', 'throttle:api'];
         $adminIt = array_merge($adminBase, ['admin.role:admin_it']);
+        // Stateless counterpart of $adminIt — no session, so no CSRF. See
+        // STATELESS_ADMIN_ROUTES.
+        $statelessAdminIt = ['auth:sanctum', 'admin.role:admin_it', 'throttle:api'];
         $signedRead = ['throttle:public-read', 'cache.headers', 'api.signature'];
         $adminForbidden = ['api.signature'];
+        $statelessAdminForbidden = array_merge($adminForbidden, ['web']);
         $publicForbidden = ['auth:sanctum', 'admin.role'];
 
         $wpImport = array_merge($adminIt, ['wordpress-import.enabled']);
@@ -138,6 +176,7 @@ class RouteMiddlewareMatrixTest extends TestCase
             ['GET', 'v1/admin/sipp-schedules', $adminBase, $adminForbidden],
             ['GET', 'v1/admin/sipp-schedules/status', $adminBase, $adminForbidden],
             ['POST', 'v1/admin/sipp-schedules/sync', $adminIt, $adminForbidden],
+            ['POST', 'v1/admin/sipp-schedules/import', $statelessAdminIt, $statelessAdminForbidden],
 
             ['GET', 'v1/admin/media-files/stats', $adminBase, $adminForbidden],
             ['GET', 'v1/admin/media-files/trash', $adminBase, $adminForbidden],
@@ -187,6 +226,7 @@ class RouteMiddlewareMatrixTest extends TestCase
             ['DELETE', 'v1/admin/applications/{application}', $adminIt, $adminForbidden],
 
             ['POST', 'v1/admin/case-statistics/sync', $adminIt, $adminForbidden],
+            ['POST', 'v1/admin/case-statistics/import', $statelessAdminIt, $statelessAdminForbidden],
             ['GET', 'v1/admin/case-statistics', $adminIt, $adminForbidden],
             ['POST', 'v1/admin/case-statistics', $adminIt, $adminForbidden],
             ['GET', 'v1/admin/case-statistics/{case_statistic}', $adminIt, $adminForbidden],

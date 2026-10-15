@@ -8,8 +8,12 @@ use App\Models\CaseStatistic;
 use App\Models\IntegrationRun;
 use App\Models\SippSchedule;
 use App\Models\User;
+use Illuminate\Foundation\Http\Middleware\ValidateCsrfToken;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Request;
+use Illuminate\Session\Middleware\StartSession;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Route;
 use Tests\TestCase;
 
 /**
@@ -205,5 +209,32 @@ class SippPushImportTest extends TestCase
             ->assertStatus(422);
 
         $this->assertSame(0, IntegrationRun::query()->count());
+    }
+
+    public function test_push_import_routes_are_stateless_and_csrf_free(): void
+    {
+        // The runner is a CLI: it authenticates with a Sanctum token and has no
+        // session, so the session/CSRF middleware the rest of the admin API
+        // relies on can never be satisfied. Production answered 419 for a valid
+        // token while these tests passed, because Laravel skips CSRF under
+        // runningUnitTests() — hence an assertion on the middleware stack
+        // itself rather than on a response.
+        $router = app('router');
+
+        foreach ([
+            '/api/v1/admin/sipp-schedules/import',
+            '/api/v1/admin/case-statistics/import',
+        ] as $uri) {
+            $route = Route::getRoutes()->match(Request::create($uri, 'POST'));
+
+            $declared = $route->gatherMiddleware();
+            $resolved = $router->gatherRouteMiddleware($route);
+
+            $this->assertNotContains('web', $declared, "{$uri} must not run the web middleware group.");
+            $this->assertNotContains(StartSession::class, $resolved, "{$uri} must not start a session.");
+            $this->assertNotContains(ValidateCsrfToken::class, $resolved, "{$uri} must not require a CSRF token.");
+            $this->assertContains('auth:sanctum', $declared, "{$uri} must authenticate the Sanctum token.");
+            $this->assertContains('admin.role:admin_it', $declared, "{$uri} must stay admin_it-only.");
+        }
     }
 }
