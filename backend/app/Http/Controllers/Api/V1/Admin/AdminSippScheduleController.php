@@ -66,6 +66,14 @@ class AdminSippScheduleController extends Controller
      */
     public function sync(Request $request): JsonResponse
     {
+        // Push-runner mode: the operator disabled in-app fetching because the
+        // hosting cannot reach SIPP. Keep the manual button honest too.
+        if (! IntegrationSettings::scheduleSyncEnabled()) {
+            return response()->json([
+                'message' => 'Sinkronisasi jadwal dari server ini dimatikan (mode server push). Aktifkan kembali di Pengaturan bila jaringan sudah diperbaiki.',
+            ], 409);
+        }
+
         $date = $request->input('date'); // YYYY-MM-DD or null
         $service = app(SippSyncService::class);
 

@@ -50,6 +50,22 @@ class IntegrationSettings
         return (string) Setting::value('sipp_api_key', '');
     }
 
+    /**
+     * Whether THIS server should fetch the SIPP hearing schedule itself.
+     * Turned off when the office-LAN push runner feeds production instead
+     * (the hosting's outbound connection to SIPP is refused).
+     */
+    public static function scheduleSyncEnabled(): bool
+    {
+        return filter_var(Setting::value('sipp_schedule_sync_enabled', 'true'), FILTER_VALIDATE_BOOL);
+    }
+
+    /** Whether THIS server should fetch case statistics from SIPP itself. */
+    public static function statisticsSyncEnabled(): bool
+    {
+        return filter_var(Setting::value('sipp_statistics_sync_enabled', 'true'), FILTER_VALIDATE_BOOL);
+    }
+
     public static function toggles(): array
     {
         $toggles = Setting::value('integration_toggles', [

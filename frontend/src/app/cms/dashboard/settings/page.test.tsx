@@ -131,6 +131,47 @@ describe("SettingsPage", () => {
     expect(screen.queryByRole("button", { name: "Pilih dari Berkas" })).not.toBeInTheDocument();
   });
 
+  it("renders the SIPP sync toggles as switches", async () => {
+    vi.mocked(adminRequest).mockResolvedValue({
+      integrations: [
+        { group: "integrations", key: "sipp_schedule_sync_enabled", value: "true", is_public: false },
+        { group: "integrations", key: "sipp_statistics_sync_enabled", value: "true", is_public: false },
+      ],
+    });
+
+    render(<SettingsPage />);
+
+    expect(
+      await screen.findByRole("switch", { name: /Sinkronisasi Jadwal SIPP/i }),
+    ).toBeChecked();
+    expect(
+      screen.getByRole("switch", { name: /Sinkronisasi Statistik Perkara/i }),
+    ).toBeChecked();
+  });
+
+  it("saves a toggled-off switch as the string false", async () => {
+    vi.mocked(adminRequest).mockResolvedValue({
+      integrations: [
+        { group: "integrations", key: "sipp_schedule_sync_enabled", value: "true", is_public: false },
+      ],
+    });
+    const user = userEvent.setup();
+
+    render(<SettingsPage />);
+
+    const scheduleSwitch = await screen.findByRole("switch", { name: /Sinkronisasi Jadwal SIPP/i });
+    await user.click(scheduleSwitch);
+
+    expect(scheduleSwitch).not.toBeChecked();
+
+    await user.click(screen.getByRole("button", { name: "Simpan Semua" }));
+    await waitFor(() =>
+      expect(adminUpdateSettings).toHaveBeenCalledWith(
+        expect.objectContaining({ sipp_schedule_sync_enabled: "false" }),
+      ),
+    );
+  });
+
   it("saves the full loaded values map from Simpan Semua", async () => {
     vi.mocked(adminRequest).mockResolvedValue(WIRE);
     const user = userEvent.setup();

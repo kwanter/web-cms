@@ -26,6 +26,12 @@ class SyncSippStatistics extends Command
             return self::SUCCESS;
         }
 
+        if (! IntegrationSettings::statisticsSyncEnabled()) {
+            $this->warn('Sinkronisasi statistik dari server ini dimatikan (mode server push).');
+
+            return self::SUCCESS;
+        }
+
         $auto = (bool) $this->option('auto');
 
         $now = now();
