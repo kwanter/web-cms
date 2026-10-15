@@ -41,18 +41,28 @@ final class SafeOutboundUrl
      * Build the CURLOPT_RESOLVE pin for one host.
      *
      * One entry per host:port, with every validated address comma-separated
-     * inside it — curl honours only the first entry it sees for a host:port and
-     * drops the rest, so one entry per address would pin a dual-stack host to
-     * whichever family came last and fail the fetch instead of falling back.
-     * Inside the entry, curl also needs IPv6 literals bracketed (host field and
-     * address field both): the plain `host:port:addr` form is rejected outright
-     * with "Could not parse CURLOPT_RESOLVE entry".
+     * inside it — curl honours a single entry per host:port and drops the rest
+     * (observed: the last one wins), so one entry per address pinned a
+     * dual-stack host to whichever family came last and failed the fetch
+     * instead of falling back. Inside the entry, curl also needs IPv6 literals
+     * bracketed (host field and address field both): the plain
+     * `host:port:addr` form is rejected outright with "Could not parse
+     * CURLOPT_RESOLVE entry".
+     *
+     * Test seam for the pin shape, which is otherwise only reachable through a
+     * DNS lookup. Callers must pass addresses that already passed validate().
      *
      * @param  list<string>  $addresses  addresses that already passed validate()
      * @return list<string>
      */
     public static function buildResolvePin(string $host, int $port, array $addresses): array
     {
+        foreach ($addresses as $address) {
+            // A comma or a bracket in an address would corrupt the pin, so fail
+            // loudly in development rather than emitting a widened entry.
+            assert(filter_var($address, FILTER_VALIDATE_IP) !== false);
+        }
+
         if ($addresses === []) {
             return [];
         }

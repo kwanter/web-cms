@@ -245,6 +245,15 @@ class SafeOutboundUrlTest extends TestCase
         $this->assertSame(['[2606:4700:4700::1111]:443:[2606:4700:4700::1111]'], $pin);
     }
 
+    public function test_resolve_pin_brackets_both_fields_on_a_non_default_port(): void
+    {
+        // Interaction of the two fixed defects: bracketing must survive the
+        // explicit-port branch.
+        $pin = SafeOutboundUrl::buildResolvePin('2606:4700:4700::1111', 8443, ['2606:4700:4700::1111']);
+
+        $this->assertSame(['[2606:4700:4700::1111]:8443:[2606:4700:4700::1111]'], $pin);
+    }
+
     public function test_resolve_pin_keeps_ipv4_entries_unchanged(): void
     {
         $this->assertSame(['1.1.1.1:80:1.1.1.1'], SafeOutboundUrl::buildResolvePin('1.1.1.1', 80, ['1.1.1.1']));
