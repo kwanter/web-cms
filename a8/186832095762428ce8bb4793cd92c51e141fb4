@@ -1,0 +1,30 @@
+backend/tests/Unit/Services/Integrations/SippSyncServiceParsePageTest.php
+  s_9032e5f89bca8f::t_192b0de4142159 78-98
+backend/app/Services/Integrations/Sipp/SippPartyText.php
+  s_9032e5f89bca8f::t_c0da8078732982 1-51
+backend/app/Services/Integrations/Sipp/SippHtmlParser.php
+  s_9032e5f89bca8f::t_fb4e7cab784c11 243-250
+backend/app/Services/Integrations/Sipp/SippApiRowMapper.php
+  s_9032e5f89bca8f::t_c2f75f9d67c68e 106
+backend/tests/Unit/Services/Integrations/SippApiRowMapperTest.php
+  s_9032e5f89bca8f::t_382c2ab63c1151 99-146,148-153
+  s_9032e5f89bca8f::t_094e693ff4fe6b 147
+frontend/src/app/globals.css
+  s_9032e5f89bca8f::t_d784a5b93defdd 4251-4254
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "a8186832095762428ce8bb4793cd92c51e141fb4",
+  "prompts": {},
+  "sessions": {
+    "s_9032e5f89bca8f": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_ec134e4feffdXrvCIWXsrjvhrh",
+        "model": "unknown"
+      },
+      "human_author": "ragrin <kwanterpepen@gmail.com>"
+    }
+  }
+}
