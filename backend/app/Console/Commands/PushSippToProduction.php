@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Console\Commands;
 
 use App\Models\CaseStatistic;
+use App\Models\Setting;
 use App\Models\SippSchedule;
 use App\Services\Integrations\SippSyncService;
 use App\Support\Net\SafeOutboundUrl;
@@ -27,7 +28,8 @@ class PushSippToProduction extends Command
 {
     protected $signature = 'sipp:push
         {--target= : Base URL of the production CMS API, e.g. https://api.pn-tanahgrogot.go.id}
-        {--token= : Sanctum token issued by `sipp:push-token` on production}
+        {--token= : Sanctum token issued from the dashboard or `sipp:push-token`}
+        {--sipp-api-key= : SIPP API key; persisted in this runner\'s settings when given}
         {--month= : Statistics month (01-12). Defaults to the current month}
         {--year= : Statistics year. Defaults to the current year}
         {--skip-schedules : Do not sync/push the hearing schedule}
@@ -39,6 +41,7 @@ class PushSippToProduction extends Command
     {
         $target = rtrim((string) $this->option('target'), '/');
         $token = (string) $this->option('token');
+        $apiKey = (string) $this->option('sipp-api-key');
 
         if ($target === '') {
             $this->error('Opsi --target wajib diisi (mis. https://api.pn-tanahgrogot.go.id).');
@@ -47,9 +50,20 @@ class PushSippToProduction extends Command
         }
 
         if ($token === '') {
-            $this->error('Opsi --token wajib diisi. Terbitkan token dengan `php artisan sipp:push-token <email>` di server produksi.');
+            $this->error('Opsi --token wajib diisi. Terbitkan token dari dashboard (halaman Jadwal Sidang SIPP).');
 
             return self::FAILURE;
+        }
+
+        if ($apiKey !== '') {
+            // The runner has no dashboard, so the key is configured here once
+            // and reused by every later (cron) run.
+            Setting::query()->updateOrCreate(
+                ['key' => 'sipp_api_key'],
+                ['group' => 'integrations', 'value' => $apiKey, 'is_public' => false],
+            );
+
+            $this->info('SIPP API key disimpan untuk runner ini.');
         }
 
         if (! $this->option('skip-schedules') && ! $this->pushSchedules($service, $target, $token)) {
