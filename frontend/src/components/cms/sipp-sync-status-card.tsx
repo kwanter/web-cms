@@ -9,7 +9,7 @@ import {
   SIPP_RUN_STATUS_LABEL,
 } from "@/lib/sipp-utils";
 
-import type { AdminIntegrationRun } from "@/lib/cms-admin-types";
+import type { AdminIntegrationRun, AdminSippPingResponse } from "@/lib/cms-admin-types";
 
 export interface SyncStatusCardProps {
   run: AdminIntegrationRun | null;
@@ -17,6 +17,9 @@ export interface SyncStatusCardProps {
   lockMessage: string | null;
   onSyncRolling: () => void;
   onSyncDate: () => void;
+  onPing?: () => void;
+  pinging?: boolean;
+  pingResult?: AdminSippPingResponse | null;
 }
 
 export function SyncStatusCard({
@@ -25,6 +28,9 @@ export function SyncStatusCard({
   lockMessage,
   onSyncRolling,
   onSyncDate,
+  onPing,
+  pinging = false,
+  pingResult = null,
 }: SyncStatusCardProps) {
   const statusVariant =
     run?.status === "success"
@@ -78,6 +84,66 @@ export function SyncStatusCard({
           </p>
         )}
 
+        {onPing && (
+          <div className="space-y-2 border-t pt-3">
+            <div className="flex flex-wrap items-center gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                onClick={onPing}
+                disabled={pinging}
+              >
+                {pinging ? "Memeriksa..." : "Cek Jangkauan Hosting"}
+              </Button>
+              {pinging && (
+                <span className="text-sm text-muted-foreground">
+                  Memeriksa jangkauan ke SIPP web...
+                </span>
+              )}
+            </div>
+
+            {pingResult && (
+              <div
+                className={`rounded-md border px-3 py-2 text-sm space-y-1 ${
+                  pingResult.reachable
+                    ? "border-green-500/40 bg-green-500/10"
+                    : "border-destructive/40 bg-destructive/10"
+                }`}
+              >
+                <div className="flex flex-wrap items-center gap-2">
+                  <Badge variant={pingResult.reachable ? "default" : "destructive"}>
+                    {pingResult.reachable ? "Dapat dijangkau" : "Tidak dapat dijangkau"}
+                  </Badge>
+                  <span className="text-muted-foreground">
+                    {pingResult.host}
+                    {pingResult.resolved_ips.length > 0
+                      ? ` → ${pingResult.resolved_ips.join(", ")}`
+                      : ""}
+                  </span>
+                </div>
+                {pingResult.private_ip && (
+                  <p className="text-amber-700 dark:text-amber-300">
+                    Host mengarah ke alamat privat — tidak dapat dijangkau dari hosting publik.
+                  </p>
+                )}
+                <p>{pingResult.message}</p>
+                <p className="text-muted-foreground">
+                  API key:{" "}
+                  {pingResult.key.configured
+                    ? pingResult.key.valid === true
+                      ? "dikonfigurasi & diterima"
+                      : pingResult.key.valid === false
+                        ? "dikonfigurasi tetapi ditolak"
+                        : "belum diuji"
+                    : "belum diisi"}
+                  {pingResult.rate_limit_per_minute != null &&
+                    ` · batas ${pingResult.rate_limit_per_minute}/menit`}
+                </p>
+              </div>
+            )}
+          </div>
+        )}
+
         {run?.error_message && (
           <p className="text-sm text-destructive">{run.error_message}</p>
         )}
@@ -128,3 +194,5 @@ export function SyncStatusCard({
     </Card>
   );
 }
+
+export { SyncStatusCard as SippSyncStatusCard };

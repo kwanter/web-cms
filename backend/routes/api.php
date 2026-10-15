@@ -150,6 +150,8 @@ Route::prefix('v1/admin')->middleware(['web', 'auth:sanctum', 'admin.role', 'thr
     Route::prefix('sipp-schedules')->group(function (): void {
         Route::get('/', [AdminSippScheduleController::class, 'index']);
         Route::get('/status', [AdminSippScheduleController::class, 'status']);
+        Route::get('/ping', [AdminSippScheduleController::class, 'ping'])
+            ->middleware('admin.role:admin_it');
         Route::post('/sync', [AdminSippScheduleController::class, 'sync'])
             ->middleware('admin.role:admin_it');
     });
