@@ -1,7 +1,8 @@
 "use client";
 
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 
+import { MediaLibraryBrowser } from "@/components/cms/media-library-browser";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -9,8 +10,17 @@ import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useSettingsForm } from "@/hooks/use-settings-form";
+import { resolveAdminAssetUrl } from "@/lib/cms-admin-client";
 
 import type { AdminSettingGroup } from "@/lib/cms-admin-types";
+
+/** Settings whose value is an image path from the Berkas media library. */
+const IMAGE_SETTING_KEYS = new Set([
+  "hero_image",
+  "maklumat_publik_image",
+  "maklumat_informasi_image",
+  "ketua_greeting_image",
+]);
 
 const FRIENDLY_LABELS: Record<string, string> = {
   hero_title: "Judul Hero",
@@ -37,6 +47,8 @@ export default function SettingsPage() {
     errorMessage: "Gagal menyimpan pengaturan.",
     loadErrorMessage: "Gagal memuat pengaturan.",
   });
+
+  const [pickerKey, setPickerKey] = useState<string | null>(null);
 
   // Fresh action feedback wins; otherwise a failed load is surfaced here too.
   const displayMessage = message ?? loadError;
@@ -106,16 +118,40 @@ export default function SettingsPage() {
                 <CardHeader>
                   <CardTitle>{g.label}</CardTitle>
                 </CardHeader>
-                <CardContent className="space-y-4">
-                  {g.settings.map((s, i) => (
+                <CardContent className="space-y-4">                  {g.settings.map((s, i) => (
                     <div key={s.key}>
                       <div className="space-y-2">
                         <Label htmlFor={s.key}>{FRIENDLY_LABELS[s.key] ?? s.key.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase())}</Label>
-                        <Input
-                          id={s.key}
-                          value={values[s.key] ?? ""}
-                          onChange={(e) => setValue(s.key, e.target.value)}
-                        />
+                        {IMAGE_SETTING_KEYS.has(s.key) ? (
+                          <div className="flex flex-wrap items-start gap-2">
+                            <Input
+                              id={s.key}
+                              value={values[s.key] ?? ""}
+                              onChange={(e) => setValue(s.key, e.target.value)}
+                              className="min-w-0 flex-1"
+                            />
+                            <Button
+                              type="button"
+                              variant="outline"
+                              onClick={() => setPickerKey(s.key)}
+                            >
+                              Pilih dari Berkas
+                            </Button>
+                            {resolveAdminAssetUrl(values[s.key] ?? "") ? (
+                              <img
+                                src={resolveAdminAssetUrl(values[s.key] ?? "") ?? undefined}
+                                alt={`Pratinjau ${FRIENDLY_LABELS[s.key] ?? s.key}`}
+                                className="h-20 w-32 rounded border object-cover"
+                              />
+                            ) : null}
+                          </div>
+                        ) : (
+                          <Input
+                            id={s.key}
+                            value={values[s.key] ?? ""}
+                            onChange={(e) => setValue(s.key, e.target.value)}
+                          />
+                        )}
                       </div>
                       {i < g.settings.length - 1 && <Separator className="mt-4" />}
                     </div>
@@ -125,6 +161,21 @@ export default function SettingsPage() {
             </TabsContent>
           ))}
         </Tabs>
+      )}
+
+      {pickerKey !== null && (
+        <MediaLibraryBrowser
+          open
+          filterType="image"
+          title="Pilih Gambar dari Berkas"
+          onOpenChange={(open) => {
+            if (!open) setPickerKey(null);
+          }}
+          onSelect={(file) => {
+            setValue(pickerKey, file.url);
+            setPickerKey(null);
+          }}
+        />
       )}
     </div>
   );
