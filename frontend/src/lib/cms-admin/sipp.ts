@@ -2,6 +2,7 @@ import { adminRequest } from "./core";
 
 import type {
   AdminPaginatedResponse,
+  AdminSippPingResponse,
   AdminSippSchedule,
   AdminSippStatusResponse,
   AdminSippSyncResponse,
@@ -19,6 +20,13 @@ export async function syncSippSchedules(date?: string): Promise<AdminSippSyncRes
 
 export async function getSippScheduleStatus(): Promise<AdminSippStatusResponse> {
   return adminRequest<AdminSippStatusResponse>("admin/sipp-schedules/status");
+}
+
+/** Probe SIPP web reachability + API key acceptance from this server. */
+export async function pingSippServer(): Promise<AdminSippPingResponse> {
+  return adminRequest<AdminSippPingResponse>("admin/sipp-schedules/ping", {
+    timeoutMs: 30_000,
+  });
 }
 
 export async function listSippSchedules(

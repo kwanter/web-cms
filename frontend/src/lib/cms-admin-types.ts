@@ -570,6 +570,24 @@ export type AdminSippSyncConflictResponse = {
   message?: string;
 };
 
+// Response for GET /admin/sipp-schedules/ping — reachability + key probe
+// from THIS server toward the SIPP web (DNS + HTTP + API key acceptance).
+export type AdminSippPingResponse = {
+  reachable: boolean;
+  host: string;
+  resolved_ips: string[];
+  private_ip: boolean;
+  http_status: number | null;
+  key: {
+    configured: boolean;
+    sent: boolean;
+    valid: boolean | null;
+  };
+  message: string;
+  rate_limit_per_minute?: number;
+  checked_at?: string;
+};
+
 // ── Admin RSS ───────────────────────────────────────────────
 
 export type AdminRssItem = {

@@ -67,6 +67,9 @@ function SippSchedulesContent() {
     syncDate,
     setSyncDate,
     runSync,
+    pinging,
+    pingResult,
+    runPing,
   } = useSippSchedules();
 
   return (
@@ -87,6 +90,9 @@ function SippSchedulesContent() {
         lockMessage={lockMessage}
         onSyncRolling={() => void runSync("rolling")}
         onSyncDate={() => setSyncDateOpen(true)}
+        onPing={() => void runPing()}
+        pinging={pinging}
+        pingResult={pingResult}
       />
 
       <Card>

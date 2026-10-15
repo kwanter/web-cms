@@ -12,6 +12,36 @@ namespace App\Support\Net;
 final class HostDiagnostics
 {
     /**
+     * Resolve a URL's host to its A-record IPs (an IP literal passes through).
+     *
+     * @return array{host: string, ips: list<string>, private: bool}
+     */
+    public static function resolveIps(string $url): array
+    {
+        $host = strtolower((string) parse_url($url, PHP_URL_HOST));
+
+        if ($host === '') {
+            return ['host' => '', 'ips' => [], 'private' => false];
+        }
+
+        if (filter_var($host, FILTER_VALIDATE_IP)) {
+            $ips = [$host];
+        } else {
+            $ips = array_values(array_filter(array_map(
+                fn (array $record): ?string => isset($record['ip']) && is_string($record['ip']) ? $record['ip'] : null,
+                @dns_get_record($host, DNS_A) ?: [],
+            )));
+        }
+
+        $private = array_values(array_filter(
+            $ips,
+            fn (string $ip): bool => ! filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE),
+        )) !== [];
+
+        return ['host' => $host, 'ips' => $ips, 'private' => $private];
+    }
+
+    /**
      * @param  (callable(string): list<string>)|null  $resolver  hostname -> resolved IP list
      * @return string|null null when nothing useful can be added (unparseable
      *                     URL, or the host is already an IP literal).

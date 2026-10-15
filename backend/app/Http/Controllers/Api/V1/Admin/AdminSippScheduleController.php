@@ -10,10 +10,16 @@ use App\Http\Resources\Api\V1\Admin\SippScheduleResource;
 use App\Models\IntegrationRun;
 use App\Models\SippSchedule;
 use App\Services\Integrations\IntegrationRunCoordinator;
+use App\Services\Integrations\IntegrationSettings;
 use App\Services\Integrations\SippSyncService;
 use App\Support\LikePattern;
+use App\Support\Net\HostDiagnostics;
+use App\Support\Net\SafeOutboundUrl;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Str;
+use Throwable;
 
 class AdminSippScheduleController extends Controller
 {
@@ -69,7 +75,7 @@ class AdminSippScheduleController extends Controller
             return response()->json([
                 'message' => $e->getMessage(),
             ], 422);
-        } catch (\Throwable $e) {
+        } catch (Throwable $e) {
             report($e);
 
             return response()->json([
@@ -102,6 +108,101 @@ class AdminSippScheduleController extends Controller
             'warnings' => $summary->warnings,
             'lock' => ['acquired' => true],
         ], 200);
+    }
+
+    /**
+     * Probe the SIPP web from THIS server: DNS resolution, HTTP reachability,
+     * and (when a key is configured) whether the API accepts it. Answers the
+     * operator question "can the hosting actually reach SIPP right now?" —
+     * e.g. after the published IP stopped forwarding to the internal server.
+     *
+     * Restricted to admin_it via route middleware — performs outbound
+     * third-party HTTP.
+     */
+    public function ping(): JsonResponse
+    {
+        $apiUrl = IntegrationSettings::sippApiUrl();
+        $pingUrl = Str::replaceLast('/jadwal-sidang', '/ping', $apiUrl);
+        $apiKey = IntegrationSettings::sippApiKey();
+
+        $resolution = HostDiagnostics::resolveIps($pingUrl);
+        $host = $resolution['host'];
+        $private = $resolution['private'];
+
+        $payload = [
+            'reachable' => false,
+            'host' => $host,
+            'resolved_ips' => $resolution['ips'],
+            'private_ip' => $private,
+            'http_status' => null,
+            'key' => [
+                'configured' => $apiKey !== '',
+                'sent' => false,
+                'valid' => null,
+            ],
+            'message' => null,
+            'checked_at' => now()->toIso8601String(),
+        ];
+
+        if ($resolution['ips'] === []) {
+            $payload['message'] = "DNS lookup untuk {$host} tidak menghasilkan alamat — domain tidak dapat di-resolve dari server ini.";
+
+            return response()->json($payload);
+        }
+
+        if ($private) {
+            $payload['message'] = "{$host} resolve ke alamat privat (".implode(', ', $resolution['ips']).') — tidak dapat dijangkau dari hosting publik.';
+
+            return response()->json($payload);
+        }
+
+        $headers = ['Accept' => 'application/json'];
+
+        if ($apiKey !== '') {
+            $headers['X-API-KEY'] = $apiKey;
+            $payload['key']['sent'] = true;
+        }
+
+        try {
+            $response = Http::timeout(15)
+                ->withOptions(SafeOutboundUrl::fetchOptions($pingUrl))
+                ->withHeaders($headers)
+                ->get($pingUrl);
+        } catch (Throwable $exception) {
+            $diagnostic = HostDiagnostics::describe($pingUrl);
+
+            $payload['message'] = 'Tidak dapat terhubung ke SIPP web: '.$exception->getMessage()
+                .($diagnostic !== null ? " [{$diagnostic}]" : '');
+
+            return response()->json($payload);
+        }
+
+        $payload['reachable'] = true;
+        $payload['http_status'] = $response->status();
+
+        if ($response->status() === 200) {
+            $payload['key']['valid'] = $apiKey !== '';
+            $payload['message'] = 'SIPP web dapat dijangkau dari hosting'
+                .($apiKey !== '' ? '; API key diterima.' : '; API key belum diisi (sync akan memakai scraping HTML).');
+
+            $rateLimit = data_get($response->json(), 'meta.rate_limit_per_minute');
+            if ($rateLimit !== null) {
+                $payload['rate_limit_per_minute'] = (int) $rateLimit;
+            }
+
+            return response()->json($payload);
+        }
+
+        if ($response->status() === 401) {
+            $payload['key']['valid'] = false;
+            $payload['message'] = 'SIPP web dapat dijangkau, tetapi API key ditolak (salah, kedaluwarsa, atau belum diisi).';
+
+            return response()->json($payload);
+        }
+
+        $payload['message'] = "SIPP web dapat dijangkau (HTTP {$response->status()}), tetapi responsnya bukan ping yang diharapkan.";
+
+        return response()->json($payload);
     }
 
     public function index(Request $request): JsonResponse

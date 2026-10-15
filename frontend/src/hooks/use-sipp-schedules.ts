@@ -8,12 +8,14 @@ import {
   AdminApiError,
   getSippScheduleStatus,
   listSippSchedules,
+  pingSippServer,
   syncSippSchedules,
 } from "@/lib/cms-admin-client";
 import { toTodayIso, type SyncAction } from "@/lib/sipp-utils";
 
 import type {
   AdminIntegrationRun,
+  AdminSippPingResponse,
   AdminSippSchedule,
   AdminSippStatusResponse,
   AdminSippSyncConflictResponse,
@@ -39,6 +41,9 @@ export interface UseSippSchedulesResult {
   syncDate: string;
   setSyncDate: (value: string) => void;
   runSync: (action: SyncAction, selectedDate?: string) => Promise<void>;
+  pinging: boolean;
+  pingResult: AdminSippPingResponse | null;
+  runPing: () => Promise<void>;
 }
 
 export function useSippSchedules(): UseSippSchedulesResult {
@@ -46,6 +51,8 @@ export function useSippSchedules(): UseSippSchedulesResult {
   const [syncDateOpen, setSyncDateOpen] = useState(false);
   const [syncDate, setSyncDate] = useState(toTodayIso);
   const [lockMessage, setLockMessage] = useState<string | null>(null);
+  const [pinging, setPinging] = useState(false);
+  const [pingResult, setPingResult] = useState<AdminSippPingResponse | null>(null);
 
   const { data: statusRes, refetch: refreshStatus } =
     useAdminResource<AdminSippStatusResponse>(() => getSippScheduleStatus(), []);
@@ -118,6 +125,26 @@ export function useSippSchedules(): UseSippSchedulesResult {
     [refreshStatus, refreshSchedules],
   );
 
+  const runPing = useCallback(async () => {
+    setPinging(true);
+    setPingResult(null);
+    try {
+      setPingResult(await pingSippServer());
+    } catch {
+      setPingResult({
+        reachable: false,
+        host: "",
+        resolved_ips: [],
+        private_ip: false,
+        http_status: null,
+        key: { configured: true, sent: true, valid: null },
+        message: "Gagal menjalankan pengecekan jangkauan.",
+      });
+    } finally {
+      setPinging(false);
+    }
+  }, []);
+
   return {
     sippRun,
     stats,
@@ -138,5 +165,8 @@ export function useSippSchedules(): UseSippSchedulesResult {
     syncDate,
     setSyncDate,
     runSync,
+    pinging,
+    pingResult,
+    runPing,
   };
 }
