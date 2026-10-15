@@ -150,6 +150,27 @@ return [
     // reachable still get request-integrity protection.
     'api_signature_skip' => env('API_SIGNATURE_SKIP', false),
 
+    /*
+    |--------------------------------------------------------------------------
+    | Outbound Private-Host Allowlist
+    |--------------------------------------------------------------------------
+    |
+    | Comma-separated exact hostnames that SafeOutboundUrl may resolve to a
+    | private (RFC1918/ULA) address. Off by default — an empty list keeps the
+    | strict SSRF policy in force everywhere. Only the listed hosts are
+    | exempt, and only from the private-range check: reserved space (loopback,
+    | link-local), the DNS pin and the redirect ban still apply.
+    |
+    | Needed on the office-LAN SIPP push runner, where the SIPP hostname
+    | resolves to its LAN address instead of the public one.
+    |
+    */
+
+    'outbound_allowed_private_hosts' => array_values(array_filter(
+        array_map('trim', explode(',', (string) env('OUTBOUND_ALLOWED_PRIVATE_HOSTS', ''))),
+        static fn (string $host): bool => $host !== '',
+    )),
+
     // Server-side salt for visitor analytics pseudonymization (audit F8).
     // Used to derive a keyed HMAC over the visitor IP for the ip_address
     // column and over IP+UA for session_hash, so neither raw IPs nor plain
