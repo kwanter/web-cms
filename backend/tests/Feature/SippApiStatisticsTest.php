@@ -6,6 +6,7 @@ namespace Tests\Feature;
 
 use App\Models\CaseStatistic;
 use App\Models\Setting;
+use App\Services\Integrations\SippSyncService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
@@ -123,15 +124,43 @@ class SippApiStatisticsTest extends TestCase
                 HTML),
         ]);
 
-        $this->artisan('sync:sipp-statistics', ['--month' => '07', '--year' => '2026'])
-            ->assertSuccessful();
+        $count = app(SippSyncService::class)->syncStatistics('07', '2026');
 
+        $this->assertSame(1, $count);
         $this->assertDatabaseHas('case_statistics', [
             'period' => '2026-07',
             'case_type' => 'perdata',
             'classification' => 'Gugatan',
             'sisa' => 6,
         ]);
+    }
+
+    public function test_statistics_scrape_failure_carries_a_host_diagnostic(): void
+    {
+        // API fails -> falls back to scraping an unresolvable host: the thrown
+        // error must name the DNS outcome instead of a bare "connection refused".
+        Setting::query()->updateOrCreate(
+            ['key' => 'sipp_schedule_url'],
+            [
+                'group' => 'integrations',
+                'value' => 'https://sipp-stats-unreachable.example.go.id/list_jadwal_sidang',
+                'is_public' => true,
+            ],
+        );
+
+        try {
+            app(SippSyncService::class)->syncStatistics('07', '2026');
+            $this->fail('Expected the statistics sync to throw.');
+        } catch (\RuntimeException $exception) {
+            $this->assertStringContainsString(
+                'Scrape statistik gagal',
+                $exception->getMessage(),
+            );
+            $this->assertStringContainsString(
+                '[DNS lookup for sipp-stats-unreachable.example.go.id returned no addresses]',
+                $exception->getMessage(),
+            );
+        }
     }
 
     public function test_statistics_sync_scrapes_when_no_api_key_is_configured(): void
