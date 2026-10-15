@@ -1,0 +1,19 @@
+backend/tests/Feature/SippPushImportTest.php
+  s_9032e5f89bca8f::t_91a3ed3457b132 222-227
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "1318812baf09d2391a18e0330c9cf25c59c7ed9d",
+  "prompts": {},
+  "sessions": {
+    "s_9032e5f89bca8f": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_ec134e4feffdXrvCIWXsrjvhrh",
+        "model": "unknown"
+      },
+      "human_author": "ragrin <kwanterpepen@gmail.com>"
+    }
+  }
+}
