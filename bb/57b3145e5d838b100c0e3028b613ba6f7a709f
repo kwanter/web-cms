@@ -1,0 +1,19 @@
+docs/superpowers/specs/2026-10-16-public-gallery-video-design.md
+  s_9032e5f89bca8f::t_d59f7c34835542 1-64
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "bb57b3145e5d838b100c0e3028b613ba6f7a709f",
+  "prompts": {},
+  "sessions": {
+    "s_9032e5f89bca8f": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_ec134e4feffdXrvCIWXsrjvhrh",
+        "model": "unknown"
+      },
+      "human_author": "ragrin <kwanterpepen@gmail.com>"
+    }
+  }
+}
