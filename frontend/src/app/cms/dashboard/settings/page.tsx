@@ -8,6 +8,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
+import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useSettingsForm } from "@/hooks/use-settings-form";
 import { resolveAdminAssetUrl } from "@/lib/cms-admin-client";
@@ -22,12 +23,23 @@ const IMAGE_SETTING_KEYS = new Set([
   "ketua_greeting_image",
 ]);
 
+/** Settings rendered as an on/off switch (stored as the strings true/false). */
+const BOOLEAN_SETTING_KEYS = new Set([
+  "sipp_schedule_sync_enabled",
+  "sipp_statistics_sync_enabled",
+]);
+
+const isTruthySetting = (value: string | undefined): boolean =>
+  value === "true" || value === "1";
+
 const FRIENDLY_LABELS: Record<string, string> = {
   hero_title: "Judul Hero",
   hero_image: "Gambar Hero",
   youtube_api_key: "YouTube API Key",
   sipp_api_url: "SIPP API URL",
   sipp_api_key: "SIPP API Key",
+  sipp_schedule_sync_enabled: "Sinkronisasi Jadwal SIPP dari Server Ini",
+  sipp_statistics_sync_enabled: "Sinkronisasi Statistik Perkara dari Server Ini",
   service_hours_mon_thu: "Jam Layanan Senin — Kamis",
   break_hours_mon_thu:   "Jam Istirahat Senin — Kamis",
   service_hours_fri:     "Jam Layanan Jumat",
@@ -122,7 +134,18 @@ export default function SettingsPage() {
                     <div key={s.key}>
                       <div className="space-y-2">
                         <Label htmlFor={s.key}>{FRIENDLY_LABELS[s.key] ?? s.key.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase())}</Label>
-                        {IMAGE_SETTING_KEYS.has(s.key) ? (
+                        {BOOLEAN_SETTING_KEYS.has(s.key) ? (
+                          <div className="flex items-center gap-3">
+                            <Switch
+                              id={s.key}
+                              checked={isTruthySetting(values[s.key])}
+                              onCheckedChange={(checked) => setValue(s.key, checked ? "true" : "false")}
+                            />
+                            <span className="text-xs text-muted-foreground">
+                              Matikan bila sinkronisasi dijalankan dari server push (jaringan kantor).
+                            </span>
+                          </div>
+                        ) : IMAGE_SETTING_KEYS.has(s.key) ? (
                           <div className="flex flex-wrap items-start gap-2">
                             <Input
                               id={s.key}

@@ -9,6 +9,7 @@ use App\Http\Resources\Api\V1\Admin\CaseStatisticResource;
 use App\Models\CaseStatistic;
 use App\Services\Cache\PublicCacheInvalidator;
 use App\Services\Integrations\IntegrationRunCoordinator;
+use App\Services\Integrations\IntegrationSettings;
 use App\Services\Integrations\SippSyncService;
 use App\Support\LikePattern;
 use Illuminate\Http\JsonResponse;
@@ -141,6 +142,13 @@ class CaseStatisticController extends Controller
      */
     public function sync(Request $request): JsonResponse
     {
+        // Push-runner mode: see AdminSippScheduleController::sync.
+        if (! IntegrationSettings::statisticsSyncEnabled()) {
+            return response()->json([
+                'message' => 'Sinkronisasi statistik dari server ini dimatikan (mode server push). Aktifkan kembali di Pengaturan bila jaringan sudah diperbaiki.',
+            ], 409);
+        }
+
         $validated = $request->validate([
             'month' => ['required', 'string', 'size:2'],
             'year' => ['required', 'string', 'digits:4'],

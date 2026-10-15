@@ -25,6 +25,12 @@ class SyncSippSchedules extends Command
             return self::SUCCESS;
         }
 
+        if (! IntegrationSettings::scheduleSyncEnabled()) {
+            $this->warn('Sinkronisasi jadwal dari server ini dimatikan (mode server push).');
+
+            return self::SUCCESS;
+        }
+
         try {
             $summary = $service->syncRollingWindow();
 
