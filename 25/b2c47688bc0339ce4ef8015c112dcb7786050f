@@ -1,0 +1,44 @@
+frontend/src/app/cms/dashboard/settings/page.test.tsx
+  s_85bb3573b41893::t_5a608f5049cd3b 134-174
+backend/app/Services/Integrations/IntegrationSettings.php
+  s_85bb3573b41893::t_7d34d45abfacad 53-68
+frontend/src/components/ui/switch.tsx
+  s_85bb3573b41893::t_dd10b2671d5d22 1-31
+backend/app/Console/Commands/SyncSippStatistics.php
+  s_85bb3573b41893::t_32b9e6207c5cf9 29-34
+ops/sql/delta-2026-10-15.sql
+  s_85bb3573b41893::t_d21f67915df345 1-43
+backend/app/Http/Controllers/Api/V1/Admin/CaseStatisticController.php
+  s_85bb3573b41893::t_c04101742d8474 12
+  s_85bb3573b41893::t_3d3e29455feaa6 145-151
+ops/SIPP-PUSH.md
+  s_85bb3573b41893::t_07ce20f87b47de 85-103
+  s_85bb3573b41893::t_3af1e592d491fa 15-41,53-54,59-60,77
+  s_85bb3573b41893::t_9488eeddecdf2c 104
+backend/database/migrations/2026_10_15_000001_add_sipp_sync_toggles.php
+  s_85bb3573b41893::t_1a205204a57e01 1-34
+frontend/src/app/cms/dashboard/settings/page.tsx
+  s_85bb3573b41893::t_e8ea8216b0457b 11,26-34,41-42,137-148
+backend/app/Console/Commands/SyncSippSchedules.php
+  s_85bb3573b41893::t_5601aee32a095d 28-33
+backend/app/Http/Controllers/Api/V1/Admin/AdminSippScheduleController.php
+  s_85bb3573b41893::t_f5aacca038cc7e 69-76
+backend/tests/Feature/SippSyncToggleTest.php
+  s_85bb3573b41893::t_73275b5c4bc112 1-145
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "25b2c47688bc0339ce4ef8015c112dcb7786050f",
+  "prompts": {},
+  "sessions": {
+    "s_85bb3573b41893": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_ec8502af5ffe7UjEgqZ3g2xBiD",
+        "model": "unknown"
+      },
+      "human_author": "ragrin <kwanterpepen@gmail.com>"
+    }
+  }
+}
