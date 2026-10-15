@@ -208,6 +208,22 @@ class AdminSippScheduleController extends Controller
     }
 
     /**
+     * Issue the office-LAN push token from the dashboard — the hosting has no
+     * terminal, so `sipp:push-token` cannot be relied on. The plaintext token
+     * is returned exactly once; previous tokens stay valid until revoked.
+     */
+    public function issuePushToken(Request $request): JsonResponse
+    {
+        $token = $request->user()->createToken('office-sync');
+
+        return response()->json([
+            'token' => $token->plainTextToken,
+            'command' => 'php artisan sipp:push --target='.rtrim((string) config('app.url'), '/')
+                .' --token='.$token->plainTextToken,
+        ]);
+    }
+
+    /**
      * Push-import: accept schedule rows fetched by a machine that CAN reach
      * SIPP (office LAN) and reconcile them here exactly like the local sync
      * would — upsert, deactivate rows the confident fetch no longer returns

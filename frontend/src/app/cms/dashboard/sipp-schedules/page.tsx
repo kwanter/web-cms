@@ -4,6 +4,7 @@ import { Suspense } from "react";
 
 import { Pagination } from "@/components/cms/pagination";
 import { SyncDateModal } from "@/components/cms/sipp-sync-date-modal";
+import { SippPushTokenCard } from "@/components/cms/sipp-push-token-card";
 import { SyncStatusCard } from "@/components/cms/sipp-sync-status-card";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -94,6 +95,8 @@ function SippSchedulesContent() {
         pinging={pinging}
         pingResult={pingResult}
       />
+
+      <SippPushTokenCard />
 
       <Card>
         <CardHeader>
