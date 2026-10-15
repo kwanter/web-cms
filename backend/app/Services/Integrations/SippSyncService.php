@@ -548,7 +548,18 @@ class SippSyncService
             }
         }
 
-        return $this->scrapeStatistics($statsUrl, $month, $year);
+        try {
+            return $this->scrapeStatistics($statsUrl, $month, $year);
+        } catch (Throwable $scrapeException) {
+            $diagnostic = HostDiagnostics::describe($statsUrl);
+
+            throw new \RuntimeException(
+                'Scrape statistik gagal: '.$scrapeException->getMessage()
+                .($diagnostic !== null ? " [{$diagnostic}]" : ''),
+                (int) $scrapeException->getCode(),
+                $scrapeException,
+            );
+        }
     }
 
     /**
