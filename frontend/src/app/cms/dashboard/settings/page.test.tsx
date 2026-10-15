@@ -1,4 +1,4 @@
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -15,6 +15,18 @@ vi.mock("@/lib/cms-admin-client", async () => {
   const { cmsAdminClientMock } = await import("@/test-utils/cms-page-mocks");
   return cmsAdminClientMock();
 });
+
+vi.mock("@/components/cms/media-library-browser", () => ({
+  MediaLibraryBrowser: (props: { open: boolean; onSelect: (file: { url: string }) => void }) => (
+    <div data-testid="picker-stub" data-open={String(props.open)}>
+      {props.open ? (
+        <button type="button" onClick={() => props.onSelect({ url: "/storage/media/hero-uploaded.jpg" })}>
+          mock-pilih-berkas
+        </button>
+      ) : null}
+    </div>
+  ),
+}));
 
 import { adminRequest, adminUpdateSettings } from "@/lib/cms-admin-client";
 
@@ -61,6 +73,62 @@ describe("SettingsPage", () => {
 
     expect(await screen.findByLabelText("Site Name")).toHaveValue("PN Tanah Grogot");
     expect(screen.getByLabelText("Site Tagline")).toHaveValue("Melayani dengan integritas");
+  });
+
+  it("renders the berkas picker and preview for image settings", async () => {
+    vi.mocked(adminRequest).mockResolvedValue({
+      general: [
+        {
+          group: "general",
+          key: "hero_image",
+          value: "https://api.pn.example/storage/hero/old.jpg",
+          is_public: true,
+        },
+      ],
+    });
+
+    render(<SettingsPage />);
+
+    expect(await screen.findByLabelText("Gambar Hero")).toHaveValue(
+      "https://api.pn.example/storage/hero/old.jpg",
+    );
+    expect(screen.getByRole("button", { name: "Pilih dari Berkas" })).toBeInTheDocument();
+    expect(screen.getByAltText("Pratinjau Gambar Hero").getAttribute("src")).toContain(
+      "/storage/hero/old.jpg",
+    );
+  });
+
+  it("fills the setting from a berkas selection and saves it", async () => {
+    vi.mocked(adminRequest).mockResolvedValue({
+      general: [
+        { group: "general", key: "hero_image", value: "", is_public: true },
+      ],
+    });
+    render(<SettingsPage />);
+
+    await screen.findByLabelText("Gambar Hero");
+    fireEvent.click(screen.getByRole("button", { name: "Pilih dari Berkas" }));
+    await screen.findByTestId("picker-stub");
+    fireEvent.click(screen.getByRole("button", { name: "mock-pilih-berkas" }));
+    await waitFor(() =>
+      expect(screen.getByLabelText("Gambar Hero")).toHaveValue("/storage/media/hero-uploaded.jpg"),
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Simpan Semua" }));
+    await waitFor(() =>
+      expect(adminUpdateSettings).toHaveBeenCalledWith(
+        expect.objectContaining({ hero_image: "/storage/media/hero-uploaded.jpg" }),
+      ),
+    );
+  });
+
+  it("keeps plain settings without a berkas picker", async () => {
+    vi.mocked(adminRequest).mockResolvedValue(WIRE);
+
+    render(<SettingsPage />);
+
+    await screen.findByLabelText("Site Name");
+    expect(screen.queryByRole("button", { name: "Pilih dari Berkas" })).not.toBeInTheDocument();
   });
 
   it("saves the full loaded values map from Simpan Semua", async () => {
