@@ -17,6 +17,62 @@ namespace App\Services\Integrations\Sipp;
 class SippApiRowMapper
 {
     /**
+     * Map a SIPP classification code onto the case_statistics case_type enum.
+     * Official ranges from the SIPP web model: 111+ is pidana, 1..100 is
+     * perdata, everything else (0, 101..110 gap) is unknown.
+     *
+     * @return string|null 'pidana'|'perdata', or null when unknown (skip).
+     */
+    public static function caseTypeForClassification(int $klasifikasi): ?string
+    {
+        if ($klasifikasi >= 111) {
+            return 'pidana';
+        }
+
+        if ($klasifikasi > 0 && $klasifikasi <= 100) {
+            return 'perdata';
+        }
+
+        return null;
+    }
+
+    /**
+     * Map one JSON API item onto the case_statistics upsert shape, or null
+     * when the row must not be stored (unknown classification, suppressed —
+     * e.g. Pidana Anak — the API blanks its figures on purpose).
+     *
+     * @param  array<string, mixed>  $item
+     * @return array<string, mixed>|null
+     */
+    public static function statisticsRowFromApi(array $item, string $period): ?array
+    {
+        if (($item['disuppress'] ?? false) === true) {
+            return null;
+        }
+
+        $caseType = self::caseTypeForClassification((int) ($item['klasifikasi'] ?? 0));
+        $classification = isset($item['nama']) && is_string($item['nama']) && trim($item['nama']) !== ''
+            ? trim($item['nama'])
+            : null;
+
+        if ($caseType === null || $classification === null) {
+            return null;
+        }
+
+        return [
+            'period' => $period,
+            'case_type' => $caseType,
+            'classification' => $classification,
+            'sisa_bulan_lalu' => (int) ($item['sisa_bulan_lalu'] ?? 0),
+            'perkara_masuk' => (int) ($item['masuk'] ?? 0),
+            'putus' => (int) ($item['putus'] ?? 0),
+            'minutasi' => (int) ($item['putus_sudah_minutasi'] ?? 0),
+            'belum_minutasi' => (int) ($item['belum_minutasi'] ?? 0),
+            'sisa' => (int) ($item['sisa'] ?? 0),
+        ];
+    }
+
+    /**
      * @param  array<string, mixed>  $item  one element of the API's `data` array
      * @return array<string, mixed> sipp_schedules attributes for upsertReturnedRows()
      */

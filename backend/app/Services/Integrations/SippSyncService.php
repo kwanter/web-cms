@@ -534,6 +534,90 @@ class SippSyncService
 
     protected function fetchStatistics(string $statsUrl, string $month, string $year): int
     {
+        $apiKey = IntegrationSettings::sippApiKey();
+
+        if ($apiKey !== '') {
+            try {
+                return $this->fetchStatisticsViaApi($apiKey, $month, $year);
+            } catch (Throwable $apiException) {
+                Log::warning('SIPP statistics API failed; falling back to HTML scraping.', [
+                    'month' => $month,
+                    'year' => $year,
+                    'error' => $apiException->getMessage(),
+                ]);
+            }
+        }
+
+        return $this->scrapeStatistics($statsUrl, $month, $year);
+    }
+
+    /**
+     * Primary source: the SIPP web JSON API (api/v1/statistik-perkara), one
+     * GET per period. Suppressed classifications (e.g. Pidana Anak) arrive
+     * blanked with disuppress=true and are skipped — never stored.
+     */
+    protected function fetchStatisticsViaApi(string $apiKey, string $month, string $year): int
+    {
+        $apiUrl = IntegrationSettings::sippApiUrl();
+        $statistikUrl = Str::replaceLast('/jadwal-sidang', '/statistik-perkara', $apiUrl);
+
+        if ($statistikUrl === $apiUrl) {
+            throw new \RuntimeException('sipp_api_url does not point at the jadwal-sidang endpoint; cannot derive the statistics URL.');
+        }
+
+        $response = Http::timeout(20)
+            ->withOptions(SafeOutboundUrl::fetchOptions($statistikUrl))
+            ->acceptJson()
+            ->withHeaders(['X-API-KEY' => $apiKey])
+            ->get($statistikUrl, [
+                'tahun' => $year,
+                'bulan' => (int) $month,
+            ]);
+
+        $contentType = (string) $response->header('Content-Type');
+        $body = $response->body();
+
+        if (! str_contains($contentType, 'json') || str_starts_with(ltrim($body), '<')) {
+            throw new \RuntimeException("SIPP statistics API returned non-JSON ({$contentType}); the web server's flood protection likely tripped.");
+        }
+
+        $response->throw();
+
+        $payload = $response->json();
+
+        if (! is_array($payload) || ($payload['status'] ?? false) !== true) {
+            $code = is_array($payload) ? (string) data_get($payload, 'error.code', 'UNKNOWN') : 'UNKNOWN';
+
+            throw new \RuntimeException("SIPP statistics API error ({$code}).");
+        }
+
+        $period = "{$year}-{$month}";
+        $synced = 0;
+
+        foreach (data_get($payload, 'data', []) as $item) {
+            if (! is_array($item)) {
+                continue;
+            }
+
+            $row = SippApiRowMapper::statisticsRowFromApi($item, $period);
+
+            if ($row === null) {
+                continue;
+            }
+
+            CaseStatistic::query()->upsert(
+                $row,
+                ['period', 'case_type', 'classification'],
+                array_intersect_key($row, array_flip(['sisa_bulan_lalu', 'perkara_masuk', 'putus', 'minutasi', 'belum_minutasi', 'sisa'])),
+            );
+            $synced++;
+        }
+
+        return $synced;
+    }
+
+    protected function scrapeStatistics(string $statsUrl, string $month, string $year): int
+    {
         // SSRF guard: DNS pin + reject private/internal hosts and redirects.
         $response = Http::timeout(20)
             ->withOptions(SafeOutboundUrl::fetchOptions($statsUrl))
