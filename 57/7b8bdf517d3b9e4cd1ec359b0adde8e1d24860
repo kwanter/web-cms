@@ -1,0 +1,24 @@
+plan-public-gallery-video-playback.md
+  s_9032e5f89bca8f::t_664182acb108c7 284-299
+  s_9032e5f89bca8f::t_7b34f658778dbf 323-337
+  s_9032e5f89bca8f::t_84bda7e5cdd394 188-211
+  s_9032e5f89bca8f::t_4bb02666cee358 234-270
+  s_9032e5f89bca8f::t_9e1d0676fce5bf 1-187,212-233,271-283,320-322,338-379
+  s_9032e5f89bca8f::t_62bcf14759ff0f 300-319
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "577b8bdf517d3b9e4cd1ec359b0adde8e1d24860",
+  "prompts": {},
+  "sessions": {
+    "s_9032e5f89bca8f": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_ec134e4feffdXrvCIWXsrjvhrh",
+        "model": "unknown"
+      },
+      "human_author": "ragrin <kwanterpepen@gmail.com>"
+    }
+  }
+}
