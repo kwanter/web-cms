@@ -2,11 +2,12 @@
 
 ## Why this exists
 
-The production hosting cannot open a TCP connection to the SIPP web
-(`sipp.pn-tanahgrogot.go.id` → `38.210.84.2:443` is refused from the hosting's
-network, while office LAN and GSM both reach it). Until the network path is
-fixed, schedules and statistics are fetched **from a machine inside the office
-LAN** and pushed to production over HTTPS.
+The production hosting cannot open a TCP connection to the SIPP web, and on the
+office network `sipp.pn-tanahgrogot.go.id` resolves to SIPP's **LAN** address
+(`192.168.5.11`) — its public address (`38.210.84.2:443`) is unreachable from
+both the hosting and the LAN machines tested on 2026-10-15. Until the network
+path is fixed, schedules and statistics are fetched **from a machine inside the
+office LAN** and pushed to production over HTTPS.
 
 Nothing else changes: the push import applies exactly the same reconciliation
 as a local sync (upsert, `last_seen_at` bump, deactivate rows a confident fetch
@@ -17,27 +18,102 @@ no longer returns, `IntegrationRun` record, public-cache invalidation).
 Nothing is uploaded to the hosting. Pick a machine **inside the office LAN**
 that:
 
-* reaches `sipp.pn-tanahgrogot.go.id` / `192.168.5.11` (office network), and
+* resolves `sipp.pn-tanahgrogot.go.id` to the LAN address and reaches it on
+  port 443, and
 * has outbound internet to `api.pn-tanahgrogot.go.id`, and
-* runs **PHP 8.3+ CLI** with `pdo_sqlite`, `curl`, `mbstring`, `openssl`, `json`.
+* runs **PHP 8.3+ CLI** with `curl`, `mbstring`, `openssl`, `json`, plus a PDO
+  driver for its staging database (`pdo_mysql` or `pdo_sqlite`).
 
 Good choices: an always-on office PC, a mini PC, or a VM/NAS in the LAN. The
 SIPP server itself only works if PHP 8.3 is installed alongside its PHP 5.6
 (CI3) stack. MikroTik or similar routers cannot run it.
 
+Two blockers bite every runner on this network. Both were hit and solved on the
+deployed instance (see below) — budget for them up front:
+
+1. **The SSRF guard rejects the LAN address.** `SafeOutboundUrl` refuses
+   private/reserved addresses by design, so every SIPP fetch fails with
+   `URL tidak boleh mengarah ke alamat privat/internal` until the host is
+   opted out:
+
+   ```dotenv
+   OUTBOUND_ALLOWED_PRIVATE_HOSTS=sipp.pn-tanahgrogot.go.id
+   ```
+
+   The exemption is exact-host and only covers RFC1918/ULA space: loopback and
+   link-local stay rejected, and the DNS pin plus the redirect ban still apply.
+   Leave it unset anywhere the host resolves publicly.
+
+2. **The trust store may not validate SIPP's certificate.** The SIPP cert chains
+   to Let's Encrypt's `YR1` intermediate under the newer ISRG root
+   `Root YR`, and the server sends **only its leaf**. A trust store that predates
+   that root fails with `SSL certificate problem: unable to get local issuer
+   certificate`. Build a runner-local bundle (system bundle + `YR1` + `Root YR`
+   from the leaf's AIA URL, which serves DER) and point PHP at it:
+
+   ```bash
+   php -d curl.cainfo=/opt/web-cms-runner/ca/full-bundle.pem \
+       -d openssl.cafile=/opt/web-cms-runner/ca/full-bundle.pem \
+       artisan sipp:push …
+   ```
+
+   This stays inside the runner directory — no system trust store change.
+
+## Staging database
+
+The runner only stages rows before pushing, so any PDO driver works. Prefer
+SQLite when the PHP build has `pdo_sqlite`:
+
 ```bash
-# 1. Unpack the release (only backend/ is needed)
-unzip web-cms-1.21.x.zip -d /opt/web-cms-runner
-
-# 2. Minimal .env
-cd /opt/web-cms-runner/backend
-cp ../ops/cpanel.env.template .env     # set APP_KEY + DB_CONNECTION=sqlite
-php artisan key:generate
-
-# 3. Staging database (SQLite — the runner only stages rows before pushing)
-touch database/database.sqlite
+touch database/database.sqlite   # DB_CONNECTION=sqlite
 php artisan migrate --force
 ```
+
+Where it does not (the PN Tanahgrogot production server runs PHP 8.4 with only
+`pdo_mysql`), create a dedicated MySQL database and user instead:
+
+```bash
+CREATE DATABASE web_cms_runner CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+CREATE USER 'web_cms_runner'@'localhost' IDENTIFIED BY '<generated>';
+GRANT ALL PRIVILEGES ON web_cms_runner.* TO 'web_cms_runner'@'localhost';
+```
+
+## Deployed instance
+
+The runner for PN Tanah Grogot lives on `192.168.5.14` (`production-server`):
+
+| Item | Value |
+|---|---|
+| Payload | `/opt/web-cms-runner/backend` (backend tree + `vendor`, no frontend) |
+| Owner | system user `sipprunner` (nologin); tree mode `700`, files `600` |
+| Staging DB | MySQL `web_cms_runner` + `web_cms_runner@localhost` |
+| CA bundle | `/opt/web-cms-runner/ca/full-bundle.pem` |
+| Wrapper | `/opt/web-cms-runner/sipp-push.sh` (injects the CA bundle, reads the env file) |
+| Secrets | `/opt/web-cms-runner/sipp-push.env` (mode `600`) |
+| Cron | `/etc/cron.d/sipp-push` |
+| Log | `/opt/web-cms-runner/logs/sipp-push.log` |
+
+The wrapper keeps the token out of the crontab and the process list: fill
+`SIPP_PUSH_TOKEN` and `SIPP_API_KEY` in `sipp-push.env` and every later run
+picks them up. It also passes the CA bundle, so the cron entry stays one line.
+
+> [!IMPORTANT]
+> As of 2026-10-15 the cron line is **commented out**: `sipp-push.env` has no
+> token yet, so every run would fail. Uncomment it once the token and the SIPP
+> API key are in place and one manual run succeeds.
+
+Redeploying the runner after a code change is a `tar` of `backend/` (excluding
+`.env`, `storage/`, `bootstrap/cache`, `graphify-out`, `tests` optional), then
+`chown -R sipprunner:sipprunner /opt/web-cms-runner` and
+`php artisan migrate --force`.
+
+> [!NOTE]
+> The runner is not config-cached. If a redeploy ever adds
+> `php artisan config:cache`, changing `.env` (including
+> `OUTBOUND_ALLOWED_PRIVATE_HOSTS`) needs a matching `php artisan config:clear`
+> — a stale cache silently keeps the old allowlist and every fetch stays
+> blocked.
+
 
 ## One-time setup
 
@@ -50,15 +126,28 @@ php artisan migrate --force
    > Terminal alternative (when available): `php artisan sipp:push-token <NIP>`
    > from `web-cms/backend` on the production server.
 
-2. **On the runner machine** — first run also stores the SIPP key locally, so
-   later cron runs need no flags:
+2. **On the runner machine** — fill the runner's env file, then run once. The
+   first run also stores the SIPP key in the runner's own settings, so later
+   cron runs need no flags:
 
    ```bash
-   php artisan sipp:push \
-     --target=https://api.pn-tanahgrogot.go.id \
-     --token=<token-from-step-1> \
-     --sipp-api-key=<sipp_…>
+   # /opt/web-cms-runner/sipp-push.env
+   SIPP_PUSH_TARGET=https://api.pn-tanahgrogot.go.id
+   SIPP_PUSH_TOKEN=<token-from-step-1>
+   SIPP_API_KEY=<sipp_…>
    ```
+
+   ```bash
+   # /opt/web-cms-runner/backend/.env
+   OUTBOUND_ALLOWED_PRIVATE_HOSTS=sipp.pn-tanahgrogot.go.id
+   ```
+
+   ```bash
+   sudo -u sipprunner /opt/web-cms-runner/sipp-push.sh
+   ```
+
+   Running it by hand once before trusting cron surfaces a bad token, a
+   blocked address or a TLS failure with the real error message.
 
 ## What one run does
 
@@ -104,13 +193,17 @@ no code change needed.
 
 ## Scheduling it
 
-Add a cron on the office-LAN machine (twice daily is enough — SIPP publishes
-hearings a day ahead):
+Twice daily is enough — SIPP publishes hearings a day ahead. Point cron at the
+wrapper rather than the command, so the CA bundle and the stored secrets apply
+without repeating them:
 
 ```cron
-0 6,18 * * * cd /path/to/web-cms/backend && php artisan sipp:push \
-  --target=https://api.pn-tanahgrogot.go.id --token=<token> >> storage/logs/sipp-push.log 2>&1
+0 6,18 * * * sipprunner /opt/web-cms-runner/sipp-push.sh >> /opt/web-cms-runner/logs/sipp-push.log 2>&1
 ```
+
+The wrapper reads `SIPP_PUSH_TARGET`, `SIPP_PUSH_TOKEN` and `SIPP_API_KEY` from
+`/opt/web-cms-runner/sipp-push.env` (mode `600`). Keeping the token there rather
+than in the crontab keeps it out of `crontab -l` and the process list.
 
 ## Security notes
 
