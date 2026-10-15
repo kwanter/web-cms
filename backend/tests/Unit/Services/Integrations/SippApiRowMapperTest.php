@@ -96,6 +96,61 @@ class SippApiRowMapperTest extends TestCase
         );
     }
 
+    public function test_party_markup_is_normalized_into_plain_text(): void
+    {
+        // SIPP's JSON API returns HTML in `pihak`: <br /> separates multiple
+        // defendants. Stored verbatim it reaches the public site, where React
+        // escapes text children and the tags render literally.
+        $row = SippApiRowMapper::toRow([
+            'no_perkara' => '217/Pid.Sus/2026/PN Tgt',
+            'tanggal' => '2026-10-15',
+            'jam_mulai' => '12:30:00',
+            'agenda' => 'Tuntutan Pidana dari Penuntut Umum',
+            'ruangan' => 'Koesoemah Atmadja',
+            'pihak_dipublikasikan' => true,
+            'pihak_label' => 'Terdakwa',
+            'pihak' => '1.SYAFRUDIN Als UDIN Bin BARSUNI<br />2.MUHAMAD HANDOYO HADI ALS YOYO BIN RIDAN SUPARJO',
+        ], 'https://1.1.1.1/api/v1/jadwal-sidang');
+
+        $this->assertSame(
+            "Terdakwa: 1.SYAFRUDIN Als UDIN Bin BARSUNI\n2.MUHAMAD HANDOYO HADI ALS YOYO BIN RIDAN SUPARJO",
+            $row['parties_summary'],
+        );
+    }
+
+    public static function partyMarkupProvider(): array
+    {
+        return [
+            'br' => ['A<br>B', "A\nB"],
+            'self-closing br' => ['A<br/>B', "A\nB"],
+            'spaced br' => ['A<br />B', "A\nB"],
+            'uppercase br' => ['A<BR />B', "A\nB"],
+            'br with attributes' => ['A<br class="line" />B', "A\nB"],
+            'entity ampersand' => ['A &amp; B', 'A & B'],
+            'non-breaking space' => ['A&nbsp;B', 'A B'],
+            'other tags stripped' => ['A <b>tebal</b> B', 'A tebal B'],
+            'surrounding whitespace trimmed' => ['  A  <br />  B  ', "A\nB"],
+            'markup only becomes null' => ['<br />', null],
+            'blank becomes null' => ['   ', null],
+        ];
+    }
+
+    #[DataProvider('partyMarkupProvider')]
+    public function test_party_markup_variants_are_normalized(string $pihak, ?string $expected): void
+    {
+        $row = SippApiRowMapper::toRow([
+            'no_perkara' => '1/Pid.B/2026/PN Tgt',
+            'tanggal' => '2026-10-15',
+            'jam_mulai' => '09:00:00',
+            'agenda' => 'Sidang',
+            'pihak_dipublikasikan' => true,
+            'pihak_label' => null,
+            'pihak' => $pihak,
+        ], 'https://1.1.1.1/api/v1/jadwal-sidang');
+
+        $this->assertSame($expected, $row['parties_summary']);
+    }
+
     public function test_case_type_follows_the_official_classification_ranges(): void
     {
         $this->assertSame('perdata', SippApiRowMapper::caseTypeForClassification(1));

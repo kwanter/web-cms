@@ -75,6 +75,27 @@ class SippSyncServiceParsePageTest extends TestCase
         $this->assertSame($expectedFirst, $result->rows[0]['external_id']);
     }
 
+    public function test_html_rows_carry_no_parties_summary(): void
+    {
+        // The SIPP HTML table has no parties column (No | Tanggal Sidang |
+        // Nomor Perkara | Sidang Keliling | Ruangan | Agenda | Detil). The
+        // parser used to join every leftover cell, storing "1 | Kamis, 15 Okt.
+        // 2026" — the row index and date — as the parties summary, which then
+        // replaced real defendant data whenever the sync fell back to scraping.
+        $service = new SippSyncService;
+        $result = $service->parsePage(
+            $this->recognizedWithRowsHtml,
+            'https://sipp.pn-tanahgrogot.go.id/list_jadwal_sidang/search/1/07/07/2026',
+            '2026-07-07',
+        );
+
+        $this->assertNotEmpty($result->rows);
+
+        foreach ($result->rows as $row) {
+            $this->assertNull($row['parties_summary'], 'The HTML table carries no parties column.');
+        }
+    }
+
     public function test_recognized_empty_fixture_yields_reconcilable_empty_result(): void
     {
         $service = new SippSyncService;
