@@ -44,6 +44,14 @@ function formatTime(timeStr: string | null): string | null {
   return parts.length >= 2 ? `${parts[0]}:${parts[1]} WITA` : null;
 }
 
+function formatPartiesSummary(summary: string): string {
+  const labelMatch = /^\s*([^:\n]+):[ \t]*/.exec(summary);
+  const label = labelMatch?.[1].trim() || "Pihak";
+  const details = summary.slice(labelMatch?.[0].length ?? 0).trimStart();
+
+  return details ? `${label}:\n${details}` : `${label}:`;
+}
+
 function ScheduleCard({ item }: { item: SippScheduleItem }) {
   const [open, setOpen] = useState(false);
   const time = formatTime(item.hearing_time);
@@ -58,7 +66,7 @@ function ScheduleCard({ item }: { item: SippScheduleItem }) {
           <span className="schedule-card__label">Nomor Perkara</span>
           <strong className="schedule-card__case-number">{item.case_number}</strong>
           {item.parties_summary ? (
-            <span className="schedule-card__parties">Pihak:{"\n"}{item.parties_summary}</span>
+            <span className="schedule-card__parties">{formatPartiesSummary(item.parties_summary)}</span>
           ) : null}
         </span>
         <span className="schedule-card__agenda">
