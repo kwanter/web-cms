@@ -1,0 +1,96 @@
+frontend/src/lib/video-poster.ts
+  s_9032e5f89bca8f::t_bc5b073477a944 1-69
+backend/app/Services/Media/Actions/GalleryThumbnailStorage.php
+  s_9032e5f89bca8f::t_19a8aa3e6bccda 30,35-53
+  s_9032e5f89bca8f::t_c5708186cf2887 1-29,31-34,55-56
+  s_9032e5f89bca8f::t_f6fd8aa289937c 54
+backend/app/Models/GalleryItem.php
+  s_9032e5f89bca8f::t_2741e5fdf0184a 11
+  s_9032e5f89bca8f::t_14fdded2f70ff9 5,21-30
+  s_9032e5f89bca8f::t_aa2d3e4e378df5 31
+backend/tests/Unit/Services/Media/GalleryThumbnailStorageTest.php
+  s_eda8f918842605::t_3f7730eb838435 1-46
+docs/ARCHITECTURE.md
+  s_9032e5f89bca8f::t_885b34f11da131 19
+  s_9032e5f89bca8f::t_f8ada8e8b1e5e2 52
+backend/app/Http/Controllers/Api/V1/Admin/GalleryController.php
+  s_9032e5f89bca8f::t_ec19c7136fe2da 11,31,82-85,87-89,91-92,95-114,151-178,185-193,195-197
+  s_9032e5f89bca8f::t_4dd6be2a3e9b61 65,134
+  s_9032e5f89bca8f::t_c3027c6efebf18 66,135
+  s_9032e5f89bca8f::t_cbe38e9ca7fa11 10,67,73,93-94,136,179-184,330-361
+  s_9032e5f89bca8f::t_9d194809c6ca15 23
+  s_9032e5f89bca8f::t_a3434cba80b53f 202-206,221-225,365-372
+  s_9032e5f89bca8f::t_f9cd553086d3e0 319-329,362-364,373
+frontend/src/components/cms/gallery-editor.tsx
+  s_9032e5f89bca8f::t_016e0fafc80d95 29,63,66-70,96-98,144-151,160-165,181,183,188-189,192-209,213-216,219-223,225,234-238,252-265,267-270,280-281
+  s_9032e5f89bca8f::t_a2c21943012b1a 450-480
+  s_9032e5f89bca8f::t_0ee3ab962ba4bb 217-218
+  s_9032e5f89bca8f::t_31abc59685cd3e 178,182,282-284
+docs/superpowers/specs/2026-10-16-gallery-video-poster-generation-design.md
+  s_9032e5f89bca8f::t_24bbdffbd83842 32-36
+frontend/src/lib/video-poster.test.ts
+  s_9032e5f89bca8f::t_9211c127568fce 33
+  s_9032e5f89bca8f::t_684f76d759c823 1-32,34-77
+frontend/src/components/cms/gallery-editor.test.tsx
+  s_8274e24f3fd36e::t_052aa14ae476c2 97-99,120-133
+  s_8274e24f3fd36e::t_b8f592428051f4 100-113
+  s_8274e24f3fd36e::t_5452a6037a7e53 67
+  s_8274e24f3fd36e::t_bc8331627e6248 184-312,335
+  s_9032e5f89bca8f::t_5dd6e180c011a4 336-367
+  s_9032e5f89bca8f::t_0e251f034e3289 28-60,313-334
+  s_8274e24f3fd36e::t_125ad821dcfb7b 24-27
+backend/tests/Feature/Api/V1/Admin/GalleryThumbnailUploadTest.php
+  s_9032e5f89bca8f::t_98d5a0dcc9b6b0 6,92-93,95-100,102-128,131-132,159-180
+  s_9032e5f89bca8f::t_ef8b9af051fcac 8,13,66-79,300-334,379-416
+  s_9032e5f89bca8f::t_86bc296d080a69 80-91,181-182
+  s_eda8f918842605::t_360255d458b3c1 1-5,7,10,12,14-17,19-57,59-65,256-257,267,271,336-352,360-364,440-441
+  s_9032e5f89bca8f::t_46b0ae0f2da515 187,208-236
+  s_354031ca2df28d::t_15c77a24a389bc 365-378,417
+  s_9032e5f89bca8f::t_7a0a91d4158395 58
+  s_9032e5f89bca8f::t_3ee1569b6d55e5 9,11,18,258-266,268-270,272-279,335,418-439
+  s_9032e5f89bca8f::t_ea32ffc0f607d4 133-158,280-299,353-359
+  s_9032e5f89bca8f::t_8e6893021b1806 183-186,188-207,237-238
+  s_9032e5f89bca8f::t_fa4015de3224d9 101,129-130
+  s_9032e5f89bca8f::t_ae7dd024668ec6 94
+  s_9032e5f89bca8f::t_e8bc112aded043 239-255
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "5dd226c1875093edbf66b9c7201652d8a94dc666",
+  "prompts": {},
+  "sessions": {
+    "s_354031ca2df28d": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_ebd4ef39affe66pGMK0szvBMBT",
+        "model": "unknown"
+      },
+      "human_author": "ragrin <kwanterpepen@gmail.com>"
+    },
+    "s_8274e24f3fd36e": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_ebd438a3cffeMH8GXqspkOxOGD",
+        "model": "unknown"
+      },
+      "human_author": "ragrin <kwanterpepen@gmail.com>"
+    },
+    "s_9032e5f89bca8f": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_ec134e4feffdXrvCIWXsrjvhrh",
+        "model": "unknown"
+      },
+      "human_author": "ragrin <kwanterpepen@gmail.com>"
+    },
+    "s_eda8f918842605": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_ebd501cd0ffexjcX0gP7ONeHjQ",
+        "model": "unknown"
+      },
+      "human_author": "ragrin <kwanterpepen@gmail.com>"
+    }
+  }
+}
