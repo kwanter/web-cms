@@ -41,6 +41,7 @@ describe("preview PDF proof screen wiring", () => {
       <NewsDetailScreen
         data={{
           breadcrumb: "Berita",
+          categoryLabel: "Berita",
           crumbs: [],
           title: "Laporan",
           description: "",

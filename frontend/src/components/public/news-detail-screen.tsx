@@ -160,7 +160,7 @@ export function NewsDetailScreen({
             </SurfaceCard>
           ) : null}
           {data.relatedItems.length > 0 ? (
-            <SurfaceCard title="Berita terkait">
+            <SurfaceCard title={`${data.categoryLabel} terkait`}>
               <LinkList items={data.relatedItems} />
             </SurfaceCard>
           ) : null}
@@ -170,7 +170,7 @@ export function NewsDetailScreen({
             detail screens, so the article keeps full width on mobile. */}
         <aside className="sidebar-column">
           {data.sidebarLatestItems.length > 0 ? (
-            <SurfaceCard title="Berita Terbaru" compact>
+            <SurfaceCard title={`${data.categoryLabel} terbaru`} compact>
               <LinkList items={data.sidebarLatestItems} />
             </SurfaceCard>
           ) : null}
