@@ -4258,8 +4258,7 @@ body[data-contrast="yellow_black"] .ketua-page__profile-copy p:not(.ketua-page__
   line-height: 1.6;
   color: var(--text);
   /* SIPP sends one <br /> per defendant; SippPartyText::normalize() keeps
-     those as newlines, so the dialog shows one defendant per line. The
-     homepage card stays single-line (white-space: nowrap + ellipsis). */
+     those as newlines so the dialog shows one defendant per line. */
   white-space: pre-line;
 }
 
@@ -4288,9 +4287,8 @@ body[data-contrast="yellow_black"] .ketua-page__profile-copy p:not(.ketua-page__
   font-size: 0.75rem;
   color: var(--muted);
   line-height: 1.35;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
 }
 .schedule-card__room {
   font-size: 0.75rem;

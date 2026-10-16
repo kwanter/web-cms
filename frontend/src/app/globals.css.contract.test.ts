@@ -180,3 +180,23 @@ describe("home maklumat widget CSS contract", () => {
     ).toBe(true);
   });
 });
+
+describe("homepage schedule party summary CSS contract", () => {
+  const normalizeSelector = (selector: string): string => selector.replace(/\/\*[\s\S]*?\*\//g, "").trim();
+
+  it("preserves party line breaks and allows long names to wrap", () => {
+    const partyRules = rules.filter((rule) =>
+      normalizeSelector(rule.selector).includes(".schedule-card__parties"),
+    );
+    const partyRule = partyRules.find(
+      (rule) => normalizeSelector(rule.selector) === ".schedule-card__parties",
+    );
+
+    expect(partyRule, "schedule party summary needs its own CSS rule").toBeDefined();
+    expect(partyRule?.body).toContain("white-space: pre-line");
+    expect(partyRule?.body).toContain("overflow-wrap: anywhere");
+    expect(partyRule?.body).not.toContain("overflow: hidden");
+    expect(partyRule?.body).not.toContain("white-space: nowrap");
+    expect(partyRule?.body).not.toContain("text-overflow: ellipsis");
+  });
+});
