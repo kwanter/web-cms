@@ -26,6 +26,7 @@ import {
   resolveAdminAssetUrl,
   ValidationError,
 } from "@/lib/cms-admin-client";
+import { captureVideoPoster } from "@/lib/video-poster";
 
 import type {
   AdminGalleryItem,
@@ -59,8 +60,14 @@ export default function GalleryEditor({ galleryId }: GalleryEditorProps) {
   const router = useRouter();
   const isEditing = !!galleryId;
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const posterRequestId = useRef(0);
 
   const [currentFile, setCurrentFile] = useState<File | null>(null);
+  const [thumbnailFile, setThumbnailFile] = useState<File | null>(null);
+  const [thumbnailPreviewUrl, setThumbnailPreviewUrl] = useState<string | null>(null);
+  const [posterCaptureError, setPosterCaptureError] = useState<string | null>(null);
+  const [posterCapturing, setPosterCapturing] = useState(false);
+  const [existingVideoHasPoster, setExistingVideoHasPoster] = useState(false);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [libraryBrowserOpen, setLibraryBrowserOpen] = useState(false);
   const [existingFileUrl, setExistingFileUrl] = useState<string | null>(null);
@@ -86,6 +93,9 @@ export default function GalleryEditor({ galleryId }: GalleryEditorProps) {
               ) {
                 setPreviewUrl(resolveAdminAssetUrl(mediaPath));
               }
+              setExistingVideoHasPoster(
+                item.media_type === "video_upload" && Boolean(item.thumbnail_path),
+              );
 
               return {
                 title: item.title,
@@ -131,6 +141,14 @@ export default function GalleryEditor({ galleryId }: GalleryEditorProps) {
     };
   }, [existingFileUrl]);
 
+  useEffect(() => {
+    return () => {
+      if (thumbnailPreviewUrl?.startsWith("blob:")) {
+        URL.revokeObjectURL(thumbnailPreviewUrl);
+      }
+    };
+  }, [thumbnailPreviewUrl]);
+
   const handleMediaTypeChange = (type: MediaType) => {
     setForm((prev) => ({
       ...prev,
@@ -139,6 +157,12 @@ export default function GalleryEditor({ galleryId }: GalleryEditorProps) {
       embed_url: type !== "youtube_embed" ? "" : prev.embed_url,
     }));
     setCurrentFile(null);
+    setThumbnailFile(null);
+    setPosterCaptureError(null);
+    setPosterCapturing(false);
+    setExistingVideoHasPoster(false);
+    posterRequestId.current += 1;
+    setThumbnailPreviewUrl(null);
     setPreviewUrl(null);
     setExistingFileUrl(null);
     setExistingMediaFileId(null);
@@ -151,19 +175,54 @@ export default function GalleryEditor({ galleryId }: GalleryEditorProps) {
     const file = e.target.files?.[0];
     if (!file) return;
 
+    const requestId = ++posterRequestId.current;
     setCurrentFile(file);
     setExistingFileUrl(null);
+    setPosterCaptureError(null);
+    setPosterCapturing(false);
+    setExistingVideoHasPoster(false);
 
-    // Create preview for images
     if (file.type.startsWith("image/")) {
       const url = URL.createObjectURL(file);
       setPreviewUrl(url);
+      setThumbnailFile(null);
+      setThumbnailPreviewUrl(null);
     } else {
       setPreviewUrl(null);
+      setThumbnailFile(null);
+      setThumbnailPreviewUrl(null);
+      setPosterCapturing(true);
+      void captureVideoPoster(file)
+        .then((poster) => {
+          if (posterRequestId.current !== requestId) return;
+          setThumbnailFile(poster);
+          setThumbnailPreviewUrl(URL.createObjectURL(poster));
+        })
+        .catch((cause: unknown) => {
+          if (posterRequestId.current !== requestId) return;
+          setPosterCaptureError(
+            cause instanceof Error ? cause.message : "Frame video tidak dapat dibaca.",
+          );
+        })
+        .finally(() => {
+          if (posterRequestId.current === requestId) setPosterCapturing(false);
+        });
     }
   };
 
+  const handleThumbnailChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    posterRequestId.current += 1;
+    setPosterCapturing(false);
+    setThumbnailFile(file);
+    setPosterCaptureError(null);
+    setThumbnailPreviewUrl(URL.createObjectURL(file));
+  };
+
   const handleLibrarySelect = (mediaFile: AdminMediaFile) => {
+    posterRequestId.current += 1;
     setCurrentFile(null);
     setExistingMediaFileId(mediaFile.id);
     setExistingFileUrl(mediaFile.url);
@@ -172,6 +231,11 @@ export default function GalleryEditor({ galleryId }: GalleryEditorProps) {
     } else {
       setPreviewUrl(null);
     }
+    setThumbnailFile(null);
+    setThumbnailPreviewUrl(null);
+    setPosterCaptureError(null);
+    setPosterCapturing(false);
+    setExistingVideoHasPoster(false);
   };
 
   const handleSave = async () => {
@@ -185,8 +249,25 @@ export default function GalleryEditor({ galleryId }: GalleryEditorProps) {
       return;
     }
 
+    if (
+      form.media_type === "video_upload" &&
+      !thumbnailFile &&
+      !existingVideoHasPoster
+    ) {
+      setError("Poster wajib dipilih untuk video ini.");
+      return;
+    }
+
+    if (posterCapturing) {
+      setError("Pembuatan poster video masih berlangsung.");
+      return;
+    }
+
     await submit(async () => {
-      if (currentFile && (form.media_type === "image" || form.media_type === "video_upload")) {
+      if (
+        (currentFile && (form.media_type === "image" || form.media_type === "video_upload")) ||
+        thumbnailFile
+      ) {
         // File upload: FormData via the shared adminFormRequest funnel — CSRF
         // refresh, _method spoofing for PUT, and error taxonomy handled centrally.
         const formData = new FormData();
@@ -196,7 +277,11 @@ export default function GalleryEditor({ galleryId }: GalleryEditorProps) {
         // Laravel boolean validation accepts integer 1/0 natively
         formData.append("is_active", form.is_active ? "1" : "0");
         formData.append("sort_order", String(form.sort_order ?? 0));
-        formData.append("file", currentFile);
+        if (currentFile) formData.append("file", currentFile);
+        if (thumbnailFile) formData.append("thumbnail_file", thumbnailFile);
+        if (existingMediaFileId) {
+          formData.append("media_file_id", String(existingMediaFileId));
+        }
 
         await adminFormRequest(
           `admin/gallery${isEditing ? `/${galleryId}` : ""}`,
@@ -362,9 +447,37 @@ export default function GalleryEditor({ galleryId }: GalleryEditorProps) {
                   </p>
                 )}
                 {form.media_type === "video_upload" && (
-                  <p className="text-xs text-muted-foreground">
-                    Ukuran maksimum: 50MB. Format yang didukung: MP4, MOV, AVI
-                  </p>
+                  <>
+                    <p className="text-xs text-muted-foreground">
+                      Ukuran maksimum: 50MB. Format yang didukung: MP4, MOV, AVI
+                    </p>
+                    <div className="space-y-2">
+                      <Label htmlFor="poster">Poster</Label>
+                      <Input
+                        id="poster"
+                        type="file"
+                        accept="image/jpeg,image/png,image/webp"
+                        onChange={handleThumbnailChange}
+                      />
+                      {posterCapturing && (
+                        <p className="text-xs text-muted-foreground">
+                          Membuat poster dari frame video…
+                        </p>
+                      )}
+                      {posterCaptureError && (
+                        <p className="text-xs text-destructive">
+                          Poster gagal dibuat. Pilih poster gambar secara manual.
+                        </p>
+                      )}
+                      {thumbnailPreviewUrl && (
+                        <img
+                          src={thumbnailPreviewUrl}
+                          alt="Pratinjau poster"
+                          className="aspect-video w-full rounded-md object-cover"
+                        />
+                      )}
+                    </div>
+                  </>
                 )}
               </div>
             )}
