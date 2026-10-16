@@ -204,6 +204,7 @@ export type MediaGalleryItem =
 
 export type PostDetailScreenData = {
   breadcrumb: string;
+  categoryLabel: string;
   /** Structured trail; middle crumb links to the category listing. */
   crumbs: { label: string; href?: string }[];
   title: string;

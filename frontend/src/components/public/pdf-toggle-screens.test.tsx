@@ -30,6 +30,7 @@ const PDF_BODY_HTML =
 
 const newsData = (pdfViewerEnabled: boolean): PostDetailScreenData => ({
   breadcrumb: "Berita",
+  categoryLabel: "Berita",
   crumbs: [{ label: "Berita", href: "/berita" }],
   title: "Berita lampiran",
   description: "",
@@ -54,6 +55,22 @@ const pageData = (pdfViewerEnabled: boolean): StaticPageScreenData => ({
 });
 
 describe("published pdf viewer toggle rendering (spec-feature-pdf-viewer-toggle §3.2 REQ-004/007)", () => {
+  it("uses category-specific titles for related and latest sections", () => {
+    render(
+      <NewsDetailScreen
+        data={{
+          ...newsData(false),
+          categoryLabel: "Pengumuman",
+          relatedItems: [{ title: "Item terkait" }],
+          sidebarLatestItems: [{ title: "Item terbaru" }],
+        }}
+      />,
+    );
+
+    expect(screen.getByRole("heading", { name: "Pengumuman terkait", level: 2 })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Pengumuman terbaru", level: 2 })).toBeInTheDocument();
+  });
+
   it("renders the download card and no viewer when the toggle is off (AC-002)", () => {
     const { container } = render(<NewsDetailScreen data={newsData(false)} />);
 

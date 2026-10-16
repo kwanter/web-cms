@@ -85,6 +85,7 @@ function postScreenData(
 ): PostDetailScreenData {
   return {
     breadcrumb: "Berita",
+    categoryLabel: "Berita",
     crumbs: [],
     title: "Laporan",
     description: "",
