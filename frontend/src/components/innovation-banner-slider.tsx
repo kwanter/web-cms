@@ -25,7 +25,7 @@ export function InnovationBannerSlider({ items }: { items: QuickLink[] }) {
         <Image src={active.image} alt={active.title} fill sizes="(max-width: 900px) 100vw, 30vw" />
       </div>
       <div className="innovation-banner__overlay">
-        {active.badge ? <span className="pill">{active.badge}</span> : null}
+        {active.badge && active.badge !== "Inovasi Internal" ? <span className="pill">{active.badge}</span> : null}
         <h3>{active.title}</h3>
         {active.description ? <p>{active.description}</p> : null}
       </div>

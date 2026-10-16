@@ -13,6 +13,26 @@ const items: QuickLink[] = [
 describe("InnovationBannerSlider", () => {
   afterEach(cleanup);
 
+  it("hides the internal innovation badge without removing banner content", () => {
+    render(<InnovationBannerSlider items={[{
+      ...items[0],
+      badge: "Inovasi Internal",
+      description: "Informasi layanan ALICE",
+    }]} />);
+
+    expect(screen.queryByText("Inovasi Internal")).not.toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Alice" })).toBeInTheDocument();
+    expect(screen.getByText("Informasi layanan ALICE")).toBeInTheDocument();
+    expect(screen.getByRole("img", { name: "Alice" })).toBeInTheDocument();
+    expect(screen.getByRole("link")).toHaveAttribute("href", "/alice");
+  });
+
+  it("keeps other category badges visible", () => {
+    render(<InnovationBannerSlider items={[{ ...items[0], badge: "Layanan" }]} />);
+
+    expect(screen.getByText("Layanan")).toBeInTheDocument();
+  });
+
   it("hides previous and next buttons when there is only one item", () => {
     render(<InnovationBannerSlider items={[items[0]]} />);
 
