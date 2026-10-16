@@ -1,0 +1,104 @@
+backend/app/Http/Resources/Api/V1/Public/PublicGalleryItemResource.php
+  s_9032e5f89bca8f::t_0946c8cb600ffd 32-33
+  s_9032e5f89bca8f::t_fdcb1c168883c5 38
+frontend/src/lib/cms-mappers/gallery.ts
+  s_9032e5f89bca8f::t_5de0e49ec154be 16
+  s_9032e5f89bca8f::t_556631060ee92c 12-15,19-27,29-33
+  s_9032e5f89bca8f::t_4bc0556a6fe82f 17,28
+  s_9032e5f89bca8f::t_2310bfc947d92e 18
+frontend/src/lib/cms-types.ts
+  s_9032e5f89bca8f::t_f330e5adf028df 420-421
+  s_9032e5f89bca8f::t_64291bf0c8e6d8 268,277
+docs/superpowers/specs/2026-10-16-public-gallery-video-design.md
+  s_9032e5f89bca8f::t_ac21eb38e9cc5f 24-28
+  s_9032e5f89bca8f::t_283616d42b3fdc 65-69
+frontend/src/lib/csp-headers.ts
+  s_9032e5f89bca8f::t_eaab5ff414ca83 41,56
+backend/tests/Feature/Api/V1/Contract/PublicWireShapeSnapshotTest.php
+  s_250586f0587db6::t_eb42019d82f3cc 402,419,424-441,450-463
+  s_9032e5f89bca8f::t_342856756b71ff 442-449,464-468
+  s_250586f0587db6::t_88dbee04fa977d 8
+  s_9032e5f89bca8f::t_f8d490807641f4 469-470
+frontend/src/components/gallery-viewer.tsx
+  s_ffb02e4ab050a6::t_4fc41e2cf177f9 6,8,25-26,41-53,80-84,88-112,117-124,127-131,134-146,157
+  s_9032e5f89bca8f::t_bb2a5bbe47d32c 7,125-126,132-133
+backend/tests/Feature/Api/V1/Contract/OpenApiSpecShapeTest.php
+  s_9032e5f89bca8f::t_c0f94e10129261 85
+frontend/src/lib/cms-mappers.test.ts
+  s_9032e5f89bca8f::t_0d4538bfc7be87 235
+frontend/src/lib/csp-headers.test.ts
+  s_876e48f91d87d1::t_079b77c1e6d91d 42-62
+  s_876e48f91d87d1::t_b5637d63430af5 3
+  s_876e48f91d87d1::t_01e765f41d113b 63
+frontend/src/lib/cms-mappers/home-sections.test.ts
+  s_9032e5f89bca8f::t_5745f6a1a6b141 222
+frontend/src/components/gallery-viewer.test.tsx
+  s_9032e5f89bca8f::t_970b728b031c03 76-96
+  s_61b6e5f6b4e3ce::t_9dc3e4215a5076 33-75
+  s_79865cfa96e3ae::t_83c12f6cba27cc 1-32,97
+frontend/src/lib/cms-mappers/gallery.test.ts
+  s_9032e5f89bca8f::t_8ec0e03b92d356 71-80,82-83
+  s_61b6e5f6b4e3ce::t_7ca325b5731dae 41-51,85-95,97-98,100-105,107-110,112-113,118-122,124-127,129
+  s_61b6e5f6b4e3ce::t_4a8f62736c918f 53
+  s_9032e5f89bca8f::t_6aeaccc1cf3086 106
+  s_9032e5f89bca8f::t_06f5ff49a0c887 56-66,68-69,115-117,123,130-131
+backend/app/Http/Controllers/Api/V1/Public/GalleryController.php
+  s_9032e5f89bca8f::t_fdcb1c168883c5 27
+  s_9032e5f89bca8f::t_1383dbf6408445 20
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "d1238c46bac869d1e3ece6b82cb028e958a90ca2",
+  "prompts": {},
+  "sessions": {
+    "s_250586f0587db6": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_ebe044e6affewWLxaSj4yk8w2V",
+        "model": "unknown"
+      },
+      "human_author": "ragrin <kwanterpepen@gmail.com>"
+    },
+    "s_61b6e5f6b4e3ce": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_ebdeac9aeffeNyrWOYDsOq9jqS",
+        "model": "unknown"
+      },
+      "human_author": "ragrin <kwanterpepen@gmail.com>"
+    },
+    "s_79865cfa96e3ae": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_ebdf900ebffe2qLqtrrI6Lg7Uk",
+        "model": "unknown"
+      },
+      "human_author": "ragrin <kwanterpepen@gmail.com>"
+    },
+    "s_876e48f91d87d1": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_ebdf1dd6cffeHSCsv9TPiZm09p",
+        "model": "unknown"
+      },
+      "human_author": "ragrin <kwanterpepen@gmail.com>"
+    },
+    "s_9032e5f89bca8f": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_ec134e4feffdXrvCIWXsrjvhrh",
+        "model": "unknown"
+      },
+      "human_author": "ragrin <kwanterpepen@gmail.com>"
+    },
+    "s_ffb02e4ab050a6": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_ebdf7d2f2ffeXV2xufZfi8lTEK",
+        "model": "unknown"
+      },
+      "human_author": "ragrin <kwanterpepen@gmail.com>"
+    }
+  }
+}
