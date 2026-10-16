@@ -180,3 +180,18 @@ describe("home maklumat widget CSS contract", () => {
     ).toBe(true);
   });
 });
+
+describe("home case-statistic tabs CSS contract", () => {
+  const normalize = (selector: string): string => selector.replace(/\/\*[\s\S]*?\*\//g, "").trim();
+
+  it("does not replace the active tab background on hover", () => {
+    const hoverRules = rules.filter((rule) =>
+      normalize(rule.selector).includes(".stat-section__tab:hover"),
+    );
+
+    expect(hoverRules).toHaveLength(1);
+    expect(normalize(hoverRules[0].selector)).toBe(
+      ".stat-section__tab:hover:not(.stat-section__tab--active)",
+    );
+  });
+});
