@@ -199,4 +199,37 @@ describe("homepage schedule party summary CSS contract", () => {
     expect(partyRule?.body).not.toContain("white-space: nowrap");
     expect(partyRule?.body).not.toContain("text-overflow: ellipsis");
   });
+
+  it("right-aligns the date content with the time and courtroom", () => {
+    const dateRule = rules.find(
+      (rule) => normalizeSelector(rule.selector) === ".schedule-card__date",
+    );
+
+    expect(dateRule?.body).toContain("justify-content: flex-end");
+  });
+
+  it("left-aligns the date content with mobile metadata", () => {
+    const mobile = css.match(/@media \(max-width: 640px\) \{[\s\S]*?\n\}/g) ?? [];
+
+    expect(
+      mobile.some((block) =>
+        /\.schedule-card__date\s*\{[^}]*justify-content:\s*flex-start/.test(block),
+      ),
+    ).toBe(true);
+  });
+});
+
+describe("homepage case statistic tab CSS contract", () => {
+  const normalizeSelector = (selector: string): string => selector.replace(/\/\*[\s\S]*?\*\//g, "").trim();
+
+  it("limits the accent hover background to inactive tabs", () => {
+    const hoverRules = rules.filter((rule) =>
+      normalizeSelector(rule.selector).includes(".stat-section__tab:hover"),
+    );
+
+    expect(hoverRules).toHaveLength(1);
+    expect(normalizeSelector(hoverRules[0].selector)).toBe(
+      ".stat-section__tab:hover:not(.stat-section__tab--active)",
+    );
+  });
 });
