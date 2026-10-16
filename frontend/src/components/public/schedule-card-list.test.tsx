@@ -25,4 +25,68 @@ describe("ScheduleCardList", () => {
     expect(parties?.textContent).toBe(`Pihak:\n${partiesSummary}`);
     expect(parties?.querySelector("br")).toBeNull();
   });
+
+  it("moves an existing Pihak label to its own line without duplicating it", () => {
+    const partiesSummary = "Pihak: 1.PT. PERKEBUNAN NUSANTARA IV\n2.TUMPAL H.S.M. BUTAR-BUTAR";
+    const { container } = render(
+      <ScheduleCardList
+        items={[
+          {
+            case_number: "24/Pdt.G/2026/PN Tgt",
+            agenda: "Pemeriksaan Setempat",
+            hearing_date: "2026-10-19",
+            hearing_time: "10:00:00",
+            courtroom: "Koesoemah Atmadja",
+            parties_summary: partiesSummary,
+          },
+        ]}
+      />,
+    );
+
+    const parties = container.querySelector(".schedule-card__parties");
+    expect(parties?.textContent).toBe(
+      "Pihak:\n1.PT. PERKEBUNAN NUSANTARA IV\n2.TUMPAL H.S.M. BUTAR-BUTAR",
+    );
+    expect(parties?.querySelector("br")).toBeNull();
+  });
+
+  it("preserves the source-provided label", () => {
+    const { container } = render(
+      <ScheduleCardList
+        items={[
+          {
+            case_number: "217/Pid.Sus/2026/PN Tgt",
+            agenda: "Tuntutan Pidana",
+            hearing_date: "2026-10-19",
+            hearing_time: "12:30:00",
+            courtroom: "Koesoemah Atmadja",
+            parties_summary: "Terdakwa: 1.SYAFRUDIN\n2.MUHAMAD HANDOYO",
+          },
+        ]}
+      />,
+    );
+
+    expect(container.querySelector(".schedule-card__parties")?.textContent).toBe(
+      "Terdakwa:\n1.SYAFRUDIN\n2.MUHAMAD HANDOYO",
+    );
+  });
+
+  it("does not leave a blank line when a summary contains only its label", () => {
+    const { container } = render(
+      <ScheduleCardList
+        items={[
+          {
+            case_number: "217/Pid.Sus/2026/PN Tgt",
+            agenda: "Tuntutan Pidana",
+            hearing_date: "2026-10-19",
+            hearing_time: "12:30:00",
+            courtroom: "Koesoemah Atmadja",
+            parties_summary: "Pihak:",
+          },
+        ]}
+      />,
+    );
+
+    expect(container.querySelector(".schedule-card__parties")?.textContent).toBe("Pihak:");
+  });
 });
