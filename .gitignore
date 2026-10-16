@@ -50,6 +50,7 @@ cpanel-package/
 .windsurf
 
 # Local AI/tool/runtime artifacts
+/.superpowers/
 .atlas/
 .mimosa/
 backend/.mimosa/
