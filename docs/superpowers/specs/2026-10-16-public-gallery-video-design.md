@@ -21,9 +21,11 @@ field. The shared screen intro already hides an absent description.
 ## Design
 
 1. Eager-load `GalleryItem.mediaFile` in the public gallery query.
-2. Add an additive nullable `file_url` field to the public gallery resource,
-   sourced from the model's existing URL accessor. Keep `file_path` unchanged
-   for existing API clients.
+2. Add an additive `file_url` string to the public gallery resource, sourced
+   from the model's existing URL accessor (empty string when no file exists).
+   Keep `file_path` unchanged for existing API clients. The frontend type keeps
+   this field optional during deployment so older cached response envelopes
+   remain valid while their cache entries expire.
 3. Extend the frontend API/card types and mapper with a separate optional
    `videoSrc`. Use `thumbnail_path` only as a poster; if absent, use the
    existing gallery fallback image rather than passing a video URL to
@@ -60,5 +62,8 @@ field. The shared screen intro already hides an absent description.
 
 The API addition is backward-compatible but changes the public wire contract;
 update its contract snapshot/schema tests. The CSP expansion is limited to the
-configured backend origin. External video hosts remain blocked as media
-sources; YouTube embeds continue using their existing link behavior.
+configured backend origin and `'self'`, matching the supported public-storage
+URL configuration. A custom third-party storage/CDN origin remains blocked by
+design and requires a separately scoped CSP change. External video hosts
+remain blocked as media sources; YouTube embeds continue using their existing
+link behavior.

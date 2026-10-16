@@ -232,6 +232,7 @@ describe("cms mappers", () => {
         {
           title: "Dokumentasi Kegiatan",
           file_path: null,
+          file_url: "",
           thumbnail_path: null,
           embed_url: null,
           media_type: "image",

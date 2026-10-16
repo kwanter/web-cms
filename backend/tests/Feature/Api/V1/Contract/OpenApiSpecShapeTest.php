@@ -82,6 +82,7 @@ class OpenApiSpecShapeTest extends TestCase
         // The public gallery item is the TICKET-01 trimmed shape (no internal
         // id/disk/timestamps). `title` is the typed-item inference canary.
         $this->assertSame('string', $props['data']['items']['properties']['title']['type'] ?? null);
+        $this->assertArrayHasKey('file_url', $props['data']['items']['properties'] ?? []);
     }
 
     #[Test]

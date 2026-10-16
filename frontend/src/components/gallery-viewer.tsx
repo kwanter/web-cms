@@ -3,6 +3,9 @@
 import Image from "next/image";
 import { useState } from "react";
 
+import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
+import { safeRemoteUrl } from "@/lib/cms-mappers/shared";
+
 import type { GalleryItemCard } from "@/lib/cms-types";
 
 type TabKey = "all" | "photo" | "video";
@@ -19,6 +22,8 @@ function isVideo(item: GalleryItemCard) {
 
 export function GalleryViewer({ items }: { items: GalleryItemCard[] }) {
   const [activeTab, setActiveTab] = useState<TabKey>("all");
+  const [activeVideo, setActiveVideo] = useState<GalleryItemCard | null>(null);
+  const [videoFailed, setVideoFailed] = useState(false);
 
   const filtered =
     activeTab === "all"
@@ -32,6 +37,19 @@ export function GalleryViewer({ items }: { items: GalleryItemCard[] }) {
     photo: items.filter((i) => !isVideo(i)).length,
     video: items.filter(isVideo).length,
   };
+
+  function openVideo(item: GalleryItemCard) {
+    if (!item.videoSrc) return;
+    setVideoFailed(false);
+    setActiveVideo(item);
+  }
+
+  function closeVideo() {
+    setActiveVideo(null);
+    setVideoFailed(false);
+  }
+
+  const videoSrc = activeVideo?.videoSrc ?? "";
 
   return (
     <div className="gallery-viewer">
@@ -59,16 +77,73 @@ export function GalleryViewer({ items }: { items: GalleryItemCard[] }) {
       ) : (
         <div className="gallery-grid">
           {filtered.map((item, index) => (
-            <GalleryCard key={`${item.mediaType}-${index}-${item.title}`} item={item} />
+            <GalleryCard
+              key={`${item.mediaType}-${index}-${item.title}`}
+              item={item}
+              onPlay={openVideo}
+            />
           ))}
         </div>
       )}
+
+      <Dialog
+        open={activeVideo !== null}
+        onOpenChange={(open) => {
+          if (!open) closeVideo();
+        }}
+      >
+        <DialogContent className="max-w-4xl p-0 overflow-hidden">
+          {activeVideo && videoSrc && (
+            <>
+              <DialogTitle className="sr-only">{activeVideo.title}</DialogTitle>
+              <video
+                src={videoSrc}
+                controls
+                autoPlay
+                preload="metadata"
+                aria-label={activeVideo.title}
+                className="aspect-video w-full"
+                onError={() => setVideoFailed(true)}
+              />
+              {videoFailed && <p role="alert">Video tidak dapat diputar.</p>}
+            </>
+          )}
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
 
-function GalleryCard({ item }: { item: GalleryItemCard }) {
-  const video = isVideo(item);
+function GalleryCard({
+  item,
+  onPlay,
+}: {
+  item: GalleryItemCard;
+  onPlay: (item: GalleryItemCard) => void;
+}) {
+  if (item.mediaType === "video_upload") {
+    const videoSrc = item.videoSrc ? safeRemoteUrl(item.videoSrc) : null;
+
+    return (
+      <button
+        type="button"
+        className="gallery-card"
+        aria-label={`Putar video: ${item.title}`}
+        onClick={() => videoSrc && onPlay({ ...item, videoSrc })}
+        disabled={!videoSrc}
+      >
+        <Image src={item.image} alt={item.title} fill sizes="(max-width: 768px) 50vw, 25vw" />
+        <span className="gallery-card__play" aria-hidden="true">
+          <svg width="48" height="48" viewBox="0 0 48 48" fill="none">
+            <circle cx="24" cy="24" r="24" fill="rgba(0,0,0,0.55)" />
+            <path d="M20 15l16 9-16 9V15z" fill="#fff" />
+          </svg>
+        </span>
+        <span className="gallery-card__label">{item.title}</span>
+      </button>
+    );
+  }
+
   const href = item.embedUrl ?? undefined;
 
   return (
@@ -79,7 +154,7 @@ function GalleryCard({ item }: { item: GalleryItemCard }) {
       className="gallery-card"
     >
       <Image src={item.image} alt={item.title} fill sizes="(max-width: 768px) 50vw, 25vw" />
-      {video && (
+      {item.mediaType === "youtube_embed" && (
         <span className="gallery-card__play" aria-hidden="true">
           <svg width="48" height="48" viewBox="0 0 48 48" fill="none">
             <circle cx="24" cy="24" r="24" fill="rgba(0,0,0,0.55)" />

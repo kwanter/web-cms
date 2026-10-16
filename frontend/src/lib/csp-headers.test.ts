@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import { getBrowserBackendOrigin } from "./api-config";
 import { contentSecurityPolicy } from "./csp-headers";
 import { EMBED_HOSTS } from "./embed-hosts";
 
@@ -37,4 +38,26 @@ describe("CSP frame-src vs EMBED_HOSTS", () => {
 
     expect(frameSrc(contentSecurityPolicy(false))).toBe(frameSrc(contentSecurityPolicy(true)));
   });
+});
+
+function mediaSrcDirective(policy: string): string {
+  const directive = policy.split("; ").find((d) => d.startsWith("media-src"));
+
+  expect(directive).toBeDefined();
+
+  return directive!;
+}
+
+describe("CSP media-src for gallery video playback", () => {
+  it.each([false, true])(
+    "restricts media-src to 'self' plus browser backend origin (isProduction=%s)",
+    (isProduction) => {
+      const origin = getBrowserBackendOrigin();
+      const directive = mediaSrcDirective(contentSecurityPolicy(isProduction));
+
+      expect(directive).toBe(`media-src 'self' ${origin}`);
+      expect(directive.split(" ")).not.toContain("https:");
+      expect(directive).not.toContain("*");
+    },
+  );
 });

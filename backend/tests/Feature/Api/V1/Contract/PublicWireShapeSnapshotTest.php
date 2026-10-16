@@ -5,6 +5,7 @@ namespace Tests\Feature\Api\V1\Contract;
 use App\Models\Application;
 use App\Models\CaseStatistic;
 use App\Models\GalleryItem;
+use App\Models\MediaFile;
 use App\Models\Menu;
 use App\Models\Post;
 use App\Models\PostMedia;
@@ -398,7 +399,7 @@ class PublicWireShapeSnapshotTest extends TestCase
         $response->assertJsonStructure([
             'data' => [
                 '*' => [
-                    'title', 'media_type', 'file_path',
+                    'title', 'media_type', 'file_path', 'file_url',
                     'thumbnail_path', 'embed_url',
                     'is_featured', 'published_at',
                 ],
@@ -415,9 +416,56 @@ class PublicWireShapeSnapshotTest extends TestCase
         // source_post_id, media_file_id, is_active, sort_order, deleted_at,
         // trash_expires_at, timestamps) are absent.
         $this->assertSame(
-            ['embed_url', 'file_path', 'is_featured', 'media_type', 'published_at', 'thumbnail_path', 'title'],
+            ['embed_url', 'file_path', 'file_url', 'is_featured', 'media_type', 'published_at', 'thumbnail_path', 'title'],
             $this->sortedKeys($response->json('data.0')),
         );
+    }
+
+    public function test_gallery_item_linked_by_media_file_id_exposes_file_url_and_keeps_legacy_file_path(): void
+    {
+        $mediaFile = MediaFile::factory()->create([
+            'disk' => 'public',
+            'path' => 'media/gallery-video-test.mp4',
+            'mime_type' => 'video/mp4',
+        ]);
+
+        $legacyPath = 'gallery/legacy-poster.jpg';
+
+        $linked = GalleryItem::factory()->create([
+            'title' => 'Linked gallery video playback probe',
+            'media_type' => 'video_upload',
+            'file_path' => $legacyPath,
+            'media_file_id' => $mediaFile->id,
+            'is_active' => true,
+            'published_at' => now()->subDay(),
+        ]);
+        $legacy = GalleryItem::factory()->create([
+            'title' => 'Legacy gallery video playback probe',
+            'media_type' => 'video_upload',
+            'file_path' => 'gallery/legacy.mp4',
+            'media_file_id' => null,
+            'is_active' => true,
+            'published_at' => now()->subDay(),
+        ]);
+
+        $response = $this->signedGetJson('/api/v1/public/gallery');
+        $response->assertOk();
+
+        $rows = collect($response->json('data'));
+        $row = $rows->firstWhere('title', 'Linked gallery video playback probe');
+        $this->assertNotNull($row, 'linked GalleryItem must appear in the public gallery response');
+
+        // Legacy raw path stays untouched on the wire.
+        $this->assertSame($legacyPath, $row['file_path']);
+
+        // Resolved URL for the linked MediaFile is exposed alongside file_path.
+        $this->assertArrayHasKey('file_url', $row, 'public gallery response must expose file_url');
+        $this->assertSame($linked->fresh('mediaFile')->url, $row['file_url']);
+
+        $legacyRow = $rows->firstWhere('title', 'Legacy gallery video playback probe');
+        $this->assertNotNull($legacyRow);
+        $this->assertSame('gallery/legacy.mp4', $legacyRow['file_path']);
+        $this->assertSame($legacy->url, $legacyRow['file_url']);
     }
 
     public function test_search_shape(): void

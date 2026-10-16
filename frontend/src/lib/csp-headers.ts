@@ -38,6 +38,7 @@ export function contentSecurityPolicy(isProduction: boolean): string {
   const frameSrc = ["'self'", ...[...EMBED_HOSTS].map((host) => `https://${host}`).sort()].join(
     " ",
   );
+  const mediaSrc = ["'self'", ...(backend ? [backend] : [])].join(" ");
 
   return [
     "default-src 'self'",
@@ -52,6 +53,7 @@ export function contentSecurityPolicy(isProduction: boolean): string {
     "img-src 'self' data: https:",
     `connect-src ${connectSrc.join(" ")}`,
     `frame-src ${frameSrc}`,
+    `media-src ${mediaSrc}`,
     "frame-ancestors 'self'",
     "base-uri 'self'",
     "form-action 'self'",
