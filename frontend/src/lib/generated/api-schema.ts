@@ -4068,6 +4068,12 @@ export interface operations {
                     /** Format: uri */
                     embed_url?: string | null;
                     thumbnail_path?: string | null;
+                    /**
+                     * Format: binary
+                     * @description Maximum file size: 2048 kilobytes.
+                     */
+                    thumbnail_file?: string | null;
+                    media_file_id?: number | null;
                     source_post_id?: number | null;
                     is_featured?: boolean | null;
                     /** Format: date-time */
@@ -4142,6 +4148,12 @@ export interface operations {
                     /** Format: uri */
                     embed_url?: string | null;
                     thumbnail_path?: string | null;
+                    /**
+                     * Format: binary
+                     * @description Maximum file size: 2048 kilobytes.
+                     */
+                    thumbnail_file?: string | null;
+                    media_file_id?: string;
                     source_post_id?: number | null;
                     is_featured?: boolean | null;
                     /** Format: date-time */
