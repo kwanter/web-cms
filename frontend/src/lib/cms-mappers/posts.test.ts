@@ -192,18 +192,69 @@ describe("mapPostDetailScreenData sidebar", () => {
     expect(data.sidebarSurveyFormUrl).toBe("");
   });
 
-  it("excludes the current post and routes items to their category", () => {
+  it("uses the current category label for detail sections", () => {
+    expect(mapPostDetailScreenData(payload).categoryLabel).toBe("Berita");
+
+    const announcement = mapPostDetailScreenData({
+      ...payload,
+      post: { ...payload.post, type_category: "pengumuman" },
+    });
+
+    expect(announcement.categoryLabel).toBe("Pengumuman");
+  });
+
+  it("excludes current and cross-category posts from related and latest lists", () => {
     const data = mapPostDetailScreenData(payload, {
       sidebar: {
         latestPosts: [
-          sidebarPost("berita-lampiran"), // current slug — must be dropped
-          sidebarPost("berita-lain", "pengumuman"),
+          sidebarPost("berita-lampiran"),
+          sidebarPost("berita-lain"),
+          sidebarPost("pengumuman-lain", "pengumuman"),
         ],
       },
     });
+    const relatedData = mapPostDetailScreenData({
+      ...payload,
+      related: [
+        sidebarPost("berita-terkait"),
+        sidebarPost("pengumuman-terkait", "pengumuman"),
+      ],
+    });
 
     expect(data.sidebarLatestItems.map((item) => item.href)).toEqual([
-      "/pengumuman/berita-lain",
+      "/berita/berita-lain",
+    ]);
+    expect(relatedData.relatedItems.map((item) => item.href)).toEqual([
+      "/berita/berita-terkait",
+    ]);
+  });
+
+  it("filters announcement latest items to announcements", () => {
+    const data = mapPostDetailScreenData(
+      { ...payload, post: { ...payload.post, type_category: "pengumuman" } },
+      {
+        sidebar: {
+          latestPosts: [
+            sidebarPost("berita-lain"),
+            sidebarPost("pengumuman-lain", "pengumuman"),
+          ],
+        },
+      },
+    );
+
+    expect(data.sidebarLatestItems.map((item) => item.href)).toEqual([
+      "/pengumuman/pengumuman-lain",
+    ]);
+  });
+
+  it("routes same-category related items to their category", () => {
+    const data = mapPostDetailScreenData({
+      ...payload,
+      related: [sidebarPost("berita-lain")],
+    });
+
+    expect(data.relatedItems.map((item) => item.href)).toEqual([
+      "/berita/berita-lain",
     ]);
   });
 

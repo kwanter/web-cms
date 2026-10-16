@@ -90,6 +90,7 @@ export function mapPostDetailScreenData(
   if (!payload) {
     return {
       breadcrumb: "Berita",
+      categoryLabel: "Berita",
       crumbs: [{ label: "Berita", href: "/berita" }],
       title: "Postingan tidak ditemukan",
       description: "",
@@ -113,6 +114,7 @@ export function mapPostDetailScreenData(
 
   return {
     breadcrumb: categoryLabel(post.type_category),
+    categoryLabel: categoryLabel(post.type_category),
     crumbs: [
       { label: categoryLabel(post.type_category), href: categoryRoute(post.type_category) },
       { label: post.title },
@@ -167,13 +169,15 @@ export function mapPostDetailScreenData(
         return { type: "image" as const, src, alt: item.title ?? item.caption ?? "Gambar" };
       })
       .filter((item): item is MediaGalleryItem => item !== null),
-    relatedItems: related.map((item) => mapPostListItem(item, categoryRoute(item.type_category))),
+    relatedItems: related
+      .filter((item) => item.type_category === post.type_category)
+      .map((item) => mapPostListItem(item, categoryRoute(item.type_category))),
     heroImage: (() => {
       const firstImage = media.find((m) => m.media_type === "image" && m.file_path);
       return firstImage ? resolveBrowserMediaUrl(firstImage.file_path) ?? null : null;
     })(),
     sidebarLatestItems: (options.sidebar?.latestPosts ?? [])
-      .filter((item) => item.slug !== post.slug)
+      .filter((item) => item.slug !== post.slug && item.type_category === post.type_category)
       .slice(0, 5)
       .map((item) => mapPostListItem(item, categoryRoute(item.type_category))),
     sidebarSurveyItems: options.sidebar?.surveyItems ?? [],
