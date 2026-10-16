@@ -1,0 +1,25 @@
+frontend/src/lib/generated/api-schema.ts
+  s_9032e5f89bca8f::t_b922ee87bf1b6b 4071-4076,4151-4156
+backend/storage/api-specs/openapi.json
+  s_9032e5f89bca8f::t_8bec9af74303f4 5,3635-3649,3811-3822
+VERSION
+  s_9032e5f89bca8f::t_7fef8c24387e5b 1
+frontend/openapi.json
+  s_9032e5f89bca8f::t_b922ee87bf1b6b 5,3635-3649,3811-3822
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "31eba1a5bf46b7c9c46bbec1c47dce1c9a675580",
+  "prompts": {},
+  "sessions": {
+    "s_9032e5f89bca8f": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_ec134e4feffdXrvCIWXsrjvhrh",
+        "model": "unknown"
+      },
+      "human_author": "ragrin <kwanterpepen@gmail.com>"
+    }
+  }
+}
