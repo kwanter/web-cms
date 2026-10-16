@@ -1,0 +1,23 @@
+frontend/src/components/public/schedule-card-list.test.tsx
+  s_a797c45839ad1c::t_6988f0546c53cb 52-91
+  s_a797c45839ad1c::t_89de407f6ddcd9 28-51
+frontend/src/components/public/schedule-card-list.tsx
+  s_a797c45839ad1c::t_48e8e38968f884 48-52
+  s_a797c45839ad1c::t_b981d6a4d34003 47,53-54,69
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "2425d428630694335f3a5a1b1e61b7639032794d",
+  "prompts": {},
+  "sessions": {
+    "s_a797c45839ad1c": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_ebbe0d047ffefHP1qYV8oEVpSE",
+        "model": "unknown"
+      },
+      "human_author": "ragrin <kwanterpepen@gmail.com>"
+    }
+  }
+}
