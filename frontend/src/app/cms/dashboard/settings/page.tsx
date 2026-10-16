@@ -35,6 +35,7 @@ const isTruthySetting = (value: string | undefined): boolean =>
 const FRIENDLY_LABELS: Record<string, string> = {
   hero_title: "Judul Hero",
   hero_image: "Gambar Hero",
+  tagline: "Site Tagline",
   youtube_api_key: "YouTube API Key",
   sipp_api_url: "SIPP API URL",
   sipp_api_key: "SIPP API Key",

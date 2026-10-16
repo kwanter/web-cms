@@ -2,6 +2,7 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 
 import {
+  AchievementScreen,
   HomeScreen,
   NotFoundScreen,
   SearchScreen,
@@ -273,6 +274,40 @@ describe("public page screens", () => {
     expect(screen.getByRole("heading", { name: "Halaman Tidak Ditemukan" })).toBeInTheDocument();
     expect(screen.queryByRole("banner")).not.toBeInTheDocument();
     expect(screen.queryByRole("contentinfo")).not.toBeInTheDocument();
+  });
+
+  it("renders the configured tagline after the court name in the prestasi footer", () => {
+    render(
+      <AchievementScreen
+        data={{
+          breadcrumb: "Prestasi",
+          title: "Prestasi",
+          items: [],
+          footerTagline: "Melayani Sepenuh Hati",
+        }}
+      />,
+    );
+
+    expect(
+      screen.getByText("Pengadilan Negeri Tanah Grogot — Melayani Sepenuh Hati"),
+    ).toBeInTheDocument();
+  });
+
+  it("renders only the court name in the prestasi footer when the tagline is blank or missing", () => {
+    const { rerender } = render(
+      <AchievementScreen data={{ breadcrumb: "Prestasi", title: "Prestasi", items: [] }} />,
+    );
+
+    expect(screen.getByText("Pengadilan Negeri Tanah Grogot")).toBeInTheDocument();
+
+    rerender(
+      <AchievementScreen
+        data={{ breadcrumb: "Prestasi", title: "Prestasi", items: [], footerTagline: "   " }}
+      />,
+    );
+
+    expect(screen.getByText("Pengadilan Negeri Tanah Grogot")).toBeInTheDocument();
+    expect(screen.queryByText(/—/)).not.toBeInTheDocument();
   });
 
   it("renders search empty state without query", () => {

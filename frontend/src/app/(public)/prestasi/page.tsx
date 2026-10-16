@@ -8,6 +8,7 @@ const { default: Page, generateMetadata } = createPostListingPage({
   metadataTitle: "Prestasi",
   metadataDescription: "Kumpulan prestasi terbaru dari Pengadilan Negeri Tanah Grogot.",
   screen: AchievementScreen,
+  includeFooterTagline: true,
   screenData: {
     breadcrumb: "Prestasi",
     title: "Prestasi unggulan + visual sertifikat",

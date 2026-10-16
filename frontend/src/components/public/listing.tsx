@@ -176,6 +176,7 @@ export function ProcurementScreen({ data }: { data: ListingScreenData }) {
 
 export function AchievementScreen({ data }: { data: ListingScreenData }) {
   const allItems = data.featured ? [data.featured, ...data.items] : data.items;
+  const footerTagline = data.footerTagline?.trim() ? data.footerTagline.trim() : null;
 
   return (
     <div className="page-stack">
@@ -216,7 +217,7 @@ export function AchievementScreen({ data }: { data: ListingScreenData }) {
           <p className="listing-empty">Belum ada prestasi yang dipublikasikan. Lihat <Link href="/prestasi">arsip prestasi</Link> atau kembali ke <Link href="/">Beranda</Link>.</p>
         )}
       </section>
-      <div className="listing-footer">Pengadilan Negeri Tanah Grogot — Melayani dengan Integritas</div>
+      <div className="listing-footer">Pengadilan Negeri Tanah Grogot{footerTagline ? ` — ${footerTagline}` : null}</div>
       <ListingPagination data={data} />
     </div>
   );
