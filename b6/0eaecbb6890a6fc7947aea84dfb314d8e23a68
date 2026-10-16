@@ -1,0 +1,21 @@
+frontend/src/components/innovation-banner-slider.test.tsx
+  s_fd1018f19dbbe3::t_cd120b4bc21f88 1-29
+frontend/src/components/innovation-banner-slider.tsx
+  s_fd1018f19dbbe3::t_efa47a3e322e67 38-47
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "b60eaecbb6890a6fc7947aea84dfb314d8e23a68",
+  "prompts": {},
+  "sessions": {
+    "s_fd1018f19dbbe3": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_ebc4d902bffdYh53CSDmIWe0p6",
+        "model": "unknown"
+      },
+      "human_author": "ragrin <kwanterpepen@gmail.com>"
+    }
+  }
+}
