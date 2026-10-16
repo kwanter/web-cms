@@ -1,0 +1,27 @@
+frontend/src/components/public/schedule-card-list.test.tsx
+  s_a797c45839ad1c::t_638461d314fcbb 1-28
+frontend/src/app/globals.css.contract.test.ts
+  s_a797c45839ad1c::t_44190757c5149b 197-198
+  s_a797c45839ad1c::t_37a85b0f7301e0 183-184,187-188,190-191,193-196,199-202
+  s_a797c45839ad1c::t_d5cb874d7f7fab 185-186,189,192
+frontend/src/app/globals.css
+  s_a797c45839ad1c::t_a2d617b329dd3c 4261
+  s_a797c45839ad1c::t_86eb0341e2499e 4290
+  s_a797c45839ad1c::t_7e0e5165b6240f 4291
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "efd83983c1da7be4fdf42d8d003f76cd73d6b442",
+  "prompts": {},
+  "sessions": {
+    "s_a797c45839ad1c": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_ebbe0d047ffefHP1qYV8oEVpSE",
+        "model": "unknown"
+      },
+      "human_author": "ragrin <kwanterpepen@gmail.com>"
+    }
+  }
+}
