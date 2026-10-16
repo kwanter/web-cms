@@ -2,11 +2,13 @@
 
 namespace App\Models;
 
+use App\Services\Media\Actions\GalleryThumbnailStorage;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Facades\DB;
 
 /**
  * @property int $id
@@ -15,6 +17,17 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 class GalleryItem extends Model
 {
     use HasFactory, SoftDeletes;
+
+    protected static function booted(): void
+    {
+        static::forceDeleted(static function (GalleryItem $galleryItem): void {
+            $thumbnailPath = $galleryItem->thumbnail_path;
+
+            DB::afterCommit(static function () use ($thumbnailPath): void {
+                app(GalleryThumbnailStorage::class)->deleteManaged($thumbnailPath);
+            });
+        });
+    }
 
     protected $fillable = [
         'title',
