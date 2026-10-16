@@ -194,6 +194,8 @@ export type ListingScreenData = {
   current_page?: number;
   last_page?: number;
   basePath?: string;
+  /** Route-level display value (e.g. Prestasi footer); supplied by the route, not the mapper. */
+  footerTagline?: string | null;
 };
 
 export type MediaGalleryItem =

@@ -37,7 +37,7 @@ const WIRE = {
     { group: "general", key: "site_name", value: "PN Tanah Grogot", is_public: true },
     {
       group: "general",
-      key: "site_tagline",
+      key: "tagline",
       value: "Melayani dengan integritas",
       is_public: true,
     },
@@ -54,7 +54,7 @@ const WIRE = {
 
 const LOADED_VALUES = {
   site_name: "PN Tanah Grogot",
-  site_tagline: "Melayani dengan integritas",
+  tagline: "Melayani dengan integritas",
   contact_email: "info@pn-tanahgrogot.go.id",
 };
 

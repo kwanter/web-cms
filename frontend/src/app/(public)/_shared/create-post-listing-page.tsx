@@ -1,9 +1,13 @@
-import { getPosts } from "@/lib/cms-client";
+import { getHomepage, getPosts } from "@/lib/cms-client";
 import { mapListingScreenData } from "@/lib/cms-mappers";
 import { buildListingMetadata } from "@/lib/seo";
 
 import type { ListingScreenData } from "@/lib/cms-types";
 import type { Metadata } from "next";
+
+function asTagline(value: unknown): string | null {
+  return typeof value === "string" ? value : null;
+}
 
 export interface PostListingConfig {
   category: string;
@@ -18,6 +22,11 @@ export interface PostListingConfig {
     prefix?: string;
     featuredLabel?: string;
   };
+  /**
+   * Opt into loading the public homepage settings so the screen can render
+   * the site tagline. Pages without this flag skip the homepage request.
+   */
+  includeFooterTagline?: boolean;
 }
 
 export function createPostListingPage(config: PostListingConfig) {
@@ -28,18 +37,28 @@ export function createPostListingPage(config: PostListingConfig) {
   }) {
     const { page } = await searchParams;
     const pageNum = Math.max(1, Number(page) || 1);
-    const posts = await getPosts(config.category, pageNum);
     const Screen = config.screen;
+
+    const [posts, homepage] = config.includeFooterTagline
+      ? await Promise.all([getPosts(config.category, pageNum), getHomepage()])
+      : [await getPosts(config.category, pageNum), null];
+
+    const footerTagline = config.includeFooterTagline
+      ? asTagline(homepage?.settings?.tagline)
+      : undefined;
 
     return (
       <Screen
-        data={mapListingScreenData(posts.data, {
-          ...config.screenData,
-          pagination: {
-            currentPage: posts.current_page,
-            lastPage: posts.last_page,
-          },
-        })}
+        data={{
+          ...mapListingScreenData(posts.data, {
+            ...config.screenData,
+            pagination: {
+              currentPage: posts.current_page,
+              lastPage: posts.last_page,
+            },
+          }),
+          ...(footerTagline === undefined ? null : { footerTagline }),
+        }}
       />
     );
   }
