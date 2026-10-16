@@ -1,0 +1,31 @@
+frontend/src/components/public/pdf-toggle-screens.test.tsx
+  s_d151893e11b881::t_70e4bfa5d5e7e4 33,58-73
+frontend/src/lib/cms-mappers/posts.test.ts
+  s_d151893e11b881::t_70e4bfa5d5e7e4 195-206,210-212,216-243,246-257
+frontend/src/components/public/pdf-four-surface-acceptance.test.tsx
+  s_d151893e11b881::t_70e4bfa5d5e7e4 88
+frontend/src/lib/cms-mappers/posts.ts
+  s_d151893e11b881::t_70e4bfa5d5e7e4 93,117,172-174,180
+frontend/src/components/public/news-detail-screen.tsx
+  s_d151893e11b881::t_70e4bfa5d5e7e4 163,173
+frontend/src/components/public/preview-pdf-proof.test.tsx
+  s_d151893e11b881::t_70e4bfa5d5e7e4 44
+frontend/src/lib/cms-types.ts
+  s_d151893e11b881::t_70e4bfa5d5e7e4 209
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "b2d01dfd88c27aa3df2be660726661a678f00ba8",
+  "prompts": {},
+  "sessions": {
+    "s_d151893e11b881": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_ebc525b66ffeDTHeCXdTGP4MNB",
+        "model": "unknown"
+      },
+      "human_author": "ragrin <kwanterpepen@gmail.com>"
+    }
+  }
+}
