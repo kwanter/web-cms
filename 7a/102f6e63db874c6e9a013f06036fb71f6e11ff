@@ -1,0 +1,35 @@
+docs/superpowers/specs/2026-10-16-public-prestasi-tagline-design.md
+  s_1fb379740a888f::t_df03a7fc715c05 1-32
+frontend/src/app/(public)/_shared/create-post-listing-page.test.tsx
+  s_1fb379740a888f::t_4d73709ed32914 1-69
+frontend/src/app/(public)/_shared/create-post-listing-page.tsx
+  s_1fb379740a888f::t_84858e8833be04 1,8-11,25-29,42-49,52-61
+frontend/src/app/(public)/prestasi/page.tsx
+  s_1fb379740a888f::t_8502c1ba126616 11
+frontend/src/app/cms/dashboard/settings/page.test.tsx
+  s_1fb379740a888f::t_d029e87788d55e 40,57
+frontend/src/app/cms/dashboard/settings/page.tsx
+  s_1fb379740a888f::t_6efb3db6d8bc38 38
+frontend/src/components/public-pages.test.tsx
+  s_1fb379740a888f::t_13b91d2b5bd0b0 5,279-312
+frontend/src/components/public/listing.tsx
+  s_1fb379740a888f::t_dee9296de720cb 179,220
+frontend/src/lib/cms-types.ts
+  s_1fb379740a888f::t_4f7e9e3f02c3d4 197-198
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "7a102f6e63db874c6e9a013f06036fb71f6e11ff",
+  "prompts": {},
+  "sessions": {
+    "s_1fb379740a888f": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_ebc53f056ffePvT0JKj2GobFed",
+        "model": "unknown"
+      },
+      "human_author": "ragrin <kwanterpepen@gmail.com>"
+    }
+  }
+}
