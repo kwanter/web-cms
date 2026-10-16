@@ -22,7 +22,7 @@ describe("ScheduleCardList", () => {
     );
 
     const parties = container.querySelector(".schedule-card__parties");
-    expect(parties?.textContent).toBe(partiesSummary);
+    expect(parties?.textContent).toBe(`Pihak:\n${partiesSummary}`);
     expect(parties?.querySelector("br")).toBeNull();
   });
 });

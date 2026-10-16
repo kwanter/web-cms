@@ -58,7 +58,7 @@ function ScheduleCard({ item }: { item: SippScheduleItem }) {
           <span className="schedule-card__label">Nomor Perkara</span>
           <strong className="schedule-card__case-number">{item.case_number}</strong>
           {item.parties_summary ? (
-            <span className="schedule-card__parties">{item.parties_summary}</span>
+            <span className="schedule-card__parties">Pihak:{"\n"}{item.parties_summary}</span>
           ) : null}
         </span>
         <span className="schedule-card__agenda">
