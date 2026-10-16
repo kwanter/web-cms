@@ -1,0 +1,19 @@
+docs/superpowers/specs/2026-10-16-sidebar-innovation-badge-design.md
+  s_9032e5f89bca8f::t_70900f1cf4afe0 1-38
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "3f87a7d587b35c79a3a0b0dc3f2075ff8bbce2ea",
+  "prompts": {},
+  "sessions": {
+    "s_9032e5f89bca8f": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_ec134e4feffdXrvCIWXsrjvhrh",
+        "model": "unknown"
+      },
+      "human_author": "ragrin <kwanterpepen@gmail.com>"
+    }
+  }
+}
