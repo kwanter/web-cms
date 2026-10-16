@@ -1,0 +1,62 @@
+docs/superpowers/specs/2026-10-16-public-prestasi-tagline-design.md
+  s_1fb379740a888f::t_22c27b58232bf1 1-32
+frontend/src/components/innovation-banner-slider.test.tsx
+  s_9032e5f89bca8f::t_7ad0af9660673b 16-35
+frontend/src/app/(public)/_shared/create-post-listing-page.tsx
+  s_f7ebbf9faa4be7::t_07f9cb9999c1c2 46,48-49,52-61
+  s_f7ebbf9faa4be7::t_f12043d0c1dfb3 25-29
+  s_f7ebbf9faa4be7::t_8e79299623c7bc 1
+  s_f7ebbf9faa4be7::t_ef30965192af8b 8-11
+  s_f7ebbf9faa4be7::t_1d6b6a3e64b3f9 42-45,47
+frontend/src/app/(public)/_shared/create-post-listing-page.test.tsx
+  s_f7ebbf9faa4be7::t_1f5dc67fb99156 1-69
+frontend/src/components/innovation-banner-slider.tsx
+  s_9032e5f89bca8f::t_dbf72c14029d2e 28
+frontend/src/components/public-pages.test.tsx
+  s_f7ebbf9faa4be7::t_b38dd9764daa5f 5
+  s_f7ebbf9faa4be7::t_26fcce2130b7d6 279-312
+frontend/src/components/public/listing.tsx
+  s_f7ebbf9faa4be7::t_edfae3ed15acc4 179
+  s_f7ebbf9faa4be7::t_03329841588eb4 220
+frontend/src/app/(public)/prestasi/page.tsx
+  s_f7ebbf9faa4be7::t_52d27b16e573da 11
+frontend/src/lib/cms-types.ts
+  s_f7ebbf9faa4be7::t_ef3194b4b16050 197-198
+frontend/src/app/cms/dashboard/settings/page.test.tsx
+  s_f7ebbf9faa4be7::t_8419a2fef66e94 57
+  s_f7ebbf9faa4be7::t_72965007796494 40
+frontend/src/app/cms/dashboard/settings/page.tsx
+  s_f7ebbf9faa4be7::t_e9c1d18822a524 38
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "9f7d46f7b8288da9e02e921036138012eca98ace",
+  "prompts": {},
+  "sessions": {
+    "s_1fb379740a888f": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_ebc53f056ffePvT0JKj2GobFed",
+        "model": "unknown"
+      },
+      "human_author": "ragrin <kwanterpepen@gmail.com>"
+    },
+    "s_9032e5f89bca8f": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_ec134e4feffdXrvCIWXsrjvhrh",
+        "model": "unknown"
+      },
+      "human_author": "ragrin <kwanterpepen@gmail.com>"
+    },
+    "s_f7ebbf9faa4be7": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_ebc463c21ffegMWRZINnQ2epBO",
+        "model": "unknown"
+      },
+      "human_author": "ragrin <kwanterpepen@gmail.com>"
+    }
+  }
+}
