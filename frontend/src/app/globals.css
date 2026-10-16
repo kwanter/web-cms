@@ -3611,7 +3611,7 @@ body[data-contrast="yellow_black"] .ketua-page__profile-copy p:not(.ketua-page__
   transition: background 0.15s, color 0.15s, border-color 0.15s;
 }
 
-.stat-section__tab:hover {
+.stat-section__tab:hover:not(.stat-section__tab--active) {
   background: var(--accent);
 }
 
