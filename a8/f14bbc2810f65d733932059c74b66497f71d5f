@@ -1,0 +1,22 @@
+plan-gallery-video-poster.md
+  s_9032e5f89bca8f::t_a60a8f7a205850 1-204
+docs/superpowers/specs/2026-10-16-gallery-video-poster-generation-design.md
+  s_9032e5f89bca8f::t_9fbd8c1d21f891 1-4,7-9,37-39
+  s_9032e5f89bca8f::t_36ce5cca74cfa4 5-6,10-36,40-47
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "a8f14bbc2810f65d733932059c74b66497f71d5f",
+  "prompts": {},
+  "sessions": {
+    "s_9032e5f89bca8f": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_ec134e4feffdXrvCIWXsrjvhrh",
+        "model": "unknown"
+      },
+      "human_author": "ragrin <kwanterpepen@gmail.com>"
+    }
+  }
+}
