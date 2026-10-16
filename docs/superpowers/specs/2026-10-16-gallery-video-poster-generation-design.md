@@ -29,6 +29,11 @@ the backend stores `thumbnail_path` only when provided.
   `gallery/thumbnails/` on the existing public disk, and persist the relative
   path in the existing `thumbnail_path` column. No database migration or
   FFmpeg dependency.
+- When a video is selected from the Media Library and a manual poster is
+  attached, submit and persist its `media_file_id`. Accept only active files on
+  the public disk with a gallery-supported MIME matching the selected media
+  type. Preserve a shared MediaFile while another live gallery item references
+  it.
 - `GalleryThumbnailStorage` owns storing posters and deleting only files under
   that generated prefix. Replaced posters are removed only after a successful
   update. A GalleryItem force-delete removes its managed poster after commit;

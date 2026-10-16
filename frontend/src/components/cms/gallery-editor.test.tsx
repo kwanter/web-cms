@@ -21,12 +21,50 @@ vi.mock("@/lib/cms-admin-client", async () => {
   };
 });
 
+vi.mock("@/lib/video-poster", () => ({
+  captureVideoPoster: vi.fn(),
+}));
+
+vi.mock("@/components/cms/media-library-browser", () => ({
+  MediaLibraryBrowser: ({
+    open,
+    onSelect,
+  }: {
+    open: boolean;
+    onSelect: (file: import("@/lib/cms-admin-types").AdminMediaFile) => void;
+  }) =>
+    open ? (
+      <button
+        type="button"
+        onClick={() =>
+          onSelect({
+            id: 73,
+            filename: "court.mp4",
+            original_name: "court.mp4",
+            mime_type: "video/mp4",
+            size: 1024,
+            disk: "public",
+            path: "media/court.mp4",
+            url: "/storage/media/court.mp4",
+            is_favorite: false,
+            uploaded_by: null,
+            created_at: "2026-10-16T00:00:00.000Z",
+            updated_at: "2026-10-16T00:00:00.000Z",
+          })
+        }
+      >
+        Select test library video
+      </button>
+    ) : null,
+}));
+
 import {
   adminCreate,
   adminFormRequest,
   adminShow,
   adminUpdate,
 } from "@/lib/cms-admin-client";
+import { captureVideoPoster } from "@/lib/video-poster";
 
 import GalleryEditor from "./gallery-editor";
 
@@ -56,12 +94,43 @@ const gallery: AdminGalleryItem = {
 };
 
 describe("GalleryEditor", () => {
+  const createObjectURLSpy = vi.fn(() => "blob:mock-poster-url");
+  const revokeObjectURLSpy = vi.fn();
+
+  if (!Element.prototype.scrollIntoView) {
+    Element.prototype.scrollIntoView = vi.fn() as unknown as typeof Element.prototype.scrollIntoView;
+  }
+  const pointerProto = Element.prototype as unknown as Record<string, unknown>;
+  if (typeof pointerProto["hasPointerCapture"] !== "function") {
+    pointerProto["hasPointerCapture"] = vi.fn(() => false);
+  }
+  if (typeof pointerProto["setPointerCapture"] !== "function") {
+    pointerProto["setPointerCapture"] = vi.fn();
+  }
+  if (typeof pointerProto["releasePointerCapture"] !== "function") {
+    pointerProto["releasePointerCapture"] = vi.fn();
+  }
+
   beforeEach(() => {
     pushMock.mockClear();
     vi.mocked(adminCreate).mockReset();
     vi.mocked(adminFormRequest).mockReset();
     vi.mocked(adminShow).mockReset();
     vi.mocked(adminUpdate).mockReset();
+    vi.mocked(captureVideoPoster).mockReset();
+    createObjectURLSpy.mockClear();
+    revokeObjectURLSpy.mockClear();
+    vi.stubGlobal("createObjectURL", undefined);
+    Object.defineProperty(window.URL, "createObjectURL", {
+      value: createObjectURLSpy,
+      configurable: true,
+      writable: true,
+    });
+    Object.defineProperty(window.URL, "revokeObjectURL", {
+      value: revokeObjectURLSpy,
+      configurable: true,
+      writable: true,
+    });
   });
   afterEach(cleanup);
 
@@ -111,5 +180,189 @@ describe("GalleryEditor", () => {
       }),
     );
     expect(pushMock).toHaveBeenCalledWith("/cms/dashboard/gallery");
+  });
+
+  async function selectVideoUpload(user: ReturnType<typeof userEvent.setup>) {
+    await user.click(screen.getByRole("combobox"));
+    await user.click(
+      await screen.findByRole("option", { name: "Unggah Video" }),
+    );
+  }
+
+  function formDataOf(mock: ReturnType<typeof vi.mocked<typeof adminFormRequest>>) {
+    const options = mock.mock.calls[0]?.[1] as
+      | { method?: string; formData?: FormData }
+      | undefined;
+    expect(options?.formData).toBeInstanceOf(FormData);
+    return options!.formData!;
+  }
+
+  it("create mode: selecting a local video captures a poster, previews it, and submits file plus thumbnail_file", async () => {
+    const poster = new File(["poster-bytes"], "video-poster.jpg", {
+      type: "image/jpeg",
+    });
+    vi.mocked(captureVideoPoster).mockResolvedValue(poster);
+    vi.mocked(adminFormRequest).mockResolvedValue({ data: gallery });
+
+    const user = userEvent.setup();
+    render(<GalleryEditor />);
+
+    await user.type(screen.getByLabelText("Judul"), "Galeri Video");
+    await selectVideoUpload(user);
+
+    const video = new File(["video-bytes"], "clip.mp4", {
+      type: "video/mp4",
+    });
+    await user.upload(screen.getByLabelText("Video"), video);
+
+    await waitFor(() =>
+      expect(captureVideoPoster).toHaveBeenCalledWith(video),
+    );
+    expect(await screen.findByAltText("Pratinjau poster")).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Simpan" }));
+
+    await waitFor(() => expect(adminFormRequest).toHaveBeenCalledTimes(1));
+    const [path] = vi.mocked(adminFormRequest).mock.calls[0];
+    expect(path).toBe("admin/gallery");
+    const formData = formDataOf(vi.mocked(adminFormRequest));
+    expect(formData.get("file")).toBe(video);
+    expect(formData.get("thumbnail_file")).toBe(poster);
+  });
+
+  it("create mode: capture failure shows manual-poster recovery, blocks save until a manual poster is selected", async () => {
+    vi.mocked(captureVideoPoster).mockRejectedValue(
+      new Error("Video frame could not be decoded."),
+    );
+    vi.mocked(adminFormRequest).mockResolvedValue({ data: gallery });
+
+    const user = userEvent.setup();
+    render(<GalleryEditor />);
+
+    await user.type(screen.getByLabelText("Judul"), "Galeri Video");
+    await selectVideoUpload(user);
+
+    const video = new File(["video-bytes"], "clip.mp4", {
+      type: "video/mp4",
+    });
+    await user.upload(screen.getByLabelText("Video"), video);
+
+    await waitFor(() =>
+      expect(captureVideoPoster).toHaveBeenCalledWith(video),
+    );
+    // Recovery UI: an explanatory message plus an image-only manual input.
+    expect(
+      await screen.findByText(/poster.*(gagal|manual)|manual.*poster/i),
+    ).toBeInTheDocument();
+    const posterInput = await screen.findByLabelText("Poster");
+    expect(posterInput).toHaveAttribute(
+      "accept",
+      expect.stringContaining("image/jpeg"),
+    );
+
+    // Saving without any poster is blocked on the client.
+    await user.click(screen.getByRole("button", { name: "Simpan" }));
+    expect(await screen.findByText(/poster.*(wajib|harus|dibutuhkan)/i)).toBeInTheDocument();
+    expect(adminFormRequest).not.toHaveBeenCalled();
+
+    const manualPoster = new File(["manual-bytes"], "manual.jpg", {
+      type: "image/jpeg",
+    });
+    await user.upload(posterInput, manualPoster);
+    await user.click(screen.getByRole("button", { name: "Simpan" }));
+
+    await waitFor(() => expect(adminFormRequest).toHaveBeenCalledTimes(1));
+    const formData = formDataOf(vi.mocked(adminFormRequest));
+    expect(formData.get("file")).toBe(video);
+    expect(formData.get("thumbnail_file")).toBe(manualPoster);
+  });
+
+  it("edit mode: existing video without a poster saves a manual poster without re-uploading the video", async () => {
+    const existingVideo: AdminGalleryItem = {
+      ...gallery,
+      media_type: "video_upload",
+      file_path: "gallery/clip.mp4",
+      thumbnail_path: null,
+      mime_type: "video/mp4",
+    };
+    vi.mocked(adminShow).mockResolvedValue({ data: existingVideo });
+    vi.mocked(adminFormRequest).mockResolvedValue({ data: existingVideo });
+
+    const user = userEvent.setup();
+    render(<GalleryEditor galleryId={existingVideo.id} />);
+
+    await screen.findByLabelText("Judul");
+    const posterInput = await screen.findByLabelText("Poster");
+
+    const manualPoster = new File(["manual-bytes"], "manual-poster.jpg", {
+      type: "image/jpeg",
+    });
+    await user.upload(posterInput, manualPoster);
+    await user.click(screen.getByRole("button", { name: "Simpan" }));
+
+    await waitFor(() => expect(adminFormRequest).toHaveBeenCalledTimes(1));
+    const [path, options] = vi.mocked(adminFormRequest).mock.calls[0] as unknown as [
+      string,
+      { method?: string; formData?: FormData },
+    ];
+    expect(path).toBe(`admin/gallery/${existingVideo.id}`);
+    expect(options.method).toBe("PUT");
+    expect(options.formData?.get("thumbnail_file")).toBe(manualPoster);
+    expect(options.formData?.get("file")).toBeNull();
+    expect(captureVideoPoster).not.toHaveBeenCalled();
+  });
+
+  it("create mode: selecting a library video and manual poster submits media_file_id", async () => {
+    vi.mocked(adminFormRequest).mockResolvedValue({ data: gallery });
+
+    const user = userEvent.setup();
+    render(<GalleryEditor />);
+
+    await user.type(screen.getByLabelText("Judul"), "Video dari Media Library");
+    await selectVideoUpload(user);
+    await user.click(screen.getByRole("button", { name: "Pilih dari Perpustakaan" }));
+    await user.click(screen.getByRole("button", { name: "Select test library video" }));
+
+    const poster = new File(["poster"], "poster.jpg", { type: "image/jpeg" });
+    await user.upload(screen.getByLabelText("Poster"), poster);
+    await user.click(screen.getByRole("button", { name: "Simpan" }));
+
+    await waitFor(() => expect(adminFormRequest).toHaveBeenCalledTimes(1));
+    const formData = formDataOf(vi.mocked(adminFormRequest));
+    expect(formData.get("media_file_id")).toBe("73");
+    expect(formData.get("thumbnail_file")).toBe(poster);
+    expect(formData.get("file")).toBeNull();
+  });
+
+  it("create mode: ignores a late poster capture after switching to an image", async () => {
+    let resolveCapture: ((file: File) => void) | undefined;
+    vi.mocked(captureVideoPoster).mockImplementation(
+      () => new Promise((resolve) => { resolveCapture = resolve; }),
+    );
+    vi.mocked(adminFormRequest).mockResolvedValue({ data: gallery });
+
+    const user = userEvent.setup();
+    render(<GalleryEditor />);
+
+    await user.type(screen.getByLabelText("Judul"), "Galeri Gambar");
+    await selectVideoUpload(user);
+    await user.upload(
+      screen.getByLabelText("Video"),
+      new File(["video"], "clip.mp4", { type: "video/mp4" }),
+    );
+    await waitFor(() => expect(captureVideoPoster).toHaveBeenCalledOnce());
+
+    await user.click(screen.getByRole("combobox"));
+    await user.click(await screen.findByRole("option", { name: "Gambar" }));
+    const image = new File(["image"], "court.jpg", { type: "image/jpeg" });
+    await user.upload(screen.getByLabelText("Gambar"), image);
+
+    resolveCapture?.(new File(["poster"], "late-poster.jpg", { type: "image/jpeg" }));
+    await user.click(screen.getByRole("button", { name: "Simpan" }));
+
+    await waitFor(() => expect(adminFormRequest).toHaveBeenCalledOnce());
+    const formData = formDataOf(vi.mocked(adminFormRequest));
+    expect(formData.get("file")).toBe(image);
+    expect(formData.get("thumbnail_file")).toBeNull();
   });
 });
