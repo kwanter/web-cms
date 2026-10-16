@@ -29,10 +29,13 @@ class PublicGalleryItemResource extends JsonResource
      */
     public function toArray(Request $request): array
     {
+        // The public gallery query must eager-load mediaFile to avoid one URL
+        // lookup query per item while resolving the public file URL.
         return [
             'title' => $this->title,
             'media_type' => $this->media_type,
             'file_path' => $this->file_path,
+            'file_url' => $this->url,
             'thumbnail_path' => $this->thumbnail_path,
             'embed_url' => $this->embed_url,
             'is_featured' => (bool) $this->is_featured,

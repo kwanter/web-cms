@@ -219,6 +219,7 @@ describe("mapGallerySection", () => {
         gallery: [1, 2, 3, 4, 5].map((i) => ({
           title: `Item ${i}`,
           file_path: null,
+          file_url: "",
           thumbnail_path: null,
           embed_url: null,
           media_type: "image",

@@ -9,17 +9,28 @@ export function mapGalleryScreenData(
   return {
     breadcrumb: "Galeri",
     title: "Galeri",
-    description: "Dokumentasi kegiatan dan media pengadilan.",
-    items: items.map((item, index) => ({
-      title: item.title,
-      image: resolvePublicMedia(
-        item.thumbnail_path ?? item.file_path,
-        galleryFallbackImages[index % galleryFallbackImages.length],
-      ),
-      mediaType: (item.media_type as GalleryItemCard["mediaType"]) ?? "image",
-      embedUrl: safeRemoteUrl(item.embed_url, { embed: true }) ?? undefined,
-      href: safeRemoteUrl(item.embed_url) ?? undefined,
-    })),
+    items: items.map((item, index) => {
+      const mediaType = (item.media_type as GalleryItemCard["mediaType"]) ?? "image";
+      const posterPath =
+        mediaType === "video_upload" ? item.thumbnail_path : item.thumbnail_path ?? item.file_path;
+      const videoPath = item.file_url?.trim() || item.file_path;
+      const safeVideoPath = videoPath ? safeRemoteUrl(videoPath, { allowRelative: true }) : null;
+
+      return {
+        title: item.title,
+        image: resolvePublicMedia(
+          posterPath,
+          galleryFallbackImages[index % galleryFallbackImages.length],
+        ),
+        mediaType,
+        videoSrc:
+          mediaType === "video_upload"
+            ? (safeVideoPath ? resolvePublicMedia(safeVideoPath, "") || undefined : undefined)
+            : undefined,
+        embedUrl: safeRemoteUrl(item.embed_url, { embed: true }) ?? undefined,
+        href: safeRemoteUrl(item.embed_url) ?? undefined,
+      };
+    }),
     current_page: pagination?.currentPage ?? 1,
     last_page: pagination?.lastPage ?? 1,
   };

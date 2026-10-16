@@ -265,6 +265,7 @@ export type GalleryItemCard = {
   title: string;
   image: string;
   mediaType: "image" | "video_upload" | "youtube_embed";
+  videoSrc?: string;
   href?: string;
   embedUrl?: string | null;
   meta?: string;
@@ -273,7 +274,7 @@ export type GalleryItemCard = {
 export type GalleryScreenData = {
   breadcrumb: string;
   title: string;
-  description: string;
+  description?: string;
   items: GalleryItemCard[];
   current_page?: number;
   last_page?: number;
@@ -416,6 +417,8 @@ export type ApiApplication = {
 export type ApiGalleryItem = {
   title: string;
   file_path: string | null;
+  /** Optional while cached public-gallery responses from the previous wire shape expire. */
+  file_url?: string;
   thumbnail_path: string | null;
   embed_url: string | null;
   media_type: string;
@@ -605,4 +608,3 @@ export type ApiRssFeedResponse = {
     has_more: boolean;
   };
 };
-
