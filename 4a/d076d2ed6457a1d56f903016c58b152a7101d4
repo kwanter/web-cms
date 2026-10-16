@@ -1,0 +1,21 @@
+frontend/AGENTS.md
+  s_85bb3573b41893::t_ab6a9b8a6bb2af 1-9
+frontend/CLAUDE.md
+  s_85bb3573b41893::t_843b00977f8ba1 1
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "4ad076d2ed6457a1d56f903016c58b152a7101d4",
+  "prompts": {},
+  "sessions": {
+    "s_85bb3573b41893": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_ec8502af5ffe7UjEgqZ3g2xBiD",
+        "model": "unknown"
+      },
+      "human_author": "ragrin <kwanterpepen@gmail.com>"
+    }
+  }
+}
