@@ -52,6 +52,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/admin/sipp-schedules/import": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Push-import: accept schedule rows fetched by a machine that CAN reach
+         *     SIPP (office LAN) and reconcile them here exactly like the local sync
+         *     would — upsert, deactivate rows the confident fetch no longer returns
+         *     for the covered dates, record the run, bust the public caches
+         * @description Restricted to admin_it via route middleware; authenticated with a
+         *     Sanctum token (see `sipp:push-token`).
+         */
+        post: operations["adminSippSchedule.import"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/sipp-schedules": {
         parameters: {
             query?: never;
@@ -78,6 +102,51 @@ export interface paths {
         get: operations["adminSippSchedule.status"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/sipp-schedules/ping": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Probe the SIPP web from THIS server: DNS resolution, HTTP reachability,
+         *     and (when a key is configured) whether the API accepts it. Answers the
+         *     operator question "can the hosting actually reach SIPP right now?" —
+         *     e.g. after the published IP stopped forwarding to the internal server
+         * @description Restricted to admin_it via route middleware — performs outbound
+         *     third-party HTTP.
+         */
+        get: operations["adminSippSchedule.ping"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/sipp-schedules/push-token": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Issue the office-LAN push token from the dashboard — the hosting has no
+         *     terminal, so `sipp:push-token` cannot be relied on. The plaintext token
+         *     is returned exactly once; previous tokens stay valid until revoked
+         */
+        post: operations["adminSippSchedule.issuePushToken"];
         delete?: never;
         options?: never;
         head?: never;
@@ -288,6 +357,27 @@ export interface paths {
         get: operations["auditLog.show"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/case-statistics/import": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Push-import: accept statistics fetched by a machine that CAN reach SIPP
+         *     (office LAN). Upsert semantics match the local sync — existing
+         *     (period, case_type, classification) rows are updated, not duplicated
+         */
+        post: operations["caseStatistic.import"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1059,7 +1149,7 @@ export interface paths {
         get: operations["posts.show"];
         put: operations["posts.update"];
         post?: never;
-        delete: operations["v1.admin.post.destroy_8"];
+        delete: operations["v1.admin.post.destroy_10"];
         options?: never;
         head?: never;
         patch?: never;
@@ -1078,7 +1168,7 @@ export interface paths {
          * Restore a soft-deleted post; PostObserver::restored re-cascades the
          *     gallery items soft-deleted with it
          */
-        post: operations["v1.admin.post.restore_9"];
+        post: operations["v1.admin.post.restore_11"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1114,7 +1204,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["v1.admin.post.preview_11"];
+        get: operations["v1.admin.post.preview_13"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1149,7 +1239,7 @@ export interface paths {
         get: operations["pages.show"];
         put: operations["pages.update"];
         post?: never;
-        delete: operations["v1.admin.post.destroy_18"];
+        delete: operations["v1.admin.post.destroy_20"];
         options?: never;
         head?: never;
         patch?: never;
@@ -1168,7 +1258,7 @@ export interface paths {
          * Restore a soft-deleted post; PostObserver::restored re-cascades the
          *     gallery items soft-deleted with it
          */
-        post: operations["v1.admin.post.restore_19"];
+        post: operations["v1.admin.post.restore_21"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1204,7 +1294,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["v1.admin.post.preview_21"];
+        get: operations["v1.admin.post.preview_23"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2484,6 +2574,53 @@ export interface operations {
             };
         };
     };
+    "adminSippSchedule.import": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    operation?: string | null;
+                    dates: string[];
+                    rows: {
+                        external_id: string;
+                        /** Format: date */
+                        hearing_date: string;
+                        hearing_time?: string | null;
+                        case_number: string;
+                        agenda?: string | null;
+                        courtroom?: string | null;
+                        parties_summary?: string | null;
+                        source_url: string;
+                        raw_payload?: string[] | null;
+                    }[];
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        status: "success";
+                        rows_upserted: string;
+                        rows_deactivated: number;
+                        dates: unknown[];
+                        run_id: string;
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
     "adminSippSchedule.index": {
         parameters: {
             query?: {
@@ -2529,6 +2666,91 @@ export interface operations {
                             total: number;
                             active: number;
                         };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+        };
+    };
+    "adminSippSchedule.ping": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        reachable: boolean;
+                        host: string;
+                        resolved_ips: string;
+                        private_ip: string;
+                        http_status: number;
+                        key: {
+                            configured: boolean;
+                            sent: boolean;
+                            valid: boolean;
+                        };
+                        message: string;
+                        checked_at: string;
+                        rate_limit_per_minute: number;
+                    } | {
+                        reachable: boolean;
+                        host: string;
+                        resolved_ips: string;
+                        private_ip: string;
+                        http_status: number;
+                        key: {
+                            configured: boolean;
+                            sent: boolean;
+                            valid: boolean;
+                        };
+                        /** @constant */
+                        message: "SIPP web dapat dijangkau, tetapi API key ditolak (salah, kedaluwarsa, atau belum diisi).";
+                        checked_at: string;
+                        rate_limit_per_minute: number;
+                    } | {
+                        reachable: boolean;
+                        host: string;
+                        resolved_ips: string;
+                        private_ip: string;
+                        http_status: null;
+                        key: {
+                            configured: boolean;
+                            sent: boolean;
+                            valid: null;
+                        };
+                        message: string;
+                        checked_at: string;
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+        };
+    };
+    "adminSippSchedule.issuePushToken": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        token: string;
+                        command: string;
                     };
                 };
             };
@@ -2583,6 +2805,9 @@ export interface operations {
                         active_run_id: string;
                         /** @constant */
                         message: "Sinkronisasi SIPP sedang berjalan.";
+                    } | {
+                        /** @constant */
+                        message: "Sinkronisasi jadwal dari server ini dimatikan (mode server push). Aktifkan kembali di Pengaturan bila jaringan sudah diperbaiki.";
                     };
                 };
             };
@@ -3065,6 +3290,50 @@ export interface operations {
             404: components["responses"]["ModelNotFoundException"];
         };
     };
+    "caseStatistic.import": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    period: string;
+                    rows: {
+                        /** @enum {string} */
+                        case_type: "pidana" | "perdata";
+                        classification: string;
+                        sisa_bulan_lalu: number;
+                        perkara_masuk: number;
+                        putus: number;
+                        minutasi: number;
+                        belum_minutasi: number;
+                        sisa: number;
+                    }[];
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        status: "success";
+                        rows_upserted: number;
+                        period: string;
+                        run_id: string;
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
     "caseStatistic.sync": {
         parameters: {
             query?: never;
@@ -3093,6 +3362,17 @@ export interface operations {
                 };
             };
             401: components["responses"]["AuthenticationException"];
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        message: "Sinkronisasi statistik dari server ini dimatikan (mode server push). Aktifkan kembali di Pengaturan bila jaringan sudah diperbaiki.";
+                    };
+                };
+            };
             422: components["responses"]["ValidationException"];
         };
     };
@@ -3983,6 +4263,7 @@ export interface operations {
                             title: string;
                             media_type: string;
                             file_path: string | null;
+                            file_url: string;
                             thumbnail_path: string | null;
                             embed_url: string | null;
                             is_featured: boolean;
@@ -5440,7 +5721,7 @@ export interface operations {
             422: components["responses"]["ValidationException"];
         };
     };
-    "v1.admin.post.destroy_8": {
+    "v1.admin.post.destroy_10": {
         parameters: {
             query?: never;
             header?: never;
@@ -5464,7 +5745,7 @@ export interface operations {
             404: components["responses"]["ModelNotFoundException"];
         };
     };
-    "v1.admin.post.restore_9": {
+    "v1.admin.post.restore_11": {
         parameters: {
             query?: never;
             header?: never;
@@ -5527,7 +5808,7 @@ export interface operations {
             404: components["responses"]["ModelNotFoundException"];
         };
     };
-    "v1.admin.post.preview_11": {
+    "v1.admin.post.preview_13": {
         parameters: {
             query?: never;
             header?: never;
@@ -5678,7 +5959,7 @@ export interface operations {
             422: components["responses"]["ValidationException"];
         };
     };
-    "v1.admin.post.destroy_18": {
+    "v1.admin.post.destroy_20": {
         parameters: {
             query?: never;
             header?: never;
@@ -5702,7 +5983,7 @@ export interface operations {
             404: components["responses"]["ModelNotFoundException"];
         };
     };
-    "v1.admin.post.restore_19": {
+    "v1.admin.post.restore_21": {
         parameters: {
             query?: never;
             header?: never;
@@ -5765,7 +6046,7 @@ export interface operations {
             404: components["responses"]["ModelNotFoundException"];
         };
     };
-    "v1.admin.post.preview_21": {
+    "v1.admin.post.preview_23": {
         parameters: {
             query?: never;
             header?: never;

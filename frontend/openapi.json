@@ -2,7 +2,7 @@
     "openapi": "3.1.0",
     "info": {
         "title": "Web-CMS",
-        "version": "1.21.1",
+        "version": "1.21.6",
         "description": "PN Tanah Grogot CMS \u2014 public + admin API. Public reads use HMAC-signed requests; admin endpoints use Sanctum bearer tokens."
     },
     "servers": [
@@ -161,6 +161,160 @@
                 }
             }
         },
+        "/admin/sipp-schedules/import": {
+            "post": {
+                "operationId": "adminSippSchedule.import",
+                "description": "Restricted to admin_it via route middleware; authenticated with a\nSanctum token (see `sipp:push-token`).",
+                "summary": "Push-import: accept schedule rows fetched by a machine that CAN reach\nSIPP (office LAN) and reconcile them here exactly like the local sync\nwould \u2014 upsert, deactivate rows the confident fetch no longer returns\nfor the covered dates, record the run, bust the public caches",
+                "tags": [
+                    "AdminSippSchedule"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "operation": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "maxLength": 64
+                                    },
+                                    "dates": {
+                                        "type": "array",
+                                        "items": {
+                                            "type": "string",
+                                            "format": "date"
+                                        },
+                                        "minItems": 1,
+                                        "maxItems": 31
+                                    },
+                                    "rows": {
+                                        "type": "array",
+                                        "items": {
+                                            "type": "object",
+                                            "properties": {
+                                                "external_id": {
+                                                    "type": "string",
+                                                    "maxLength": 64
+                                                },
+                                                "hearing_date": {
+                                                    "type": "string",
+                                                    "format": "date"
+                                                },
+                                                "hearing_time": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ],
+                                                    "maxLength": 16
+                                                },
+                                                "case_number": {
+                                                    "type": "string",
+                                                    "maxLength": 255
+                                                },
+                                                "agenda": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ],
+                                                    "maxLength": 255
+                                                },
+                                                "courtroom": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ],
+                                                    "maxLength": 255
+                                                },
+                                                "parties_summary": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ],
+                                                    "maxLength": 2000
+                                                },
+                                                "source_url": {
+                                                    "type": "string",
+                                                    "maxLength": 512
+                                                },
+                                                "raw_payload": {
+                                                    "type": [
+                                                        "array",
+                                                        "null"
+                                                    ],
+                                                    "items": {
+                                                        "type": "string"
+                                                    }
+                                                }
+                                            },
+                                            "required": [
+                                                "external_id",
+                                                "hearing_date",
+                                                "case_number",
+                                                "source_url"
+                                            ]
+                                        },
+                                        "maxItems": 2000
+                                    }
+                                },
+                                "required": [
+                                    "dates",
+                                    "rows"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "status": {
+                                            "type": "string",
+                                            "const": "success"
+                                        },
+                                        "rows_upserted": {
+                                            "type": "string"
+                                        },
+                                        "rows_deactivated": {
+                                            "type": "integer"
+                                        },
+                                        "dates": {
+                                            "type": "array",
+                                            "items": {}
+                                        },
+                                        "run_id": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": [
+                                        "status",
+                                        "rows_upserted",
+                                        "rows_deactivated",
+                                        "dates",
+                                        "run_id"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
         "/admin/sipp-schedules": {
             "get": {
                 "operationId": "adminSippSchedule.index",
@@ -249,6 +403,242 @@
                                     "required": [
                                         "data",
                                         "stats"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/admin/sipp-schedules/ping": {
+            "get": {
+                "operationId": "adminSippSchedule.ping",
+                "description": "Restricted to admin_it via route middleware \u2014 performs outbound\nthird-party HTTP.",
+                "summary": "Probe the SIPP web from THIS server: DNS resolution, HTTP reachability,\nand (when a key is configured) whether the API accepts it. Answers the\noperator question \"can the hosting actually reach SIPP right now?\" \u2014\ne.g. after the published IP stopped forwarding to the internal server",
+                "tags": [
+                    "AdminSippSchedule"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "anyOf": [
+                                        {
+                                            "type": "object",
+                                            "properties": {
+                                                "reachable": {
+                                                    "type": "boolean"
+                                                },
+                                                "host": {
+                                                    "type": "string"
+                                                },
+                                                "resolved_ips": {
+                                                    "type": "string"
+                                                },
+                                                "private_ip": {
+                                                    "type": "string"
+                                                },
+                                                "http_status": {
+                                                    "type": "integer"
+                                                },
+                                                "key": {
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "configured": {
+                                                            "type": "boolean"
+                                                        },
+                                                        "sent": {
+                                                            "type": "boolean"
+                                                        },
+                                                        "valid": {
+                                                            "type": "boolean"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "configured",
+                                                        "sent",
+                                                        "valid"
+                                                    ]
+                                                },
+                                                "message": {
+                                                    "type": "string"
+                                                },
+                                                "checked_at": {
+                                                    "type": "string"
+                                                },
+                                                "rate_limit_per_minute": {
+                                                    "type": "integer"
+                                                }
+                                            },
+                                            "required": [
+                                                "reachable",
+                                                "host",
+                                                "resolved_ips",
+                                                "private_ip",
+                                                "http_status",
+                                                "key",
+                                                "message",
+                                                "checked_at",
+                                                "rate_limit_per_minute"
+                                            ]
+                                        },
+                                        {
+                                            "type": "object",
+                                            "properties": {
+                                                "reachable": {
+                                                    "type": "boolean"
+                                                },
+                                                "host": {
+                                                    "type": "string"
+                                                },
+                                                "resolved_ips": {
+                                                    "type": "string"
+                                                },
+                                                "private_ip": {
+                                                    "type": "string"
+                                                },
+                                                "http_status": {
+                                                    "type": "integer"
+                                                },
+                                                "key": {
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "configured": {
+                                                            "type": "boolean"
+                                                        },
+                                                        "sent": {
+                                                            "type": "boolean"
+                                                        },
+                                                        "valid": {
+                                                            "type": "boolean"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "configured",
+                                                        "sent",
+                                                        "valid"
+                                                    ]
+                                                },
+                                                "message": {
+                                                    "type": "string",
+                                                    "const": "SIPP web dapat dijangkau, tetapi API key ditolak (salah, kedaluwarsa, atau belum diisi)."
+                                                },
+                                                "checked_at": {
+                                                    "type": "string"
+                                                },
+                                                "rate_limit_per_minute": {
+                                                    "type": "integer"
+                                                }
+                                            },
+                                            "required": [
+                                                "reachable",
+                                                "host",
+                                                "resolved_ips",
+                                                "private_ip",
+                                                "http_status",
+                                                "key",
+                                                "message",
+                                                "checked_at",
+                                                "rate_limit_per_minute"
+                                            ]
+                                        },
+                                        {
+                                            "type": "object",
+                                            "properties": {
+                                                "reachable": {
+                                                    "type": "boolean"
+                                                },
+                                                "host": {
+                                                    "type": "string"
+                                                },
+                                                "resolved_ips": {
+                                                    "type": "string"
+                                                },
+                                                "private_ip": {
+                                                    "type": "string"
+                                                },
+                                                "http_status": {
+                                                    "type": "null"
+                                                },
+                                                "key": {
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "configured": {
+                                                            "type": "boolean"
+                                                        },
+                                                        "sent": {
+                                                            "type": "boolean"
+                                                        },
+                                                        "valid": {
+                                                            "type": "null"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "configured",
+                                                        "sent",
+                                                        "valid"
+                                                    ]
+                                                },
+                                                "message": {
+                                                    "type": "string"
+                                                },
+                                                "checked_at": {
+                                                    "type": "string"
+                                                }
+                                            },
+                                            "required": [
+                                                "reachable",
+                                                "host",
+                                                "resolved_ips",
+                                                "private_ip",
+                                                "http_status",
+                                                "key",
+                                                "message",
+                                                "checked_at"
+                                            ]
+                                        }
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/admin/sipp-schedules/push-token": {
+            "post": {
+                "operationId": "adminSippSchedule.issuePushToken",
+                "summary": "Issue the office-LAN push token from the dashboard \u2014 the hosting has no\nterminal, so `sipp:push-token` cannot be relied on. The plaintext token\nis returned exactly once; previous tokens stay valid until revoked",
+                "tags": [
+                    "AdminSippSchedule"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "token": {
+                                            "type": "string"
+                                        },
+                                        "command": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": [
+                                        "token",
+                                        "command"
                                     ]
                                 }
                             }
@@ -353,31 +743,47 @@
                         "content": {
                             "application/json": {
                                 "schema": {
-                                    "type": "object",
-                                    "properties": {
-                                        "lock": {
+                                    "anyOf": [
+                                        {
                                             "type": "object",
                                             "properties": {
-                                                "acquired": {
-                                                    "type": "boolean"
+                                                "lock": {
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "acquired": {
+                                                            "type": "boolean"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "acquired"
+                                                    ]
+                                                },
+                                                "active_run_id": {
+                                                    "type": "string"
+                                                },
+                                                "message": {
+                                                    "type": "string",
+                                                    "const": "Sinkronisasi SIPP sedang berjalan."
                                                 }
                                             },
                                             "required": [
-                                                "acquired"
+                                                "lock",
+                                                "active_run_id",
+                                                "message"
                                             ]
                                         },
-                                        "active_run_id": {
-                                            "type": "string"
-                                        },
-                                        "message": {
-                                            "type": "string",
-                                            "const": "Sinkronisasi SIPP sedang berjalan."
+                                        {
+                                            "type": "object",
+                                            "properties": {
+                                                "message": {
+                                                    "type": "string",
+                                                    "const": "Sinkronisasi jadwal dari server ini dimatikan (mode server push). Aktifkan kembali di Pengaturan bila jaringan sudah diperbaiki."
+                                                }
+                                            },
+                                            "required": [
+                                                "message"
+                                            ]
                                         }
-                                    },
-                                    "required": [
-                                        "lock",
-                                        "active_run_id",
-                                        "message"
                                     ]
                                 }
                             }
@@ -1442,6 +1848,128 @@
                 }
             }
         },
+        "/admin/case-statistics/import": {
+            "post": {
+                "operationId": "caseStatistic.import",
+                "summary": "Push-import: accept statistics fetched by a machine that CAN reach SIPP\n(office LAN). Upsert semantics match the local sync \u2014 existing\n(period, case_type, classification) rows are updated, not duplicated",
+                "tags": [
+                    "CaseStatistic"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "period": {
+                                        "type": "string",
+                                        "pattern": "^\\d{4}-\\d{2}$"
+                                    },
+                                    "rows": {
+                                        "type": "array",
+                                        "items": {
+                                            "type": "object",
+                                            "properties": {
+                                                "case_type": {
+                                                    "type": "string",
+                                                    "enum": [
+                                                        "pidana",
+                                                        "perdata"
+                                                    ]
+                                                },
+                                                "classification": {
+                                                    "type": "string",
+                                                    "maxLength": 255
+                                                },
+                                                "sisa_bulan_lalu": {
+                                                    "type": "integer",
+                                                    "minimum": 0
+                                                },
+                                                "perkara_masuk": {
+                                                    "type": "integer",
+                                                    "minimum": 0
+                                                },
+                                                "putus": {
+                                                    "type": "integer",
+                                                    "minimum": 0
+                                                },
+                                                "minutasi": {
+                                                    "type": "integer",
+                                                    "minimum": 0
+                                                },
+                                                "belum_minutasi": {
+                                                    "type": "integer",
+                                                    "minimum": 0
+                                                },
+                                                "sisa": {
+                                                    "type": "integer",
+                                                    "minimum": 0
+                                                }
+                                            },
+                                            "required": [
+                                                "case_type",
+                                                "classification",
+                                                "sisa_bulan_lalu",
+                                                "perkara_masuk",
+                                                "putus",
+                                                "minutasi",
+                                                "belum_minutasi",
+                                                "sisa"
+                                            ]
+                                        },
+                                        "maxItems": 100
+                                    }
+                                },
+                                "required": [
+                                    "period",
+                                    "rows"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "status": {
+                                            "type": "string",
+                                            "const": "success"
+                                        },
+                                        "rows_upserted": {
+                                            "type": "integer"
+                                        },
+                                        "period": {
+                                            "type": "string"
+                                        },
+                                        "run_id": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": [
+                                        "status",
+                                        "rows_upserted",
+                                        "period",
+                                        "run_id"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
         "/admin/case-statistics/sync": {
             "post": {
                 "operationId": "caseStatistic.sync",
@@ -1491,6 +2019,25 @@
                                     "required": [
                                         "synced",
                                         "period"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "const": "Sinkronisasi statistik dari server ini dimatikan (mode server push). Aktifkan kembali di Pengaturan bila jaringan sudah diperbaiki."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
                                     ]
                                 }
                             }
@@ -3498,6 +4045,9 @@
                                                             "null"
                                                         ]
                                                     },
+                                                    "file_url": {
+                                                        "type": "string"
+                                                    },
                                                     "thumbnail_path": {
                                                         "type": [
                                                             "string",
@@ -3524,6 +4074,7 @@
                                                     "title",
                                                     "media_type",
                                                     "file_path",
+                                                    "file_url",
                                                     "thumbnail_path",
                                                     "embed_url",
                                                     "is_featured",
@@ -7154,7 +7705,7 @@
                 }
             },
             "delete": {
-                "operationId": "v1.admin.post.destroy_8",
+                "operationId": "v1.admin.post.destroy_10",
                 "tags": [
                     "Post"
                 ],
@@ -7187,7 +7738,7 @@
         },
         "/admin/posts/{post}/restore": {
             "post": {
-                "operationId": "v1.admin.post.restore_9",
+                "operationId": "v1.admin.post.restore_11",
                 "summary": "Restore a soft-deleted post; PostObserver::restored re-cascades the\ngallery items soft-deleted with it",
                 "tags": [
                     "Post"
@@ -7305,7 +7856,7 @@
         },
         "/admin/posts/{post}/preview": {
             "get": {
-                "operationId": "v1.admin.post.preview_11",
+                "operationId": "v1.admin.post.preview_13",
                 "tags": [
                     "Post"
                 ],
@@ -7626,7 +8177,7 @@
                 }
             },
             "delete": {
-                "operationId": "v1.admin.post.destroy_18",
+                "operationId": "v1.admin.post.destroy_20",
                 "tags": [
                     "Post"
                 ],
@@ -7659,7 +8210,7 @@
         },
         "/admin/pages/{post}/restore": {
             "post": {
-                "operationId": "v1.admin.post.restore_19",
+                "operationId": "v1.admin.post.restore_21",
                 "summary": "Restore a soft-deleted post; PostObserver::restored re-cascades the\ngallery items soft-deleted with it",
                 "tags": [
                     "Post"
@@ -7777,7 +8328,7 @@
         },
         "/admin/pages/{post}/preview": {
             "get": {
-                "operationId": "v1.admin.post.preview_21",
+                "operationId": "v1.admin.post.preview_23",
                 "tags": [
                     "Post"
                 ],
