@@ -35,14 +35,16 @@ export function InnovationBannerSlider({ items }: { items: QuickLink[] }) {
   return (
     <div className="innovation-slider">
       <div className="innovation-slider__header">
-        <div className="carousel-actions">
-          <button type="button" className="carousel-arrow" onClick={goPrevious} aria-label="Banner sebelumnya">
-            Sebelumnya
-          </button>
-          <button type="button" className="carousel-arrow" onClick={goNext} aria-label="Banner berikutnya">
-            Berikutnya
-          </button>
-        </div>
+        {items.length > 1 ? (
+          <div className="carousel-actions">
+            <button type="button" className="carousel-arrow" onClick={goPrevious} aria-label="Banner sebelumnya">
+              Sebelumnya
+            </button>
+            <button type="button" className="carousel-arrow" onClick={goNext} aria-label="Banner berikutnya">
+              Berikutnya
+            </button>
+          </div>
+        ) : null}
       </div>
 
       {isExternalHref(active.href) || active.target === "_blank" ? (
