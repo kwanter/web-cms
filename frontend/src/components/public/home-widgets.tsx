@@ -24,6 +24,11 @@ const SURVEY_NAMES: Record<string, string> = {
   "SPKP": "Survei Persepsi Kualitas Pelayanan",
 };
 
+function sidebarPostMeta(meta: string | undefined, category: "Ucapan" | "Prestasi") {
+  const suffix = ` • ${category}`;
+  return meta?.endsWith(suffix) ? meta.slice(0, -suffix.length) : meta;
+}
+
 type SurveyTone = "skm" | "ipk" | "spkp" | "default";
 
 function surveyTone(title: string): SurveyTone {
@@ -92,7 +97,7 @@ export function SurveySidebarWidget({ items, formUrl }: { items: ListItem[]; for
                   <circle cx="9" cy="7" r="4" />
                   <path d="M23 21v-2a4 4 0 00-3-3.87M16 3.13a4 4 0 010 7.75" />
                 </svg>
-                {item.respondents.total !== null && `${item.respondents.total} mengisi`}
+                {item.respondents.total !== null && `${item.respondents.total} responden`}
                 {(item.respondents.male !== null || item.respondents.female !== null) && (
                   <>
                     {item.respondents.total !== null && " · "}
@@ -177,7 +182,7 @@ export function AchievementWidget({ items }: { items: ListItem[] }) {
           <div className="achievement-widget__strip" />
           <div className="achievement-widget__body">
             <span className="achievement-widget__name">{item.title}</span>
-            {item.meta && <span className="achievement-widget__meta">{item.meta}</span>}
+            {sidebarPostMeta(item.meta, "Prestasi") && <span className="achievement-widget__meta">{sidebarPostMeta(item.meta, "Prestasi")}</span>}
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className="achievement-widget__arrow">
               <path d="M5 12h14M12 5l7 7-7 7" />
             </svg>
@@ -216,7 +221,7 @@ export function UcapanWidget({ items }: { items: ListItem[] }) {
           <div className="ucapan-widget__strip" />
           <div className="ucapan-widget__body">
             <span className="ucapan-widget__name">{item.title}</span>
-            {item.meta && <span className="ucapan-widget__meta">{item.meta}</span>}
+            {sidebarPostMeta(item.meta, "Ucapan") && <span className="ucapan-widget__meta">{sidebarPostMeta(item.meta, "Ucapan")}</span>}
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className="ucapan-widget__arrow">
               <path d="M5 12h14M12 5l7 7-7 7" />
             </svg>
