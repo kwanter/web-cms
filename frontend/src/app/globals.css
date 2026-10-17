@@ -4270,6 +4270,13 @@ body[data-contrast="yellow_black"] .ketua-page__profile-copy p:not(.ketua-page__
 
 .meta-list--dialog {
   margin-bottom: 6px;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.meta-list--dialog div + div::before {
+  content: none;
 }
 
 .perkara-detail__sipp {
