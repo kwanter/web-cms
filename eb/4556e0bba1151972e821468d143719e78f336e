@@ -1,0 +1,21 @@
+frontend/src/app/cms/dashboard/password/page.tsx
+  s_6e630158311687::t_0fbb33cd8cdb30 3-4,12-29,34-35,39-42,67-79,82-176,178-186,188-199
+frontend/src/app/cms/dashboard/password/page.test.tsx
+  s_6e630158311687::t_48c8949e65afae 54-84
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "eb4556e0bba1151972e821468d143719e78f336e",
+  "prompts": {},
+  "sessions": {
+    "s_6e630158311687": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_eb836eebdffegbbrQSn57iIrc7",
+        "model": "unknown"
+      },
+      "human_author": "ragrin <kwanterpepen@gmail.com>"
+    }
+  }
+}
