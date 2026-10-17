@@ -51,4 +51,35 @@ describe("PasswordPage", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent("Password confirmation does not match.");
     expect(mocks.clearAuthState).not.toHaveBeenCalled();
   });
+
+  it("toggles visibility of the new password inputs", async () => {
+    const user = userEvent.setup();
+    render(<PasswordPage />);
+
+    const newPassword = screen.getByLabelText("Password baru");
+    const confirmation = screen.getByLabelText("Konfirmasi password baru");
+    expect(newPassword).toHaveAttribute("type", "password");
+    expect(confirmation).toHaveAttribute("type", "password");
+
+    await user.click(screen.getByRole("button", { name: "Tampilkan password" }));
+    expect(newPassword).toHaveAttribute("type", "text");
+
+    await user.click(screen.getByRole("button", { name: "Tampilkan konfirmasi password" }));
+    expect(confirmation).toHaveAttribute("type", "text");
+
+    await user.click(screen.getByRole("button", { name: "Sembunyikan password" }));
+    expect(newPassword).toHaveAttribute("type", "password");
+  });
+
+  it("reflects password strength while typing", async () => {
+    const user = userEvent.setup();
+    render(<PasswordPage />);
+
+    const newPassword = screen.getByLabelText("Password baru");
+    await user.type(newPassword, "abc");
+    expect(screen.getByText("Sangat lemah")).toBeInTheDocument();
+
+    await user.type(newPassword, "Abcdef1!");
+    expect(screen.getByText("Sangat kuat")).toBeInTheDocument();
+  });
 });
