@@ -1,0 +1,135 @@
+frontend/src/components/cms/collection-card.tsx
+  s_6e630158311687::t_a00d0b2de5fc19 20,24,40-67
+backend/app/Http/Middleware/RequireStaffAdminArea.php
+  s_6e630158311687::t_70aad54ff8f15d 32-44
+  s_6e630158311687::t_1f561ca253d11b 1-31,45-55
+backend/tests/Feature/Api/V1/Admin/StaffHumasAccessTest.php
+  s_6e630158311687::t_c539521e44c392 5,40,45-46,50-59
+  s_6e630158311687::t_48778bbc950ccd 6
+  s_6e630158311687::t_9c267a24eae782 1-4,7-22,25-39,41-44,47-49,60-74
+  s_6e630158311687::t_0d98635e52d250 23-24
+docs/superpowers/specs/2026-10-17-staff-humas-access-password-design.md
+  s_6e630158311687::t_2420c401840554 3
+frontend/src/components/cms/collection-grid.test.tsx
+  s_6e630158311687::t_df285c5de0797b 5
+  s_6e630158311687::t_7ec86a8ff07f2f 1-4,6-57
+backend/tests/Feature/AdminAccessTest.php
+  s_6e630158311687::t_9c267a24eae782 52-64,80-82
+  s_6e630158311687::t_9d78a6d4e65a79 83
+backend/tests/Feature/Api/V1/Admin/PageCrudTest.php
+  s_6e630158311687::t_4d734d12ae113c 117,121-126,131,133-134
+frontend/src/contexts/auth-context.tsx
+  s_6e630158311687::t_ca298b030bcada 33,112-120,150,152,166,171
+frontend/src/app/cms/dashboard/layout.test.tsx
+  s_6e630158311687::t_bb129065816090 75-93
+  s_6e630158311687::t_6ab1653494fdea 1-53,55-74,94-117,119-120
+  s_6e630158311687::t_9150a5ddf722cc 54,118
+docs/ARCHITECTURE.md
+  s_6e630158311687::t_1be4e4b591d020 27,36,50-52,100,104-106
+  s_6e630158311687::t_dad3f70f9c8e0c 15,101-103
+backend/tests/Feature/Api/V1/Auth/ChangePasswordTest.php
+  s_6e630158311687::t_9408f2a78e2b56 57-59
+  s_6e630158311687::t_d66fc64b984477 164
+  s_6e630158311687::t_a90e618d7c721c 6,10,166-207
+  s_6e630158311687::t_6ff6355b1c1352 7
+  s_6e630158311687::t_d6acf72fc3b2a1 1-5,8-9,11-30,32-49,53-54,56,60-63,67-87,89-93,136-140,210-214,216-222
+  s_6e630158311687::t_c539521e44c392 88,94-100,128-135
+  s_6e630158311687::t_14dd44677f428b 51-52
+  s_6e630158311687::t_0fe3d1b8eb0136 101-127
+  s_6e630158311687::t_03a2b542327790 141-163,165,208-209
+  s_6e630158311687::t_540a791793549e 64-66
+  s_6e630158311687::t_c4439d182ec2c3 55,215
+  s_6e630158311687::t_ca43fc1a3cb98d 31,50
+frontend/src/contexts/auth-context.test.tsx
+  s_6e630158311687::t_9150a5ddf722cc 294-311,432-464
+  s_6e630158311687::t_b4a0ea18f6d782 465-466
+backend/routes/api.php
+  s_6e630158311687::t_bd7534b76bcb5c 18
+  s_6e630158311687::t_1f561ca253d11b 68,180-186
+  s_6e630158311687::t_ea2b49eddda493 48-50
+backend/tests/Feature/SippPushCommandTest.php
+  s_6e630158311687::t_3b84405c049ee3 58
+frontend/src/app/cms/dashboard/collections/[id]/page.tsx
+  s_6e630158311687::t_b0e2bb1d84f717 49,119-132,138-143,152-162,170,175-191,194
+  s_6e630158311687::t_df285c5de0797b 31
+frontend/src/lib/cms-admin/auth.test.ts
+  s_6e630158311687::t_9150a5ddf722cc 1-40
+frontend/src/app/cms/dashboard/layout.tsx
+  s_6e630158311687::t_6e6f2b05b3b42d 44
+  s_6e630158311687::t_a96b59de3f46ac 10,112-113,122-127,158-165,169
+frontend/src/components/cms/collection-grid.tsx
+  s_6e630158311687::t_962444939d681d 31,36,61-66,75-83,92,119-134,137
+frontend/src/app/cms/dashboard/collections/[id]/page.test.tsx
+  s_6e630158311687::t_7ec86a8ff07f2f 1-100
+backend/tests/Feature/Api/V1/Admin/SyncEndpointAuthorizationTest.php
+  s_6e630158311687::t_bec7bb0f3b5290 17-18,44,50,52-58,60-62
+backend/tests/Feature/Api/V1/Admin/AdminRouteAuthMatrixTest.php
+  s_6e630158311687::t_0d98635e52d250 114-120
+  s_6e630158311687::t_9c267a24eae782 14-18,53-59,105-113,121-125
+  s_6e630158311687::t_0fe3d1b8eb0136 94-100
+  s_6e630158311687::t_8a1c5b85993e9e 126
+frontend/src/app/cms/dashboard/password/page.test.tsx
+  s_6e630158311687::t_9150a5ddf722cc 1-47,49-54
+  s_6e630158311687::t_d60819500fb9ea 48
+backend/tests/Unit/CollectionPolicyTest.php
+  s_6e630158311687::t_9c267a24eae782 25,30,42,48
+frontend/src/lib/cms-admin/auth.ts
+  s_6e630158311687::t_cfe0a1f6bd6084 3-8,31-36
+  s_6e630158311687::t_ad06e1500ed27b 37
+backend/app/Models/User.php
+  s_6e630158311687::t_1f561ca253d11b 100
+backend/tests/Feature/Middleware/RouteMiddlewareMatrixTest.php
+  s_6e630158311687::t_5971aa2363d8d0 262,264,269
+  s_6e630158311687::t_192982d83887f9 86,135
+  s_6e630158311687::t_2c738ccc969633 118
+backend/bootstrap/app.php
+  s_6e630158311687::t_bd7534b76bcb5c 5,81
+frontend/src/components/cms/collection-media-grid-item.tsx
+  s_6e630158311687::t_f34a5136f94e5d 19,42-53
+backend/app/Http/Controllers/Api/V1/Auth/ChangePasswordController.php
+  s_6e630158311687::t_d66fc64b984477 40
+  s_6e630158311687::t_837b51f8201317 6,21-23,25-34,38
+  s_6e630158311687::t_f6e57454af9bea 1-5,7-20,24,36,44-53
+  s_6e630158311687::t_3492141842bf34 35,37,41-43
+  s_6e630158311687::t_8637543f8a91fd 39
+backend/tests/Feature/AdminVisitorApiTest.php
+  s_6e630158311687::t_e00f9566f660f2 25,34
+backend/app/Http/Controllers/Api/V1/Admin/CollectionController.php
+  s_6e630158311687::t_1f561ca253d11b 21-22,79-80
+frontend/src/app/cms/dashboard/collections/page.tsx
+  s_6e630158311687::t_0e45e62381f967 6,21,59
+frontend/src/lib/cms-admin-types.ts
+  s_6e630158311687::t_db63c08e22efd3 18-22
+backend/app/Policies/CollectionPolicy.php
+  s_6e630158311687::t_1f561ca253d11b 12,18,23
+frontend/src/components/cms/collection-media-grid-item.test.tsx
+  s_6e630158311687::t_7ec86a8ff07f2f 1-4,6-39
+  s_6e630158311687::t_df285c5de0797b 5
+backend/tests/Feature/Updater/V2/NonceAuthorityTest.php
+  s_6e630158311687::t_b00e3e4c378f93 1603-1607
+frontend/src/app/cms/dashboard/password/page.tsx
+  s_6e630158311687::t_c7bf332db8d9f4 1-91
+frontend/src/components/cms/collection-media-grid.tsx
+  s_6e630158311687::t_f34a5136f94e5d 15
+backend/tests/Feature/Api/V1/Admin/SurveyCrudTest.php
+  s_6e630158311687::t_b6cffde8c4ee99 218,223-224,231,233-234
+frontend/src/lib/cms-dashboard-access.ts
+  s_6e630158311687::t_a6f9f2a67fad70 10-13
+  s_6e630158311687::t_55e49204976646 1-9,14-19
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "5d828f3a8afdc152efa2c5b20c4722b7bdc8ef0f",
+  "prompts": {},
+  "sessions": {
+    "s_6e630158311687": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_eb836eebdffegbbrQSn57iIrc7",
+        "model": "unknown"
+      },
+      "human_author": "ragrin <kwanterpepen@gmail.com>"
+    }
+  }
+}
