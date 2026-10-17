@@ -1,0 +1,20 @@
+docs/superpowers/specs/2026-10-17-staff-humas-access-password-design.md
+  s_6e630158311687::t_d289267650b820 18,34-39,96-97,114-115
+  s_6e630158311687::t_0980b86ce9c95c 3
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "9f211cbfa64e067ffd5feccfac51d57956a8918b",
+  "prompts": {},
+  "sessions": {
+    "s_6e630158311687": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_eb836eebdffegbbrQSn57iIrc7",
+        "model": "unknown"
+      },
+      "human_author": "ragrin <kwanterpepen@gmail.com>"
+    }
+  }
+}
