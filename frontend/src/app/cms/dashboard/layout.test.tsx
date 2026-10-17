@@ -17,6 +17,9 @@ vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: mocks.push, replace: mocks.replace }),
 }));
 
+import { isStaffDashboardPathAllowed } from "@/lib/cms-dashboard-access";
+import { NAV_ITEMS } from "@/lib/cms-dashboard-nav";
+
 import DashboardLayout from "./layout";
 
 afterEach(cleanup);
@@ -116,5 +119,13 @@ describe("DashboardLayout role access", () => {
     expect(within(navigation).getByRole("link", { name: "Halaman" })).toBeInTheDocument();
     expect(within(navigation).getByRole("link", { name: "Pengaturan" })).toBeInTheDocument();
     expect(within(navigation).getByRole("link", { name: "Ubah Password" })).toBeInTheDocument();
+  });
+
+  it("only labels staff_humas on nav items inside the staff allowlist", () => {
+    for (const item of NAV_ITEMS) {
+      if (item.roles?.includes("staff_humas")) {
+        expect(isStaffDashboardPathAllowed(item.href), `${item.label} (${item.href})`).toBe(true);
+      }
+    }
   });
 });
