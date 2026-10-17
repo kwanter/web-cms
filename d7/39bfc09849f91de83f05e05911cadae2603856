@@ -1,0 +1,19 @@
+docs/superpowers/specs/2026-10-17-home-sidebar-labels-design.md
+  s_6e630158311687::t_c05848aaa7edd0 1-49
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "d739bfc09849f91de83f05e05911cadae2603856",
+  "prompts": {},
+  "sessions": {
+    "s_6e630158311687": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_eb836eebdffegbbrQSn57iIrc7",
+        "model": "unknown"
+      },
+      "human_author": "ragrin <kwanterpepen@gmail.com>"
+    }
+  }
+}
