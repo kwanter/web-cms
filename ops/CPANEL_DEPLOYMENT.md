@@ -560,6 +560,31 @@ from what the bundle actually calls.
    Restoring the pre-fix bundle only returns the previous state — it still
    contains the localhost login defect, so it is not a recovery.
 
+### Official ZIP-only split packages
+
+The official manual-upload artifacts are two ZIPs that contain nothing but the
+application roots:
+
+- `web-cms-backend-cpanel.zip` — backend app with a fresh production
+  `vendor/` (installed in an isolated staging area, never the dev tree)
+- `web-cms-frontend-cpanel.zip` — Next.js standalone server plus
+  `.next/static` and `public/`
+
+Build them after the release build above (requires
+`frontend/.next/standalone` from `build:release` or `build:cpanel`; make sure
+`composer` is on `PATH`):
+
+```bash
+python3 ops/scripts/cpanel-split-packages.py
+```
+
+Each ZIP gets a `.sha256` sidecar at the repo root. `packages/` is staged only
+so Composer's `web-cms/updater` path repository resolves during install and is
+never archived. The `web-cms-<VERSION>.tar.gz`/`.zip` monolith remains the
+in-app Updater's payload; GitHub releases attach both forms — `release.yml`
+builds and verifies the split ZIPs (checksum, forbidden-file guard, and
+root-closure checks) alongside the monolith.
+
 If build passes, package files.
 
 ---

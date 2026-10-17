@@ -34,6 +34,9 @@ def package_backend():
         "storage/app/testing", "storage/app/public", "storage/app/private",
         "node_modules", "vendor", "check_schema.php", "vite.config.js",
         "bun.lock", "/web-cms", ".DS_Store", ".phpunit.result.cache",
+        # Local-only tool artifacts (parity with cpanel-package.sh's rsync
+        # excludes — CI builds never see them, local dirty trees do).
+        ".atlas/", ".remember/", "graphify-out/", "1",
         "README.md", "package.json",
         # Local dev database must never ship (prod runs MySQL; matches
         # cpanel-package.sh's database/*.sqlite* exclusion).
@@ -77,7 +80,27 @@ def package_backend():
         "--no-plugins"
     ]
     subprocess.run(composer_cmd, cwd=backend_staging, check=True)
-    
+
+    # 4b. Purge vendor-shipped dev artifacts. The rsync excludes above only
+    # filter the source tree — composer install recreates vendor/ inside the
+    # staging area from dist archives, which ship phpunit.xml, tests/, and
+    # phpstan configs. The monolith packager (cpanel-package.sh) strips the
+    # same patterns via its post-install rsync excludes; mirror that here so
+    # check-artifact-forbidden.sh passes.
+    purge_patterns = [
+        "phpunit.xml", "phpunit.xml.dist", "phpstan*", ".phpunit.cache",
+        ".phpunit.result.cache", ".DS_Store",
+    ]
+    for pattern in purge_patterns:
+        subprocess.run(
+            ["find", ".", "-name", pattern, "-prune", "-exec", "rm", "-rf", "{}", "+"],
+            cwd=backend_staging, check=True,
+        )
+    subprocess.run(
+        ["find", ".", "-type", "d", "-name", "tests", "-prune", "-exec", "rm", "-rf", "{}", "+"],
+        cwd=backend_staging, check=True,
+    )
+
     # 5. Generate backend zip archive (at repo root, roots directly at archive root)
     zip_path = PROJECT_ROOT / "web-cms-backend-cpanel.zip"
     if zip_path.exists():
@@ -129,6 +152,11 @@ def package_frontend():
     ], check=True)
     
     # 4. Generate frontend zip archive (at repo root, roots directly at archive root)
+    # Strip Finder metadata the plain rsync copies can carry over.
+    subprocess.run(
+        ["find", ".", "-name", ".DS_Store", "-prune", "-exec", "rm", "-rf", "{}", "+"],
+        cwd=frontend_staging, check=True,
+    )
     zip_path = PROJECT_ROOT / "web-cms-frontend-cpanel.zip"
     if zip_path.exists():
         zip_path.unlink()

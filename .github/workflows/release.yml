@@ -342,6 +342,53 @@ jobs:
           VERSION="${{ steps.version.outputs.version }}"
           node scripts/scan-secrets.mjs --package "../web-cms-$VERSION.tar.gz"
 
+      # ── Official ZIP-only split packages ──────────────────────────────
+      # Operator-selected cPanel build rule: the official manual-upload
+      # artifacts are two ZIPs containing ONLY the backend (with a fresh
+      # production vendor/) and the frontend (standalone + static + public).
+      # packages/ is staged solely so Composer's path repository resolves
+      # during install and never ships. The monolith tar.gz above stays for
+      # the sealed in-app Updater only.
+      - name: Build cPanel split packages (backend + frontend only)
+        run: python3 ops/scripts/cpanel-split-packages.py
+
+      - name: Verify split package closure
+        shell: bash
+        run: |
+          set -euo pipefail
+          for pkg in web-cms-backend-cpanel.zip web-cms-frontend-cpanel.zip; do
+            test -f "$pkg"
+            test -f "$pkg.sha256"
+            grep -Eq '^[a-f0-9]{64}$' "$pkg.sha256"
+            echo "$(cat "$pkg.sha256")  $pkg" | sha256sum -c -
+            bash ops/scripts/check-artifact-forbidden.sh "$pkg"
+          done
+
+          BACKEND_LISTING="$(unzip -Z1 web-cms-backend-cpanel.zip | sed 's#^\./##')"
+          FRONTEND_LISTING="$(unzip -Z1 web-cms-frontend-cpanel.zip | sed 's#^\./##')"
+
+          # Root closure: only the app may sit at the archive root — never
+          # ops/, packages/ (Composer staging only), docs/, manifest, VERSION.
+          if printf '%s\n' "$BACKEND_LISTING" | grep -Eq '^(ops|packages|docs|frontend)/|^manifest\.json$|^VERSION$'; then
+            echo "::error::backend split ZIP contains non-backend roots" >&2
+            exit 1
+          fi
+          if printf '%s\n' "$FRONTEND_LISTING" | grep -Eq '^(ops|packages|docs|backend)/|^manifest\.json$|^VERSION$'; then
+            echo "::error::frontend split ZIP contains non-frontend roots" >&2
+            exit 1
+          fi
+
+          # Required application entries. (grep without -q: with -q, an early
+          # exit mid-stream SIGPIPEs the writer and pipefail misreads success
+          # as failure on large listings.)
+          printf '%s\n' "$BACKEND_LISTING" | grep '^artisan$' >/dev/null || { echo "::error::backend ZIP missing artisan" >&2; exit 1; }
+          printf '%s\n' "$BACKEND_LISTING" | grep '^composer\.json$' >/dev/null || { echo "::error::backend ZIP missing composer.json" >&2; exit 1; }
+          printf '%s\n' "$BACKEND_LISTING" | grep '^vendor/autoload\.php$' >/dev/null || { echo "::error::backend ZIP missing vendor/autoload.php" >&2; exit 1; }
+          printf '%s\n' "$FRONTEND_LISTING" | grep '^server\.js$' >/dev/null || { echo "::error::frontend ZIP missing server.js" >&2; exit 1; }
+          printf '%s\n' "$FRONTEND_LISTING" | grep '^\.next/static/' >/dev/null || { echo "::error::frontend ZIP missing .next/static" >&2; exit 1; }
+          printf '%s\n' "$FRONTEND_LISTING" | grep '^public/' >/dev/null || { echo "::error::frontend ZIP missing public" >&2; exit 1; }
+          echo "✓ Split packages verified: backend + frontend only, ZIP-only."
+
       # ── Compute artifact digest ────────────────────────────────────────
       - name: Compute artifact digest
         id: digest
@@ -388,6 +435,10 @@ jobs:
             web-cms-${{ steps.version.outputs.version }}.tar.gz
             web-cms-${{ steps.version.outputs.version }}.tar.gz.sha256
             web-cms-${{ steps.version.outputs.version }}.tar.gz.sig
+            web-cms-backend-cpanel.zip
+            web-cms-backend-cpanel.zip.sha256
+            web-cms-frontend-cpanel.zip
+            web-cms-frontend-cpanel.zip.sha256
             manifest.json
             VERSION
           retention-days: 14
@@ -467,6 +518,11 @@ jobs:
           fi
           echo "✓ Artifact integrity verified: $ACTUAL"
 
+          for pkg in web-cms-backend-cpanel.zip web-cms-frontend-cpanel.zip; do
+            echo "$(cat "$pkg.sha256")  $pkg" | sha256sum -c -
+          done
+          echo "✓ Split package checksums verified."
+
       - name: Guard untagged dispatch publishes
         if: >-
           github.event_name == 'workflow_dispatch' &&
@@ -490,6 +546,10 @@ jobs:
             web-cms-${{ needs.build.outputs.version }}.tar.gz
             web-cms-${{ needs.build.outputs.version }}.tar.gz.sha256
             web-cms-${{ needs.build.outputs.version }}.tar.gz.sig
+            web-cms-backend-cpanel.zip
+            web-cms-backend-cpanel.zip.sha256
+            web-cms-frontend-cpanel.zip
+            web-cms-frontend-cpanel.zip.sha256
             manifest.json
             VERSION
             release-provenance.json
@@ -505,6 +565,12 @@ jobs:
             - frontend/
             - ops/
             - manifest.json
+
+            Manual cPanel upload: use `web-cms-backend-cpanel.zip` +
+            `web-cms-frontend-cpanel.zip` — the official ZIP-only split
+            packages containing only the application roots. The tar.gz
+            monolith (backend/ frontend/ ops/ manifest.json) is consumed by
+            the sealed in-app Updater.
 
             cPanel Node.js startup file: server.js
           generate_release_notes: true
