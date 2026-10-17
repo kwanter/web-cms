@@ -233,3 +233,20 @@ describe("homepage case statistic tab CSS contract", () => {
     );
   });
 });
+
+describe("schedule detail metadata CSS contract", () => {
+  const normalizeSelector = (selector: string): string => selector.replace(/\/\*[\s\S]*?\*\//g, "").trim();
+
+  it("stacks dialog metadata rows and removes inline separators", () => {
+    const dialogRule = rules.find(
+      (rule) => normalizeSelector(rule.selector) === ".meta-list--dialog",
+    );
+    const separatorRule = rules.find(
+      (rule) => normalizeSelector(rule.selector) === ".meta-list--dialog div + div::before",
+    );
+
+    expect(dialogRule?.body).toContain("flex-direction: column");
+    expect(dialogRule?.body).toContain("align-items: flex-start");
+    expect(separatorRule?.body).toContain("content: none");
+  });
+});
