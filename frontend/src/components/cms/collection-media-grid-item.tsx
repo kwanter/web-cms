@@ -16,7 +16,7 @@ function getMediaIcon(file: AdminMediaFile): string {
 
 interface CollectionMediaGridItemProps {
   file: AdminMediaFile;
-  onRemove: (mediaId: number) => void;
+  onRemove?: (mediaId: number) => void;
 }
 
 export function CollectionMediaGridItem({
@@ -39,15 +39,18 @@ export function CollectionMediaGridItem({
         </div>
         <p className="text-xs truncate font-medium">{file.original_name}</p>
         <p className="text-xs text-muted-foreground">{formatBytes(file.size)}</p>
-        <Button
-          variant="ghost"
-          size="icon"
-          className="absolute top-1 right-1 h-7 w-7 opacity-0 group-hover:opacity-100 transition-opacity"
-          onClick={() => onRemove(file.id)}
-          title="Hapus dari koleksi"
-        >
-          <X className="h-4 w-4" />
-        </Button>
+        {onRemove && (
+          <Button
+            variant="ghost"
+            size="icon"
+            className="absolute top-1 right-1 h-7 w-7 opacity-0 group-hover:opacity-100 transition-opacity"
+            onClick={() => onRemove(file.id)}
+            aria-label="Hapus dari koleksi"
+            title="Hapus dari koleksi"
+          >
+            <X className="h-4 w-4" />
+          </Button>
+        )}
       </CardContent>
     </Card>
   );

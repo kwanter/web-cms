@@ -1,6 +1,6 @@
 # Staff Humas Access and Password Change — Design
 
-**Status:** Approved for design; amended with Filament and editor uploads, awaiting review
+**Status:** Approved for implementation; Filament and the two editor upload exceptions approved 2026-10-17
 
 **Date:** 2026-10-17
 

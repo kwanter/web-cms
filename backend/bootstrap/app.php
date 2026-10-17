@@ -2,6 +2,7 @@
 
 use App\Http\Middleware\EnsureWordPressImportEnabled;
 use App\Http\Middleware\RequireAdminRole;
+use App\Http\Middleware\RequireStaffAdminArea;
 use App\Http\Middleware\SetCacheHeaders;
 use App\Http\Middleware\StripServerHeaders;
 use App\Http\Middleware\ValidateApiSignature;
@@ -77,6 +78,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->alias([
             'cache.headers' => SetCacheHeaders::class,
             'admin.role' => RequireAdminRole::class,
+            'admin.staff-area' => RequireStaffAdminArea::class,
             'api.signature' => ValidateApiSignature::class,
             'wordpress-import.enabled' => EnsureWordPressImportEnabled::class,
         ]);

@@ -3,6 +3,7 @@
 import { Suspense } from "react";
 
 import { CollectionGrid } from "@/components/cms/collection-grid";
+import { useAuth } from "@/hooks/use-auth";
 import { usePaginatedList } from "@/hooks/use-paginated-list";
 import { adminList } from "@/lib/cms-admin-client";
 
@@ -17,6 +18,7 @@ export default function CollectionsPage() {
 }
 
 function CollectionsContent() {
+  const { isAdminIt } = useAuth();
   const {
     data: collections,
     meta,
@@ -54,6 +56,7 @@ function CollectionsContent() {
           collections={{ data: collections, meta }}
           currentPage={page}
           search={search}
+          canManage={isAdminIt}
           onSearchChange={setSearch}
           onPageChange={setPage}
         />

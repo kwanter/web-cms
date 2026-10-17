@@ -30,6 +30,7 @@ export type AuthContextValue = {
   isLoading: boolean;
   login: (credentials: LoginRequest) => Promise<void>;
   logout: () => Promise<void>;
+  clearAuthState: () => void;
   hasRole: (role: UserRole) => boolean;
   isAdminIt: boolean;
   canManageContent: boolean;
@@ -108,6 +109,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     };
   }, []);
 
+  const clearAuthState = useCallback(() => {
+    setUser(null);
+    try {
+      window.localStorage.setItem(LOGOUT_BROADCAST_KEY, String(Date.now()));
+    } catch {
+      // Storage unavailable (private mode) — single-tab logout still works.
+    }
+  }, []);
+
   // Global 401 interceptor: adminRequest invokes this on mid-session expiry.
   useEffect(() => {
     setUnauthorizedHandler(() => {
@@ -137,15 +147,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     } catch {
       // Logout API failed — proceed to clear local state anyway
     } finally {
-      setUser(null);
-      // Tell other tabs (storage event does not fire in this one).
-      try {
-        window.localStorage.setItem(LOGOUT_BROADCAST_KEY, String(Date.now()));
-      } catch {
-        // Storage unavailable (private mode) — single-tab logout still works.
-      }
+      clearAuthState();
     }
-  }, []);
+  }, [clearAuthState]);
 
   const hasRole = useCallback(
     (role: UserRole) => user?.role === role,
@@ -159,11 +163,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       isLoading,
       login,
       logout,
+      clearAuthState,
       hasRole,
       isAdminIt: user?.role === "admin_it",
       canManageContent: user?.role === "admin_it" || user?.role === "staff_humas",
     }),
-    [user, isLoading, login, logout, hasRole],
+    [user, isLoading, login, logout, clearAuthState, hasRole],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

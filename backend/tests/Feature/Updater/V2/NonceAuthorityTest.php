@@ -1600,11 +1600,11 @@ class NonceAuthorityTest extends TestCase
         $staff = User::factory()->create(['role' => 'staff_humas', 'is_active' => true]);
         $this->actingAs($staff);
 
-        // A2: the admin.role:admin_it route middleware rejects staff_humas
-        // before the controller's domain check ever runs.
-        $this->expectException(ControlPlaneException::class);
-        $this->expectExceptionMessage('Forbidden.');
-        $this->issueNonceViaRoute($update->id, NonceAuthority::ACTION_ACTIVATE);
+        // The Filament panel denies staff_humas before the nonce controller runs.
+        $this->browserPost('/admin/cutover/issue', [
+            'update_id' => $update->id,
+            'action' => NonceAuthority::ACTION_ACTIVATE,
+        ])->assertForbidden();
     }
 
     public function test_inactive_admin_it_cannot_issue(): void

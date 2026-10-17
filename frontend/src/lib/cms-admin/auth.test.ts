@@ -1,0 +1,40 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+const { adminRequestMock } = vi.hoisted(() => ({ adminRequestMock: vi.fn() }));
+
+vi.mock("./core", () => ({
+  adminRequest: adminRequestMock,
+  AdminApiError: class extends Error {
+    status = 0;
+  },
+  ensureCsrfToken: vi.fn(),
+  getCsrfTokenFromCookie: vi.fn(() => null),
+}));
+
+import * as authApi from "./auth";
+
+describe("changePassword", () => {
+  beforeEach(() => {
+    adminRequestMock.mockReset();
+    adminRequestMock.mockResolvedValue({ message: "Password berhasil diubah." });
+  });
+
+  it("sends the new password and confirmation to the authenticated password endpoint", async () => {
+    const changePassword = Reflect.get(authApi, "changePassword");
+
+    expect(typeof changePassword).toBe("function");
+    if (typeof changePassword !== "function") return;
+
+    const request = {
+      password: "NewStrongPass123",
+      password_confirmation: "NewStrongPass123",
+    };
+
+    await changePassword(request);
+
+    expect(adminRequestMock).toHaveBeenCalledWith("auth/password", {
+      method: "PUT",
+      body: request,
+    });
+  });
+});

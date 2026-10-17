@@ -12,6 +12,7 @@ web-cms/
 ├── backend/                     # Laravel 12 API + Filament ops console
 │   ├── app/
 │   │   ├── Http/Controllers/Api/V1/{Admin,Public,Auth}/
+│   │   ├── Http/Middleware/      # RequireAdminRole + staff_humas area boundary (incl. editor upload exceptions)
 │   │   ├── Jobs/                # RunSystemUpdate (queue:updates), ImportWordPressMedia (queue:imports)
 │   │   ├── Models/              # Post, Page, Collection, MediaFile, SippSchedule, RssItem, YoutubeItem, IntegrationRun...
 │   │   ├── Services/
@@ -23,7 +24,7 @@ web-cms/
 │   │   │   ├── Media/           # PdfPublicationAccess: publication/preview anchor matching; PdfMigrationService + PdfCutoverPreflight (T13/T14). Editor-scope PDF authorization lives in MediaFileController::resolvePdf, not here
 │   │   │   └── AdminRole.php, Net/SafeOutboundUrl.php
 │   │   └── Filament/Pages/      # OPS-ONLY: SiteSettings, CutoverControl (no Filament Resources w/o ADR)
-│   ├── routes/api.php           # All API routes; per-route admin.role tiers
+│   ├── routes/api.php           # API route tiers; staff_humas area allowlist + per-action admin.role
 │   ├── routes/web.php           # /storage/{path} private PDF HTTP seam (T01)
 │   ├── bootstrap/app.php        # withSchedule(): 13 scheduled commands (see §3)
 │   ├── config/queue.php         # default: database
@@ -32,7 +33,7 @@ web-cms/
 │   ├── src/app/                 # App Router; /cms admin SPA, public pages
 │   ├── src/components/
 │   │   └── cms/wp-editor/      # TipTap editor blocks and attachment schema
-│   ├── src/lib/                 # cms-client (server, signed) | cms-browser-client | cms-admin-client (Sanctum)
+│   ├── src/lib/                 # API clients + cms-dashboard-access staff route allowlist
 │   └── scripts/                 # build guards: check-browser-base, check-browser-artifact, scan-secrets
 ├── packages/updater/            # SEALED self-deployment subsystem (WebCms\Updater, ~13k LOC)
 ├── ops/                         # cPanel pipeline scripts + runbooks (DEPLOYMENT, UPDATE-SYSTEM, ...)
@@ -46,7 +47,9 @@ web-cms/
 |------|-------|-------|
 | `backend/tests/Feature/Api/V1/Contract/` | HTTP wire contract | Pins `cms-types.ts` / `cms-admin-types.ts`. Failure = update BOTH sides. |
 | `backend/tests/Feature/IntegrationSyncTest.php`, `SippRollingSyncTest.php` | Integrations | SIPP/RSS sync via `IntegrationRunCoordinator`; fake HTTP, assert DB state. |
-| `backend/tests/Feature/` (auth, media, taxonomy) | Feature | Sanctum cookie sessions; role tiers `admin_it` / `admin_staff`. |
+| `backend/tests/Feature/` (auth, media, taxonomy) | Feature | Sanctum cookie sessions; roles `admin_it` / `staff_humas`; staff-area 401/403 matrix. |
+| `backend/tests/Feature/Api/V1/Auth/ChangePasswordTest.php` | Password change | Own-account update, confirmation, session invalidation, and unchanged personal access tokens. |
+| `backend/tests/Feature/Api/V1/Admin/StaffHumasAccessTest.php` | Staff area authorization | Approved API areas and read-only collections; Filament denial is pinned in `AdminAccessTest.php`. |
 | `backend/tests/Feature/PdfDeliveryTest.php` | PDF direct HTTP | Real DB + separate fake disks verify published references, denial, HEAD, Range, and path validation. Physical-file bypass remains gated to host rehearsal/cutover. |
 | `backend/tests/Feature/UploadAttachmentTest.php` | Admin media upload | Both upload endpoints route PDFs to the private disk; non-PDF stays public. Tests pin stable logical URLs, collision handling, and published direct reads. |
 | `backend/tests/Unit/Services/Media/GalleryThumbnailStorageTest.php` | Gallery poster storage | Pins managed `gallery/thumbnails/` path creation and prevents cleanup from deleting legacy/unmanaged paths. |
@@ -94,3 +97,10 @@ Everything else is synchronous or scheduled.
 3. Public reads are HMAC-signed (`api.signature` middleware) — not anonymous.
 4. Post taxonomy is relational pivots (`post_category`, `post_tag`); the
    `*_json` columns are dropped — use `Post::syncTaxonomy()`.
+5. `staff_humas` authorization is enforced by the backend allowlist for posts,
+   gallery, media files, read-only collections, and only the two editor upload
+   endpoints; the frontend route filter is presentation, not the security
+   boundary. Halaman and Filament `/admin` are restricted to `admin_it`.
+6. Password changes target the authenticated browser user, invalidate
+   database-backed browser sessions, and leave Sanctum personal access tokens
+   unchanged for integrations.

@@ -55,7 +55,7 @@ class SippPushCommandTest extends TestCase
                     'meta' => ['total_pages' => 1],
                     'data' => [[
                         'no_perkara' => '11/Pdt/2026/PN.Tgt',
-                        'tanggal' => '2026-10-15',
+                        'tanggal' => now()->toDateString(),
                         'jam_mulai' => '09:00:00',
                         'agenda' => 'Sidang Pertama',
                         'ruangan' => 'Ruang 1',

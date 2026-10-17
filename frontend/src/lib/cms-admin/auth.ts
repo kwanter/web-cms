@@ -1,6 +1,11 @@
 import { adminRequest, AdminApiError, ensureCsrfToken, getCsrfTokenFromCookie } from "./core";
 
-import type { ApiAuthResponse, ApiLoginResponse, LoginRequest } from "@/lib/cms-admin-types";
+import type {
+  ApiAuthResponse,
+  ApiLoginResponse,
+  LoginRequest,
+  PasswordChangeRequest,
+} from "@/lib/cms-admin-types";
 
 export async function login(credentials: LoginRequest): Promise<ApiLoginResponse> {
   await ensureCsrfToken();
@@ -22,4 +27,11 @@ export async function getAuthUser(): Promise<ApiAuthResponse | null> {
     }
     throw error;
   }
+}
+
+export function changePassword(request: PasswordChangeRequest): Promise<{ message: string }> {
+  return adminRequest<{ message: string }>("auth/password", {
+    method: "PUT",
+    body: request,
+  });
 }

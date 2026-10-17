@@ -215,13 +215,12 @@ class SurveyCrudTest extends TestCase
         $this->assertDatabaseHas('surveys', ['id' => $response->json('data.id'), 'edu_smp' => null]);
     }
 
-    public function test_staff_humas_can_crud_surveys(): void
+    public function test_staff_humas_cannot_access_surveys(): void
     {
         $staff = $this->staffHumas();
-
-        $this->actingAs($staff, 'sanctum')->getJson('/api/v1/admin/surveys')->assertOk();
-
         $survey = Survey::factory()->create();
+
+        $this->actingAs($staff, 'sanctum')->getJson('/api/v1/admin/surveys')->assertForbidden();
 
         $this->actingAs($staff, 'sanctum')
             ->postJson('/api/v1/admin/surveys', [
@@ -229,10 +228,10 @@ class SurveyCrudTest extends TestCase
                 'period' => '2025',
                 'score' => 3.9,
             ])
-            ->assertCreated();
+            ->assertForbidden();
 
-        $this->actingAs($staff, 'sanctum')->putJson("/api/v1/admin/surveys/{$survey->id}", ['score' => 4.2])->assertOk();
-        $this->actingAs($staff, 'sanctum')->deleteJson("/api/v1/admin/surveys/{$survey->id}")->assertNoContent();
+        $this->actingAs($staff, 'sanctum')->putJson("/api/v1/admin/surveys/{$survey->id}", ['score' => 4.2])->assertForbidden();
+        $this->actingAs($staff, 'sanctum')->deleteJson("/api/v1/admin/surveys/{$survey->id}")->assertForbidden();
     }
 
     public function test_unauthenticated_user_cannot_access_surveys(): void

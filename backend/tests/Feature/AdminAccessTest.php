@@ -49,6 +49,19 @@ class AdminAccessTest extends TestCase
             ->assertForbidden();
     }
 
+    public function test_staff_humas_cannot_enter_filament_admin_panel(): void
+    {
+        $staff = User::factory()->create([
+            'role' => 'staff_humas',
+            'password' => 'password',
+            'is_active' => true,
+        ]);
+
+        $this->actingAs($staff)
+            ->get('/admin')
+            ->assertForbidden();
+    }
+
     public function test_admin_it_can_access_system_ops_pages(): void
     {
         $admin = User::factory()->create([
@@ -63,6 +76,10 @@ class AdminAccessTest extends TestCase
 
         $this->actingAs($admin)
             ->get(CutoverControl::getUrl(panel: 'admin'))
+            ->assertOk();
+
+        $this->actingAs($admin)
+            ->get('/admin')
             ->assertOk();
     }
 }

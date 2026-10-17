@@ -7,6 +7,7 @@ import { useEffect, useRef, useState } from "react";
 
 import { EditorDirtyProvider, useEditorDirty } from "@/components/cms/editor-dirty";
 import { useAuth } from "@/hooks/use-auth";
+import { isStaffDashboardPathAllowed } from "@/lib/cms-dashboard-access";
 import { isWordPressImportEnabled } from "@/lib/wordpress-import-utils";
 
 type NavItem = {
@@ -40,6 +41,7 @@ const NAV_ITEMS: NavItem[] = [
   { href: "/cms/dashboard/accessibility", label: "Aksesibilitas", icon: "M12 3a3 3 0 100 6 3 3 0 000-6zM4 10h16M8 10v10m8-10v10M12 10v4m0 0l-3 6m3-6l3 6", roles: ["admin_it"] },
   { href: "/cms/dashboard/text-to-speech", label: "Text to Speech", icon: "M11 5L6 9H2v6h4l5 4V5zm6.54 1.46a8 8 0 010 11.08m-2.83-8.25a4 4 0 010 5.66", roles: ["admin_it"] },
   { href: "/cms/dashboard/settings", label: "Pengaturan", icon: "M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.066 2.573c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.573 1.066c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.066-2.573c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z M15 12a3 3 0 11-6 0 3 3 0 016 0z", roles: ["admin_it"] },
+  { href: "/cms/dashboard/password", label: "Ubah Password", icon: "M16 10V7a4 4 0 00-8 0v3m-2 0h12a2 2 0 012 2v7a2 2 0 01-2 2H6a2 2 0 01-2-2v-7a2 2 0 012-2zm6 4v3", roles: ["admin_it", "staff_humas"] },
 ];
 
 /**
@@ -107,6 +109,8 @@ export default function DashboardLayout({
   const pathname = usePathname();
   const router = useRouter();
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const staffPathDenied =
+    user?.role === "staff_humas" && !isStaffDashboardPathAllowed(pathname);
 
   // Redirect to login when session is cleared (not loading + no user)
   useEffect(() => {
@@ -114,6 +118,12 @@ export default function DashboardLayout({
       router.push("/cms/login");
     }
   }, [isLoading, user, router]);
+
+  useEffect(() => {
+    if (!isLoading && staffPathDenied) {
+      router.replace("/cms/dashboard/posts");
+    }
+  }, [isLoading, staffPathDenied, router]);
 
   if (isLoading) {
     return (
@@ -145,9 +155,18 @@ export default function DashboardLayout({
     );
   }
 
+  if (staffPathDenied) {
+    return (
+      <div className="dashboard-shell dashboard-shell--loading">
+        <p>Mengalihkan...</p>
+      </div>
+    );
+  }
+
   const visibleNavItems = NAV_ITEMS.filter(
     (item) =>
       (!item.roles || item.roles.some((r) => hasRole(r))) &&
+      (user.role !== "staff_humas" || isStaffDashboardPathAllowed(item.href)) &&
       (item.href !== "/cms/dashboard/wordpress-import" || isWordPressImportEnabled()),
   );
 

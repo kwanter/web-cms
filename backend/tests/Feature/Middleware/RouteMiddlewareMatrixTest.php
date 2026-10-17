@@ -83,7 +83,7 @@ class RouteMiddlewareMatrixTest extends TestCase
                 continue;
             }
 
-            foreach (['web', 'auth:sanctum', 'admin.role', 'throttle:api'] as $token) {
+            foreach (['web', 'auth:sanctum', 'admin.role', 'admin.staff-area', 'throttle:api'] as $token) {
                 $this->assertContains($token, $middleware, $route->uri()." lost [{$token}].");
             }
 
@@ -115,7 +115,7 @@ class RouteMiddlewareMatrixTest extends TestCase
      */
     private function rows(): array
     {
-        $adminBase = ['web', 'auth:sanctum', 'admin.role', 'throttle:api'];
+        $adminBase = ['web', 'auth:sanctum', 'admin.role', 'admin.staff-area', 'throttle:api'];
         $adminIt = array_merge($adminBase, ['admin.role:admin_it']);
         // Stateless counterpart of $adminIt — no session, so no CSRF. See
         // STATELESS_ADMIN_ROUTES.
@@ -132,6 +132,7 @@ class RouteMiddlewareMatrixTest extends TestCase
             ['POST', 'v1/auth/login', ['web', 'throttle:api', 'throttle:login', 'throttle:login-ip'], $publicForbidden],
             ['POST', 'v1/auth/logout', ['web', 'throttle:api', 'auth:sanctum'], $adminForbidden],
             ['GET', 'v1/auth/user', ['web', 'throttle:api', 'auth:sanctum'], $adminForbidden],
+            ['PUT', 'v1/auth/password', ['web', 'throttle:api', 'auth:sanctum', 'admin.role'], $adminForbidden],
 
             // ── Admin: both tiers (auth + generic admin.role) ───────────
             ['GET', 'v1/admin/dashboard/stats', $adminBase, $adminForbidden],
@@ -258,14 +259,14 @@ class RouteMiddlewareMatrixTest extends TestCase
             ['GET', 'v1/admin/settings', $adminIt, $adminForbidden],
             ['PUT', 'v1/admin/settings', $adminIt, $adminForbidden],
 
-            ['GET', 'v1/admin/collections', $adminIt, $adminForbidden],
+            ['GET', 'v1/admin/collections', $adminBase, $adminForbidden],
             ['POST', 'v1/admin/collections', $adminIt, $adminForbidden],
-            ['GET', 'v1/admin/collections/{collection}', $adminIt, $adminForbidden],
+            ['GET', 'v1/admin/collections/{collection}', $adminBase, $adminForbidden],
             ['PUT', 'v1/admin/collections/{collection}', $adminIt, $adminForbidden],
             ['DELETE', 'v1/admin/collections/{collection}', $adminIt, $adminForbidden],
             ['POST', 'v1/admin/collections/{collection}/media', $adminIt, $adminForbidden],
             ['DELETE', 'v1/admin/collections/{collection}/media', $adminIt, $adminForbidden],
-            ['GET', 'v1/admin/collections/{collection}/media', $adminIt, $adminForbidden],
+            ['GET', 'v1/admin/collections/{collection}/media', $adminBase, $adminForbidden],
 
             // ── Health / status (no auth, no signature) ──────────────────
             ['GET', 'v1/health', ['throttle:60,1'], ['auth:sanctum', 'api.signature', 'admin.role', 'web']],

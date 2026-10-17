@@ -11,11 +11,11 @@ use Tests\TestCase;
 /**
  * Round-9 Task 4: programmatic 401/403 matrix over every /api/v1/admin route.
  *
- * For each route: unauthenticated -> 401; staff_humas on an admin_it-only
- * route -> 403; staff_humas on an open-tier route and admin_it everywhere ->
- * past auth (any status except 401/403). Route params are substituted with 1;
- * authenticated requests may 404 (missing model) or 422 (validation) — both
- * prove the auth layer passed, which is all this matrix asserts.
+ * For each route: unauthenticated -> 401; staff_humas may pass only the
+ * approved content areas (subject to existing admin_it route gates); and
+ * admin_it passes all routes. Route params are substituted with 1; authenticated
+ * requests may 404 (missing model) or 422 (validation) — both prove the auth
+ * layer passed, which is all this matrix asserts.
  *
  * Iterates the live route table inside the test (not a data provider) so new
  * admin routes are covered automatically. Runs as three phase passes because
@@ -50,15 +50,13 @@ class AdminRouteAuthMatrixTest extends TestCase
         $this->actingAs(User::factory()->staff()->create());
         foreach ($routes as [$method, $path, $adminOnly]) {
             $status = $this->json($method, $path)->status();
-            if ($adminOnly && ! str_contains($path, '/1') && $status !== 403) {
-                // Unbound admin_it-only routes prove the role middleware fires.
-                $failures[] = "staff_humas on admin_it-only {$method} {$path}: expected 403, got {$status}";
-            } elseif ($adminOnly && str_contains($path, '/1') && ! in_array($status, [403, 404], true)) {
-                // Bound routes: model binding 404s (missing id) before the role
-                // check — blocked either way, and 404 hides resource existence.
-                $failures[] = "staff_humas on admin_it-only bound {$method} {$path}: expected 403/404, got {$status}";
-            } elseif (! $adminOnly && in_array($status, [401, 403], true)) {
-                $failures[] = "staff_humas on open-tier {$method} {$path}: expected past auth, got {$status}";
+            $staffAllowed = ! $adminOnly && $this->staffMayAccess($method, $path);
+            $boundMissingResource = str_contains($path, '/1') && $status === 404;
+
+            if ($staffAllowed && in_array($status, [401, 403], true)) {
+                $failures[] = "staff_humas on allowed {$method} {$path}: expected past auth, got {$status}";
+            } elseif (! $staffAllowed && $status !== 403 && ! $boundMissingResource) {
+                $failures[] = "staff_humas on denied {$method} {$path}: expected 403/404, got {$status}";
             }
         }
 
@@ -91,15 +89,39 @@ class AdminRouteAuthMatrixTest extends TestCase
             if (! str_starts_with($uri, 'api/v1/admin')) {
                 continue;
             }
-            $method = collect($route->methods())->first(fn ($m) => $m !== 'HEAD' && $m !== 'OPTIONS');
-            if ($method === null) {
-                continue;
-            }
             $adminOnly = collect($route->gatherMiddleware())
                 ->contains(fn ($m) => str_contains($m, 'admin.role:admin_it'));
-            $routes[] = [$method, '/'.preg_replace('/\{[^}]+\}/', '1', $uri), $adminOnly];
+            foreach ($route->methods() as $method) {
+                if (in_array($method, ['HEAD', 'OPTIONS'], true)) {
+                    continue;
+                }
+
+                $routes[] = [$method, '/'.preg_replace('/\{[^}]+\}/', '1', $uri), $adminOnly];
+            }
         }
 
         return $routes;
+    }
+
+    private function staffMayAccess(string $method, string $path): bool
+    {
+        $prefix = '/api/v1/admin/';
+        if (! str_starts_with($path, $prefix)) {
+            return false;
+        }
+
+        $area = explode('/', substr($path, strlen($prefix)), 2)[0];
+        if ($area === 'uploads') {
+            return $method === 'POST' && in_array($path, [
+                '/api/v1/admin/uploads/image',
+                '/api/v1/admin/uploads/attachment',
+            ], true);
+        }
+
+        if (! in_array($area, ['posts', 'gallery', 'media-files', 'collections'], true)) {
+            return false;
+        }
+
+        return $area !== 'collections' || in_array($method, ['GET', 'HEAD'], true);
     }
 }

@@ -114,26 +114,24 @@ class PageCrudTest extends TestCase
         $this->assertSoftDeleted('posts', ['id' => $page->id]);
     }
 
-    public function test_staff_humas_can_manage_own_pages_only(): void
+    public function test_staff_humas_cannot_access_pages(): void
     {
         $staff = User::factory()->create(['role' => 'staff_humas']);
-        $other = $this->adminIt();
-        $own = Post::factory()->create(['post_type' => 'page', 'author_id' => $staff->id]);
-        $foreign = Post::factory()->create(['post_type' => 'page', 'author_id' => $other->id]);
 
-        // CRUD on own page.
+        $page = Post::factory()->create([
+            'post_type' => 'page',
+            'author_id' => $staff->id,
+        ]);
+
+        $this->actingAs($staff, 'sanctum')->getJson('/api/v1/admin/pages')->assertForbidden();
         $this->actingAs($staff, 'sanctum')->postJson('/api/v1/admin/pages', [
             'title' => 'Halaman Staf',
             'slug' => 'halaman-staf',
             'status' => 'draft',
-        ])->assertCreated();
+        ])->assertForbidden();
 
-        $this->actingAs($staff, 'sanctum')->putJson("/api/v1/admin/pages/{$own->id}", ['title' => 'Edit Sendiri'])->assertOk();
-        $this->actingAs($staff, 'sanctum')->deleteJson("/api/v1/admin/pages/{$own->id}")->assertNoContent();
-
-        // Foreign page protected by PostPolicy.
-        $this->actingAs($staff, 'sanctum')->putJson("/api/v1/admin/pages/{$foreign->id}", ['title' => 'Nope'])->assertForbidden();
-        $this->actingAs($staff, 'sanctum')->deleteJson("/api/v1/admin/pages/{$foreign->id}")->assertForbidden();
+        $this->actingAs($staff, 'sanctum')->putJson("/api/v1/admin/pages/{$page->id}", ['title' => 'Edit Sendiri'])->assertForbidden();
+        $this->actingAs($staff, 'sanctum')->deleteJson("/api/v1/admin/pages/{$page->id}")->assertForbidden();
     }
 
     public function test_show_rejects_non_page_posts(): void

@@ -12,7 +12,7 @@ interface CollectionMediaGridProps {
   mediaResult: AdminPaginatedResponse<AdminMediaFile>;
   currentPage: number;
   onPageChange: (page: number) => void;
-  onRemove: (mediaId: number) => void;
+  onRemove?: (mediaId: number) => void;
 }
 
 export function CollectionMediaGrid({

@@ -28,6 +28,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { useAdminResource } from "@/hooks/use-admin-resource";
+import { useAuth } from "@/hooks/use-auth";
 import { useCollectionMedia } from "@/hooks/use-collection-media";
 import {
   getCollection,
@@ -45,6 +46,7 @@ import type {
 export default function CollectionDetailPage() {
   const params = useParams();
   const router = useRouter();
+  const { isAdminIt } = useAuth();
   const collectionId = Number(params.id);
 
   const [showDelete, setShowDelete] = useState(false);
@@ -114,27 +116,31 @@ export default function CollectionDetailPage() {
             </div>
           </div>
         </div>
-        <div className="flex items-center gap-2">
-          <Button variant="outline" asChild>
-            <Link href={`/cms/dashboard/collections/${collectionId}/edit`}>
-              <Pencil className="h-4 w-4 mr-2" />
-              Edit
-            </Link>
-          </Button>
-          <Button variant="outline" className="text-destructive" onClick={() => setShowDelete(true)}>
-            <Trash2 className="h-4 w-4 mr-2" />
-            Hapus
-          </Button>
-        </div>
+        {isAdminIt && (
+          <div className="flex items-center gap-2">
+            <Button variant="outline" asChild>
+              <Link href={`/cms/dashboard/collections/${collectionId}/edit`}>
+                <Pencil className="h-4 w-4 mr-2" />
+                Edit
+              </Link>
+            </Button>
+            <Button variant="outline" className="text-destructive" onClick={() => setShowDelete(true)}>
+              <Trash2 className="h-4 w-4 mr-2" />
+              Hapus
+            </Button>
+          </div>
+        )}
       </div>
 
       {/* Add Media Button */}
       <div className="flex items-center justify-between">
         <h2 className="text-lg font-semibold">File Media</h2>
-        <Button onClick={() => setShowAddMedia(true)}>
-          <Plus className="h-4 w-4 mr-2" />
-          Tambah File
-        </Button>
+        {isAdminIt && (
+          <Button onClick={() => setShowAddMedia(true)}>
+            <Plus className="h-4 w-4 mr-2" />
+            Tambah File
+          </Button>
+        )}
       </div>
 
       {/* Media Grid */}
@@ -143,13 +149,17 @@ export default function CollectionDetailPage() {
           <CardContent className="flex flex-col items-center justify-center py-12">
             <ImageIcon className="h-12 w-12 text-muted-foreground mb-4" />
             <h3 className="text-lg font-semibold mb-2">Belum Ada File</h3>
-            <p className="text-muted-foreground mb-4">
-              Tambahkan file media ke koleksi ini.
-            </p>
-            <Button onClick={() => setShowAddMedia(true)}>
-              <Plus className="h-4 w-4 mr-2" />
-              Tambah File
-            </Button>
+            {isAdminIt && (
+              <>
+                <p className="text-muted-foreground mb-4">
+                  Tambahkan file media ke koleksi ini.
+                </p>
+                <Button onClick={() => setShowAddMedia(true)}>
+                  <Plus className="h-4 w-4 mr-2" />
+                  Tambah File
+                </Button>
+              </>
+            )}
           </CardContent>
         </Card>
       ) : (
@@ -157,29 +167,31 @@ export default function CollectionDetailPage() {
           mediaResult={mediaResult}
           currentPage={currentPage}
           onPageChange={fetchMedia}
-          onRemove={removeMedia}
+          onRemove={isAdminIt ? removeMedia : undefined}
         />
       )}
 
       {/* Delete Dialog */}
-      <AlertDialog open={showDelete} onOpenChange={setShowDelete}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Hapus Koleksi?</AlertDialogTitle>
-            <AlertDialogDescription>
-              Koleksi &quot;{collection.name}&quot; akan dihapus. File media tidak akan
-              dihapus, hanya lepas dari koleksi ini.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Batal</AlertDialogCancel>
-            <AlertDialogAction onClick={handleDelete}>Hapus</AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      {isAdminIt && (
+        <AlertDialog open={showDelete} onOpenChange={setShowDelete}>
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle>Hapus Koleksi?</AlertDialogTitle>
+              <AlertDialogDescription>
+                Koleksi &quot;{collection.name}&quot; akan dihapus. File media tidak akan
+                dihapus, hanya lepas dari koleksi ini.
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel>Batal</AlertDialogCancel>
+              <AlertDialogAction onClick={handleDelete}>Hapus</AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
+      )}
 
       {/* Add Media Dialog */}
-      {showAddMedia && (
+      {isAdminIt && showAddMedia && (
         <CollectionAddMediaDialog
           collectionId={collectionId}
           existingIds={
