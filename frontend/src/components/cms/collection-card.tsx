@@ -17,10 +17,11 @@ import type { AdminCollection } from '@/lib/cms-admin-types';
 
 interface CollectionCardProps {
   collection: AdminCollection;
+  canManage: boolean;
   onDelete?: () => void;
 }
 
-export function CollectionCard({ collection, onDelete }: CollectionCardProps) {
+export function CollectionCard({ collection, canManage, onDelete }: CollectionCardProps) {
   return (
     <Card className="group hover:shadow-md transition-shadow">
       <CardHeader>
@@ -36,32 +37,34 @@ export function CollectionCard({ collection, onDelete }: CollectionCardProps) {
               )}
             </div>
           </div>
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button variant="ghost" size="icon" className="shrink-0">
-                <MoreVertical className="h-4 w-4" />
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end">
-              <DropdownMenuItem asChild>
-                <Link href={`/cms/dashboard/collections/${collection.id}`}>
-                  Lihat Detail
-                </Link>
-              </DropdownMenuItem>
-              <DropdownMenuItem asChild>
-                <Link href={`/cms/dashboard/collections/${collection.id}/edit`}>
-                  Edit
-                </Link>
-              </DropdownMenuItem>
-              <DropdownMenuItem
-                className="text-destructive"
-                onClick={onDelete}
-              >
-                <Trash2 className="h-4 w-4 mr-2" />
-                Hapus
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
+          {canManage && (
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="ghost" size="icon" className="shrink-0" aria-label="Aksi koleksi">
+                  <MoreVertical className="h-4 w-4" />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                <DropdownMenuItem asChild>
+                  <Link href={`/cms/dashboard/collections/${collection.id}`}>
+                    Lihat Detail
+                  </Link>
+                </DropdownMenuItem>
+                <DropdownMenuItem asChild>
+                  <Link href={`/cms/dashboard/collections/${collection.id}/edit`}>
+                    Edit
+                  </Link>
+                </DropdownMenuItem>
+                <DropdownMenuItem
+                  className="text-destructive"
+                  onClick={onDelete}
+                >
+                  <Trash2 className="h-4 w-4 mr-2" />
+                  Hapus
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          )}
         </div>
       </CardHeader>
       <CardContent>

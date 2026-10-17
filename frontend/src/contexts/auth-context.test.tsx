@@ -291,6 +291,24 @@ function LogoutConsumer() {
   );
 }
 
+function ClearAuthConsumer() {
+  const auth = useAuth();
+  const clearAuthState =
+    "clearAuthState" in auth && typeof auth.clearAuthState === "function"
+      ? auth.clearAuthState
+      : undefined;
+
+  return (
+    <div>
+      <span data-testid="clear-auth-available">{String(!!clearAuthState)}</span>
+      <span data-testid="auth">{String(auth.isAuthenticated)}</span>
+      <button disabled={!clearAuthState} onClick={() => clearAuthState?.()}>
+        Clear auth state
+      </button>
+    </div>
+  );
+}
+
 describe("Logout flow", () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -409,6 +427,41 @@ describe("Cross-tab auth sync", () => {
       "web-cms:logout",
       expect.any(String),
     );
+  });
+
+  it("clears the current auth state and broadcasts logout without another API request", async () => {
+    const user = userEvent.setup();
+    vi.mocked(getAuthUser).mockResolvedValue({
+      user: {
+        id: 1,
+        nip: "198501012010011001",
+        name: "Admin Test",
+        role: "admin_it",
+        last_login_at: null,
+      },
+    });
+
+    render(
+      <AuthProvider>
+        <ClearAuthConsumer />
+      </AuthProvider>,
+    );
+
+    await waitFor(() => {
+      expect(screen.getByTestId("auth").textContent).toBe("true");
+    });
+    expect(screen.getByTestId("clear-auth-available").textContent).toBe("true");
+
+    await user.click(screen.getByRole("button", { name: "Clear auth state" }));
+
+    await waitFor(() => {
+      expect(screen.getByTestId("auth").textContent).toBe("false");
+    });
+    expect(window.localStorage.setItem).toHaveBeenCalledWith(
+      "web-cms:logout",
+      expect.any(String),
+    );
+    expect(logout).not.toHaveBeenCalled();
   });
 
   it("re-checks the session on tab focus and logs out when it is gone", async () => {

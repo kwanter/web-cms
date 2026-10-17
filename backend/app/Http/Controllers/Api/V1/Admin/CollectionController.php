@@ -18,6 +18,8 @@ class CollectionController extends Controller
 {
     public function index(Request $request): AnonymousResourceCollection
     {
+        $this->authorize('viewAny', Collection::class);
+
         $collections = Collection::query()
             ->with('creator:id,name')
             ->withCount('mediaFiles')
@@ -74,6 +76,8 @@ class CollectionController extends Controller
 
     public function media(Collection $collection): AnonymousResourceCollection
     {
+        $this->authorize('view', $collection);
+
         $files = $collection->mediaFiles()
             ->with('uploader:id,name')
             ->orderByPivot('sort_order')

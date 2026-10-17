@@ -22,12 +22,12 @@ class CollectionPolicyTest extends TestCase
         $this->assertTrue($policy->viewAny($admin));
     }
 
-    public function test_staff_cannot_view_any_collection(): void
+    public function test_staff_can_view_any_collection(): void
     {
         $staff = User::factory()->create(['role' => 'staff_humas']);
 
         $policy = new CollectionPolicy;
-        $this->assertFalse($policy->viewAny($staff));
+        $this->assertTrue($policy->viewAny($staff));
     }
 
     public function test_admin_can_view_specific_collection(): void
@@ -39,13 +39,13 @@ class CollectionPolicyTest extends TestCase
         $this->assertTrue($policy->view($admin, $collection));
     }
 
-    public function test_staff_cannot_view_specific_collection(): void
+    public function test_staff_can_view_specific_collection(): void
     {
         $staff = User::factory()->create(['role' => 'staff_humas']);
         $collection = Collection::factory()->create();
 
         $policy = new CollectionPolicy;
-        $this->assertFalse($policy->view($staff, $collection));
+        $this->assertTrue($policy->view($staff, $collection));
     }
 
     public function test_only_admin_can_create_collections(): void

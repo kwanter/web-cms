@@ -15,6 +15,7 @@ use App\Http\Controllers\Api\V1\Admin\SystemUpdateController;
 use App\Http\Controllers\Api\V1\Admin\UploadController;
 use App\Http\Controllers\Api\V1\Admin\UserController;
 use App\Http\Controllers\Api\V1\Admin\WordPressImportController;
+use App\Http\Controllers\Api\V1\Auth\ChangePasswordController;
 use App\Http\Controllers\Api\V1\Auth\LoginController;
 use App\Http\Controllers\Api\V1\Auth\LogoutController;
 use App\Http\Controllers\Api\V1\Auth\MeController;
@@ -44,6 +45,9 @@ Route::prefix('v1/auth')->middleware(['web', 'throttle:api'])->group(function ()
         ->name('api.v1.auth.login');
     Route::post('/logout', LogoutController::class)->middleware('auth:sanctum')->name('api.v1.auth.logout');
     Route::get('/user', MeController::class)->middleware('auth:sanctum')->name('api.v1.auth.user');
+    Route::put('/password', ChangePasswordController::class)
+        ->middleware(['auth:sanctum', 'admin.role'])
+        ->name('api.v1.auth.password');
 });
 
 // Push-import endpoints for the office-LAN `sipp:push` runner. Deliberately
@@ -61,7 +65,7 @@ Route::prefix('v1/admin')->middleware(['auth:sanctum', 'throttle:api'])->group(f
 });
 
 // Admin API routes (requires Sanctum auth + admin role)
-Route::prefix('v1/admin')->middleware(['web', 'auth:sanctum', 'admin.role', 'throttle:api'])->group(function (): void {
+Route::prefix('v1/admin')->middleware(['web', 'auth:sanctum', 'admin.role', 'admin.staff-area', 'throttle:api'])->group(function (): void {
     // Dashboard
     Route::get('/dashboard/stats', [DashboardController::class, 'stats']);
 
@@ -173,11 +177,15 @@ Route::prefix('v1/admin')->middleware(['web', 'auth:sanctum', 'admin.role', 'thr
             ->middleware('admin.role:admin_it');
     });
 
-    // Collections CRUD — admin_it only
-    Route::apiResource('collections', CollectionController::class)->middleware('admin.role:admin_it');
+    // Collection reads are available to staff_humas; writes stay admin_it-only.
+    Route::get('collections', [CollectionController::class, 'index']);
+    Route::get('collections/{collection}', [CollectionController::class, 'show']);
+    Route::get('collections/{collection}/media', [CollectionController::class, 'media']);
+    Route::apiResource('collections', CollectionController::class)
+        ->only(['store', 'update', 'destroy'])
+        ->middleware('admin.role:admin_it');
     Route::post('collections/{collection}/media', [CollectionController::class, 'addMedia'])->middleware('admin.role:admin_it');
     Route::delete('collections/{collection}/media', [CollectionController::class, 'removeMedia'])->middleware('admin.role:admin_it');
-    Route::get('collections/{collection}/media', [CollectionController::class, 'media'])->middleware('admin.role:admin_it');
 
     // File Manager — both roles can view/upload, only admin_it can delete
     // Static routes MUST come before apiResource to avoid {mediaFile} matching "trash"/"stats"

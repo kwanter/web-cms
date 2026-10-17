@@ -15,6 +15,11 @@ export type LoginRequest = {
   password: string;
 };
 
+export type PasswordChangeRequest = {
+  password: string;
+  password_confirmation: string;
+};
+
 export type ApiAuthResponse = {
   user: AuthUser;
 };

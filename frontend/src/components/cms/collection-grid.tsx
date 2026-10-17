@@ -28,11 +28,12 @@ interface CollectionGridProps {
   collections: AdminPaginatedResponse<AdminCollection>;
   currentPage: number;
   search: string;
+  canManage: boolean;
   onSearchChange: (search: string) => void;
   onPageChange: (page: number) => void;
 }
 
-export function CollectionGrid({ collections, currentPage, search, onSearchChange, onPageChange }: CollectionGridProps) {
+export function CollectionGrid({ collections, currentPage, search, canManage, onSearchChange, onPageChange }: CollectionGridProps) {
   const [deleteId, setDeleteId] = useState<number | null>(null);
   const [showCreate, setShowCreate] = useState(false);
 
@@ -57,10 +58,12 @@ export function CollectionGrid({ collections, currentPage, search, onSearchChang
             className="pl-10"
           />
         </div>
-        <Button onClick={() => setShowCreate(true)}>
-          <Plus className="h-4 w-4 mr-2" />
-          Buat Koleksi
-        </Button>
+        {canManage && (
+          <Button onClick={() => setShowCreate(true)}>
+            <Plus className="h-4 w-4 mr-2" />
+            Buat Koleksi
+          </Button>
+        )}
       </div>
 
       {/* Collections Grid */}
@@ -69,11 +72,15 @@ export function CollectionGrid({ collections, currentPage, search, onSearchChang
           <CardContent className="flex flex-col items-center justify-center py-12">
             <FolderOpen className="h-12 w-12 text-muted-foreground mb-4" />
             <h3 className="text-lg font-semibold mb-2">Belum Ada Koleksi</h3>
-            <p className="text-muted-foreground mb-4">Buat koleksi pertama Anda untuk mengorganisir file media.</p>
-            <Button onClick={() => setShowCreate(true)}>
-              <Plus className="h-4 w-4 mr-2" />
-              Buat Koleksi
-            </Button>
+            <p className="text-muted-foreground mb-4">
+              {canManage ? "Buat koleksi pertama Anda untuk mengorganisir file media." : "Koleksi belum tersedia."}
+            </p>
+            {canManage && (
+              <Button onClick={() => setShowCreate(true)}>
+                <Plus className="h-4 w-4 mr-2" />
+                Buat Koleksi
+              </Button>
+            )}
           </CardContent>
         </Card>
       ) : (
@@ -82,6 +89,7 @@ export function CollectionGrid({ collections, currentPage, search, onSearchChang
             <CollectionCard
               key={collection.id}
               collection={collection}
+              canManage={canManage}
               onDelete={() => setDeleteId(collection.id)}
             />
           ))}
@@ -108,23 +116,25 @@ export function CollectionGrid({ collections, currentPage, search, onSearchChang
       )}
 
       {/* Delete Confirmation Dialog */}
-      <AlertDialog open={deleteId !== null} onOpenChange={() => setDeleteId(null)}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Hapus Koleksi?</AlertDialogTitle>
-            <AlertDialogDescription>
-              Tindakan ini tidak dapat dibatalkan. Koleksi dan semua file di dalamnya akan dihapus.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Batal</AlertDialogCancel>
-            <AlertDialogAction onClick={handleDelete}>Hapus</AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      {canManage && (
+        <AlertDialog open={deleteId !== null} onOpenChange={() => setDeleteId(null)}>
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle>Hapus Koleksi?</AlertDialogTitle>
+              <AlertDialogDescription>
+                Tindakan ini tidak dapat dibatalkan. Koleksi dan semua file di dalamnya akan dihapus.
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel>Batal</AlertDialogCancel>
+              <AlertDialogAction onClick={handleDelete}>Hapus</AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
+      )}
 
       {/* Create Collection Modal */}
-      <CreateCollectionModal open={showCreate} onOpenChange={setShowCreate} />
+      {canManage && <CreateCollectionModal open={showCreate} onOpenChange={setShowCreate} />}
     </div>
   );
 }

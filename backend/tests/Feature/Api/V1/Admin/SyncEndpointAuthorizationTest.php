@@ -14,7 +14,8 @@ use Tests\TestCase;
  * system-updates and wordpress-import — so a staff_humas user cannot trigger
  * external syncs (traffic-amplification / SSRF surface).
  *
- * GET routes (list/status) remain open to both roles.
+ * `staff_humas` cannot access integration endpoints; `admin_it` retains reads
+ * and is the only role that can trigger syncs.
  */
 class SyncEndpointAuthorizationTest extends TestCase
 {
@@ -40,19 +41,24 @@ class SyncEndpointAuthorizationTest extends TestCase
         $response->assertForbidden();
     }
 
-    public function test_staff_humas_can_still_view_rss_feeds_and_status(): void
+    public function test_staff_humas_cannot_view_admin_integration_feeds(): void
     {
         $staff = User::factory()->create(['role' => 'staff_humas']);
 
         $this->actingAs($staff, 'sanctum')
             ->getJson('/api/v1/admin/rss-feeds')
-            ->assertStatus(200);
+            ->assertForbidden();
 
-        // Status endpoint may return 200 or 422/500 depending on live config;
-        // the authz assertion is that it is NOT 403.
-        $status = $this->actingAs($staff, 'sanctum')
-            ->getJson('/api/v1/admin/rss-feeds/status');
+        $this->actingAs($staff, 'sanctum')
+            ->getJson('/api/v1/admin/rss-feeds/status')
+            ->assertForbidden();
 
-        $this->assertNotSame(403, $status->status(), 'View/status must remain open to staff_humas.');
+        $this->actingAs($staff, 'sanctum')
+            ->getJson('/api/v1/admin/sipp-schedules')
+            ->assertForbidden();
+
+        $this->actingAs($staff, 'sanctum')
+            ->getJson('/api/v1/admin/youtube-feed')
+            ->assertForbidden();
     }
 }
