@@ -1,0 +1,25 @@
+frontend/src/app/cms/dashboard/layout.test.tsx
+  s_6e630158311687::t_fdcf89776bc9ae 20-22,123-129
+  s_6e630158311687::t_89a969122369b2 130
+frontend/src/lib/cms-dashboard-nav.ts
+  s_6e630158311687::t_2451b2111baa92 1-19,21,23-26,28-29,37-44
+  s_6e630158311687::t_fb74f586b58895 20,22,27,30-36
+frontend/src/app/cms/dashboard/layout.tsx
+  s_6e630158311687::t_fb74f586b58895 12
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "2b738ff4bf77e6c789648947848b0a5ee6f16746",
+  "prompts": {},
+  "sessions": {
+    "s_6e630158311687": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_eb836eebdffegbbrQSn57iIrc7",
+        "model": "unknown"
+      },
+      "human_author": "ragrin <kwanterpepen@gmail.com>"
+    }
+  }
+}
