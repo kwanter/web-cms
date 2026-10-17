@@ -94,7 +94,9 @@ function ScheduleCard({ item }: { item: SippScheduleItem }) {
           </DialogHeader>
 
           {item.parties_summary ? (
-            <p className="perkara-detail__parties">{item.parties_summary}</p>
+            <p className="perkara-detail__parties">
+              {formatPartiesSummary(item.parties_summary)}
+            </p>
           ) : (
             <p className="perkara-detail__parties perkara-detail__parties--empty">
               Daftar para pihak belum tersedia untuk perkara ini.

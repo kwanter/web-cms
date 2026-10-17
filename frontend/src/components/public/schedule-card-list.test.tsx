@@ -1,4 +1,4 @@
-import { render } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
 import { ScheduleCardList } from "@/components/public/schedule-card-list";
@@ -88,5 +88,32 @@ describe("ScheduleCardList", () => {
     );
 
     expect(container.querySelector(".schedule-card__parties")?.textContent).toBe("Pihak:");
+  });
+
+  it("formats the party label on its own line in the detail dialog", async () => {
+    const { container } = render(
+      <ScheduleCardList
+        items={[
+          {
+            case_number: "217/Pid.Sus/2026/PN Tgt",
+            agenda: "Tuntutan Pidana",
+            hearing_date: "2026-10-19",
+            hearing_time: "12:30:00",
+            courtroom: "Koesoemah Atmadja",
+            parties_summary: "Terdakwa: 1.SYAFRUDIN\n2.MUHAMAD HANDOYO",
+          },
+        ]}
+      />,
+    );
+
+    const card = container.querySelector(".schedule-card");
+    expect(card).not.toBeNull();
+    if (!card) return;
+
+    fireEvent.click(card);
+    const dialog = await screen.findByRole("dialog");
+    expect(dialog.querySelector(".perkara-detail__parties")?.textContent).toBe(
+      "Terdakwa:\n1.SYAFRUDIN\n2.MUHAMAD HANDOYO",
+    );
   });
 });
