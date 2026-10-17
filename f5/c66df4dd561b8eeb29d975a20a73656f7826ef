@@ -1,0 +1,21 @@
+frontend/src/app/globals.css.contract.test.ts
+  s_a797c45839ad1c::t_ae08641d039b2a 236-252
+frontend/src/app/globals.css
+  s_a797c45839ad1c::t_1e09aeaa2615ed 4273-4279
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "f5c66df4dd561b8eeb29d975a20a73656f7826ef",
+  "prompts": {},
+  "sessions": {
+    "s_a797c45839ad1c": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_ebbe0d047ffefHP1qYV8oEVpSE",
+        "model": "unknown"
+      },
+      "human_author": "ragrin <kwanterpepen@gmail.com>"
+    }
+  }
+}
