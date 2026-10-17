@@ -1,6 +1,6 @@
 # Staff Humas Access and Password Change — Design
 
-**Status:** Approved for design; awaiting document review
+**Status:** Approved for design; amended with Filament scope, awaiting review
 
 **Date:** 2026-10-17
 
@@ -12,6 +12,8 @@ changes for both `admin_it` and `staff_humas` users.
 ## User decisions
 
 - `staff_humas` must not access Halaman, including by direct URL or API.
+- `staff_humas` must not enter the Filament `/admin` panel; only `admin_it` may
+  access this ops-only surface.
 - Staff may access Berita, Galeri, Berkas/Sampah, and Koleksi.
 - Preserve existing per-operation permissions in Berita, Galeri, and Berkas.
 - Staff may view collections and their media, but may not create, edit, delete,
@@ -32,6 +34,9 @@ collection endpoints. All other admin endpoints, including dashboard stats,
 pages, menu management, integrations, and settings, return `403`. Existing
 resource policies continue to decide write/delete/restore operations within
 allowed areas.
+
+Restrict Filament panel access to active `admin_it` users. This closes the
+separate ops-console entry point instead of relying only on per-page gates.
 
 Collection list/detail/media reads become available to staff. Collection
 mutation endpoints remain `admin_it`-only, matching the selected view-only
@@ -86,6 +91,8 @@ which is an accepted risk of this user-selected behavior.
 - Backend feature tests prove unauthenticated requests receive `401`, staff
   requests to disallowed admin modules receive `403`, allowed staff routes pass
   authorization, and `admin_it` behavior is unchanged.
+- Filament access tests prove `staff_humas` cannot enter `/admin` and `admin_it`
+  can continue to use the ops panel.
 - Backend tests prove collection reads succeed for staff while mutation routes
   return `403`.
 - Backend password tests cover unauthenticated rejection, both allowed roles,
@@ -103,6 +110,7 @@ which is an accepted risk of this user-selected behavior.
   read-only Koleksi, and password change receives `403`.
 - A `staff_humas` user cannot access Halaman via sidebar, direct dashboard URL,
   or API; direct dashboard URLs redirect to Berita.
+- A `staff_humas` user cannot enter the Filament `/admin` panel.
 - Existing per-operation restrictions for posts, gallery, and media files remain
   unchanged; collection writes remain admin-only.
 - `admin_it` retains existing CMS navigation and backend access.
