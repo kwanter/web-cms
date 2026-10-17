@@ -1,0 +1,29 @@
+ops/CPANEL_DEPLOYMENT.md
+  s_6e630158311687::t_0e1fd1c445bf7e 563-587
+ops/scripts/cpanel-split-packages.py
+  s_6e630158311687::t_fc738bbebed463 155-159
+  s_6e630158311687::t_bc03a0b7ae9f5f 37-39,92
+  s_6e630158311687::t_d1280142b46fe9 83-91,93-103
+.github/workflows/release.yml
+  s_6e630158311687::t_7833bf2460e1d5 569-574
+  s_6e630158311687::t_f3c00af18a0667 381-389
+  s_6e630158311687::t_4e6a2a82b2d11f 345-380,390-391,438-441,521-524
+  s_6e630158311687::t_4e94861e9850c1 549-552
+  s_6e630158311687::t_8e61f7bde6a257 525
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "06cd7bac1da4595a73432ac1a2362bba54b1cb96",
+  "prompts": {},
+  "sessions": {
+    "s_6e630158311687": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_eb836eebdffegbbrQSn57iIrc7",
+        "model": "unknown"
+      },
+      "human_author": "ragrin <kwanterpepen@gmail.com>"
+    }
+  }
+}
