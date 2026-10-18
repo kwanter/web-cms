@@ -1221,15 +1221,24 @@ textarea {
   background: transparent;
   cursor: pointer;
   text-align: left;
-  font-size: 0.75rem;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  font-size: 0.88rem;
+  font-weight: 600;
+  letter-spacing: normal;
+  text-transform: none;
+  color: rgba(255, 255, 255, 0.82);
+  transition: color 140ms ease, background-color 140ms ease;
+}
+
+.nav-subgroup__toggle:hover,
+.nav-subgroup__toggle:focus-visible,
+.nav-subgroup__toggle--active {
+  background: rgba(252, 163, 17, 0.12);
   color: #fca311;
 }
 
-.nav-subgroup__toggle:hover {
-  background: rgba(252, 163, 17, 0.12);
+.nav-subgroup__toggle:focus-visible {
+  outline: 2px solid #fca311;
+  outline-offset: -2px;
 }
 
 .nav-subgroup__items {
@@ -1369,6 +1378,12 @@ textarea {
   font-size: 0.95rem;
 }
 
+.site-header__mobile-menu .nav-toggle-full {
+  min-height: auto;
+  padding: 10px 20px;
+  font-size: 0.95rem;
+}
+
 .site-header__mobile-menu .nav-link:hover,
 .site-header__mobile-menu .nav-link:focus-visible {
   background: rgba(252, 163, 17, 0.1);
@@ -1397,6 +1412,11 @@ textarea {
   border-radius: 6px;
   box-shadow: none;
   margin: 4px 12px 4px 20px;
+}
+
+.site-header__mobile-menu .nav-dropdown .nav-subgroup__toggle {
+  font-size: 0.95rem;
+  transition: background-color 150ms ease, color 150ms ease;
 }
 
 /* Collapsed parents in the drawer hide their panel entirely — the disclosure
@@ -1728,6 +1748,12 @@ textarea {
     transition: background-color 150ms ease, color 150ms ease;
   }
 
+  .site-header__mobile-menu .nav-toggle-full {
+    min-height: 48px;
+    padding: 0 24px;
+    font-size: 0.9375rem;
+  }
+
   /* Active state for mobile menu */
   .site-header__mobile-menu .nav-link--active {
     color: #fca311;
@@ -1766,6 +1792,18 @@ textarea {
     padding-left: 48px;
     min-height: 44px;
     font-size: 0.875rem;
+  }
+
+  .site-header__mobile-menu .nav-dropdown .nav-subgroup__toggle {
+    font-size: 0.875rem;
+    color: rgba(255, 255, 255, 0.85);
+  }
+
+  .site-header__mobile-menu .nav-dropdown .nav-subgroup__toggle:hover,
+  .site-header__mobile-menu .nav-dropdown .nav-subgroup__toggle:focus-visible,
+  .site-header__mobile-menu .nav-dropdown .nav-subgroup__toggle--active {
+    background: rgba(252, 163, 17, 0.12);
+    color: #fca311;
   }
 
   /* Active state for dropdown items in mobile menu */
