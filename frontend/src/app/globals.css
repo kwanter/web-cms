@@ -3216,6 +3216,9 @@ body[data-contrast="yellow_black"] .maklumat-widget__eyebrow {
 
 .ketua-greeting-card__image img {
   object-fit: cover;
+  /* Person portrait: when cover must crop, sacrifice the bottom
+     (feet) instead of the head. */
+  object-position: center top;
 }
 
 .ketua-greeting-card__placeholder {
@@ -3518,6 +3521,10 @@ body[data-contrast="yellow_black"] .ketua-page__profile-copy p:not(.ketua-page__
   }
 
   .ketua-greeting-card__image {
+    /* Full-width single-column card: force a portrait frame so the
+       chief's full-body photo is not cover-cropped to a landscape
+       sliver (head cut off). min-height stays as a floor. */
+    aspect-ratio: 2 / 3;
     min-height: 230px;
   }
 
