@@ -250,3 +250,145 @@ describe("schedule detail metadata CSS contract", () => {
     expect(separatorRule?.body).toContain("content: none");
   });
 });
+
+describe("submenu parent CSS contract", () => {
+  const normalizeSelector = (selector: string): string => selector.replace(/\/\*[\s\S]*?\*\//g, "").trim();
+  const cssValue = (rule: CssRule | undefined, property: string): string | undefined =>
+    rule?.body.match(new RegExp(`(?:^|\\n)\\s*${property}:\\s*([^;]+);`))?.[1];
+  const toggleRule = rules.find(
+    (rule) => normalizeSelector(rule.selector) === ".nav-subgroup__toggle",
+  );
+  const desktopLinkRule = rules.find(
+    (rule) => normalizeSelector(rule.selector) === ".nav-dropdown .nav-link",
+  );
+  const baseLinkRule = rules.find(
+    (rule) => normalizeSelector(rule.selector) === ".nav-link",
+  );
+  const drawerToggleRules = rules.filter(
+    (rule) => normalizeSelector(rule.selector) === ".site-header__mobile-menu .nav-dropdown .nav-subgroup__toggle",
+  );
+  const drawerParentRules = rules.filter(
+    (rule) => normalizeSelector(rule.selector) === ".site-header__mobile-menu .nav-toggle-full",
+  );
+  const drawerLinkRules = rules.filter(
+    (rule) => normalizeSelector(rule.selector) === ".site-header__mobile-menu .nav-link",
+  );
+  const drawerBaseLinkRule = rules.find(
+    (rule) => normalizeSelector(rule.selector) === ".site-header__mobile-menu .nav-link",
+  );
+  const mobileLinkRule = rules.find(
+    (rule) => normalizeSelector(rule.selector) === ".site-header__mobile-menu .nav-dropdown .nav-link",
+  );
+  const narrowDrawerLinkRule = rules.find(
+    (rule) => normalizeSelector(rule.selector) === ".site-header__mobile-menu .nav-link"
+      && cssValue(rule, "color") !== undefined,
+  );
+  const accentRule = rules.find((rule) => {
+    const selector = normalizeSelector(rule.selector);
+    return selector.includes(".nav-subgroup__toggle:hover")
+      && selector.includes(".nav-subgroup__toggle:focus-visible")
+      && selector.includes(".nav-subgroup__toggle--active");
+  });
+  const narrowAccentRule = rules.find((rule) => {
+    const selector = normalizeSelector(rule.selector);
+    return selector.includes(".site-header__mobile-menu .nav-dropdown .nav-subgroup__toggle:hover")
+      && selector.includes(".site-header__mobile-menu .nav-dropdown .nav-subgroup__toggle:focus-visible")
+      && selector.includes(".site-header__mobile-menu .nav-dropdown .nav-subgroup__toggle--active");
+  });
+
+  function enclosingAtRulesAt(source: string, position: number): string[] {
+    const stack: (string | null)[] = [];
+    let segmentStart = 0;
+    let quote: string | null = null;
+
+    for (let index = 0; index < position; index += 1) {
+      const character = source[index];
+      if (quote !== null) {
+        if (character === "\\") {
+          index += 1;
+        } else if (character === quote) {
+          quote = null;
+        }
+        continue;
+      }
+      if (source.startsWith("/*", index)) {
+        const commentEnd = source.indexOf("*/", index + 2);
+        index = commentEnd === -1 ? position : commentEnd + 1;
+        continue;
+      }
+      if (character === "\"" || character === "'") {
+        quote = character;
+      } else if (character === "{") {
+        const prelude = source
+          .slice(segmentStart, index)
+          .replace(/\/\*[\s\S]*?\*\//g, "")
+          .trim();
+        stack.push(prelude.startsWith("@") ? prelude : null);
+        segmentStart = index + 1;
+      } else if (character === "}") {
+        stack.pop();
+        segmentStart = index + 1;
+      }
+    }
+
+    return stack.filter((atRule): atRule is string => atRule !== null);
+  }
+
+  it("keeps parent labels in normal case with the regular menu typography", () => {
+    expect(toggleRule, "submenu parent needs a base rule").toBeDefined();
+    expect(desktopLinkRule, "submenu leaf needs a desktop rule").toBeDefined();
+    expect(baseLinkRule, "ordinary links need a base rule").toBeDefined();
+    expect(rules.filter((rule) => normalizeSelector(rule.selector) === ".nav-subgroup__toggle")).toHaveLength(1);
+    expect(cssValue(toggleRule, "font-size")).toBe(cssValue(desktopLinkRule, "font-size"));
+    expect(cssValue(toggleRule, "font-weight")).toBe(cssValue(baseLinkRule, "font-weight"));
+    expect(cssValue(toggleRule, "color")).toBe(cssValue(baseLinkRule, "color"));
+    expect(toggleRule?.body).toContain("letter-spacing: normal");
+    expect(toggleRule?.body).toContain("text-transform: none");
+    expect(cssValue(toggleRule, "background")).toBe("transparent");
+  });
+
+  it("matches nested menu item size in both drawer breakpoint ranges", () => {
+    const selector = ".site-header__mobile-menu .nav-dropdown .nav-subgroup__toggle";
+    const baseRulePosition = css.indexOf(selector);
+    const narrowRulePosition = css.indexOf(selector, baseRulePosition + selector.length);
+
+    expect(drawerToggleRules, "drawer submenu parent needs base and narrow-screen rules").toHaveLength(2);
+    expect(drawerBaseLinkRule, "drawer links need a base rule").toBeDefined();
+    expect(mobileLinkRule, "narrow-screen nested links need a rule").toBeDefined();
+    expect(enclosingAtRulesAt(css, baseRulePosition)).toEqual([]);
+    expect(enclosingAtRulesAt(css, narrowRulePosition)).toContain("@media (max-width: 768px)");
+    expect(cssValue(drawerToggleRules[0], "font-size")).toBe(cssValue(drawerBaseLinkRule, "font-size"));
+    expect(cssValue(drawerToggleRules[1], "font-size")).toBe(cssValue(mobileLinkRule, "font-size"));
+    expect(cssValue(drawerToggleRules[1], "color")).toBe(cssValue(narrowDrawerLinkRule, "color"));
+  });
+
+  it("keeps top-level parent and leaf row geometry in sync across drawer breakpoints", () => {
+    const selector = ".site-header__mobile-menu .nav-toggle-full";
+    const baseRulePosition = css.indexOf(selector);
+    const narrowRulePosition = css.indexOf(selector, baseRulePosition + selector.length);
+
+    expect(drawerParentRules, "drawer parent toggle needs base and narrow-screen rules").toHaveLength(2);
+    expect(drawerLinkRules, "drawer leaf link needs base and narrow-screen rules").toHaveLength(2);
+    expect(enclosingAtRulesAt(css, baseRulePosition)).toEqual([]);
+    expect(enclosingAtRulesAt(css, narrowRulePosition)).toContain("@media (max-width: 768px)");
+
+    for (const index of [0, 1]) {
+      expect(cssValue(drawerParentRules[index], "min-height")).toBe(cssValue(drawerLinkRules[index], "min-height"));
+      expect(cssValue(drawerParentRules[index], "padding")).toBe(cssValue(drawerLinkRules[index], "padding"));
+      expect(cssValue(drawerParentRules[index], "font-size")).toBe(cssValue(drawerLinkRules[index], "font-size"));
+    }
+  });
+
+  it("uses the accent treatment only for hover, focus, and active states", () => {
+    expect(accentRule, "submenu parent accent states need a rule").toBeDefined();
+    expect(accentRule?.body).toContain("background: rgba(252, 163, 17, 0.12)");
+    expect(accentRule?.body).toContain("color: #fca311");
+    expect(narrowAccentRule, "narrow drawer accent states need to override its default color").toBeDefined();
+    expect(narrowAccentRule?.body).toContain("background: rgba(252, 163, 17, 0.12)");
+    expect(narrowAccentRule?.body).toContain("color: #fca311");
+    expect(rules.some((rule) =>
+      normalizeSelector(rule.selector) === ".nav-subgroup__toggle:focus-visible"
+      && rule.body.includes("outline: 2px solid #fca311"),
+    )).toBe(true);
+  });
+});
