@@ -1,6 +1,6 @@
 "use client";
 
-import { Extension } from "@tiptap/core";
+import { Extension, nodePasteRule } from "@tiptap/core";
 import FontFamily from "@tiptap/extension-font-family";
 import BaseImage from "@tiptap/extension-image";
 import Placeholder from "@tiptap/extension-placeholder";
@@ -28,6 +28,7 @@ import { WpMediaInsertDialog } from "@/components/cms/wp-editor/wp-media-insert-
 import { WpSlashInserter } from "@/components/cms/wp-editor/wp-slash-inserter";
 import { WpTabs, WpTabPanel, WpTabsInvariants } from "@/components/cms/wp-editor/wp-tabs-node";
 import { WpTabPanelView } from "@/components/cms/wp-editor/wp-tabs-node-view";
+import { canonicalYoutubeEmbedSrc } from "@/components/cms/wp-editor/youtube-embed";
 import { buildImageStyle } from "@/lib/image-style";
 
 import type { WpAttachmentChipContext } from "@/components/cms/wp-editor/wp-attachment-chip";
@@ -35,6 +36,7 @@ import type { WpImageAttrs, WpLiveEditorState } from "@/components/cms/wp-editor
 import type { WpContentType } from "@/components/cms/wp-editor/wp-editor-types";
 import type { WpImageInsertValue } from "@/components/cms/wp-editor/wp-media-insert-dialog";
 import type { WpAttachmentInsertValue } from "@/lib/attachment";
+import type { Attributes } from "@tiptap/core";
 import type { Ref } from "react";
 
 export type WpBlockCanvasHandle = {
@@ -106,6 +108,68 @@ const WpTable = Table.extend({
           attributes.tableClass ? { class: attributes.tableClass } : {},
       },
     };
+  },
+});
+
+// Mirrors the upstream URL pattern; canonicalYoutubeEmbedSrc enforces app hosts.
+const YOUTUBE_URL_REGEX_GLOBAL = /^((?:https?:)?\/\/)?((?:www|m|music)\.)?((?:youtube\.com|youtu\.be|youtube-nocookie\.com))(\/(?:[\w-]+\?v=|embed\/|v\/)?)([\w-]+)(\S+)?$/g;
+
+const WpYoutube = Youtube.extend({
+  addAttributes() {
+    const attributes: Attributes = this.parent?.() ?? {};
+
+    return {
+      ...attributes,
+      src: {
+        ...attributes.src,
+        renderHTML: (nodeAttributes) => {
+          const startAt = typeof nodeAttributes.start === "number" ? nodeAttributes.start : 0;
+          const src = canonicalYoutubeEmbedSrc(nodeAttributes.src, startAt);
+          return src ? { src } : {};
+        },
+      },
+    };
+  },
+  addCommands() {
+    const commands = this.parent?.() ?? {};
+
+    return {
+      ...commands,
+      setYoutubeVideo: (options) => ({ commands }) => {
+        const src = canonicalYoutubeEmbedSrc(options.src, options.start ?? 0);
+        if (!src) return false;
+        return commands.insertContent({ type: this.name, attrs: { ...options, src } });
+      },
+    };
+  },
+  addPasteRules() {
+    return [
+      nodePasteRule({
+        find: YOUTUBE_URL_REGEX_GLOBAL,
+        type: this.type,
+        getAttributes: (match) => {
+          const src = canonicalYoutubeEmbedSrc(match.input);
+          return src ? { src } : false;
+        },
+      }),
+    ];
+  },
+  parseHTML() {
+    const getYoutubeAttrs = (element: HTMLElement) => {
+      const src = element.getAttribute("src") ?? undefined;
+      return canonicalYoutubeEmbedSrc(src) ? null : false;
+    };
+
+    return [
+      {
+        tag: "div[data-youtube-video] iframe",
+        getAttrs: getYoutubeAttrs,
+      },
+      {
+        tag: "iframe[src]",
+        getAttrs: getYoutubeAttrs,
+      },
+    ];
   },
 });
 
@@ -275,7 +339,7 @@ export function WpBlockCanvas({ value, onChange, onEditorStateChange, postId, po
       FontFamily,
       FontSize,
       TextAlign.configure({ types: ["heading", "paragraph", "tableCell", "tableHeader"] }),
-      Youtube.configure({ controls: true, nocookie: true }),
+      WpYoutube.configure({ controls: true, nocookie: true }),
       Placeholder.configure({ placeholder: "Type / to choose a block" }),
     ],
     content: value || "",
