@@ -24,6 +24,7 @@ afterEach(() => {
   Reflect.deleteProperty(Text.prototype, "getBoundingClientRect");
   Reflect.deleteProperty(Range.prototype, "getClientRects");
   Reflect.deleteProperty(Range.prototype, "getBoundingClientRect");
+  vi.restoreAllMocks();
 });
 
 describe("WpBlockCanvas attachment insertion", () => {
@@ -40,6 +41,287 @@ describe("WpBlockCanvas attachment insertion", () => {
 
     await waitFor(() => expect(onChange).toHaveBeenCalledWith(expect.stringContaining('class="wp-attachment"')));
     expect(onChange).toHaveBeenLastCalledWith(expect.stringContaining('href="/storage/attachments/report.pdf"'));
+  });
+});
+
+describe("WpBlockCanvas YouTube hydration", () => {
+  it("rejects unsupported YouTube URLs from the slash inserter", async () => {
+    const user = userEvent.setup();
+    const prompt = vi.spyOn(window, "prompt").mockReturnValue("https://music.youtube.com/embed/abc123/extra");
+    const alert = vi.spyOn(window, "alert").mockImplementation(() => undefined);
+    const { container } = render(<WpBlockCanvas value="<p>before</p>" onChange={vi.fn()} />);
+
+    await user.click(await screen.findByRole("button", { name: "YouTube" }));
+
+    expect(prompt).toHaveBeenCalledWith("URL YouTube");
+    expect(alert).toHaveBeenCalledWith("URL YouTube tidak valid.");
+    expect(container.querySelector('div[data-youtube-video] iframe')).toBeNull();
+    prompt.mockRestore();
+    alert.mockRestore();
+  });
+
+  it("canonicalizes a valid URL inserted with the slash inserter", async () => {
+    const user = userEvent.setup();
+    const prompt = vi.spyOn(window, "prompt").mockReturnValue("https://www.youtube.com/watch?v=abc123");
+    const { container } = render(<WpBlockCanvas value="<p>before</p>" onChange={vi.fn()} />);
+
+    await user.click(await screen.findByRole("button", { name: "YouTube" }));
+
+    await waitFor(() => {
+      expect(container.querySelector('div[data-youtube-video] iframe')).not.toBeNull();
+    });
+    expect(container.querySelector('div[data-youtube-video] iframe')?.getAttribute("src"))
+      .toContain("youtube-nocookie.com/embed/abc123");
+    prompt.mockRestore();
+  });
+
+  it("rejects unsupported YouTube URLs when pasted", async () => {
+    const user = userEvent.setup();
+    const { container } = render(<WpBlockCanvas value="<p>before</p>" onChange={vi.fn()} />);
+    const editor = container.querySelector<HTMLElement>(".wp-editor-canvas");
+
+    if (!editor) throw new Error("Editor canvas did not render");
+    editor.focus();
+    await user.paste("https://music.youtube.com/embed/abc123/extra");
+
+    expect(container.querySelector('div[data-youtube-video] iframe')).toBeNull();
+  });
+
+  it("canonicalizes a valid YouTube URL pasted into the editor", async () => {
+    const user = userEvent.setup();
+    const { container } = render(<WpBlockCanvas value="<p>before</p>" onChange={vi.fn()} />);
+    const editor = container.querySelector<HTMLElement>(".wp-editor-canvas");
+
+    if (!editor) throw new Error("Editor canvas did not render");
+    editor.focus();
+    await user.paste("https://www.youtube.com/watch?v=abc123");
+
+    await waitFor(() => {
+      expect(container.querySelector('div[data-youtube-video] iframe')).not.toBeNull();
+    });
+    expect(container.querySelector('div[data-youtube-video] iframe')?.getAttribute("src"))
+      .toContain("youtube-nocookie.com/embed/abc123");
+  });
+
+  it.each(["post", "page"] as const)(
+    "restores a legacy bare YouTube iframe in the %s editor",
+    async (postType) => {
+      const { container } = render(
+        <WpBlockCanvas
+          value='<p>Intro</p><iframe src="https://www.youtube.com/embed/abc123" width="640" height="360"></iframe><p>Outro</p>'
+          onChange={vi.fn()}
+          postType={postType}
+        />,
+      );
+
+      await waitFor(() => {
+        expect(container.querySelector('div[data-youtube-video] iframe')).not.toBeNull();
+      });
+
+      expect(container.querySelector('div[data-youtube-video] iframe')?.getAttribute("src"))
+        .toContain("youtube-nocookie.com/embed/abc123");
+    },
+  );
+
+  it("does not treat a bare iframe from an untrusted host as a YouTube block", async () => {
+    const { container } = render(
+      <WpBlockCanvas
+        value='<iframe src="https://youtube.com.evil.test/embed/abc123"></iframe>'
+        onChange={vi.fn()}
+      />,
+    );
+
+    await waitFor(() => expect(container.querySelector(".wp-editor-canvas")).not.toBeNull());
+    expect(container.querySelector("div[data-youtube-video]")).toBeNull();
+  });
+
+  it("rejects a spoofed YouTube iframe inside the canonical wrapper", async () => {
+    const { container } = render(
+      <WpBlockCanvas
+        value='<div data-youtube-video=""><iframe src="https://youtube.com.evil.test/embed/abc123"></iframe></div>'
+        onChange={vi.fn()}
+      />,
+    );
+
+    await waitFor(() => expect(container.querySelector(".wp-editor-canvas")).not.toBeNull());
+    expect(container.querySelector('div[data-youtube-video] iframe')).toBeNull();
+  });
+
+  it("continues to hydrate a valid canonical YouTube wrapper", async () => {
+    const { container } = render(
+      <WpBlockCanvas
+        value='<div data-youtube-video=""><iframe src="https://www.youtube.com/embed/abc123" width="640" height="360"></iframe></div>'
+        onChange={vi.fn()}
+      />,
+    );
+
+    await waitFor(() => {
+      expect(container.querySelector('div[data-youtube-video] iframe')).not.toBeNull();
+    });
+  });
+
+  it("restores legacy YouTube embed URLs with a trailing slash", async () => {
+    const { container } = render(
+      <WpBlockCanvas
+        value='<iframe src="https://www.youtube.com/embed/abc123/"></iframe>'
+        onChange={vi.fn()}
+      />,
+    );
+
+    await waitFor(() => {
+      expect(container.querySelector('div[data-youtube-video] iframe')).not.toBeNull();
+    });
+    expect(container.querySelector('div[data-youtube-video] iframe')?.getAttribute("src"))
+      .toContain("/embed/abc123/");
+  });
+
+  it.each(["m.youtube.com", "music.youtube.com"])(
+    "normalizes the Tiptap-supported %s embed host for persistence",
+    async (host) => {
+      const { container } = render(
+        <WpBlockCanvas
+          value={`<iframe src="https://${host}/embed/abc123"></iframe>`}
+          onChange={vi.fn()}
+        />,
+      );
+
+      await waitFor(() => {
+        expect(container.querySelector('div[data-youtube-video] iframe')).not.toBeNull();
+      });
+      expect(container.querySelector('div[data-youtube-video] iframe')?.getAttribute("src"))
+        .toBe("https://www.youtube-nocookie.com/embed/abc123");
+    },
+  );
+
+  it.each([
+    ["//www.youtube.com/embed/abc123", "https://www.youtube-nocookie.com/embed/abc123"],
+    ["//m.youtube.com/embed/abc123", "https://www.youtube-nocookie.com/embed/abc123"],
+  ])("normalizes protocol-relative YouTube source %s", async (source, expected) => {
+    const { container } = render(
+      <WpBlockCanvas value={`<iframe src="${source}"></iframe>`} onChange={vi.fn()} />,
+    );
+
+    await waitFor(() => {
+      expect(container.querySelector('div[data-youtube-video] iframe')).not.toBeNull();
+    });
+    expect(container.querySelector('div[data-youtube-video] iframe')?.getAttribute("src"))
+      .toBe(expected);
+  });
+
+  it.each([
+    ["watch", "https://www.youtube.com/watch?v=abc123"],
+    ["short", "https://youtu.be/abc123"],
+    ["shorts", "https://www.youtube.com/shorts/abc123"],
+    ["short embed", "https://youtu.be/embed/abc123"],
+  ])("canonicalizes a wrapped legacy %s URL", async (_format, src) => {
+    const { container } = render(
+      <WpBlockCanvas
+        value={`<div data-youtube-video=""><iframe src="${src}"></iframe></div>`}
+        onChange={vi.fn()}
+      />,
+    );
+
+    await waitFor(() => {
+      expect(container.querySelector('div[data-youtube-video] iframe')).not.toBeNull();
+    });
+    expect(container.querySelector('div[data-youtube-video] iframe')?.getAttribute("src"))
+      .toContain("youtube-nocookie.com/embed/abc123");
+  });
+
+  it.each([
+    ["http embed", "http://www.youtube.com/embed/abc123"],
+    ["scheme-less watch", "www.youtube.com/watch?v=abc123"],
+  ])("upgrades a wrapped legacy %s URL to HTTPS", async (_format, src) => {
+    const { container } = render(
+      <WpBlockCanvas
+        value={`<div data-youtube-video=""><iframe src="${src}"></iframe></div>`}
+        onChange={vi.fn()}
+      />,
+    );
+
+    await waitFor(() => {
+      expect(container.querySelector('div[data-youtube-video] iframe')).not.toBeNull();
+    });
+    expect(container.querySelector('div[data-youtube-video] iframe')?.getAttribute("src"))
+      .toContain("https://www.youtube-nocookie.com/embed/abc123");
+  });
+
+  it("preserves the embedded video start timestamp", async () => {
+    const { container } = render(
+      <WpBlockCanvas
+        value='<div data-youtube-video=""><iframe src="https://www.youtube.com/embed/abc123?start=30"></iframe></div>'
+        onChange={vi.fn()}
+      />,
+    );
+
+    await waitFor(() => {
+      expect(container.querySelector('div[data-youtube-video] iframe')).not.toBeNull();
+    });
+    expect(container.querySelector('div[data-youtube-video] iframe')?.getAttribute("src"))
+      .toContain("start=30");
+  });
+
+  it.each([
+    ["numeric t parameter", "https://www.youtube.com/watch?v=abc123&t=42", "start=42"],
+    ["timestamp t parameter", "https://youtu.be/abc123?t=1m30s", "start=90"],
+  ])("canonicalizes the %s to an embed start time", async (_label, src, start) => {
+    const { container } = render(
+      <WpBlockCanvas
+        value={`<div data-youtube-video=""><iframe src="${src}"></iframe></div>`}
+        onChange={vi.fn()}
+      />,
+    );
+
+    await waitFor(() => {
+      expect(container.querySelector('div[data-youtube-video] iframe')).not.toBeNull();
+    });
+    expect(container.querySelector('div[data-youtube-video] iframe')?.getAttribute("src"))
+      .toContain(start);
+  });
+
+  it("drops unsafe embedded start values", async () => {
+    const { container } = render(
+      <WpBlockCanvas
+        value='<div data-youtube-video=""><iframe src="https://www.youtube.com/embed/abc123?start=999999999999999999999"></iframe></div>'
+        onChange={vi.fn()}
+      />,
+    );
+
+    await waitFor(() => {
+      expect(container.querySelector('div[data-youtube-video] iframe')).not.toBeNull();
+    });
+    expect(container.querySelector('div[data-youtube-video] iframe')?.getAttribute("src"))
+      .not.toContain("start=");
+  });
+
+  it("normalizes URL casing before validating a legacy YouTube iframe", async () => {
+    const { container } = render(
+      <WpBlockCanvas
+        value='<div data-youtube-video=""><iframe src="HTTPS://WWW.YOUTUBE.COM/embed/abc123"></iframe></div>'
+        onChange={vi.fn()}
+      />,
+    );
+
+    await waitFor(() => {
+      expect(container.querySelector('div[data-youtube-video] iframe')).not.toBeNull();
+    });
+    expect(container.querySelector('div[data-youtube-video] iframe')?.getAttribute("src"))
+      .toContain("youtube-nocookie.com/embed/abc123");
+  });
+
+  it.each([
+    "https://music.youtube.com/embed/abc123/extra",
+    "https://youtu.be/embed/abc123/extra",
+  ])("rejects Tiptap-valid but noncanonical iframe path %s", async (src) => {
+    const { container } = render(
+      <WpBlockCanvas
+        value={`<div data-youtube-video=""><iframe src="${src}"></iframe></div>`}
+        onChange={vi.fn()}
+      />,
+    );
+
+    await waitFor(() => expect(container.querySelector(".wp-editor-canvas")).not.toBeNull());
+    expect(container.querySelector('div[data-youtube-video] iframe')).toBeNull();
   });
 });
 

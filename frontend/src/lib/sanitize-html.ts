@@ -1,6 +1,6 @@
 import sanitize from 'sanitize-html';
 
-import { EMBED_HOSTS } from './embed-hosts';
+import { EMBED_HOSTS, isYoutubeEmbedSrc } from './embed-hosts';
 import { buildImageStyle, mergeImageStyle } from './image-style';
 
 const ALLOWED_TAGS = [
@@ -21,7 +21,7 @@ function isAllowedIframeSrc(src: string | undefined): boolean {
   if (!src) return false;
 
   try {
-    const url = new URL(src);
+    const url = new URL(src.startsWith("//") ? `https:${src}` : src);
     return url.protocol === "https:" && EMBED_HOSTS.has(url.hostname.toLowerCase());
     } catch {
         return false;
@@ -52,6 +52,7 @@ export function sanitizeHtml(dirty: string | null | undefined): string {
         allowedTags: ALLOWED_TAGS,
         allowedAttributes: {
             'a': ['href', 'target', 'title', 'rel', 'class', 'style'],
+            'div': ['data-youtube-video'],
             'iframe': ['src', 'width', 'height', 'style', 'title', 'allow', 'allowfullscreen', 'frameborder', 'sandbox', 'referrerpolicy'],
             'img': ['src', 'alt', 'title', 'width', 'height', 'loading', 'style', 'class', 'data-href', 'data-target', 'data-rel', 'data-caption', 'data-aspect-ratio', 'data-object-fit', 'data-object-position', 'data-border-radius'],
             'table': ['class', 'style', 'width', 'height'],
@@ -76,14 +77,21 @@ export function sanitizeHtml(dirty: string | null | undefined): string {
             },
         },
         transformTags: {
-            iframe: (_tagName, attribs) => ({
-                tagName: "iframe",
-                attribs: {
-                    ...attribs,
-                    sandbox: "allow-scripts allow-presentation",
-                    referrerpolicy: "no-referrer",
-                },
-            }),
+            iframe: (_tagName, attribs) => {
+                const src = attribs.src?.startsWith("//") ? `https:${attribs.src}` : attribs.src;
+
+                return {
+                    tagName: "iframe",
+                    attribs: {
+                        ...attribs,
+                        ...(src === undefined ? {} : { src }),
+                        sandbox: "allow-scripts allow-presentation",
+                        referrerpolicy: isYoutubeEmbedSrc(src)
+                            ? "strict-origin-when-cross-origin"
+                            : "no-referrer",
+                    },
+                };
+            },
             img: (tagName, attribs) => ({
                 tagName,
                 attribs: withImageStyle(attribs),
