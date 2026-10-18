@@ -6,6 +6,7 @@ import { upgradeAttachmentBlocks } from "@/lib/attachment";
 
 import { insertAttachmentAfterActiveBlock } from "./wp-attachment-insert";
 import { WpAttachmentNode } from "./wp-attachment-node";
+import { WpTabPanel, WpTabs } from "./wp-tabs-node";
 
 const ATTACHMENT_MARKUP =
   '<div class="wp-attachment" data-pdf-embed="1" data-file-name="SOP-PIDANA-2026.pdf" data-file-size="1048576" data-file-mime="application/pdf"><a href="/storage/attachments/SOP-PIDANA-2026.pdf">SOP-PIDANA-2026.pdf</a></div>';
@@ -108,6 +109,45 @@ describe("editor attachment serialization", () => {
     expect(blocks.slice(0, 3).map((block) => block.type)).toEqual(["paragraph", "wpAttachment", "paragraph"]);
     expect(blocks[0]?.content?.[0]).toMatchObject({ text: "before" });
     expect(blocks[2]?.content?.[0]).toMatchObject({ text: "after" });
+  });
+
+  it.each([
+    { kind: "file", name: "guide.pdf", mime_type: "application/pdf" },
+    { kind: "video", name: "intro.mp4", mime_type: "video/mp4" },
+  ])("keeps an inserted $kind inside the active tabs panel", ({ name, mime_type }) => {
+    editor = new Editor({
+      content:
+        '<div class="wp-tabs" data-tabs><section class="wp-tabs__panel" data-title="Tab 1"><p>inside tab</p></section></div><p>after tab</p>',
+      extensions: [
+        StarterKit.configure({
+          link: { autolink: false, linkOnPaste: false },
+        }),
+        WpTabs,
+        WpTabPanel,
+        WpAttachmentNode,
+      ],
+    });
+
+    let paragraphPosition = -1;
+    editor.state.doc.descendants((node, pos) => {
+      if (node.type.name === "paragraph" && node.textContent === "inside tab") paragraphPosition = pos;
+    });
+    expect(paragraphPosition).toBeGreaterThanOrEqual(0);
+    expect(editor.commands.setTextSelection(paragraphPosition + 2)).toBe(true);
+
+    insertAttachmentAfterActiveBlock(editor, {
+      url: `/storage/media/${name}`,
+      name,
+      mime_type,
+    });
+
+    const rendered = document.createElement("div");
+    rendered.innerHTML = editor.getHTML();
+    const panel = rendered.querySelector(".wp-tabs__panel");
+    expect(panel?.querySelector(".wp-attachment")).not.toBeNull();
+    expect(
+      Array.from(rendered.children).some((child) => child.classList.contains("wp-attachment")),
+    ).toBe(false);
   });
 
   it("keeps a markerless pdf block markerless across an editor round-trip (spec-feature-pdf-viewer-toggle §3.2 REQ-005)", () => {
