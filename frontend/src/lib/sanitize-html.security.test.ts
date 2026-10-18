@@ -17,15 +17,45 @@ describe("sanitizeHtml security regression", () => {
     expect(output).toContain("<p>safe</p>");
   });
 
-  it("forces sandbox and referrer policy on trusted iframes", () => {
-    const output = sanitizeHtml('<iframe src="https://www.youtube.com/embed/demo"></iframe>');
+  it("uses an origin-only referrer for YouTube embeds", () => {
+    const output = sanitizeHtml(
+      '<iframe src="https://www.youtube.com/embed/demo" sandbox="allow-same-origin allow-scripts" referrerpolicy="no-referrer"></iframe>',
+    );
 
     expect(output).toContain('src="https://www.youtube.com/embed/demo"');
     // allow-same-origin is intentionally absent — sandbox must not grant
     // the framed page same-origin access to the embedding app.
     expect(output).toContain('sandbox="allow-scripts allow-presentation"');
     expect(output).not.toContain("allow-same-origin");
+    expect(output).toContain('referrerpolicy="strict-origin-when-cross-origin"');
+  });
+
+  it("keeps no-referrer for other trusted embed providers", () => {
+    const output = sanitizeHtml('<iframe src="https://player.vimeo.com/video/123"></iframe>');
+
     expect(output).toContain('referrerpolicy="no-referrer"');
+  });
+
+  it("uses an origin-only referrer for privacy-enhanced YouTube embeds", () => {
+    const output = sanitizeHtml('<iframe src="https://www.youtube-nocookie.com/embed/demo"></iframe>');
+
+    expect(output).toContain('referrerpolicy="strict-origin-when-cross-origin"');
+  });
+
+  it("normalizes secure protocol-relative YouTube embeds to HTTPS", () => {
+    const output = sanitizeHtml('<iframe src="//www.youtube.com/embed/demo"></iframe>');
+
+    expect(output).toContain('src="https://www.youtube.com/embed/demo"');
+    expect(output).toContain('referrerpolicy="strict-origin-when-cross-origin"');
+  });
+
+  it("preserves the Tiptap YouTube wrapper marker", () => {
+    const output = sanitizeHtml(
+      '<div class="youtube-block" data-youtube-video=""><iframe src="https://www.youtube-nocookie.com/embed/demo"></iframe></div>',
+    );
+
+    expect(output).toContain('class="youtube-block"');
+    expect(output).toContain("data-youtube-video");
   });
 
     it("passes player.vimeo.com iframes (shared embed list)", () => {

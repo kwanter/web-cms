@@ -3,6 +3,7 @@
 import { Heading2, ImageIcon, Layers, List, Minus, Pilcrow, Quote, Table2, Video, Images } from "lucide-react";
 
 import { insertWpTable } from "@/components/cms/wp-editor/wp-table-tools";
+import { canonicalYoutubeEmbedSrc } from "@/components/cms/wp-editor/youtube-embed";
 import { Button } from "@/components/ui/button";
 
 import type { Editor } from "@tiptap/react";
@@ -26,8 +27,16 @@ export function WpSlashInserter({ editor, onImage, onGallery }: { editor: Editor
     { label: "Image", icon: ImageIcon, run: () => onImage() },
     { label: "Gallery", icon: Images, run: () => onGallery() },
     { label: "YouTube", icon: Video, run: (target) => {
-      const src = window.prompt("URL YouTube");
-      if (src) target.commands.setYoutubeVideo({ src });
+      const input = window.prompt("URL YouTube");
+      if (!input) return;
+
+      const src = canonicalYoutubeEmbedSrc(input);
+      if (!src) {
+        window.alert("URL YouTube tidak valid.");
+        return;
+      }
+
+      target.commands.setYoutubeVideo({ src });
     } },
     { label: "Separator", icon: Minus, run: (target) => target.chain().focus().setHorizontalRule().run() },
   ];

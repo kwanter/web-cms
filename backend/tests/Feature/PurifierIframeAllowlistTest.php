@@ -27,6 +27,16 @@ class PurifierIframeAllowlistTest extends TestCase
         $this->assertStringContainsString('player.vimeo.com/video/456', $cleaned);
     }
 
+    public function test_tiptap_youtube_wrapper_survives_post_content_cleaning(): void
+    {
+        $html = '<div data-youtube-video=""><iframe src="https://www.youtube.com/embed/abc123" width="640" height="480"></iframe></div>';
+
+        $cleaned = clean($html, 'post-content');
+
+        $this->assertStringContainsString('data-youtube-video', $cleaned);
+        $this->assertStringContainsString('youtube.com/embed/abc123', $cleaned);
+    }
+
     public function test_protocol_relative_and_nowww_youtube_embeds_survive(): void
     {
         $html = '<iframe src="//youtube.com/embed/abc123"></iframe>'
