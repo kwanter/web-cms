@@ -1,0 +1,19 @@
+frontend/src/app/cms/dashboard/sipp-schedules/page.tsx
+  s_4779c4cda417f6::t_07dc373f917631 7
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "2d939387511a8ff91f415d54bfe10be5adbc699d",
+  "prompts": {},
+  "sessions": {
+    "s_4779c4cda417f6": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_eb123a902ffe1LpXBio1O56Hcf",
+        "model": "unknown"
+      },
+      "human_author": "ragrin <kwanterpepen@gmail.com>"
+    }
+  }
+}
