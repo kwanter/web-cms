@@ -5,14 +5,25 @@ import { attachmentHtml } from "@/lib/attachment";
 import type { WpAttachmentInsertValue } from "@/lib/attachment";
 import type { Editor } from "@tiptap/core";
 
-/** Insert an attachment as a new top-level block after the active block. */
-export function insertAttachmentAfterActiveBlock(editor: Editor, value: WpAttachmentInsertValue): boolean {
+function attachmentInsertionPosition(editor: Editor): number {
   const { selection } = editor.state;
-  const position = selection instanceof NodeSelection
-    ? selection.to
-    : selection.$from.depth > 0
-      ? selection.$from.after(1)
-      : selection.to;
+  if (selection instanceof NodeSelection) return selection.to;
 
+  const { $from } = selection;
+  for (let depth = $from.depth; depth > 0; depth -= 1) {
+    if ($from.node(depth).type.name !== "wpTabPanel") continue;
+
+    const panelChildDepth = depth + 1;
+    return $from.depth >= panelChildDepth
+      ? $from.after(panelChildDepth)
+      : $from.end(depth);
+  }
+
+  return $from.depth > 0 ? $from.after(1) : selection.to;
+}
+
+/** Insert an attachment after the active block without escaping a tabs panel. */
+export function insertAttachmentAfterActiveBlock(editor: Editor, value: WpAttachmentInsertValue): boolean {
+  const position = attachmentInsertionPosition(editor);
   return editor.chain().focus().insertContentAt(position, attachmentHtml(value)).run();
 }
