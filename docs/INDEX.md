@@ -19,8 +19,12 @@ Add your topic files in `docs/learnings/` and list them here with token estimate
 ## Current Reference
 
 - `docs/api.md` — API surface notes
-- Architecture decision records: `docs/adr-*.md` (updater scope, wire-contract types, CSP,
-  nonce CSP deferred — adr-004)
+- `docs/superpowers/specs/2026-10-19-cms-origin-isolation-design.md` — approved
+  design for separating public translation from CMS authentication.
+- Architecture decision records use numbered files in `docs/adr/` and legacy
+  `docs/adr-*.md` files at the docs root.
+- `docs/adr/0010-cms-origin-isolation.md` — isolate CMS authentication from
+  public translation scripts.
 
 ## Archives
 
@@ -37,4 +41,4 @@ Add your topic files in `docs/learnings/` and list them here with token estimate
 
 ---
 
-**Last Updated**: 2026-09-05
+**Last Updated**: 2026-10-19
