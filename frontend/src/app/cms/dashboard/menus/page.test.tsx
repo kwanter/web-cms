@@ -55,6 +55,29 @@ describe("MenusPage", () => {
     expect((await screen.findAllByText(menu.label)).length).toBeGreaterThan(0);
   });
 
+  it("keeps the menu grid and long URL shrinkable", async () => {
+    const longUrl = `https://example.com/${"segment".repeat(40)}`;
+    vi.mocked(adminList).mockImplementation(async (resource: string) => {
+      if (resource === "admin/menus") return { data: [{ ...menu, url: longUrl }] };
+      return { data: [] };
+    });
+
+    render(<MenusPage />);
+
+    const heading = await screen.findByText("Struktur Menu");
+    const card = heading.closest('[data-slot="card"]');
+    const grid = card?.parentElement;
+    const url = await screen.findByText(longUrl);
+    const urlWrapper = url.parentElement;
+
+    expect(grid, "menu grid not found").not.toBeNull();
+    expect(card, "menu card not found").not.toBeNull();
+    expect(grid).toHaveClass("lg:grid-cols-[minmax(0,1fr)_320px]");
+    expect(card).toHaveClass("min-w-0");
+    expect(url).toHaveClass("truncate");
+    expect(urlWrapper).toHaveClass("flex-1", "min-w-0");
+  });
+
   it("deletes a menu through the right endpoint", async () => {
     vi.mocked(adminDelete).mockResolvedValue(undefined);
 

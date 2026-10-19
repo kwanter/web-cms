@@ -1254,6 +1254,12 @@ textarea {
   display: none;
 }
 
+.nav-dropdown .nav-link,
+.nav-dropdown .nav-subgroup__toggle {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
 /* ── Editor sticky toolbars: caret guard ─────────────────
    While the editor is mounted, scroll-padding keeps the caret from
    typing itself underneath the sticky toolbars (offset is set
@@ -1368,6 +1374,11 @@ textarea {
   background: #7a1e09;
   border-top: 1px solid rgba(252, 163, 17, 0.2);
   padding: 8px 0 12px;
+  /* Long labels and expanded submenus must stay reachable on every drawer size. */
+  max-height: min(70dvh, 620px);
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
 }
 
 .site-header__mobile-menu .nav-link {
@@ -1378,10 +1389,17 @@ textarea {
   font-size: 0.95rem;
 }
 
+.site-header__mobile-menu .nav-link,
+.site-header__mobile-menu .nav-toggle-full {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
 .site-header__mobile-menu .nav-toggle-full {
   min-height: auto;
   padding: 10px 20px;
   font-size: 0.95rem;
+  text-align: left;
 }
 
 .site-header__mobile-menu .nav-link:hover,
@@ -1540,8 +1558,6 @@ textarea {
     left: 0;
     right: 0;
     z-index: 32;
-    max-height: min(70vh, 620px);
-    overflow-y: auto;
     background: #5a0e0e;
   }
 }
@@ -5858,6 +5874,105 @@ body[data-contrast="yellow_black"] .ketua-page__profile-copy p:not(.ketua-page__
   width: auto;
   max-width: 100%;
   margin: 0 auto;
+}
+
+.article-body figure.wp-block-gallery,
+.wp-editor-canvas figure.wp-block-gallery {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.75rem;
+  width: 100%;
+  max-width: 100%;
+  margin: 1.5em 0;
+}
+
+.article-body figure.wp-block-gallery.columns-2,
+.wp-editor-canvas figure.wp-block-gallery.columns-2 {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.article-body figure.wp-block-gallery.columns-3,
+.wp-editor-canvas figure.wp-block-gallery.columns-3 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.article-body figure.wp-block-gallery.columns-4,
+.wp-editor-canvas figure.wp-block-gallery.columns-4 {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.article-body figure.wp-block-gallery.columns-1,
+.wp-editor-canvas figure.wp-block-gallery.columns-1 {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.article-body figure.wp-block-gallery.columns-5,
+.wp-editor-canvas figure.wp-block-gallery.columns-5 {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+
+.article-body figure.wp-block-gallery.columns-6,
+.wp-editor-canvas figure.wp-block-gallery.columns-6 {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+}
+
+.article-body figure.wp-block-gallery.columns-7,
+.wp-editor-canvas figure.wp-block-gallery.columns-7 {
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+}
+
+.article-body figure.wp-block-gallery.columns-8,
+.wp-editor-canvas figure.wp-block-gallery.columns-8 {
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+}
+
+.article-body figure.wp-block-gallery > figure.wp-block-image,
+.wp-editor-canvas figure.wp-block-gallery > figure.wp-block-image {
+  width: 100%;
+  max-width: none;
+  min-width: 0;
+  margin: 0;
+}
+
+.article-body figure.wp-block-gallery > img,
+.wp-editor-canvas figure.wp-block-gallery > img {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  height: auto;
+  margin: 0;
+}
+
+.article-body figure.wp-block-gallery > figure.wp-block-image > img,
+.wp-editor-canvas figure.wp-block-gallery > figure.wp-block-image > img {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  max-height: none;
+  height: auto;
+  margin: 0;
+}
+
+.article-body figure.wp-block-gallery > figcaption,
+.wp-editor-canvas figure.wp-block-gallery > figcaption {
+  grid-column: 1 / -1;
+}
+
+@media (max-width: 640px) {
+  .article-body figure.wp-block-gallery.columns-3,
+  .article-body figure.wp-block-gallery.columns-4,
+  .article-body figure.wp-block-gallery.columns-5,
+  .article-body figure.wp-block-gallery.columns-6,
+  .article-body figure.wp-block-gallery.columns-7,
+  .article-body figure.wp-block-gallery.columns-8,
+  .wp-editor-canvas figure.wp-block-gallery.columns-3,
+  .wp-editor-canvas figure.wp-block-gallery.columns-4,
+  .wp-editor-canvas figure.wp-block-gallery.columns-5,
+  .wp-editor-canvas figure.wp-block-gallery.columns-6,
+  .wp-editor-canvas figure.wp-block-gallery.columns-7,
+  .wp-editor-canvas figure.wp-block-gallery.columns-8 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
 /* Image alignment published from the editor's Image Settings panel

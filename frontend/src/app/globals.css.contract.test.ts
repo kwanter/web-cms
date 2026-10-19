@@ -20,6 +20,7 @@ const GLOBALS_PATH = path.join(__dirname, "globals.css");
 interface CssRule {
   selector: string;
   body: string;
+  position: number;
 }
 
 /** Selector/body pairs; nested at-rule bodies surface as individual rules. */
@@ -27,6 +28,7 @@ function parseRules(css: string): CssRule[] {
   return Array.from(css.matchAll(/([^{}]+)\{([^{}]*)\}/g)).map((match) => ({
     selector: match[1],
     body: match[2],
+    position: match.index ?? -1,
   }));
 }
 
@@ -252,7 +254,8 @@ describe("schedule detail metadata CSS contract", () => {
 });
 
 describe("submenu parent CSS contract", () => {
-  const normalizeSelector = (selector: string): string => selector.replace(/\/\*[\s\S]*?\*\//g, "").trim();
+  const normalizeSelector = (selector: string): string =>
+    selector.replace(/\/\*[\s\S]*?\*\//g, "").trim().replace(/\s+/g, " ");
   const cssValue = (rule: CssRule | undefined, property: string): string | undefined =>
     rule?.body.match(new RegExp(`(?:^|\\n)\\s*${property}:\\s*([^;]+);`))?.[1];
   const toggleRule = rules.find(
@@ -276,8 +279,16 @@ describe("submenu parent CSS contract", () => {
   const drawerBaseLinkRule = rules.find(
     (rule) => normalizeSelector(rule.selector) === ".site-header__mobile-menu .nav-link",
   );
+  const drawerTopLevelWrappingRule = rules.find(
+    (rule) => normalizeSelector(rule.selector)
+      === ".site-header__mobile-menu .nav-link, .site-header__mobile-menu .nav-toggle-full",
+  );
   const mobileLinkRule = rules.find(
     (rule) => normalizeSelector(rule.selector) === ".site-header__mobile-menu .nav-dropdown .nav-link",
+  );
+  const submenuWrappingRule = rules.find(
+    (rule) => normalizeSelector(rule.selector)
+      === ".nav-dropdown .nav-link, .nav-dropdown .nav-subgroup__toggle",
   );
   const narrowDrawerLinkRule = rules.find(
     (rule) => normalizeSelector(rule.selector) === ".site-header__mobile-menu .nav-link"
@@ -348,29 +359,21 @@ describe("submenu parent CSS contract", () => {
   });
 
   it("matches nested menu item size in both drawer breakpoint ranges", () => {
-    const selector = ".site-header__mobile-menu .nav-dropdown .nav-subgroup__toggle";
-    const baseRulePosition = css.indexOf(selector);
-    const narrowRulePosition = css.indexOf(selector, baseRulePosition + selector.length);
-
     expect(drawerToggleRules, "drawer submenu parent needs base and narrow-screen rules").toHaveLength(2);
     expect(drawerBaseLinkRule, "drawer links need a base rule").toBeDefined();
     expect(mobileLinkRule, "narrow-screen nested links need a rule").toBeDefined();
-    expect(enclosingAtRulesAt(css, baseRulePosition)).toEqual([]);
-    expect(enclosingAtRulesAt(css, narrowRulePosition)).toContain("@media (max-width: 768px)");
+    expect(enclosingAtRulesAt(css, drawerToggleRules[0].position)).toEqual([]);
+    expect(enclosingAtRulesAt(css, drawerToggleRules[1].position)).toContain("@media (max-width: 768px)");
     expect(cssValue(drawerToggleRules[0], "font-size")).toBe(cssValue(drawerBaseLinkRule, "font-size"));
     expect(cssValue(drawerToggleRules[1], "font-size")).toBe(cssValue(mobileLinkRule, "font-size"));
     expect(cssValue(drawerToggleRules[1], "color")).toBe(cssValue(narrowDrawerLinkRule, "color"));
   });
 
   it("keeps top-level parent and leaf row geometry in sync across drawer breakpoints", () => {
-    const selector = ".site-header__mobile-menu .nav-toggle-full";
-    const baseRulePosition = css.indexOf(selector);
-    const narrowRulePosition = css.indexOf(selector, baseRulePosition + selector.length);
-
     expect(drawerParentRules, "drawer parent toggle needs base and narrow-screen rules").toHaveLength(2);
     expect(drawerLinkRules, "drawer leaf link needs base and narrow-screen rules").toHaveLength(2);
-    expect(enclosingAtRulesAt(css, baseRulePosition)).toEqual([]);
-    expect(enclosingAtRulesAt(css, narrowRulePosition)).toContain("@media (max-width: 768px)");
+    expect(enclosingAtRulesAt(css, drawerParentRules[0].position)).toEqual([]);
+    expect(enclosingAtRulesAt(css, drawerParentRules[1].position)).toContain("@media (max-width: 768px)");
 
     for (const index of [0, 1]) {
       expect(cssValue(drawerParentRules[index], "min-height")).toBe(cssValue(drawerLinkRules[index], "min-height"));
@@ -390,5 +393,114 @@ describe("submenu parent CSS contract", () => {
       normalizeSelector(rule.selector) === ".nav-subgroup__toggle:focus-visible"
       && rule.body.includes("outline: 2px solid #fca311"),
     )).toBe(true);
+  });
+
+  it("wraps long labels inside submenu links and nested disclosure controls", () => {
+    if (!submenuWrappingRule) throw new Error("submenu links and nested controls need a wrapping rule");
+    expect(submenuWrappingRule.body).toContain("white-space: normal");
+    expect(submenuWrappingRule.body).toContain("overflow-wrap: anywhere");
+
+    const ruleIndex = rules.indexOf(submenuWrappingRule);
+    const rulePosition = submenuWrappingRule.position;
+    const laterNoWrapRules = rules.slice(ruleIndex + 1).filter(
+      (rule) => (
+        normalizeSelector(rule.selector).includes(".nav-dropdown .nav-link")
+        || normalizeSelector(rule.selector).includes(".nav-dropdown .nav-subgroup__toggle")
+      ) && rule.body.includes("white-space: nowrap"),
+    );
+
+    expect(rulePosition).toBeGreaterThan(-1);
+    expect(enclosingAtRulesAt(css, rulePosition)).toEqual([]);
+    expect(laterNoWrapRules, "later submenu rules must not restore nowrap").toHaveLength(0);
+  });
+
+  it("wraps long top-level labels in the mobile drawer", () => {
+    if (!drawerTopLevelWrappingRule) throw new Error("mobile drawer links and toggles need wrapping");
+    expect(drawerTopLevelWrappingRule.body).toContain("white-space: normal");
+    expect(drawerTopLevelWrappingRule.body).toContain("overflow-wrap: anywhere");
+    expect(drawerParentRules[0]?.body).toContain("text-align: left");
+
+    const ruleIndex = rules.indexOf(drawerTopLevelWrappingRule);
+    const rulePosition = drawerTopLevelWrappingRule.position;
+    const laterNoWrapRules = rules.slice(ruleIndex + 1).filter(
+      (rule) => normalizeSelector(rule.selector).includes(".site-header__mobile-menu")
+        && (normalizeSelector(rule.selector).includes(".nav-link")
+          || normalizeSelector(rule.selector).includes(".nav-toggle-full"))
+        && rule.body.includes("white-space: nowrap"),
+    );
+
+    expect(rulePosition).toBeGreaterThan(-1);
+    expect(enclosingAtRulesAt(css, rulePosition)).toEqual([]);
+    expect(laterNoWrapRules, "later drawer rules must not restore nowrap").toHaveLength(0);
+  });
+
+  it("keeps the drawer scrollable when wrapped items exceed the viewport", () => {
+    const baseDrawerRule = rules.find((rule) =>
+      normalizeSelector(rule.selector) === ".site-header__mobile-menu"
+      && enclosingAtRulesAt(css, rule.position).length === 0,
+    );
+
+    if (!baseDrawerRule) throw new Error("mobile drawer needs a base rule");
+    expect(baseDrawerRule.body).toContain("max-height: min(70dvh, 620px)");
+    expect(baseDrawerRule.body).toContain("overflow-y: auto");
+    expect(baseDrawerRule.body).toContain("overflow-x: hidden");
+    expect(baseDrawerRule.body).toContain("overscroll-behavior: contain");
+
+    const baseRuleIndex = rules.indexOf(baseDrawerRule);
+    const laterScrollOverrides = rules.slice(baseRuleIndex + 1).filter(
+      (rule) => normalizeSelector(rule.selector).includes(".site-header__mobile-menu")
+        && /(?:max-height|overflow(?:-[xy])?|overscroll-behavior)\s*:/.test(rule.body),
+    );
+    expect(laterScrollOverrides, "later drawer rules must not undo scroll containment").toHaveLength(0);
+  });
+});
+
+describe("WP gallery CSS contract", () => {
+  const normalizeSelector = (selector: string): string =>
+    selector.replace(/\/\*[\s\S]*?\*\//g, "").trim().replace(/\s+/g, " ");
+  const galleryBaseRule = rules.find(
+    (rule) => normalizeSelector(rule.selector)
+      === ".article-body figure.wp-block-gallery, .wp-editor-canvas figure.wp-block-gallery",
+  );
+  const galleryImageRule = rules.find(
+    (rule) => normalizeSelector(rule.selector)
+      === ".article-body figure.wp-block-gallery > img, .wp-editor-canvas figure.wp-block-gallery > img",
+  );
+  const galleryItemRule = rules.find(
+    (rule) => normalizeSelector(rule.selector)
+      === ".article-body figure.wp-block-gallery > figure.wp-block-image, .wp-editor-canvas figure.wp-block-gallery > figure.wp-block-image",
+  );
+  const wrappedGalleryImageRule = rules.find(
+    (rule) => normalizeSelector(rule.selector)
+      === ".article-body figure.wp-block-gallery > figure.wp-block-image > img, .wp-editor-canvas figure.wp-block-gallery > figure.wp-block-image > img",
+  );
+  const galleryCaptionRule = rules.find(
+    (rule) => normalizeSelector(rule.selector)
+      === ".article-body figure.wp-block-gallery > figcaption, .wp-editor-canvas figure.wp-block-gallery > figcaption",
+  );
+  const columnRules = [1, 2, 3, 4, 5, 6, 7, 8].map((columns) =>
+    rules.find(
+      (rule) => normalizeSelector(rule.selector)
+        === `.article-body figure.wp-block-gallery.columns-${columns}, .wp-editor-canvas figure.wp-block-gallery.columns-${columns}`,
+    ),
+  );
+
+  it("lays out galleries as grids in the editor and published content", () => {
+    expect(galleryBaseRule, "gallery wrapper needs a shared editor/article rule").toBeDefined();
+    expect(galleryBaseRule?.body).toContain("display: grid");
+    expect(galleryBaseRule?.body).toContain("gap:");
+    expect(galleryImageRule, "gallery images need a shared layout rule").toBeDefined();
+    expect(galleryImageRule?.body).toContain("width: 100%");
+    expect(galleryItemRule, "legacy WordPress image wrappers need to fill gallery tracks").toBeDefined();
+    expect(galleryItemRule?.body).toContain("margin: 0");
+    expect(galleryItemRule?.body).toContain("max-width: none");
+    expect(wrappedGalleryImageRule, "images inside legacy wrappers need to fill their tracks").toBeDefined();
+    expect(wrappedGalleryImageRule?.body).toContain("width: 100%");
+    expect(galleryCaptionRule, "gallery captions need to span the grid").toBeDefined();
+    expect(galleryCaptionRule?.body).toContain("grid-column: 1 / -1");
+    for (const rule of columnRules) {
+      expect(rule, "gallery columns 1 through 8 need explicit grid tracks").toBeDefined();
+      expect(rule?.body).toContain("grid-template-columns:");
+    }
   });
 });

@@ -23,6 +23,7 @@ import { WpAttachmentNode } from "@/components/cms/wp-editor/wp-attachment-node"
 import { moveWpBlock, wpMoveShortcuts } from "@/components/cms/wp-editor/wp-block-move";
 import { getLiveEditorState } from "@/components/cms/wp-editor/wp-editor-state";
 import { WpGalleryInsertDialog } from "@/components/cms/wp-editor/wp-gallery-insert-dialog";
+import { WpGallery, WpGalleryCaption, WpGalleryItem } from "@/components/cms/wp-editor/wp-gallery-node";
 import { WpInlineToolbar } from "@/components/cms/wp-editor/wp-inline-toolbar";
 import { WpMediaInsertDialog } from "@/components/cms/wp-editor/wp-media-insert-dialog";
 import { WpSlashInserter } from "@/components/cms/wp-editor/wp-slash-inserter";
@@ -330,6 +331,9 @@ export function WpBlockCanvas({ value, onChange, onEditorStateChange, postId, po
       WpTabs,
       tabPanelNode,
       WpTabsInvariants,
+      WpGalleryCaption,
+      WpGalleryItem,
+      WpGallery,
       WpImage.configure({ inline: false, allowBase64: false }),
       WpTable.configure({ resizable: true, handleWidth: 5, cellMinWidth: 80 }),
       TableRow,
