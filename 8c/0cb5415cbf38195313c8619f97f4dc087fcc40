@@ -1,0 +1,63 @@
+frontend/src/app/cms/dashboard/menus/page.test.tsx
+  s_4779c4cda417f6::t_94c4b81763e5ee 58-64,70-71,73-74,77-78
+  s_4779c4cda417f6::t_51a4be070ead82 65-69,72,75-76,79-80
+frontend/src/components/cms/wp-editor/wp-block-canvas.test.tsx
+  s_4779c4cda417f6::t_b78edafd479da7 87,92-95,97-100
+  s_4779c4cda417f6::t_c8927ec0d9f2c1 101-124,126,130-140
+  s_4779c4cda417f6::t_7e18fe09177e02 125,127-129
+  s_4779c4cda417f6::t_36001c82502e94 48,60-81
+  s_4779c4cda417f6::t_47a06ed510aacd 49-59,82-86,88-91,96
+  s_4779c4cda417f6::t_4ca635d515f848 6
+  s_4779c4cda417f6::t_8224c8dfa2c68e 141-142
+frontend/src/app/cms/dashboard/menus/page.tsx
+  s_4779c4cda417f6::t_040366f067f559 277,280
+  s_4779c4cda417f6::t_1570bba3127c91 279
+frontend/src/components/cms/wp-editor/wp-block-canvas.tsx
+  s_4779c4cda417f6::t_6942fefd1d6613 26,335
+  s_4779c4cda417f6::t_08655c15f74313 334,336
+frontend/src/app/globals.css
+  s_4779c4cda417f6::t_03d1336c597e7d 5904-5936,5939-5947,5951,5964-5967,5969-5973
+  s_4779c4cda417f6::t_89127ead87867c 1402
+  s_4779c4cda417f6::t_b1c0fa3c846b78 1392-1397
+  s_4779c4cda417f6::t_12c3769e870027 5879-5903,5937-5938,5948-5950,5952-5963,5968,5974-5977
+  s_4779c4cda417f6::t_a0482d50d77588 1378
+  s_4779c4cda417f6::t_d27dec5ed89d9b 1377,1380
+  s_4779c4cda417f6::t_6dd5d6ce8e78e8 1379,1381
+  s_4779c4cda417f6::t_6b47d381837be7 1257-1262
+frontend/src/app/globals.css.contract.test.ts
+  s_4779c4cda417f6::t_9401524f151d16 23,31,365-366,375-376,412,438-442
+  s_4779c4cda417f6::t_46ab0f1a56e651 469-476,481,494-498,502
+  s_4779c4cda417f6::t_59c6e2ff905d49 282-285,415-416,422,425,429-431,433-434
+  s_4779c4cda417f6::t_7747688f684d92 451
+  s_4779c4cda417f6::t_37cc4d2005c7d0 289-290,292,397
+  s_4779c4cda417f6::t_fe3d1163b2f424 421,437
+  s_4779c4cda417f6::t_ea670a683e8a6e 399-404,407-408,418-420,423-424,426-428,443,445-450,452-454
+  s_4779c4cda417f6::t_c0474e5cacb36f 436,455
+  s_4779c4cda417f6::t_48e8deb0ebc789 257-258
+  s_4779c4cda417f6::t_e676fd13a84264 291,398,405-406,409-411,413-414
+  s_4779c4cda417f6::t_a127c8736148e9 417,432
+  s_4779c4cda417f6::t_aa3eafe65eabf6 444
+  s_4779c4cda417f6::t_efe5bdcedeef1d 435,457-468,477-480,482-493,499-501,503-505
+  s_4779c4cda417f6::t_2ca4eced27264b 456
+frontend/src/components/cms/wp-editor/wp-gallery-node.ts
+  s_4779c4cda417f6::t_59be9aeecd205d 1-2,4-6,8-19,24-30,54-56,58-78
+  s_4779c4cda417f6::t_c548961b298182 3,7,20-23,31-53,57
+frontend/src/components/cms/wp-editor/wp-gallery-insert-dialog.tsx
+  s_4779c4cda417f6::t_52f299f68148c6 28-35,37-41
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "8c0cb5415cbf38195313c8619f97f4dc087fcc40",
+  "prompts": {},
+  "sessions": {
+    "s_4779c4cda417f6": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_eb123a902ffe1LpXBio1O56Hcf",
+        "model": "unknown"
+      },
+      "human_author": "ragrin <kwanterpepen@gmail.com>"
+    }
+  }
+}
