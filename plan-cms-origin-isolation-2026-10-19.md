@@ -1,0 +1,629 @@
+---
+goal: Isolate CMS authentication from public translation scripts
+version: 1.0
+date_created: 2026-10-19
+last_updated: 2026-10-19
+status: Planned
+upstream_spec: docs/superpowers/specs/2026-10-19-cms-origin-isolation-design.md
+target_executor: /tdd-write-code
+tags: [security, tdd, vertical-slice]
+---
+
+# Implementation Plan: CMS Origin Isolation
+
+## 1. Architectural Strategy and Task Graph
+
+Implement the approved four-origin contract without changing the public API
+wire format or adding a database migration. Keep `FRONTEND_URL`, the signed
+public-read API, and public media URLs on their public origins. Move only the
+stateful CMS browser API and its session cookie into the `admin` subdomain tree.
+Enforce the separation at CORS, Laravel host/origin guards, Next host routing,
+and host-specific CSP; no single layer is treated as the security boundary.
+
+The public-translation implementation currently exists as uncommitted work in
+the sibling `feature/local-image-previews` worktree. **Implementation is blocked
+until that work is finalized and integrated into the shared base.** Do not copy,
+merge, or edit that sibling worktree from this plan branch. The host/CSP tickets
+depend on its translator runtime and route eligibility contract.
+
+Execute tickets sequentially. The graph shows technical dependencies; it does
+not authorize parallel branch execution.
+
+```mermaid
+graph TD
+    P0[Prerequisite: integrate public translation work] --> T10[Host routing]
+    T1[CMS origin alignment contract] --> T2[Operator auth diagnostics]
+    T1 --> T3[CMS cookie and CORS isolation]
+    T2 --> T3
+    T3 --> T4[API host and Origin guard]
+    T4 --> T5[SIPP safe HTTP semantics]
+    T4 --> T6[RSS and YouTube status reads]
+    T1 --> T7[Public preview signing]
+    T3 --> T8[Public media and PDF delivery]
+    T8 --> T9[Public maintenance health route]
+    T3 --> T10
+    T4 --> T10
+    T8 --> T10
+    T10 --> T11[Host-scoped translation CSP]
+    T3 --> T12[Explicit release browser bases]
+    T8 --> T12
+    T11 --> T12
+    T12 --> T13[Artifact receipt and packaging]
+    T4 --> T14[CMS API URL for office push]
+    T12 --> T15[Updater and cPanel cutover contract]
+    T14 --> T15
+    T15 --> T16[Reconcile effective session driver]
+    T7 --> T17[Cross-origin rehearsal and final gate]
+    T9 --> T17
+    T11 --> T17
+    T13 --> T17
+    T15 --> T17
+    T16 --> T17
+```
+
+### Execution preconditions
+
+1. Finalize and integrate the existing public-translation work before starting
+   implementation on this branch. Rebase or synchronize this plan branch through
+   the repository's integration workflow; do not merge sibling branches here.
+2. Confirm the hosting account's supported routing method for TLS and the nested
+   `api.admin.pn-tanahgrogot.go.id` alias before the deployment-rehearsal ticket.
+3. Keep all production DNS, environment, session-store, and deployment actions
+   out of code tickets. They require a separate explicit operator approval.
+
+## 2. Requirements and Constraints
+
+### Requirements
+
+- **REQ-001 — Host separation:** Public frontend/API/media remain on
+  `pn-tanahgrogot.go.id` / `api.pn-tanahgrogot.go.id`; CMS frontend/auth API use
+  `admin.pn-tanahgrogot.go.id` / `api.admin.pn-tanahgrogot.go.id`. (Design:
+  Approved Host Layout)
+- **REQ-002 — Auth isolation:** Credentialed CORS and stateful Sanctum browser
+  authentication accept only `CMS_FRONTEND_URL`; the new session cookie is
+  scoped to `.admin.pn-tanahgrogot.go.id`. (Design: Origin, Cookie, and API
+  Contract)
+- **REQ-003 — Server-side request boundary:** Stateful admin/auth requests
+  require the exact CMS `Origin`; public API hosts reject admin/auth, Sanctum,
+  Filament, and updater-operation routes. Stateless personal-token imports remain
+  supported on the admin API host. (Design: Origin, Cookie, and API Contract)
+- **REQ-004 — Safe HTTP semantics:** Admin GET requests are read-only. SIPP
+  `ping` is POST; stale-run reconciliation does not occur during SIPP, RSS, or
+  YouTube status GETs. (Design: CSP and Translation Boundary)
+- **REQ-005 — Public URL integrity:** Public preview pages and signed preview API
+  URLs continue to use public origins even when CMS requests arrive through the
+  admin API alias. Public browser media and PDF attachments continue using the
+  public media origin and fixed server-side attachment upstream. (Design:
+  Origin, Cookie, and API Contract)
+- **REQ-006 — Host-specific translation:** GTranslate loads only after opt-in on
+  the enumerated public paths. CMS, preview, maintenance, API, and unknown-host
+  responses never receive provider script permissions. (Design: CSP and
+  Translation Boundary)
+- **REQ-007 — Reproducible release:** Admin API, public media, and CMS frontend
+  build origins are explicit release inputs; build and packaging fail closed
+  when they are missing or inconsistent. (Design: Frontend build/runtime
+  environment)
+- **REQ-008 — Operator cutover:** SIPP push commands and updater smoke checks use
+  their correct origins; cookie/session invalidation is driver-aware and
+  operator-approved. (Design: Cutover and Rollback)
+
+### Constraints
+
+- **CON-001 — Quality floor:** Backend and frontend suites, typecheck, linters,
+  static analysis, client-boundary, ISR, and secret-scan gates pass per
+  `CONSTRAINTS.md`. Add no suppressions, skipped tests, weakened assertions, or
+  lowered thresholds.
+- **CON-002 — Existing API contracts:** Preserve the public HMAC-signed read
+  contract and the current admin JSON envelopes. No new table or API envelope is
+  in scope.
+- **CON-003 — Updater scope:** `packages/updater/src/` is sealed. Update only the
+  required environment/runbook configuration unless a separately approved ADR
+  explicitly expands updater source scope.
+- **CON-004 — Production safety:** No DNS, TLS, production `.env`, session-store
+  revocation, or deploy operation occurs without its own operator approval.
+- **CON-005 — Configuration safety:** Continue reading environment values from
+  Laravel `config()` at runtime; production release builds must not derive the
+  admin API host from the public API URL.
+
+## 3. Risks and Assumptions
+
+- **RISK-001 — Translation dependency:** The public-translation branch currently
+  contains uncommitted work. Until integrated, host-specific CSP behavior cannot
+  be verified against the real runtime. Blocks Tickets 10–11 and the final
+  browser rehearsal.
+- **RISK-002 — Same-site sibling origins:** Public and admin subdomains share a
+  registrable domain. Cookie scoping alone is insufficient; exact CORS, server
+  `Origin` validation, API host routing, safe GET semantics, and CSRF protections
+  must all be tested together.
+- **RISK-003 — Session driver mismatch:** `ops/cpanel.env.template` currently
+  sets `SESSION_DRIVER=file`, while cPanel preflight, Docker entrypoint, and
+  backend examples expect `database`. Confirm the effective production driver
+  and operator-preferred source of truth before reconciling these files; revoke
+  database rows or stored files according to the effective driver, not an
+  assumed value.
+- **RISK-004 — cPanel nested hostname:** DNS/TLS provisioning was confirmed as
+  possible, but the supported nested-subdomain/vhost mapping still needs a
+  rehearsal. Preserve the original Host through the trusted proxy.
+- **RISK-005 — CSP intersection:** Next response headers and any Apache/vhost CSP
+  can intersect or override policy. Test the effective policy by host and path,
+  including rule order and unknown-host behavior.
+- **RISK-006 — Preview signature host:** `PreviewUrl` currently falls back to
+  `localhost` because `app.frontend_url` is absent. The implementation must pin
+  the public frontend and API signature hosts without mutating a shared URL
+  generator root.
+- **RISK-007 — Provider supply chain:** GTranslate's `latest` script remains an
+  unpinned third-party dependency. The accepted design isolates CMS
+  authentication but does not remove this public-page supply-chain risk.
+- **RISK-008 — Updater verification:** Current smoke examples target the Laravel
+  API rather than the Next homepage/static asset. Correct the environment and
+  verify the sealed Updater pipeline without refactoring its package source.
+
+No `[ASSUMPTION]` tags are present in the approved design. Unknown hosting and
+effective session-driver values are verification gates, not assumed facts.
+
+## 4. Tracer-Bullet Implementation Slices
+
+### Phase 1: Establish the CMS authentication boundary
+
+#### Ticket-001: Separate CMS auth identity from public frontend identity
+
+- **Blocked by:** None.
+- **Target Seam:** `AuthOriginConfig::validate()`.
+- **Upstream Ref:** Design: Current Risk and Load-bearing Constraints; Origin,
+  Cookie, and API Contract; ADR-0010.
+- **File Impact:** `backend/app/Support/AuthOriginConfig.php`,
+  `backend/config/cors.php`, `backend/app/Providers/AppServiceProvider.php`,
+  `backend/tests/Unit/Support/AuthOriginConfigTest.php` (new) — **Size M**.
+- [ ] **Step 1 (RED):** Add focused tests proving public `FRONTEND_URL` remains
+  distinct from `CMS_FRONTEND_URL`, CMS auth validation rejects an unset/malformed
+  CMS origin, `SESSION_DOMAIN` covers admin hosts but not public hosts, and
+  config-cache-safe access uses `config()` values. Run
+  `cd backend && php artisan test --filter=AuthOriginConfigTest` and confirm the
+  new expectations fail.
+- [ ] **Step 2 (GREEN):** Add the CMS origin config accessor and alignment
+  validation. Keep `FRONTEND_URL` for public metadata/preview identity; make
+  production boot validation fail closed on invalid CMS auth alignment.
+- [ ] **Step 3 (VERIFY):** Run the focused test, existing auth-related tests,
+  `./vendor/bin/pint --test`, and `./vendor/bin/phpstan analyse` on changed PHP
+  paths. Confirm no secrets are emitted in diagnostics.
+- [ ] **Step 4 (COMMIT):** `feat(auth): separate CMS origin validation`
+
+#### Ticket-002: Make auth diagnostics and preflight report the CMS origin
+
+- **Blocked by:** Ticket-001.
+- **Target Seam:** `auth:doctor` and `ops/scripts/cpanel-preflight.sh`.
+- **Upstream Ref:** Design: Origin, Cookie, and API Contract; ADR-0010.
+- **File Impact:** `backend/app/Console/Commands/AuthDoctorCommand.php`,
+  `backend/tests/Feature/Console/AuthDoctorCommandTest.php` (new),
+  `ops/scripts/cpanel-preflight.sh`,
+  `ops/scripts/cpanel-preflight.test.sh` (new) — **Size M**.
+- [ ] **Step 1 (RED):** Assert `auth:doctor` reports both public and CMS origins
+  without secrets, exits non-zero for misaligned CMS settings, and the cPanel
+  preflight rejects invalid CMS URL/stateful/cookie-domain combinations. Run
+  the focused PHPUnit and shell tests and confirm the expected failures.
+- [ ] **Step 2 (GREEN):** Update the command and preflight checks to validate
+  `CMS_FRONTEND_URL` and the admin-only session domain while retaining public
+  `FRONTEND_URL` checks for public URLs.
+- [ ] **Step 3 (VERIFY):** Run the focused PHPUnit test, shell test, and
+  `php artisan auth:doctor` with test-only aligned and misaligned configurations.
+- [ ] **Step 4 (COMMIT):** `test(auth): verify CMS origin preflight`
+
+#### Ticket-003: Restrict Sanctum cookies and browser auth to the CMS host
+
+- **Blocked by:** Tickets 001–002.
+- **Target Seam:** Admin CSRF bootstrap and `frontend/src/proxy.ts` session gate.
+- **Upstream Ref:** Design: Origin, Cookie, and API Contract; Legacy cookie
+  transition; ADR-0010.
+- **File Impact:** `backend/config/session.php`, `backend/config/sanctum.php`,
+  `frontend/src/proxy.ts`, `frontend/src/proxy.test.ts`,
+  `backend/tests/Feature/AuthOriginCookieScopeTest.php` (new) — **Size M**.
+- [ ] **Step 1 (RED):** Test that the session cookie uses
+  `web-cms-admin-session`, its domain is `.admin.pn-tanahgrogot.go.id`, Sanctum
+  recognizes the admin frontend/API hosts, and the public host cannot satisfy
+  the CMS proxy gate. Run the focused backend test and
+  `cd frontend && npx vitest run src/proxy.test.ts`; verify failures first.
+- [ ] **Step 2 (GREEN):** Apply the new cookie name/domain/stateful hosts and make
+  the Next proxy use the same cookie name. Keep local test configuration
+  supported without adding production fallbacks.
+- [ ] **Step 3 (VERIFY):** Re-run the focused backend and frontend tests; verify
+  CSRF bootstrap and a CMS session use the admin API origin in a browser test.
+- [ ] **Step 4 (COMMIT):** `feat(auth): scope CMS session to admin hosts`
+
+#### Ticket-004: Reject admin API requests on the wrong host or origin
+
+- **Blocked by:** Ticket-003.
+- **Target Seam:** Stateful admin route middleware.
+- **Upstream Ref:** Design: Origin, Cookie, and API Contract; Host Routing;
+  Verification Plan.
+- **File Impact:**
+  `backend/app/Http/Middleware/RequireCmsOrigin.php` (new),
+  `backend/app/Http/Middleware/EnsureApiHost.php` (new),
+  `backend/routes/api.php`, `backend/routes/web.php`,
+  `backend/tests/Feature/Middleware/RouteMiddlewareMatrixTest.php`,
+  `backend/tests/Feature/Middleware/CmsOriginGuardTest.php` (new) — **Size L**.
+- [ ] **Step 1 (RED):** Add matrix tests proving `api.pn` rejects admin/auth,
+  Sanctum, Filament, and updater routes; `api.admin` accepts intended API and
+  web routes; stateful admin endpoints reject missing/public `Origin`; and
+  personal-token imports remain valid without a browser Origin. Confirm focused
+  tests fail.
+- [ ] **Step 2 (GREEN):** Add host enforcement and exact CMS-Origin validation
+  before stateful controllers. Trust only the configured request Host provided
+  by the known reverse-proxy topology; do not authorize from an untrusted
+  forwarded-host header.
+- [ ] **Step 3 (VERIFY):** Run
+  `cd backend && php artisan test --filter='RouteMiddlewareMatrixTest|CmsOriginGuardTest|SippPushImportTest'`.
+  Check route list/middleware order and confirm public signed reads remain
+  available on `api.pn`.
+- [ ] **Step 4 (COMMIT):** `feat(auth): enforce CMS API host boundary`
+
+#### Ticket-005: Make SIPP diagnostics use safe HTTP methods
+
+- **Blocked by:** Ticket-004.
+- **Target Seam:** SIPP status and ping routes.
+- **Upstream Ref:** Design: CSP and Translation Boundary; Verification Plan.
+- **File Impact:**
+  `backend/app/Http/Controllers/Api/V1/Admin/AdminSippScheduleController.php`,
+  `backend/routes/api.php`, `frontend/src/lib/cms-admin/sipp.ts`,
+  `frontend/src/lib/cms-admin/sipp.test.ts` (new),
+  `backend/tests/Feature/SippPingTest.php`,
+  `backend/tests/Feature/Api/V1/Admin/SippScheduleSyncEndpointTest.php`,
+  `backend/tests/Feature/IntegrationRunCoordinatorTest.php` — **Size L** (seven
+  files, one SIPP endpoint lifecycle).
+- [ ] **Step 1 (RED):** Assert `ping` is POST, SIPP status GET does not finalize
+  stale runs, the admin client sends POST for ping, and the existing sync/start
+  path still finalizes stale runs. Replace the current status-GET finalization
+  assertion with the read-only contract. Confirm endpoint/client tests fail.
+- [ ] **Step 2 (GREEN):** Move SIPP `ping` to POST and remove reconciliation
+  side effects from the status GET. Keep UI calls and response envelopes intact.
+- [ ] **Step 3 (VERIFY):** Run the focused backend and frontend checks:
+
+  ```bash
+  cd backend && php artisan test --filter='SippPingTest|SippScheduleSyncEndpointTest|IntegrationRunCoordinatorTest'
+  cd frontend && npx vitest run src/lib/cms-admin/sipp.test.ts
+  cd frontend && npm run typecheck
+  ```
+- [ ] **Step 4 (COMMIT):** `fix(sipp): keep status reads side-effect free`
+
+#### Ticket-006: Keep RSS and YouTube status reads observational
+
+- **Blocked by:** Ticket-004.
+- **Target Seam:** `AdminRssController::status()` and
+  `AdminYoutubeFeedController::status()`.
+- **Upstream Ref:** Design: CSP and Translation Boundary; Verification Plan.
+- **File Impact:**
+  `backend/app/Http/Controllers/Api/V1/Admin/AdminRssController.php`,
+  `backend/app/Http/Controllers/Api/V1/Admin/AdminYoutubeFeedController.php`,
+  `backend/tests/Feature/Api/V1/Admin/IntegrationStatusReadOnlyTest.php` (new) —
+  **Size S**.
+- [ ] **Step 1 (RED):** Prove status GETs leave stale integration runs unchanged
+  and verify the existing sync-start path still performs required reconciliation.
+- [ ] **Step 2 (GREEN):** Remove reconciliation side effects from RSS and YouTube
+  status handlers; do not weaken sync lifecycle behavior.
+- [ ] **Step 3 (VERIFY):** Run the new feature test and
+  `cd backend && php artisan test --filter='IntegrationSyncTest|IntegrationRunCoordinatorTest'`.
+- [ ] **Step 4 (COMMIT):** `fix(integrations): keep status reads read-only`
+
+- [ ] **VERIFY PHASE 1:** Run focused backend tests for Tickets 001–006 and
+  `cd backend && composer test` on an idle test environment. Do not run the
+  preflight while a dev server is handling requests; it clears bootstrap cache.
+- [ ] **APPROVAL PHASE 1:** Stop for user confirmation before Phase 2.
+
+### Phase 2: Preserve public preview, media, and host behavior
+
+#### Ticket-007: Generate previews for the public origins
+
+- **Blocked by:** Ticket-001.
+- **Target Seam:** `PreviewUrl::for()`.
+- **Upstream Ref:** Design: Current Risk and Load-bearing Constraints; Origin,
+  Cookie, and API Contract; Acceptance Criteria.
+- **File Impact:** `backend/config/app.php`,
+  `backend/app/Support/PreviewUrl.php`,
+  `backend/tests/Feature/PreviewApiTest.php` — **Size S**.
+- [ ] **Step 1 (RED):** Add a regression test that creates a preview while the
+  request host is `api.admin`, asserts the preview page uses public
+  `FRONTEND_URL`, and proves its signed API URL validates on `api.pn` but not on
+  `api.admin`.
+- [ ] **Step 2 (GREEN):** Map `app.frontend_url` from `FRONTEND_URL`; generate
+  the signed API URL against public `APP_URL` using an isolated URL-generation
+  seam. Never leave a mutated shared URL generator root behind.
+- [ ] **Step 3 (VERIFY):** Run
+  `cd backend && php artisan test --filter=PreviewApiTest` and public preview
+  contract tests.
+- [ ] **Step 4 (COMMIT):** `fix(preview): pin signed URLs to public API`
+
+#### Ticket-008: Keep public media and PDF delivery on the public API
+
+- **Blocked by:** Ticket-003.
+- **Target Seam:** `resolveBrowserMediaUrl()` and `attachmentProxyUrl()`.
+- **Upstream Ref:** Design: Origin, Cookie, and API Contract; CSP and Translation
+  Boundary; Verification Plan.
+- **File Impact:** `frontend/src/lib/api-config.ts`,
+  `frontend/src/lib/api-config.test.ts`, `frontend/src/lib/attachment.ts`,
+  `frontend/src/lib/attachment.test.ts`,
+  `frontend/src/app/api/attachment/[...path]/route.test.ts` — **Size M**.
+- [ ] **Step 1 (RED):** Add tests proving public storage paths resolve through
+  `NEXT_PUBLIC_PUBLIC_MEDIA_BASE_URL`, CMS admin API calls still use
+  `NEXT_PUBLIC_BACKEND_API_BASE_URL`, and `attachmentProxyUrl()` accepts the
+  explicit public media origin but rejects unrelated origins. Pin the proxy's
+  server-side upstream to `BACKEND_API_BASE_URL`.
+- [ ] **Step 2 (GREEN):** Split the browser media resolver from the admin API
+  resolver and extend the same-origin PDF proxy's approved source-origin check.
+  Do not accept a browser-supplied upstream URL.
+- [ ] **Step 3 (VERIFY):** Run the focused frontend suites:
+
+  ```bash
+  cd frontend && npx vitest run \
+    src/lib/api-config.test.ts \
+    src/lib/attachment.test.ts \
+    'src/app/api/attachment/[...path]/route.test.ts'
+  ```
+- [ ] **Step 4 (COMMIT):** `fix(media): keep public assets on public API`
+
+#### Ticket-009: Keep maintenance retry on the public origin
+
+- **Blocked by:** Ticket-008.
+- **Target Seam:** Maintenance retry health request.
+- **Upstream Ref:** Design: Frontend build/runtime environment; CSP and Translation
+  Boundary; Verification Plan.
+- **File Impact:** `frontend/src/app/maintenance/page.tsx`,
+  `frontend/src/app/api/public/health/route.ts` (new),
+  `frontend/src/app/api/public/health/route.test.ts` (new),
+  `frontend/src/app/maintenance/page.test.tsx` (new) — **Size S**.
+- [ ] **Step 1 (RED):** Assert the public browser retries only a same-origin health
+  handler and that the handler checks the public API server-side; no browser
+  request targets `api.admin`.
+- [ ] **Step 2 (GREEN):** Route maintenance retry through the allowlisted
+  same-origin Next handler, retaining timeout and fail-open behavior.
+- [ ] **Step 3 (VERIFY):** Run the new route/page tests and
+  `cd frontend && npm run typecheck`.
+- [ ] **Step 4 (COMMIT):** `fix(maintenance): probe public health same-origin`
+
+#### Ticket-010: Route each frontend host to its intended application surface
+
+- **Blocked by:** Tickets 003, 004, and 008.
+- **Target Seam:** `proxy()` host/path routing.
+- **Upstream Ref:** Design: Host Routing; Verification Plan; approved host layout.
+- **File Impact:** `frontend/src/proxy.ts`, `frontend/src/proxy.test.ts` — **Size S**.
+- [ ] **Step 1 (RED):** Test public `/cms` redirects preserve path/query to the
+  admin host; admin `/` redirects to `/cms/login`; `/cms/*`, `/_next/*`,
+  `/assets/*`, `/pdf.worker.min.js`, `/maintenance`, `/api/attachment/*`, and
+  public-only `/api/public/*` survive on the correct hosts; unknown/missing
+  hosts receive a restrictive 404; CMS host does not serve public content
+  routes. Verify `www` redirects to the apex or is handled as an explicit public
+  alias.
+- [ ] **Step 2 (GREEN):** Add exact host routing using configured origins. Keep
+  host checks independent of untrusted forwarded-host values and preserve full
+  document navigation across origins.
+- [ ] **Step 3 (VERIFY):** Run `cd frontend && npx vitest run src/proxy.test.ts`
+  and browser-check apex, `www`, admin, nested API, and unknown-host behavior.
+  Confirm `www` is canonicalized before Next, or receives the same public CSP
+  and translation allowlist if it remains served.
+- [ ] **Step 4 (COMMIT):** `feat(routing): isolate CMS frontend host`
+
+#### Ticket-011: Scope translation CSP to eligible public routes
+
+- **Blocked by:** Ticket-010 and prerequisite P0 (translation runtime integrated).
+- **Target Seam:** Shared translator route eligibility and
+  `contentSecurityPolicy()` host/path rules.
+- **Upstream Ref:** Design: CSP and Translation Boundary; ADR-0010; public
+  translation prerequisite.
+- **File Impact:** `frontend/src/lib/gtranslate.ts`,
+  `frontend/src/lib/csp-headers.ts`, `frontend/next.config.ts`,
+  `frontend/src/lib/gtranslate.test.ts`,
+  `frontend/src/lib/csp-headers.test.ts`, `frontend/next.config.test.ts` —
+  **Size L** (single coupled trust-policy seam).
+- [ ] **Step 1 (RED):** Pin the public route allowlist and explicit denylist;
+  eligible paths are `/`, `/aplikasi`, `/artikel`, `/berita`, `/galeri`,
+  `/halaman`, `/hubungi-kami`, `/jadwal-sidang`, `/kebijakan-privasi`,
+  `/kegiatan`, `/lelang`, `/liputan`, `/maklumat-pelayanan`, `/pencarian`,
+  `/pengumuman`, `/prestasi`, `/relaas`, `/statistik-perkara`, `/status`,
+  `/survei`, and `/ucapan` (prefixes include nested paths). Deny `/preview`,
+  `/cms`, `/api`, `/maintenance`, and `/_next`. Assert provider sources never
+  appear on denied/unknown hosts. Also pin exact directive tokens, strict base
+  policy, CSP rule precedence, and CMS API exclusion from public `connect-src`.
+- [ ] **Step 2 (GREEN):** Derive translator runtime eligibility and
+  `translationCspSourcePatterns()` from the same allowlist. Add only exact
+  provider origins on eligible public host/path rules. Keep public
+  `connect-src` free of `api.admin`; CMS `connect-src` allows only its admin API.
+  Public `media-src` allows `api.pn` for direct video; public PDF iframes use
+  `api.pn` in `frame-src`, while pdf.js continues through the same-origin proxy.
+  CMS preview `media-src`/`frame-src` allow only the public media and admin API
+  origins required by their previews. Preserve existing fonts/embeds and do not
+  add `unsafe-eval`, wildcards, or provider image permissions.
+- [ ] **Step 3 (VERIFY):** Run
+  `cd frontend && npx vitest run src/lib/gtranslate.test.ts src/lib/csp-headers.test.ts next.config.test.ts`,
+  then inspect effective headers for root, public nested routes, CMS, preview,
+  maintenance, and unknown hosts. Check for upstream Apache CSP intersection.
+- [ ] **Step 4 (COMMIT):** `fix(security): scope translator CSP by host`
+
+- [ ] **VERIFY PHASE 2:** Run focused backend preview tests and frontend media,
+  proxy, health, translator, and CSP suites; run frontend typecheck and lint.
+- [ ] **APPROVAL PHASE 2:** Stop for user confirmation before Phase 3.
+
+### Phase 3: Make release and operator configuration preserve the split
+
+#### Ticket-012: Require explicit browser origin build inputs
+
+- **Blocked by:** Tickets 003, 008, and 011.
+- **Target Seam:** `check-browser-base.mjs` production build validation.
+- **Upstream Ref:** Design: Frontend build/runtime environment; CON-005.
+- **File Impact:** `.github/workflows/release.yml`,
+  `frontend/scripts/check-browser-base.mjs`,
+  `frontend/scripts/check-browser-base.test.mjs` (new),
+  `frontend/.env.production.example` — **Size S**.
+- [ ] **Step 1 (RED):** Add tests/build checks rejecting a missing, malformed,
+  loopback, public-as-admin, or mismatched `CMS_FRONTEND_URL`, admin API base,
+  and public media base. Confirm the existing public-API fallback fails the
+  new expectation.
+- [ ] **Step 2 (GREEN):** Require the existing
+  `NEXT_PUBLIC_BACKEND_API_BASE_URL` variable to explicitly target `api.admin`,
+  add `NEXT_PUBLIC_PUBLIC_MEDIA_BASE_URL`, require `CMS_FRONTEND_URL` at build
+  time, and remove derivation of the admin base from `PRODUCTION_API_URL`.
+- [ ] **Step 3 (VERIFY):** Run the new Node test, release workflow validation,
+  and `cd frontend && npm run build:cpanel` with isolated non-production test
+  origins.
+- [ ] **Step 4 (COMMIT):** `build(release): require split origin inputs`
+
+#### Ticket-013: Bind browser artifact receipts to every public base
+
+- **Blocked by:** Ticket-012.
+- **Target Seam:** `check-browser-artifact.mjs` receipt and cPanel package check.
+- **Upstream Ref:** Design: Frontend build/runtime environment; Verification Plan.
+- **File Impact:** `frontend/scripts/check-browser-artifact.mjs`,
+  `frontend/scripts/check-browser-artifact.test.mjs`,
+  `ops/scripts/cpanel-package.sh`, `ops/scripts/cpanel-package.test.sh` — **Size S**.
+- [ ] **Step 1 (RED):** Prove an artifact receipt pins the admin API base, public
+  media base, and CMS frontend origin; stale or cross-target receipts and
+  packaging without explicit values fail.
+- [ ] **Step 2 (GREEN):** Extend the receipt and package validation to record and
+  compare all public browser bases without putting server secrets in the receipt.
+- [ ] **Step 3 (VERIFY):** Run
+  `cd frontend && node --test scripts/check-browser-artifact.test.mjs` and
+  `bash ops/scripts/cpanel-package.test.sh`.
+- [ ] **Step 4 (COMMIT):** `build(release): pin split origins in receipt`
+
+#### Ticket-014: Generate office push commands for the CMS API host
+
+- **Blocked by:** Tickets 004 and 012.
+- **Target Seam:** Generated SIPP/case-statistics push command.
+- **Upstream Ref:** Design: Backend environment; Host Routing; ADR-0010.
+- **File Impact:** `backend/config/services.php`,
+  `backend/app/Http/Controllers/Api/V1/Admin/AdminSippScheduleController.php`,
+  `backend/app/Console/Commands/IssueSippPushToken.php`,
+  `backend/app/Console/Commands/PushSippToProduction.php`,
+  `backend/tests/Feature/SippPushTokenTest.php`,
+  `backend/tests/Feature/SippPushCommandTest.php`, `ops/SIPP-PUSH.md` —
+  **Size L** (single runner contract; seven files).
+- [ ] **Step 1 (RED):** Assert generated instructions and runner defaults target
+  `CMS_API_URL` / `api.admin`, never public `APP_URL`; prove stateless personal
+  token imports still work on the admin host without a browser Origin.
+- [ ] **Step 2 (GREEN):** Add `CMS_API_URL` config and update generated commands,
+  command examples, and tests. Do not change token scope or output secrecy.
+- [ ] **Step 3 (VERIFY):** Run
+  `cd backend && php artisan test --filter='SippPushTokenTest|SippPushCommandTest|SippPushImportTest'`.
+- [ ] **Step 4 (COMMIT):** `fix(sipp): target isolated CMS API`
+
+#### Ticket-015: Rehearse the cPanel and Updater host contract
+
+- **Blocked by:** Tickets 012–014.
+- **Target Seam:** cPanel environment/preflight and Updater V2 smoke inputs.
+- **Upstream Ref:** Design: Approved Host Layout; Cutover and Rollback; ADR-0010.
+- **File Impact:** `backend/config/updater.php`, `ops/cpanel.env.template`,
+  `ops/ENVIRONMENT.md`, `ops/CPANEL_DEPLOYMENT.md`, `ops/DEPLOYMENT.md`,
+  `ops/scripts/cpanel-preflight.sh`,
+  `backend/tests/Feature/Updater/V2/ProductionRuntimeProofTest.php` — **Size L**.
+- [ ] **Step 1 (RED):** Add/update preflight assertions proving the nested admin
+  TLS/host mapping, public Next smoke base, real homepage marker, and real static
+  asset path are required. Verify current API-host smoke examples fail the new
+  contract.
+- [ ] **Step 2 (GREEN):** Keep the Next app root/process shared with the sealed
+  Updater; move only the CMS/admin operations to `api.admin`. Keep
+  `UPDATER_SMOKE_BASE_URL` on the public Next host and use
+  `/assets/pn-tanah-grogot-logo.png` as the static-asset probe. Reconcile the
+  host/API environment examples without changing updater package source.
+- [ ] **Step 3 (VERIFY):** Run focused preflight/shell checks and
+  `cd backend && php artisan test --filter=ProductionRuntimeProofTest`. Rehearse
+  DNS/TLS aliases in a non-production environment and check forwarded Host
+  behavior.
+- [ ] **Step 4 (COMMIT):** `docs(ops): document isolated CMS cutover`
+
+#### Ticket-016: Reconcile the effective session-driver contract
+
+- **Blocked by:** Ticket-015 and operator confirmation of the effective
+  production `SESSION_DRIVER` and desired cPanel source of truth.
+- **Target Seam:** cPanel preflight/session environment contract.
+- **Upstream Ref:** Design: Origin, Cookie, and API Contract; Legacy cookie
+  transition; Cutover and Rollback; RISK-003.
+- **File Impact:** `ops/cpanel.env.template`,
+  `ops/scripts/cpanel-preflight.sh`, `backend/.env.example`,
+  `docker/backend/entrypoint.sh`, `ops/ENVIRONMENT.md`,
+  `ops/CPANEL_DEPLOYMENT.md`, `ops/DEPLOYMENT.md`,
+  `ops/scripts/session-driver-contract.test.sh` (new) — **Size L**.
+- [ ] **Step 1 (RED):** Add a contract test proving the cPanel template,
+  preflight, Docker entrypoint, backend example, and operator runbooks agree on
+  the confirmed driver. Confirm the current `file` versus `database` mismatch
+  fails.
+- [ ] **Step 2 (GREEN):** After the operator confirms the effective production
+  driver, reconcile all examples and validators to that choice. Keep revocation
+  conditional: database rows for `database`, configured session files for
+  `file`. Do not clear any production store in this ticket.
+- [ ] **Step 3 (VERIFY):** Run the new contract test, cPanel preflight tests, and
+  `bash -n` on modified shell scripts. Verify both driver-specific revocation
+  instructions without executing them.
+- [ ] **Step 4 (COMMIT):** `fix(ops): align session driver contract`
+
+- [ ] **VERIFY PHASE 3:** Run release-base, receipt/package, SIPP runner,
+  Updater smoke, and session-driver contract tests. Confirm production values
+  are not required or emitted by tests.
+- [ ] **APPROVAL PHASE 3:** Stop for user confirmation before final verification.
+
+### Phase 4: Cross-origin rehearsal and release gate
+
+#### Ticket-017: Verify the complete host and trust matrix
+
+- **Blocked by:** Tickets 001–016 and prerequisite P0.
+- **Target Seam:** Browser-visible behavior across public, CMS, and API hosts.
+- **Upstream Ref:** Design: Verification Plan; Acceptance Criteria; CON-001–004.
+- **File Impact:** Existing focused tests from previous tickets plus a browser
+  rehearsal record in the plan execution log — **Size M**.
+- [ ] **Step 1 (RED):** Before release, run the host/path matrix and record any
+  failing public image, PDF, preview, CMS login/CSRF, status GET, redirect, or CSP
+  assertion. Do not enable production translation to make a test pass.
+- [ ] **Step 2 (GREEN):** Resolve failures only within approved scope; no
+  production DNS, session-store clearing, or deployment action occurs here.
+- [ ] **Step 3 (VERIFY):** Run `cd backend && composer test`,
+  `cd frontend && npm run test`, `npm run typecheck`, `npm run lint`,
+  `npm run check:client-boundary`, `npm run check:isr-manifest`,
+  `npm run scan:secrets`, and applicable release build/receipt checks. Complete
+  the browser matrix: public opt-in translation, public hard navigation,
+  `/cms` redirect, admin login/CSRF, public-origin admin rejection, signed
+  previews, PDF/video/media loads, maintenance retry, and unknown-host deny.
+  Do not run `composer test` while a dev server is mid-request; its preflight
+  removes `bootstrap/cache/*.php`.
+- [ ] **Step 4 (COMMIT):** No production cutover commit is created by this gate.
+  Commit any approved test/code fix in its owning ticket before repeating the
+  gate. Production cutover remains a separate operator-approved action.
+
+- [ ] **VERIFY PHASE 4:** All focused and full suites pass; no skipped tests,
+  suppressions, or weakened assertions; browser and host checks match the
+  acceptance criteria.
+- [ ] **APPROVAL PHASE 4:** Stop and obtain explicit operator approval before
+  DNS/TLS, production environment, session revocation, or deployment work.
+
+## 5. Rollback and Recovery Plan
+
+- **RBCK-001 — Application rollback:** Redeploy the prior frontend artifact and
+  restore the prior auth/CORS/session/API/media environment as a coordinated
+  release. The old and new browser API bases are build-time contracts; do not
+  roll back only one side.
+- **RBCK-002 — Session recovery:** Session-name/domain changes require users to
+  sign in again. In a separately approved operation, revoke sessions according
+  to the effective `SESSION_DRIVER`: clear the database session rows or remove
+  session files from the configured storage path. Expire legacy parent-domain
+  session and XSRF cookies; never relabel a legacy session ID as the new cookie.
+- **RBCK-003 — Host routing:** Keep existing public host paths available until
+  the admin/API aliases pass rehearsal. If the new host is unhealthy, disable
+  the new redirects and restore the previous frontend artifact and proxy config;
+  do not broaden CORS or cookie scope as an emergency workaround.
+- **RBCK-004 — Updater:** Do not edit or split `packages/updater/src/` as part of
+  rollback. Restore only verified environment inputs and the prior frontend
+  artifact; use the existing Updater V2 recovery runbook for updater failures.
+- **RBCK-005 — Provider:** If GTranslate fails verification, remove its public
+  CSP/script permission and leave CMS host isolation intact. Do not restore
+  same-origin provider execution while admin sessions are available.
+
+## 6. Final Floor-Guard Gate
+
+- [ ] All backend unit, feature, contract, and middleware tests pass.
+- [ ] All frontend Vitest suites, typecheck, lint, client-boundary, ISR, and
+  release artifact checks pass.
+- [ ] Pint and Larastan pass; no PHP, TypeScript, or ESLint suppressions added.
+- [ ] Coverage remains at or above `CONSTRAINTS.md` targets: backend 85% lines;
+  frontend 80% lines and 75% branches (never below the CI floors).
+- [ ] No test was skipped and no existing assertion was removed or weakened.
+- [ ] Public translation origins are absent from CMS/preview/unknown-host CSP.
+- [ ] Public `FRONTEND_URL`, signed preview API origin, public media origin, and
+  CMS API origin are independently tested.
+- [ ] cPanel smoke checks target the public Next homepage/static asset; Filament
+  and CMS auth operations target `api.admin`.
+- [ ] Production cutover has separate explicit operator approval.
