@@ -1,0 +1,31 @@
+plan-cms-origin-isolation-2026-10-19.md
+  s_4779c4cda417f6::t_98118a9535678a 24-29,180,186,189,192
+backend/app/Providers/AppServiceProvider.php
+  s_4779c4cda417f6::t_b08d49f0c8d603 132-134,148
+backend/tests/Unit/Support/AuthOriginConfigTest.php
+  s_4779c4cda417f6::t_b484409846d8de 1-69,80-101
+  s_4779c4cda417f6::t_4c0a4a9392f1ad 70-79
+backend/app/Support/AuthOriginConfig.php
+  s_4779c4cda417f6::t_1bad26051eccd1 173-181
+  s_4779c4cda417f6::t_d5f5b1bf0d1179 10-12,14-15,17,21-22,27-28,35,43-50,52-53,59,65,69-82,147-161,166,168,170-172,182-184,186,192,194-214,219-226
+  s_4779c4cda417f6::t_9008a04c7ceaba 193
+  s_4779c4cda417f6::t_6f12d840559721 185
+backend/config/cors.php
+  s_4779c4cda417f6::t_3767ee74404d37 5-8,14-16,18,21-23
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "b4458df476231924fc1370ae255d940a947a3897",
+  "prompts": {},
+  "sessions": {
+    "s_4779c4cda417f6": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_eb123a902ffe1LpXBio1O56Hcf",
+        "model": "unknown"
+      },
+      "human_author": "ragrin <kwanterpepen@gmail.com>"
+    }
+  }
+}
