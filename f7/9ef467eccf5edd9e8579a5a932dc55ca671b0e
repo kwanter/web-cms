@@ -1,0 +1,27 @@
+instructions/memory.instructions.md
+  s_4779c4cda417f6::t_faf9e28074cf04 58-87
+  s_4779c4cda417f6::t_b04b8ec32e1348 88-113
+docs/audit/consistency-audit-cms-origin-isolation-2026-10-19.md
+  s_4779c4cda417f6::t_e42310f5e78c58 2-9
+  s_4779c4cda417f6::t_a657b74999a027 1,10-11,14-124
+  s_4779c4cda417f6::t_a719082fde50a6 12-13
+plan-cms-origin-isolation-2026-10-19.md
+  s_4779c4cda417f6::t_aa536dc390a305 536,541,544-545,547-548,550-551,553-554,557-577,579-580,585,587,603-605,652-653
+  s_4779c4cda417f6::t_5ae9ffa2653305 55-62,224-228,230-232,234-235
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "f79ef467eccf5edd9e8579a5a932dc55ca671b0e",
+  "prompts": {},
+  "sessions": {
+    "s_4779c4cda417f6": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_eb123a902ffe1LpXBio1O56Hcf",
+        "model": "unknown"
+      },
+      "human_author": "ragrin <kwanterpepen@gmail.com>"
+    }
+  }
+}
