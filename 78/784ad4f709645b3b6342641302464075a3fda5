@@ -1,0 +1,20 @@
+docs/superpowers/specs/2026-10-19-homepage-role-model-change-agents-design.md
+  s_4779c4cda417f6::t_7343fb884f1395 1-2,4-150
+  s_4779c4cda417f6::t_44941e647c487f 3
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "78784ad4f709645b3b6342641302464075a3fda5",
+  "prompts": {},
+  "sessions": {
+    "s_4779c4cda417f6": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_eb123a902ffe1LpXBio1O56Hcf",
+        "model": "unknown"
+      },
+      "human_author": "ragrin <kwanterpepen@gmail.com>"
+    }
+  }
+}
