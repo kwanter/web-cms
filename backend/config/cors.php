@@ -2,24 +2,25 @@
 
 $frontendUrl = env('FRONTEND_URL');
 $frontendUrl = is_string($frontendUrl) && trim($frontendUrl) !== '' ? trim($frontendUrl) : null;
+$cmsFrontendUrl = env('CMS_FRONTEND_URL');
+$cmsFrontendUrl = is_string($cmsFrontendUrl) && trim($cmsFrontendUrl) !== ''
+    ? rtrim(trim($cmsFrontendUrl), '/')
+    : null;
 
 return [
     'paths' => ['api/*', 'sanctum/csrf-cookie'],
     'allowed_methods' => ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
 
-    // TICKET-03: the frontend origin lives here so the env() read happens once,
-    // during config resolution (cache-safe). Runtime consumers — the CORS
-    // allowlist below, App\Support\AuthOriginConfig, the boot check, and
-    // `auth:doctor` — read config('cors.frontend_url'), never env(), so they
-    // keep working after `php artisan config:cache`.
+    // Resolve both origins during config loading so runtime auth validation
+    // remains config-cache-safe. FRONTEND_URL is public identity; the CMS
+    // frontend alone is allowed to make credentialed browser requests.
     'frontend_url' => $frontendUrl,
+    'cms_frontend_url' => $cmsFrontendUrl,
 
     // No hardcoded environment-specific default. The allowed origin is
-    // FRONTEND_URL only; when unset the allowlist is empty (fail closed — deny
-    // cross-origin credentialed requests) rather than silently allowing some
-    // other environment's origin. AppServiceProvider::boot() asserts
-    // FRONTEND_URL is set and stateful-aligned in production.
-    'allowed_origins' => $frontendUrl === null ? [] : [$frontendUrl],
+    // CMS_FRONTEND_URL only; when unset the allowlist is empty (fail closed).
+    // Never add the public frontend origin to credentialed admin CORS.
+    'allowed_origins' => $cmsFrontendUrl === null ? [] : [$cmsFrontendUrl],
     'allowed_origins_patterns' => [],
     'allowed_headers' => [
         'Accept',
