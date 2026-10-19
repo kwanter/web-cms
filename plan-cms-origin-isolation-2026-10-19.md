@@ -21,10 +21,12 @@ Enforce the separation at CORS, Laravel host/origin guards, Next host routing,
 and host-specific CSP; no single layer is treated as the security boundary.
 
 The public-translation implementation currently exists as uncommitted work in
-the sibling `feature/local-image-previews` worktree. **Implementation is blocked
-until that work is finalized and integrated into the shared base.** Do not copy,
-merge, or edit that sibling worktree from this plan branch. The host/CSP tickets
-depend on its translator runtime and route eligibility contract.
+the sibling `feature/local-image-previews` worktree. **P0 blocks implementation
+until that work is finalized and integrated into the shared base.** By explicit
+user direction, only backend-only Ticket-001 may proceed before P0; all other
+tickets remain blocked. Do not copy, merge, or edit that sibling worktree from
+this plan branch. The host/CSP tickets depend on its translator runtime and
+route eligibility contract.
 
 Execute tickets sequentially. The graph shows technical dependencies; it does
 not authorize parallel branch execution.
@@ -175,19 +177,19 @@ effective session-driver values are verification gates, not assumed facts.
 - **File Impact:** `backend/app/Support/AuthOriginConfig.php`,
   `backend/config/cors.php`, `backend/app/Providers/AppServiceProvider.php`,
   `backend/tests/Unit/Support/AuthOriginConfigTest.php` (new) — **Size M**.
-- [ ] **Step 1 (RED):** Add focused tests proving public `FRONTEND_URL` remains
+- [x] **Step 1 (RED):** Add focused tests proving public `FRONTEND_URL` remains
   distinct from `CMS_FRONTEND_URL`, CMS auth validation rejects an unset/malformed
   CMS origin, `SESSION_DOMAIN` covers admin hosts but not public hosts, and
   config-cache-safe access uses `config()` values. Run
   `cd backend && php artisan test --filter=AuthOriginConfigTest` and confirm the
   new expectations fail.
-- [ ] **Step 2 (GREEN):** Add the CMS origin config accessor and alignment
+- [x] **Step 2 (GREEN):** Add the CMS origin config accessor and alignment
   validation. Keep `FRONTEND_URL` for public metadata/preview identity; make
   production boot validation fail closed on invalid CMS auth alignment.
-- [ ] **Step 3 (VERIFY):** Run the focused test, existing auth-related tests,
+- [x] **Step 3 (VERIFY):** Run the focused test, existing auth-related tests,
   `./vendor/bin/pint --test`, and `./vendor/bin/phpstan analyse` on changed PHP
   paths. Confirm no secrets are emitted in diagnostics.
-- [ ] **Step 4 (COMMIT):** `feat(auth): separate CMS origin validation`
+- [x] **Step 4 (COMMIT):** `feat(auth): separate CMS origin validation`
 
 #### Ticket-002: Make auth diagnostics and preflight report the CMS origin
 
