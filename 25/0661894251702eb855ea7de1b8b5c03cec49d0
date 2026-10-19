@@ -1,0 +1,79 @@
+backend/public/js/filament/forms/components/code-editor.js
+  s_4779c4cda417f6::t_f55fc3c9ee2b33 1-5,7-12,18,30-32,34-35,37-38
+backend/public/js/filament/tables/components/columns/toggle.js
+  s_4779c4cda417f6::t_f55fc3c9ee2b33 1
+backend/public/js/filament/forms/components/file-upload.js
+  s_4779c4cda417f6::t_f55fc3c9ee2b33 1-3,21,27,36,40
+backend/public/js/filament/forms/components/repeater.js
+  s_4779c4cda417f6::t_f55fc3c9ee2b33 1
+backend/public/js/filament/schemas/components/tabs.js
+  s_4779c4cda417f6::t_f55fc3c9ee2b33 1
+backend/public/js/filament/forms/components/checkbox-list.js
+  s_4779c4cda417f6::t_f55fc3c9ee2b33 1
+backend/public/js/filament/filament/app.js
+  s_4779c4cda417f6::t_f55fc3c9ee2b33 1
+backend/public/js/filament/forms/components/color-picker.js
+  s_4779c4cda417f6::t_f55fc3c9ee2b33 1
+backend/public/js/filament/widgets/components/chart.js
+  s_4779c4cda417f6::t_f55fc3c9ee2b33 3
+backend/public/js/filament/tables/components/columns/checkbox.js
+  s_4779c4cda417f6::t_f55fc3c9ee2b33 1
+backend/public/js/filament/actions/actions.js
+  s_4779c4cda417f6::t_f55fc3c9ee2b33 1
+backend/public/js/filament/forms/components/textarea.js
+  s_4779c4cda417f6::t_f55fc3c9ee2b33 1
+backend/public/js/filament/forms/components/slider.js
+  s_4779c4cda417f6::t_f55fc3c9ee2b33 1
+backend/public/js/filament/notifications/notifications.js
+  s_4779c4cda417f6::t_f55fc3c9ee2b33 1
+backend/public/css/filament/filament/app.css
+  s_4779c4cda417f6::t_f55fc3c9ee2b33 2
+backend/public/js/filament/support/support.js
+  s_4779c4cda417f6::t_f55fc3c9ee2b33 1,5,8,11,14,20,25
+backend/public/js/filament/forms/components/markdown-editor.js
+  s_4779c4cda417f6::t_f55fc3c9ee2b33 1,4-5,7,10-13,15,17-21,24-27,29-30,32-40,50-51
+backend/public/js/filament/forms/components/toggle-buttons.js
+  s_4779c4cda417f6::t_f55fc3c9ee2b33 1
+backend/public/js/filament/forms/components/builder.js
+  s_4779c4cda417f6::t_f55fc3c9ee2b33 1
+backend/public/js/filament/forms/components/text-input/password-reveal.js
+  s_4779c4cda417f6::t_f55fc3c9ee2b33 1
+backend/public/js/filament/forms/components/rich-editor.js
+  s_4779c4cda417f6::t_f55fc3c9ee2b33 1-7,9-10,12,14,16,18,20-28,30-32,34,104,106-107,110,113,116-117,120,123-124,126-127,129,131-132,135-139,141-142,144-154,158-161
+backend/public/js/filament/tables/components/columns/text-input.js
+  s_4779c4cda417f6::t_f55fc3c9ee2b33 1
+backend/public/js/filament/widgets/components/stats-overview/stat/chart.js
+  s_4779c4cda417f6::t_f55fc3c9ee2b33 1
+backend/public/js/filament/forms/components/key-value.js
+  s_4779c4cda417f6::t_f55fc3c9ee2b33 1
+backend/public/js/filament/forms/components/select.js
+  s_4779c4cda417f6::t_f55fc3c9ee2b33 1
+backend/public/js/filament/tables/components/columns/select.js
+  s_4779c4cda417f6::t_f55fc3c9ee2b33 1
+backend/public/js/filament/tables/tables.js
+  s_4779c4cda417f6::t_f55fc3c9ee2b33 1
+backend/public/js/filament/schemas/schemas.js
+  s_4779c4cda417f6::t_f55fc3c9ee2b33 1
+backend/public/js/filament/schemas/components/wizard.js
+  s_4779c4cda417f6::t_f55fc3c9ee2b33 1
+backend/public/js/filament/forms/components/date-time-picker.js
+  s_4779c4cda417f6::t_f55fc3c9ee2b33 1
+backend/composer.lock
+  s_4779c4cda417f6::t_0e801a44bc6cce 520-667,1288,1292,1296-1297,1333,1337,1341,1345-1346,1391,1395,1399,1403-1404,1415-1417,1444,1448,1452,1456-1457,1489,1493,1497,1501-1502,1536,1540,1544,1548-1549,1582,1586,1590,1594-1595,1627,1631,1635,1639-1640,1646,1652,1687,1691,1695,1699-1700,1733,1737,1741,1745-1746,1777
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "250661894251702eb855ea7de1b8b5c03cec49d0",
+  "prompts": {},
+  "sessions": {
+    "s_4779c4cda417f6": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_eb123a902ffe1LpXBio1O56Hcf",
+        "model": "unknown"
+      },
+      "human_author": "ragrin <kwanterpepen@gmail.com>"
+    }
+  }
+}
