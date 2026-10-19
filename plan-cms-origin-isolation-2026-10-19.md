@@ -52,13 +52,14 @@ graph TD
     T4 --> T14[CMS API URL for office push]
     T12 --> T15[Updater and cPanel cutover contract]
     T14 --> T15
-    T15 --> T16[Reconcile effective session driver]
-    T7 --> T17[Cross-origin rehearsal and final gate]
-    T9 --> T17
-    T11 --> T17
-    T13 --> T17
-    T15 --> T17
-    T16 --> T17
+    T15 --> T16[Align session driver configuration]
+    T16 --> T17[Document approved cookie/session cutover]
+    T7 --> T18[Cross-origin rehearsal and final gate]
+    T9 --> T18
+    T11 --> T18
+    T13 --> T18
+    T15 --> T18
+    T17 --> T18
 ```
 
 ### Execution preconditions
@@ -220,13 +221,18 @@ effective session-driver values are verification gates, not assumed facts.
 - [ ] **Step 1 (RED):** Test that the session cookie uses
   `web-cms-admin-session`, its domain is `.admin.pn-tanahgrogot.go.id`, Sanctum
   recognizes the admin frontend/API hosts, and the public host cannot satisfy
-  the CMS proxy gate. Run the focused backend test and
-  `cd frontend && npx vitest run src/proxy.test.ts`; verify failures first.
+  the CMS proxy gate. On both public and CMS frontend responses, assert expired
+  `Set-Cookie` headers for legacy `web-cms-session` and parent-domain
+  `XSRF-TOKEN` cookies (`Domain=.pn-tanahgrogot.go.id`, `Path=/`, expired/max-age
+  zero). Verify the new admin cookie remains independent. Run the focused backend
+  test and `cd frontend && npx vitest run src/proxy.test.ts`; confirm failures.
 - [ ] **Step 2 (GREEN):** Apply the new cookie name/domain/stateful hosts and make
-  the Next proxy use the same cookie name. Keep local test configuration
-  supported without adding production fallbacks.
+  the Next proxy use the same cookie name. During the migration release, expire
+  both legacy cookies on public and CMS host responses. Keep local test
+  configuration supported without adding production fallbacks.
 - [ ] **Step 3 (VERIFY):** Re-run the focused backend and frontend tests; verify
-  CSRF bootstrap and a CMS session use the admin API origin in a browser test.
+  CSRF bootstrap and a CMS session use the admin API origin in a browser test;
+  verify neither host retains the legacy cookies after its migration response.
 - [ ] **Step 4 (COMMIT):** `feat(auth): scope CMS session to admin hosts`
 
 #### Ticket-004: Reject admin API requests on the wrong host or origin
@@ -527,41 +533,58 @@ effective session-driver values are verification gates, not assumed facts.
   behavior.
 - [ ] **Step 4 (COMMIT):** `docs(ops): document isolated CMS cutover`
 
-#### Ticket-016: Reconcile the effective session-driver contract
+#### Ticket-016: Align the effective session-driver configuration
 
 - **Blocked by:** Ticket-015 and operator confirmation of the effective
   production `SESSION_DRIVER` and desired cPanel source of truth.
 - **Target Seam:** cPanel preflight/session environment contract.
-- **Upstream Ref:** Design: Origin, Cookie, and API Contract; Legacy cookie
-  transition; Cutover and Rollback; RISK-003.
+- **Upstream Ref:** Design: Origin, Cookie, and API Contract; RISK-003.
 - **File Impact:** `ops/cpanel.env.template`,
   `ops/scripts/cpanel-preflight.sh`, `backend/.env.example`,
-  `docker/backend/entrypoint.sh`, `ops/ENVIRONMENT.md`,
-  `ops/CPANEL_DEPLOYMENT.md`, `ops/DEPLOYMENT.md`,
-  `ops/scripts/session-driver-contract.test.sh` (new) — **Size L**.
+  `docker/backend/entrypoint.sh`,
+  `ops/scripts/session-driver-contract.test.sh` (new) — **Size M**.
 - [ ] **Step 1 (RED):** Add a contract test proving the cPanel template,
-  preflight, Docker entrypoint, backend example, and operator runbooks agree on
-  the confirmed driver. Confirm the current `file` versus `database` mismatch
-  fails.
+  preflight, Docker entrypoint, and backend example agree on the confirmed
+  driver. Confirm the current `file` versus `database` mismatch fails.
 - [ ] **Step 2 (GREEN):** After the operator confirms the effective production
-  driver, reconcile all examples and validators to that choice. Keep revocation
-  conditional: database rows for `database`, configured session files for
-  `file`. Do not clear any production store in this ticket.
+  driver, reconcile executable templates and preflight to that choice. Do not
+  select a production driver by assumption or clear any production store here.
 - [ ] **Step 3 (VERIFY):** Run the new contract test, cPanel preflight tests, and
-  `bash -n` on modified shell scripts. Verify both driver-specific revocation
-  instructions without executing them.
+  `bash -n` on modified shell scripts. Verify the effective driver is reported
+  consistently.
 - [ ] **Step 4 (COMMIT):** `fix(ops): align session driver contract`
 
+#### Ticket-017: Document approved cookie and session cutover
+
+- **Blocked by:** Tickets 003, 015, and 016.
+- **Target Seam:** Operator cutover and rollback runbook.
+- **Upstream Ref:** Design: Legacy cookie transition; Cutover and Rollback;
+  Acceptance Criteria.
+- **File Impact:** `ops/ENVIRONMENT.md`, `ops/CPANEL_DEPLOYMENT.md`,
+  `ops/DEPLOYMENT.md`, `ops/scripts/session-cutover-docs.test.sh` (new) — **Size M**.
+- [ ] **Step 1 (RED):** Add a documentation contract test requiring explicit
+  operator approval, effective-driver discovery, driver-specific session
+  revocation, expiration of both legacy cookie names on public/CMS hosts, forced
+  CMS re-login, and enabling translation only after browser verification.
+  Confirm the runbooks fail the contract.
+- [ ] **Step 2 (GREEN):** Document the production cutover as a separate
+  operator-approved step. For `database`, revoke database session rows; for
+  `file`, remove files only from the configured session path. Do not execute
+  either operation in implementation tickets.
+- [ ] **Step 3 (VERIFY):** Run the documentation contract test and review each
+  runbook's rollback path against the approved design.
+- [ ] **Step 4 (COMMIT):** `docs(ops): document cookie cutover gate`
+
 - [ ] **VERIFY PHASE 3:** Run release-base, receipt/package, SIPP runner,
-  Updater smoke, and session-driver contract tests. Confirm production values
-  are not required or emitted by tests.
+  Updater smoke, session-driver, and cookie-cutover contract tests. Confirm
+  production values are not required or emitted by tests.
 - [ ] **APPROVAL PHASE 3:** Stop for user confirmation before final verification.
 
 ### Phase 4: Cross-origin rehearsal and release gate
 
-#### Ticket-017: Verify the complete host and trust matrix
+#### Ticket-018: Verify the complete host and trust matrix
 
-- **Blocked by:** Tickets 001–016 and prerequisite P0.
+- **Blocked by:** Tickets 001–017 and prerequisite P0.
 - **Target Seam:** Browser-visible behavior across public, CMS, and API hosts.
 - **Upstream Ref:** Design: Verification Plan; Acceptance Criteria; CON-001–004.
 - **File Impact:** Existing focused tests from previous tickets plus a browser
@@ -577,7 +600,9 @@ effective session-driver values are verification gates, not assumed facts.
   `npm run scan:secrets`, and applicable release build/receipt checks. Complete
   the browser matrix: public opt-in translation, public hard navigation,
   `/cms` redirect, admin login/CSRF, public-origin admin rejection, signed
-  previews, PDF/video/media loads, maintenance retry, and unknown-host deny.
+  previews, PDF/video/media loads, maintenance retry, legacy-cookie expiration,
+  driver-aware session revocation rehearsal, forced CMS re-login, and unknown-host
+  deny. Keep production revocation/deployment gated on separate operator approval.
   Do not run `composer test` while a dev server is mid-request; its preflight
   removes `bootstrap/cache/*.php`.
 - [ ] **Step 4 (COMMIT):** No production cutover commit is created by this gate.
@@ -624,6 +649,8 @@ effective session-driver values are verification gates, not assumed facts.
 - [ ] Public translation origins are absent from CMS/preview/unknown-host CSP.
 - [ ] Public `FRONTEND_URL`, signed preview API origin, public media origin, and
   CMS API origin are independently tested.
+- [ ] Legacy parent-domain session/XSRF cookies expire on both public and CMS
+  responses; cutover docs require driver-aware revocation and explicit approval.
 - [ ] cPanel smoke checks target the public Next homepage/static asset; Filament
   and CMS auth operations target `api.admin`.
 - [ ] Production cutover has separate explicit operator approval.
