@@ -25,9 +25,20 @@ function fileToGalleryImage(file: AdminMediaFile): WpGalleryImage {
   };
 }
 
+function escapeHtmlAttribute(value: string): string {
+  return value
+    .replaceAll("&", "&amp;")
+    .replaceAll("\"", "&quot;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;");
+}
+
 export function buildGalleryHtml(images: WpGalleryImage[], columns: string): string {
-  const items = images.map((image) => `<figure class="wp-block-image"><img src="${image.src}" alt="${image.alt ?? ""}" /></figure>`).join("");
-  return `<figure class="wp-block-gallery columns-${columns}">${items}</figure><p></p>`;
+  const safeColumns = ["2", "3", "4"].includes(columns) ? columns : "3";
+  const items = images
+    .map((image) => `<img src="${escapeHtmlAttribute(image.src)}" alt="${escapeHtmlAttribute(image.alt ?? "")}" />`)
+    .join("");
+  return `<figure class="wp-block-gallery columns-${safeColumns}">${items}</figure><p></p>`;
 }
 
 export function WpGalleryInsertDialog({ open, onOpenChange, onInsert }: { open: boolean; onOpenChange: (open: boolean) => void; onInsert: (html: string) => void }) {
