@@ -209,7 +209,7 @@ effective session-driver values are verification gates, not assumed facts.
   `FRONTEND_URL` checks for public URLs.
 - [x] **Step 3 (VERIFY):** Run the focused PHPUnit test, shell test, and
   `php artisan auth:doctor` with test-only aligned and misaligned configurations.
-- [ ] **Step 4 (COMMIT):** `test(auth): verify CMS origin preflight`
+- [x] **Step 4 (COMMIT):** `test(auth): verify CMS origin preflight`
 
 #### Ticket-003: Restrict Sanctum cookies and browser auth to the CMS host
 

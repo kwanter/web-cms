@@ -8,12 +8,12 @@ use App\Support\AuthOriginConfig;
 use Illuminate\Console\Command;
 
 /**
- * TICKET-03: cross-origin auth alignment gate.
+ * Validate public identity and CMS authentication-origin alignment.
  *
- * Run before config:cache / deployment to catch a misaligned FRONTEND_URL /
- * SANCTUM_STATEFUL_DOMAINS / SESSION_COOKIE before it surfaces as silent
- * 401/419 auth failures. Prints the resolved values (no secrets) and exits
- * non-zero on any misalignment.
+ * Run before config:cache / deployment to catch misaligned FRONTEND_URL,
+ * CMS_FRONTEND_URL, Sanctum stateful domains, or session-cookie settings before
+ * they surface as silent 401/419 auth failures. Prints resolved values (no
+ * secrets) and exits non-zero on any misalignment.
  *
  * The same validation runs automatically in AppServiceProvider::boot() for
  * production web requests; this command lets operators check ahead of a deploy.
@@ -22,7 +22,7 @@ class AuthDoctorCommand extends Command
 {
     protected $signature = 'auth:doctor';
 
-    protected $description = 'Validate cross-origin auth alignment (FRONTEND_URL, Sanctum stateful domains, session cookie)';
+    protected $description = 'Validate public and CMS auth-origin alignment';
 
     public function handle(): int
     {
@@ -31,7 +31,10 @@ class AuthDoctorCommand extends Command
             ['Key', 'Value'],
             [
                 ['FRONTEND_URL', AuthOriginConfig::frontendUrl() ?? '(unset)'],
-                ['frontend host', AuthOriginConfig::frontendHost() ?? '(unset)'],
+                ['public frontend host', AuthOriginConfig::frontendHost() ?? '(unset)'],
+                ['CMS_FRONTEND_URL', AuthOriginConfig::cmsFrontendUrl() ?? '(unset)'],
+                ['CMS frontend host', AuthOriginConfig::cmsFrontendHost() ?? '(unset)'],
+                ['CORS allowed origins', implode(', ', AuthOriginConfig::allowedOrigins()) ?: '(empty)'],
                 ['SANCTUM_STATEFUL_DOMAINS', implode(', ', AuthOriginConfig::statefulDomains()) ?: '(empty)'],
                 ['SESSION_COOKIE', AuthOriginConfig::sessionCookie()],
                 ['SESSION_DOMAIN', AuthOriginConfig::sessionDomain() ?? '(unset)'],
