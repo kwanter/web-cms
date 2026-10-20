@@ -1,0 +1,68 @@
+plan-cms-origin-isolation-2026-10-19.md
+  s_4779c4cda417f6::t_14eceffec4b9ed 262-263,319-323,332-333
+  s_4779c4cda417f6::t_b0ace19d153863 315-318,324,328-331
+  s_4779c4cda417f6::t_55d3f6ad250919 252,261,314,334,341
+frontend/src/lib/generated/api-schema.ts
+  s_4779c4cda417f6::t_47c93f9bc8a0e8 118-119,128
+backend/tests/Feature/IntegrationRunCoordinatorTest.php
+  s_4779c4cda417f6::t_4848294f8f0a7c 106-107
+  s_4779c4cda417f6::t_8571ae71fed495 144
+  s_7b790866b8dbf7::t_32cc14c4bf41e8 78-84,92,99-105,108,112-129,131-133,136-143
+  s_4779c4cda417f6::t_3137de57317f9d 145
+docs/ARCHITECTURE.md
+  s_4779c4cda417f6::t_4cb50ac15b4506 51-52
+backend/tests/Feature/Api/V1/Admin/SippScheduleSyncEndpointTest.php
+  s_7b790866b8dbf7::t_e8261716dd96f6 170-219
+  s_4779c4cda417f6::t_77dc4896ae91f1 220-244
+backend/app/Services/Integrations/IntegrationRunCoordinator.php
+  s_4779c4cda417f6::t_0813cf136fd292 59-60
+frontend/src/lib/cms-admin/sipp.ts
+  s_4779c4cda417f6::t_0813cf136fd292 29
+frontend/openapi.json
+  s_4779c4cda417f6::t_cf7bc8b28816a3 418
+backend/app/Services/Integrations/SippSyncService.php
+  s_4779c4cda417f6::t_0813cf136fd292 196-198
+backend/tests/Feature/Middleware/RouteMiddlewareMatrixTest.php
+  s_7b790866b8dbf7::t_80d46ea0327a0e 369-371
+backend/storage/api-specs/openapi.json
+  s_4779c4cda417f6::t_d12cdd1667705a 418
+frontend/src/lib/cms-admin-types.ts
+  s_4779c4cda417f6::t_cf7bc8b28816a3 586
+frontend/src/lib/cms-admin/sipp.test.ts
+  s_7b790866b8dbf7::t_2fe125b3ef0462 1-156
+backend/tests/Feature/SippPingTest.php
+  s_7b790866b8dbf7::t_d6e11991e6e468 114,122-147,150
+  s_7b790866b8dbf7::t_93ba4be1ba77c3 60
+  s_7b790866b8dbf7::t_c27a5fb7cf0dba 78
+  s_7b790866b8dbf7::t_7904defffb9640 97
+  s_7b790866b8dbf7::t_f1229f5170973d 19-21
+  s_7b790866b8dbf7::t_af83b983912edd 148-149
+backend/tests/Feature/SippSyncToggleTest.php
+  s_7b790866b8dbf7::t_5c6ff6575c87ac 141
+backend/routes/api.php
+  s_4779c4cda417f6::t_0813cf136fd292 172
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "74d65b5a3b370f9941ef5c5f615f6ee63772e1b1",
+  "prompts": {},
+  "sessions": {
+    "s_4779c4cda417f6": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_eb123a902ffe1LpXBio1O56Hcf",
+        "model": "unknown"
+      },
+      "human_author": "ragrin <kwanterpepen@gmail.com>"
+    },
+    "s_7b790866b8dbf7": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_ea750477affeO9q1TUDk3mRB5q",
+        "model": "unknown"
+      },
+      "human_author": "ragrin <kwanterpepen@gmail.com>"
+    }
+  }
+}
