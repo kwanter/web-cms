@@ -14,10 +14,11 @@ function buildRequest(
   pathname: string,
   cookie?: string,
   requestHeaders?: HeadersInit,
+  origin = BASE_URL,
 ): NextRequest {
   const headers = new Headers(requestHeaders);
   if (cookie) headers.set("cookie", cookie);
-  return new NextRequest(new URL(pathname, BASE_URL), { headers });
+  return new NextRequest(new URL(pathname, origin), { headers });
 }
 
 /**
@@ -61,33 +62,131 @@ describe("proxy session-cookie gate", () => {
     );
   });
 
-  it("allows the request through when the default web-cms-session cookie is present", async () => {
+  it("allows the request through with the default admin session cookie", async () => {
     const { proxy } = await import("@/proxy");
 
     const response = await proxy(
-      buildRequest("/cms/dashboard", "web-cms-session=1"),
+      buildRequest("/cms/dashboard", "web-cms-admin-session=1"),
     );
 
     expect(response.headers.get("location")).toBeNull();
   });
 
-  it("allows only the matching cookie when SESSION_COOKIE is customized", async () => {
-    process.env.SESSION_COOKIE = "custom-session";
+  it("rejects the legacy parent-domain session cookie", async () => {
     const { proxy } = await import("@/proxy");
 
-    const allowed = await proxy(
-      buildRequest("/cms/dashboard", "custom-session=1"),
+    const response = await proxy(
+      buildRequest("/cms/dashboard", "web-cms-session=legacy"),
     );
 
-    expect(allowed.headers.get("location")).toBeNull();
+    expect(response.status).toBe(307);
+    expect(response.headers.get("location") ?? "").toContain("/cms/login");
   });
 
-  it("rejects the fallback cookie name when a custom SESSION_COOKIE is configured", async () => {
+  it("expires legacy cookies on a CMS document redirect", async () => {
+    const { proxy } = await import("@/proxy");
+
+    const response = await proxy(buildRequest(
+      "/cms/dashboard",
+      "web-cms-session=legacy",
+      { accept: "text/html", "sec-fetch-dest": "document" },
+      "https://admin.pn-tanahgrogot.go.id",
+    ));
+    const setCookie = (response.headers.get("set-cookie") ?? "").toLowerCase();
+
+    expect(response.status).toBe(307);
+    expect(setCookie.match(/web-cms-session=;/g)).toHaveLength(2);
+    expect(setCookie.match(/xsrf-token=;/g)).toHaveLength(2);
+    expect(setCookie).not.toContain("web-cms-admin-session=");
+  });
+
+  it("never treats the legacy cookie as the active session when configured", async () => {
+    process.env.SESSION_COOKIE = "web-cms-session";
+    const { proxy } = await import("@/proxy");
+
+    const response = await proxy(
+      buildRequest("/cms/dashboard", "web-cms-session=legacy"),
+    );
+
+    expect(response.status).toBe(307);
+    expect(response.headers.get("location") ?? "").toContain("/cms/login");
+  });
+
+  it.each([
+    ["public", "https://pn-tanahgrogot.go.id", "/"],
+    ["CMS", "https://admin.pn-tanahgrogot.go.id", "/cms/login"],
+  ])("expires legacy session and XSRF cookies on %s responses", async (_host, origin, pathname) => {
+    const { proxy } = await import("@/proxy");
+
+    const response = await proxy(buildRequest(
+      pathname,
+      undefined,
+      { accept: "text/html", "sec-fetch-dest": "document" },
+      origin,
+    ));
+    const setCookie = (response.headers.get("set-cookie") ?? "").toLowerCase();
+    const cookies = setCookie.split(/, (?=[!#$%&'*+\-.^_`|~0-9a-z]+=)/i);
+    const sessionCookies = cookies.filter((cookie) => cookie.startsWith("web-cms-session="));
+    const xsrfCookies = cookies.filter((cookie) => cookie.startsWith("xsrf-token="));
+
+    expect(sessionCookies).toHaveLength(2);
+    expect(xsrfCookies).toHaveLength(2);
+    expect(setCookie).not.toContain("web-cms-admin-session=");
+    expect(sessionCookies.every((cookie) => cookie.includes("max-age=0"))).toBe(true);
+    expect(xsrfCookies.every((cookie) => cookie.includes("max-age=0"))).toBe(true);
+    expect(sessionCookies.every((cookie) => cookie.includes("expires=thu, 01 jan 1970"))).toBe(true);
+    expect(xsrfCookies.every((cookie) => cookie.includes("expires=thu, 01 jan 1970"))).toBe(true);
+    expect(sessionCookies.some((cookie) => cookie.includes("domain=.pn-tanahgrogot.go.id"))).toBe(true);
+    expect(xsrfCookies.some((cookie) => cookie.includes("domain=.pn-tanahgrogot.go.id"))).toBe(true);
+    expect(sessionCookies.some((cookie) => !cookie.includes("domain="))).toBe(true);
+    expect(xsrfCookies.some((cookie) => !cookie.includes("domain="))).toBe(true);
+    expect(sessionCookies.every((cookie) => cookie.includes("path=/") && cookie.includes("secure"))).toBe(true);
+    expect(xsrfCookies.every((cookie) => cookie.includes("path=/") && cookie.includes("secure"))).toBe(true);
+  });
+
+  it("does not add legacy cookie cleanup headers to static assets", async () => {
+    const { proxy } = await import("@/proxy");
+
+    const response = await proxy(buildRequest(
+      "/_next/static/chunk.css",
+      undefined,
+      { accept: "text/css", "sec-fetch-dest": "style" },
+      "https://pn-tanahgrogot.go.id",
+    ));
+
+    expect(response.headers.get("set-cookie")).toBeNull();
+  });
+
+  it("does not add legacy cookie cleanup headers to RSC navigations", async () => {
+    const { proxy } = await import("@/proxy");
+
+    const response = await proxy(buildRequest(
+      "/cms/dashboard",
+      undefined,
+      { accept: "*/*", rsc: "1" },
+      "https://admin.pn-tanahgrogot.go.id",
+    ));
+
+    expect(response.headers.get("set-cookie")).toBeNull();
+  });
+
+  it("uses the canonical cookie when SESSION_COOKIE is noncanonical", async () => {
     process.env.SESSION_COOKIE = "custom-session";
     const { proxy } = await import("@/proxy");
 
     const response = await proxy(
-      buildRequest("/cms/dashboard", "web-cms-session=1"),
+      buildRequest("/cms/dashboard", "web-cms-admin-session=1"),
+    );
+
+    expect(response.headers.get("location")).toBeNull();
+  });
+
+  it("rejects a noncanonical configured session cookie", async () => {
+    process.env.SESSION_COOKIE = "custom-session";
+    const { proxy } = await import("@/proxy");
+
+    const response = await proxy(
+      buildRequest("/cms/dashboard", "custom-session=1"),
     );
 
     expect(response.status).toBe(307);
@@ -95,14 +194,14 @@ describe("proxy session-cookie gate", () => {
   });
 
   it("binds the cookie name at module load, so later env changes require a module reset", async () => {
-    // Imported while SESSION_COOKIE is unset → binds to the web-cms-session fallback.
+    // Imported while SESSION_COOKIE is unset → binds to the admin-cookie fallback.
     const { proxy } = await import("@/proxy");
 
     // Mutating the env after import has no effect until the module is reloaded.
     process.env.SESSION_COOKIE = "custom-session";
 
     const response = await proxy(
-      buildRequest("/cms/dashboard", "web-cms-session=1"),
+      buildRequest("/cms/dashboard", "web-cms-admin-session=1"),
     );
 
     expect(response.headers.get("location")).toBeNull();

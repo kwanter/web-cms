@@ -37,7 +37,7 @@ and is **never** used for backend API discovery.
 | `BACKEND_API_SHARED_SECRET` | Server | Yes (prod) | Runtime HMAC credential; must match backend `API_SHARED_SECRET` |
 | `NEXT_PUBLIC_BACKEND_API_BASE_URL` | Browser | Yes | Admin/auth/browser base, e.g. `https://api.example.com/api/v1` |
 | `FRONTEND_URL` | Server | No | Frontend origin (CORS, sessions, previews). Not API discovery. |
-| `SESSION_COOKIE` | Server | No | Laravel session-cookie name (default `web-cms-session`) |
+| `SESSION_COOKIE` | Server | No | Laravel session-cookie name (default `web-cms-admin-session`) |
 | `CI_ALLOW_EMPTY_CMS_PRERENDER` | CI | No | Set to `1` **only** in validation CI with `CI=true` during `next build` |
 
 ### Build modes
