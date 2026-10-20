@@ -463,14 +463,14 @@ effective session-driver values are verification gates, not assumed facts.
   (exact CMS-origin validation),
   `frontend/src/lib/csp-headers.ts` (restrictive denial policy) — **Size L**
   (one shared host/trust-policy seam; approved integration scope).
-- [ ] **Step 1 (RED):** Test public `/cms` redirects preserve path/query to the
+- [x] **Step 1 (RED):** Test public `/cms` redirects preserve path/query to the
   admin host; admin `/` redirects to `/cms/login`; `/cms/*`, `/_next/*`,
   `/assets/*`, `/pdf.worker.min.js`, `/maintenance`, `/api/attachment/*`, and
   public-only `/api/public/*` survive on the correct hosts; unknown/missing
   hosts receive a restrictive 404; CMS host does not serve public content
   routes. Verify `www` redirects to the apex or is handled as an explicit public
   alias.
-- [ ] **Step 2 (GREEN):** Add exact host routing using configured origins. Keep
+- [x] **Step 2 (GREEN):** Add exact host routing using configured origins. Keep
   host checks independent of untrusted forwarded-host values and preserve full
   document navigation across origins. Validate raw Host authority syntax and
   ports. Shared-host mode is restricted to non-production loopback development;
@@ -481,13 +481,14 @@ effective session-driver values are verification gates, not assumed facts.
   Node's internal request URL, and explicitly remove translation permissions
   from the maintenance response. Frontend self-origin DNS/TLS reachability is
   included in the later host rehearsal.
-- [ ] **Step 3 (VERIFY):** Run `cd frontend && npx vitest run src/proxy.test.ts`
+- [x] **Step 3 (VERIFY):** Run `cd frontend && npx vitest run src/proxy.test.ts`
   and browser-check apex, `www`, admin, nested API, and unknown-host behavior.
   Confirm `www` is canonicalized before Next, or receives the same public CSP
   and translation allowlist if it remains served. Check a valid port-bearing
   Host and an authoritative maintenance rewrite on each configured host; verify
   the maintenance document has no translation-provider permission.
-- [ ] **Step 4 (COMMIT):** `feat(routing): isolate CMS frontend host`
+- [x] **Step 4 (COMMIT):** `feat(security): isolate CMS routing and CSP`
+  (combined with Ticket-011 so routing and trust grants remain atomic).
 
 #### Ticket-011: Scope translation CSP to eligible public routes
 
@@ -501,7 +502,7 @@ effective session-driver values are verification gates, not assumed facts.
   `frontend/src/lib/gtranslate.test.ts`,
   `frontend/src/lib/csp-headers.test.ts`, `frontend/next.config.test.ts` —
   **Size L** (single coupled trust-policy seam).
-- [ ] **Step 1 (RED):** Pin the public route allowlist and explicit denylist;
+- [x] **Step 1 (RED):** Pin the public route allowlist and explicit denylist;
   eligible paths are `/`, `/aplikasi`, `/artikel`, `/berita`, `/galeri`,
   `/halaman`, `/hubungi-kami`, `/jadwal-sidang`, `/kebijakan-privasi`,
   `/kegiatan`, `/lelang`, `/liputan`, `/maklumat-pelayanan`, `/pencarian`,
@@ -510,7 +511,7 @@ effective session-driver values are verification gates, not assumed facts.
   `/cms`, `/api`, `/maintenance`, and `/_next`. Assert provider sources never
   appear on denied/unknown hosts. Also pin exact directive tokens, strict base
   policy, CSP rule precedence, and CMS API exclusion from public `connect-src`.
-- [ ] **Step 2 (GREEN):** Derive translator runtime eligibility and
+- [x] **Step 2 (GREEN):** Derive translator runtime eligibility and
   `translationCspSourcePatterns()` from the same allowlist. Add only exact
   provider origins on eligible public host/path rules. Keep public
   `connect-src` free of `api.admin`; CMS `connect-src` allows only its admin API.
@@ -519,14 +520,30 @@ effective session-driver values are verification gates, not assumed facts.
   CMS preview `media-src`/`frame-src` allow only the public media and admin API
   origins required by their previews. Preserve existing fonts/embeds and do not
   add `unsafe-eval`, wildcards, or provider image permissions.
-- [ ] **Step 3 (VERIFY):** Run
+- [x] **Step 3 (VERIFY):** Run
   `cd frontend && npx vitest run src/lib/gtranslate.test.ts src/lib/csp-headers.test.ts next.config.test.ts`,
   then inspect effective headers for root, public nested routes, CMS, preview,
   maintenance, and unknown hosts. Check for upstream Apache CSP intersection.
-- [ ] **Step 4 (COMMIT):** `fix(security): scope translator CSP by host`
+- [x] **Step 4 (COMMIT):** `feat(security): isolate CMS routing and CSP`
+  (shared host-policy/CSP boundary with Ticket-010).
 
-- [ ] **VERIFY PHASE 2:** Run focused backend preview tests and frontend media,
+- [x] **VERIFY PHASE 2:** Run focused backend preview tests and frontend media,
   proxy, health, translator, and CSP suites; run frontend typecheck and lint.
+- **Verification record (2026-10-20):** Backend: 1,385 passed, 1 inherited
+  `CutoverHttpTest` skip, 7,577 assertions; Pint and Larastan passed. Frontend:
+  1,285 passed across 131 files; full typecheck, ESLint, API-type check,
+  validation build, client-boundary, and ISR checks passed. Secret scan passed
+  against the local fixture values, not production credentials.
+  - Local standalone HTTP checks covered public/CMS/unknown/`www` hosts, valid
+    port-bearing Host values, public-only API denial, temporary/no-store CMS
+    redirects, authoritative maintenance without provider permissions, signed
+    Laravel public reads, and the Laravel auth-host boundary.
+  - A real local browser verified public-to-CMS document navigation with query
+    preservation, login rendering, and maintenance retry recovery on both
+    frontend origins. Production DNS/TLS, live CSP intersection, and real
+    third-party translation/media rehearsal remain later release gates.
+  - The checked-in Apache example has its own restrictive CSP; align upstream
+    policy before cutover, rather than assuming Next headers override it.
 - [ ] **APPROVAL PHASE 2:** Stop for user confirmation before Phase 3.
 
 ### Phase 3: Make release and operator configuration preserve the split
