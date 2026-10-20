@@ -48,6 +48,7 @@ if [ ! -f .env ]; then
         printf '%s\n' 'APP_KEY='
         printf '%s\n' "APP_URL=${APP_URL}"
         printf '%s\n' "FRONTEND_URL=${FRONTEND_URL}"
+        printf '%s\n' "CMS_FRONTEND_URL=${CMS_FRONTEND_URL}"
         printf '%s\n' 'LOG_CHANNEL=daily'
         printf '%s\n' 'LOG_DEPRECATIONS_CHANNEL=null'
         printf '%s\n' 'LOG_LEVEL=debug'
@@ -62,7 +63,7 @@ if [ ! -f .env ]; then
         printf '%s\n' 'SESSION_ENCRYPT=true'
         printf '%s\n' 'SESSION_PATH=/'
         printf '%s\n' 'SESSION_DOMAIN=null'
-        printf '%s\n' 'SESSION_COOKIE=web-cms-session'
+        printf '%s\n' 'SESSION_COOKIE=web-cms-admin-session'
         printf '%s\n' 'BROADCAST_CONNECTION=log'
         printf '%s\n' 'QUEUE_CONNECTION=database'
         printf '%s\n' 'CACHE_STORE=database'

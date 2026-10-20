@@ -38,6 +38,7 @@ openssl rand -hex 32
 | `APP_DEBUG` | `false` | Must be false in production. |
 | `APP_URL` | `https://api.pn-tanahgrogot.go.id` | Backend/API/Filament origin. |
 | `FRONTEND_URL` | `https://pn-tanahgrogot.go.id` | Public frontend origin. |
+| `CMS_FRONTEND_URL` | `https://admin.pn-tanahgrogot.go.id` | Exact CMS frontend origin used for credentialed CORS and stateful SPA authentication. |
 | `DB_CONNECTION` | `mysql` | Production default. |
 | `DB_HOST` | `localhost` | Typical cPanel MySQL host. |
 | `DB_PORT` | `3306` | Standard MySQL port. |
@@ -46,10 +47,10 @@ openssl rand -hex 32
 | `DB_PASSWORD` | `change-me` | Strong production database password. |
 | `SESSION_DRIVER` | `database` | Matches current app defaults. |
 | `SESSION_ENCRYPT` | `true` | Required production hardening. |
-| `SESSION_DOMAIN` | `.pn-tanahgrogot.go.id` | Allows frontend/backend subdomain auth flows. |
+| `SESSION_DOMAIN` | `.admin.pn-tanahgrogot.go.id` | Scopes the CMS session to admin hosts; must not cover public hosts. |
 | `SESSION_SECURE_COOKIE` | `true` | HTTPS-only cookies. |
-| `SESSION_COOKIE` | `web-cms-session` | Canonical session-cookie name. Pin it so production does not derive the cookie from `APP_NAME`. Must equal the frontend `SESSION_COOKIE`. After changing it, refresh the config cache (`php artisan config:cache`). |
-| `SANCTUM_STATEFUL_DOMAINS` | `pn-tanahgrogot.go.id,www.pn-tanahgrogot.go.id,api.pn-tanahgrogot.go.id` | Required for Sanctum SPA auth. |
+| `SESSION_COOKIE` | `web-cms-admin-session` | CMS-only session-cookie name. Must equal the frontend `SESSION_COOKIE`. After changing it, refresh the config cache (`php artisan config:cache`). |
+| `SANCTUM_STATEFUL_DOMAINS` | `admin.pn-tanahgrogot.go.id,api.admin.pn-tanahgrogot.go.id` | Required for Sanctum SPA auth. Do not include public hosts. |
 | `TRUSTED_PROXIES` | `127.0.0.1,10.0.0.0/8` | Comma-separated proxy IPs/CIDRs terminating client connections. Required when a proxy/CDN fronts the host — see [Behind a proxy/CDN](#behind-a-proxycdn). |
 | `CACHE_STORE` | `database` | cPanel-safe default. |
 | `QUEUE_CONNECTION` | `database` | Required for scheduled/background work. |
@@ -90,7 +91,7 @@ log `$request->ip()` from a temporary middleware.
 | `FRONTEND_URL` | `https://pn-tanahgrogot.go.id` | Public frontend origin. |
 | `BACKEND_API_BASE_URL` | `https://api.pn-tanahgrogot.go.id/api/v1/public` | Public API base. |
 | `BACKEND_API_SHARED_SECRET` | same as backend secret | Must match backend `API_SHARED_SECRET`. |
-| `SESSION_COOKIE` | `web-cms-session` | Server-only. Must equal backend `SESSION_COOKIE`; the proxy gates `/cms/dashboard` on this cookie's presence. A value change only needs a Node process restart — no rebuild. |
+| `SESSION_COOKIE` | `web-cms-admin-session` | Server-only. Must equal backend `SESSION_COOKIE`; the proxy gates `/cms/dashboard` on this cookie's presence. A value change only needs a Node process restart — no rebuild. |
 
 ### `SESSION_COOKIE` equality requirement
 
@@ -152,7 +153,7 @@ The cPanel cron fallback now drains all three queues:
 `queue:work --queue=default,updates,imports`. Set `DB_QUEUE_RETRY_AFTER=1200`
 and `--timeout=900` so long updater jobs are not prematurely re-released.
 
-## Cross-origin auth alignment (TICKET-03)
+## Cross-origin CMS auth alignment
 
 The Filament/CMS admin uses **stateful Sanctum cookie auth across two origins**
 (the Next.js frontend and the Laravel API). Credentialed auth only works when
@@ -162,29 +163,31 @@ to diagnose.
 
 | Value | Where | Must satisfy |
 | --- | --- | --- |
-| `FRONTEND_URL` | backend | The exact browser origin of the SPA. Used as the **only** CORS allowed origin. Must be `https` in production. There is no hardcoded default — if unset, the CORS allowlist is empty and all cross-origin credentialed requests are denied (fail closed). |
-| `SANCTUM_STATEFUL_DOMAINS` | backend | Comma-separated host list that **must include the `FRONTEND_URL` host** (with port if any). If the frontend host is absent, Sanctum treats the request as stateless and the session cookie is never honored → `401`. |
-| `SESSION_COOKIE` | backend + frontend | The backend session cookie name **must match** the frontend proxy's `SESSION_COOKIE` (fallback `web-cms-session`). The Next.js `proxy.ts` gate checks for this exact cookie name. |
-| `SESSION_DOMAIN` | backend | A registrable parent domain of both origins (e.g. `.pn-tanahgrogot.go.id`) so the cookie is readable across the frontend and API subdomains. |
+| `FRONTEND_URL` | backend | Public frontend identity for canonical and preview URLs. It is not the credentialed CMS CORS origin. |
+| `CMS_FRONTEND_URL` | backend | Exact CMS SPA origin and the only credentialed CORS origin. Must be `https` in production; if unset, cross-origin credentialed requests are denied (fail closed). |
+| `SANCTUM_STATEFUL_DOMAINS` | backend | Comma-separated CMS frontend/API host list. Include both admin hosts and exclude public hosts. |
+| `SESSION_COOKIE` | backend + frontend | The backend and frontend must use the CMS-only cookie name `web-cms-admin-session`; the proxy must never accept the legacy `web-cms-session` name. |
+| `SESSION_DOMAIN` | backend | `.admin.pn-tanahgrogot.go.id` covers the CMS frontend and nested API without covering public hosts. |
 
 ### Example (split-domain production)
 
 ```
 APP_URL=https://api.pn-tanahgrogot.go.id
 FRONTEND_URL=https://pn-tanahgrogot.go.id
-SANCTUM_STATEFUL_DOMAINS=pn-tanahgrogot.go.id,api.pn-tanahgrogot.go.id
-SESSION_COOKIE=web-cms-session          # frontend SESSION_COOKIE must equal this
-SESSION_DOMAIN=.pn-tanahgrogot.go.id
+CMS_FRONTEND_URL=https://admin.pn-tanahgrogot.go.id
+SANCTUM_STATEFUL_DOMAINS=admin.pn-tanahgrogot.go.id,api.admin.pn-tanahgrogot.go.id
+SESSION_COOKIE=web-cms-admin-session    # frontend SESSION_COOKIE must equal this
+SESSION_DOMAIN=.admin.pn-tanahgrogot.go.id
 ```
 
 ### Enforcement
 
 - **Boot-time:** in production, `AppServiceProvider::boot()` throws if
-  `FRONTEND_URL` is unset/non-https or its host is missing from
-  `SANCTUM_STATEFUL_DOMAINS`. The app refuses to serve web requests with a
-  broken auth config rather than failing silently at login. Console commands
-  (e.g. `config:cache` during deploy) are exempt so a not-yet-set value cannot
-  brick a deploy step.
+  `CMS_FRONTEND_URL` is unset/non-https or its host is missing from
+  `SANCTUM_STATEFUL_DOMAINS`, or if the session domain covers a public host. The
+  app refuses to serve web requests with a broken auth config rather than
+  failing silently at login. Console commands (e.g. `config:cache` during deploy)
+  are exempt so a not-yet-set value cannot brick a deploy step.
 - **Pre-deploy:** run `php artisan auth:doctor` to print the resolved values and
   validate the alignment before deploying. Exits non-zero on any mismatch.
 - The resolution and validation logic lives in one place:
