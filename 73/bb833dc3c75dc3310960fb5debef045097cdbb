@@ -1,0 +1,33 @@
+docker-compose.yml
+  s_4779c4cda417f6::t_2e3b32b6779992 30,77
+ops/scripts/cpanel-preflight.test.sh
+  s_4779c4cda417f6::t_32f342c01ef1d0 135-141
+  s_4779c4cda417f6::t_aa84d2e9ed744d 64-72,124-134
+  s_4779c4cda417f6::t_e8d27a6d0ac491 142
+plan-cms-origin-isolation-2026-10-19.md
+  s_4779c4cda417f6::t_12357a531f002a 227-228,242-244,247-251
+docker/backend/entrypoint.sh
+  s_4779c4cda417f6::t_5f2a2296adccb3 51
+ops/cpanel.env.template
+  s_4779c4cda417f6::t_0b2efad330cafd 13
+docker/backend/.env.docker.example
+  s_4779c4cda417f6::t_407488cd8c3078 14
+backend/.env.example
+  s_4779c4cda417f6::t_93a94e1502ebf0 8
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "73bb833dc3c75dc3310960fb5debef045097cdbb",
+  "prompts": {},
+  "sessions": {
+    "s_4779c4cda417f6": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_eb123a902ffe1LpXBio1O56Hcf",
+        "model": "unknown"
+      },
+      "human_author": "ragrin <kwanterpepen@gmail.com>"
+    }
+  }
+}
