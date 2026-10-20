@@ -62,7 +62,7 @@ if [ ! -f .env ]; then
         printf '%s\n' 'SESSION_ENCRYPT=true'
         printf '%s\n' 'SESSION_PATH=/'
         printf '%s\n' 'SESSION_DOMAIN=null'
-        printf '%s\n' 'SESSION_COOKIE=web-cms-session'
+        printf '%s\n' 'SESSION_COOKIE=web-cms-admin-session'
         printf '%s\n' 'BROADCAST_CONNECTION=log'
         printf '%s\n' 'QUEUE_CONNECTION=database'
         printf '%s\n' 'CACHE_STORE=database'

@@ -195,6 +195,34 @@ final class AuthOriginConfig
         }
 
         if ($requireHttps) {
+            $appUrl = config('app.url');
+            $publicHosts = array_filter([
+                self::frontendHost(),
+                self::hostFor(is_string($appUrl) ? $appUrl : null),
+            ]);
+
+            foreach ($stateful as $statefulDomain) {
+                $statefulHost = preg_replace(
+                    '/:\d+$/',
+                    '',
+                    ltrim($statefulDomain, '*.'),
+                ) ?? $statefulDomain;
+
+                foreach ($publicHosts as $publicHost) {
+                    $publicHostWithoutPort = preg_replace('/:\d+$/', '', $publicHost) ?? $publicHost;
+
+                    if (self::cookieDomainCoversHost($statefulHost, $publicHostWithoutPort)) {
+                        $errors[] = "SANCTUM_STATEFUL_DOMAINS must not include public host \"{$publicHost}\" via \"{$statefulDomain}\".";
+                    }
+                }
+            }
+        }
+
+        if (self::sessionCookie() !== 'web-cms-admin-session') {
+            $errors[] = 'SESSION_COOKIE must be web-cms-admin-session; custom and legacy cookie names are not accepted.';
+        }
+
+        if ($requireHttps) {
             $sessionDomain = self::sessionDomain();
             $normalizedDomain = $sessionDomain === null
                 ? null

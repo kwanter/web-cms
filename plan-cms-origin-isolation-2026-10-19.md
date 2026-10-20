@@ -23,10 +23,10 @@ and host-specific CSP; no single layer is treated as the security boundary.
 The public-translation implementation currently exists as uncommitted work in
 the sibling `feature/local-image-previews` worktree. **P0 blocks implementation
 until that work is finalized and integrated into the shared base.** By explicit
-user direction, only backend/ops Tickets 001–002 may proceed before P0; all
-other tickets remain blocked. Do not copy, merge, or edit that sibling worktree
-from this plan branch. The host/CSP tickets depend on its translator runtime and
-route eligibility contract.
+user direction, only Tickets 001–003 (backend auth diagnostics and CMS session
+isolation) may proceed before P0; all other tickets remain blocked. Do not copy,
+merge, or edit that sibling worktree from this plan branch. The host/CSP tickets
+depend on its translator runtime and route eligibility contract.
 
 Execute tickets sequentially. The graph shows technical dependencies; it does
 not authorize parallel branch execution.
@@ -218,24 +218,45 @@ effective session-driver values are verification gates, not assumed facts.
 - **Upstream Ref:** Design: Origin, Cookie, and API Contract; Legacy cookie
   transition; ADR-0010.
 - **File Impact:** `backend/config/session.php`, `backend/config/sanctum.php`,
+  `backend/app/Support/AuthOriginConfig.php`, `backend/phpunit.xml`,
+  `backend/.env.example`, `backend/tests/Feature/AuthOriginCookieScopeTest.php`
+  (new), `backend/tests/Unit/Support/AuthOriginConfigTest.php`,
+  `backend/tests/Unit/Config/AuthOriginDefaultConfigTest.php` (new),
   `frontend/src/proxy.ts`, `frontend/src/proxy.test.ts`,
-  `backend/tests/Feature/AuthOriginCookieScopeTest.php` (new) — **Size M**.
-- [ ] **Step 1 (RED):** Test that the session cookie uses
+  `frontend/.env.production.example`, `frontend/README.md`,
+  `docker/backend/entrypoint.sh`, `ops/cpanel.env.template`,
+  `ops/ENVIRONMENT.md`, `ops/scripts/cpanel-preflight.sh`,
+  `ops/scripts/cpanel-preflight.test.sh` — **Size L**.
+- [x] **Step 1 (RED):** Test that the session cookie uses
   `web-cms-admin-session`, its domain is `.admin.pn-tanahgrogot.go.id`, Sanctum
-  recognizes the admin frontend/API hosts, and the public host cannot satisfy
-  the CMS proxy gate. On both public and CMS frontend responses, assert expired
-  `Set-Cookie` headers for legacy `web-cms-session` and parent-domain
-  `XSRF-TOKEN` cookies (`Domain=.pn-tanahgrogot.go.id`, `Path=/`, expired/max-age
-  zero). Verify the new admin cookie remains independent. Run the focused backend
-  test and `cd frontend && npx vitest run src/proxy.test.ts`; confirm failures.
-- [ ] **Step 2 (GREEN):** Apply the new cookie name/domain/stateful hosts and make
-  the Next proxy use the same cookie name. During the migration release, expire
-  both legacy cookies on public and CMS host responses. Keep local test
-  configuration supported without adding production fallbacks.
-- [ ] **Step 3 (VERIFY):** Re-run the focused backend and frontend tests; verify
-  CSRF bootstrap and a CMS session use the admin API origin in a browser test;
-  verify neither host retains the legacy cookies after its migration response.
-- [ ] **Step 4 (COMMIT):** `feat(auth): scope CMS session to admin hosts`
+  configuration lists only the admin frontend/API hosts as stateful, and CORS
+  allows only the CMS frontend origin with no wildcard patterns. Prove the proxy
+  rejects the legacy cookie name and ignores a stale
+  `SESSION_COOKIE=web-cms-session` value. On public and CMS HTML
+  navigations, assert host-only and parent-domain legacy session/XSRF cookies are
+  expired; verify CSRF bootstrap sets `XSRF-TOKEN` for the admin domain, the
+  active admin cookie is not expired, RSC/static requests carry no cleanup
+  headers, and document redirects expire legacy cookies. Verify cPanel preflight
+  rejects the legacy cookie name. Host-based `/cms` routing is owned by
+  Ticket-010. Run focused backend/frontend and shell tests; confirm failures.
+- [x] **Step 2 (GREEN):** Apply the new cookie name/domain/stateful hosts to
+  Laravel configuration, auth validation, cPanel preflight, and checked-in
+  environment templates. Make the Next proxy reject the legacy name and expire
+  legacy cookies only on HTML navigations, preserving static-asset cacheability.
+  Keep local test configuration supported without production fallbacks.
+- [ ] **Step 3 (VERIFY):** Re-run the focused backend/frontend tests, full suites,
+  static analysis, lint, and typecheck. Verify CSRF bootstrap and a CMS session
+  use the admin API origin in a browser test; assert expired legacy-cookie
+  headers and verify the active CMS session is confined to the admin host.
+
+  - Verified on 2026-10-20: full backend/frontend suites, typecheck, Pint,
+    Larastan, changed-file ESLint, cPanel preflight test, and local Playwright
+    smoke (CSRF 204, login 200, admin dashboard API 200; public host cookie jar
+    empty).
+  - Remaining: full `npm run lint` reports one pre-existing `import/order` error
+    in unchanged `frontend/src/app/cms/dashboard/layout.tsx`; changed proxy files
+    pass targeted ESLint. Full operational cutover documentation is Ticket-017.
+- [x] **Step 4 (COMMIT):** `fix(auth): isolate CMS session cookies`
 
 #### Ticket-004: Reject admin API requests on the wrong host or origin
 
@@ -651,8 +672,9 @@ effective session-driver values are verification gates, not assumed facts.
 - [ ] Public translation origins are absent from CMS/preview/unknown-host CSP.
 - [ ] Public `FRONTEND_URL`, signed preview API origin, public media origin, and
   CMS API origin are independently tested.
-- [ ] Legacy parent-domain session/XSRF cookies expire on both public and CMS
-  responses; cutover docs require driver-aware revocation and explicit approval.
+- [ ] Legacy parent-domain session/XSRF cookies expire on public and CMS HTML
+  document navigations; cutover docs require driver-aware revocation and explicit
+  approval. RSC/static requests do not receive cookie-cleanup headers.
 - [ ] cPanel smoke checks target the public Next homepage/static asset; Filament
   and CMS auth operations target `api.admin`.
 - [ ] Production cutover has separate explicit operator approval.

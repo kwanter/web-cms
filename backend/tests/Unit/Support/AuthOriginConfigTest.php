@@ -22,6 +22,7 @@ class AuthOriginConfigTest extends TestCase
         ?array $statefulDomains = ['admin.pn-tanahgrogot.go.id', 'api.admin.pn-tanahgrogot.go.id'],
     ): void {
         config([
+            'app.url' => 'https://api.pn-tanahgrogot.go.id',
             'cors.frontend_url' => self::PUBLIC_FRONTEND,
             'cors.cms_frontend_url' => $cmsFrontend,
             'sanctum.stateful' => $statefulDomains,
@@ -87,6 +88,45 @@ class AuthOriginConfigTest extends TestCase
 
         $this->assertStringContainsString('SANCTUM_STATEFUL_DOMAINS', implode(' ', $errors));
         $this->assertStringContainsString('admin.pn-tanahgrogot.go.id', implode(' ', $errors));
+    }
+
+    public function test_public_frontend_and_api_hosts_must_not_be_stateful(): void
+    {
+        $this->configureAuthOrigins(
+            statefulDomains: [
+                'admin.pn-tanahgrogot.go.id',
+                'api.admin.pn-tanahgrogot.go.id',
+                'pn-tanahgrogot.go.id:443',
+                'api.pn-tanahgrogot.go.id:443',
+            ],
+        );
+
+        $errors = AuthOriginConfig::validate(requireHttps: true);
+
+        $this->assertStringContainsString('public', strtolower(implode(' ', $errors)));
+        $this->assertStringContainsString('api.pn-tanahgrogot.go.id', implode(' ', $errors));
+    }
+
+    public function test_legacy_session_cookie_name_is_rejected(): void
+    {
+        $this->configureAuthOrigins();
+        config(['session.cookie' => 'web-cms-session']);
+
+        $errors = AuthOriginConfig::validate(requireHttps: true);
+
+        $this->assertStringContainsString('SESSION_COOKIE', implode(' ', $errors));
+        $this->assertStringContainsString('legacy', strtolower(implode(' ', $errors)));
+    }
+
+    public function test_noncanonical_session_cookie_name_is_rejected(): void
+    {
+        $this->configureAuthOrigins();
+        config(['session.cookie' => 'custom-cms-session']);
+
+        $errors = AuthOriginConfig::validate(requireHttps: true);
+
+        $this->assertStringContainsString('SESSION_COOKIE', implode(' ', $errors));
+        $this->assertStringContainsString('web-cms-admin-session', implode(' ', $errors));
     }
 
     public function test_session_domain_must_not_cover_the_public_frontend(): void

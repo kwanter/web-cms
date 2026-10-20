@@ -11,6 +11,7 @@ write_env() {
     local cms_frontend_url="$1"
     local stateful_domains="$2"
     local session_domain="$3"
+    local session_cookie="${4:-web-cms-admin-session}"
 
     cat > "$ENV_FILE" <<EOF
 PUBLIC_DISK_ROOT=/tmp/cpanel-preflight-public
@@ -29,7 +30,7 @@ TRUSTED_PROXIES=127.0.0.1
 FRONTEND_URL=https://pn-tanahgrogot.go.id
 CMS_FRONTEND_URL=$cms_frontend_url
 SESSION_DOMAIN=$session_domain
-SESSION_COOKIE=web-cms-admin-session
+SESSION_COOKIE=$session_cookie
 SANCTUM_STATEFUL_DOMAINS=$stateful_domains
 UPDATER_NODE_RESTART_COMMAND=
 EOF
@@ -72,6 +73,7 @@ run_preflight
 assert_contains 'CMS_FRONTEND_URL is set'
 assert_contains 'SANCTUM_STATEFUL_DOMAINS includes the CMS frontend host'
 assert_contains 'SESSION_DOMAIN covers CMS hosts and excludes the public host'
+assert_contains 'SESSION_COOKIE uses the CMS-specific cookie name'
 
 write_env '' \
     'admin.pn-tanahgrogot.go.id,api.admin.pn-tanahgrogot.go.id' \
@@ -102,5 +104,12 @@ write_env 'https://admin.pn-tanahgrogot.go.id' \
     '.pn-tanahgrogot.go.id'
 run_preflight
 assert_rejected 'SESSION_DOMAIN must not cover the public frontend host'
+
+write_env 'https://admin.pn-tanahgrogot.go.id' \
+    'admin.pn-tanahgrogot.go.id,api.admin.pn-tanahgrogot.go.id' \
+    '.admin.pn-tanahgrogot.go.id' \
+    'web-cms-session'
+run_preflight
+assert_rejected 'SESSION_COOKIE must be web-cms-admin-session; legacy cookie names are not accepted'
 
 printf 'PASS: cPanel preflight enforces CMS auth-origin alignment\n'

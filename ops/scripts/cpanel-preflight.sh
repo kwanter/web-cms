@@ -213,6 +213,13 @@ else
     ok "SESSION_DOMAIN covers CMS hosts and excludes the public host"
 fi
 
+session_cookie=$(grep '^SESSION_COOKIE=' "$ENV_FILE" 2>/dev/null | cut -d= -f2- || true)
+if [ "$session_cookie" = "web-cms-admin-session" ]; then
+    ok "SESSION_COOKIE uses the CMS-specific cookie name"
+else
+    fail "SESSION_COOKIE must be web-cms-admin-session; legacy cookie names are not accepted"
+fi
+
 # 13. Timezone in config must be Asia/Makassar (court is in East Kalimantan)
 # This is a config value, not env — we check the source.
 configfile="$BACKEND_DIR/config/app.php"
