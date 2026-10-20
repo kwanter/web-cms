@@ -1,0 +1,29 @@
+backend/app/Console/Commands/AuthDoctorCommand.php
+  s_4779c4cda417f6::t_2cdb4eb40b033c 11,13-16,25,34-37
+backend/tests/Feature/Console/AuthDoctorCommandTest.php
+  s_4779c4cda417f6::t_c0837ada6c6fa0 1-53
+plan-cms-origin-isolation-2026-10-19.md
+  s_4779c4cda417f6::t_0c4e291af77ae6 212
+ops/scripts/cpanel-preflight.test.sh
+  s_4779c4cda417f6::t_535decd5a73a75 1-79,81-91,93-106
+  s_4779c4cda417f6::t_19cbee25926664 92
+  s_4779c4cda417f6::t_0cfebed66e195d 80
+ops/scripts/cpanel-preflight.sh
+  s_4779c4cda417f6::t_85bf4d400a5b96 153,158-213
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "8d0b7e4302b4e6cb6a9fcd975a88ef8f01522e03",
+  "prompts": {},
+  "sessions": {
+    "s_4779c4cda417f6": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_eb123a902ffe1LpXBio1O56Hcf",
+        "model": "unknown"
+      },
+      "human_author": "ragrin <kwanterpepen@gmail.com>"
+    }
+  }
+}
