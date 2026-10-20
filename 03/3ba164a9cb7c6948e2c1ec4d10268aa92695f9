@@ -1,0 +1,59 @@
+frontend/scripts/check-browser-artifact.mjs
+  s_4779c4cda417f6::t_5a83a75210d06b 4,7,164
+  s_4779c4cda417f6::t_224332a18700c4 11-14,31-32,42,58,63,67,72-79,95-96,98-107,109-113,115-120,138,141-144,149-151,155
+  s_4779c4cda417f6::t_7d9c24ecfd2989 33-35,86-94,97,108,114,148
+ops/scripts/cpanel-package.sh
+  s_4779c4cda417f6::t_5a83a75210d06b 72-74
+  s_4779c4cda417f6::t_ee3a3a4d8fa11a 114-115,151
+frontend/scripts/release-origins.mjs
+  s_4779c4cda417f6::t_2822011dd5a711 1-9,11-36,38-52,55,57-76
+  s_4779c4cda417f6::t_224332a18700c4 37,53-54,56
+  s_4779c4cda417f6::t_14a45b08b720c4 10
+frontend/.env.production.example
+  s_4779c4cda417f6::t_7ce2bcbeffd385 2,9-10,34-37
+.github/workflows/release.yml
+  s_4779c4cda417f6::t_7ce2bcbeffd385 85-88,254-255
+frontend/scripts/check-browser-base.mjs
+  s_4779c4cda417f6::t_2822011dd5a711 19-20,30-36
+ops/scripts/cpanel-package.test.sh
+  s_4779c4cda417f6::t_5a83a75210d06b 6-7,24-25
+ops/scripts/cpanel-split-packages.py
+  s_4779c4cda417f6::t_18ab9b2b68ece8 28,124-125,155-165
+frontend/scripts/check-browser-base.test.mjs
+  s_4779c4cda417f6::t_7ce2bcbeffd385 39,41
+  s_4779c4cda417f6::t_13491803a434df 2,34-38,40
+  s_4779c4cda417f6::t_4ee7ef29c123bf 1,3-33,42-76,78-99
+  s_4779c4cda417f6::t_ec7f2ed7132fea 77
+frontend/scripts/check-browser-artifact.test.mjs
+  s_4779c4cda417f6::t_b45aaf8949f707 11
+  s_4779c4cda417f6::t_81cae3d3fbd329 136
+  s_4779c4cda417f6::t_9abb16b8395f31 7,138-152,154
+  s_4779c4cda417f6::t_27c7a25e1f48a4 66,97,127-135,137
+  s_4779c4cda417f6::t_1422b885322002 6,8-10,41-65,67-96,98-126,153
+  s_4779c4cda417f6::t_ec7f2ed7132fea 25
+  s_4779c4cda417f6::t_6e2381c51b6d9d 5
+ops/scripts/cpanel-browser-base.test.mjs
+  s_4779c4cda417f6::t_bf77a6b1cffd58 172-176,179-182,188-189
+  s_4779c4cda417f6::t_90422e07927ef7 133-142,200-216
+  s_4779c4cda417f6::t_df5e3b87d79573 177-178,183-187
+  s_4779c4cda417f6::t_bbd4695353e460 217,219-228
+  s_4779c4cda417f6::t_ef69bbcbb55f0b 18-25,64,69,77,89-96,98-102,116,124,196-198,257,261-262
+  s_4779c4cda417f6::t_aada01894bcd62 199
+  s_4779c4cda417f6::t_2fbb52f90798d8 218
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "033ba164a9cb7c6948e2c1ec4d10268aa92695f9",
+  "prompts": {},
+  "sessions": {
+    "s_4779c4cda417f6": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_eb123a902ffe1LpXBio1O56Hcf",
+        "model": "unknown"
+      },
+      "human_author": "ragrin <kwanterpepen@gmail.com>"
+    }
+  }
+}
