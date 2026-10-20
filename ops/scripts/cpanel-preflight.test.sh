@@ -61,6 +61,15 @@ assert_rejected() {
     assert_contains "$expected"
 }
 
+assert_template_contains() {
+    local file="$1"
+    local expected="$2"
+    if ! grep -Fq "$expected" "$file"; then
+        printf 'FAIL: expected %s to contain: %s\n' "$file" "$expected" >&2
+        exit 1
+    fi
+}
+
 write_env \
     'https://admin.pn-tanahgrogot.go.id' \
     'admin.pn-tanahgrogot.go.id,api.admin.pn-tanahgrogot.go.id' \
@@ -111,5 +120,24 @@ write_env 'https://admin.pn-tanahgrogot.go.id' \
     'web-cms-session'
 run_preflight
 assert_rejected 'SESSION_COOKIE must be web-cms-admin-session; legacy cookie names are not accepted'
+
+template_output="$(bash "$PREFLIGHT" "$ROOT_DIR/ops/cpanel.env.template" 2>&1 || true)"
+if [[ "$template_output" != *'CMS_FRONTEND_URL is set (https://admin.pn-tanahgrogot.go.id)'* ]]; then
+    printf 'FAIL: cPanel env template does not satisfy the CMS frontend origin preflight\n%s\n' \
+        "$template_output" >&2
+    exit 1
+fi
+
+assert_template_contains "$ROOT_DIR/backend/.env.example" \
+    'CMS_FRONTEND_URL=http://localhost:3000'
+assert_template_contains "$ROOT_DIR/docker/backend/.env.docker.example" \
+    'CMS_FRONTEND_URL=http://localhost:3000'
+assert_template_contains "$ROOT_DIR/docker/backend/entrypoint.sh" \
+    'printf '\''%s\n'\'' "CMS_FRONTEND_URL=${CMS_FRONTEND_URL}"'
+docker_compose_cms_origins=$(grep -Fc 'CMS_FRONTEND_URL: http://localhost:3000' "$ROOT_DIR/docker-compose.yml" || true)
+if [[ "$docker_compose_cms_origins" -ne 2 ]]; then
+    printf 'FAIL: expected docker-compose backend and queue services to receive CMS_FRONTEND_URL\n' >&2
+    exit 1
+fi
 
 printf 'PASS: cPanel preflight enforces CMS auth-origin alignment\n'

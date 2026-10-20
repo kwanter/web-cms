@@ -48,6 +48,7 @@ if [ ! -f .env ]; then
         printf '%s\n' 'APP_KEY='
         printf '%s\n' "APP_URL=${APP_URL}"
         printf '%s\n' "FRONTEND_URL=${FRONTEND_URL}"
+        printf '%s\n' "CMS_FRONTEND_URL=${CMS_FRONTEND_URL}"
         printf '%s\n' 'LOG_CHANNEL=daily'
         printf '%s\n' 'LOG_DEPRECATIONS_CHANNEL=null'
         printf '%s\n' 'LOG_LEVEL=debug'
