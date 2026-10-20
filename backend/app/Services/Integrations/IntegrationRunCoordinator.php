@@ -56,8 +56,8 @@ class IntegrationRunCoordinator
     /**
      * Finalize runs stuck in "running" past the stale threshold (dead
      * process: crash, restart, killed worker — their catch blocks never ran).
-     * Called from start() and from the admin status endpoints so the
-     * dashboard can never show a zombie "running" state indefinitely.
+     * Called from start() and the SIPP sync lock-recovery path. Admin status
+     * reads are observational and never finalize persisted runs.
      *
      * @return int the number of runs finalized
      */

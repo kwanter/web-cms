@@ -138,7 +138,7 @@ class SippSyncToggleTest extends TestCase
         ]);
 
         $this->actingAs($this->admin())
-            ->getJson('/api/v1/admin/sipp-schedules/ping')
+            ->postJson('/api/v1/admin/sipp-schedules/ping')
             ->assertOk()
             ->assertJsonPath('reachable', true);
     }

@@ -193,15 +193,9 @@ class SippSyncService
         $rowsDeactivated = 0;
 
         try {
-            $run = IntegrationRun::query()->create([
-                'integration_name' => 'sipp',
-                'source' => $sourceUrl,
-                'status' => self::STATUS_RUNNING,
-                'started_at' => now(),
-                'meta_json' => [
-                    'operation' => $isRolling ? 'rolling_window' : 'single_date',
-                    'requested_dates' => $dates,
-                ],
+            $run = $this->runCoordinator->start('sipp', $sourceUrl, [
+                'operation' => $isRolling ? 'rolling_window' : 'single_date',
+                'requested_dates' => $dates,
             ]);
 
             // Race guard for the orphan-break path: two dashboard clicks at

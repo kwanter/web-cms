@@ -169,7 +169,7 @@ Route::prefix('v1/admin')->middleware([EnsureApiHost::class.':cms', 'web', 'auth
     Route::prefix('sipp-schedules')->group(function (): void {
         Route::get('/', [AdminSippScheduleController::class, 'index']);
         Route::get('/status', [AdminSippScheduleController::class, 'status']);
-        Route::get('/ping', [AdminSippScheduleController::class, 'ping'])
+        Route::post('/ping', [AdminSippScheduleController::class, 'ping'])
             ->middleware('admin.role:admin_it');
         // Token issuance for that machine, dashboard-side (hosting has no terminal).
         Route::post('/push-token', [AdminSippScheduleController::class, 'issuePushToken'])

@@ -415,7 +415,7 @@
             }
         },
         "/admin/sipp-schedules/ping": {
-            "get": {
+            "post": {
                 "operationId": "adminSippSchedule.ping",
                 "description": "Restricted to admin_it via route middleware \u2014 performs outbound\nthird-party HTTP.",
                 "summary": "Probe the SIPP web from THIS server: DNS resolution, HTTP reachability,\nand (when a key is configured) whether the API accepts it. Answers the\noperator question \"can the hosting actually reach SIPP right now?\" \u2014\ne.g. after the published IP stopped forwarding to the internal server",

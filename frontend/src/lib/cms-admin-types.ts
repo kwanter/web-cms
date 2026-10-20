@@ -583,7 +583,7 @@ export type AdminSippPushTokenResponse = {
   command: string;
 };
 
-// Response for GET /admin/sipp-schedules/ping — reachability + key probe
+// Response for POST /admin/sipp-schedules/ping — reachability + key probe
 // from THIS server toward the SIPP web (DNS + HTTP + API key acceptance).
 export type AdminSippPingResponse = {
   reachable: boolean;

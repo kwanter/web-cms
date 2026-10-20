@@ -366,6 +366,9 @@ class RouteMiddlewareMatrixTest extends TestCase
 
             ['GET', 'v1/admin/sipp-schedules', $adminBase, $adminForbidden],
             ['GET', 'v1/admin/sipp-schedules/status', $adminBase, $adminForbidden],
+            // The probe performs an outbound third-party HTTP request, so it
+            // is POST-only — admin GET requests are read-only (Ticket-005).
+            ['POST', 'v1/admin/sipp-schedules/ping', $adminIt, $adminForbidden],
             ['POST', 'v1/admin/sipp-schedules/sync', $adminIt, $adminForbidden],
             ['POST', 'v1/admin/sipp-schedules/import', $statelessAdminIt, $statelessAdminForbidden],
 

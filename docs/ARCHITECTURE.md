@@ -48,6 +48,8 @@ web-cms/
 |------|-------|-------|
 | `backend/tests/Feature/Api/V1/Contract/` | HTTP wire contract | Pins `cms-types.ts` / `cms-admin-types.ts`. Failure = update BOTH sides. |
 | `backend/tests/Feature/IntegrationSyncTest.php`, `SippRollingSyncTest.php` | Integrations | SIPP/RSS sync via `IntegrationRunCoordinator`; fake HTTP, assert DB state. |
+| `backend/tests/Feature/IntegrationRunCoordinatorTest.php`, `Api/V1/Admin/IntegrationStatusReadOnlyTest.php` | Integration status reads | SIPP/RSS/YouTube GET status leaves stale and fresh runs unchanged; sync/start owns stale-run reconciliation. |
+| `backend/tests/Feature/SippPingTest.php`, `Api/V1/Admin/SippScheduleSyncEndpointTest.php`, `frontend/src/lib/cms-admin/sipp.test.ts` | Admin diagnostics | SIPP ping is POST with normal CMS auth/CSRF transport; GET is rejected before outbound HTTP. Sync lock recovery, metadata, and stale predecessor cleanup remain covered. |
 | `backend/tests/Feature/` (auth, media, taxonomy) | Feature | Sanctum cookie sessions; roles `admin_it` / `staff_humas`; staff-area 401/403 matrix. |
 | `backend/tests/Feature/Api/V1/Auth/ChangePasswordTest.php` | Password change | Own-account update, confirmation, session invalidation, and unchanged personal access tokens. |
 | `backend/tests/Feature/Api/V1/Admin/StaffHumasAccessTest.php` | Staff area authorization | Approved API areas and read-only collections; Filament denial is pinned in `AdminAccessTest.php`. |

@@ -167,6 +167,81 @@ class SippScheduleSyncEndpointTest extends TestCase
         $response->assertStatus(422);
     }
 
+    /**
+     * The dashboard status GET is read-only (Ticket-005), but the sync path
+     * still has to reconcile a dead predecessor run: a "running" row older
+     * than the stale threshold means the process died mid-sync, and the next
+     * sync attempt must not inherit that zombie state.
+     *
+     * The sweep lives on the sync path's own lock-held branch, so the request
+     * is made while the service lock is held.
+     */
+    public function test_sync_path_still_finalizes_a_stale_running_run(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin_it']);
+
+        $stale = IntegrationRun::query()->create([
+            'integration_name' => 'sipp',
+            'source' => self::SIPP_BASE,
+            'status' => 'running',
+            'started_at' => now()->subSeconds(901),
+        ]);
+
+        $active = IntegrationRun::query()->create([
+            'integration_name' => 'sipp',
+            'source' => self::SIPP_BASE,
+            'status' => 'running',
+            'started_at' => now(),
+        ]);
+
+        Http::fake(['*' => Http::response($this->recognizedEmptyHtmlForDate(now()->format('Y-m-d')))]);
+
+        Cache::lock('sipp-sync', 900)->block(5, function () use ($admin, $active): void {
+            $this->actingAs($admin, 'sanctum')
+                ->postJson('/api/v1/admin/sipp-schedules/sync')
+                ->assertStatus(409)
+                ->assertJsonPath('lock.acquired', false)
+                ->assertJsonPath('active_run_id', $active->getKey());
+        });
+
+        $stale->refresh();
+        $this->assertSame(
+            'failed',
+            $stale->status,
+            'Starting a sync must still finalize a dead predecessor run.',
+        );
+        $this->assertNotNull($stale->finished_at);
+        $this->assertStringContainsString('auto-finalized', (string) $stale->error_message);
+
+        $active->refresh();
+        $this->assertSame('running', $active->status, 'A live run must not be finalized.');
+    }
+
+    public function test_sync_with_an_available_lock_finalizes_a_stale_predecessor(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin_it']);
+        $stale = IntegrationRun::query()->create([
+            'integration_name' => 'sipp',
+            'source' => self::SIPP_BASE,
+            'status' => 'running',
+            'started_at' => now()->subSeconds(901),
+        ]);
+        Http::fake([
+            '*' => Http::response($this->recognizedEmptyHtmlForDate(now()->format('Y-m-d'))),
+        ]);
+
+        $this->actingAs($admin, 'sanctum')
+            ->postJson('/api/v1/admin/sipp-schedules/sync')
+            ->assertOk()
+            ->assertJsonPath('lock.acquired', true)
+            ->assertJsonPath('status', 'success');
+
+        $stale->refresh();
+        $this->assertSame('failed', $stale->status);
+        $this->assertNotNull($stale->finished_at);
+        $this->assertStringContainsString('auto-finalized', (string) $stale->error_message);
+    }
+
     private function searchUrl(string $date): string
     {
         [$year, $month, $day] = explode('-', $date);

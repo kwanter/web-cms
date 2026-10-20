@@ -26,6 +26,7 @@ export async function getSippScheduleStatus(): Promise<AdminSippStatusResponse> 
 /** Probe SIPP web reachability + API key acceptance from this server. */
 export async function pingSippServer(): Promise<AdminSippPingResponse> {
   return adminRequest<AdminSippPingResponse>("admin/sipp-schedules/ping", {
+    method: "POST",
     timeoutMs: 30_000,
   });
 }

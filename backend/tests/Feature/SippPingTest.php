@@ -16,6 +16,9 @@ use Tests\TestCase;
  * forwards to the internal server — which has silently broken before. The
  * admin ping endpoint answers "can this hosting actually reach the SIPP web
  * right now?" (DNS + HTTP) and whether the configured API key is accepted.
+ *
+ * The probe performs an outbound third-party HTTP request, so it is
+ * POST-only: admin GET requests are read-only (Ticket-005).
  */
 class SippPingTest extends TestCase
 {
@@ -54,7 +57,7 @@ class SippPingTest extends TestCase
             ]),
         ]);
 
-        $this->getJson('/api/v1/admin/sipp-schedules/ping')
+        $this->postJson('/api/v1/admin/sipp-schedules/ping')
             ->assertOk()
             ->assertJsonPath('reachable', true)
             ->assertJsonPath('http_status', 200)
@@ -72,8 +75,7 @@ class SippPingTest extends TestCase
             'cURL error 7: Failed to connect — Connection refused'
         ));
 
-        $response = $this->getJson('/api/v1/admin/sipp-schedules/ping');
-        dump($response->status(), $response->json());
+        $response = $this->postJson('/api/v1/admin/sipp-schedules/ping');
         $response
             ->assertOk()
             ->assertJsonPath('reachable', false)
@@ -92,7 +94,7 @@ class SippPingTest extends TestCase
             ], 401),
         ]);
 
-        $this->getJson('/api/v1/admin/sipp-schedules/ping')
+        $this->postJson('/api/v1/admin/sipp-schedules/ping')
             ->assertOk()
             ->assertJsonPath('reachable', true)
             ->assertJsonPath('http_status', 401)
@@ -109,11 +111,40 @@ class SippPingTest extends TestCase
 
         Http::fake();
 
-        $this->getJson('/api/v1/admin/sipp-schedules/ping')
+        $this->postJson('/api/v1/admin/sipp-schedules/ping')
             ->assertOk()
             ->assertJsonPath('reachable', false)
             ->assertJsonPath('private_ip', true)
             ->assertJson(['resolved_ips' => ['192.168.5.11']]);
+
+        Http::assertNothingSent();
+    }
+
+    /**
+     * The probe performs an outbound third-party HTTP request, so it may not
+     * be reachable through a GET: admin GET requests are read-only.
+     */
+    public function test_ping_endpoint_rejects_get_requests(): void
+    {
+        Http::fake([
+            self::PING_URL => Http::response(['status' => true, 'meta' => [], 'data' => []]),
+        ]);
+
+        $this->getJson('/api/v1/admin/sipp-schedules/ping')
+            ->assertStatus(405);
+    }
+
+    /**
+     * A rejected GET must not reach the outbound probe: the route layer
+     * denies the request before any third-party HTTP is attempted.
+     */
+    public function test_rejected_get_ping_makes_no_outgoing_http_request(): void
+    {
+        Http::fake([
+            self::PING_URL => Http::response(['status' => true, 'meta' => [], 'data' => []]),
+        ]);
+
+        $this->getJson('/api/v1/admin/sipp-schedules/ping');
 
         Http::assertNothingSent();
     }
