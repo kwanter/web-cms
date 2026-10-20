@@ -351,17 +351,22 @@ effective session-driver values are verification gates, not assumed facts.
   `backend/app/Http/Controllers/Api/V1/Admin/AdminYoutubeFeedController.php`,
   `backend/tests/Feature/Api/V1/Admin/IntegrationStatusReadOnlyTest.php` (new) —
   **Size S**.
-- [ ] **Step 1 (RED):** Prove status GETs leave stale integration runs unchanged
+- [x] **Step 1 (RED):** Prove status GETs leave stale integration runs unchanged
   and verify the existing sync-start path still performs required reconciliation.
-- [ ] **Step 2 (GREEN):** Remove reconciliation side effects from RSS and YouTube
+- [x] **Step 2 (GREEN):** Remove reconciliation side effects from RSS and YouTube
   status handlers; do not weaken sync lifecycle behavior.
-- [ ] **Step 3 (VERIFY):** Run the new feature test and
+- [x] **Step 3 (VERIFY):** Run the new feature test and
   `cd backend && php artisan test --filter='IntegrationSyncTest|IntegrationRunCoordinatorTest'`.
-- [ ] **Step 4 (COMMIT):** `fix(integrations): keep status reads read-only`
+- [x] **Step 4 (COMMIT):** `fix(integrations): keep status reads read-only`
 
-- [ ] **VERIFY PHASE 1:** Run focused backend tests for Tickets 001–006 and
+- [x] **VERIFY PHASE 1:** Run focused backend tests for Tickets 001–006 and
   `cd backend && composer test` on an idle test environment. Do not run the
   preflight while a dev server is handling requests; it clears bootstrap cache.
+- **Verification record (2026-10-20):** Backend: 1,375 passed, 1 existing
+  `CutoverHttpTest` skip, 7,535 assertions. Frontend: 1,172 passed. Full ESLint,
+  typecheck, API-type generation check, Pint, Larastan, and cPanel auth-origin
+  preflight passed. The inherited skip is not a production-release waiver;
+  final release gates remain pending. No SQL/migration changes were needed.
 - [ ] **APPROVAL PHASE 1:** Stop for user confirmation before Phase 2.
 
 ### Phase 2: Preserve public preview, media, and host behavior

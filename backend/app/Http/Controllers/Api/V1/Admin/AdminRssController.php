@@ -7,7 +7,6 @@ use App\Http\Resources\Api\V1\Admin\IntegrationRunResource;
 use App\Http\Resources\Api\V1\Admin\RssItemResource;
 use App\Models\IntegrationRun;
 use App\Models\RssItem;
-use App\Services\Integrations\IntegrationRunCoordinator;
 use App\Services\Integrations\RssSyncService;
 use App\Support\LikePattern;
 use Illuminate\Http\JsonResponse;
@@ -17,10 +16,6 @@ class AdminRssController extends Controller
 {
     public function status(): JsonResponse
     {
-        // Dead-process sweep: a "running" row older than the stale threshold
-        // is finalized so the dashboard never shows a zombie sync state.
-        app(IntegrationRunCoordinator::class)->finalizeStaleRuns('rss');
-
         $lastRun = IntegrationRun::where('integration_name', 'rss')
             ->orderByDesc('started_at')
             ->orderByDesc('id')
