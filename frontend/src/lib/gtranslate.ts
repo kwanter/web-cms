@@ -139,6 +139,20 @@ export const TRANSLATION_DENIED_PATH_PREFIXES: readonly string[] = [
 export const TRANSLATION_HOME_PATH = "/";
 
 /**
+ * THE single translation route allowlist: the home page plus the published
+ * public prefixes.
+ *
+ * Both the runtime eligibility check (`isTranslationEligiblePath`) and the
+ * host-scoped CSP route patterns (`translationCspSourcePatterns`) are derived
+ * from this ONE list, so a route can never be runtime-eligible without being
+ * CSP-scoped — or the other way round.
+ */
+export const TRANSLATION_ALLOWED_PATHS: readonly string[] = [
+  TRANSLATION_HOME_PATH,
+  ...TRANSLATION_ALLOWED_PATH_PREFIXES,
+];
+
+/**
  * The route patterns a host config needs in order to scope the provider's CSP
  * origins to the pages that may use them.
  *
@@ -147,10 +161,9 @@ export const TRANSLATION_HOME_PATH = "/";
  * Both entries and denials are covered by tests in `gtranslate.test.ts`.
  */
 export function translationCspSourcePatterns(): string[] {
-  return [
-    TRANSLATION_HOME_PATH,
-    ...TRANSLATION_ALLOWED_PATH_PREFIXES.map((prefix) => `${prefix}/:path*`),
-  ];
+  return TRANSLATION_ALLOWED_PATHS.map((path) =>
+    path === TRANSLATION_HOME_PATH ? path : `${path}/:path*`,
+  );
 }
 
 /** Splits off query/hash and normalizes to a leading-slash, no-trailing-slash form. */
@@ -178,8 +191,7 @@ export function isTranslationEligiblePath(pathname: string | null | undefined): 
   const normalized = normalizePathname(pathname);
   if (normalized === "") return false;
   if (TRANSLATION_DENIED_PATH_PREFIXES.some((prefix) => matchesPrefix(normalized, prefix))) return false;
-  if (normalized === TRANSLATION_HOME_PATH) return true;
-  return TRANSLATION_ALLOWED_PATH_PREFIXES.some((prefix) => matchesPrefix(normalized, prefix));
+  return TRANSLATION_ALLOWED_PATHS.some((path) => matchesPrefix(normalized, path));
 }
 
 export type DocumentLanguage = "id" | "en" | "unknown";

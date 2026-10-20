@@ -1,6 +1,20 @@
-import { getBrowserApiBase } from "./api-config";
+import { getBrowserApiBase, getPublicMediaOrigin } from "./api-config";
 import { EMBED_HOSTS } from "./embed-hosts";
 import { GT_PROVIDER_CSP_REQUIREMENTS } from "./gtranslate";
+
+/**
+ * Which security surface a policy applies to.
+ *
+ * - `default` — the base policy. It grants no trust: no provider origin, no
+ *   CMS admin API, no public media origin. It applies to any host that is
+ *   neither the configured public host nor the configured CMS host.
+ * - `public`  — the published public site. It may load public media from the
+ *   public media origin and (on the allowlisted routes only) the translation
+ *   provider. It must NEVER reach the CMS admin API.
+ * - `cms`     — the credentialed CMS. It may reach its own admin API and may
+ *   preview public media. It must NEVER reach the translation provider.
+ */
+export type CspScope = "default" | "public" | "cms";
 
 /**
  * Origin the browser actually connects to (admin/auth/Sanctum). CSP connect-src
@@ -8,12 +22,51 @@ import { GT_PROVIDER_CSP_REQUIREMENTS } from "./gtranslate";
  * bases are never reached by the browser. Routed through the canonical browser
  * resolver; wrapped so a misconfigured value never aborts the build.
  */
-function backendOrigin(): string | null {
+function adminApiOrigin(): string | null {
   try {
     return new URL(getBrowserApiBase()).origin;
   } catch {
     return null;
   }
+}
+
+/**
+ * Public media origin (public API/storage host). Public images, videos and
+ * PDF attachments are served from here. Wrapped so a misconfigured value never
+ * aborts the build.
+ */
+function publicMediaOrigin(): string | null {
+  try {
+    return getPublicMediaOrigin();
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * The default-deny policy.
+ *
+ * Used for responses that must not run any application code at all: an
+ * unrecognized or missing `Host`, and paths that are denied on a known host.
+ * It grants nothing — no script, no style, no image, no connection — so a
+ * denial can never be upgraded into an execution context.
+ */
+export function defaultDenyContentSecurityPolicy(): string {
+  return [
+    "default-src 'none'",
+    "base-uri 'none'",
+    "form-action 'none'",
+    "frame-ancestors 'none'",
+    "object-src 'none'",
+    "script-src 'none'",
+    "style-src 'none'",
+    "img-src 'none'",
+    "font-src 'none'",
+    "connect-src 'none'",
+    "media-src 'none'",
+    "frame-src 'none'",
+    "worker-src 'none'",
+  ].join("; ") + ";";
 }
 
 /**
@@ -25,8 +78,9 @@ function backendOrigin(): string | null {
  */
 export function contentSecurityPolicy(
   isProduction: boolean,
-  options: { allowInPageTranslation?: boolean } = {},
+  options: { allowInPageTranslation?: boolean; scope?: CspScope } = {},
 ): string {
+  const scope = options.scope ?? "default";
   // Dev-only backend origins must never appear in a production CSP (AUD-07).
   // connect-src only needs the browser-visible backend origin; server-only
   // bases are never reached by the browser.
@@ -34,21 +88,45 @@ export function contentSecurityPolicy(
     ? ["'self'"]
     : ["'self'", "http://localhost:8000", "http://127.0.0.1:8000"];
   const scriptSrc = ["'self'", "'unsafe-inline'", ...(isProduction ? [] : ["'unsafe-eval'"])];
-  const backend = backendOrigin();
 
-  if (backend && !connectSrc.includes(backend)) {
-    connectSrc.push(backend);
+  const admin = adminApiOrigin();
+  const media = publicMediaOrigin();
+
+  // Only the CMS surface may reach the credentialed admin API. The public
+  // surface must not: a public page must never be able to talk to the CMS
+  // API, not even cross-origin.
+  if (scope === "cms" && admin && !connectSrc.includes(admin)) {
+    connectSrc.push(admin);
   }
 
-  if (options.allowInPageTranslation) {
+  // The translation provider is granted only on the public surface, and only
+  // when the route is explicitly eligible.
+  if (scope === "public" && options.allowInPageTranslation) {
     scriptSrc.push(...GT_PROVIDER_CSP_REQUIREMENTS.scriptSrc);
     connectSrc.push(...GT_PROVIDER_CSP_REQUIREMENTS.connectSrc);
   }
 
-  const frameSrc = ["'self'", ...[...EMBED_HOSTS].map((host) => `https://${host}`).sort()].join(
-    " ",
-  );
-  const mediaSrc = ["'self'", ...(backend ? [backend] : [])].join(" ");
+  const frameSrc = ["'self'", ...[...EMBED_HOSTS].map((host) => `https://${host}`).sort()];
+  // Direct public PDF iframe previews load from the public media origin; the
+  // CMS additionally frames admin-API media for its own previews.
+  if (scope === "public" && media && !frameSrc.includes(media)) {
+    frameSrc.push(media);
+  }
+  if (scope === "cms") {
+    if (media && !frameSrc.includes(media)) frameSrc.push(media);
+    if (admin && !frameSrc.includes(admin)) frameSrc.push(admin);
+  }
+
+  // Public video playback streams from the public media origin; the CMS also
+  // previews admin-API media.
+  const mediaSrc = ["'self'"];
+  if (scope === "public" && media && !mediaSrc.includes(media)) {
+    mediaSrc.push(media);
+  }
+  if (scope === "cms") {
+    if (media && !mediaSrc.includes(media)) mediaSrc.push(media);
+    if (admin && !mediaSrc.includes(admin)) mediaSrc.push(admin);
+  }
 
   return [
     "default-src 'self'",
@@ -63,8 +141,8 @@ export function contentSecurityPolicy(
     // Local File previews use object URLs; do not extend blob access to other directives.
     "img-src 'self' data: https: blob:",
     `connect-src ${connectSrc.join(" ")}`,
-    `frame-src ${frameSrc}`,
-    `media-src ${mediaSrc}`,
+    `frame-src ${frameSrc.join(" ")}`,
+    `media-src ${mediaSrc.join(" ")}`,
     "frame-ancestors 'self'",
     "base-uri 'self'",
     "form-action 'self'",

@@ -2,10 +2,31 @@ import path from "node:path";
 
 import { contentSecurityPolicy } from "./src/lib/csp-headers";
 import { translationCspSourcePatterns } from "./src/lib/gtranslate";
+import { hostMatchValue, nonMatchingHostMatchValue, readHostPolicy } from "./src/lib/host-policy";
 
+import type { CspScope } from "./src/lib/csp-headers";
 import type { NextConfig } from "next";
 
 const IS_PRODUCTION = process.env.NODE_ENV === "production";
+
+/**
+ * The host policy is resolved at BUILD time: `headers()` is evaluated once
+ * and the resulting rules are serialized into the standalone output. Both
+ * `FRONTEND_URL` (public host) and `CMS_FRONTEND_URL` (CMS host) must be
+ * present in the build environment for the host-scoped policies to exist.
+ */
+const hostPolicy = readHostPolicy();
+const publicHostMatch = hostMatchValue(hostPolicy.publicHost);
+const cmsHostMatch = hostMatchValue(hostPolicy.cmsHost);
+/**
+ * The base policy is bound to "a host that is neither the public host nor
+ * the CMS host", so it never intersects — and never shadows — the
+ * host-scoped policies below.
+ */
+const otherHostMatch = nonMatchingHostMatchValue([
+  hostPolicy.publicHost,
+  hostPolicy.cmsHost,
+]);
 
 const nextConfig: NextConfig = {
   output: "standalone",
@@ -27,8 +48,14 @@ const nextConfig: NextConfig = {
   },
   allowedDevOrigins: process.env.NEXT_ALLOWED_DEV_ORIGIN ? [process.env.NEXT_ALLOWED_DEV_ORIGIN] : [],
   async headers() {
-    const securityHeaders = [
-      { key: "Content-Security-Policy", value: contentSecurityPolicy(IS_PRODUCTION) },
+    const securityHeadersFor = (
+      scope: CspScope,
+      allowInPageTranslation = false,
+    ) => [
+      {
+        key: "Content-Security-Policy",
+        value: contentSecurityPolicy(IS_PRODUCTION, { scope, allowInPageTranslation }),
+      },
       { key: "X-Frame-Options", value: "SAMEORIGIN" },
       { key: "X-Content-Type-Options", value: "nosniff" },
       { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
@@ -57,25 +84,25 @@ const nextConfig: NextConfig = {
     ];
 
     // The GTranslate Free script and translation endpoint are allowed only on
-    // the published routes whose UI can activate translation. These more
-    // specific CSP headers follow the catch-all so they replace only CSP for
-    // those routes; CMS and draft previews keep the base policy.
-    const translationHeaders = translationCspSourcePatterns().map((source) => ({
-      source,
-      headers: [{
-        key: "Content-Security-Policy",
-        value: contentSecurityPolicy(IS_PRODUCTION, { allowInPageTranslation: true }),
-      }],
-    }));
+    // the PUBLISHED PUBLIC host and only on the routes whose UI can activate
+    // translation. Every rule below carries the public-host condition, so the
+    // provider origins can never reach the CMS, the API, or an unknown host.
+    const translationHeaders = publicHostMatch
+      ? translationCspSourcePatterns().map((source) => ({
+          source,
+          has: [{ type: "host" as const, value: publicHostMatch }],
+          headers: securityHeadersFor("public", true),
+        }))
+      : [];
 
     return [
       {
         source: "/maintenance",
-        headers: [...securityHeaders, ...maintenanceNoStore],
+        headers: [...securityHeadersFor("default"), ...maintenanceNoStore],
       },
       {
         source: "/maintenance/:path*",
-        headers: [...securityHeaders, ...maintenanceNoStore],
+        headers: [...securityHeadersFor("default"), ...maintenanceNoStore],
       },
       {
         // KL-002: the pdf.js worker must arrive with a JavaScript MIME type —
@@ -86,9 +113,35 @@ const nextConfig: NextConfig = {
         headers: [{ key: "Content-Type", value: "text/javascript" }],
       },
       {
+        // Base policy for any host that is neither the public host nor the
+        // CMS host. It grants no trust: no provider origin, no admin API, no
+        // public media origin.
         source: "/:path*",
-        headers: securityHeaders,
+        ...(otherHostMatch
+          ? { has: [{ type: "host" as const, value: otherHostMatch }] }
+          : {}),
+        headers: securityHeadersFor("default"),
       },
+      ...(publicHostMatch
+        ? [
+            {
+              // The published public site: public media, never the CMS API.
+              source: "/:path*",
+              has: [{ type: "host" as const, value: publicHostMatch }],
+              headers: securityHeadersFor("public"),
+            },
+          ]
+        : []),
+      ...(cmsHostMatch
+        ? [
+            {
+              // The credentialed CMS: its own admin API, never the provider.
+              source: "/:path*",
+              has: [{ type: "host" as const, value: cmsHostMatch }],
+              headers: securityHeadersFor("cms"),
+            },
+          ]
+        : []),
       ...translationHeaders,
       {
         // AUD-44: preview pages carry signed capability URLs; never leak them

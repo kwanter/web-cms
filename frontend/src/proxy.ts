@@ -1,6 +1,15 @@
 import { NextResponse } from "next/server";
 
 import { getBackendOrigin, isServerApiConfigured } from "@/lib/api-config";
+import { contentSecurityPolicy, defaultDenyContentSecurityPolicy } from "@/lib/csp-headers";
+import {
+  cmsHostRoute,
+  cmsHostUrl,
+  classifyHost,
+  publicCmsAction,
+  publicHostUrl,
+  readHostPolicy,
+} from "@/lib/host-policy";
 
 import type { NextRequest } from "next/server";
 
@@ -157,17 +166,105 @@ function applyPublicProxyNoStore(response: NextResponse): NextResponse {
   return response;
 }
 
+/** Host-boundary redirects remain reversible during cutover and rollback. */
+function temporaryDocumentRedirect(target: URL, request: NextRequest): NextResponse {
+  const response = NextResponse.redirect(target, 307);
+  response.headers.set("Cache-Control", "private, no-store, max-age=0");
+  return expireLegacyAuthCookies(applyPublicProxyNoStore(response), request);
+}
+
+/**
+ * The restrictive minimal 404.
+ *
+ * Served for an unrecognized or missing `Host`, and for a path that is
+ * denied on a known host. It carries no application markup, no cookies, and
+ * a default-deny CSP, so a denial can never become an execution context.
+ */
+function restrictiveNotFound(): NextResponse {
+  return new NextResponse("Not Found", {
+    status: 404,
+    headers: {
+      "Content-Type": "text/plain; charset=utf-8",
+      "Content-Security-Policy": defaultDenyContentSecurityPolicy(),
+      "X-Content-Type-Options": "nosniff",
+      "Cache-Control": "no-store",
+    },
+  });
+}
+
 export async function proxy(request: NextRequest) {
-  const { pathname } = request.nextUrl;
+  const { pathname, search } = request.nextUrl;
+  const policy = readHostPolicy();
+
+  // The RAW Host header is the only trusted host signal. A forwarded-host
+  // value is attacker-controllable and is never consulted.
+  const role = classifyHost(request.headers.get("host"), policy);
+
+  if (role === "unknown") {
+    // No known host policy: serve nothing.
+    return restrictiveNotFound();
+  }
+
+  if (role === "www") {
+    // Canonicalize the www alias to the public apex before Next serves it.
+    const apex = publicHostUrl(pathname, search, policy);
+    if (!apex) return restrictiveNotFound();
+    return expireLegacyAuthCookies(NextResponse.redirect(apex, 308), request);
+  }
+
+  if (role === "public") {
+    const cmsAction = publicCmsAction(policy);
+    if (cmsAction === "deny" && isCmsPath(pathname)) {
+      // No CMS origin is configured: the CMS must never render on the public
+      // origin.
+      return restrictiveNotFound();
+    }
+    if (cmsAction === "redirect" && isCmsPath(pathname)) {
+      // The CMS lives on its own host: move the request there with a
+      // DOCUMENT redirect so cookies and CSP are recalculated for the
+      // destination host.
+      const target = cmsHostUrl(pathname, search, policy);
+      if (!target) return restrictiveNotFound();
+      return temporaryDocumentRedirect(target, request);
+    }
+  }
+
+  if (role === "cms") {
+    if (pathname === "/") {
+      // The CMS host root is the CMS entry point, not a public content route.
+      const target = cmsHostUrl(CMS_LOGIN_PATH, "", policy);
+      if (!target) return restrictiveNotFound();
+      return temporaryDocumentRedirect(target, request);
+    }
+
+    const route = cmsHostRoute(pathname);
+    if (route === "deny") {
+      // The public API namespace is public-host only.
+      return restrictiveNotFound();
+    }
+    if (route === "redirect-public") {
+      // Public content never renders on the CMS host.
+      const target = publicHostUrl(pathname, search, policy);
+      if (!target) return restrictiveNotFound();
+      return temporaryDocumentRedirect(target, request);
+    }
+  }
 
   if (!isExcludedPath(pathname)) {
     if (await checkMaintenance()) {
       // Rewrite under the original URL and force private/no-store so HTML,
       // RSC, prefetch, and HEAD variants never poison an outer shared cache.
+      const origin = role === "cms" ? policy.cmsOrigin : policy.publicOrigin;
+      if (!origin) return restrictiveNotFound();
+      const response = NextResponse.rewrite(new URL(MAINTENANCE_PATH, origin));
+      // The original path may be translation-eligible, but maintenance never
+      // inherits the provider's permissions from that original document URL.
+      response.headers.set("Content-Security-Policy", contentSecurityPolicy(
+        process.env.NODE_ENV === "production",
+        { scope: role === "cms" ? "cms" : "public" },
+      ));
       return expireLegacyAuthCookies(
-        applyMaintenanceNoStore(
-          NextResponse.rewrite(new URL(MAINTENANCE_PATH, request.url)),
-        ),
+        applyMaintenanceNoStore(response),
         request,
       );
     }
@@ -176,9 +273,14 @@ export async function proxy(request: NextRequest) {
   if (CMS_DASHBOARD_PATTERN.test(pathname)) {
     const hasSession = request.cookies.has(SESSION_COOKIE_NAME);
     if (!hasSession) {
-      const loginUrl = new URL(CMS_LOGIN_PATH, request.url);
+      // The login target is built from the CONFIGURED origin of the host that
+      // serves the CMS — never from the request URL, which a proxy may have
+      // derived from an untrusted forwarded-host value.
+      const origin = role === "cms" ? policy.cmsOrigin : policy.publicOrigin;
+      if (!origin) return restrictiveNotFound();
+      const loginUrl = new URL(CMS_LOGIN_PATH, origin);
       // Preserve query params — losing them dropped filters/context post-login.
-      loginUrl.searchParams.set("redirect", pathname + request.nextUrl.search);
+      loginUrl.searchParams.set("redirect", pathname + search);
       return expireLegacyAuthCookies(NextResponse.redirect(loginUrl), request);
     }
   }
@@ -206,7 +308,9 @@ export async function proxy(request: NextRequest) {
 export const middleware = proxy;
 
 export const config = {
-  matcher: [
-    { source: "/((?!_next/static|_next/image|favicon.ico).*)" },
-  ],
+  // Every request passes through the proxy, including static assets: an
+  // unrecognized Host must fail closed for a chunk request too, not only for
+  // documents. The maintenance probe is still skipped for excluded paths
+  // (see `isExcludedPath`), so the broader matcher costs no extra probes.
+  matcher: ["/:path*"],
 };

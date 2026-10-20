@@ -13,6 +13,7 @@ import {
   LANGUAGE_PREFERENCE_STORAGE_KEY,
   TRANSLATE_HOST_ELEMENT_ID,
   TRANSLATION_ALLOWED_PATH_PREFIXES,
+  TRANSLATION_ALLOWED_PATHS,
   TRANSLATION_DENIED_PATH_PREFIXES,
   TRANSLATION_LANGUAGE_CHOICES,
   buildGtranslateSettings,
@@ -274,6 +275,26 @@ describe("gtranslate route-scoped CSP origins", () => {
       "/maintenance",
       "/_next",
     ]);
+  });
+
+  it("derives the runtime allowlist and the CSP patterns from ONE shared list", () => {
+    // The home page plus every published public prefix — and nothing else.
+    expect(TRANSLATION_ALLOWED_PATHS).toEqual([
+      "/",
+      ...TRANSLATION_ALLOWED_PATH_PREFIXES,
+    ]);
+    expect(TRANSLATION_ALLOWED_PATHS).toHaveLength(
+      TRANSLATION_ALLOWED_PATH_PREFIXES.length + 1,
+    );
+    // The CSP patterns are exactly the shared list, home page exact and the
+    // rest as nested-path prefixes.
+    expect(translationCspSourcePatterns()).toEqual([
+      "/",
+      ...TRANSLATION_ALLOWED_PATH_PREFIXES.map((prefix) => `${prefix}/:path*`),
+    ]);
+    for (const path of TRANSLATION_ALLOWED_PATHS) {
+      expect(isTranslationEligiblePath(path), path).toBe(true);
+    }
   });
 
   it("keeps the home page an exact match instead of a wildcard", () => {
