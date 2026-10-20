@@ -7,6 +7,7 @@ namespace Tests\Feature;
 use App\Models\SippSchedule;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
 /**
@@ -17,6 +18,15 @@ use Tests\TestCase;
 class SippPushTokenTest extends TestCase
 {
     use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        config([
+            'app.url' => 'https://api.pn-tanahgrogot.go.id',
+            'services.cms_api_url' => 'https://api.admin.pn-tanahgrogot.go.id',
+        ]);
+    }
 
     public function test_admin_can_issue_a_push_token_from_the_dashboard(): void
     {
@@ -37,6 +47,10 @@ class SippPushTokenTest extends TestCase
         $this->assertSame(1, $admin->tokens()->count());
         $this->assertStringContainsString('sipp:push', (string) $response->json('command'));
         $this->assertStringContainsString($token, (string) $response->json('command'));
+        $this->assertTrue(str_starts_with(
+            (string) $response->json('command'),
+            'php artisan sipp:push --target=https://api.admin.pn-tanahgrogot.go.id --token=',
+        ), 'The generated command must use the CMS API target.');
 
         // The freshly issued token authenticates a push import right away.
         $this->withHeader('Authorization', "Bearer {$token}")
@@ -75,5 +89,36 @@ class SippPushTokenTest extends TestCase
             ->assertStatus(401);
 
         $this->assertSame(0, SippSchedule::query()->count());
+    }
+
+    public static function invalidCmsTargets(): array
+    {
+        return [
+            'missing' => [null],
+            'public API' => ['https://api.pn-tanahgrogot.go.id'],
+            'wrong CMS host' => ['https://unrelated.example.test'],
+            'path' => ['https://api.admin.pn-tanahgrogot.go.id/api/v1'],
+            'query' => ['https://api.admin.pn-tanahgrogot.go.id?credential=private'],
+            'credentials' => ['https://operator:private@api.admin.pn-tanahgrogot.go.id'],
+            'insecure' => ['http://api.admin.pn-tanahgrogot.go.id'],
+        ];
+    }
+
+    #[DataProvider('invalidCmsTargets')]
+    public function test_invalid_cms_target_does_not_issue_or_revoke_tokens(?string $target): void
+    {
+        config(['services.cms_api_url' => $target]);
+        $admin = User::factory()->create(['role' => 'admin_it', 'is_active' => true]);
+        $existing = $admin->createToken('existing-office-sync');
+
+        $response = $this->actingAs($admin)
+            ->postJson('/api/v1/admin/sipp-schedules/push-token')
+            ->assertStatus(503);
+
+        $this->assertSame(1, $admin->tokens()->count());
+        $this->assertNotNull($existing->accessToken->fresh());
+        $this->assertStringContainsString('CMS_API_URL', (string) $response->json('message'));
+        $this->assertStringNotContainsString('operator:private', (string) $response->getContent());
+        $this->assertStringNotContainsString('credential=private', (string) $response->getContent());
     }
 }

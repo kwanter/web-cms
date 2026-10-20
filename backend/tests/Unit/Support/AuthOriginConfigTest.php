@@ -47,6 +47,33 @@ class AuthOriginConfigTest extends TestCase
         $this->assertSame('admin.pn-tanahgrogot.go.id', AuthOriginConfig::cmsFrontendHost());
     }
 
+    public function test_explicit_cms_api_origin_is_normalized_without_using_public_app_url(): void
+    {
+        $this->configureAuthOrigins();
+        config(['services.cms_api_url' => 'https://API.ADMIN.PN-TANAHGROGOT.GO.ID:8443/']);
+
+        $this->assertSame('https://api.admin.pn-tanahgrogot.go.id:8443', AuthOriginConfig::cmsApiUrl());
+    }
+
+    public function test_loopback_cms_api_origin_is_available_for_local_development(): void
+    {
+        config(['services.cms_api_url' => 'http://localhost:8000/']);
+
+        $this->assertSame('http://localhost:8000', AuthOriginConfig::cmsApiUrl());
+    }
+
+    public function test_loopback_cms_api_origin_is_rejected_in_production(): void
+    {
+        $this->app->instance('env', 'production');
+        $this->configureAuthOrigins();
+        config(['services.cms_api_url' => 'http://localhost:8000']);
+
+        $this->expectException(\InvalidArgumentException::class);
+        $this->expectExceptionMessage('CMS_API_URL');
+
+        AuthOriginConfig::cmsApiUrl();
+    }
+
     public function test_public_and_cms_api_hosts_derive_from_their_configured_origins(): void
     {
         $this->configureAuthOrigins();

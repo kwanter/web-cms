@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Console\Commands;
 
 use App\Models\User;
+use App\Support\AuthOriginConfig;
 use Illuminate\Console\Command;
 
 /**
@@ -35,13 +36,21 @@ class IssueSippPushToken extends Command
             return self::FAILURE;
         }
 
+        try {
+            $target = AuthOriginConfig::cmsApiUrl();
+        } catch (\InvalidArgumentException $exception) {
+            $this->error($exception->getMessage());
+
+            return self::FAILURE;
+        }
+
         $token = $user->createToken((string) $this->option('name'));
 
         $this->info('Token dibuat. Salin sekarang — tidak dapat ditampilkan lagi:');
         $this->line($token->plainTextToken);
         $this->newLine();
         $this->line('Pakai di mesin jaringan kantor:');
-        $this->line('  php artisan sipp:push --target='.rtrim((string) config('app.url'), '/').' --token=<token>');
+        $this->line('  php artisan sipp:push --target='.$target.' --token=<token>');
 
         return self::SUCCESS;
     }

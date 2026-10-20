@@ -39,6 +39,8 @@ return [
         'url' => env('FRONTEND_APP_URL', env('FRONTEND_URL', 'http://localhost:3000')),
     ],
 
+    'cms_api_url' => env('CMS_API_URL'),
+
     // Fossilized one-shot migration tooling (round-7): off by default in prod.
     // Enable only while a WordPress migration is actually running.
     'wordpress' => [
