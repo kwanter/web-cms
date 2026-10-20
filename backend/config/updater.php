@@ -45,7 +45,7 @@ return [
     */
     'release_signing_public_key' => env('UPDATER_RELEASE_SIGNING_PUBLIC_KEY', ''),
     'current_version' => env('APP_VERSION', file_exists(base_path('../VERSION')) ? trim((string) file_get_contents(base_path('../VERSION'))) : '0.0.0'),
-    'smoke_base_url' => env('UPDATER_SMOKE_BASE_URL', env('APP_URL')),
+    'smoke_base_url' => env('UPDATER_SMOKE_BASE_URL', env('FRONTEND_URL')),
     'smoke_paths' => array_filter(explode(',', env('UPDATER_SMOKE_PATHS', '/api/v1/health,/admin/login'))),
 
     /*
@@ -149,7 +149,7 @@ return [
         'verify_homepage_path' => env('UPDATER_V2_VERIFY_HOMEPAGE_PATH', '/'),
         // Required non-empty content marker for homepage verification (production).
         'verify_homepage_content_marker' => env('UPDATER_V2_VERIFY_HOMEPAGE_CONTENT_MARKER', ''),
-        'verify_static_asset_path' => env('UPDATER_V2_VERIFY_STATIC_ASSET_PATH', '/favicon.ico'),
+        'verify_static_asset_path' => env('UPDATER_V2_VERIFY_STATIC_ASSET_PATH', '/assets/pn-tanah-grogot-logo.png'),
         // Test-only remote verification bypass. Rejected outside app()->environment('testing').
         'verify_skip_remote' => env('UPDATER_V2_VERIFY_SKIP_REMOTE', false),
     ],

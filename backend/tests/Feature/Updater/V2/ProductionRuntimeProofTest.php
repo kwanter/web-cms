@@ -189,6 +189,54 @@ class ProductionRuntimeProofTest extends TestCase
         (new StartVerifier(new LivenessProbe, $this->validator))->verify($this->liveFrontend, 'live-build-aaa');
     }
 
+    public function test_updater_smoke_defaults_follow_the_public_frontend_and_logo(): void
+    {
+        $saved = [];
+        foreach (['UPDATER_SMOKE_BASE_URL', 'UPDATER_V2_VERIFY_STATIC_ASSET_PATH'] as $key) {
+            $saved[$key] = [$_SERVER[$key] ?? null, $_ENV[$key] ?? null, getenv($key)];
+            unset($_SERVER[$key], $_ENV[$key]);
+            putenv($key);
+        }
+
+        try {
+            $configuration = require config_path('updater.php');
+            $this->assertSame(config('cors.frontend_url'), $configuration['smoke_base_url']);
+            $this->assertSame('/assets/pn-tanah-grogot-logo.png', $configuration['v2']['verify_static_asset_path']);
+        } finally {
+            foreach ($saved as $key => [$server, $environment, $process]) {
+                if ($server !== null) {
+                    $_SERVER[$key] = $server;
+                }
+                if ($environment !== null) {
+                    $_ENV[$key] = $environment;
+                }
+                putenv($process === false ? $key : $key.'='.$process);
+            }
+        }
+    }
+
+    public function test_runtime_proof_uses_public_next_homepage_and_logo_not_admin_api(): void
+    {
+        $this->verifySkipFalse();
+        config([
+            'updater.smoke_base_url' => 'https://public.example.test',
+            'updater.v2.verify_static_asset_path' => '/assets/pn-tanah-grogot-logo.png',
+        ]);
+        Http::preventStrayRequests();
+        Http::fake([
+            'http://node.test/b' => Http::response('live-build-aaa'),
+            'https://public.example.test/' => Http::response('<html>CMS-OK</html>'),
+            'https://public.example.test/assets/pn-tanah-grogot-logo.png' => Http::response('fixture-logo'),
+        ]);
+
+        $proof = (new StartVerifier(new LivenessProbe, $this->validator))->verify($this->liveFrontend, 'live-build-aaa');
+
+        $this->assertTrue($proof['homepage_ok']);
+        $this->assertTrue($proof['asset_ok']);
+        Http::assertSentCount(3);
+        Http::assertSent(fn ($request) => $request->url() === 'https://public.example.test/assets/pn-tanah-grogot-logo.png');
+    }
+
     private function verifySkipFalse(): void
     {
         config([

@@ -62,15 +62,25 @@ else
     fail "PUBLIC_DISK_ROOT not set in $ENV_FILE (cPanel has no symlinks — required for media storage)"
 fi
 
-# 2. Session/cache/queue must use database driver
-for var in SESSION_DRIVER CACHE_STORE QUEUE_CONNECTION; do
-    val=$(grep "^$var=" "$ENV_FILE" 2>/dev/null | cut -d= -f2-)
-    if [ "$val" = "database" ]; then
-        ok "$var=database"
-    else
-        fail "$var=${val:-<unset>} (expected 'database' — cPanel has no Redis/Memcached/Supervisor)"
-    fi
-done
+# 2. Operator-confirmed sessions are file-backed. App cache and queue have
+# independent capabilities; nonce rate limits use their own database store.
+session_driver=$(grep '^SESSION_DRIVER=' "$ENV_FILE" 2>/dev/null | cut -d= -f2- || true)
+if [ "$session_driver" = file ]; then
+    ok "SESSION_DRIVER=file (operator-confirmed; backend/.env is the source of truth)"
+else
+    fail "SESSION_DRIVER must be file; changing the confirmed production store requires separate approval"
+fi
+cache_store=$(grep '^CACHE_STORE=' "$ENV_FILE" 2>/dev/null | cut -d= -f2- || true)
+case "$cache_store" in
+    file|database) ok "CACHE_STORE uses a supported single-server store" ;;
+    *) fail "CACHE_STORE must be file or database" ;;
+esac
+queue_connection=$(grep '^QUEUE_CONNECTION=' "$ENV_FILE" 2>/dev/null | cut -d= -f2- || true)
+if [ "$queue_connection" = database ]; then
+    ok "QUEUE_CONNECTION=database"
+else
+    fail "QUEUE_CONNECTION must be database"
+fi
 
 # 3. APP_DEBUG must be false
 if grep -q '^APP_DEBUG=false' "$ENV_FILE"; then
@@ -218,6 +228,57 @@ if [ "$session_cookie" = "web-cms-admin-session" ]; then
     ok "SESSION_COOKIE uses the CMS-specific cookie name"
 else
     fail "SESSION_COOKIE must be web-cms-admin-session; legacy cookie names are not accepted"
+fi
+
+# Backend identities are origins only. Never publish office-runner instructions
+# for APP_URL: the public API deliberately rejects all CMS/token-import routes.
+cms_api_url=$(grep '^CMS_API_URL=' "$ENV_FILE" 2>/dev/null | cut -d= -f2- || true)
+if [[ "$cms_api_url" =~ ^https://([[:alnum:].-]+)(:[0-9]+)?/?$ ]] \
+    && [ -n "$cms_host" ] && [ "${BASH_REMATCH[1]}" = "api.$cms_host" ]; then
+    ok "CMS_API_URL targets the nested CMS API"
+else
+    fail "CMS_API_URL must target the nested CMS API origin using HTTPS without path or credentials"
+fi
+app_url=$(grep '^APP_URL=' "$ENV_FILE" 2>/dev/null | cut -d= -f2- || true)
+if [[ "$app_url" =~ ^https://([[:alnum:].-]+)(:[0-9]+)?/?$ ]] \
+    && [ -n "$public_host" ] && [ "${BASH_REMATCH[1]}" = "api.$public_host" ] \
+    && ! domain_covers_host "$cms_host" "${BASH_REMATCH[1]}"; then
+    ok "APP_URL retains the public API identity"
+else
+    fail "APP_URL must identify the public API outside the CMS host family"
+fi
+
+if [ "$up" = "true" ]; then
+    smoke=$(grep '^UPDATER_SMOKE_BASE_URL=' "$ENV_FILE" 2>/dev/null | cut -d= -f2- || true)
+    if [ -n "$feu" ] && [ "${smoke%/}" = "${feu%/}" ] && [[ "$smoke" == https://* ]]; then
+        ok "UPDATER_SMOKE_BASE_URL targets the public frontend"
+    else
+        fail "UPDATER_SMOKE_BASE_URL must match FRONTEND_URL, not an API origin"
+    fi
+    marker=$(grep '^UPDATER_V2_VERIFY_HOMEPAGE_CONTENT_MARKER=' "$ENV_FILE" 2>/dev/null | cut -d= -f2- || true)
+    if [ -z "$marker" ] || [ "$marker" = '""' ] || [[ "$marker" == *CHANGE_ME* ]]; then
+        fail "UPDATER_V2_VERIFY_HOMEPAGE_CONTENT_MARKER must be configured and verified against the real homepage"
+    else
+        ok "UPDATER_V2_VERIFY_HOMEPAGE_CONTENT_MARKER is configured; verify the served homepage during rehearsal"
+    fi
+    asset=$(grep '^UPDATER_V2_VERIFY_STATIC_ASSET_PATH=' "$ENV_FILE" 2>/dev/null | cut -d= -f2- || true)
+    if [ "$asset" = '/assets/pn-tanah-grogot-logo.png' ]; then
+        ok "UPDATER_V2_VERIFY_STATIC_ASSET_PATH uses the public logo asset"
+    else
+        fail "UPDATER_V2_VERIFY_STATIC_ASSET_PATH must use the public logo asset"
+    fi
+    nonce_cache=$(grep '^UPDATER_V2_NONCE_CACHE_STORE=' "$ENV_FILE" 2>/dev/null | cut -d= -f2- || true)
+    if [ "$nonce_cache" = database ]; then
+        ok "UPDATER_V2_NONCE_CACHE_STORE=database"
+    else
+        fail "UPDATER_V2_NONCE_CACHE_STORE must be database while the updater is enabled"
+    fi
+    nonce_key=$(grep '^UPDATER_V2_NONCE_SESSION_HMAC_KEY=' "$ENV_FILE" 2>/dev/null | cut -d= -f2- || true)
+    if [ -z "$nonce_key" ] || [[ "$nonce_key" == CHANGE_ME* ]]; then
+        fail "UPDATER_V2_NONCE_SESSION_HMAC_KEY must be configured while the updater is enabled"
+    else
+        ok "UPDATER_V2_NONCE_SESSION_HMAC_KEY is configured"
+    fi
 fi
 
 # 13. Timezone in config must be Asia/Makassar (court is in East Kalimantan)

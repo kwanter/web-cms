@@ -49,6 +49,7 @@ if [ ! -f .env ]; then
         printf '%s\n' "APP_URL=${APP_URL}"
         printf '%s\n' "FRONTEND_URL=${FRONTEND_URL}"
         printf '%s\n' "CMS_FRONTEND_URL=${CMS_FRONTEND_URL}"
+        printf '%s\n' "CMS_API_URL=${CMS_API_URL:-http://localhost:8000}"
         printf '%s\n' 'LOG_CHANNEL=daily'
         printf '%s\n' 'LOG_DEPRECATIONS_CHANNEL=null'
         printf '%s\n' 'LOG_LEVEL=debug'
@@ -58,7 +59,7 @@ if [ ! -f .env ]; then
         printf '%s\n' "DB_DATABASE=${DB_DATABASE}"
         printf '%s\n' "DB_USERNAME=${DB_USERNAME}"
         printf '%s\n' "DB_PASSWORD=${DB_PASSWORD}"
-        printf '%s\n' 'SESSION_DRIVER=database'
+        printf '%s\n' 'SESSION_DRIVER=file'
         printf '%s\n' 'SESSION_LIFETIME=120'
         printf '%s\n' 'SESSION_ENCRYPT=true'
         printf '%s\n' 'SESSION_PATH=/'
