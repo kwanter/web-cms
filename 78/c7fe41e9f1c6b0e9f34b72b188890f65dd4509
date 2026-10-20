@@ -1,0 +1,23 @@
+docs/ARCHITECTURE.md
+  s_4779c4cda417f6::t_282e828397797c 36,62-64
+instructions/memory.instructions.md
+  s_4779c4cda417f6::t_ffea85f04c02fa 182-213,215-218
+  s_4779c4cda417f6::t_f26a7b73419179 149-181
+  s_4779c4cda417f6::t_86cdf750a9efb4 214
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "78c7fe41e9f1c6b0e9f34b72b188890f65dd4509",
+  "prompts": {},
+  "sessions": {
+    "s_4779c4cda417f6": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_eb123a902ffe1LpXBio1O56Hcf",
+        "model": "unknown"
+      },
+      "human_author": "ragrin <kwanterpepen@gmail.com>"
+    }
+  }
+}
