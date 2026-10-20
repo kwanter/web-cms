@@ -1,0 +1,89 @@
+frontend/src/proxy.test.ts
+  s_2805e2988a5e0d::t_e660eb80919c90 199,210,225
+  s_4779c4cda417f6::t_eba765d1712b20 567-575
+  s_4779c4cda417f6::t_447fa352a370a6 376-401
+  s_2805e2988a5e0d::t_b13dc0eb02679c 75,90,100,114,129
+  s_4779c4cda417f6::t_0a6b4b19885e68 48,456-474,636-638,641
+  s_4779c4cda417f6::t_ecdf561528288f 480,491,512,525
+  s_2805e2988a5e0d::t_11e0957b029cfe 448-455,475-479,481-490,492-511,513-524,526-566,576-635,639-640,642-668
+  s_2805e2988a5e0d::t_674cf776cc25ed 362-364
+  s_2805e2988a5e0d::t_841ac9a136a245 4-5,9-10,15-18,24,28,43-44,59-68
+  s_2805e2988a5e0d::t_64db3025fac7ef 669
+frontend/src/lib/gtranslate.test.ts
+  s_2805e2988a5e0d::t_70dab8cc361082 280-297
+  s_2805e2988a5e0d::t_e5be2454f5d098 16
+  s_4779c4cda417f6::t_a0dc188545311a 298-299
+frontend/src/lib/csp-headers.ts
+  s_2805e2988a5e0d::t_d1b3a65f2e5d03 144-145
+  s_2805e2988a5e0d::t_a6f8aa9430bba8 1,5-18,25,33-40,46
+  s_2805e2988a5e0d::t_693ce61a52d0ec 43,81,83,92-99,102-104,109-129
+  s_2805e2988a5e0d::t_0cb23a00a09915 44,47-71
+  s_4779c4cda417f6::t_9dd86845b55e54 41-42,45
+frontend/next.config.ts
+  s_2805e2988a5e0d::t_3c0c707a7e9bfa 5,12-30,51-58,87-96,101,105,116-118,120-123,125-144
+  s_2805e2988a5e0d::t_6d42333b4a2a5b 7
+frontend/src/lib/gtranslate.ts
+  s_2805e2988a5e0d::t_50b6885bd2c875 194
+  s_2805e2988a5e0d::t_8fb6d930df3caf 142-154,164-166
+  s_4779c4cda417f6::t_94a13e4e3b8772 141
+frontend/src/lib/host-policy.test.ts
+  s_4779c4cda417f6::t_eba765d1712b20 150
+  s_4779c4cda417f6::t_0807bc5fbaa707 27,37-128,130,135,154,160,173,179
+  s_6997a3292f4db3::t_938bb8db8c9cfe 1-26,28-36,129,131-134,136-149,151-153,155-159,161-172,174-178,180
+frontend/src/lib/host-policy.ts
+  s_4779c4cda417f6::t_f73ab1bf1d4016 13-14,63-71,75-80,99-104,108,110-111,143-145,166
+  s_2805e2988a5e0d::t_afdae0ad6aaa38 1-12,15-19,25-62,72-74,81-98,105-107,109,112-142,146-165,167-217
+  s_2805e2988a5e0d::t_41d8ff2aab0e9f 20-24
+  s_2805e2988a5e0d::t_ca2d8d44451c19 218-237
+frontend/src/proxy.ts
+  s_2805e2988a5e0d::t_dc9189cf1dcbfd 233-236,238-239
+  s_4779c4cda417f6::t_36082d016235be 4,257-265,267
+  s_2805e2988a5e0d::t_b3edd4c7b42267 5-12
+  s_4779c4cda417f6::t_f73ab1bf1d4016 169-175,228,237,249
+  s_2805e2988a5e0d::t_4d16e33b3e7431 176-194,196-227,229-232,240-248,250-251,276-281,283
+  s_2805e2988a5e0d::t_fc1203e64c8a3c 311-315
+frontend/next.config.test.ts
+  s_2805e2988a5e0d::t_a6a3b93112cafd 85
+  s_2805e2988a5e0d::t_8d0e1dd54ccc29 1,5-6,10-84,86-87,90,101,132-173,175-227,229,260-269,272-298
+  s_2805e2988a5e0d::t_aa034c6c555cfd 228,230-259
+  s_4779c4cda417f6::t_0807bc5fbaa707 102-105,130-131
+  s_4779c4cda417f6::t_eba765d1712b20 106-129
+frontend/src/lib/csp-headers.test.ts
+  s_2805e2988a5e0d::t_aa97677d84d51d 22
+  s_2805e2988a5e0d::t_521283fa7de771 191,193,196
+  s_2805e2988a5e0d::t_b93a1077753031 1,3,7-21,23-28,42,44-48,59-163,174,176,183-184,189-190,192,194-195,197-200,202,206,208-210
+plan-cms-origin-isolation-2026-10-19.md
+  s_4779c4cda417f6::t_72ede134b3ba1c 466,473,484,490-491,505,514,523,527-528,530,532-546
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "6affca6eb0f8ec58fa09d5a5e15131d8fc32a93d",
+  "prompts": {},
+  "sessions": {
+    "s_2805e2988a5e0d": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_ea711bbf7ffe6w8fUFmpUXEI7V",
+        "model": "unknown"
+      },
+      "human_author": "ragrin <kwanterpepen@gmail.com>"
+    },
+    "s_4779c4cda417f6": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_eb123a902ffe1LpXBio1O56Hcf",
+        "model": "unknown"
+      },
+      "human_author": "ragrin <kwanterpepen@gmail.com>"
+    },
+    "s_6997a3292f4db3": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_eab44b864ffeeWkXiav6wktYu3",
+        "model": "unknown"
+      },
+      "human_author": "ragrin <kwanterpepen@gmail.com>"
+    }
+  }
+}
