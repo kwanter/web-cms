@@ -1,0 +1,32 @@
+backend/tests/Feature/Api/V1/Admin/IntegrationStatusReadOnlyTest.php
+  s_4779c4cda417f6::t_4848294f8f0a7c 51
+  s_4779c4cda417f6::t_8571ae71fed495 61
+  s_7b790866b8dbf7::t_fd7cbcc75a3ec2 72
+  s_7b790866b8dbf7::t_b1562e33664bc1 1-50,52-60,62-71,73-269
+plan-cms-origin-isolation-2026-10-19.md
+  s_4779c4cda417f6::t_676804300b1a30 354,356,358,360,362,365-369
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "1ae9c3b23045e7e494026f283c3dc299c4c01375",
+  "prompts": {},
+  "sessions": {
+    "s_4779c4cda417f6": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_eb123a902ffe1LpXBio1O56Hcf",
+        "model": "unknown"
+      },
+      "human_author": "ragrin <kwanterpepen@gmail.com>"
+    },
+    "s_7b790866b8dbf7": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_ea750477affeO9q1TUDk3mRB5q",
+        "model": "unknown"
+      },
+      "human_author": "ragrin <kwanterpepen@gmail.com>"
+    }
+  }
+}
