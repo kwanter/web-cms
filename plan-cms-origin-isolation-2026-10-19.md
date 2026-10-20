@@ -439,17 +439,17 @@ effective session-driver values are verification gates, not assumed facts.
   `frontend/src/app/api/health/route.ts` (shared same-origin alias, new),
   `frontend/src/app/api/health/route.test.ts` (new),
   `frontend/src/app/maintenance/page.test.tsx` (new) — **Size M**.
-- [ ] **Step 1 (RED):** Assert the public browser retries only a same-origin health
+- [x] **Step 1 (RED):** Assert the public browser retries only a same-origin health
   handler and that the handler checks the public API server-side; no browser
   request targets `api.admin`.
-- [ ] **Step 2 (GREEN):** Route maintenance retry through the allowlisted
+- [x] **Step 2 (GREEN):** Route maintenance retry through the allowlisted
   same-origin `/api/health` alias on both frontend hosts, reusing the public
   handler's fixed upstream and no-store response. Keep `/api/public/*`
   public-host-only. Retain timeout and fail-open behavior; unusable JSON must
   never report a healthy API. This alias scope extension was user-approved.
-- [ ] **Step 3 (VERIFY):** Run the new route/page tests and
+- [x] **Step 3 (VERIFY):** Run the new route/page tests and
   `cd frontend && npm run typecheck`.
-- [ ] **Step 4 (COMMIT):** `fix(maintenance): probe public health same-origin`
+- [x] **Step 4 (COMMIT):** `fix(maintenance): probe public health same-origin`
 
 #### Ticket-010: Route each frontend host to its intended application surface
 
