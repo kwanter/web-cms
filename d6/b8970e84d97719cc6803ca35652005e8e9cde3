@@ -1,0 +1,249 @@
+frontend/src/lib/csp-headers.ts
+  s_4779c4cda417f6::t_3a3522202e6137 63-64
+  s_4779c4cda417f6::t_2d3535da018a14 3,26-29,36,43-47,60
+frontend/src/lib/gtranslate-runtime.ts
+  s_81ad7b75be00ad::t_716c33ab6268bc 222-311
+  s_81ad7b75be00ad::t_14d7afd44f2eed 1-8,15-35,38-39,41,43-46,54-145,167-174,176-183,187-221,321-330,339-411
+  s_81ad7b75be00ad::t_9d1ea9317a947e 36-37,40,42
+  s_81ad7b75be00ad::t_c07404bca02636 47-53
+  s_81ad7b75be00ad::t_67a3c2d79e0b13 146-166,175,184-186
+  s_81ad7b75be00ad::t_1c673fdd6ec7c2 315-320
+  s_81ad7b75be00ad::t_75a44144ee3276 312-314,331-338
+  s_81ad7b75be00ad::t_f24d84039df51a 9-14
+frontend/next.config.ts
+  s_4779c4cda417f6::t_eb8e0209600113 4,59-70,92
+frontend/src/components/cms/application-editor.test.tsx
+  s_74df2353f0a076::t_a6360049257682 122-228
+  s_74df2353f0a076::t_4ded838f9b9fb9 24-29
+frontend/src/components/public/language-translator.test.tsx
+  s_81ad7b75be00ad::t_daca43d2976e94 2-5,14-19,21,24-27,44-46,59-62,64-66,72-73,77,80,94-95,98,102-103,106,112-113,116,121-122,124-126,128,132-133,135,137-138,140,143,147-148,171,174,176,178-180,183-185,189,192,197-198,221,223,226,234
+  s_81ad7b75be00ad::t_00237d651d52d6 108-110
+  s_81ad7b75be00ad::t_c2597e27dbf64a 1
+  s_81ad7b75be00ad::t_192e16da324ac9 150,157,168-169
+  s_81ad7b75be00ad::t_4e1fe793096384 199-218
+  s_81ad7b75be00ad::t_b9becb7bf42db8 6-13,20,22-23,28-43,47-58,63,67-71,74-76,78-79,81-93,96-97,99-101,104-105,107,111,114-115,117-120,123,127,129-131,134,136,139,141-142,144-146,149,151-156,158-167,170,172-173,175,177,181-182,186-188,190-191,193-196,219-220,222,224-225
+  s_81ad7b75be00ad::t_95930d56e5b1b0 227-233
+frontend/src/components/cms/wp-editor/wp-media-insert-dialog.test.tsx
+  s_74df2353f0a076::t_08cff3ff2322ed 1-171
+frontend/src/hooks/use-object-url-pool.test.ts
+  s_74df2353f0a076::t_05644ac617247a 1-121
+frontend/src/lib/gtranslate.test.ts
+  s_81ad7b75be00ad::t_93912cf16766dc 13,17,19,22-24,26
+  s_81ad7b75be00ad::t_c5da6df2ecf03d 133-140
+  s_81ad7b75be00ad::t_4841b4bc895d20 15-16,25
+  s_81ad7b75be00ad::t_e7e10fcc199825 1-12,14,18,20-21,27-132,141-163
+  s_81ad7b75be00ad::t_1310cfb2591bb4 164-165,167-169,171-185,188-251
+  s_81ad7b75be00ad::t_06a2085cbb80c0 166,170,186-187
+  s_81ad7b75be00ad::t_4988d37a1b1e12 252-310
+docs/ARCHITECTURE.md
+  s_4779c4cda417f6::t_49a54e455f24fa 37,63
+frontend/src/components/public/home-screen.test.tsx
+  s_81ad7b75be00ad::t_0e10e86c792251 5
+  s_81ad7b75be00ad::t_6bcd2299951cfe 61-68
+  s_81ad7b75be00ad::t_f871a2c4733152 1-4,6-60,69,71-80,83,85-90,92-96
+  s_81ad7b75be00ad::t_514085c366725c 70,81-82,84,91
+frontend/src/components/public/chrome/site-footer.tsx
+  s_4779c4cda417f6::t_8639502e5ca09a 13,122
+frontend/src/components/public/relaas-screen.test.tsx
+  s_4779c4cda417f6::t_48580baf2d407a 1-23
+frontend/src/components/cms/gallery-batch-editor.tsx
+  s_74df2353f0a076::t_715d53b3931f75 24,40-42,50-52
+  s_74df2353f0a076::t_bd44358020e8a6 61-63
+  s_74df2353f0a076::t_0d2381b7395213 13
+  s_74df2353f0a076::t_4291c61b510a96 241
+frontend/next.config.test.ts
+  s_4779c4cda417f6::t_3b1a653aa0cefe 25-31,33-37,50-62
+  s_4779c4cda417f6::t_d2e70365899a9d 4-7,32,38-49
+  s_41abc41227a7e9::t_4cc05bfce085ad 63-64
+frontend/src/hooks/use-object-url-pool.ts
+  s_74df2353f0a076::t_47f18a9dda8747 1-61
+frontend/src/app/cms/dashboard/maklumat-pelayanan/page.tsx
+  s_74df2353f0a076::t_9c9159465435b9 125,143-144
+  s_74df2353f0a076::t_fdcfeffd756218 4,11
+  s_74df2353f0a076::t_7c5e5206312caf 190
+  s_74df2353f0a076::t_9bafe3485fe14c 61-62
+  s_74df2353f0a076::t_0349ab3b9de366 64-68,70,82-95,127-129,132,135,139-140
+  s_74df2353f0a076::t_a34b8b5bb88161 96-109
+  s_74df2353f0a076::t_af925f60325be5 192
+  s_74df2353f0a076::t_e971cff5fe6acb 122-124,133,138
+  s_74df2353f0a076::t_a91c755887c707 177
+  s_74df2353f0a076::t_29b43c5e298b85 49-56
+  s_74df2353f0a076::t_fb2604058984ff 69
+frontend/src/components/cms/application-editor.tsx
+  s_74df2353f0a076::t_e0dd5378ba948d 63-66
+  s_74df2353f0a076::t_ee86e2f1a24658 19
+  s_74df2353f0a076::t_e56669c9901023 313,316,330-333,341,347,349
+frontend/src/components/public/language-translator.tsx
+  s_81ad7b75be00ad::t_bef7b50c6e6d07 4-5,8-14,16-24,34,38-45,47-52
+  s_81ad7b75be00ad::t_ab1522f0a71d9e 1-3,6-7,15,25-26,28,32,35-37,46,53-56
+  s_81ad7b75be00ad::t_d5082e779ccf91 27,29-31,33
+frontend/src/app/cms/dashboard/files/new/page.test.tsx
+  s_74df2353f0a076::t_8726751da94a30 2,4-23,25-26,44-46,50-121,196
+  s_4779c4cda417f6::t_d109b927ae64b7 1,27-43,157-194
+  s_74df2353f0a076::t_2d5366e2dd5757 3
+  s_74df2353f0a076::t_afb2f9ddf62140 24,47-49
+  s_74df2353f0a076::t_2f43d1126076d9 122-156,195
+frontend/src/components/cms/wp-editor/wp-gallery-insert-dialog.test.tsx
+  s_74df2353f0a076::t_b08b673a10937f 1-176
+frontend/src/components/public-chrome.test.tsx
+  s_4779c4cda417f6::t_378ed6f4be26f3 128-134
+  s_81ad7b75be00ad::t_f84f46d1d37cb1 251-271
+frontend/src/lib/gtranslate.ts
+  s_81ad7b75be00ad::t_173debe3256b8d 1-90,99-118,133,140,155-156,159-172,176,178-179,183-197
+  s_81ad7b75be00ad::t_d1325f8076c4e6 91-98,119-132,134-139,141-154
+  s_81ad7b75be00ad::t_6d6b74100d4288 180-182
+  s_81ad7b75be00ad::t_1ccece33070272 173-175,177
+  s_81ad7b75be00ad::t_c7b4733b415fbc 198-263
+  s_81ad7b75be00ad::t_f7ac0ed9b7b034 157-158
+frontend/src/app/globals.css.contract.test.ts
+  s_2d63ca57ce414a::t_9e431bfadb0cf2 507-572
+frontend/src/components/cms/wp-editor/wp-media-insert-dialog.tsx
+  s_74df2353f0a076::t_80860b80889074 12
+  s_74df2353f0a076::t_e3899df99f53d6 38-57,65,70-75,80-81,83-85,88,91,98,114-119
+  s_74df2353f0a076::t_222559f04e539b 145
+frontend/src/components/cms/file-replace-modal.tsx
+  s_74df2353f0a076::t_5c911a261edfc2 3,15,34-40,42-51,54,56-58,63-64,68,70-71,82-85,87-91,93,106,109-115
+  s_74df2353f0a076::t_e254fc05a9a767 138
+  s_74df2353f0a076::t_edc90eb55591d2 30-33,41,52-53,55,65,76-78,86,105
+frontend/src/lib/csp-headers.test.ts
+  s_4779c4cda417f6::t_c4b4e5572c7d92 24,29-30
+  s_4779c4cda417f6::t_f70e24bc5719d8 6,17-23,25-28,31-33
+  s_4779c4cda417f6::t_aa31d534f5595f 8-16,34-35
+  s_41abc41227a7e9::t_3a406736e6112e 7
+frontend/src/components/cms/wp-editor/wp-gallery-insert-dialog.tsx
+  s_74df2353f0a076::t_ad25532598a520 192-193
+  s_74df2353f0a076::t_b6e10670d8acc2 154,168-171
+  s_74df2353f0a076::t_c0e3612889beda 12,23,25-30
+  s_74df2353f0a076::t_b7eb6b9a56b710 22,24
+  s_74df2353f0a076::t_11ff29c8c1e687 59,63-82,84-98,102-103,106-116,118-119,121-130,133,136,141-145,147-149
+  s_41abc41227a7e9::t_163f21c0b228e1 31-32
+frontend/src/components/cms/file-replace-modal.test.tsx
+  s_74df2353f0a076::t_5ae688b2f7b603 129-190
+  s_74df2353f0a076::t_cf69f08f48ed60 205-207
+  s_74df2353f0a076::t_2b8efe3932b7ac 58-60
+  s_74df2353f0a076::t_5df4a23a3e330b 221
+  s_74df2353f0a076::t_cd03e8ac527731 1
+  s_74df2353f0a076::t_6cba8c019e3b7e 2-57,61-83,85-90,92-100,102-105,107-112,114-118,120-124,126-128,191-204,208-220,222-223
+  s_74df2353f0a076::t_664e97fd0a568d 84,91,101,106,113,119,125
+frontend/src/app/globals.css.translator.contract.test.ts
+  s_81ad7b75be00ad::t_812225f6b3b4ba 1-6,8,10,15-20,23-24,29-45,47-50,52-56,61-62,64-87,98,101-104,106,108-113,115-118,120,122-124
+  s_81ad7b75be00ad::t_6c4c0de81c8207 7,9,11-14,21-22,25-28,46,51,57-60,63,88-97,99-100,105,107,114,119,121
+frontend/src/components/public-chrome.tsx
+  s_81ad7b75be00ad::t_28a90422ae8d90 9
+  s_81ad7b75be00ad::t_383d89a8de5a55 21-65
+frontend/src/components/cms/gallery-editor.tsx
+  s_74df2353f0a076::t_1e8d054d48ca7d 210
+  s_74df2353f0a076::t_2ddffff14e53cd 76
+  s_74df2353f0a076::t_8533842abe2142 131,133,137,139
+  s_74df2353f0a076::t_fa415bc677860f 175,188
+  s_74df2353f0a076::t_a635a75caea177 20
+frontend/src/app/cms/dashboard/files/new/page.tsx
+  s_74df2353f0a076::t_3d77366d082b83 225-233
+  s_74df2353f0a076::t_53daff45eb3591 259
+  s_4779c4cda417f6::t_e97f06ec759775 16,28,54-55,61-70,103,105-107,110,113,117,121-122,130-133,141-144,217,219,258,274
+  s_74df2353f0a076::t_3b23bd964c0031 79-82,98-100
+  s_74df2353f0a076::t_e9d2653364b00b 140,145
+  s_74df2353f0a076::t_45993275c597ea 56-58,60,71-78,83-85,104
+  s_74df2353f0a076::t_051fcfdd9519e2 24,33-34
+frontend/src/app/cms/dashboard/maklumat-pelayanan/page.test.tsx
+  s_74df2353f0a076::t_8509366febead6 147-153,155-162,167-191,198-216,220-237,307-350
+  s_74df2353f0a076::t_019cf5da8641da 7-8,12-22
+  s_74df2353f0a076::t_2f1895ad1d125d 192-197,217-219,238-239,280-306
+  s_74df2353f0a076::t_6e8f2f1db9dbc5 62-73
+  s_74df2353f0a076::t_32f4aed9b4dd46 240-279
+  s_74df2353f0a076::t_eecb8d0b1db59e 154,163-166
+  s_74df2353f0a076::t_953d3da5e7b963 9-11
+  s_74df2353f0a076::t_92b98d49353e8d 1
+  s_74df2353f0a076::t_06073007f491f1 23
+frontend/src/components/public/translation/public-translation.tsx
+  s_81ad7b75be00ad::t_d3c759cd9157c3 69-78
+  s_81ad7b75be00ad::t_0f3a98fc636b08 1-68,79-206
+frontend/src/app/globals.css
+  s_2d63ca57ce414a::t_214753a1dcba7d 3331-3336
+  s_81ad7b75be00ad::t_c0aca0c645218e 8930-8931,8933-8935,8947-8948,8950-8951,8953-8954,8961,8966-8970,8985-8987,8989,8993,9000
+  s_81ad7b75be00ad::t_7c46796e21665f 8928-8929,8932,8936-8946,8949,8952,8955-8960,8962-8965,8971-8984,8988,8990-8992,8994-8999,9001-9004
+frontend/src/components/cms/gallery-editor.test.tsx
+  s_74df2353f0a076::t_574f40cdce8b1b 1
+  s_74df2353f0a076::t_08379905cc518a 368-393
+frontend/src/components/cms/gallery-batch-editor.test.tsx
+  s_74df2353f0a076::t_53f022a5a511b4 1-184
+frontend/src/lib/gtranslate-runtime.test.ts
+  s_81ad7b75be00ad::t_831c5020bc9b6b 60-66
+  s_81ad7b75be00ad::t_5ec57f340f41db 7,9,18,22
+  s_81ad7b75be00ad::t_3d338568271e66 67-71
+  s_81ad7b75be00ad::t_d40b7b9aa9d167 95
+  s_81ad7b75be00ad::t_ee64847fb86464 143-166
+  s_81ad7b75be00ad::t_4d23e80acf6f63 269,273
+  s_81ad7b75be00ad::t_d33ec9b9855ae1 296,299,302-303
+  s_81ad7b75be00ad::t_ba7b0e8db246a9 328-472
+  s_81ad7b75be00ad::t_3b59c42f0acf4b 39
+  s_81ad7b75be00ad::t_a5b544e5296dbc 297
+  s_81ad7b75be00ad::t_a7a70f3a7930d6 298
+  s_81ad7b75be00ad::t_fd502654d304b2 223,227
+  s_81ad7b75be00ad::t_c09646ba190cb2 1-6,10,12-17,19-21,23-38,40-59,72-94,96-138,141-142,167-169,175-214,216-222,224-226,251-262,274-276,278-281,283-291,294-295,304-306,313,315-323,326-327
+  s_81ad7b75be00ad::t_8aa454aeb590bf 215,228-250
+  s_81ad7b75be00ad::t_1ea6c741a74e84 8,11
+  s_81ad7b75be00ad::t_14d18549e7653a 139-140,170-174
+  s_81ad7b75be00ad::t_4d3a65ec02077c 263-268,270-272,277,282,292-293,300-301
+  s_81ad7b75be00ad::t_26a02653d2b85f 307-312,314,324-325
+frontend/src/components/public/home-screen.tsx
+  s_81ad7b75be00ad::t_28b48f76022feb 298-300
+  s_81ad7b75be00ad::t_daf21e00ca1324 13
+  s_81ad7b75be00ad::t_a991f6979ece65 301
+frontend/src/components/public/translation/public-translation.test.tsx
+  s_81ad7b75be00ad::t_65056b1f1ec4bf 270-274
+  s_81ad7b75be00ad::t_bb0da8f7576a56 1
+  s_81ad7b75be00ad::t_5c6abf45176b92 250-269
+  s_81ad7b75be00ad::t_6b9b858f90619a 2-28,33-47,49,51,53-57,63-69,72-249,275-276
+  s_81ad7b75be00ad::t_44dd8f3a86f327 29-32,50,52
+  s_81ad7b75be00ad::t_f7b4d55e1bdbb8 48,58-62
+  s_81ad7b75be00ad::t_f2d3b1d2c7dbda 70-71
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "d6b8970e84d97719cc6803ca35652005e8e9cde3",
+  "prompts": {},
+  "sessions": {
+    "s_2d63ca57ce414a": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_ead186737ffelwySNSvu1nBGLD",
+        "model": "unknown"
+      },
+      "human_author": "ragrin <kwanterpepen@gmail.com>"
+    },
+    "s_41abc41227a7e9": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_eb63fa81bffeJVxl5J0PT7xGC8",
+        "model": "unknown"
+      },
+      "human_author": "ragrin <kwanterpepen@gmail.com>"
+    },
+    "s_4779c4cda417f6": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_eb123a902ffe1LpXBio1O56Hcf",
+        "model": "unknown"
+      },
+      "human_author": "ragrin <kwanterpepen@gmail.com>"
+    },
+    "s_74df2353f0a076": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_ead18685effeKKqMhQCPhsO0uy",
+        "model": "unknown"
+      },
+      "human_author": "ragrin <kwanterpepen@gmail.com>"
+    },
+    "s_81ad7b75be00ad": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_eacef9e50ffeP2mSgFroj1PhpC",
+        "model": "unknown"
+      },
+      "human_author": "ragrin <kwanterpepen@gmail.com>"
+    }
+  }
+}
