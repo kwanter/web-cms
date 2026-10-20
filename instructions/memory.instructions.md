@@ -146,3 +146,73 @@
 <!-- checkpoint-tail: Ticket-004 is locally committed and verified; continue sequential plan work, with production cutover gated on Tickets 012–018 and operator approval. -->
 
 ---
+
+## Session Checkpoint: 2026-10-20 — Phase 1 Verified, Phase 2 Approved
+
+- **Active Memory Path:** `instructions/memory.instructions.md`
+- **Current SDLC Phase:** Implementation; Phase 1 verified and Phase 2 approved.
+- **Active Artifacts:**
+  - `plan-cms-origin-isolation-2026-10-19.md` — Tickets 001–006 complete; Tickets 007–011 in progress.
+  - `docs/superpowers/specs/2026-10-19-cms-origin-isolation-design.md` — user-approved; document header still notes review pending.
+  - `docs/adr/0010-cms-origin-isolation.md` — accepted.
+- **Achieved Milestones:**
+  - Ticket-004 and its checkpoint were pushed and fast-forwarded to `master` at `d230f2db`; no deployment occurred.
+  - Local commits on `feature/cms-origin-isolation`: `3fc9f6f7` (lint import order), `74d65b5a` (SIPP diagnostics), and `1ae9c3b2` (RSS/YouTube status reads).
+  - SIPP ping uses POST with the existing CSRF transport. Status GETs are read-only; sync/start paths reconcile stale predecessors.
+  - Phase 1 verification: backend 1,375 passed, 1 inherited skip, 7,535 assertions; frontend 1,172 passed. Full lint, typecheck, API-type check, Pint, Larastan, and auth-origin preflight passed.
+  - Database migrations and SQL files are unchanged since the 1.21.7 version-bump baseline `31eba1a5`; no new SQL delta is required for these changes.
+- **Dead-Ends (Do NOT Repeat):**
+  - **Attempted:** Export OpenAPI against an empty SQLite schema and use the entire resulting artifact.
+  - **Reason:** Unrelated schema inference drift appeared on 18 paths; the ping payload itself was unchanged.
+  - **Note:** Only the verified ping GET-to-POST contract change was retained in both specs and regenerated types.
+- **Updated Files:**
+  - Phase 1 controllers, sync coordinator, route/client tests, API method documentation, architecture map, and plan were committed locally.
+  - `instructions/memory.instructions.md` — appended this checkpoint without rewriting history.
+- **Decisions Made:**
+  - The user chose to complete production readiness before building a ZIP; no new distribution artifact has been produced.
+  - The user approved Phase 2 and the isolated preview URL-generator approach after a local signature/host/state-invariance probe passed.
+- **Next Action / Pending:**
+  - Finish Tickets 007–011, verify preview/media/health/routing/CSP behavior, and obtain Phase 2 approval before Phase 3.
+  - The inherited `CutoverHttpTest` skip is not a production-release waiver; release gates remain pending.
+  - Keep production DNS, environment, session revocation, deployment, and further push/merge actions separately approved.
+
+<!-- checkpoint-tail: Phase 1 is verified with three local commits; Phase 2 is approved and in progress; no production ZIP or deployment has occurred. -->
+
+---
+
+## Session Checkpoint: 2026-10-20 — Phase 2 Verified
+
+- **Active Memory Path:** `instructions/memory.instructions.md`
+- **Current SDLC Phase:** Implementation; Phase 2 verified, awaiting approval for Phase 3.
+- **Active Artifacts:**
+  - `plan-cms-origin-isolation-2026-10-19.md` — Tickets 001–011 complete; Phase 3 and the final release gate remain pending.
+  - `docs/ARCHITECTURE.md` — preview, host-policy, public-media, CSP, and health regression seams mapped.
+- **Achieved Milestones:**
+  - Local commits: `4f9a00f8` (public preview signatures), `e0abae39` (public media), `31604247` (same-origin health), and `6affca6e` (coupled routing/CSP boundary).
+  - Backend: 1,385 passed, 1 inherited skip, 7,577 assertions; Pint and Larastan passed. Frontend: 1,285 passed across 131 files; typecheck, lint, API-type, validation build, client-boundary, and ISR checks passed.
+  - Secret scan passed for local fixture values only. The validation build has no release receipt and must not be packaged as a production artifact.
+  - Local browser/standalone checks covered CMS document navigation, query preservation, retry recovery on both origins, strict unknown-host denial, port-bearing Host values, effective CSP, real Laravel HMAC reads, and API auth-host isolation.
+  - Authoritative maintenance was tested against an isolated SQLite backend: both frontend hosts render maintenance with no-store and without translator permissions.
+- **Dead-Ends (Do NOT Repeat):**
+  - **Attempted:** Preserve single-host CMS behavior without restricting environment and host.
+  - **Reason:** Production host collisions collapse routing and CSP trust grants onto the public origin.
+  - **Note:** Shared-host mode is allowed only for non-production loopback development; production collisions fail closed.
+  - **Attempted:** Build maintenance rewrites from Node's internal request URL.
+  - **Reason:** The rewrite reached an unrecognized internal host and returned the restrictive 404.
+  - **Note:** Use the configured role origin and explicit nontranslation CSP; frontend self-origin DNS/TLS remains a deployment prerequisite.
+- **Updated Files:**
+  - Backend preview signer/config/tests and frontend media, health, host-policy, proxy, CSP, and regression tests were committed on the feature branch.
+  - Plan and architecture map record the approved health-alias and host-policy integration corrections.
+- **Decisions Made:**
+  - `/api/health` is the shared same-origin maintenance alias; `/api/public/*` remains public-host-only. Its upstream is always the configured public API.
+  - CMS boundary redirects are temporary 307 and no-store; stable `www` canonicalization uses 308. No provider permission survives maintenance rewrites.
+  - No production DNS, environment, sessions, deployment, push, SQL delta, or distribution ZIP was changed or produced during this phase.
+- **Next Action / Pending:**
+  - Obtain Phase 2 approval, then execute Tickets 012–017 for release inputs, receipts, SIPP runner, host rehearsal, operator-confirmed session driver, and cutover documentation.
+  - Ticket-018 must complete real cross-origin/browser, media, TLS, upstream CSP, and final quality gates before a separately approved release/cutover.
+  - The checked-in Apache CSP can intersect Next's policy; verify and align actual upstream headers during rehearsal. The inherited backend skip is not a release waiver.
+  - Recheck the previously reported high-severity Dependabot alert #158 and dependency audits before declaring production readiness.
+
+<!-- checkpoint-tail: Phase 2 is locally committed and verified; await Phase 3 approval, with no production ZIP, SQL delta, push, or deploy performed. -->
+
+---
