@@ -23,9 +23,9 @@ and host-specific CSP; no single layer is treated as the security boundary.
 The public-translation implementation currently exists as uncommitted work in
 the sibling `feature/local-image-previews` worktree. **P0 blocks implementation
 until that work is finalized and integrated into the shared base.** By explicit
-user direction, only backend-only Ticket-001 may proceed before P0; all other
-tickets remain blocked. Do not copy, merge, or edit that sibling worktree from
-this plan branch. The host/CSP tickets depend on its translator runtime and
+user direction, only backend/ops Tickets 001–002 may proceed before P0; all
+other tickets remain blocked. Do not copy, merge, or edit that sibling worktree
+from this plan branch. The host/CSP tickets depend on its translator runtime and
 route eligibility contract.
 
 Execute tickets sequentially. The graph shows technical dependencies; it does
@@ -200,14 +200,14 @@ effective session-driver values are verification gates, not assumed facts.
   `backend/tests/Feature/Console/AuthDoctorCommandTest.php` (new),
   `ops/scripts/cpanel-preflight.sh`,
   `ops/scripts/cpanel-preflight.test.sh` (new) — **Size M**.
-- [ ] **Step 1 (RED):** Assert `auth:doctor` reports both public and CMS origins
+- [x] **Step 1 (RED):** Assert `auth:doctor` reports both public and CMS origins
   without secrets, exits non-zero for misaligned CMS settings, and the cPanel
   preflight rejects invalid CMS URL/stateful/cookie-domain combinations. Run
   the focused PHPUnit and shell tests and confirm the expected failures.
-- [ ] **Step 2 (GREEN):** Update the command and preflight checks to validate
+- [x] **Step 2 (GREEN):** Update the command and preflight checks to validate
   `CMS_FRONTEND_URL` and the admin-only session domain while retaining public
   `FRONTEND_URL` checks for public URLs.
-- [ ] **Step 3 (VERIFY):** Run the focused PHPUnit test, shell test, and
+- [x] **Step 3 (VERIFY):** Run the focused PHPUnit test, shell test, and
   `php artisan auth:doctor` with test-only aligned and misaligned configurations.
 - [ ] **Step 4 (COMMIT):** `test(auth): verify CMS origin preflight`
 
