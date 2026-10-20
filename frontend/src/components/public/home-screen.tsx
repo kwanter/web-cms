@@ -10,6 +10,7 @@ import { HomeTabs } from "@/components/home-tabs";
 import { InnovationBannerSlider } from "@/components/innovation-banner-slider";
 import { JadwalSidangWidget } from "@/components/jadwal-sidang-widget";
 import { AchievementWidget, SurveySidebarWidget, UcapanWidget } from "@/components/public/home-widgets";
+import { LanguageTranslator } from "@/components/public/language-translator";
 import { CardWrapper, StatGrid, SurfaceCard } from "@/components/public/shared";
 import { RssSidebarWidget } from "@/components/rss-sidebar-widget";
 import { YoutubeCarousel } from "@/components/youtube-carousel";
@@ -294,6 +295,10 @@ export function HomeScreen({
         </div>
 
         <aside className="sidebar-column">
+          {/* The visible half of the shared public translation runtime (the
+              runtime and provider host live in PublicChrome). Kept above the
+              service-hour card so it stays the first thing in the stack. */}
+          <LanguageTranslator />
           <SurfaceCard title="Jam Layanan">
             <div className="jam-layanan">
               <div className="jam-layanan__row">

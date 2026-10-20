@@ -16,6 +16,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
+import { useObjectUrlPool } from "@/hooks/use-object-url-pool";
 import { useResourceForm } from "@/hooks/use-resource-form";
 import {
   adminCreate,
@@ -59,6 +60,10 @@ export default function ApplicationEditor({ applicationId }: ApplicationEditorPr
 
   const [bannerPreview, setBannerPreview] = useState<string | null>(null);
   const [bannerFile, setBannerFile] = useState<File | null>(null);
+  // Local display URL for the just-picked file. Kept apart from `bannerPreview`
+  // (the saved server path) so a blob URL can never reach the form payload.
+  const [bannerLocalUrl, setBannerLocalUrl] = useState<string | null>(null);
+  const { create: createObjectUrl, revoke: revokeObjectUrl } = useObjectUrlPool();
 
   const { form, setForm, loading, saving, error, submit } =
     useResourceForm<AdminApplicationFormData>({
@@ -305,10 +310,10 @@ export default function ApplicationEditor({ applicationId }: ApplicationEditorPr
               <CardTitle className="text-sm">Banner Gambar</CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
-              {(bannerPreview || bannerFile) && (
+              {(bannerPreview || bannerLocalUrl) && (
                 <div className="relative w-full aspect-video rounded-md overflow-hidden border bg-muted">
                   <img
-                    src={bannerFile ? URL.createObjectURL(bannerFile) : bannerPreview ?? ""}
+                    src={bannerLocalUrl ?? bannerPreview ?? ""}
                     alt="Banner preview"
                     className="w-full h-full object-cover"
                   />
@@ -322,10 +327,10 @@ export default function ApplicationEditor({ applicationId }: ApplicationEditorPr
                   accept="image/*"
                   onChange={(e) => {
                     const file = e.target.files?.[0];
-                    if (file) {
-                      setBannerFile(file);
-                      setBannerPreview(URL.createObjectURL(file));
-                    }
+                    if (!file) return;
+                    revokeObjectUrl(bannerLocalUrl);
+                    setBannerFile(file);
+                    setBannerLocalUrl(createObjectUrl(file));
                   }}
                   className="cursor-pointer"
                 />
@@ -333,18 +338,16 @@ export default function ApplicationEditor({ applicationId }: ApplicationEditorPr
                   Format: JPG, PNG, WebP. Maks 2MB.
                 </p>
               </div>
-              {(bannerPreview || bannerFile) && (
+              {(bannerPreview || bannerLocalUrl) && (
                 <Button
                   type="button"
                   variant="outline"
                   size="sm"
                   onClick={() => {
+                    revokeObjectUrl(bannerLocalUrl);
                     setBannerFile(null);
+                    setBannerLocalUrl(null);
                     setBannerPreview(null);
-                    if (bannerPreview) {
-                      // Keep existing banner preview until save
-                      setBannerPreview(null);
-                    }
                   }}
                 >
                   Hapus Banner

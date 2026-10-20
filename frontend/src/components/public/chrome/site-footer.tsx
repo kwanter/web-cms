@@ -10,7 +10,7 @@ export function SiteFooter({ settings }: { settings: SiteSettingsView }) {
         {/* Mobile Accordion */}
         <div className="footer-accordion footer-mobile-only">
           <details>
-            <summary>Navigasi</summary>
+            <summary>Tautan Terkait</summary>
             <nav aria-label="Footer navigation">
               <ul className="footer-links">
                 {Object.entries(settings.footerAphLinks).map(
@@ -119,7 +119,7 @@ export function SiteFooter({ settings }: { settings: SiteSettingsView }) {
         {/* Tablet+ Grid */}
         <div className="footer-grid footer-desktop-only">
           <nav aria-label="Footer navigation">
-            <h3>Navigasi</h3>
+            <h3>Tautan Terkait</h3>
             <ul className="footer-links">
               {Object.entries(settings.footerAphLinks).map(
                 ([label, href]) => (

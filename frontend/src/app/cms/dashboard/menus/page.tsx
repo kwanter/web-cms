@@ -274,9 +274,10 @@ export default function MenusPage() {
         </div>
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-[1fr_320px]">
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
         {/* Tree view */}
-        <Card>
+        {/* Grid items default to min-width:auto; let long URLs shrink to their ellipsis. */}
+        <Card className="min-w-0">
           <CardHeader>
             <CardTitle className="text-base">Struktur Menu</CardTitle>
           </CardHeader>
