@@ -1,0 +1,52 @@
+backend/app/Support/AuthOriginConfig.php
+  s_4779c4cda417f6::t_6304b5303197f5 108-116,118-132
+  s_4779c4cda417f6::t_18ab9b2b68ece8 117
+backend/config/services.php
+  s_4779c4cda417f6::t_6304b5303197f5 42-43
+backend/tests/Feature/SippPushTokenTest.php
+  s_4779c4cda417f6::t_f5931771ccafcb 10,22-30,51,93-119,121-123
+  s_4779c4cda417f6::t_66b90fe4e63639 120
+  s_4779c4cda417f6::t_18ab9b2b68ece8 50,52-53
+backend/app/Console/Commands/IssueSippPushToken.php
+  s_4779c4cda417f6::t_6304b5303197f5 8,39-46,53
+backend/app/Http/Controllers/Api/V1/Admin/AdminSippScheduleController.php
+  s_4779c4cda417f6::t_6304b5303197f5 17,222-226,231
+ops/SIPP-PUSH.md
+  s_4779c4cda417f6::t_9e2cd83ab4d353 124-131
+  s_4779c4cda417f6::t_d332047e134732 23,147
+backend/phpunit.xml
+  s_4779c4cda417f6::t_6304b5303197f5 33,53
+backend/app/Console/Commands/PushSippToProduction.php
+  s_4779c4cda417f6::t_6304b5303197f5 11,48-51,53-54
+  s_4779c4cda417f6::t_d332047e134732 23,25,31
+backend/tests/Feature/SippPushCommandTest.php
+  s_4779c4cda417f6::t_66b90fe4e63639 9-10,227-233,238-239
+  s_4779c4cda417f6::t_f5931771ccafcb 33-37,189,225-226,234-237,240-265
+  s_604ba9be429f88::t_e4ebae78e12be2 266
+backend/tests/Unit/Support/AuthOriginConfigTest.php
+  s_4779c4cda417f6::t_63359d1e050e4b 50-76
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "1bd39cb3296b65819330fe9e1517c98b3df69131",
+  "prompts": {},
+  "sessions": {
+    "s_4779c4cda417f6": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_eb123a902ffe1LpXBio1O56Hcf",
+        "model": "unknown"
+      },
+      "human_author": "ragrin <kwanterpepen@gmail.com>"
+    },
+    "s_604ba9be429f88": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_ea6934e43ffeMvqhfarf46boNa",
+        "model": "unknown"
+      },
+      "human_author": "ragrin <kwanterpepen@gmail.com>"
+    }
+  }
+}
