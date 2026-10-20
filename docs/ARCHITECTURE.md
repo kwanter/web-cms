@@ -33,7 +33,7 @@ web-cms/
 │   ├── src/app/                 # App Router; /cms admin SPA, public pages
 │   ├── src/components/
 │   │   └── cms/wp-editor/      # TipTap editor blocks and attachment schema
-│   ├── src/lib/                 # API clients + cms-dashboard-access staff route allowlist
+│   ├── src/lib/                 # API clients, shared host-policy, CSP, staff route allowlist
 │   ├── src/hooks/               # use-object-url-pool owns temporary local image URLs
 │   └── scripts/                 # build guards: check-browser-base, check-browser-artifact, scan-secrets
 ├── packages/updater/            # SEALED self-deployment subsystem (WebCms\Updater, ~13k LOC)
@@ -59,6 +59,9 @@ web-cms/
 | `backend/tests/Unit/Services/Media/GalleryThumbnailStorageTest.php` | Gallery poster storage | Pins managed `gallery/thumbnails/` path creation and prevents cleanup from deleting legacy/unmanaged paths. |
 | `backend/tests/Feature/Api/V1/Admin/MediaFileDownloadTest.php` | Admin PDF bytes | Pins private-disk downloads by MediaFile ID, editor-authorized exact-anchor resolution, and public PDF compatibility. |
 | `frontend/src/app/api/attachment/[...path]/route.test.ts` | Same-origin PDF proxy | Pins validated GET/HEAD/Range, bodyless PDF denials, no-store, and unchanged non-PDF stream transport. Laravel authorizes bytes; proxy never signs anonymous reads. |
+| `frontend/src/lib/api-config.test.ts`, `attachment.test.ts` | Public media origin | Public storage resolves against the explicit public-media origin, independently of the CMS API. Approved absolute attachment origins become same-origin proxy paths; the server upstream remains fixed. |
+| `frontend/src/lib/host-policy.test.ts`, `frontend/src/proxy.test.ts`, `frontend/next.config.test.ts` | Frontend host boundary | Exact validated Host selects public/CMS routing and host-scoped CSP. Unknown hosts and production host collisions fail closed; shared-host development is loopback-only. CMS document redirects are temporary and no-store. |
+| `frontend/src/app/api/{public/health,health}/route.test.ts`, `frontend/src/app/maintenance/page.test.tsx` | Maintenance retry | The shared same-origin `/api/health` alias works on public and CMS hosts; `/api/public/*` remains public-only. Both handler paths use the fixed public API, bounded fetches, no-store responses, and fail-open maintenance reporting. |
 | `backend/tests/Unit/` | Unit | SLA < 10s (phpunit.xml: SQLite memory, array cache, BCRYPT_ROUNDS=4). |
 | `backend/tests/Feature/AdminPostContentSanitizationTest.php` | Purifier guard | Pins `text-align` retention (AC-008, spec-feature-editor-align-and-block-move). |
 | `frontend/src/components/cms/wp-editor/wp-block-move.test.ts` | Editor block-move | Headless TipTap seam for `moveWpBlock`/`wpMoveShortcuts` (anchor-block, single-undo). |
