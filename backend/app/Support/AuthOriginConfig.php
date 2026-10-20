@@ -78,6 +78,33 @@ final class AuthOriginConfig
         return self::hostFor(self::cmsFrontendUrl());
     }
 
+    /** Host that serves the public Laravel API, from APP_URL. */
+    public static function publicApiHost(): ?string
+    {
+        $appUrl = config('app.url');
+
+        return self::hostnameFor(is_string($appUrl) ? $appUrl : null);
+    }
+
+    /**
+     * Host that serves the CMS Laravel API. Production follows the nested
+     * `api.<CMS frontend host>` convention; local loopback uses APP_URL's host.
+     */
+    public static function cmsApiHost(): ?string
+    {
+        $cmsHost = self::hostnameFor(self::cmsFrontendUrl());
+
+        if ($cmsHost === null) {
+            return null;
+        }
+
+        if (in_array($cmsHost, ['localhost', '127.0.0.1', '::1'], true)) {
+            return self::publicApiHost() ?? $cmsHost;
+        }
+
+        return 'api.'.$cmsHost;
+    }
+
     private static function hostFor(?string $frontend): ?string
     {
         if ($frontend === null) {
@@ -92,6 +119,17 @@ final class AuthOriginConfig
         $port = parse_url($frontend, PHP_URL_PORT);
 
         return $port !== null ? "{$host}:{$port}" : $host;
+    }
+
+    private static function hostnameFor(?string $url): ?string
+    {
+        if ($url === null) {
+            return null;
+        }
+
+        $host = parse_url($url, PHP_URL_HOST);
+
+        return is_string($host) && $host !== '' ? strtolower($host) : null;
     }
 
     /**

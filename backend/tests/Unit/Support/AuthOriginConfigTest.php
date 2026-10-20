@@ -47,6 +47,40 @@ class AuthOriginConfigTest extends TestCase
         $this->assertSame('admin.pn-tanahgrogot.go.id', AuthOriginConfig::cmsFrontendHost());
     }
 
+    public function test_public_and_cms_api_hosts_derive_from_their_configured_origins(): void
+    {
+        $this->configureAuthOrigins();
+
+        $this->assertSame('api.pn-tanahgrogot.go.id', AuthOriginConfig::publicApiHost());
+        $this->assertSame('api.admin.pn-tanahgrogot.go.id', AuthOriginConfig::cmsApiHost());
+    }
+
+    public function test_local_cms_api_host_uses_the_local_backend_host(): void
+    {
+        $this->configureAuthOrigins(cmsFrontend: 'http://localhost:3000');
+        config(['app.url' => 'http://localhost:8000']);
+
+        $this->assertSame('localhost', AuthOriginConfig::publicApiHost());
+        $this->assertSame('localhost', AuthOriginConfig::cmsApiHost());
+    }
+
+    public function test_api_host_derivation_normalizes_canonical_origin_hosts(): void
+    {
+        $this->configureAuthOrigins(cmsFrontend: 'https://ADMIN.PN-TANAHGROGOT.GO.ID');
+        config(['app.url' => 'https://API.PN-TANAHGROGOT.GO.ID']);
+
+        $this->assertSame('api.pn-tanahgrogot.go.id', AuthOriginConfig::publicApiHost());
+        $this->assertSame('api.admin.pn-tanahgrogot.go.id', AuthOriginConfig::cmsApiHost());
+    }
+
+    public function test_local_cms_api_host_uses_the_local_backend_host_when_frontend_uses_localhost(): void
+    {
+        $this->configureAuthOrigins(cmsFrontend: 'http://localhost:3000');
+        config(['app.url' => 'http://127.0.0.1:8000']);
+
+        $this->assertSame('127.0.0.1', AuthOriginConfig::cmsApiHost());
+    }
+
     public function test_missing_cms_frontend_url_fails_even_when_public_frontend_is_configured(): void
     {
         $this->configureAuthOrigins(cmsFrontend: null);

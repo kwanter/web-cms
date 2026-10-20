@@ -36,10 +36,11 @@ use App\Http\Controllers\Api\V1\Public\SearchController;
 use App\Http\Controllers\Api\V1\Public\StatusController;
 use App\Http\Controllers\Api\V1\Public\SurveyController;
 use App\Http\Controllers\Api\V1\Public\VisitorController;
+use App\Http\Middleware\EnsureApiHost;
 use Illuminate\Support\Facades\Route;
 
 // Auth routes (stateful Sanctum SPA authentication - requires web middleware for sessions)
-Route::prefix('v1/auth')->middleware(['web', 'throttle:api'])->group(function (): void {
+Route::prefix('v1/auth')->middleware([EnsureApiHost::class.':cms', 'web', 'throttle:api'])->group(function (): void {
     Route::post('/login', LoginController::class)
         ->middleware(['throttle:login', 'throttle:login-ip'])
         ->name('api.v1.auth.login');
@@ -56,7 +57,7 @@ Route::prefix('v1/auth')->middleware(['web', 'throttle:api'])->group(function ()
 // rest of the admin API depends on can never be satisfied — production answered
 // 419 CSRF mismatch for a valid token. Staying stateless also means a logged-in
 // admin's browser cannot drive these write endpoints cross-site.
-Route::prefix('v1/admin')->middleware(['auth:sanctum', 'throttle:api'])->group(function (): void {
+Route::prefix('v1/admin')->middleware([EnsureApiHost::class.':cms', 'auth:sanctum', 'throttle:api'])->group(function (): void {
     Route::post('sipp-schedules/import', [AdminSippScheduleController::class, 'import'])
         ->middleware('admin.role:admin_it');
 
@@ -65,7 +66,7 @@ Route::prefix('v1/admin')->middleware(['auth:sanctum', 'throttle:api'])->group(f
 });
 
 // Admin API routes (requires Sanctum auth + admin role)
-Route::prefix('v1/admin')->middleware(['web', 'auth:sanctum', 'admin.role', 'admin.staff-area', 'throttle:api'])->group(function (): void {
+Route::prefix('v1/admin')->middleware([EnsureApiHost::class.':cms', 'web', 'auth:sanctum', 'admin.role', 'admin.staff-area', 'throttle:api'])->group(function (): void {
     // Dashboard
     Route::get('/dashboard/stats', [DashboardController::class, 'stats']);
 
@@ -236,11 +237,11 @@ Route::prefix('v1/admin')->middleware(['web', 'auth:sanctum', 'admin.role', 'adm
 });
 
 // Health endpoint (lightweight, auth)
-Route::get('v1/health', HealthController::class)->middleware('throttle:60,1');
+Route::get('v1/health', HealthController::class)->middleware([EnsureApiHost::class.':public', 'throttle:60,1']);
 
 // Status page (token-auth, cached, opt-in via Filament)
-Route::get('v1/status', StatusController::class)->name('api.v1.status')->middleware('throttle:30,1');
-Route::prefix('v1/public')->middleware(['throttle:public-read', 'cache.headers', 'api.signature'])->group(function (): void {
+Route::get('v1/status', StatusController::class)->name('api.v1.status')->middleware([EnsureApiHost::class.':public', 'throttle:30,1']);
+Route::prefix('v1/public')->middleware([EnsureApiHost::class.':public', 'throttle:public-read', 'cache.headers', 'api.signature'])->group(function (): void {
     Route::get('/navigation', NavigationController::class);
     Route::get('/homepage', HomepageController::class);
     Route::get('/chrome', ChromeController::class);

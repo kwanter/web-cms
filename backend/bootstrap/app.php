@@ -1,7 +1,9 @@
 <?php
 
+use App\Http\Middleware\EnsureApiHost;
 use App\Http\Middleware\EnsureWordPressImportEnabled;
 use App\Http\Middleware\RequireAdminRole;
+use App\Http\Middleware\RequireCmsOrigin;
 use App\Http\Middleware\RequireStaffAdminArea;
 use App\Http\Middleware\SetCacheHeaders;
 use App\Http\Middleware\StripServerHeaders;
@@ -11,6 +13,7 @@ use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Request;
+use Illuminate\Session\Middleware\StartSession;
 use Illuminate\Support\Env;
 use Illuminate\Support\Facades\Artisan;
 use Sentry\Laravel\Integration;
@@ -59,6 +62,18 @@ return Application::configure(basePath: dirname(__DIR__))
         $register('updater:auto-check')->everySixHours()->when(fn () => (bool) config('updater.enabled'));
     })
     ->withMiddleware(function (Middleware $middleware): void {
+        // Enforce backend-host and browser-Origin policy before session and
+        // CSRF middleware, including Sanctum's vendor-registered CSRF route.
+        $middleware->web(prepend: [EnsureApiHost::class, RequireCmsOrigin::class]);
+        $middleware->prependToPriorityList(
+            before: StartSession::class,
+            prepend: EnsureApiHost::class,
+        );
+        $middleware->prependToPriorityList(
+            before: StartSession::class,
+            prepend: RequireCmsOrigin::class,
+        );
+
         $middleware->append(StripServerHeaders::class);
 
         // A1: Exempt /admin and /admin/* from PreventRequestsDuringMaintenance
@@ -73,7 +88,9 @@ return Application::configure(basePath: dirname(__DIR__))
         $trustedProxies = array_filter(array_map('trim', explode(',', (string) Env::get('TRUSTED_PROXIES', ''))));
         $middleware->trustProxies(
             at: $trustedProxies === [] ? null : $trustedProxies,
-            headers: Request::HEADER_X_FORWARDED_FOR | Request::HEADER_X_FORWARDED_HOST | Request::HEADER_X_FORWARDED_PORT,
+            // The reverse proxy must preserve the original Host. Never let a
+            // forwarded-host value choose the API security surface.
+            headers: Request::HEADER_X_FORWARDED_FOR | Request::HEADER_X_FORWARDED_PORT,
         );
         $middleware->alias([
             'cache.headers' => SetCacheHeaders::class,

@@ -3,6 +3,7 @@
 use App\Http\Controllers\Admin\CutoverNonceController;
 use App\Http\Controllers\PdfDeliveryController;
 use App\Http\Middleware\CutoverNonceProvenance;
+use App\Http\Middleware\EnsureApiHost;
 use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\DispatchServingFilamentEvent;
 use Illuminate\Support\Facades\Route;
@@ -12,14 +13,16 @@ Route::get('/', function () {
         'name' => config('app.name'),
         'status' => 'ok',
     ]);
-})->name('home');
+})->middleware(EnsureApiHost::class.':public')->name('home');
 
 // Auth redirect route — prevents Sanctum's "Route [login] not defined" error
-Route::get('/login', fn () => redirect('/admin/login'))->name('login');
+Route::get('/login', fn () => redirect('/admin/login'))
+    ->middleware(EnsureApiHost::class.':cms')
+    ->name('login');
 
 Route::get('/storage/{path}', PdfDeliveryController::class)
     ->where('path', '.*')
-    ->middleware('throttle:public-read')
+    ->middleware([EnsureApiHost::class.':public', 'throttle:public-read'])
     ->name('storage.pdf');
 
 /*
@@ -44,6 +47,7 @@ Route::get('/storage/{path}', PdfDeliveryController::class)
 // Admin-only authority routes: Filament auth plus the admin_it role gate.
 // staff_humas must never reach nonce issuance/cutover control.
 Route::prefix('admin/cutover')->middleware([
+    EnsureApiHost::class.':cms',
     'web',
     DispatchServingFilamentEvent::class,
     Authenticate::class,
