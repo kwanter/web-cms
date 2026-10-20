@@ -150,12 +150,67 @@ else
     warn "TRUSTED_PROXIES is unset — if a proxy/CDN fronts this host, rate limiting collapses to one shared IP bucket (platform-wide login lockout)"
 fi
 
-# 12. FRONTEND_URL must be set (CORS falls back to the hardcoded test origin)
+# 12. Public and CMS frontend origins must remain distinct
 feu=$(grep '^FRONTEND_URL=' "$ENV_FILE" 2>/dev/null | cut -d= -f2- || true)
 if [ -n "$feu" ]; then
     ok "FRONTEND_URL is set ($feu)"
 else
-    fail "FRONTEND_URL is unset — CORS allowed_origins falls back to the hardcoded test origin (config/cors.php:7), breaking browser auth on the real origin"
+    fail "FRONTEND_URL is unset — public canonical and preview URLs require the public frontend origin"
+fi
+
+cms_feu=$(grep '^CMS_FRONTEND_URL=' "$ENV_FILE" 2>/dev/null | cut -d= -f2- || true)
+cms_host=""
+if [[ "$cms_feu" =~ ^https://([[:alnum:].-]+)(:[0-9]+)?/?$ ]]; then
+    cms_host="${BASH_REMATCH[1]}"
+    ok "CMS_FRONTEND_URL is set ($cms_feu)"
+else
+    fail "CMS_FRONTEND_URL must be an HTTPS origin without a path, credentials, query, or fragment"
+fi
+
+public_host=""
+if [[ "$feu" =~ ^https?://([[:alnum:].-]+)(:[0-9]+)?/?$ ]]; then
+    public_host="${BASH_REMATCH[1]}"
+fi
+
+stateful_domains=$(grep '^SANCTUM_STATEFUL_DOMAINS=' "$ENV_FILE" 2>/dev/null | cut -d= -f2- || true)
+domain_list_contains() {
+    local list=",$1,"
+    local host="$2"
+    [[ "$list" == *",$host,"* ]]
+}
+
+if [ -n "$cms_host" ]; then
+    cms_api_host="api.$cms_host"
+    if domain_list_contains "$stateful_domains" "$cms_host"; then
+        ok "SANCTUM_STATEFUL_DOMAINS includes the CMS frontend host"
+    else
+        fail "SANCTUM_STATEFUL_DOMAINS must include the CMS frontend host '$cms_host'"
+    fi
+    if domain_list_contains "$stateful_domains" "$cms_api_host"; then
+        ok "SANCTUM_STATEFUL_DOMAINS includes the CMS API host"
+    else
+        fail "SANCTUM_STATEFUL_DOMAINS must include the CMS API host '$cms_api_host'"
+    fi
+fi
+
+session_domain=$(grep '^SESSION_DOMAIN=' "$ENV_FILE" 2>/dev/null | cut -d= -f2- || true)
+cookie_domain="${session_domain#.}"
+domain_covers_host() {
+    local domain="$1"
+    local host="$2"
+    [[ "$host" == "$domain" || "$host" == *".$domain" ]]
+}
+
+if [ -z "$cookie_domain" ]; then
+    fail "SESSION_DOMAIN is unset — CMS cookies must be scoped to the admin host tree"
+elif [ -n "$cms_host" ] && ! domain_covers_host "$cookie_domain" "$cms_host"; then
+    fail "SESSION_DOMAIN must cover the CMS frontend host '$cms_host'"
+elif [ -n "$cms_host" ] && ! domain_covers_host "$cookie_domain" "api.$cms_host"; then
+    fail "SESSION_DOMAIN must cover the CMS API host 'api.$cms_host'"
+elif [ -n "$public_host" ] && domain_covers_host "$cookie_domain" "$public_host"; then
+    fail "SESSION_DOMAIN must not cover the public frontend host '$public_host'"
+else
+    ok "SESSION_DOMAIN covers CMS hosts and excludes the public host"
 fi
 
 # 13. Timezone in config must be Asia/Makassar (court is in East Kalimantan)
