@@ -25,7 +25,7 @@ def package_backend():
     # 1. Sync backend files
     # We exclude the dev vendor folder and run production install in the staging area to avoid polluting dev environment.
     exclude_list = [
-        ".env", ".env.production", ".env.local", ".env.backup", ".env.example",
+        ".env*",
         ".git", ".gitignore", ".gitattributes", ".editorconfig",
         "phpunit.xml", ".phpunit.cache", "phpstan*", "tests",
         "storage/logs", "storage/framework/cache/data", "storage/framework/testing",
@@ -121,6 +121,8 @@ def package_backend():
 
 def package_frontend():
     print("==> Packaging frontend-only...")
+    guard = PROJECT_ROOT / "frontend/scripts/check-browser-artifact.mjs"
+    subprocess.run(["node", str(guard), str(PROJECT_ROOT / "frontend")], check=True)
     frontend_staging = BUILD_DIR / "frontend"
     if frontend_staging.exists():
         shutil.rmtree(frontend_staging, ignore_errors=True)
@@ -150,6 +152,17 @@ def package_frontend():
         str(PROJECT_ROOT / "frontend" / "public") + "/",
         str(public_dst) + "/"
     ], check=True)
+
+    # Standalone tracing may include dotenv files. Runtime configuration must
+    # be supplied by the operator, never copied into a distributable ZIP.
+    for dotenv in frontend_staging.rglob(".env*"):
+        if dotenv.is_file() or dotenv.is_symlink():
+            dotenv.unlink()
+    shutil.copy2(
+        PROJECT_ROOT / "frontend/.next/browser-artifact.json",
+        frontend_staging / ".next/browser-artifact.json",
+    )
+    subprocess.run(["node", str(guard), str(frontend_staging)], check=True)
     
     # 4. Generate frontend zip archive (at repo root, roots directly at archive root)
     # Strip Finder metadata the plain rsync copies can carry over.

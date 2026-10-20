@@ -15,7 +15,14 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const require = createRequire(join(root, "frontend/package.json"));
 const ts = require("typescript");
 const { webpack } = require("next/dist/compiled/webpack/webpack");
-const expectedBase = "https://api.example.test/api/v1";
+const expectedBase = "https://api.cms.example.test/api/v1";
+const selectedEnv = {
+  FRONTEND_URL: "https://public.example.test",
+  CMS_FRONTEND_URL: "https://cms.example.test",
+  NEXT_PUBLIC_BACKEND_API_BASE_URL: expectedBase,
+  NEXT_PUBLIC_PUBLIC_MEDIA_BASE_URL: "https://api.public.example.test",
+  PRODUCTION_API_URL: "https://api.public.example.test/api/v1/public",
+};
 const version = readFileSync(join(root, "VERSION"), "utf8").trim();
 
 function write(path, content) {
@@ -54,11 +61,12 @@ async function compileAuth(directory, base) {
     }).outputText);
   }
   const output = join(directory, "frontend/.next/static/chunks");
+  write(join(source, "entry.js"), 'export * from "./cms-admin/auth.js"; export { resolveBrowserMediaUrl } from "./api-config.js";\n');
   await new Promise((resolveBuild, reject) => {
     const compiler = webpack({
       mode: "production",
       target: "web",
-      entry: join(source, "cms-admin/auth.js"),
+      entry: join(source, "entry.js"),
       output: { path: output, filename: "auth-client.js", library: { name: "PackageAuth", type: "var" } },
       resolve: { alias: { "@/lib": source } },
       // Keep fallback literals to prove that string presence is not behavior.
@@ -66,6 +74,7 @@ async function compileAuth(directory, base) {
       plugins: [new webpack.DefinePlugin({
         "process.env.NODE_ENV": JSON.stringify("production"),
         "process.env.NEXT_PUBLIC_BACKEND_API_BASE_URL": JSON.stringify(base),
+        "process.env.NEXT_PUBLIC_PUBLIC_MEDIA_BASE_URL": JSON.stringify(selectedEnv.NEXT_PUBLIC_PUBLIC_MEDIA_BASE_URL),
       })],
     });
     compiler.run((error, stats) => {
@@ -77,9 +86,20 @@ async function compileAuth(directory, base) {
     });
   });
   const code = readFileSync(join(output, "auth-client.js"), "utf8");
-  // Independent production-build receipt; URL rejection must inspect code too.
+  // Independent production-build receipt; validation still has to inspect code.
+  const manifest = JSON.stringify({ headers: [
+    { source: "/:path*", has: [{ type: "host", value: "public\\.example\\.test" }], headers: [{ key: "Content-Security-Policy", value: "connect-src 'self'" }] },
+    { source: "/:path*", has: [{ type: "host", value: "cms\\.example\\.test" }], headers: [{ key: "Content-Security-Policy", value: `connect-src 'self' ${new URL(base).origin}` }] },
+  ] });
+  for (const next of ["frontend/.next", "frontend/.next/standalone/.next"]) {
+    write(join(directory, next, "routes-manifest.json"), manifest);
+  }
   write(join(directory, "frontend/.next/browser-artifact.json"), JSON.stringify({
-    version: 1, mode: "production", buildId: "fixture-build", base,
+    version: 2, mode: "production", buildId: "fixture-build", base,
+    publicMediaOrigin: selectedEnv.NEXT_PUBLIC_PUBLIC_MEDIA_BASE_URL,
+    cmsFrontendOrigin: selectedEnv.CMS_FRONTEND_URL,
+    publicFrontendOrigin: selectedEnv.FRONTEND_URL,
+    headersHash: createHash("sha256").update(manifest).digest("hex"),
     files: { "chunks/auth-client.js": createHash("sha256").update(code).digest("hex") },
   }));
   const requests = [];
@@ -93,6 +113,7 @@ async function compileAuth(directory, base) {
   // Only our locally compiled repository code executes; fetch never reaches a network.
   runInNewContext(code, sandbox, { timeout: 5000 });
   await sandbox.PackageAuth.getAuthUser();
+  assert.equal(sandbox.PackageAuth.resolveBrowserMediaUrl("/storage/probe.png"), `${selectedEnv.NEXT_PUBLIC_PUBLIC_MEDIA_BASE_URL}/storage/probe.png`);
   assert.deepEqual(requests, [{ url: `${base}/auth/user`, credentials: "include" }]);
   return code;
 }
@@ -100,12 +121,22 @@ async function compileAuth(directory, base) {
 function packageFrontend(directory) {
   const result = spawnSync("bash", [join(directory, "ops/scripts/cpanel-package.sh"), version], {
     cwd: directory,
-    env: { ...process.env, NEXT_PUBLIC_BACKEND_API_BASE_URL: expectedBase },
+    env: { ...process.env, ...selectedEnv },
     encoding: "utf8",
     timeout: 60000,
   });
   assert.ifError(result.error);
   assert.equal(result.signal, null, "packaging must finish without being killed");
+  return result;
+}
+
+function splitFrontend(directory) {
+  const source = join(root, "ops/scripts/cpanel-split-packages.py");
+  const code = `import importlib.util, pathlib\ns=importlib.util.spec_from_file_location("split_package", ${JSON.stringify(source)})\nm=importlib.util.module_from_spec(s)\ns.loader.exec_module(m)\nm.PROJECT_ROOT=pathlib.Path(${JSON.stringify(directory)})\nm.BUILD_DIR=m.PROJECT_ROOT/".cpanel-split-build"\nm.package_frontend()\n`;
+  const result = spawnSync("python3", ["-c", code], {
+    cwd: directory, env: { ...process.env, ...selectedEnv }, encoding: "utf8", timeout: 60_000,
+  });
+  assert.ifError(result.error);
   return result;
 }
 
@@ -138,10 +169,61 @@ test("packaging accepts the selected HTTPS target even with an unused localhost 
   assert.match(listing, /frontend\/\.next\/static\/chunks\/auth-client\.js/);
 });
 
+test("packaging never includes persisted Laravel file sessions", async (t) => {
+  const directory = fixture(t);
+  await compileAuth(directory, expectedBase);
+  const session = "0123456789abcdefghijklmnopqrstuvwxyzABCD";
+  write(join(directory, `backend/storage/framework/sessions/${session}`), "PRIVATE_SESSION_CANARY\n");
+  write(join(directory, "backend/storage/framework/views/stale.php"), "PRIVATE_VIEW_CANARY\n");
+  write(join(directory, "backend/storage/framework/cache/data/stale-cache"), "PRIVATE_CACHE_CANARY\n");
+  const result = packageFrontend(directory);
+  assert.equal(result.status, 0, `${result.stdout}\n${result.stderr}`);
+  const listing = execFileSync("tar", ["-tzf", join(directory, `web-cms-${version}.tar.gz`)], { encoding: "utf8" });
+  assert.equal(listing.includes(`storage/framework/sessions/${session}`), false, "persisted sessions must never ship in an artifact");
+  assert.equal(listing.includes("storage/framework/views/stale.php"), false);
+  assert.equal(listing.includes("storage/framework/cache/data/stale-cache"), false);
+  for (const path of ["sessions", "views", "cache/data"]) {
+    assert.ok(listing.includes(`backend/storage/framework/${path}/`), `empty runtime directory must ship: ${path}`);
+  }
+});
+
 test("packaging rejects a compiled HTTPS target different from the selected target", async (t) => {
   const directory = fixture(t);
   await compileAuth(directory, "https://wrong.example.test/api/v1");
   assertRejected(directory, packageFrontend(directory));
+});
+
+test("packaging never replaces the explicit target with a same-host receipt target", async (t) => {
+  const directory = fixture(t);
+  await compileAuth(directory, "https://api.cms.example.test:8443/api/v1");
+  assertRejected(directory, packageFrontend(directory));
+});
+
+test("split frontend ZIP rejects a receipt for a different selected target", async (t) => {
+  const directory = fixture(t);
+  await compileAuth(directory, "https://api.cms.example.test:8443/api/v1");
+  const result = splitFrontend(directory);
+  assert.notEqual(result.status, 0, "split packager accepted a wrong-target receipt");
+  assert.equal(existsSync(join(directory, "web-cms-frontend-cpanel.zip")), false);
+});
+
+test("split frontend ZIP carries its verified browser receipt", async (t) => {
+  const directory = fixture(t);
+  await compileAuth(directory, expectedBase);
+  const result = splitFrontend(directory);
+  assert.equal(result.status, 0, `${result.stdout}\n${result.stderr}`);
+  const listing = execFileSync("unzip", ["-Z1", join(directory, "web-cms-frontend-cpanel.zip")], { encoding: "utf8" });
+  assert.match(listing, /\.next\/browser-artifact\.json/);
+});
+
+test("split frontend ZIP excludes dotenv variants copied by standalone tracing", async (t) => {
+  const directory = fixture(t);
+  await compileAuth(directory, expectedBase);
+  write(join(directory, "frontend/.next/standalone/.env.production.local"), "PRIVATE_CANARY=not-for-an-archive\n");
+  const result = splitFrontend(directory);
+  assert.equal(result.status, 0, `${result.stdout}\n${result.stderr}`);
+  const listing = execFileSync("unzip", ["-Z1", join(directory, "web-cms-frontend-cpanel.zip")], { encoding: "utf8" });
+  assert.doesNotMatch(listing, /(^|\/)\.env(?:\.|$)/m);
 });
 
 test("packaging rejects missing compiled browser configuration", (t) => {
@@ -172,12 +254,12 @@ test("production dotenv guard rejects .env.local loopback and accepts explicit p
   const frontend = join(directory, "frontend");
   write(join(frontend, ".env.production"), `NEXT_PUBLIC_BACKEND_API_BASE_URL=${expectedBase}\n`);
   write(join(frontend, ".env.local"), "NEXT_PUBLIC_BACKEND_API_BASE_URL=http://localhost:8000/api/v1\n");
-  const env = { ...process.env, NODE_ENV: "production" };
+  const env = { ...process.env, ...selectedEnv, NODE_ENV: "production" };
   delete env.NEXT_PUBLIC_BACKEND_API_BASE_URL;
   delete env.__NEXT_PROCESSED_ENV;
   for (const [override, status, pattern] of [
-    [undefined, 1, /FAIL:.*localhost:8000.*\.env\.local/],
-    [expectedBase, 0, /OK: https:\/\/api\.example\.test\/api\/v1/],
+    [undefined, 1, /FAIL:.*NEXT_PUBLIC_BACKEND_API_BASE_URL.*\.env\.local/],
+    [expectedBase, 0, /OK: https:\/\/api\.cms\.example\.test\/api\/v1/],
   ]) {
     const result = spawnSync(process.execPath, [join(frontend, "scripts/check-browser-base.mjs")], {
       cwd: frontend,

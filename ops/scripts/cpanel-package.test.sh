@@ -3,8 +3,8 @@
 #
 # Prerequisites: Node.js on PATH and an archive produced by
 # ops/scripts/cpanel-package.sh (the release build must have recorded
-# frontend/.next/browser-artifact.json; the browser check derives the expected
-# base from that packaged receipt, so no API env vars are needed here).
+# frontend/.next/browser-artifact.json). Pass the selected non-secret origin
+# environment explicitly, independently of the packaged receipt.
 # Usage: bash ops/scripts/cpanel-package.test.sh [path/to/web-cms-<VERSION>.tar.gz]
 set -euo pipefail
 
@@ -21,15 +21,13 @@ fi
 
 tar -xzf "$PACKAGE" -C "$TMP_DIR"
 
-# The packaged browser receipt is the verification target; a package without it
-# was not produced by the release pipeline and must fail here, not later.
+# The packaged receipt is evidence, not the verification target. A package
+# without it must fail; expected origins come only from the caller environment.
 RECEIPT="$TMP_DIR/frontend/.next/browser-artifact.json"
 if [ ! -f "$RECEIPT" ]; then
   echo "FAIL: package does not contain frontend/.next/browser-artifact.json" >&2
   exit 1
 fi
-NEXT_PUBLIC_BACKEND_API_BASE_URL="$(node -e "process.stdout.write(JSON.parse(require('fs').readFileSync(process.argv[1],'utf8')).base)" "$RECEIPT")"
-export NEXT_PUBLIC_BACKEND_API_BASE_URL
 node "$PROJECT_DIR/frontend/scripts/check-browser-artifact.mjs" "$TMP_DIR/frontend"
 
 if find "$TMP_DIR" -type f \( -name '.env' -o -name '.env.*' \) -print -quit | grep -q .; then
