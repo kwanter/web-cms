@@ -5,18 +5,26 @@ Default production target: cPanel shared hosting with split frontend/backend ori
 Recommended origins:
 
 - Public frontend: `https://pn-tanahgrogot.go.id/`
-- Laravel backend/API/Filament: `https://api.pn-tanahgrogot.go.id/`
-- Filament admin: `https://api.pn-tanahgrogot.go.id/admin`
+- CMS frontend: `https://admin.pn-tanahgrogot.go.id/`
+- Public API/media: `https://api.pn-tanahgrogot.go.id/`
+- CMS API/Filament: `https://api.admin.pn-tanahgrogot.go.id/`
+- Filament admin: `https://api.admin.pn-tanahgrogot.go.id/admin`
 - Public API base: `https://api.pn-tanahgrogot.go.id/api/v1/public`
 
-Single-origin VPS/reverse-proxy deployments are still possible, but cPanel docs assume the split-domain layout.
+For this deployment, follow the [CMS origin isolation cutover](CPANEL_DEPLOYMENT.md#cms-origin-isolation-cutover).
+The operator confirmed `SESSION_DRIVER=file`, with `backend/.env` as the source
+of truth. This is not authorization to change production configuration or revoke sessions.
 
 ## Shared URL Contract
 
 | Variable | App | Required | Example | Notes |
 | --- | --- | --- | --- | --- |
-| `APP_URL` | backend | yes | `https://api.pn-tanahgrogot.go.id` | Backend public origin; used for Laravel-generated URLs, Filament, storage URLs, and API links. |
-| `FRONTEND_URL` | backend, frontend | yes | `https://pn-tanahgrogot.go.id` | Public frontend origin; backend uses this for preview links and CORS/session config. |
+| `APP_URL` | backend | yes | `https://api.pn-tanahgrogot.go.id` | Public API/media identity, not the CMS authentication origin. |
+| `FRONTEND_URL` | backend, frontend | yes | `https://pn-tanahgrogot.go.id` | Public frontend; also a build-time host/CSP input. |
+| `CMS_FRONTEND_URL` | backend, frontend | yes | `https://admin.pn-tanahgrogot.go.id` | CMS host/CSP input at build and runtime; exact credentialed CORS origin. |
+| `CMS_API_URL` | backend/runner | yes | `https://api.admin.pn-tanahgrogot.go.id` | Clean CMS origin for token instructions and default SIPP push target. |
+| `NEXT_PUBLIC_BACKEND_API_BASE_URL` | frontend build | yes | `https://api.admin.pn-tanahgrogot.go.id/api/v1` | Credentialed browser API; never derive from public reads. |
+| `NEXT_PUBLIC_PUBLIC_MEDIA_BASE_URL` | frontend build | yes | `https://api.pn-tanahgrogot.go.id` | Public media without a path. |
 | `BACKEND_API_BASE_URL` | frontend | yes | `https://api.pn-tanahgrogot.go.id/api/v1/public` | Public API base consumed by the Next.js frontend. |
 | `SENTRY_LARAVEL_DSN` | backend | no | Sentry project DSN (EU region) | Empty = error tracking off. Set on prod only; local/CI stay empty. Verify with `php artisan sentry:test`. |
 | `SENTRY_ERROR_SAMPLE_RATE` | backend | no | `1.0` | Fraction of errors reported (1.0 = all). |
@@ -36,7 +44,7 @@ openssl rand -hex 32
 | --- | --- | --- |
 | `APP_ENV` | `production` | Required in production. |
 | `APP_DEBUG` | `false` | Must be false in production. |
-| `APP_URL` | `https://api.pn-tanahgrogot.go.id` | Backend/API/Filament origin. |
+| `APP_URL` | `https://api.pn-tanahgrogot.go.id` | Public API/media origin; Filament uses the CMS API host. |
 | `FRONTEND_URL` | `https://pn-tanahgrogot.go.id` | Public frontend origin. |
 | `CMS_FRONTEND_URL` | `https://admin.pn-tanahgrogot.go.id` | Exact CMS frontend origin used for credentialed CORS and stateful SPA authentication. |
 | `DB_CONNECTION` | `mysql` | Production default. |
@@ -45,14 +53,15 @@ openssl rand -hex 32
 | `DB_DATABASE` | `CPANELUSER_web_cms` | cPanel-prefixed database name. |
 | `DB_USERNAME` | `CPANELUSER_web_cms` | cPanel-prefixed database user. |
 | `DB_PASSWORD` | `change-me` | Strong production database password. |
-| `SESSION_DRIVER` | `database` | Matches current app defaults. |
+| `SESSION_DRIVER` | `file` | Operator-confirmed production value; verify effective config before any cutover. |
 | `SESSION_ENCRYPT` | `true` | Required production hardening. |
 | `SESSION_DOMAIN` | `.admin.pn-tanahgrogot.go.id` | Scopes the CMS session to admin hosts; must not cover public hosts. |
 | `SESSION_SECURE_COOKIE` | `true` | HTTPS-only cookies. |
 | `SESSION_COOKIE` | `web-cms-admin-session` | CMS-only session-cookie name. Must equal the frontend `SESSION_COOKIE`. After changing it, refresh the config cache (`php artisan config:cache`). |
 | `SANCTUM_STATEFUL_DOMAINS` | `admin.pn-tanahgrogot.go.id,api.admin.pn-tanahgrogot.go.id` | Required for Sanctum SPA auth. Do not include public hosts. |
 | `TRUSTED_PROXIES` | `127.0.0.1,10.0.0.0/8` | Comma-separated proxy IPs/CIDRs terminating client connections. Required when a proxy/CDN fronts the host — see [Behind a proxy/CDN](#behind-a-proxycdn). |
-| `CACHE_STORE` | `database` | cPanel-safe default. |
+| `CACHE_STORE` | `file` | App cache may use file or database; independent of sessions and nonce rate limits. |
+| `UPDATER_V2_NONCE_CACHE_STORE` | `database` | Required production nonce rate-limit store even when app cache is file. |
 | `QUEUE_CONNECTION` | `database` | Required for scheduled/background work. |
 | `FILESYSTEM_DISK` | `public` | Required for uploaded media exposed through `/storage`. |
 | `MAIL_MAILER` | `smtp` | Use real SMTP in production. |
@@ -89,6 +98,9 @@ log `$request->ip()` from a temporary middleware.
 | `PORT` | `3000` | Use cPanel-injected port if Setup Node.js App provides one. |
 | `HOSTNAME` | `127.0.0.1` | Keep standalone server bound to localhost unless cPanel requires otherwise. |
 | `FRONTEND_URL` | `https://pn-tanahgrogot.go.id` | Public frontend origin. |
+| `CMS_FRONTEND_URL` | `https://admin.pn-tanahgrogot.go.id` | Must match the origin pinned in the build receipt. |
+| `NEXT_PUBLIC_BACKEND_API_BASE_URL` | `https://api.admin.pn-tanahgrogot.go.id/api/v1` | Build-time; changing runtime env cannot change browser chunks. |
+| `NEXT_PUBLIC_PUBLIC_MEDIA_BASE_URL` | `https://api.pn-tanahgrogot.go.id` | Build-time; public media must stay outside the CMS cookie family. |
 | `BACKEND_API_BASE_URL` | `https://api.pn-tanahgrogot.go.id/api/v1/public` | Public API base. |
 | `BACKEND_API_SHARED_SECRET` | same as backend secret | Must match backend `API_SHARED_SECRET`. |
 | `SESSION_COOKIE` | `web-cms-admin-session` | Server-only. Must equal backend `SESSION_COOKIE`; the proxy gates `/cms/dashboard` on this cookie's presence. A value change only needs a Node process restart — no rebuild. |

@@ -11,14 +11,21 @@ This project is not PHP-only/static-only:
 Detailed cPanel guide: `ops/CPANEL_DEPLOYMENT.md`.
 In-app updater guide: `ops/UPDATE-SYSTEM.md`.
 
+For the current topology, use the [CMS origin isolation cutover](CPANEL_DEPLOYMENT.md#cms-origin-isolation-cutover).
+The operator confirmed `SESSION_DRIVER=file`; `backend/.env` is the source of
+truth. Independent approval is required before production configuration changes,
+session revocation, DNS updates, or deployment. Earlier test-host paths below
+describe installation directories, not an approved production origin.
+
 ## Recommended cPanel domain layout
 
 Use split domains/subdomains:
 
 ```text
-https://test.pn-tanahgrogot.go.id/   -> Next.js frontend Node app (public_html/test.pn-tanahgrogot.go.id)
+https://pn-tanahgrogot.go.id/        -> shared Next.js frontend Node app
+https://admin.pn-tanahgrogot.go.id/  -> same Next.js app/root/process
 https://api.pn-tanahgrogot.go.id/    -> Laravel backend public dir
-https://api.pn-tanahgrogot.go.id/admin -> Filament admin
+https://api.admin.pn-tanahgrogot.go.id/admin -> Filament admin
 ```
 
 The frontend lives in `public_html/test.pn-tanahgrogot.go.id` as a cPanel subdomain
@@ -98,7 +105,7 @@ Node version: 22+
 APP_ENV=production
 APP_DEBUG=false
 APP_URL=https://api.pn-tanahgrogot.go.id
-FRONTEND_URL=https://test.pn-tanahgrogot.go.id
+FRONTEND_URL=https://pn-tanahgrogot.go.id
 
 DB_CONNECTION=mysql
 DB_HOST=localhost
@@ -106,17 +113,19 @@ DB_DATABASE=CPANELUSER_web_cms
 DB_USERNAME=CPANELUSER_web_cms
 DB_PASSWORD=STRONG_PASSWORD
 
-SESSION_DRIVER=database
+SESSION_DRIVER=file
 SESSION_ENCRYPT=true
-SESSION_DOMAIN=.pn-tanahgrogot.go.id
+SESSION_DOMAIN=.admin.pn-tanahgrogot.go.id
 SESSION_SECURE_COOKIE=true
-SANCTUM_STATEFUL_DOMAINS=test.pn-tanahgrogot.go.id,api.pn-tanahgrogot.go.id
+SANCTUM_STATEFUL_DOMAINS=admin.pn-tanahgrogot.go.id,api.admin.pn-tanahgrogot.go.id
 
 CACHE_STORE=database
 QUEUE_CONNECTION=database
 FILESYSTEM_DISK=public
 
 API_SHARED_SECRET=GENERATE_64_CHAR_RANDOM_SECRET
+CMS_FRONTEND_URL=https://admin.pn-tanahgrogot.go.id
+CMS_API_URL=https://api.admin.pn-tanahgrogot.go.id
 ```
 
 ### Storage without symlinks
@@ -153,7 +162,10 @@ composer install --no-dev --prefer-dist --optimize-autoloader
 composer audit --no-interaction
 php artisan down
 php artisan migrate --force
-php artisan optimize:clear
+php artisan config:clear
+php artisan route:clear
+php artisan view:clear
+php artisan event:clear
 php artisan config:cache
 php artisan route:cache
 php artisan view:cache
@@ -170,7 +182,7 @@ If Composer is unavailable on hosting, run Composer locally with production flag
 Note: `storage:link` is NOT used. Media is served from a real directory at `backend/public/storage/` configured via `PUBLIC_DISK_ROOT` env var.
 
 **Purifier config rule:** any change to `backend/config/purifier.php` requires
-`php artisan optimize:clear` + `php artisan config:cache` on the host (a manual
+`php artisan config:clear` followed by `php artisan config:cache` on the host (a manual
 zip upload must run the same steps as `ops/scripts/cpanel-deploy.sh`), or the
 old allowlist keeps applying from the config cache and saved content can be
 silently degraded. Details: `ops/CPANEL_DEPLOYMENT.md` section 9,
@@ -182,11 +194,16 @@ Preferred on low-memory shared hosting: build locally, upload prebuilt standalon
 
 Local build (npm; `package-lock.json` is the committed lockfile):
 
+First export the selected public/CMS build origins and signed-read base from
+[the release build procedure](CPANEL_DEPLOYMENT.md#build-time-browser-configuration),
+plus the two distinct HMAC credentials through a private environment mechanism.
+Keep selected non-secret targets exported for packaging and receipt verification.
+
 ```bash
 cd /Users/macbook/Developer/php/web-cms/frontend
 rm -rf .next
 npm ci
-npm run build
+npm run build:release
 cp -R public .next/standalone/public
 mkdir -p .next/standalone/.next
 cp -R .next/static .next/standalone/.next/static
@@ -224,11 +241,13 @@ Node app env vars:
 NODE_ENV=production
 HOSTNAME=127.0.0.1
 PORT=3000
-FRONTEND_URL=https://test.pn-tanahgrogot.go.id
-NEXT_PUBLIC_BACKEND_API_BASE_URL=https://api.pn-tanahgrogot.go.id/api/v1
+FRONTEND_URL=https://pn-tanahgrogot.go.id
+NEXT_PUBLIC_BACKEND_API_BASE_URL=https://api.admin.pn-tanahgrogot.go.id/api/v1
+CMS_FRONTEND_URL=https://admin.pn-tanahgrogot.go.id
+NEXT_PUBLIC_PUBLIC_MEDIA_BASE_URL=https://api.pn-tanahgrogot.go.id
 BACKEND_API_BASE_URL=https://api.pn-tanahgrogot.go.id/api/v1/public
 BACKEND_API_SHARED_SECRET=SAME_64_CHAR_SECRET_AS_BACKEND
-SESSION_COOKIE=web-cms-session
+SESSION_COOKIE=web-cms-admin-session
 ```
 
 If cPanel injects its own `PORT`, use the cPanel-provided value.
@@ -319,8 +338,11 @@ UPDATER_STAGING_PATH=/home/CPANEL_USER/web-cms/backend/storage/app/updates/stagi
 UPDATER_BACKUP_PATH=/home/CPANEL_USER/web-cms/backend/storage/app/updates/backups
 UPDATER_BACKUP_COMMAND="php artisan database:backup"
 UPDATER_NODE_RESTART_COMMAND=
-UPDATER_SMOKE_BASE_URL=https://api.pn-tanahgrogot.go.id
+UPDATER_SMOKE_BASE_URL=https://pn-tanahgrogot.go.id
 UPDATER_SMOKE_PATHS=/api/v1/health,/admin/login
+UPDATER_V2_VERIFY_HOMEPAGE_CONTENT_MARKER="Pengadilan Negeri Tanah Grogot"
+UPDATER_V2_VERIFY_STATIC_ASSET_PATH=/assets/pn-tanah-grogot-logo.png
+UPDATER_V2_NONCE_CACHE_STORE=database
 ```
 
 If `UPDATER_NODE_RESTART_COMMAND` is empty, updater installs files but admin must restart Node.js App manually from cPanel after frontend updates.
@@ -336,15 +358,15 @@ Backend:
 ```bash
 curl -I https://api.pn-tanahgrogot.go.id
 curl https://api.pn-tanahgrogot.go.id/api/v1/health
-curl -I https://api.pn-tanahgrogot.go.id/admin/login
+curl -I https://api.admin.pn-tanahgrogot.go.id/admin/login
 ```
 
 Frontend:
 
 ```bash
-curl -I https://test.pn-tanahgrogot.go.id
-curl -I https://test.pn-tanahgrogot.go.id/berita
-curl -I https://test.pn-tanahgrogot.go.id/jadwal-sidang
+curl -I https://pn-tanahgrogot.go.id
+curl -I https://pn-tanahgrogot.go.id/berita
+curl -I https://pn-tanahgrogot.go.id/jadwal-sidang
 ```
 
 Manual checks:
@@ -364,11 +386,17 @@ Manual checks:
 
 Run this after any deploy that touches session handling or the `SESSION_COOKIE` value. Use one browser session with a single cookie jar:
 
-1. Confirm the backend Laravel process and the frontend Node process both receive `SESSION_COOKIE=web-cms-session`.
-2. Log in to the CMS and confirm the response sets the `web-cms-session` cookie for `.pn-tanahgrogot.go.id`.
-3. Confirm `GET /api/v1/auth/user` returns `200` and identifies the logged-in user.
-4. Confirm `GET /cms/dashboard` returns `200` rather than a `307` redirect to the CMS login page.
-5. Remove or expire the `web-cms-session` cookie and confirm `GET /cms/dashboard` redirects to the CMS login page as intended.
+1. Confirm the backend Laravel process and the frontend Node process both receive `SESSION_COOKIE=web-cms-admin-session`.
+2. Log in on the CMS host and confirm the response sets the `web-cms-admin-session`
+   cookie for `.admin.pn-tanahgrogot.go.id`, never for the public host family.
+3. Through the CMS browser client, confirm `GET /api/v1/auth/user` on
+   `https://api.admin.pn-tanahgrogot.go.id` carries the CMS Origin and returns
+   `200` with the logged-in user. A public-origin or missing-Origin browser
+   request must not authenticate.
+4. Confirm `GET /cms/dashboard` on the CMS frontend returns `200` rather than
+   a `307` redirect to the CMS login page.
+5. Remove or expire the `web-cms-admin-session` cookie and confirm
+   `GET /cms/dashboard` on the CMS host redirects to the CMS login page.
 
 If `GET /api/v1/auth/user` returns `401`, treat it as a separate Sanctum or session-configuration blocker — not part of the proxy cookie gate.
 
@@ -388,7 +416,10 @@ mv backend backend_failed_YYYYMMDD_HHMM
 mv backend_YYYYMMDD_HHMM_backup backend
 
 cd backend
-php artisan optimize:clear
+php artisan config:clear
+php artisan route:clear
+php artisan view:clear
+php artisan event:clear
 php artisan config:cache
 php artisan route:cache
 php artisan queue:restart
@@ -416,7 +447,11 @@ bash ops/scripts/cpanel-preflight.sh [path/to/backend/.env]
 This validates the configs and conditions that actually matter for cPanel shared hosting:
 
 - `PUBLIC_DISK_ROOT` is set (no `storage:link` on cPanel)
-- `SESSION_DRIVER`, `CACHE_STORE`, `QUEUE_CONNECTION` are all `database` (no Redis)
+- `SESSION_DRIVER=file` matches the operator-confirmed store; app cache permits
+  `file` or `database`, queue requires `database`, and nonce rate limits require
+  `UPDATER_V2_NONCE_CACHE_STORE=database` independently
+- `CMS_API_URL` identifies the nested CMS API, `APP_URL` remains public, and
+  updater smoke base, homepage marker, and logo identify the public Next process
 - `APP_DEBUG=false`, `APP_ENV=production`, `APP_KEY` is set
 - `DB_CONNECTION=mysql`
 - `API_SHARED_SECRET` is set and reasonably long (≥ 32 chars)
