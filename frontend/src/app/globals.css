@@ -3328,7 +3328,12 @@ body[data-contrast="yellow_black"] .maklumat-widget__eyebrow {
 }
 
 .ketua-greeting-card__content p {
-  max-width: 62ch;
+  /* Homepage greeting teaser, not long-form prose: the card footer row (CTA +
+     signature) spans the full text column, so a `ch` measure cap here left a
+     ragged gap between the last line and the card edge (473px of a 666px
+     column at 1440px). Long-form ketua prose keeps its 62ch cap on
+     .ketua-page__profile-copy. */
+  max-width: none;
   margin: 0;
   color: #5e483d;
   font-size: 0.96rem;
@@ -8919,4 +8924,81 @@ body[data-contrast="yellow_black"] .maklumat-lightbox-header h2 {
   content: "Ketik isi tab…";
   color: rgb(148 163 184);
   pointer-events: none;
+}
+
+/* =====================================================================
+   Public translation (components/public/language-translator.tsx,
+   components/public/translation/public-translation.tsx)
+
+   The visible control is a single `<select>` in the home sidebar card; the
+   shared runtime in the public shell owns the provider's hidden host, so the
+   provider keeps running while the visitor moves between published pages.
+
+   The provider host must stay *rendered*: GTranslate's script measures and
+   re-renders its own `<select>` inside it. Clip-based hiding keeps that
+   control out of the visual layout while leaving it operable from script.
+   ===================================================================== */
+
+.pn-translator {
+  display: flex;
+  flex-direction: column;
+}
+
+.pn-translator__select {
+  width: 100%;
+  min-height: 44px;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid rgba(122, 87, 64, 0.32);
+  border-radius: 12px;
+  background: #fffdfa;
+  color: var(--brand-deep, #6b1111);
+  font: inherit;
+  font-size: 0.92rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.pn-translator__select:focus-visible {
+  outline: 3px solid var(--focus-ring);
+  outline-offset: 3px;
+}
+
+/* A change is in flight: show that the control is working instead of leaving
+   it looking selectable. */
+.pn-translator__select:disabled {
+  cursor: progress;
+  opacity: 0.72;
+}
+
+.pn-translator__provider {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* Accessibility schemes: the control sits in the sidebar, so it obeys the same
+   colour overrides as the rest of the card stack. */
+body[data-contrast="dark"] .pn-translator__select {
+  border-color: rgba(255, 255, 255, 0.35);
+  background: #24201c;
+  color: #f7f7f7;
+}
+
+body[data-contrast="high"] .pn-translator__select {
+  border-color: #000000;
+  border-width: 2px;
+  background: #ffffff;
+  color: #000000;
+}
+
+body[data-contrast="yellow_black"] .pn-translator__select {
+  border-color: rgba(255, 242, 0, 0.45);
+  background: #050505;
+  color: #fff200;
 }

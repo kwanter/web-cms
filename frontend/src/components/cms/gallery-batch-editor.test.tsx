@@ -1,0 +1,184 @@
+import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+const pushMock = vi.fn();
+
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ push: pushMock, replace: vi.fn() }),
+}));
+
+vi.mock("@/lib/cms-admin-client", async () => {
+  const actual = await vi.importActual<typeof import("@/lib/cms-admin-client")>(
+    "@/lib/cms-admin-client",
+  );
+  return {
+    ...actual,
+    adminFormRequest: vi.fn(),
+    adminRequest: vi.fn(),
+  };
+});
+
+const libraryImage = vi.hoisted(() => ({
+  id: 55,
+  filename: "court.jpg",
+  original_name: "court.jpg",
+  mime_type: "image/jpeg",
+  size: 2048,
+  disk: "public",
+  path: "media/court.jpg",
+  url: "/storage/media/court.jpg",
+  is_favorite: false,
+  uploaded_by: null,
+  created_at: "2026-10-16T00:00:00.000Z",
+  updated_at: "2026-10-16T00:00:00.000Z",
+}));
+
+vi.mock("@/components/cms/media-library-browser", () => ({
+  MediaLibraryBrowser: ({
+    open,
+    onSelect,
+  }: {
+    open: boolean;
+    onSelect: (file: typeof libraryImage) => void;
+  }) =>
+    open ? (
+      <button type="button" onClick={() => onSelect(libraryImage)}>
+        Select test library image
+      </button>
+    ) : null,
+}));
+
+import { adminFormRequest, adminRequest } from "@/lib/cms-admin-client";
+
+import GalleryBatchEditor from "./gallery-batch-editor";
+
+function localImage(name: string) {
+  return new File(["image-bytes"], name, { type: "image/png" });
+}
+
+describe("GalleryBatchEditor local preview lifetime", () => {
+  let createObjectURL: ReturnType<typeof vi.fn>;
+  let revokeObjectURL: ReturnType<typeof vi.fn>;
+  let minted = 0;
+
+  beforeEach(() => {
+    pushMock.mockClear();
+    vi.mocked(adminFormRequest).mockReset();
+    vi.mocked(adminRequest).mockReset();
+    minted = 0;
+    createObjectURL = vi.fn(() => {
+      minted += 1;
+      return `blob:batch-${minted}`;
+    });
+    revokeObjectURL = vi.fn();
+    Object.defineProperty(window.URL, "createObjectURL", {
+      value: createObjectURL,
+      configurable: true,
+      writable: true,
+    });
+    Object.defineProperty(window.URL, "revokeObjectURL", {
+      value: revokeObjectURL,
+      configurable: true,
+      writable: true,
+    });
+  });
+  afterEach(cleanup);
+
+  it("previews each locally picked image from one minted URL", async () => {
+    const user = userEvent.setup();
+    render(<GalleryBatchEditor />);
+
+    await user.upload(screen.getByLabelText("Tambah File"), [
+      localImage("a.png"),
+      localImage("b.png"),
+    ]);
+
+    expect(createObjectURL).toHaveBeenCalledTimes(2);
+    expect(screen.getByAltText("a.png")).toHaveAttribute("src", "blob:batch-1");
+    expect(screen.getByAltText("b.png")).toHaveAttribute("src", "blob:batch-2");
+  });
+
+  it("removing a library item never revokes its server URL", async () => {
+    const user = userEvent.setup();
+    render(<GalleryBatchEditor />);
+
+    await user.upload(screen.getByLabelText("Tambah File"), localImage("a.png"));
+    await user.click(screen.getByRole("button", { name: "Tambah dari Perpustakaan" }));
+    await user.click(screen.getByRole("button", { name: "Select test library image" }));
+
+    expect(screen.getByAltText("court.jpg")).toHaveAttribute(
+      "src",
+      "/storage/media/court.jpg",
+    );
+    await user.click(screen.getAllByTitle("Hapus")[1]);
+
+    expect(revokeObjectURL).not.toHaveBeenCalled();
+  });
+
+  it("Hapus Semua revokes only the locally minted URLs", async () => {
+    const user = userEvent.setup();
+    render(<GalleryBatchEditor />);
+
+    await user.upload(screen.getByLabelText("Tambah File"), localImage("a.png"));
+    await user.click(screen.getByRole("button", { name: "Tambah dari Perpustakaan" }));
+    await user.click(screen.getByRole("button", { name: "Select test library image" }));
+    await user.click(screen.getByRole("button", { name: "Hapus Semua" }));
+
+    expect(revokeObjectURL).toHaveBeenCalledExactlyOnceWith("blob:batch-1");
+    expect(screen.queryByAltText("a.png")).not.toBeInTheDocument();
+    expect(screen.queryByAltText("court.jpg")).not.toBeInTheDocument();
+  });
+
+  it("unmounting the editor revokes the local previews it still holds", async () => {
+    const user = userEvent.setup();
+    const { unmount } = render(<GalleryBatchEditor />);
+
+    await user.upload(screen.getByLabelText("Tambah File"), localImage("a.png"));
+    unmount();
+
+    expect(revokeObjectURL).toHaveBeenCalledWith("blob:batch-1");
+  });
+
+  it("still uploads locally picked images through the batch endpoint", async () => {
+    vi.mocked(adminFormRequest).mockResolvedValue({ data: [] });
+
+    const user = userEvent.setup();
+    render(<GalleryBatchEditor />);
+
+    await user.type(screen.getByLabelText(/Judul/), "Galeri Kegiatan");
+    await user.upload(screen.getByLabelText("Tambah File"), localImage("a.png"));
+    await user.click(screen.getByRole("button", { name: /Simpan/ }));
+
+    await waitFor(() => expect(adminFormRequest).toHaveBeenCalledTimes(1));
+    const [path, options] = vi.mocked(adminFormRequest).mock.calls[0] as unknown as [
+      string,
+      { method?: string; formData?: FormData },
+    ];
+    expect(path).toBe("admin/gallery/batch");
+    expect(options.method).toBe("POST");
+    expect(options.formData?.get("title")).toBe("Galeri Kegiatan");
+    expect(options.formData?.getAll("files[]")).toHaveLength(1);
+  });
+
+  it("still creates library picks one by one with media_file_id", async () => {
+    vi.mocked(adminRequest).mockResolvedValue({ data: {} });
+
+    const user = userEvent.setup();
+    render(<GalleryBatchEditor />);
+
+    await user.type(screen.getByLabelText(/Judul/), "Galeri Perpustakaan");
+    await user.click(screen.getByRole("button", { name: "Tambah dari Perpustakaan" }));
+    await user.click(screen.getByRole("button", { name: "Select test library image" }));
+    await user.click(screen.getByRole("button", { name: /Simpan/ }));
+
+    await waitFor(() => expect(adminRequest).toHaveBeenCalledTimes(1));
+    const [path, options] = vi.mocked(adminRequest).mock.calls[0] as unknown as [
+      string,
+      { method?: string; body?: Record<string, unknown> },
+    ];
+    expect(path).toBe("admin/gallery");
+    expect(options.body?.media_file_id).toBe(55);
+    expect(adminFormRequest).not.toHaveBeenCalled();
+  });
+});

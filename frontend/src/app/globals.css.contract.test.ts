@@ -504,3 +504,69 @@ describe("WP gallery CSS contract", () => {
     }
   });
 });
+
+describe("homepage chairman greeting CSS contract", () => {
+  const normalizeSelector = (selector: string): string =>
+    selector.replace(/\/\*[\s\S]*?\*\//g, "").trim().replace(/\s+/g, " ");
+
+  // The homepage greeting excerpt is a short teaser inside the card's own text
+  // column, not long-form prose, so it must fill that column edge to edge. The
+  // card footer row (CTA + signature block) already spans the column, so a
+  // `ch` measure cap on the paragraph left a visible gap between the last line
+  // of text and the card edge. Long-form ketua prose keeps its cap.
+  const greetingCardRules = rules.filter((rule) =>
+    normalizeSelector(rule.selector).includes(".ketua-greeting-card"),
+  );
+  const excerptRules = greetingCardRules.filter((rule) =>
+    normalizeSelector(rule.selector).includes(".ketua-greeting-card__content p"),
+  );
+
+  it("lets the greeting excerpt span the full text column", () => {
+    const baseRule = excerptRules.find(
+      (rule) => normalizeSelector(rule.selector) === ".ketua-greeting-card__content p",
+    );
+    expect(baseRule, "no .ketua-greeting-card__content p rule in globals.css").toBeDefined();
+    expect(
+      baseRule?.body,
+      "the homepage greeting excerpt must declare max-width: none so it fills the text column",
+    ).toContain("max-width: none");
+  });
+
+  it("never caps the greeting excerpt with a length measure", () => {
+    for (const rule of excerptRules) {
+      expect(
+        rule.body,
+        `rule ${normalizeSelector(rule.selector)} reintroduces a measure cap`,
+      ).not.toMatch(/max-width:\s*[\d.]+(?:ch|rem|em|px|vw)\b/);
+    }
+  });
+
+  it("keeps the reading measure on the ketua prose page", () => {
+    const proseRule = rules.find(
+      (rule) =>
+        normalizeSelector(rule.selector)
+        === ".ketua-page__profile-copy p:not(.ketua-page__eyebrow)",
+    );
+    expect(proseRule, "the ketua page prose rule must stay").toBeDefined();
+    expect(
+      proseRule?.body,
+      "long-form ketua prose keeps its 62ch reading measure (DESIGN.md)",
+    ).toMatch(/max-width:\s*62ch/);
+  });
+
+  it("keeps the portrait and text columns of the greeting card", () => {
+    const cardRule = greetingCardRules.find(
+      (rule) => normalizeSelector(rule.selector) === ".ketua-greeting-card",
+    );
+    expect(cardRule?.body, "greeting card needs a portrait + text grid").toContain(
+      "grid-template-columns:",
+    );
+    const contentRule = greetingCardRules.find(
+      (rule) => normalizeSelector(rule.selector) === ".ketua-greeting-card__content",
+    );
+    expect(
+      contentRule?.body,
+      "the text column must stay shrinkable (min-width: 0) so it cannot overflow",
+    ).toContain("min-width: 0");
+  });
+});

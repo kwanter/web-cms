@@ -1,13 +1,14 @@
 "use client";
 
 import Image from "next/image";
-import { useMemo, useState } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useAuth } from "@/hooks/use-auth";
+import { useObjectUrlPool } from "@/hooks/use-object-url-pool";
 import { useSettingsForm } from "@/hooks/use-settings-form";
 import { adminUploadImage } from "@/lib/cms-admin-client";
 
@@ -45,13 +46,28 @@ const imageConfigs: ImageConfig[] = [
 function isPreviewableImage(value: string | undefined) {
   if (!value) return false;
 
-  return value.startsWith("/") || value.startsWith("http://") || value.startsWith("https://");
+  return (
+    value.startsWith("/") ||
+    value.startsWith("http://") ||
+    value.startsWith("https://") ||
+    // Local picks are previewed from an object URL before their upload lands;
+    // the URL is display-only and never written to the settings value.
+    value.startsWith("blob:")
+  );
 }
 
 export default function MaklumatPelayananSettingsPage() {
   const { isAdminIt, isLoading: authLoading } = useAuth();
-  const [uploadingKey, setUploadingKey] = useState<ImageKey | null>(null);
+  // Pending per card, not globally: one card settling must not unlock another.
+  const [pendingUploads, setPendingUploads] = useState<Partial<Record<ImageKey, boolean>>>({});
   const [uploadMessage, setUploadMessage] = useState<string | null>(null);
+  const [localPreviews, setLocalPreviews] = useState<Partial<Record<ImageKey, string>>>({});
+  // Handlers read the live previews through this ref so the state updater stays
+  // pure and a late async completion always revokes the right URL.
+  const localPreviewsRef = useRef<Partial<Record<ImageKey, string>>>({});
+  // Only the newest upload per card is allowed to write a result.
+  const uploadRequestIds = useRef<Partial<Record<ImageKey, number>>>({});
+  const { create: createObjectUrl, revoke: revokeObjectUrl } = useObjectUrlPool();
 
   const { values, setValue, loading, saving, message, loadError, save } = useSettingsForm({
     keys: IMAGE_KEYS,
@@ -62,6 +78,34 @@ export default function MaklumatPelayananSettingsPage() {
     errorMessage: "Gagal menyimpan pengaturan gambar Maklumat Pelayanan.",
     loadErrorMessage: "Gagal memuat pengaturan Maklumat Pelayanan.",
   });
+
+  /** Swap the local preview of `key`, releasing the one it supersedes. */
+  const setLocalPreview = useCallback(
+    (key: ImageKey, url: string | null) => {
+      const previous = localPreviewsRef.current[key];
+      if (previous && previous !== url) revokeObjectUrl(previous);
+      const next = { ...localPreviewsRef.current };
+      if (url) next[key] = url;
+      else delete next[key];
+      localPreviewsRef.current = next;
+      setLocalPreviews(next);
+    },
+    [revokeObjectUrl],
+  );
+
+  /** Mark one card's upload as in flight (or settled again). */
+  const setUploadPending = (key: ImageKey, pending: boolean) => {
+    setPendingUploads((prev) => {
+      if (pending) return { ...prev, [key]: true };
+      const next = { ...prev };
+      delete next[key];
+      return next;
+    });
+  };
+
+  // Saving is unsafe while any card's upload is unresolved: the untouched card
+  // would still be persisted with its previous image, not the picked one.
+  const anyUploadPending = IMAGE_KEYS.some((key) => pendingUploads[key] === true);
 
   const previewValues = useMemo(
     () => Object.fromEntries(imageConfigs.map((config) => [config.key, values[config.key] || config.fallback])) as Record<ImageKey, string>,
@@ -75,16 +119,29 @@ export default function MaklumatPelayananSettingsPage() {
   const handleUpload = async (key: ImageKey, file: File | undefined) => {
     if (!file) return;
 
-    setUploadingKey(key);
+    // Per card, so one card's slow response cannot cancel another card's.
+    const requestId = (uploadRequestIds.current[key] ?? 0) + 1;
+    uploadRequestIds.current[key] = requestId;
+    setUploadPending(key, true);
     setUploadMessage(null);
+    // The picked file is shown immediately; the response only decides what the
+    // settings field stores, so a blob URL never reaches the saved payload.
+    setLocalPreview(key, createObjectUrl(file));
     try {
       const response = await adminUploadImage(file);
+      // A newer pick owns this card now, so this result must not clobber it.
+      if (uploadRequestIds.current[key] !== requestId) return;
       setValue(key, response.data.url || response.data.path);
+      setLocalPreview(key, null);
       setUploadMessage("Gambar berhasil diunggah. Klik Simpan Perubahan untuk menerapkan ke beranda.");
     } catch {
+      if (uploadRequestIds.current[key] !== requestId) return;
+      // Fall back to the stored image: the failed pick is not the live one.
+      setLocalPreview(key, null);
       setUploadMessage("Gagal mengunggah gambar. Pastikan file adalah gambar yang valid.");
     } finally {
-      setUploadingKey(null);
+      // Release this card only if its newest request is the one that just ended.
+      if (uploadRequestIds.current[key] === requestId) setUploadPending(key, false);
     }
   };
 
@@ -117,7 +174,7 @@ export default function MaklumatPelayananSettingsPage() {
             Update dua gambar widget Maklumat Pelayanan di halaman depan. Upload gambar baru, cek preview, lalu simpan perubahan.
           </p>
         </div>
-        <Button onClick={handleSave} disabled={saving || uploadingKey !== null || !!loadError}>
+        <Button onClick={handleSave} disabled={saving || anyUploadPending || !!loadError}>
           {saving ? "Menyimpan..." : "Simpan Perubahan"}
         </Button>
       </div>
@@ -130,9 +187,9 @@ export default function MaklumatPelayananSettingsPage() {
 
       <div className="grid gap-5 xl:grid-cols-2">
         {imageConfigs.map((config) => {
-          const preview = previewValues[config.key];
+          const preview = localPreviews[config.key] ?? previewValues[config.key];
           const canPreview = isPreviewableImage(preview);
-          const uploading = uploadingKey === config.key;
+          const uploading = pendingUploads[config.key] === true;
 
           return (
             <Card key={config.key} className="overflow-hidden">

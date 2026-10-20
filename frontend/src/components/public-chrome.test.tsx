@@ -125,6 +125,13 @@ function renderPublicChrome() {
 }
 
 describe("public chrome", () => {
+  it("labels the related links footer column consistently on desktop and mobile", () => {
+    const { container } = renderPublicChrome();
+
+    expect(container.querySelector(".footer-desktop-only nav h3")).toHaveTextContent("Tautan Terkait");
+    expect(container.querySelector(".footer-mobile-only details summary")).toHaveTextContent("Tautan Terkait");
+  });
+
   it("renders nested header navigation and footer links", async () => {
     const user = userEvent.setup();
     renderPublicChrome();
@@ -239,5 +246,26 @@ describe("public chrome", () => {
 
     Object.defineProperty(window, "speechSynthesis", { configurable: true, value: originalSpeech });
     Object.defineProperty(window, "SpeechSynthesisUtterance", { configurable: true, value: originalUtterance });
+  });
+});
+
+describe("public chrome translation runtime", () => {
+  it("mounts the shared translation host once, for the whole shell", () => {
+    const { container } = renderPublicChrome();
+
+    // One host, owned by the shell: the visible language control only exists in
+    // the home sidebar, but the runtime — and therefore a resumed translation —
+    // has to be present on every published page.
+    expect(container.querySelectorAll("#pn-translate-host")).toHaveLength(1);
+    const host = container.querySelector("#pn-translate-host");
+    expect(host?.querySelector(".gtranslate_wrapper")).not.toBeNull();
+    expect(host?.getAttribute("aria-hidden")).toBe("true");
+  });
+
+  it("fetches nothing from the provider while the page is not translated", () => {
+    const { container } = renderPublicChrome();
+
+    expect(container.querySelector('script[src*="gtranslate"]')).toBeNull();
+    expect(document.querySelector('script[src*="gtranslate"]')).toBeNull();
   });
 });

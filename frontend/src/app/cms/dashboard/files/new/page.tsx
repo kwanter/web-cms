@@ -13,7 +13,7 @@ import {
   Loader2,
 } from "lucide-react";
 import Link from "next/link";
-import { useState, useCallback } from "react";
+import { useState, useCallback, useRef } from "react";
 
 import { FileUploadDropzone } from "@/components/cms/file-upload-dropzone";
 import { Badge } from "@/components/ui/badge";
@@ -21,13 +21,17 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import { Separator } from "@/components/ui/separator";
+import { useObjectUrlPool } from "@/hooks/use-object-url-pool";
 import { uploadMediaFile } from "@/lib/cms-admin-client";
 
 type FileItem = {
+  id: number;
   file: File;
   progress: number;
   error?: string;
   completed?: boolean;
+  /** Display-only object URL for image picks, minted by the preview pool. */
+  preview?: string | null;
 };
 
 function FileIcon({ type }: { type: string }) {
@@ -47,16 +51,38 @@ export default function NewFilePage() {
   const [isDragging, setIsDragging] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [files, setFiles] = useState<FileItem[]>([]);
+  const nextItemId = useRef(0);
+  const activeItemIds = useRef(new Set<number>());
+  // Picks are previewed from local object URLs before their request resolves;
+  // unmounting releases every preview that is still live.
+  const { create: createObjectUrl, revoke: revokeObjectUrl } = useObjectUrlPool();
 
-  const handleDrop = useCallback((e: React.DragEvent) => {
-    e.preventDefault();
-    setIsDragging(false);
-    const droppedFiles = Array.from(e.dataTransfer.files);
-    setFiles((prev) => [
-      ...prev,
-      ...droppedFiles.map((file) => ({ file, progress: 0 })),
-    ]);
-  }, []);
+  const toFileItem = useCallback(
+    (file: File): FileItem => {
+      const id = nextItemId.current++;
+      activeItemIds.current.add(id);
+      return {
+        id,
+        file,
+        progress: 0,
+        preview: file.type.startsWith("image/") ? createObjectUrl(file) : null,
+      };
+    },
+    [createObjectUrl],
+  );
+
+  const handleDrop = useCallback(
+    (e: React.DragEvent) => {
+      e.preventDefault();
+      setIsDragging(false);
+      const droppedFiles = Array.from(e.dataTransfer.files);
+      // Mint previews before the updater: React re-invokes updaters in
+      // StrictMode, and a mint inside one would burn an extra object URL.
+      const items = droppedFiles.map(toFileItem);
+      setFiles((prev) => [...prev, ...items]);
+    },
+    [toFileItem],
+  );
 
   const handleDragOver = useCallback((e: React.DragEvent) => {
     e.preventDefault();
@@ -69,29 +95,31 @@ export default function NewFilePage() {
 
   const handleFileInput = (e: React.ChangeEvent<HTMLInputElement>) => {
     const selectedFiles = Array.from(e.target.files || []);
-    setFiles((prev) => [
-      ...prev,
-      ...selectedFiles.map((file) => ({ file, progress: 0 })),
-    ]);
+    // Same rule as the drop path: one mint per pick, outside the updater.
+    const items = selectedFiles.map(toFileItem);
+    setFiles((prev) => [...prev, ...items]);
   };
 
-  const removeFile = (index: number) => {
-    setFiles((prev) => prev.filter((_, i) => i !== index));
+  const removeFile = (removed: FileItem) => {
+    // Revoke outside the state updater so the updater stays pure.
+    activeItemIds.current.delete(removed.id);
+    revokeObjectUrl(removed.preview);
+    setFiles((prev) => prev.filter((item) => item.id !== removed.id));
   };
 
-  const uploadFile = async (file: File, index: number) => {
+  const uploadFile = async ({ file, id }: FileItem) => {
     try {
       setFiles((prev) =>
-        prev.map((item, i) => (i === index ? { ...item, progress: 10 } : item))
+        prev.map((item) => (item.id === id ? { ...item, progress: 10 } : item))
       );
       await uploadMediaFile(file);
       setFiles((prev) =>
-        prev.map((item, i) => (i === index ? { ...item, progress: 100, completed: true } : item))
+        prev.map((item) => (item.id === id ? { ...item, progress: 100, completed: true } : item))
       );
     } catch {
       setFiles((prev) =>
-        prev.map((item, i) =>
-          i === index ? { ...item, error: "Gagal mengunggah", progress: 0 } : item
+        prev.map((item) =>
+          item.id === id ? { ...item, error: "Gagal mengunggah", progress: 0 } : item
         )
       );
     }
@@ -99,15 +127,22 @@ export default function NewFilePage() {
 
   const uploadAll = async () => {
     setUploading(true);
-    for (let i = 0; i < files.length; i++) {
-      if (!files[i].error && !files[i].completed) {
-        await uploadFile(files[i].file, i);
+    for (const item of files) {
+      // The batch is a snapshot; deleted waiting picks must not start a request.
+      if (activeItemIds.current.has(item.id) && !item.error && !item.completed) {
+        await uploadFile(item);
       }
     }
     setUploading(false);
   };
 
   const clearCompleted = () => {
+    files.forEach((item) => {
+      if (item.completed || item.error) {
+        activeItemIds.current.delete(item.id);
+        revokeObjectUrl(item.preview);
+      }
+    });
     setFiles((prev) => prev.filter((f) => !f.completed && !f.error));
   };
 
@@ -179,15 +214,23 @@ export default function NewFilePage() {
           <Separator />
           <CardContent className="pt-4 pb-4">
             <ul className="space-y-2">
-              {files.map((item, index) => (
+              {files.map((item) => (
                 <li
-                  key={index}
+                  key={item.id}
                   className={`
                     flex items-center gap-3 p-3 rounded-lg border transition-colors
                     ${item.error ? "border-destructive/50 bg-destructive/5" : "border-border"}
                   `}
                 >
-                  <FileIcon type={item.file.type} />
+                  {item.preview ? (
+                    <img
+                      src={item.preview}
+                      alt=""
+                      className="h-10 w-10 shrink-0 rounded object-cover"
+                    />
+                  ) : (
+                    <FileIcon type={item.file.type} />
+                  )}
                   <div className="flex-1 min-w-0">
                     <p className="text-sm font-medium truncate">{item.file.name}</p>
                     <p className="text-xs text-muted-foreground">
@@ -212,7 +255,8 @@ export default function NewFilePage() {
                     )}
                     {!item.completed && !item.error && (
                       <button
-                        onClick={() => removeFile(index)}
+                        onClick={() => removeFile(item)}
+                        aria-label="Hapus berkas"
                         className="text-muted-foreground hover:text-destructive transition-colors"
                       >
                         <X className="h-4 w-4" />
