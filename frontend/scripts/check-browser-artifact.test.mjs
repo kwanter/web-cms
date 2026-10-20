@@ -24,6 +24,7 @@ test("rejects dotted-quad and IPv6 loopback bases", () => {
   expect(() => normalizeBase("https://[::1]/api/v1")).toThrow();
   expect(() => normalizeBase("https://[::]/api/v1")).toThrow();
   expect(() => normalizeBase("https://localhost/api/v1")).toThrow();
+  expect(() => normalizeBase("https://api.cms.localhost./api/v1")).toThrow();
 });
 
 test("rejects non-HTTPS, credentialed, and non-api/v1 bases", () => {
