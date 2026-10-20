@@ -407,16 +407,17 @@ effective session-driver values are verification gates, not assumed facts.
 - **File Impact:** `frontend/src/lib/api-config.ts`,
   `frontend/src/lib/api-config.test.ts`, `frontend/src/lib/attachment.ts`,
   `frontend/src/lib/attachment.test.ts`,
-  `frontend/src/app/api/attachment/[...path]/route.test.ts` — **Size M**.
-- [ ] **Step 1 (RED):** Add tests proving public storage paths resolve through
+  `frontend/src/app/api/attachment/[...path]/route.test.ts`,
+  `frontend/.env.example` (public media and local host contract) — **Size M**.
+- [x] **Step 1 (RED):** Add tests proving public storage paths resolve through
   `NEXT_PUBLIC_PUBLIC_MEDIA_BASE_URL`, CMS admin API calls still use
   `NEXT_PUBLIC_BACKEND_API_BASE_URL`, and `attachmentProxyUrl()` accepts the
   explicit public media origin but rejects unrelated origins. Pin the proxy's
   server-side upstream to `BACKEND_API_BASE_URL`.
-- [ ] **Step 2 (GREEN):** Split the browser media resolver from the admin API
+- [x] **Step 2 (GREEN):** Split the browser media resolver from the admin API
   resolver and extend the same-origin PDF proxy's approved source-origin check.
   Do not accept a browser-supplied upstream URL.
-- [ ] **Step 3 (VERIFY):** Run the focused frontend suites:
+- [x] **Step 3 (VERIFY):** Run the focused frontend suites:
 
   ```bash
   cd frontend && npx vitest run \
@@ -424,7 +425,7 @@ effective session-driver values are verification gates, not assumed facts.
     src/lib/attachment.test.ts \
     'src/app/api/attachment/[...path]/route.test.ts'
   ```
-- [ ] **Step 4 (COMMIT):** `fix(media): keep public assets on public API`
+- [x] **Step 4 (COMMIT):** `fix(media): keep public assets on public API`
 
 #### Ticket-009: Keep maintenance retry on the public origin
 
@@ -435,12 +436,17 @@ effective session-driver values are verification gates, not assumed facts.
 - **File Impact:** `frontend/src/app/maintenance/page.tsx`,
   `frontend/src/app/api/public/health/route.ts` (new),
   `frontend/src/app/api/public/health/route.test.ts` (new),
-  `frontend/src/app/maintenance/page.test.tsx` (new) — **Size S**.
+  `frontend/src/app/api/health/route.ts` (shared same-origin alias, new),
+  `frontend/src/app/api/health/route.test.ts` (new),
+  `frontend/src/app/maintenance/page.test.tsx` (new) — **Size M**.
 - [ ] **Step 1 (RED):** Assert the public browser retries only a same-origin health
   handler and that the handler checks the public API server-side; no browser
   request targets `api.admin`.
 - [ ] **Step 2 (GREEN):** Route maintenance retry through the allowlisted
-  same-origin Next handler, retaining timeout and fail-open behavior.
+  same-origin `/api/health` alias on both frontend hosts, reusing the public
+  handler's fixed upstream and no-store response. Keep `/api/public/*`
+  public-host-only. Retain timeout and fail-open behavior; unusable JSON must
+  never report a healthy API. This alias scope extension was user-approved.
 - [ ] **Step 3 (VERIFY):** Run the new route/page tests and
   `cd frontend && npm run typecheck`.
 - [ ] **Step 4 (COMMIT):** `fix(maintenance): probe public health same-origin`
@@ -450,7 +456,13 @@ effective session-driver values are verification gates, not assumed facts.
 - **Blocked by:** Tickets 003, 004, and 008.
 - **Target Seam:** `proxy()` host/path routing.
 - **Upstream Ref:** Design: Host Routing; Verification Plan; approved host layout.
-- **File Impact:** `frontend/src/proxy.ts`, `frontend/src/proxy.test.ts` — **Size S**.
+- **File Impact:** `frontend/src/proxy.ts`, `frontend/src/proxy.test.ts`,
+  `frontend/src/lib/host-policy.ts` (shared routing/header helper, new),
+  `frontend/src/lib/host-policy.test.ts` (new),
+  `frontend/src/lib/api-config.ts`, `frontend/src/lib/api-config.test.ts`
+  (exact CMS-origin validation),
+  `frontend/src/lib/csp-headers.ts` (restrictive denial policy) — **Size L**
+  (one shared host/trust-policy seam; approved integration scope).
 - [ ] **Step 1 (RED):** Test public `/cms` redirects preserve path/query to the
   admin host; admin `/` redirects to `/cms/login`; `/cms/*`, `/_next/*`,
   `/assets/*`, `/pdf.worker.min.js`, `/maintenance`, `/api/attachment/*`, and
@@ -460,11 +472,21 @@ effective session-driver values are verification gates, not assumed facts.
   alias.
 - [ ] **Step 2 (GREEN):** Add exact host routing using configured origins. Keep
   host checks independent of untrusted forwarded-host values and preserve full
-  document navigation across origins.
+  document navigation across origins. Validate raw Host authority syntax and
+  ports. Shared-host mode is restricted to non-production loopback development;
+  colliding nonlocal/production host identities fail closed in routing and
+  header rules. CMS redirects use temporary 307 and private/no-store headers so
+  rollback remains reversible; stable `www` canonicalization uses 308.
+  Authoritative maintenance rewrites use the configured host origin rather than
+  Node's internal request URL, and explicitly remove translation permissions
+  from the maintenance response. Frontend self-origin DNS/TLS reachability is
+  included in the later host rehearsal.
 - [ ] **Step 3 (VERIFY):** Run `cd frontend && npx vitest run src/proxy.test.ts`
   and browser-check apex, `www`, admin, nested API, and unknown-host behavior.
   Confirm `www` is canonicalized before Next, or receives the same public CSP
-  and translation allowlist if it remains served.
+  and translation allowlist if it remains served. Check a valid port-bearing
+  Host and an authoritative maintenance rewrite on each configured host; verify
+  the maintenance document has no translation-provider permission.
 - [ ] **Step 4 (COMMIT):** `feat(routing): isolate CMS frontend host`
 
 #### Ticket-011: Scope translation CSP to eligible public routes

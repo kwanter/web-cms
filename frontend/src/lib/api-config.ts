@@ -14,11 +14,23 @@
  * | BACKEND_API_BASE_URL               | Server-only    | /api/v1/public   |
  * | BACKEND_API_SHARED_SECRET          | Server-only    | n/a              |
  * | NEXT_PUBLIC_BACKEND_API_BASE_URL   | Browser        | /api/v1          |
+ * | NEXT_PUBLIC_PUBLIC_MEDIA_BASE_URL  | Browser        | origin only      |
  * | FRONTEND_URL                       | Server/runtime | frontend origin  |
+ * | CMS_FRONTEND_URL                   | Server/runtime | frontend origin  |
  *
- * `FRONTEND_URL` is the frontend origin only (identity, CORS, sessions,
+ * `FRONTEND_URL` is the public frontend origin only (identity, CORS, sessions,
  * previews). It is NEVER used for backend API discovery. Production never
  * derives a backend API URL from `FRONTEND_URL`.
+ *
+ * `CMS_FRONTEND_URL` is the credentialed CMS frontend origin (the `admin`
+ * host). It is used for host routing and host-scoped CSP only — never for API
+ * discovery.
+ *
+ * `NEXT_PUBLIC_PUBLIC_MEDIA_BASE_URL` is the PUBLIC media origin (the public
+ * API/storage host). Public images and videos resolve against it. It is a
+ * separate responsibility from `NEXT_PUBLIC_BACKEND_API_BASE_URL`, which is
+ * the CMS/admin API origin — conflating the two is what the CMS origin
+ * isolation change removes.
  *
  * This module intentionally reads NO secret. The HMAC secret stays in
  * `cms-transport.ts`. Only URL origin strings live here, so the module is
@@ -34,6 +46,7 @@ export const BROWSER_API_SUFFIX = "/api/v1";
 /** Inert loopback defaults used only when the relevant env var is unset. */
 const DEFAULT_SERVER_BASE = `http://localhost:8000${SERVER_API_SUFFIX}`;
 const DEFAULT_BROWSER_BASE = `http://localhost:8000${BROWSER_API_SUFFIX}`;
+const DEFAULT_PUBLIC_MEDIA_BASE = "http://localhost:8000";
 
 /**
  * Thrown when a configured URL violates the canonical contract (wrong
@@ -191,6 +204,63 @@ export function getBrowserBackendOrigin(): string {
 }
 
 /**
+ * PUBLIC media origin — the host that serves public storage (`/storage/...`)
+ * and public media. Public images, videos and PDF attachments resolve against
+ * it.
+ *
+ * This is deliberately NOT the browser/admin API origin: after the CMS origin
+ * isolation split the admin API lives on its own nested host, and public
+ * assets must keep resolving on the public API host.
+ *
+ * The value is an ORIGIN (no path, no API suffix): a path would silently
+ * re-host public assets and break every stored absolute media URL.
+ *
+ * Falls back to the inert loopback default only when the variable is unset, so
+ * local development keeps working without a hardcoded production fallback.
+ */
+export function getPublicMediaBase(): string {
+  const raw = process.env.NEXT_PUBLIC_PUBLIC_MEDIA_BASE_URL;
+  if (!raw) {
+    return DEFAULT_PUBLIC_MEDIA_BASE;
+  }
+
+  const normalized = normalizeUrl(raw, "NEXT_PUBLIC_PUBLIC_MEDIA_BASE_URL");
+  const { origin, pathname } = new URL(normalized);
+  if (pathname !== "/" && pathname !== "") {
+    throw new ApiConfigError(
+      "NEXT_PUBLIC_PUBLIC_MEDIA_BASE_URL must be an origin without a path " +
+        "(unexpected-path).",
+    );
+  }
+  return origin;
+}
+
+/** Public media origin, derived from `NEXT_PUBLIC_PUBLIC_MEDIA_BASE_URL`. */
+export function getPublicMediaOrigin(): string {
+  return new URL(getPublicMediaBase()).origin;
+}
+
+/**
+ * CMS frontend origin from `CMS_FRONTEND_URL` — the credentialed `admin` host
+ * that serves the CMS paths. Used for host routing and host-scoped CSP only.
+ *
+ * Returns null when unset or not a valid absolute http(s) URL: a
+ * misconfigured CMS origin must fail closed (no CMS host is then recognised)
+ * rather than fall back to the public host.
+ */
+export function getCmsFrontendOrigin(): string | null {
+  const raw = process.env.CMS_FRONTEND_URL;
+  if (!raw) return null;
+  try {
+    const url = toAbsoluteUrl(raw, "CMS_FRONTEND_URL");
+    if (url.pathname !== "/" && url.pathname !== "") return null;
+    return url.origin;
+  } catch {
+    return null;
+  }
+}
+
+/**
  * Frontend origin from `FRONTEND_URL` for identity, CORS, sessions, and
  * previews. NEVER used for backend API discovery. Returns null when unset
  * or not a valid absolute http(s) URL.
@@ -266,11 +336,16 @@ export function resolveServerMediaUrl(
   return resolveMediaUrl(getBackendOrigin(), path);
 }
 
-/** Browser-side media resolver using the browser-derived backend origin. */
+/**
+ * Browser-side media resolver. Public content media resolves against the
+ * PUBLIC media origin (`NEXT_PUBLIC_PUBLIC_MEDIA_BASE_URL`), NOT the CMS
+ * admin API origin — a public image must never be re-hosted to the admin
+ * API host.
+ */
 export function resolveBrowserMediaUrl(
   path: string | null | undefined,
 ): string | null {
-  return resolveMediaUrl(getBrowserBackendOrigin(), path);
+  return resolveMediaUrl(getPublicMediaOrigin(), path);
 }
 
 /**

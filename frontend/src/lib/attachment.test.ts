@@ -19,7 +19,10 @@ vi.mock("pdfjs-dist", () => {
 beforeEach(() => {
   getDocumentMock.mockReset();
   pdfModuleLoadedMock.mockReset();
-  vi.stubEnv("NEXT_PUBLIC_BACKEND_API_BASE_URL", "https://api.pn-tanahgrogot.go.id/api/v1");
+  // The CMS/admin browser API origin and the PUBLIC media origin are two
+  // separate configured origins after the origin-isolation split.
+  vi.stubEnv("NEXT_PUBLIC_BACKEND_API_BASE_URL", "https://api.admin.pn-tanahgrogot.go.id/api/v1");
+  vi.stubEnv("NEXT_PUBLIC_PUBLIC_MEDIA_BASE_URL", "https://api.pn-tanahgrogot.go.id");
 });
 
 afterEach(() => {
@@ -140,6 +143,26 @@ describe("attachmentProxyUrl", () => {
     expect(
       attachmentProxyUrl("https://api.pn-tanahgrogot.go.id/storage/media/aB3xY9zQ/2026/09/laporan.pdf"),
     ).toBe("/api/attachment/media/aB3xY9zQ/2026/09/laporan.pdf");
+  });
+
+  it("rewrites absolute URLs on the configured PUBLIC media origin", () => {
+    // Public media lives on the public media origin, which is NOT the CMS
+    // admin API origin. Without this approval the public PDF would bypass
+    // the same-origin proxy and its cross-origin range reads would fail.
+    expect(
+      attachmentProxyUrl("https://api.pn-tanahgrogot.go.id/storage/attachments/report.pdf"),
+    ).toBe("/api/attachment/attachments/report.pdf");
+  });
+
+  it("rewrites absolute URLs on the configured CMS admin API origin", () => {
+    expect(
+      attachmentProxyUrl("https://api.admin.pn-tanahgrogot.go.id/storage/attachments/report.pdf"),
+    ).toBe("/api/attachment/attachments/report.pdf");
+  });
+
+  it("does not rewrite an absolute URL on an origin that is neither approved", () => {
+    const url = "https://files.example.test/storage/attachments/report.pdf";
+    expect(attachmentProxyUrl(url)).toBe(url);
   });
 
   it("does not rewrite an external origin with a storage-looking pathname", () => {

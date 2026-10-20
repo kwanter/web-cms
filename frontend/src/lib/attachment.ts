@@ -5,7 +5,7 @@
  * spec-feature-editor-attachment-embed.md and docs/adr/0006.
  */
 
-import { getBrowserBackendOrigin } from "@/lib/api-config";
+import { getBrowserBackendOrigin, getPublicMediaOrigin } from "@/lib/api-config";
 import { ATTACHMENT_PROXY_STORAGE_PATH_PATTERN } from "@/lib/attachment-proxy-allowlist";
 
 export type WpAttachment = {
@@ -109,6 +109,34 @@ export function parseAttachmentBlock(block: HTMLElement): WpAttachment | null {
   };
 }
 
+/**
+ * Origins whose absolute storage URLs the same-origin proxy is allowed to
+ * serve:
+ *
+ *  - the PUBLIC media origin (`NEXT_PUBLIC_PUBLIC_MEDIA_BASE_URL`) — public
+ *    attachments are published there and must be proxied so pdf.js range
+ *    reads stay same-origin;
+ *  - the CMS/admin API origin (`NEXT_PUBLIC_BACKEND_API_BASE_URL`) — CMS
+ *    previews point at the admin API's storage.
+ *
+ * Any other absolute origin is left untouched: the proxy is same-origin by
+ * construction and must never become an open relay.
+ */
+function approvedAttachmentOrigins(): string[] {
+  const origins = new Set<string>();
+  try {
+    origins.add(getPublicMediaOrigin());
+  } catch {
+    // A misconfigured public media base must not widen the allowlist.
+  }
+  try {
+    origins.add(getBrowserBackendOrigin());
+  } catch {
+    // A misconfigured admin API base must not widen the allowlist.
+  }
+  return [...origins];
+}
+
 /** Map a storage attachment URL to the same-origin proxy URL (ADR-0006). */
 export function attachmentProxyUrl(
   url: string,
@@ -120,7 +148,7 @@ export function attachmentProxyUrl(
     if (parsed.search || parsed.hash || !LOCAL_ATTACHMENT_PATH.test(parsed.pathname)) return url;
 
     const isAbsolute = /^[a-z][a-z\d+.-]*:\/\//i.test(url) || url.startsWith("//");
-    if (isAbsolute && parsed.origin !== getBrowserBackendOrigin()) return url;
+    if (isAbsolute && !approvedAttachmentOrigins().includes(parsed.origin)) return url;
 
     const proxyUrl = `/api/attachment/${parsed.pathname.slice("/storage/".length)}`;
     if (!previewProof) {
