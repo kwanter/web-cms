@@ -6,7 +6,7 @@ function invalid(key, reason) {
 }
 
 export function isLoopbackHostname(hostname) {
-  const host = hostname.replace(/^\[|\]$/g, "").toLowerCase();
+  const host = hostname.replace(/^\[|\]$/g, "").toLowerCase().replace(/\.$/, "");
   if (/^(localhost\.?|127\..*|0\.0\.0\.0|::1|::)$/.test(host) || host.endsWith(".localhost")) return true;
   if (!host.startsWith("::ffff:")) return false;
   const mapped = host.slice("::ffff:".length);
