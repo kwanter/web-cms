@@ -1,0 +1,88 @@
+backend/phpunit.xml
+  s_4779c4cda417f6::t_d1703289e8c072 50-54
+  s_4779c4cda417f6::t_1e89fdf5cf8b69 31-32,35,37-38
+  s_4779c4cda417f6::t_1b9b91c281f27f 49
+plan-cms-origin-isolation-2026-10-19.md
+  s_4779c4cda417f6::t_5d688338caf00c 259
+  s_4779c4cda417f6::t_517580071f7a60 251-258
+  s_4779c4cda417f6::t_f0cc7b8e738a47 224,228-229,232,237-241,243-246,675-677
+  s_4779c4cda417f6::t_1b9b91c281f27f 233-235
+  s_4779c4cda417f6::t_438c4f3f368b74 221-223,226-227,236,242,247-248
+  s_4779c4cda417f6::t_ce55046cb8315b 26-29,230
+  s_4779c4cda417f6::t_49b47bbda2380f 249-250
+ops/ENVIRONMENT.md
+  s_4779c4cda417f6::t_6cea5c61f58067 41,50,52-53,94,156,166-170,177-180,186
+  s_4779c4cda417f6::t_1b9b91c281f27f 187-190
+frontend/src/proxy.test.ts
+  s_4779c4cda417f6::t_f915bb5f7907a7 103-114
+  s_4779c4cda417f6::t_25f4bb9db0cb94 121-126,128-130,132-154,168-170
+  s_4779c4cda417f6::t_4beea811d22646 173,177-178,181,184,189
+  s_4779c4cda417f6::t_f071fc7a5da08a 17,21,84-85,115-120,127,131
+  s_4779c4cda417f6::t_7251b3195816d2 65,69,75-83,171-172,197,204
+  s_4779c4cda417f6::t_20ca0e96d0e05d 86-102,155-167
+backend/app/Support/AuthOriginConfig.php
+  s_4779c4cda417f6::t_52ee9cf227c248 205-210,212-214
+  s_4779c4cda417f6::t_34ea0e9bb76487 221-222
+  s_4779c4cda417f6::t_3a6231744a928c 199-200,202-204,211,215-220,223-224
+  s_4779c4cda417f6::t_ec2acc465df381 198,201
+  s_4779c4cda417f6::t_b008921ca090c0 197
+backend/config/session.php
+  s_4779c4cda417f6::t_177436fb1f5f8b 122-124,128,149-150
+frontend/README.md
+  s_4779c4cda417f6::t_db411bf9ffe2d1 40
+ops/cpanel.env.template
+  s_4779c4cda417f6::t_4c074bf059423d 81,85,87
+backend/tests/Feature/AuthOriginCookieScopeTest.php
+  s_4779c4cda417f6::t_6525e890e0095e 61-65
+  s_4779c4cda417f6::t_ec2bc907eb3fee 38,95-100,103,109
+  s_4779c4cda417f6::t_d0572428ea6ab4 21
+  s_4779c4cda417f6::t_ba54c091e099a1 75-77,83-94,101-102,104,110
+  s_4779c4cda417f6::t_aebf653a648552 108
+  s_4779c4cda417f6::t_6aa44e5df40bd7 1-20,22-29,31-32,39,47,52-60,73-74,111
+  s_4779c4cda417f6::t_c271db1d09fceb 30
+  s_4779c4cda417f6::t_35a832b97e1e74 33-37,40-46,48-49,66-72,78-82,105-107
+  s_4779c4cda417f6::t_abeed335202545 50-51
+backend/config/sanctum.php
+  s_4779c4cda417f6::t_6f7db6fe265454 15
+  s_4779c4cda417f6::t_56f5fe3c4dd3f7 16-17,21-22,24
+backend/tests/Unit/Support/AuthOriginConfigTest.php
+  s_4779c4cda417f6::t_61a3eb8887d03c 25,93-98,101-118
+  s_4779c4cda417f6::t_c5a50ecec0dc32 119,121-131
+  s_4779c4cda417f6::t_e60e492e8ba7a8 99-100
+  s_4779c4cda417f6::t_850b5e05bc09b1 120
+backend/tests/Unit/Config/AuthOriginDefaultConfigTest.php
+  s_4779c4cda417f6::t_182172cc9fd1c7 1-60
+docker/backend/entrypoint.sh
+  s_4779c4cda417f6::t_db411bf9ffe2d1 65
+ops/scripts/cpanel-preflight.sh
+  s_4779c4cda417f6::t_6fdc7445317030 216-222
+frontend/.env.production.example
+  s_4779c4cda417f6::t_4c074bf059423d 40
+frontend/src/proxy.ts
+  s_4779c4cda417f6::t_d0dbd88e5d5343 44-56
+  s_4779c4cda417f6::t_ec05b91421ea9c 11,19,22,24-31,33,36,38-43,57,171,182,189,200,203
+  s_4779c4cda417f6::t_ad67537f0a5411 12,16,32,34-35,37,59-60,167-170
+  s_4779c4cda417f6::t_b5413c2609ce13 13,17-18,21,23
+  s_4779c4cda417f6::t_ce6ea1e98ab198 58
+ops/scripts/cpanel-preflight.test.sh
+  s_4779c4cda417f6::t_f473c1042b3780 14,33,76,108-113
+  s_4779c4cda417f6::t_b269b90b482e67 114
+backend/.env.example
+  s_4779c4cda417f6::t_d595b291cb0ba3 60
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "eb1a414c6565fa6a3c9c51d90387949f44bb2222",
+  "prompts": {},
+  "sessions": {
+    "s_4779c4cda417f6": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_eb123a902ffe1LpXBio1O56Hcf",
+        "model": "unknown"
+      },
+      "human_author": "ragrin <kwanterpepen@gmail.com>"
+    }
+  }
+}
