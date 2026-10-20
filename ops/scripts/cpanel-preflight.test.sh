@@ -15,8 +15,8 @@ write_env() {
 
     cat > "$ENV_FILE" <<EOF
 PUBLIC_DISK_ROOT=/tmp/cpanel-preflight-public
-SESSION_DRIVER=database
-CACHE_STORE=database
+SESSION_DRIVER=file
+CACHE_STORE=file
 QUEUE_CONNECTION=database
 APP_DEBUG=false
 APP_ENV=production
@@ -28,11 +28,18 @@ UPDATER_ENABLED=true
 LOG_CHANNEL=daily
 TRUSTED_PROXIES=127.0.0.1
 FRONTEND_URL=https://pn-tanahgrogot.go.id
+APP_URL=https://api.pn-tanahgrogot.go.id
 CMS_FRONTEND_URL=$cms_frontend_url
+CMS_API_URL=https://api.admin.pn-tanahgrogot.go.id
 SESSION_DOMAIN=$session_domain
 SESSION_COOKIE=$session_cookie
 SANCTUM_STATEFUL_DOMAINS=$stateful_domains
 UPDATER_NODE_RESTART_COMMAND=
+UPDATER_SMOKE_BASE_URL=https://pn-tanahgrogot.go.id
+UPDATER_V2_VERIFY_HOMEPAGE_CONTENT_MARKER=Pengadilan Negeri Tanah Grogot
+UPDATER_V2_VERIFY_STATIC_ASSET_PATH=/assets/pn-tanah-grogot-logo.png
+UPDATER_V2_NONCE_CACHE_STORE=database
+UPDATER_V2_NONCE_SESSION_HMAC_KEY=cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 EOF
 }
 
@@ -83,6 +90,8 @@ assert_contains 'CMS_FRONTEND_URL is set'
 assert_contains 'SANCTUM_STATEFUL_DOMAINS includes the CMS frontend host'
 assert_contains 'SESSION_DOMAIN covers CMS hosts and excludes the public host'
 assert_contains 'SESSION_COOKIE uses the CMS-specific cookie name'
+assert_contains 'CMS_API_URL targets the nested CMS API'
+assert_contains 'UPDATER_SMOKE_BASE_URL targets the public frontend'
 
 write_env '' \
     'admin.pn-tanahgrogot.go.id,api.admin.pn-tanahgrogot.go.id' \
@@ -120,6 +129,33 @@ write_env 'https://admin.pn-tanahgrogot.go.id' \
     'web-cms-session'
 run_preflight
 assert_rejected 'SESSION_COOKIE must be web-cms-admin-session; legacy cookie names are not accepted'
+
+while IFS='|' read -r key value expected; do
+    write_env 'https://admin.pn-tanahgrogot.go.id' \
+        'admin.pn-tanahgrogot.go.id,api.admin.pn-tanahgrogot.go.id' \
+        '.admin.pn-tanahgrogot.go.id'
+    python3 - "$ENV_FILE" "$key" "$value" <<'PY'
+import sys
+from pathlib import Path
+path, key, value = sys.argv[1:]
+p = Path(path)
+p.write_text('\n'.join(key + '=' + value if line.startswith(key + '=') else line for line in p.read_text().splitlines()) + '\n')
+PY
+    run_preflight
+    assert_rejected "$expected"
+done <<'EOF'
+CMS_API_URL|https://api.pn-tanahgrogot.go.id|CMS_API_URL must target the nested CMS API origin
+CMS_API_URL|http://api.admin.pn-tanahgrogot.go.id|CMS_API_URL must target the nested CMS API origin
+APP_URL|https://api.admin.pn-tanahgrogot.go.id|APP_URL must identify the public API outside the CMS host family
+UPDATER_SMOKE_BASE_URL|https://api.pn-tanahgrogot.go.id|UPDATER_SMOKE_BASE_URL must match FRONTEND_URL
+UPDATER_V2_VERIFY_HOMEPAGE_CONTENT_MARKER||UPDATER_V2_VERIFY_HOMEPAGE_CONTENT_MARKER must be configured
+UPDATER_V2_VERIFY_STATIC_ASSET_PATH|/api/v1/health|UPDATER_V2_VERIFY_STATIC_ASSET_PATH must use the public logo asset
+UPDATER_V2_NONCE_CACHE_STORE|file|UPDATER_V2_NONCE_CACHE_STORE must be database
+UPDATER_V2_NONCE_SESSION_HMAC_KEY||UPDATER_V2_NONCE_SESSION_HMAC_KEY must be configured
+SESSION_DRIVER|database|SESSION_DRIVER must be file
+CACHE_STORE|redis|CACHE_STORE must be file or database
+QUEUE_CONNECTION|file|QUEUE_CONNECTION must be database
+EOF
 
 template_output="$(bash "$PREFLIGHT" "$ROOT_DIR/ops/cpanel.env.template" 2>&1 || true)"
 if [[ "$template_output" != *'CMS_FRONTEND_URL is set (https://admin.pn-tanahgrogot.go.id)'* ]]; then
