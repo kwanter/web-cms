@@ -6,10 +6,15 @@ use App\Models\MediaFile;
 use App\Models\Post;
 use App\Models\User;
 use App\Support\PreviewUrl;
+use Illuminate\Foundation\Bootstrap\LoadConfiguration;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Facade;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Testing\TestResponse;
+use PHPUnit\Framework\Attributes\DataProvider;
+use Symfony\Component\HttpFoundation\Cookie;
 use Tests\Concerns\SignsApiRequests;
 use Tests\TestCase;
 
@@ -26,12 +31,31 @@ class PreviewApiTest extends TestCase
 
     private const PDF_B_PATH = 'attachments/b.pdf';
 
+    /** Public API origin — the canonical public read/preview host. */
+    private const PUBLIC_API_ORIGIN = 'https://api.pn-tanahgrogot.go.id';
+
+    /** CMS API origin — the nested admin-only alias the CMS browser talks to. */
+    private const CMS_API_ORIGIN = 'https://api.admin.pn-tanahgrogot.go.id';
+
+    /** Public website origin — canonical pages and preview pages live here. */
+    private const PUBLIC_FRONTEND_ORIGIN = 'https://pn-tanahgrogot.go.id';
+
+    /** CMS SPA origin — the only credentialed browser origin. */
+    private const CMS_FRONTEND_ORIGIN = 'https://admin.pn-tanahgrogot.go.id';
+
+    private const ADMIN_NIP = '123456789012345678';
+
+    private const ADMIN_PASSWORD = 'password123';
+
     protected function setUp(): void
     {
         parent::setUp();
 
         Storage::fake('local');
         Storage::fake('public');
+
+        // The public API origin is the canonical APP_URL in production.
+        config(['app.url' => self::PUBLIC_API_ORIGIN]);
     }
 
     public function test_signed_preview_routes_allow_unpublished_posts_and_pages(): void
@@ -356,6 +380,166 @@ class PreviewApiTest extends TestCase
         );
     }
 
+    // -----------------------------------------------------------------
+    // Ticket-007: previews are minted for the public origins even when
+    // the CMS request arrives through the nested admin API alias.
+    //
+    // Contract (design: "Origin, Cookie, and API Contract", REQ-005):
+    //   - The preview page is a public-frontend URL (public FRONTEND_URL),
+    //     never a CMS-origin URL.
+    //   - The Laravel signature travels with the public API origin, so it
+    //     validates on api.pn... and never on api.admin....
+    //   - Minting a preview must not repoint the shared URL generator
+    //     away from the incoming CMS host.
+    // -----------------------------------------------------------------
+
+    /**
+     * @return array<string, array{string}>
+     */
+    public static function previewKindProvider(): array
+    {
+        return [
+            'posts' => ['posts'],
+            'pages' => ['pages'],
+        ];
+    }
+
+    public function test_frontend_url_config_maps_the_public_frontend_origin(): void
+    {
+        $this->assertArrayHasKey(
+            'frontend_url',
+            config('app'),
+            'The app config must carry the public frontend origin used for preview pages.',
+        );
+
+        $this->assertSame(
+            self::PUBLIC_FRONTEND_ORIGIN,
+            config('app.frontend_url'),
+            'app.frontend_url must resolve from the public FRONTEND_URL.',
+        );
+
+        $this->assertSame(
+            config('cors.frontend_url'),
+            config('app.frontend_url'),
+            'app.frontend_url must share the FRONTEND_URL source with the public CORS origin.',
+        );
+
+        $this->assertNotSame(
+            config('app.url'),
+            config('app.frontend_url'),
+            'app.frontend_url must not be the public API origin (APP_URL).',
+        );
+
+        $this->assertNotSame(
+            config('cors.cms_frontend_url'),
+            config('app.frontend_url'),
+            'app.frontend_url must not be the CMS origin (CMS_FRONTEND_URL).',
+        );
+    }
+
+    public function test_frontend_url_config_follows_the_frontend_url_environment_value(): void
+    {
+        $resolved = $this->resolveFrontendUrlConfigWith('https://alt-frontend.example.test');
+
+        $this->assertSame(
+            'https://alt-frontend.example.test',
+            $resolved,
+            'app.frontend_url must be mapped from FRONTEND_URL instead of a hardcoded origin.',
+        );
+    }
+
+    #[DataProvider('previewKindProvider')]
+    public function test_preview_page_url_generated_on_the_cms_api_host_uses_the_public_frontend_origin(string $plural): void
+    {
+        $post = $this->draftPost($plural);
+
+        $this->bindCmsApiRequest($this->adminPreviewPath($plural, $post->id));
+
+        $previewUrl = PreviewUrl::for($post, $plural);
+
+        $this->assertSame(
+            self::PUBLIC_FRONTEND_ORIGIN.'/preview/'.$plural.'/'.$post->id,
+            $this->urlWithoutQuery($previewUrl),
+            'The preview page must be minted on the public frontend origin, never on the incoming CMS host.',
+        );
+    }
+
+    #[DataProvider('previewKindProvider')]
+    public function test_preview_signature_generated_on_the_cms_api_host_validates_only_on_the_public_api_origin(string $plural): void
+    {
+        $post = $this->draftPost($plural);
+
+        $this->bindCmsApiRequest($this->adminPreviewPath($plural, $post->id));
+
+        $params = $this->previewQuery(PreviewUrl::for($post, $plural));
+
+        $this->assertTrue(
+            URL::hasValidSignature(Request::create($this->publicApiPreviewUrl($plural, $post->id, $params))),
+            'The preview signature must validate against the public API origin.',
+        );
+
+        $this->assertFalse(
+            URL::hasValidSignature(Request::create($this->cmsApiPreviewUrl($plural, $post->id, $params))),
+            'The preview signature must not validate against the CMS API origin.',
+        );
+    }
+
+    #[DataProvider('previewKindProvider')]
+    public function test_generating_a_preview_on_the_cms_api_host_leaves_the_shared_url_generator_on_the_cms_host(string $plural): void
+    {
+        $post = $this->draftPost($plural);
+
+        $this->bindCmsApiRequest($this->adminPreviewPath($plural, $post->id));
+
+        $sharedRoute = URL::route('api.v1.public.previews.'.$plural, ['post' => $post->id]);
+        $params = $this->previewQuery(PreviewUrl::for($post, $plural));
+
+        $this->assertTrue(
+            URL::hasValidSignature(Request::create($this->publicApiPreviewUrl($plural, $post->id, $params))),
+            'A warmed shared route generator must not bind the preview signature to the CMS host.',
+        );
+        $this->assertSame(
+            $sharedRoute,
+            URL::route('api.v1.public.previews.'.$plural, ['post' => $post->id]),
+        );
+
+        $this->assertSame(
+            self::CMS_API_ORIGIN,
+            rtrim(URL::to('/'), '/'),
+            'Minting a preview must not repoint the shared URL generator away from the incoming CMS host.',
+        );
+    }
+
+    #[DataProvider('previewKindProvider')]
+    public function test_admin_preview_endpoint_on_the_cms_api_host_returns_a_public_frontend_preview_url(string $plural): void
+    {
+        $post = $this->draftPost($plural);
+
+        $session = $this->loginCmsSession();
+
+        $response = $this->withUnencryptedCookie((string) config('session.cookie'), $session)
+            ->withHeader('Origin', self::CMS_FRONTEND_ORIGIN)
+            ->getJson(self::CMS_API_ORIGIN.$this->adminPreviewPath($plural, $post->id));
+
+        $response->assertOk();
+
+        $previewUrl = (string) $response->json('preview_url');
+
+        $this->assertStringStartsWith(
+            self::PUBLIC_FRONTEND_ORIGIN.'/preview/'.$plural.'/'.$post->id,
+            $previewUrl,
+            'The admin preview endpoint must hand the CMS a public-frontend preview URL.',
+        );
+
+        $params = $this->previewQuery($previewUrl);
+
+        // The minted signature must work over a real, HMAC-signed HTTP read
+        // against the public API origin.
+        $this->signedGetJson($this->publicApiPreviewUrl($plural, $post->id, $params))
+            ->assertOk()
+            ->assertJsonPath($plural === 'pages' ? 'page.slug' : 'post.slug', $post->slug);
+    }
+
     private function seedLocalPdf(string $path, string $bytes): void
     {
         Storage::disk('local')->put($path, $bytes);
@@ -404,7 +588,7 @@ class PreviewApiTest extends TestCase
 
     private function storageProofUrl(string $pdfPath, string $kind, int|string $id, string $expires, string $signature): string
     {
-        return '/storage/'.$pdfPath
+        return self::PUBLIC_API_ORIGIN.'/storage/'.$pdfPath
             .'?kind='.$kind
             .'&id='.$id
             .'&expires='.$expires
@@ -418,5 +602,157 @@ class PreviewApiTest extends TestCase
         $this->assertSame('', $response->getContent());
         $this->assertStringNotContainsString('application/pdf', $response->headers->get('Content-Type', ''));
         $this->assertStringNotContainsString('%PDF', $response->getContent());
+    }
+
+    /**
+     * A draft post or page, depending on the preview collection.
+     */
+    private function draftPost(string $plural): Post
+    {
+        return Post::query()->create([
+            'title' => 'Draft '.ucfirst($plural).' Origin',
+            'slug' => 'draft-'.$plural.'-origin-'.str()->random(6),
+            'post_type' => $plural === 'pages' ? 'page' : 'post',
+            'type_category' => $plural === 'pages' ? null : 'berita',
+            'status' => 'draft',
+        ]);
+    }
+
+    /**
+     * Simulate an incoming request that is rooted at the CMS API alias, so
+     * the shared URL generator resolves against that host.
+     */
+    private function bindCmsApiRequest(string $path): void
+    {
+        $this->app->instance('request', Request::create(self::CMS_API_ORIGIN.$path, 'GET'));
+    }
+
+    private function adminPreviewPath(string $plural, int|string $id): string
+    {
+        return '/api/v1/admin/'.($plural === 'pages' ? 'pages' : 'posts').'/'.$id.'/preview';
+    }
+
+    /**
+     * @return array{expires: string, signature: string}
+     */
+    private function previewQuery(string $previewUrl): array
+    {
+        parse_str((string) parse_url($previewUrl, PHP_URL_QUERY), $params);
+
+        $this->assertNotEmpty($params['expires'] ?? null, 'The preview URL must carry an expiry.');
+        $this->assertNotEmpty($params['signature'] ?? null, 'The preview URL must carry a signature.');
+
+        return [
+            'expires' => (string) $params['expires'],
+            'signature' => (string) $params['signature'],
+        ];
+    }
+
+    /**
+     * @param  array{expires: string, signature: string}  $params
+     */
+    private function publicApiPreviewUrl(string $plural, int|string $id, array $params): string
+    {
+        return self::PUBLIC_API_ORIGIN.'/api/v1/public/previews/'.$plural.'/'.$id
+            .'?expires='.$params['expires'].'&signature='.$params['signature'];
+    }
+
+    /**
+     * @param  array{expires: string, signature: string}  $params
+     */
+    private function cmsApiPreviewUrl(string $plural, int|string $id, array $params): string
+    {
+        return self::CMS_API_ORIGIN.'/api/v1/public/previews/'.$plural.'/'.$id
+            .'?expires='.$params['expires'].'&signature='.$params['signature'];
+    }
+
+    private function urlWithoutQuery(string $url): string
+    {
+        $parts = parse_url($url);
+
+        $origin = ($parts['scheme'] ?? '').'://'.($parts['host'] ?? '')
+            .(isset($parts['port']) ? ':'.$parts['port'] : '');
+
+        return $origin.($parts['path'] ?? '');
+    }
+
+    /**
+     * Re-resolve the application configuration with a different FRONTEND_URL
+     * and return the resulting app.frontend_url. The configuration repository
+     * and the environment are restored afterwards.
+     */
+    private function resolveFrontendUrlConfigWith(string $frontendUrl): mixed
+    {
+        $originalConfig = $this->app->make('config');
+
+        $originalEnv = $_ENV['FRONTEND_URL'] ?? null;
+        $originalServer = $_SERVER['FRONTEND_URL'] ?? null;
+        $originalPutenv = getenv('FRONTEND_URL');
+
+        $_ENV['FRONTEND_URL'] = $frontendUrl;
+        $_SERVER['FRONTEND_URL'] = $frontendUrl;
+        putenv('FRONTEND_URL='.$frontendUrl);
+
+        try {
+            (new LoadConfiguration)->bootstrap($this->app);
+
+            return config('app.frontend_url');
+        } finally {
+            $this->app->instance('config', $originalConfig);
+            Facade::clearResolvedInstance('config');
+
+            if ($originalEnv === null) {
+                unset($_ENV['FRONTEND_URL']);
+            } else {
+                $_ENV['FRONTEND_URL'] = $originalEnv;
+            }
+
+            if ($originalServer === null) {
+                unset($_SERVER['FRONTEND_URL']);
+            } else {
+                $_SERVER['FRONTEND_URL'] = $originalServer;
+            }
+
+            if ($originalPutenv === false) {
+                putenv('FRONTEND_URL');
+            } else {
+                putenv('FRONTEND_URL='.$originalPutenv);
+            }
+        }
+    }
+
+    /**
+     * Log in through the CMS origin and return the raw session cookie value.
+     */
+    private function loginCmsSession(): string
+    {
+        User::query()->firstOrCreate(
+            ['nip' => self::ADMIN_NIP],
+            [
+                'name' => 'Admin Preview',
+                'password' => self::ADMIN_PASSWORD,
+                'role' => 'admin_it',
+                'is_active' => true,
+            ],
+        );
+
+        $response = $this->withHeader('Origin', self::CMS_FRONTEND_ORIGIN)
+            ->postJson(self::CMS_API_ORIGIN.'/api/v1/auth/login', [
+                'nip' => self::ADMIN_NIP,
+                'password' => self::ADMIN_PASSWORD,
+            ]);
+
+        $response->assertOk();
+
+        $cookie = collect($response->headers->getCookies())
+            ->first(fn (Cookie $cookie): bool => $cookie->getName() === (string) config('session.cookie'));
+
+        $this->assertNotNull(
+            $cookie,
+            'Expected the CMS login to issue a session cookie; headers: '
+                .json_encode($response->headers->all()),
+        );
+
+        return (string) $cookie->getValue();
     }
 }

@@ -367,7 +367,7 @@ effective session-driver values are verification gates, not assumed facts.
   typecheck, API-type generation check, Pint, Larastan, and cPanel auth-origin
   preflight passed. The inherited skip is not a production-release waiver;
   final release gates remain pending. No SQL/migration changes were needed.
-- [ ] **APPROVAL PHASE 1:** Stop for user confirmation before Phase 2.
+- [x] **APPROVAL PHASE 1:** User approved continuing to Phase 2 on 2026-10-20.
 
 ### Phase 2: Preserve public preview, media, and host behavior
 
@@ -379,18 +379,24 @@ effective session-driver values are verification gates, not assumed facts.
   Cookie, and API Contract; Acceptance Criteria.
 - **File Impact:** `backend/config/app.php`,
   `backend/app/Support/PreviewUrl.php`,
-  `backend/tests/Feature/PreviewApiTest.php` — **Size S**.
-- [ ] **Step 1 (RED):** Add a regression test that creates a preview while the
+  `backend/tests/Feature/PreviewApiTest.php`,
+  `docs/ARCHITECTURE.md` (preview test-seam map) — **Size S**.
+- [x] **Step 1 (RED):** Add a regression test that creates a preview while the
   request host is `api.admin`, asserts the preview page uses public
   `FRONTEND_URL`, and proves its signed API URL validates on `api.pn` but not on
   `api.admin`.
-- [ ] **Step 2 (GREEN):** Map `app.frontend_url` from `FRONTEND_URL`; generate
+- [x] **Step 2 (GREEN):** Map `app.frontend_url` from `FRONTEND_URL`; generate
   the signed API URL against public `APP_URL` using an isolated URL-generation
   seam. Never leave a mutated shared URL generator root behind.
-- [ ] **Step 3 (VERIFY):** Run
+- [x] **Step 3 (VERIFY):** Run
   `cd backend && php artisan test --filter=PreviewApiTest` and public preview
   contract tests.
-- [ ] **Step 4 (COMMIT):** `fix(preview): pin signed URLs to public API`
+  - Verified: posts/pages signatures bind to the public API, not the CMS API;
+    warmed shared-generator state remains unchanged. Draft PDF fixtures request
+    the public API origin. Full backend: 1,385 passed, 1 inherited skip; Pint and
+    Larastan passed. HTTPS request-scheme preservation remains a Ticket-015
+    environment rehearsal requirement.
+- [x] **Step 4 (COMMIT):** `fix(preview): pin signed URLs to public API`
 
 #### Ticket-008: Keep public media and PDF delivery on the public API
 
@@ -584,8 +590,10 @@ effective session-driver values are verification gates, not assumed facts.
   host/API environment examples without changing updater package source.
 - [ ] **Step 3 (VERIFY):** Run focused preflight/shell checks and
   `cd backend && php artisan test --filter=ProductionRuntimeProofTest`. Rehearse
-  DNS/TLS aliases in a non-production environment and check forwarded Host
-  behavior.
+   DNS/TLS aliases in a non-production environment and check preserved Host and
+   effective HTTPS request scheme. Signed preview/PDF validation must see the
+   same scheme and public host as `APP_URL`; do not rely on forwarded headers
+   that Laravel does not trust.
 - [ ] **Step 4 (COMMIT):** `docs(ops): document isolated CMS cutover`
 
 #### Ticket-016: Align the effective session-driver configuration
