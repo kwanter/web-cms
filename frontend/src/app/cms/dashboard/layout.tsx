@@ -8,8 +8,8 @@ import { useEffect, useRef, useState } from "react";
 import { EditorDirtyProvider, useEditorDirty } from "@/components/cms/editor-dirty";
 import { useAuth } from "@/hooks/use-auth";
 import { isStaffDashboardPathAllowed } from "@/lib/cms-dashboard-access";
-import { isWordPressImportEnabled } from "@/lib/wordpress-import-utils";
 import { NAV_ITEMS, type NavItem } from "@/lib/cms-dashboard-nav";
+import { isWordPressImportEnabled } from "@/lib/wordpress-import-utils";
 
 
 
