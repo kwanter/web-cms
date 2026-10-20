@@ -1,0 +1,25 @@
+plan-cms-origin-isolation-2026-10-19.md
+  s_4779c4cda417f6::t_bc791125ba7abe 676-677,727,747
+  s_4779c4cda417f6::t_f9e45e5d75cda6 547,658-660
+  s_4779c4cda417f6::t_1c0012d467b0b7 559-563,584-589,596-600,614-616,634
+  s_4779c4cda417f6::t_c916fafe53ce5c 651-652,698-699,701,728-729,738-744
+  s_4779c4cda417f6::t_ea4f1403a261c4 564,568,572,575,590,593,595,601,617,620,622,624,636,640,667,670,673,687,692,696,723
+  s_4779c4cda417f6::t_e7a37e84a9bc5d 613,706-722,724-726,730-737,745-746,748-761
+  s_4779c4cda417f6::t_8bd123fbf497ea 762
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "c3ef8b38877dba6b9e186999d53dff524652ae0e",
+  "prompts": {},
+  "sessions": {
+    "s_4779c4cda417f6": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_eb123a902ffe1LpXBio1O56Hcf",
+        "model": "unknown"
+      },
+      "human_author": "ragrin <kwanterpepen@gmail.com>"
+    }
+  }
+}
