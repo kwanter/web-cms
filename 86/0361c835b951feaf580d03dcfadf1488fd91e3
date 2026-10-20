@@ -1,0 +1,21 @@
+frontend/scripts/release-origins.mjs
+  s_4779c4cda417f6::t_2879468cffc666 9
+frontend/scripts/check-browser-artifact.test.mjs
+  s_4779c4cda417f6::t_85eea75fb0549f 27
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "860361c835b951feaf580d03dcfadf1488fd91e3",
+  "prompts": {},
+  "sessions": {
+    "s_4779c4cda417f6": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_eb123a902ffe1LpXBio1O56Hcf",
+        "model": "unknown"
+      },
+      "human_author": "ragrin <kwanterpepen@gmail.com>"
+    }
+  }
+}
