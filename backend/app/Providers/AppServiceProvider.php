@@ -129,9 +129,9 @@ class AppServiceProvider extends ServiceProvider
      * production, instead of surfacing as silent 401/419 errors at runtime.
      *
      * Only enforced in production. Local and testing environments run with
-     * looser config (and no FRONTEND_URL in the test env). Console is exempt so
-     * a deploy-time `artisan config:cache` cannot be bricked by a not-yet-set
-     * env value; the check still fires on the first web request.
+     * looser config (and may not set CMS_FRONTEND_URL). Console is exempt so a
+     * deploy-time `artisan config:cache` cannot be bricked by a not-yet-set env
+     * value; the check still fires on the first web request.
      *
      * The `updater:doctor`-style CLI equivalent lives in the auth:doctor command
      * so operators can validate before deploying.
@@ -145,7 +145,7 @@ class AppServiceProvider extends ServiceProvider
         $errors = AuthOriginConfig::validate(requireHttps: true);
         if ($errors !== []) {
             throw new \RuntimeException(
-                'Cross-origin auth configuration is invalid (TICKET-03). '
+                'CMS auth-origin configuration is invalid. '
                 .'See ops/ENVIRONMENT.md → Cross-origin auth alignment. Problems: '
                 .implode(' | ', $errors),
             );

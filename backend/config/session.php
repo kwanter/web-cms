@@ -1,7 +1,5 @@
 <?php
 
-use Illuminate\Support\Str;
-
 return [
 
     /*
@@ -121,16 +119,13 @@ return [
     | Session Cookie Name
     |--------------------------------------------------------------------------
     |
-    | Here you may change the name of the session cookie that is created by
-    | the framework. Typically, you should not need to change this value
-    | since doing so does not grant a meaningful security improvement.
+    | Use a dedicated cookie name for the CMS session. This prevents a legacy
+    | parent-domain public-site session cookie from being treated as the current
+    | CMS session when the frontend and API move to the admin host tree.
     |
     */
 
-    'cookie' => env(
-        'SESSION_COOKIE',
-        Str::slug((string) env('APP_NAME', 'laravel')).'-session'
-    ),
+    'cookie' => env('SESSION_COOKIE', 'web-cms-admin-session'),
 
     /*
     |--------------------------------------------------------------------------
@@ -151,8 +146,8 @@ return [
     |--------------------------------------------------------------------------
     |
     | This value determines the domain and subdomains the session cookie is
-    | available to. By default, the cookie will be available to the root
-    | domain without subdomains. Typically, this shouldn't be changed.
+    | available to. In production, scope it to `.admin.pn-tanahgrogot.go.id`
+    | so the CMS frontend and API share it without exposing it to public hosts.
     |
     */
 

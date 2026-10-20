@@ -28,9 +28,14 @@
         <env name="DB_CONNECTION" value="sqlite"/>
         <env name="DB_DATABASE" value=":memory:"/>
         <env name="DB_URL" value=""/>
+        <env name="FRONTEND_URL" value="https://pn-tanahgrogot.go.id" force="true"/>
+        <env name="CMS_FRONTEND_URL" value="https://admin.pn-tanahgrogot.go.id" force="true"/>
         <env name="MAIL_MAILER" value="array"/>
         <env name="QUEUE_CONNECTION" value="sync"/>
+        <env name="SANCTUM_STATEFUL_DOMAINS" value="admin.pn-tanahgrogot.go.id,api.admin.pn-tanahgrogot.go.id" force="true"/>
         <env name="SESSION_DRIVER" value="array"/>
+        <env name="SESSION_DOMAIN" value=".admin.pn-tanahgrogot.go.id" force="true"/>
+        <env name="SESSION_COOKIE" value="web-cms-admin-session" force="true"/>
         <env name="PULSE_ENABLED" value="false"/>
         <env name="TELESCOPE_ENABLED" value="false"/>
         <env name="NIGHTWATCH_ENABLED" value="false"/>
@@ -41,5 +46,11 @@
         <env name="PUBLIC_DISK_ROOT" value="storage/framework/testing/public"/>
         <env name="WORDPRESS_IMPORT_ENABLED" value="true"/>
         <env name="PUBLIC_DISK_URL" value="http://localhost:8000/storage"/>
+        <!-- Laravel's Env repository reads $_SERVER as well as process and $_ENV values. -->
+        <server name="FRONTEND_URL" value="https://pn-tanahgrogot.go.id"/>
+        <server name="CMS_FRONTEND_URL" value="https://admin.pn-tanahgrogot.go.id"/>
+        <server name="SANCTUM_STATEFUL_DOMAINS" value="admin.pn-tanahgrogot.go.id,api.admin.pn-tanahgrogot.go.id"/>
+        <server name="SESSION_DOMAIN" value=".admin.pn-tanahgrogot.go.id"/>
+        <server name="SESSION_COOKIE" value="web-cms-admin-session"/>
     </php>
 </phpunit>

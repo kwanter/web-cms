@@ -1,0 +1,141 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Unit\Support;
+
+use App\Support\AuthOriginConfig;
+use Tests\TestCase;
+
+class AuthOriginConfigTest extends TestCase
+{
+    private const PUBLIC_FRONTEND = 'https://pn-tanahgrogot.go.id';
+
+    private const CMS_FRONTEND = 'https://admin.pn-tanahgrogot.go.id';
+
+    /**
+     * @param  array<int, string>|null  $statefulDomains
+     */
+    private function configureAuthOrigins(
+        ?string $cmsFrontend = self::CMS_FRONTEND,
+        ?string $sessionDomain = '.admin.pn-tanahgrogot.go.id',
+        ?array $statefulDomains = ['admin.pn-tanahgrogot.go.id', 'api.admin.pn-tanahgrogot.go.id'],
+    ): void {
+        config([
+            'app.url' => 'https://api.pn-tanahgrogot.go.id',
+            'cors.frontend_url' => self::PUBLIC_FRONTEND,
+            'cors.cms_frontend_url' => $cmsFrontend,
+            'sanctum.stateful' => $statefulDomains,
+            'session.domain' => $sessionDomain,
+        ]);
+    }
+
+    public function test_public_frontend_identity_remains_separate_from_cms_auth_origin(): void
+    {
+        $this->configureAuthOrigins();
+
+        $this->assertSame(self::PUBLIC_FRONTEND, AuthOriginConfig::frontendUrl());
+        $this->assertSame(self::CMS_FRONTEND, AuthOriginConfig::cmsFrontendUrl());
+        $this->assertSame(['https://admin.pn-tanahgrogot.go.id'], AuthOriginConfig::allowedOrigins());
+    }
+
+    public function test_aligned_cms_origin_cookie_and_stateful_domain_contract_is_valid(): void
+    {
+        $this->configureAuthOrigins();
+
+        $this->assertSame([], AuthOriginConfig::validate(requireHttps: true));
+        $this->assertSame('admin.pn-tanahgrogot.go.id', AuthOriginConfig::cmsFrontendHost());
+    }
+
+    public function test_missing_cms_frontend_url_fails_even_when_public_frontend_is_configured(): void
+    {
+        $this->configureAuthOrigins(cmsFrontend: null);
+
+        $errors = AuthOriginConfig::validate(requireHttps: true);
+
+        $this->assertNotSame([], $errors);
+        $this->assertStringContainsString('CMS_FRONTEND_URL', implode(' ', $errors));
+        $this->assertSame([], AuthOriginConfig::allowedOrigins());
+    }
+
+    public function test_production_cms_frontend_url_requires_https(): void
+    {
+        $this->configureAuthOrigins(cmsFrontend: 'http://admin.pn-tanahgrogot.go.id');
+
+        $errors = AuthOriginConfig::validate(requireHttps: true);
+
+        $this->assertStringContainsString('CMS_FRONTEND_URL', implode(' ', $errors));
+        $this->assertStringContainsString('https', implode(' ', $errors));
+    }
+
+    public function test_cms_frontend_url_must_be_an_exact_origin(): void
+    {
+        $this->configureAuthOrigins(cmsFrontend: 'https://admin.pn-tanahgrogot.go.id/cms?from=public');
+
+        $errors = AuthOriginConfig::validate(requireHttps: true);
+
+        $this->assertStringContainsString('CMS_FRONTEND_URL', implode(' ', $errors));
+        $this->assertStringContainsString('exact origin', implode(' ', $errors));
+    }
+
+    public function test_cms_frontend_host_must_be_in_sanctum_stateful_domains(): void
+    {
+        $this->configureAuthOrigins(
+            statefulDomains: ['pn-tanahgrogot.go.id', 'api.pn-tanahgrogot.go.id'],
+        );
+
+        $errors = AuthOriginConfig::validate(requireHttps: true);
+
+        $this->assertStringContainsString('SANCTUM_STATEFUL_DOMAINS', implode(' ', $errors));
+        $this->assertStringContainsString('admin.pn-tanahgrogot.go.id', implode(' ', $errors));
+    }
+
+    public function test_public_frontend_and_api_hosts_must_not_be_stateful(): void
+    {
+        $this->configureAuthOrigins(
+            statefulDomains: [
+                'admin.pn-tanahgrogot.go.id',
+                'api.admin.pn-tanahgrogot.go.id',
+                'pn-tanahgrogot.go.id:443',
+                'api.pn-tanahgrogot.go.id:443',
+            ],
+        );
+
+        $errors = AuthOriginConfig::validate(requireHttps: true);
+
+        $this->assertStringContainsString('public', strtolower(implode(' ', $errors)));
+        $this->assertStringContainsString('api.pn-tanahgrogot.go.id', implode(' ', $errors));
+    }
+
+    public function test_legacy_session_cookie_name_is_rejected(): void
+    {
+        $this->configureAuthOrigins();
+        config(['session.cookie' => 'web-cms-session']);
+
+        $errors = AuthOriginConfig::validate(requireHttps: true);
+
+        $this->assertStringContainsString('SESSION_COOKIE', implode(' ', $errors));
+        $this->assertStringContainsString('legacy', strtolower(implode(' ', $errors)));
+    }
+
+    public function test_noncanonical_session_cookie_name_is_rejected(): void
+    {
+        $this->configureAuthOrigins();
+        config(['session.cookie' => 'custom-cms-session']);
+
+        $errors = AuthOriginConfig::validate(requireHttps: true);
+
+        $this->assertStringContainsString('SESSION_COOKIE', implode(' ', $errors));
+        $this->assertStringContainsString('web-cms-admin-session', implode(' ', $errors));
+    }
+
+    public function test_session_domain_must_not_cover_the_public_frontend(): void
+    {
+        $this->configureAuthOrigins(sessionDomain: '.pn-tanahgrogot.go.id');
+
+        $errors = AuthOriginConfig::validate(requireHttps: true);
+
+        $this->assertStringContainsString('SESSION_DOMAIN', implode(' ', $errors));
+        $this->assertStringContainsString('public', strtolower(implode(' ', $errors)));
+    }
+}

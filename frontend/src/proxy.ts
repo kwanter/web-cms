@@ -8,13 +8,56 @@ import type { NextRequest } from "next/server";
 const CMS_DASHBOARD_PATTERN = /^\/cms\/dashboard(?:\/|$)/;
 const CMS_LOGIN_PATH = "/cms/login";
 const MAINTENANCE_PATH = "/maintenance";
+const LEGACY_SESSION_COOKIE_NAME = "web-cms-session";
+const LEGACY_COOKIE_DOMAIN = ".pn-tanahgrogot.go.id";
+const CMS_SESSION_COOKIE_NAME = "web-cms-admin-session";
 
 // Canonical session-cookie name. Resolved from the server-only SESSION_COOKIE
-// env so Laravel and the proxy share one value; the fallback matches the
-// confirmed live cookie. Bound at module load — restart the Node process after
-// changing SESSION_COOKIE so this re-resolves.
+// env so Laravel and the proxy share one value. Bound at module load — restart
+// the Node process after changing SESSION_COOKIE so this re-resolves. The
+// contract has one canonical CMS cookie; stale or custom values fail closed.
+const CONFIGURED_SESSION_COOKIE_NAME = process.env.SESSION_COOKIE?.trim();
 const SESSION_COOKIE_NAME =
-  process.env.SESSION_COOKIE?.trim() || "web-cms-session";
+  CONFIGURED_SESSION_COOKIE_NAME === CMS_SESSION_COOKIE_NAME
+    ? CONFIGURED_SESSION_COOKIE_NAME
+    : CMS_SESSION_COOKIE_NAME;
+
+function isDocumentRequest(request: NextRequest): boolean {
+  if (request.headers.get("sec-fetch-dest") === "document") return true;
+
+  return (request.headers.get("accept") ?? "")
+    .split(",")
+    .some((mediaType) => mediaType.trim().split(";")[0] === "text/html");
+}
+
+/** Expire legacy cookies on page navigations without poisoning asset caching. */
+function expireLegacyAuthCookies(
+  response: NextResponse,
+  request: NextRequest,
+): NextResponse {
+  if (!isDocumentRequest(request)) return response;
+
+  for (const cookie of [
+    { name: LEGACY_SESSION_COOKIE_NAME, httpOnly: true },
+    { name: "XSRF-TOKEN", httpOnly: false },
+  ]) {
+    for (const domain of [undefined, LEGACY_COOKIE_DOMAIN]) {
+      const attributes = [
+        `${cookie.name}=`,
+        "Path=/",
+        "Expires=Thu, 01 Jan 1970 00:00:00 GMT",
+        "Max-Age=0",
+        ...(domain ? [`Domain=${domain}`] : []),
+        ...(request.nextUrl.protocol === "https:" ? ["Secure"] : []),
+        ...(cookie.httpOnly ? ["HttpOnly"] : []),
+        "SameSite=Lax",
+      ];
+      response.headers.append("Set-Cookie", attributes.join("; "));
+    }
+  }
+
+  return response;
+}
 
 const CACHE_TTL_MS = 30_000;
 let healthCache: { timestamp: number; isMaintenance: boolean } = {
@@ -121,8 +164,11 @@ export async function proxy(request: NextRequest) {
     if (await checkMaintenance()) {
       // Rewrite under the original URL and force private/no-store so HTML,
       // RSC, prefetch, and HEAD variants never poison an outer shared cache.
-      return applyMaintenanceNoStore(
-        NextResponse.rewrite(new URL(MAINTENANCE_PATH, request.url)),
+      return expireLegacyAuthCookies(
+        applyMaintenanceNoStore(
+          NextResponse.rewrite(new URL(MAINTENANCE_PATH, request.url)),
+        ),
+        request,
       );
     }
   }
@@ -133,14 +179,14 @@ export async function proxy(request: NextRequest) {
       const loginUrl = new URL(CMS_LOGIN_PATH, request.url);
       // Preserve query params — losing them dropped filters/context post-login.
       loginUrl.searchParams.set("redirect", pathname + request.nextUrl.search);
-      return NextResponse.redirect(loginUrl);
+      return expireLegacyAuthCookies(NextResponse.redirect(loginUrl), request);
     }
   }
 
   const response = NextResponse.next();
 
   if (isExcludedPath(pathname)) {
-    return response;
+    return expireLegacyAuthCookies(response, request);
   }
 
   if (isCmsPath(pathname)) {
@@ -151,10 +197,10 @@ export async function proxy(request: NextRequest) {
       "private, no-store, max-age=0, must-revalidate",
     );
 
-    return response;
+    return expireLegacyAuthCookies(response, request);
   }
 
-  return applyPublicProxyNoStore(response);
+  return expireLegacyAuthCookies(applyPublicProxyNoStore(response), request);
 }
 
 export const middleware = proxy;

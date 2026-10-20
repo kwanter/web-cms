@@ -592,16 +592,15 @@ To prevent infinite loops during the Draft ➔ Audit ➔ Update cycle, all clari
 - **Quality Constraints & Floor-Guard:** `CONSTRAINTS.md` (at project root — Numerical quality bars & anti-cheat rules)
 - **Domain Glossary:** `CONTEXT.md` (at project root or mapped via `CONTEXT-MAP.md`)
 - **Architecture Decision Records:** `docs/adr/` (Recorded per `.agents/standards/ADR-FORMAT.md`)
-- **Active Memory Path:** `.agents/instructions/memory.instructions.md` (or `docs/retro/` for TDD-specific lessons)
 - **Managed & Calibrated by:** `/tdd-init`, `/tdd-retro`, and `memory-manager`
 
 ---
 
 ## Memory Configuration
 
-- **Active Memory Path:** `.agents/instructions/memory.instructions.md` (or `docs/retro/` for TDD-specific lessons)
+- **Active Memory Path:** `instructions/memory.instructions.md`
 - **Managed by:** `tdd-retro` / `memory-manager`
-- **Last Recorded:** 2026-08-29
+- **Last Recorded:** 2026-10-19
 
 ---
 

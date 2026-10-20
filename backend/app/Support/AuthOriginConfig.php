@@ -7,35 +7,32 @@ namespace App\Support;
 /**
  * Single source of truth for the cross-origin auth alignment contract.
  *
- * The admin SPA uses stateful Sanctum cookie auth across two origins (the
- * Next.js frontend and the Laravel API). Credentialed auth only works when
- * FOUR values agree:
+ * The admin SPA uses stateful Sanctum cookie auth across two admin origins
+ * (the Next.js CMS frontend and the Laravel CMS API). Credentialed auth only
+ * works when these values agree:
  *
- *   1. FRONTEND_URL           — the browser origin, and the CORS allowed origin
- *   2. SANCTUM_STATEFUL_DOMAINS — must include the FRONTEND_URL host
+ *   1. CMS_FRONTEND_URL        — the SPA origin and CORS allowed origin
+ *   2. SANCTUM_STATEFUL_DOMAINS — must include the CMS frontend host
  *   3. SESSION_COOKIE          — must match the frontend proxy's cookie name
- *   4. SESSION_DOMAIN          — must be a registrable parent of both origins
+ *   4. SESSION_DOMAIN          — must cover admin hosts, not public hosts
  *
  * A mismatch produces silent 401/419 failures that are hard to diagnose. This
  * class centralizes reading these values (so cors.php and the boot-time
- * validator share one definition) and provides the alignment check.
+ * validator share one definition) and provides the alignment check. The public
+ * FRONTEND_URL remains separate for canonical and preview-page URLs.
  *
  * IMPORTANT: this class reads only config() values, never env() directly.
  * env() returns null once `php artisan config:cache` has run (which the cPanel
  * deploy does), so the raw env reads live in the config/*.php files
- * (config/cors.php resolves FRONTEND_URL into config('cors.frontend_url')).
+ * (config/cors.php resolves both public FRONTEND_URL and
+ * CMS_FRONTEND_URL during config resolution).
  *
  * See ops/ENVIRONMENT.md → "Cross-origin auth alignment" and TICKET-03 in
  * plan-architecture-remediation-2026-09-18.md.
  */
 final class AuthOriginConfig
 {
-    /**
-     * The frontend origin used as the CORS allowed origin. Resolved from
-     * config('cors.frontend_url') (populated from FRONTEND_URL during config
-     * resolution), or null when unset. NO hardcoded environment-specific
-     * fallback — an unset value fails closed in production (see validate()).
-     */
+    /** Public frontend identity, kept for canonical and preview URLs. */
     public static function frontendUrl(): ?string
     {
         $value = config('cors.frontend_url');
@@ -43,27 +40,46 @@ final class AuthOriginConfig
         return is_string($value) && trim($value) !== '' ? trim($value) : null;
     }
 
+    /** CMS SPA origin used by credentialed CORS and Sanctum stateful auth. */
+    public static function cmsFrontendUrl(): ?string
+    {
+        $value = config('cors.cms_frontend_url');
+
+        return is_string($value) && trim($value) !== '' ? trim($value) : null;
+    }
+
     /**
-     * CORS allowed origins list. Empty when FRONTEND_URL is unset — an empty
-     * allowlist denies all cross-origin credentialed requests (fail closed),
-     * which is the correct posture when the origin is unconfigured.
+     * CORS allowed origins list. Empty when CMS_FRONTEND_URL is unset — an
+     * empty allowlist denies cross-origin credentialed requests (fail closed).
      *
      * @return array<int, string>
      */
     public static function allowedOrigins(): array
     {
-        $frontend = self::frontendUrl();
+        $frontend = self::cmsFrontendUrl();
 
         return $frontend === null ? [] : [$frontend];
     }
 
     /**
-     * Host component of FRONTEND_URL (including port when present), or null.
-     * This is the value that must appear in SANCTUM_STATEFUL_DOMAINS.
+     * Host component of the public FRONTEND_URL (including port), or null.
      */
     public static function frontendHost(): ?string
     {
-        $frontend = self::frontendUrl();
+        return self::hostFor(self::frontendUrl());
+    }
+
+    /**
+     * Host component of CMS_FRONTEND_URL (including port), or null. This is
+     * the value that must appear in SANCTUM_STATEFUL_DOMAINS.
+     */
+    public static function cmsFrontendHost(): ?string
+    {
+        return self::hostFor(self::cmsFrontendUrl());
+    }
+
+    private static function hostFor(?string $frontend): ?string
+    {
         if ($frontend === null) {
             return null;
         }
@@ -128,30 +144,112 @@ final class AuthOriginConfig
     {
         $errors = [];
 
-        $frontend = self::frontendUrl();
-        if ($frontend === null) {
-            $errors[] = 'FRONTEND_URL is not set. It is required in production: it is the CORS allowed origin and the SPA identity origin. Set it to the exact frontend origin (e.g. https://app.example.go.id).';
+        $publicFrontend = self::frontendUrl();
+        if ($publicFrontend === null) {
+            $errors[] = 'FRONTEND_URL is not set. It is required for public canonical and preview URLs.';
+        } else {
+            $publicScheme = parse_url($publicFrontend, PHP_URL_SCHEME);
+            if ($requireHttps && $publicScheme !== 'https') {
+                $errors[] = "FRONTEND_URL must use https in production (got scheme \"{$publicScheme}\").";
+            } elseif ($publicScheme !== 'http' && $publicScheme !== 'https') {
+                $errors[] = "FRONTEND_URL must be an http(s) URL (got scheme \"{$publicScheme}\").";
+            }
+        }
 
-            // Without a frontend origin the remaining checks cannot run.
+        $cmsFrontend = self::cmsFrontendUrl();
+        if ($cmsFrontend === null) {
+            $errors[] = 'CMS_FRONTEND_URL is not set. It is required for credentialed CMS SPA authentication.';
+
             return $errors;
         }
 
-        $scheme = parse_url($frontend, PHP_URL_SCHEME);
+        $scheme = parse_url($cmsFrontend, PHP_URL_SCHEME);
         if ($requireHttps && $scheme !== 'https') {
-            $errors[] = "FRONTEND_URL must use https in production (got scheme \"{$scheme}\").";
+            $errors[] = "CMS_FRONTEND_URL must use https in production (got scheme \"{$scheme}\").";
         } elseif ($scheme !== 'http' && $scheme !== 'https') {
-            $errors[] = "FRONTEND_URL must be an http(s) URL (got scheme \"{$scheme}\").";
+            $errors[] = "CMS_FRONTEND_URL must be an http(s) URL (got scheme \"{$scheme}\").";
         }
 
-        $host = self::frontendHost();
+        $path = parse_url($cmsFrontend, PHP_URL_PATH);
+        if (($path !== null && $path !== '' && $path !== '/')
+            || parse_url($cmsFrontend, PHP_URL_QUERY) !== null
+            || parse_url($cmsFrontend, PHP_URL_FRAGMENT) !== null
+            || parse_url($cmsFrontend, PHP_URL_USER) !== null
+            || parse_url($cmsFrontend, PHP_URL_PASS) !== null) {
+            $errors[] = 'CMS_FRONTEND_URL must be an exact origin without path, credentials, query, or fragment.';
+        }
+
+        $host = self::cmsFrontendHost();
+        if ($host === null) {
+            $errors[] = 'CMS_FRONTEND_URL must include a valid host.';
+
+            return $errors;
+        }
+
         $stateful = self::statefulDomains();
 
         if ($stateful === []) {
-            $errors[] = 'SANCTUM_STATEFUL_DOMAINS is empty. Stateful SPA auth requires the frontend host to be listed.';
-        } elseif ($host !== null && ! in_array($host, $stateful, true)) {
-            $errors[] = "SANCTUM_STATEFUL_DOMAINS must include the FRONTEND_URL host \"{$host}\"; otherwise stateful cookie auth silently fails (401/419). Configured: [".implode(', ', $stateful).'].';
+            $errors[] = 'SANCTUM_STATEFUL_DOMAINS is empty. Stateful SPA auth requires the CMS frontend host to be listed.';
+        } elseif (! in_array($host, $stateful, true)) {
+            $errors[] = "SANCTUM_STATEFUL_DOMAINS must include the CMS_FRONTEND_URL host \"{$host}\"; otherwise stateful cookie auth silently fails (401/419). Configured: [".implode(', ', $stateful).'].';
+        }
+
+        if ($requireHttps) {
+            $appUrl = config('app.url');
+            $publicHosts = array_filter([
+                self::frontendHost(),
+                self::hostFor(is_string($appUrl) ? $appUrl : null),
+            ]);
+
+            foreach ($stateful as $statefulDomain) {
+                $statefulHost = preg_replace(
+                    '/:\d+$/',
+                    '',
+                    ltrim($statefulDomain, '*.'),
+                ) ?? $statefulDomain;
+
+                foreach ($publicHosts as $publicHost) {
+                    $publicHostWithoutPort = preg_replace('/:\d+$/', '', $publicHost) ?? $publicHost;
+
+                    if (self::cookieDomainCoversHost($statefulHost, $publicHostWithoutPort)) {
+                        $errors[] = "SANCTUM_STATEFUL_DOMAINS must not include public host \"{$publicHost}\" via \"{$statefulDomain}\".";
+                    }
+                }
+            }
+        }
+
+        if (self::sessionCookie() !== 'web-cms-admin-session') {
+            $errors[] = 'SESSION_COOKIE must be web-cms-admin-session; custom and legacy cookie names are not accepted.';
+        }
+
+        if ($requireHttps) {
+            $sessionDomain = self::sessionDomain();
+            $normalizedDomain = $sessionDomain === null
+                ? null
+                : strtolower(ltrim($sessionDomain, '.'));
+
+            if ($normalizedDomain === null || $normalizedDomain === '') {
+                $errors[] = 'SESSION_DOMAIN must be configured for the admin-only session cookie.';
+            } else {
+                if (! self::cookieDomainCoversHost($normalizedDomain, $host)) {
+                    $errors[] = "SESSION_DOMAIN must cover CMS_FRONTEND_URL host \"{$host}\".";
+                }
+
+                $publicHost = self::frontendHost();
+                if ($publicHost !== null && self::cookieDomainCoversHost($normalizedDomain, $publicHost)) {
+                    $errors[] = "SESSION_DOMAIN must not cover the public FRONTEND_URL host \"{$publicHost}\".";
+                }
+            }
         }
 
         return $errors;
+    }
+
+    private static function cookieDomainCoversHost(string $domain, string $host): bool
+    {
+        $domain = strtolower($domain);
+        $host = strtolower($host);
+
+        return $host === $domain || str_ends_with($host, '.'.$domain);
     }
 }
