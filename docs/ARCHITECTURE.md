@@ -34,6 +34,7 @@ web-cms/
 │   ├── src/components/
 │   │   └── cms/wp-editor/      # TipTap editor blocks and attachment schema
 │   ├── src/lib/                 # API clients + cms-dashboard-access staff route allowlist
+│   ├── src/hooks/               # use-object-url-pool owns temporary local image URLs
 │   └── scripts/                 # build guards: check-browser-base, check-browser-artifact, scan-secrets
 ├── packages/updater/            # SEALED self-deployment subsystem (WebCms\Updater, ~13k LOC)
 ├── ops/                         # cPanel pipeline scripts + runbooks (DEPLOYMENT, UPDATE-SYSTEM, ...)
@@ -59,6 +60,7 @@ web-cms/
 | `backend/tests/Feature/AdminPostContentSanitizationTest.php` | Purifier guard | Pins `text-align` retention (AC-008, spec-feature-editor-align-and-block-move). |
 | `frontend/src/components/cms/wp-editor/wp-block-move.test.ts` | Editor block-move | Headless TipTap seam for `moveWpBlock`/`wpMoveShortcuts` (anchor-block, single-undo). |
 | `frontend/src/components/cms/wp-editor/wp-attachment-node.test.ts`, `wp-block-canvas.test.tsx` | Editor attachment | Headless TipTap and actual canvas seams for attachment serialization, insertion ordering, published upgrade, round-trip, and deletion. |
+| `frontend/src/hooks/use-object-url-pool.test.ts` and upload component tests | Local image previews | Pins URL ownership, replacement/removal/unmount cleanup, StrictMode behavior, pending upload races, and server-only persisted URLs. CSP permits `blob:` in `img-src` only. |
 | `frontend/src/**/*.test.ts(x)` | Co-located | Vitest 3; setup in `vitest.config.ts` + `vitest.setup.tsx`. |
 | `ops/scripts/cpanel-browser-base.test.mjs` | Release packaging | `node --test`. Runs the real `cpanel-package.sh` in a temp tree with a webpack-compiled auth client and intercepted `getAuthUser()` fetch; asserts a bad compiled browser API base is rejected before archives are published. |
 

@@ -3,6 +3,36 @@ import { describe, expect, it } from "vitest";
 import { getBrowserBackendOrigin } from "./api-config";
 import { contentSecurityPolicy } from "./csp-headers";
 import { EMBED_HOSTS } from "./embed-hosts";
+import { GT_PROVIDER_CSP_REQUIREMENTS } from "./gtranslate";
+
+describe("CSP local image previews", () => {
+  it.each([false, true])("allows blob URLs only for images (isProduction=%s)", (isProduction) => {
+    const directives = contentSecurityPolicy(isProduction).split(";").map((value) => value.trim()).filter(Boolean);
+    const imageDirective = directives.find((value) => value.startsWith("img-src "));
+
+    expect(imageDirective?.split(" ")).toEqual(["img-src", "'self'", "data:", "https:", "blob:"]);
+    for (const directive of directives.filter((value) => !value.startsWith("img-src "))) {
+      expect(directive.split(" "), directive).not.toContain("blob:");
+    }
+  });
+});
+
+describe("CSP GTranslate origins", () => {
+  it("allows provider origins only when explicitly requested and in their directives", () => {
+    const base = contentSecurityPolicy(true);
+    const translated = contentSecurityPolicy(true, { allowInPageTranslation: true });
+    const translatedConnect = translated.split("; ").find((value) => value.startsWith("connect-src "));
+
+    expect(base).not.toContain("cdn.gtranslate.net");
+    expect(base).not.toContain("translate-pa.googleapis.com");
+    expect(translated).toContain("script-src 'self' 'unsafe-inline' https://cdn.gtranslate.net");
+    expect(translatedConnect).toContain("'self'");
+    expect(translatedConnect).toContain(GT_PROVIDER_CSP_REQUIREMENTS.connectSrc[0]);
+    expect(translated).not.toContain("'unsafe-eval'");
+    expect(translated.match(/https:\/\/cdn\.gtranslate\.net/g)).toHaveLength(1);
+    expect(translated.match(/https:\/\/translate-pa\.googleapis\.com/g)).toHaveLength(1);
+  });
+});
 
 /**
  * Drift tripwire (audit 2026-09-05 T2): EMBED_HOSTS is the single product

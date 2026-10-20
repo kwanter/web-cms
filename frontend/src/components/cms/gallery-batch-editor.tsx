@@ -10,6 +10,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { useObjectUrlPool } from "@/hooks/use-object-url-pool";
 import {
   adminFormRequest,
   adminRequest,
@@ -20,6 +21,7 @@ import type { AdminMediaFile } from "@/lib/cms-admin-types";
 
 type SelectedFile = {
   file: File;
+  /** Local blob URL for disk picks, server URL for library picks. */
   preview: string;
   isLibraryFile?: boolean;
   mediaFileId?: number;
@@ -35,6 +37,9 @@ function GalleryBatchEditor() {
   const [error, setError] = useState<string | null>(null);
   const [fileInputKey, setFileInputKey] = useState(0);
   const [libraryBrowserOpen, setLibraryBrowserOpen] = useState(false);
+  // Server URLs are not pool URLs, so `revokeObjectUrl` leaves library picks
+  // untouched; unmounting releases whatever local previews are still held.
+  const { create: createObjectUrl, revoke: revokeObjectUrl } = useObjectUrlPool();
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(e.target.files ?? []);
@@ -42,10 +47,9 @@ function GalleryBatchEditor() {
 
     const newSelected: SelectedFile[] = files.map((file) => ({
       file,
-      preview:
-        file.type.startsWith("image/")
-          ? URL.createObjectURL(file)
-          : "",
+      preview: file.type.startsWith("image/")
+        ? createObjectUrl(file) ?? ""
+        : "",
     }));
 
     setSelectedFiles((prev) => [...prev, ...newSelected]);
@@ -54,12 +58,9 @@ function GalleryBatchEditor() {
   };
 
   const removeFile = (index: number) => {
-    setSelectedFiles((prev) => {
-      const next = [...prev];
-      const removed = next.splice(index, 1)[0];
-      if (removed.preview) URL.revokeObjectURL(removed.preview);
-      return next;
-    });
+    // Revoke outside the state updater so the updater stays pure.
+    revokeObjectUrl(selectedFiles[index]?.preview);
+    setSelectedFiles((prev) => prev.filter((_, i) => i !== index));
   };
 
   const handleLibrarySelect = (mediaFile: AdminMediaFile) => {
@@ -237,7 +238,7 @@ function GalleryBatchEditor() {
                 variant="ghost"
                 size="sm"
                 onClick={() => {
-                  selectedFiles.forEach((f) => f.preview && URL.revokeObjectURL(f.preview));
+                  selectedFiles.forEach((f) => revokeObjectUrl(f.preview));
                   setSelectedFiles([]);
                   setFileInputKey((k) => k + 1);
                 }}

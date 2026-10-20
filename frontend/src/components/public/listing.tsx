@@ -141,7 +141,6 @@ export function RelaasScreen({ data }: { data: ListingScreenData }) {
           <p className="listing-empty">Belum ada relaas yang dipublikasikan. Lihat <Link href="/relaas">arsip relaas</Link> atau kembali ke <Link href="/">Beranda</Link>.</p>
         )}
       </section>
-      <div className="listing-footer">Relaas panggilan sidang dipublikasikan oleh Pengadilan Negeri Tanah Grogot.</div>
       <ListingPagination data={data} />
     </div>
   );

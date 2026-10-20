@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 
 import { Button } from '@/components/ui/button';
 import {
@@ -12,6 +12,7 @@ import {
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { useObjectUrlPool } from '@/hooks/use-object-url-pool';
 import { replaceMediaFile } from '@/lib/cms-admin-client';
 
 import type { AdminMediaFile } from '@/lib/cms-admin-types';
@@ -26,25 +27,70 @@ interface FileReplaceModalProps {
 export function FileReplaceModal({ file, isOpen, onClose, onUpdate }: FileReplaceModalProps) {
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [keepMetadata, setKeepMetadata] = useState(true);
-  const [isReplacing, setIsReplacing] = useState(false);
+  // Holds the id of the in-flight replace, or null when the dialog is idle.
+  // Keeping the id (not a boolean) lets a superseded request see that it no
+  // longer owns the pending state and leave it to whatever replaced it.
+  const [pendingRequestId, setPendingRequestId] = useState<number | null>(null);
+  const [localPreview, setLocalPreview] = useState<string | null>(null);
+  // Mirrors `localPreview` for the async paths, which may run after a re-render.
+  const localPreviewRef = useRef<string | null>(null);
+  // Invalidates an in-flight replacement when the dialog closes or the pick
+  // changes, so an abandoned response cannot drive the current dialog.
+  const requestId = useRef(0);
+  const { create: createObjectUrl, revoke: revokeObjectUrl } = useObjectUrlPool();
+  const isReplacing = pendingRequestId !== null;
+
+  /** Swap the pending local preview, releasing the URL it supersedes. */
+  const setPreview = (url: string | null) => {
+    const previous = localPreviewRef.current;
+    if (previous && previous !== url) revokeObjectUrl(previous);
+    localPreviewRef.current = url;
+    setLocalPreview(url);
+  };
+
+  const handleSelectFile = (next: File | null) => {
+    // A new pick owns the dialog, so any in-flight replace is abandoned: it must
+    // neither close this dialog nor keep it locked once it lands.
+    requestId.current += 1;
+    setPendingRequestId(null);
+    setPreview(next && next.type.startsWith('image/') ? createObjectUrl(next) : null);
+    setSelectedFile(next);
+  };
 
   const handleReplace = async () => {
     if (!selectedFile) return;
 
-    setIsReplacing(true);
+    const activeRequest = requestId.current + 1;
+    requestId.current = activeRequest;
+    setPendingRequestId(activeRequest);
     try {
       await replaceMediaFile(file.id, selectedFile, keepMetadata);
+      // The swap happened on the server, so the caller still needs a refresh.
       onUpdate();
+      if (requestId.current !== activeRequest) return;
+      setPreview(null);
       onClose();
     } catch (error) {
       console.error('Failed to replace:', error);
     } finally {
-      setIsReplacing(false);
+      // Only the newest request may unlock the dialog; an abandoned one leaves
+      // the state owned by whatever replaced it.
+      setPendingRequestId((current) => (current === activeRequest ? null : current));
     }
   };
 
+  const handleOpenChange = (open: boolean) => {
+    // Radix can also ask to open; this dialog is controlled by its parent.
+    if (open) return;
+    requestId.current += 1;
+    setPendingRequestId(null);
+    setPreview(null);
+    setSelectedFile(null);
+    onClose();
+  };
+
   return (
-    <Dialog open={isOpen} onOpenChange={onClose}>
+    <Dialog open={isOpen} onOpenChange={handleOpenChange}>
       <DialogContent className="max-w-md">
         <DialogHeader>
           <DialogTitle>Ganti Berkas</DialogTitle>
@@ -56,9 +102,17 @@ export function FileReplaceModal({ file, isOpen, onClose, onUpdate }: FileReplac
             <Input
               id="file"
               type="file"
-              onChange={(e) => setSelectedFile(e.target.files?.[0] || null)}
+              disabled={isReplacing}
+              onChange={(e) => handleSelectFile(e.target.files?.[0] || null)}
               accept="image/*,video/*,.pdf,.doc,.docx"
             />
+            {localPreview ? (
+              <img
+                src={localPreview}
+                alt="Pratinjau berkas pengganti"
+                className="mt-2 h-32 w-full rounded-md border object-cover"
+              />
+            ) : null}
             {selectedFile && (
               <p className="text-xs text-muted-foreground mt-1">
                 Dipilih: {selectedFile.name}
@@ -81,7 +135,7 @@ export function FileReplaceModal({ file, isOpen, onClose, onUpdate }: FileReplac
         </div>
 
         <DialogFooter>
-          <Button variant="outline" onClick={onClose} disabled={isReplacing}>
+          <Button variant="outline" onClick={() => handleOpenChange(false)} disabled={isReplacing}>
             Batal
           </Button>
           <Button onClick={handleReplace} disabled={isReplacing || !selectedFile}>

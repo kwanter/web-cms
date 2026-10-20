@@ -17,6 +17,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Separator } from "@/components/ui/separator";
+import { useObjectUrlPool } from "@/hooks/use-object-url-pool";
 import { useResourceForm } from "@/hooks/use-resource-form";
 import {
   adminCreate,
@@ -72,6 +73,7 @@ export default function GalleryEditor({ galleryId }: GalleryEditorProps) {
   const [libraryBrowserOpen, setLibraryBrowserOpen] = useState(false);
   const [existingFileUrl, setExistingFileUrl] = useState<string | null>(null);
   const [existingMediaFileId, setExistingMediaFileId] = useState<number | null>(null);
+  const { create: createObjectUrl, revoke: revokeObjectUrl } = useObjectUrlPool();
 
   const { form, setForm, loading, saving, error, setError, submit } =
     useResourceForm<AdminGalleryFormData>({
@@ -126,28 +128,15 @@ export default function GalleryEditor({ galleryId }: GalleryEditorProps) {
   // Clean up preview URL on unmount
   useEffect(() => {
     return () => {
-      if (previewUrl && previewUrl.startsWith("blob:")) {
-        URL.revokeObjectURL(previewUrl);
-      }
+      revokeObjectUrl(previewUrl);
     };
-  }, [previewUrl]);
-
-  // Clean up blob URL for existingFileUrl on unmount
-  useEffect(() => {
-    return () => {
-      if (existingFileUrl && existingFileUrl.startsWith("blob:")) {
-        URL.revokeObjectURL(existingFileUrl);
-      }
-    };
-  }, [existingFileUrl]);
+  }, [previewUrl, revokeObjectUrl]);
 
   useEffect(() => {
     return () => {
-      if (thumbnailPreviewUrl?.startsWith("blob:")) {
-        URL.revokeObjectURL(thumbnailPreviewUrl);
-      }
+      revokeObjectUrl(thumbnailPreviewUrl);
     };
-  }, [thumbnailPreviewUrl]);
+  }, [thumbnailPreviewUrl, revokeObjectUrl]);
 
   const handleMediaTypeChange = (type: MediaType) => {
     setForm((prev) => ({
@@ -183,7 +172,7 @@ export default function GalleryEditor({ galleryId }: GalleryEditorProps) {
     setExistingVideoHasPoster(false);
 
     if (file.type.startsWith("image/")) {
-      const url = URL.createObjectURL(file);
+      const url = createObjectUrl(file);
       setPreviewUrl(url);
       setThumbnailFile(null);
       setThumbnailPreviewUrl(null);
@@ -196,7 +185,7 @@ export default function GalleryEditor({ galleryId }: GalleryEditorProps) {
         .then((poster) => {
           if (posterRequestId.current !== requestId) return;
           setThumbnailFile(poster);
-          setThumbnailPreviewUrl(URL.createObjectURL(poster));
+          setThumbnailPreviewUrl(createObjectUrl(poster));
         })
         .catch((cause: unknown) => {
           if (posterRequestId.current !== requestId) return;
@@ -218,7 +207,7 @@ export default function GalleryEditor({ galleryId }: GalleryEditorProps) {
     setPosterCapturing(false);
     setThumbnailFile(file);
     setPosterCaptureError(null);
-    setThumbnailPreviewUrl(URL.createObjectURL(file));
+    setThumbnailPreviewUrl(createObjectUrl(file));
   };
 
   const handleLibrarySelect = (mediaFile: AdminMediaFile) => {
