@@ -115,6 +115,8 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        get?: never;
+        put?: never;
         /**
          * Probe the SIPP web from THIS server: DNS resolution, HTTP reachability,
          *     and (when a key is configured) whether the API accepts it. Answers the
@@ -123,9 +125,7 @@ export interface paths {
          * @description Restricted to admin_it via route middleware — performs outbound
          *     third-party HTTP.
          */
-        get: operations["adminSippSchedule.ping"];
-        put?: never;
-        post?: never;
+        post: operations["adminSippSchedule.ping"];
         delete?: never;
         options?: never;
         head?: never;

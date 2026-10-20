@@ -75,7 +75,13 @@ class IntegrationRunCoordinatorTest extends TestCase
         $this->assertSame('failed', $stale->status);
     }
 
-    public function test_sipp_status_endpoint_auto_finalizes_a_stale_running_run(): void
+    /**
+     * Admin GET requests are read-only (Ticket-005): the SIPP status endpoint
+     * reports the latest run, it never reconciles dead runs. The
+     * reconciliation lives on the sync/start path, which
+     * test_start_sweeps_stale_runs_for_the_same_integration() pins.
+     */
+    public function test_sipp_status_endpoint_does_not_finalize_stale_running_runs(): void
     {
         $admin = User::factory()->create([
             'role' => 'admin_it',
@@ -83,21 +89,58 @@ class IntegrationRunCoordinatorTest extends TestCase
             'is_active' => true,
         ]);
 
-        IntegrationRun::query()->create([
+        $stale = IntegrationRun::query()->create([
             'integration_name' => 'sipp',
             'source' => 'https://1.1.1.1/sipp',
             'status' => 'running',
             'started_at' => now()->subSeconds(901),
         ]);
 
+        $fresh = IntegrationRun::query()->create([
+            'integration_name' => 'sipp',
+            'source' => 'https://1.1.1.1/sipp',
+            'status' => 'running',
+            'started_at' => now()->subSeconds(10),
+        ]);
+
+        $staleBefore = $this->snapshot($stale->refresh());
+        $freshBefore = $this->snapshot($fresh->refresh());
+
         $this->actingAs($admin)
             ->getJson('/api/v1/admin/sipp-schedules/status')
             ->assertOk()
-            ->assertJsonPath('data.status', 'failed');
+            ->assertJsonPath('data.id', $fresh->getKey())
+            ->assertJsonPath('data.integration_name', 'sipp')
+            ->assertJsonPath('data.status', 'running')
+            ->assertJsonPath('stats.total', 0)
+            ->assertJsonPath('stats.active', 0);
 
+        // Read-only contract: not a single persisted field of the stale run
+        // (nor of the fresh one) may change because a status was read.
         $this->assertSame(
-            'failed',
-            IntegrationRun::query()->orderByDesc('id')->first()->status,
+            $staleBefore,
+            $this->snapshot($stale->refresh()),
+            'The status GET must not finalize the stale run.',
         );
+        $this->assertSame(
+            $freshBefore,
+            $this->snapshot($fresh->refresh()),
+            'The status GET must not touch the fresh run.',
+        );
+        $this->assertSame(
+            2,
+            IntegrationRun::query()->count(),
+            'The status GET must not create integration run rows.',
+        );
+    }
+
+    /**
+     * The persisted state of a run row, field by field.
+     *
+     * @return array<string, mixed>
+     */
+    private function snapshot(IntegrationRun $run): array
+    {
+        return $run->getAttributes();
     }
 }

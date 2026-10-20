@@ -249,7 +249,7 @@ effective session-driver values are verification gates, not assumed facts.
   proxy reject the legacy name and expire legacy cookies only on HTML navigations,
   preserving static-asset cacheability. Keep local test configuration supported
   without production fallbacks.
-- [ ] **Step 3 (VERIFY):** Re-run the focused backend/frontend tests, full suites,
+- [x] **Step 3 (VERIFY):** Re-run the focused backend/frontend tests, full suites,
   static analysis, lint, and typecheck. Verify CSRF bootstrap and a CMS session
   use the admin API origin in a browser test; assert expired legacy-cookie
   headers and verify the active CMS session is confined to the admin host.
@@ -258,9 +258,9 @@ effective session-driver values are verification gates, not assumed facts.
     Larastan, changed-file ESLint, cPanel preflight test, and local Playwright
     smoke (CSRF 204, login 200, admin dashboard API 200; public host cookie jar
     empty).
-  - Remaining: full `npm run lint` reports one pre-existing `import/order` error
-    in unchanged `frontend/src/app/cms/dashboard/layout.tsx`; changed proxy files
-    pass targeted ESLint. Full operational cutover documentation is Ticket-017.
+  - Resolved on 2026-10-20: the pre-existing layout `import/order` error was
+    fixed without changing behavior; full lint and typecheck now pass.
+    Full operational cutover documentation is Ticket-017.
 - [x] **Step 4 (COMMIT):** `fix(auth): isolate CMS session cookies`
 
 #### Ticket-004: Reject admin API requests on the wrong host or origin
@@ -311,22 +311,34 @@ effective session-driver values are verification gates, not assumed facts.
   `frontend/src/lib/cms-admin/sipp.test.ts` (new),
   `backend/tests/Feature/SippPingTest.php`,
   `backend/tests/Feature/Api/V1/Admin/SippScheduleSyncEndpointTest.php`,
-  `backend/tests/Feature/IntegrationRunCoordinatorTest.php` — **Size L** (seven
-  files, one SIPP endpoint lifecycle).
-- [ ] **Step 1 (RED):** Assert `ping` is POST, SIPP status GET does not finalize
+  `backend/tests/Feature/IntegrationRunCoordinatorTest.php`,
+  `backend/tests/Feature/SippSyncToggleTest.php`,
+  `backend/tests/Feature/Middleware/RouteMiddlewareMatrixTest.php`,
+  `backend/app/Services/Integrations/SippSyncService.php`,
+  `backend/app/Services/Integrations/IntegrationRunCoordinator.php` (comment only),
+  `backend/storage/api-specs/openapi.json`, `frontend/openapi.json`,
+  `frontend/src/lib/generated/api-schema.ts`,
+  `frontend/src/lib/cms-admin-types.ts` (method comment only),
+  `docs/ARCHITECTURE.md` (endpoint and regression-test map)
+  — **Size L** (one SIPP endpoint lifecycle; approved scope extension).
+- [x] **Step 1 (RED):** Assert `ping` is POST, SIPP status GET does not finalize
   stale runs, the admin client sends POST for ping, and the existing sync/start
   path still finalizes stale runs. Replace the current status-GET finalization
   assertion with the read-only contract. Confirm endpoint/client tests fail.
-- [ ] **Step 2 (GREEN):** Move SIPP `ping` to POST and remove reconciliation
-  side effects from the status GET. Keep UI calls and response envelopes intact.
-- [ ] **Step 3 (VERIFY):** Run the focused backend and frontend checks:
+- [x] **Step 2 (GREEN):** Move SIPP `ping` to POST and remove reconciliation
+  side effects from the status GET. Reuse the existing coordinator start method
+  inside the acquired-lock path so ordinary sync starts still finalize stale
+  predecessors. Preserve lock contention handling, metadata, UI calls, and
+  response envelopes. Keep dependent route/toggle tests aligned with POST and
+  synchronize the documented/generated ping method without altering DTO shapes.
+- [x] **Step 3 (VERIFY):** Run the focused backend and frontend checks:
 
   ```bash
   cd backend && php artisan test --filter='SippPingTest|SippScheduleSyncEndpointTest|IntegrationRunCoordinatorTest'
   cd frontend && npx vitest run src/lib/cms-admin/sipp.test.ts
   cd frontend && npm run typecheck
   ```
-- [ ] **Step 4 (COMMIT):** `fix(sipp): keep status reads side-effect free`
+- [x] **Step 4 (COMMIT):** `fix(sipp): keep status reads side-effect free`
 
 #### Ticket-006: Keep RSS and YouTube status reads observational
 

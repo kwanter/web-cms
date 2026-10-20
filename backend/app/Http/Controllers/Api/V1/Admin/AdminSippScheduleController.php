@@ -27,10 +27,6 @@ class AdminSippScheduleController extends Controller
 {
     public function status(): JsonResponse
     {
-        // Dead-process sweep: a "running" row older than the stale threshold
-        // is finalized so the dashboard never shows a zombie sync state.
-        app(IntegrationRunCoordinator::class)->finalizeStaleRuns('sipp');
-
         $lastRun = IntegrationRun::where('integration_name', 'sipp')
             ->orderByDesc('started_at')
             ->orderByDesc('id')
