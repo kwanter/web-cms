@@ -54,6 +54,7 @@ web-cms/
 | `backend/tests/Feature/Api/V1/Auth/ChangePasswordTest.php` | Password change | Own-account update, confirmation, session invalidation, and unchanged personal access tokens. |
 | `backend/tests/Feature/Api/V1/Admin/StaffHumasAccessTest.php` | Staff area authorization | Approved API areas and read-only collections; Filament denial is pinned in `AdminAccessTest.php`. |
 | `backend/tests/Feature/PdfDeliveryTest.php` | PDF direct HTTP | Real DB + separate fake disks verify published references, denial, HEAD, Range, and path validation. Physical-file bypass remains gated to host rehearsal/cutover. |
+| `backend/tests/Feature/PreviewApiTest.php` | Public-origin previews | Draft post/page capabilities are signed against public `APP_URL` by an isolated URL generator. Tests pin public frontend URLs, cross-host rejection, warmed-generator isolation, and PDF HEAD/Range proofs on the public API host. |
 | `backend/tests/Feature/UploadAttachmentTest.php` | Admin media upload | Both upload endpoints route PDFs to the private disk; non-PDF stays public. Tests pin stable logical URLs, collision handling, and published direct reads. |
 | `backend/tests/Unit/Services/Media/GalleryThumbnailStorageTest.php` | Gallery poster storage | Pins managed `gallery/thumbnails/` path creation and prevents cleanup from deleting legacy/unmanaged paths. |
 | `backend/tests/Feature/Api/V1/Admin/MediaFileDownloadTest.php` | Admin PDF bytes | Pins private-disk downloads by MediaFile ID, editor-authorized exact-anchor resolution, and public PDF compatibility. |
