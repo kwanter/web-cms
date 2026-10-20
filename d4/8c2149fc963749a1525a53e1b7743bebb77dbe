@@ -1,0 +1,40 @@
+backend/tests/Feature/Updater/V2/ProductionRuntimeProofTest.php
+  s_4779c4cda417f6::t_36a7fc78e4b385 192-239
+ops/scripts/session-driver-contract.test.sh
+  s_4779c4cda417f6::t_33269c323d0526 1-21
+backend/config/updater.php
+  s_4779c4cda417f6::t_d51c7dc9e0aa9f 48,152
+backend/.env.example
+  s_4779c4cda417f6::t_6304b5303197f5 9
+  s_4779c4cda417f6::t_adbc94c0724042 53
+ops/scripts/cpanel-preflight.sh
+  s_4779c4cda417f6::t_0331a90c110345 65-83
+  s_4779c4cda417f6::t_d51c7dc9e0aa9f 233-282
+  s_4779c4cda417f6::t_52fc4d2d135f58 283
+ops/cpanel.env.template
+  s_4779c4cda417f6::t_d51c7dc9e0aa9f 14,142,144-152
+docker/backend/entrypoint.sh
+  s_4779c4cda417f6::t_d3b14d8d800b36 62
+  s_4779c4cda417f6::t_0331a90c110345 52
+ops/scripts/cpanel-preflight.test.sh
+  s_4779c4cda417f6::t_0331a90c110345 155-157
+  s_4779c4cda417f6::t_33269c323d0526 31,33,38-42,93-94,133-154,158
+  s_4779c4cda417f6::t_d3b14d8d800b36 18-19
+  s_4779c4cda417f6::t_8d9f64dc9fae0d 159
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "d48c2149fc963749a1525a53e1b7743bebb77dbe",
+  "prompts": {},
+  "sessions": {
+    "s_4779c4cda417f6": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_eb123a902ffe1LpXBio1O56Hcf",
+        "model": "unknown"
+      },
+      "human_author": "ragrin <kwanterpepen@gmail.com>"
+    }
+  }
+}
