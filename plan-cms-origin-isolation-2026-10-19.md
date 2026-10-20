@@ -224,7 +224,8 @@ effective session-driver values are verification gates, not assumed facts.
   `backend/tests/Unit/Config/AuthOriginDefaultConfigTest.php` (new),
   `frontend/src/proxy.ts`, `frontend/src/proxy.test.ts`,
   `frontend/.env.production.example`, `frontend/README.md`,
-  `docker/backend/entrypoint.sh`, `ops/cpanel.env.template`,
+  `docker/backend/entrypoint.sh`, `docker/backend/.env.docker.example`,
+  `docker-compose.yml`, `ops/cpanel.env.template`,
   `ops/ENVIRONMENT.md`, `ops/scripts/cpanel-preflight.sh`,
   `ops/scripts/cpanel-preflight.test.sh` — **Size L**.
 - [x] **Step 1 (RED):** Test that the session cookie uses
@@ -238,12 +239,16 @@ effective session-driver values are verification gates, not assumed facts.
   active admin cookie is not expired, RSC/static requests carry no cleanup
   headers, and document redirects expire legacy cookies. Verify cPanel preflight
   rejects the legacy cookie name. Host-based `/cms` routing is owned by
-  Ticket-010. Run focused backend/frontend and shell tests; confirm failures.
+  Ticket-010. Verify the local, Docker, and cPanel env templates define
+  `CMS_FRONTEND_URL`. Run focused backend/frontend and shell tests; confirm
+  failures.
 - [x] **Step 2 (GREEN):** Apply the new cookie name/domain/stateful hosts to
   Laravel configuration, auth validation, cPanel preflight, and checked-in
-  environment templates. Make the Next proxy reject the legacy name and expire
-  legacy cookies only on HTML navigations, preserving static-asset cacheability.
-  Keep local test configuration supported without production fallbacks.
+  environment templates. Include the CMS frontend origin in local, Docker, and
+  cPanel templates and generated Docker backend configuration. Make the Next
+  proxy reject the legacy name and expire legacy cookies only on HTML navigations,
+  preserving static-asset cacheability. Keep local test configuration supported
+  without production fallbacks.
 - [ ] **Step 3 (VERIFY):** Re-run the focused backend/frontend tests, full suites,
   static analysis, lint, and typecheck. Verify CSRF bootstrap and a CMS session
   use the admin API origin in a browser test; assert expired legacy-cookie
