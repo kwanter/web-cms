@@ -1,4 +1,4 @@
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -364,5 +364,31 @@ describe("GalleryEditor", () => {
     const formData = formDataOf(vi.mocked(adminFormRequest));
     expect(formData.get("file")).toBe(image);
     expect(formData.get("thumbnail_file")).toBeNull();
+  });
+
+  it("does not mint a preview URL for a poster capture that resolves after unmount", async () => {
+    let resolveCapture: ((file: File) => void) | undefined;
+    vi.mocked(captureVideoPoster).mockImplementation(
+      () => new Promise((resolve) => { resolveCapture = resolve; }),
+    );
+
+    const user = userEvent.setup();
+    const { unmount } = render(<GalleryEditor />);
+
+    await user.type(screen.getByLabelText("Judul"), "Galeri Video");
+    await selectVideoUpload(user);
+    await user.upload(
+      screen.getByLabelText("Video"),
+      new File(["video"], "clip.mp4", { type: "video/mp4" }),
+    );
+    await waitFor(() => expect(captureVideoPoster).toHaveBeenCalledOnce());
+
+    unmount();
+    await act(async () => {
+      resolveCapture?.(new File(["poster"], "late-poster.jpg", { type: "image/jpeg" }));
+    });
+
+    expect(createObjectURLSpy).not.toHaveBeenCalled();
+    expect(revokeObjectURLSpy).not.toHaveBeenCalled();
   });
 });

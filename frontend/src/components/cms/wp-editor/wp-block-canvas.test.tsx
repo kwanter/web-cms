@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { WpBlockCanvas } from "./wp-block-canvas";
+import { buildGalleryHtml } from "./wp-gallery-insert-dialog";
 
 import type { WpBlockCanvasHandle } from "./wp-block-canvas";
 
@@ -41,6 +42,101 @@ describe("WpBlockCanvas attachment insertion", () => {
 
     await waitFor(() => expect(onChange).toHaveBeenCalledWith(expect.stringContaining('class="wp-attachment"')));
     expect(onChange).toHaveBeenLastCalledWith(expect.stringContaining('href="/storage/attachments/report.pdf"'));
+  });
+});
+
+describe("WpBlockCanvas gallery rendering", () => {
+  it("serializes gallery images as safe gallery children", () => {
+    expect(
+      buildGalleryHtml(
+        [{ src: "/storage/gallery/photo.jpg?size=large&fit=cover", alt: 'Court "A" <Main>' }],
+        "2",
+      ),
+    ).toBe(
+      '<figure class="wp-block-gallery columns-2"><img src="/storage/gallery/photo.jpg?size=large&amp;fit=cover" alt="Court &quot;A&quot; &lt;Main&gt;" /></figure><p></p>',
+    );
+  });
+
+  it.each(["post", "page"] as const)("keeps the gallery wrapper and images in the %s editor", async (postType) => {
+    const { container } = render(
+      <WpBlockCanvas
+        value={buildGalleryHtml(
+          [
+            { src: "/storage/gallery/one.jpg", alt: "First image" },
+            { src: "/storage/gallery/two.jpg", alt: "Second image" },
+          ],
+          "3",
+        )}
+        onChange={vi.fn()}
+        postType={postType}
+      />,
+    );
+
+    const gallery = await waitFor(() => {
+      const element = container.querySelector(".wp-editor-canvas figure.wp-block-gallery.columns-3");
+      expect(element).not.toBeNull();
+      return element;
+    });
+
+    expect(gallery?.querySelectorAll("img")).toHaveLength(2);
+  });
+
+  it("preserves captions from existing gallery HTML", async () => {
+    const { container } = render(
+      <WpBlockCanvas
+        value={'<figure class="wp-block-gallery columns-3"><figure class="wp-block-image"><img src="/storage/gallery/one.jpg" alt="One" /><figcaption>First image caption</figcaption></figure><figure class="wp-block-image"><img src="/storage/gallery/two.jpg" alt="Two" /><figcaption>Second image caption</figcaption></figure><figcaption>Gallery caption</figcaption></figure><p></p>'}
+        onChange={vi.fn()}
+      />,
+    );
+
+    const gallery = await waitFor(() => {
+      const element = container.querySelector(".wp-editor-canvas figure.wp-block-gallery.columns-3");
+      expect(element).not.toBeNull();
+      return element;
+    });
+
+    expect(gallery?.querySelectorAll("img")).toHaveLength(2);
+    expect(Array.from(gallery?.querySelectorAll("figcaption") ?? []).map((caption) => caption.textContent))
+      .toEqual(["First image caption", "Second image caption", "Gallery caption"]);
+  });
+
+  it.each(["1", "5", "6", "7", "8"])("preserves the imported %s-column setting", async (columns) => {
+    const { container } = render(
+      <WpBlockCanvas
+        value={`<figure class="wp-block-gallery columns-${columns}"><img src="/storage/gallery/one.jpg" alt="One" /></figure><p></p>`}
+        onChange={vi.fn()}
+      />,
+    );
+
+    await waitFor(() => {
+      expect(container.querySelector(`.wp-editor-canvas figure.wp-block-gallery.columns-${columns}`)).not.toBeNull();
+    });
+  });
+
+  it("keeps gallery images and captions when editor content is serialized", async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    const { container } = render(
+      <WpBlockCanvas
+        value={'<figure class="wp-block-gallery columns-3"><figure class="wp-block-image"><img src="/storage/gallery/one.jpg" alt="One" /><figcaption>First image caption</figcaption></figure><figure class="wp-block-image"><img src="/storage/gallery/two.jpg" alt="Two" /><figcaption>Second image caption</figcaption></figure><figcaption>Gallery caption</figcaption></figure><p></p>'}
+        onChange={onChange}
+      />,
+    );
+    const editor = container.querySelector<HTMLElement>(".wp-editor-canvas");
+
+    if (!editor) throw new Error("Editor canvas did not render");
+    editor.focus();
+    await user.paste("After gallery");
+
+    await waitFor(() => {
+      expect(onChange).toHaveBeenCalledWith(expect.stringContaining('class="wp-block-gallery columns-3"'));
+    });
+    const savedHtml = String(onChange.mock.lastCall?.[0] ?? "");
+    expect(savedHtml).toContain('src="/storage/gallery/one.jpg"');
+    expect(savedHtml).toContain('src="/storage/gallery/two.jpg"');
+    expect(savedHtml).toContain("First image caption");
+    expect(savedHtml).toContain("Second image caption");
+    expect(savedHtml).toContain("Gallery caption");
   });
 });
 

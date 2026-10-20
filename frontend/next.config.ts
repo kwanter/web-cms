@@ -1,6 +1,7 @@
 import path from "node:path";
 
 import { contentSecurityPolicy } from "./src/lib/csp-headers";
+import { translationCspSourcePatterns } from "./src/lib/gtranslate";
 
 import type { NextConfig } from "next";
 
@@ -55,6 +56,18 @@ const nextConfig: NextConfig = {
       { key: "Expires", value: "0" },
     ];
 
+    // The GTranslate Free script and translation endpoint are allowed only on
+    // the published routes whose UI can activate translation. These more
+    // specific CSP headers follow the catch-all so they replace only CSP for
+    // those routes; CMS and draft previews keep the base policy.
+    const translationHeaders = translationCspSourcePatterns().map((source) => ({
+      source,
+      headers: [{
+        key: "Content-Security-Policy",
+        value: contentSecurityPolicy(IS_PRODUCTION, { allowInPageTranslation: true }),
+      }],
+    }));
+
     return [
       {
         source: "/maintenance",
@@ -76,6 +89,7 @@ const nextConfig: NextConfig = {
         source: "/:path*",
         headers: securityHeaders,
       },
+      ...translationHeaders,
       {
         // AUD-44: preview pages carry signed capability URLs; never leak them
         // to external sites via Referer. Declared last so this wins for
