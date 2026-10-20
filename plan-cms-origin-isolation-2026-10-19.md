@@ -544,7 +544,7 @@ effective session-driver values are verification gates, not assumed facts.
     third-party translation/media rehearsal remain later release gates.
   - The checked-in Apache example has its own restrictive CSP; align upstream
     policy before cutover, rather than assuming Next headers override it.
-- [ ] **APPROVAL PHASE 2:** Stop for user confirmation before Phase 3.
+- [x] **APPROVAL PHASE 2:** User approved continuing to Phase 3 on 2026-10-20.
 
 ### Phase 3: Make release and operator configuration preserve the split
 
@@ -556,19 +556,23 @@ effective session-driver values are verification gates, not assumed facts.
 - **File Impact:** `.github/workflows/release.yml`,
   `frontend/scripts/check-browser-base.mjs`,
   `frontend/scripts/check-browser-base.test.mjs` (new),
-  `frontend/.env.production.example` — **Size S**.
-- [ ] **Step 1 (RED):** Add tests/build checks rejecting a missing, malformed,
+  `frontend/scripts/release-origins.mjs` (new shared validator),
+  `frontend/.env.production.example` — **Size M**.
+- **Approved scope clarification (2026-10-20):** User approved pinning public
+  `FRONTEND_URL` in addition to the CMS/admin/media inputs, to prevent build-time
+  CSP/runtime host drift. No production configuration changes were authorized.
+- [x] **Step 1 (RED):** Add tests/build checks rejecting a missing, malformed,
   loopback, public-as-admin, or mismatched `CMS_FRONTEND_URL`, admin API base,
   and public media base. Confirm the existing public-API fallback fails the
   new expectation.
-- [ ] **Step 2 (GREEN):** Require the existing
+- [x] **Step 2 (GREEN):** Require the existing
   `NEXT_PUBLIC_BACKEND_API_BASE_URL` variable to explicitly target `api.admin`,
   add `NEXT_PUBLIC_PUBLIC_MEDIA_BASE_URL`, require `CMS_FRONTEND_URL` at build
   time, and remove derivation of the admin base from `PRODUCTION_API_URL`.
-- [ ] **Step 3 (VERIFY):** Run the new Node test, release workflow validation,
+- [x] **Step 3 (VERIFY):** Run the new Node test, release workflow validation,
   and `cd frontend && npm run build:cpanel` with isolated non-production test
   origins.
-- [ ] **Step 4 (COMMIT):** `build(release): require split origin inputs`
+- [x] **Step 4 (COMMIT):** `build(release): require split origin inputs`
 
 #### Ticket-013: Bind browser artifact receipts to every public base
 
@@ -577,16 +581,24 @@ effective session-driver values are verification gates, not assumed facts.
 - **Upstream Ref:** Design: Frontend build/runtime environment; Verification Plan.
 - **File Impact:** `frontend/scripts/check-browser-artifact.mjs`,
   `frontend/scripts/check-browser-artifact.test.mjs`,
-  `ops/scripts/cpanel-package.sh`, `ops/scripts/cpanel-package.test.sh` — **Size S**.
-- [ ] **Step 1 (RED):** Prove an artifact receipt pins the admin API base, public
+  `ops/scripts/cpanel-package.sh`, `ops/scripts/cpanel-package.test.sh`,
+  `ops/scripts/cpanel-split-packages.py`,
+  `ops/scripts/cpanel-browser-base.test.mjs` — **Size L** (one artifact contract).
+- **Approved packaging safety clarification (2026-10-20):** User approved
+  excluding persisted file sessions and compiled views from staging archives,
+  while retaining empty runtime directories. This does not revoke live sessions.
+- [x] **Step 1 (RED):** Prove an artifact receipt pins the admin API base, public
   media base, and CMS frontend origin; stale or cross-target receipts and
   packaging without explicit values fail.
-- [ ] **Step 2 (GREEN):** Extend the receipt and package validation to record and
+- [x] **Step 2 (GREEN):** Extend the receipt and package validation to record and
   compare all public browser bases without putting server secrets in the receipt.
-- [ ] **Step 3 (VERIFY):** Run
-  `cd frontend && node --test scripts/check-browser-artifact.test.mjs` and
-  `bash ops/scripts/cpanel-package.test.sh`.
-- [ ] **Step 4 (COMMIT):** `build(release): pin split origins in receipt`
+- [x] **Step 3 (VERIFY):** Run
+  `cd frontend && npx vitest run scripts/check-browser-base.test.mjs scripts/check-browser-artifact.test.mjs`
+  and `node --test ops/scripts/cpanel-browser-base.test.mjs` from the root.
+  Run `bash ops/scripts/cpanel-package.test.sh <archive>` only against a selected
+  real release archive with expected origins explicitly supplied; never create
+  a production distribution just to satisfy this implementation gate.
+- [x] **Step 4 (COMMIT):** `build(release): pin split origins in receipt`
 
 #### Ticket-014: Generate office push commands for the CMS API host
 
@@ -598,16 +610,18 @@ effective session-driver values are verification gates, not assumed facts.
   `backend/app/Console/Commands/IssueSippPushToken.php`,
   `backend/app/Console/Commands/PushSippToProduction.php`,
   `backend/tests/Feature/SippPushTokenTest.php`,
-  `backend/tests/Feature/SippPushCommandTest.php`, `ops/SIPP-PUSH.md` —
-  **Size L** (single runner contract; seven files).
-- [ ] **Step 1 (RED):** Assert generated instructions and runner defaults target
+   `backend/tests/Feature/SippPushCommandTest.php`, `ops/SIPP-PUSH.md`,
+   `backend/app/Support/AuthOriginConfig.php`, `backend/phpunit.xml`,
+   `backend/tests/Unit/Support/AuthOriginConfigTest.php` —
+   **Size L** (single runner contract with config/target fixtures).
+- [x] **Step 1 (RED):** Assert generated instructions and runner defaults target
   `CMS_API_URL` / `api.admin`, never public `APP_URL`; prove stateless personal
   token imports still work on the admin host without a browser Origin.
-- [ ] **Step 2 (GREEN):** Add `CMS_API_URL` config and update generated commands,
+- [x] **Step 2 (GREEN):** Add `CMS_API_URL` config and update generated commands,
   command examples, and tests. Do not change token scope or output secrecy.
-- [ ] **Step 3 (VERIFY):** Run
+- [x] **Step 3 (VERIFY):** Run
   `cd backend && php artisan test --filter='SippPushTokenTest|SippPushCommandTest|SippPushImportTest'`.
-- [ ] **Step 4 (COMMIT):** `fix(sipp): target isolated CMS API`
+- [x] **Step 4 (COMMIT):** `fix(sipp): target isolated CMS API`
 
 #### Ticket-015: Rehearse the cPanel and Updater host contract
 
@@ -617,12 +631,13 @@ effective session-driver values are verification gates, not assumed facts.
 - **File Impact:** `backend/config/updater.php`, `ops/cpanel.env.template`,
   `ops/ENVIRONMENT.md`, `ops/CPANEL_DEPLOYMENT.md`, `ops/DEPLOYMENT.md`,
   `ops/scripts/cpanel-preflight.sh`,
+  `ops/scripts/cpanel-preflight.test.sh`,
   `backend/tests/Feature/Updater/V2/ProductionRuntimeProofTest.php` — **Size L**.
-- [ ] **Step 1 (RED):** Add/update preflight assertions proving the nested admin
+- [x] **Step 1 (RED):** Add/update preflight assertions proving the nested admin
   TLS/host mapping, public Next smoke base, real homepage marker, and real static
   asset path are required. Verify current API-host smoke examples fail the new
   contract.
-- [ ] **Step 2 (GREEN):** Keep the Next app root/process shared with the sealed
+- [x] **Step 2 (GREEN):** Keep the Next app root/process shared with the sealed
   Updater; move only the CMS/admin operations to `api.admin`. Keep
   `UPDATER_SMOKE_BASE_URL` on the public Next host and use
   `/assets/pn-tanah-grogot-logo.png` as the static-asset probe. Reconcile the
@@ -633,28 +648,33 @@ effective session-driver values are verification gates, not assumed facts.
    effective HTTPS request scheme. Signed preview/PDF validation must see the
    same scheme and public host as `APP_URL`; do not rely on forwarded headers
    that Laravel does not trust.
-- [ ] **Step 4 (COMMIT):** `docs(ops): document isolated CMS cutover`
+- [x] **Step 4 (COMMIT):** `d48c2149` (runtime/preflight) and `509a6f92`
+  (cutover documentation). Step 3 hosting rehearsal remains outstanding.
 
 #### Ticket-016: Align the effective session-driver configuration
 
 - **Blocked by:** Ticket-015 and operator confirmation of the effective
   production `SESSION_DRIVER` and desired cPanel source of truth.
+- **Operator confirmation (2026-10-20):** Effective production driver is `file`;
+  `backend/.env` is the configuration source of truth. This confirmation covers
+  template/preflight alignment only, not production edits or session revocation.
 - **Target Seam:** cPanel preflight/session environment contract.
 - **Upstream Ref:** Design: Origin, Cookie, and API Contract; RISK-003.
 - **File Impact:** `ops/cpanel.env.template`,
   `ops/scripts/cpanel-preflight.sh`, `backend/.env.example`,
   `docker/backend/entrypoint.sh`,
   `ops/scripts/session-driver-contract.test.sh` (new) — **Size M**.
-- [ ] **Step 1 (RED):** Add a contract test proving the cPanel template,
+- [x] **Step 1 (RED):** Add a contract test proving the cPanel template,
   preflight, Docker entrypoint, and backend example agree on the confirmed
   driver. Confirm the current `file` versus `database` mismatch fails.
-- [ ] **Step 2 (GREEN):** After the operator confirms the effective production
+- [x] **Step 2 (GREEN):** After the operator confirms the effective production
   driver, reconcile executable templates and preflight to that choice. Do not
   select a production driver by assumption or clear any production store here.
-- [ ] **Step 3 (VERIFY):** Run the new contract test, cPanel preflight tests, and
+- [x] **Step 3 (VERIFY):** Run the new contract test, cPanel preflight tests, and
   `bash -n` on modified shell scripts. Verify the effective driver is reported
   consistently.
-- [ ] **Step 4 (COMMIT):** `fix(ops): align session driver contract`
+- [x] **Step 4 (COMMIT):** `d48c2149` — align the operator-confirmed session
+  driver independently of cache/queue/nonce and public frontend smoke inputs.
 
 #### Ticket-017: Document approved cookie and session cutover
 
@@ -664,23 +684,81 @@ effective session-driver values are verification gates, not assumed facts.
   Acceptance Criteria.
 - **File Impact:** `ops/ENVIRONMENT.md`, `ops/CPANEL_DEPLOYMENT.md`,
   `ops/DEPLOYMENT.md`, `ops/scripts/session-cutover-docs.test.sh` (new) — **Size M**.
-- [ ] **Step 1 (RED):** Add a documentation contract test requiring explicit
+- [x] **Step 1 (RED):** Add a documentation contract test requiring explicit
   operator approval, effective-driver discovery, driver-specific session
   revocation, expiration of both legacy cookie names on public/CMS hosts, forced
   CMS re-login, and enabling translation only after browser verification.
   Confirm the runbooks fail the contract.
-- [ ] **Step 2 (GREEN):** Document the production cutover as a separate
+- [x] **Step 2 (GREEN):** Document the production cutover as a separate
   operator-approved step. For `database`, revoke database session rows; for
   `file`, remove files only from the configured session path. Do not execute
   either operation in implementation tickets.
-- [ ] **Step 3 (VERIFY):** Run the documentation contract test and review each
+- [x] **Step 3 (VERIFY):** Run the documentation contract test and review each
   runbook's rollback path against the approved design.
-- [ ] **Step 4 (COMMIT):** `docs(ops): document cookie cutover gate`
+- [x] **Step 4 (COMMIT):** `509a6f92` — document the separately approved
+  cookie/session cutover and reject active legacy/public session examples.
 
-- [ ] **VERIFY PHASE 3:** Run release-base, receipt/package, SIPP runner,
+- [x] **VERIFY PHASE 3 (local contracts only):** Run release-base, receipt/package, SIPP runner,
   Updater smoke, session-driver, and cookie-cutover contract tests. Confirm
   production values are not required or emitted by tests.
 - [ ] **APPROVAL PHASE 3:** Stop for user confirmation before final verification.
+
+#### Phase 3 local implementation evidence (2026-10-20)
+
+- Release-origin CLI tests first failed 19/22 cases. Version-2 receipt and
+  packaging regressions then reproduced wrong-target acceptance, CLI symlink
+  bypass, missing split-ZIP receipts, traced dotenv inclusion, and persisted
+  session leakage. Each was corrected before the focused suites passed.
+- Receipt/package guards require independently selected caller values. Four
+  non-secret origins, actual compiled API/media resolvers, host headers, build
+  identity, and static inventory are verified; artifact JavaScript is not run.
+- The full packaging suite passed 12/12, including empty runtime directories
+  and exclusion of session files, compiled views, app cache, and dotenv variants.
+  These tests create temporary synthetic archives, not distribution packages.
+- SIPP target tests first failed 12/28 cases. Target validation now precedes
+  token creation and default-runner sync; existing tokens and explicit target
+  overrides are preserved. Tester review identified a vacuous default-target
+  test; it now observes the resolved endpoint on a controlled pre-DNS transport
+  failure. Unit tests also cover local loopback support and production rejection.
+- Full frontend suite: 1,319 passed; lint, typecheck, and client-boundary passed.
+- Full backend suite: 1,400 passed, 1 inherited skip, 7,642 assertions. Full Pint
+  and Larastan passed. The inherited updater production-cache/CSRF skip remains
+  unresolved and is not waived by this implementation checkpoint.
+- Local commits: `033ba164` (release guards/packaging), `1bd39cb3` (SIPP target),
+  `d48c2149` (runtime configuration and executable preflight contracts),
+  `860361c8` (trailing-dot localhost regression), `509a6f92` (cutover docs).
+- A real isolated `npm run build:cpanel` completed against a local signed-read
+  Laravel/SQLite fixture, without validation-prerender bypass. It built 61 pages;
+  the receipt checked 19 admin and 19 media resolvers. ISR and secret scans
+  passed. The build lives outside the repository and is not distributable.
+- cPanel preflight, session-driver contract, cutover documentation contract,
+  modified shell syntax, Python syntax, and whitespace checks passed. The
+  confirmed file-session setting is independent of supported app-cache stores,
+  database queue, and database nonce rate limits. No live store was touched.
+- The independent documentation agent hit its usage limit; no service upgrade
+  was performed. Inline audit found and corrected remaining active legacy-cookie,
+  public session-domain, stateful-domain, and non-receipted build examples. The
+  documentation regression failed before correction and now passes. Code-fence
+  balance, duplicate env assignments, PHP-example syntax (lint only, never run),
+  and whitespace checks passed. No standalone markdownlint binary was available;
+  these structural checks are not claimed as a full markdownlint run.
+- Independent reviewer found an IPv6 unspecified-address gap (`[::]`); a direct
+  regression reproduced it, and the shared validator now rejects that form too.
+  Self-review also reproduced and rejected trailing-dot `*.localhost.` aliases.
+- GitHub Dependabot alert #158 remains open/high (`braces`, GHSA-vfj7-8cjw-p6xm).
+  Full npm audit reports 8 high findings in tooling; production-only npm audit
+  reports zero. No force-fix or dependency upgrade was performed. Composer audit
+  reported no advisories from cache, but Packagist timed out: current online
+  backend advisory status is not established.
+- Migration/schema trees are unchanged from `31eba1a5` (version 1.21.7). No SQL
+  delta, version bump, tag, push, distribution ZIP, publication, or deployment
+  was performed.
+- **Not performed:** real-host DNS/TLS aliases, effective upstream CSP/HTTPS/Host
+  rehearsal, operator-approved session revocation, or a real release-archive
+  verification against production targets. Ticket-015 hosting rehearsal and
+  Phase-4 release/hosting/security gates remain open. Stop before Ticket-018
+  until the user approves the next phase; production actions still need their
+  own separate approvals.
 
 ### Phase 4: Cross-origin rehearsal and release gate
 
