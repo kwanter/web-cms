@@ -2,6 +2,10 @@
 
 Target: shared hosting / cPanel deployment for PN Tanah Grogot Web CMS.
 
+For the split public/CMS topology, the [CMS origin isolation cutover](#cms-origin-isolation-cutover)
+below supersedes older test-host examples. No procedure here authorizes a
+production action without the operator's separate approval.
+
 Repo layout:
 
 ```text
@@ -61,9 +65,11 @@ zip
 ## 2. Recommended domain layout
 
 ```text
-https://test.pn-tanahgrogot.go.id/   -> Next.js frontend Node app (public_html/test.pn-tanahgrogot.go.id)
+https://pn-tanahgrogot.go.id/   -> Next.js frontend Node app (public_html/test.pn-tanahgrogot.go.id)
+https://admin.pn-tanahgrogot.go.id/ -> same Next.js root and process
 https://api.pn-tanahgrogot.go.id/    -> Laravel backend public dir
-https://api.pn-tanahgrogot.go.id/admin -> Filament admin
+https://api.admin.pn-tanahgrogot.go.id/ -> same Laravel public dir, CMS-only surface
+https://api.admin.pn-tanahgrogot.go.id/admin -> Filament admin
 ```
 
 Frontend lives in `public_html/test.pn-tanahgrogot.go.id` as a cPanel subdomain document root
@@ -99,7 +105,11 @@ manifest.json
 The frontend in that archive must be built with the production browser API base:
 
 ```env
-NEXT_PUBLIC_BACKEND_API_BASE_URL=https://api.pn-tanahgrogot.go.id/api/v1
+NEXT_PUBLIC_BACKEND_API_BASE_URL=https://api.admin.pn-tanahgrogot.go.id/api/v1
+FRONTEND_URL=https://pn-tanahgrogot.go.id
+CMS_FRONTEND_URL=https://admin.pn-tanahgrogot.go.id
+NEXT_PUBLIC_PUBLIC_MEDIA_BASE_URL=https://api.pn-tanahgrogot.go.id
+BACKEND_API_BASE_URL=https://api.pn-tanahgrogot.go.id/api/v1/public
 ```
 
 This is a build-time value for browser/admin code. Setting it only in cPanel
@@ -166,8 +176,8 @@ Replace at minimum:
 
 ```env
 APP_URL=https://api.pn-tanahgrogot.go.id
-FRONTEND_URL=https://test.pn-tanahgrogot.go.id
-FRONTEND_APP_URL=https://test.pn-tanahgrogot.go.id
+FRONTEND_URL=https://pn-tanahgrogot.go.id
+FRONTEND_APP_URL=https://pn-tanahgrogot.go.id
 
 DB_HOST=localhost
 DB_DATABASE=CPANEL_PREFIXED_DATABASE
@@ -184,7 +194,12 @@ UPDATER_BACKEND_PATH=/home/CPANEL_USER/web-cms/backend
 UPDATER_FRONTEND_PATH=/home/CPANEL_USER/public_html/test.pn-tanahgrogot.go.id
 UPDATER_STAGING_PATH=/home/CPANEL_USER/web-cms/backend/storage/app/updates/staging
 UPDATER_BACKUP_PATH=/home/CPANEL_USER/web-cms/backend/storage/app/updates/backups
-UPDATER_SMOKE_BASE_URL=https://api.pn-tanahgrogot.go.id
+UPDATER_SMOKE_BASE_URL=https://pn-tanahgrogot.go.id
+CMS_FRONTEND_URL=https://admin.pn-tanahgrogot.go.id
+CMS_API_URL=https://api.admin.pn-tanahgrogot.go.id
+UPDATER_V2_VERIFY_HOMEPAGE_CONTENT_MARKER="Pengadilan Negeri Tanah Grogot"
+UPDATER_V2_VERIFY_STATIC_ASSET_PATH=/assets/pn-tanah-grogot-logo.png
+UPDATER_V2_NONCE_CACHE_STORE=database
 ```
 
 Leave `APP_KEY=` empty for first install. The browser bootstrap generates it.
@@ -234,7 +249,7 @@ In cPanel `Domains` or `Subdomains`, configure:
 api.pn-tanahgrogot.go.id
 Document root: /home/CPANEL_USER/web-cms/backend/public
 
-test.pn-tanahgrogot.go.id
+pn-tanahgrogot.go.id
 Document root: /home/CPANEL_USER/public_html/test.pn-tanahgrogot.go.id
 ```
 
@@ -327,7 +342,7 @@ credentials). After it succeeds, create the initial admin/staff accounts:
 
 Then, before considering the install complete:
 
-1. Open `https://api.pn-tanahgrogot.go.id/admin/login`.
+1. Open `https://api.admin.pn-tanahgrogot.go.id/admin/login`.
 2. Log in with each created account.
 3. Change all initial passwords immediately.
 4. Remove or disable accounts that are not needed in production.
@@ -343,7 +358,7 @@ Open cPanel -> `Setup Node.js App`:
 Node.js version:      22+ if available
 Application mode:    Production
 Application root:    public_html/test.pn-tanahgrogot.go.id
-Application URL:     test.pn-tanahgrogot.go.id
+Application URL:     pn-tanahgrogot.go.id
 Startup file:        server.js
 ```
 
@@ -352,10 +367,11 @@ Add environment variables:
 ```env
 NODE_ENV=production
 HOSTNAME=127.0.0.1
-FRONTEND_URL=https://test.pn-tanahgrogot.go.id
+FRONTEND_URL=https://pn-tanahgrogot.go.id
 BACKEND_API_BASE_URL=https://api.pn-tanahgrogot.go.id/api/v1/public
 BACKEND_API_SHARED_SECRET=SAME_64_HEX_VALUE_AS_BACKEND_API_SHARED_SECRET_FROM_ENV
-SESSION_COOKIE=web-cms-session
+SESSION_COOKIE=web-cms-admin-session
+CMS_FRONTEND_URL=https://admin.pn-tanahgrogot.go.id
 ```
 
 `BACKEND_API_SHARED_SECRET` must exactly match backend `.env`
@@ -399,9 +415,9 @@ Open:
 
 ```text
 https://api.pn-tanahgrogot.go.id/api/v1/health
-https://api.pn-tanahgrogot.go.id/admin/login
-https://test.pn-tanahgrogot.go.id/
-https://test.pn-tanahgrogot.go.id/berita
+https://api.admin.pn-tanahgrogot.go.id/admin/login
+https://pn-tanahgrogot.go.id/
+https://pn-tanahgrogot.go.id/berita
 ```
 
 Then log in to the admin panel and verify:
@@ -416,7 +432,7 @@ Then log in to the admin panel and verify:
 After first install, use the in-app updater:
 
 ```text
-https://test.pn-tanahgrogot.go.id/cms/dashboard/system-updates
+https://admin.pn-tanahgrogot.go.id/cms/dashboard/system-updates
 ```
 
 The updater downloads release packages, backs up files, runs migrations and
@@ -465,14 +481,20 @@ php artisan route:cache
 php artisan config:cache
 php artisan view:cache
 php artisan event:cache
-php artisan optimize:clear
+php artisan config:clear
+php artisan route:clear
+php artisan view:clear
+php artisan event:clear
 cd ..
 
 # Frontend build — MUST be a release build with an explicit browser base
 cd frontend
 rm -rf .next
 npm install
-NEXT_PUBLIC_BACKEND_API_BASE_URL=https://api.pn-tanahgrogot.go.id/api/v1 \
+NEXT_PUBLIC_BACKEND_API_BASE_URL=https://api.admin.pn-tanahgrogot.go.id/api/v1 \
+FRONTEND_URL=https://pn-tanahgrogot.go.id \
+CMS_FRONTEND_URL=https://admin.pn-tanahgrogot.go.id \
+NEXT_PUBLIC_PUBLIC_MEDIA_BASE_URL=https://api.pn-tanahgrogot.go.id \
   BACKEND_API_BASE_URL=https://api.pn-tanahgrogot.go.id/api/v1/public \
   BACKEND_API_KEY_ID=build-v1 \
   NEXT_PUBLIC_APP_VERSION="$(tr -d '[:space:]' < ../VERSION)" \
@@ -524,7 +546,8 @@ release build fails — fix the backend and rebuild instead.
 ### Artifact verification
 
 `npm run build:release` records `frontend/.next/browser-artifact.json`: the
-selected base, the build ID, and a SHA-256 for every static file.
+four selected non-secret origins, the build ID, serialized host-header hash,
+and a SHA-256 for every static file. Both API and media resolvers are inspected.
 `ops/scripts/cpanel-package.sh` re-verifies that receipt against the compiled
 chunks **before creating any archive**, and again on the staged copy. Packaging
 fails closed if the compiled browser base is missing, loopback, different from
@@ -537,10 +560,15 @@ matching the package builder's output):
 bash ops/scripts/cpanel-package.test.sh "web-cms-$(tr -d '[:space:]' < VERSION).tar.gz"
 ```
 
-The same variable is required when *creating* the package. `cpanel-package.sh`
-validates the compiled base against it before clearing caches and again on the
-staged copy, so packaging fails closed if it is unset, loopback, or different
-from what the bundle actually calls.
+Export `FRONTEND_URL`, `CMS_FRONTEND_URL`, `NEXT_PUBLIC_BACKEND_API_BASE_URL`,
+`NEXT_PUBLIC_PUBLIC_MEDIA_BASE_URL`, and the public signed-read target
+(`PRODUCTION_API_URL`, or `BACKEND_API_BASE_URL` when the former is absent) in the
+packaging/verification shell as well. Prefixing only the earlier build command
+does not preserve those variables for subsequent commands. The caller must
+supply them independently; never read expected values from the receipt.
+`cpanel-package.sh` validates the compiled bases and header contract before
+clearing caches and again on staging. Missing, loopback, cross-target, or stale
+inputs fail closed in both monolith and split frontend packaging paths.
 
 ### Frontend replacement and rollback
 
@@ -657,7 +685,7 @@ APP_ENV=production
 APP_KEY=base64:GENERATED_KEY
 APP_DEBUG=false
 APP_URL=https://api.pn-tanahgrogot.go.id
-FRONTEND_URL=https://test.pn-tanahgrogot.go.id
+FRONTEND_URL=https://pn-tanahgrogot.go.id
 
 APP_LOCALE=id
 APP_FALLBACK_LOCALE=id
@@ -674,15 +702,15 @@ DB_DATABASE=CPANELUSER_web_cms
 DB_USERNAME=CPANELUSER_web_cms
 DB_PASSWORD=STRONG_PASSWORD
 
-SESSION_DRIVER=database
+SESSION_DRIVER=file
 SESSION_LIFETIME=120
 SESSION_ENCRYPT=true
 SESSION_PATH=/
-SESSION_DOMAIN=.pn-tanahgrogot.go.id
+SESSION_DOMAIN=.admin.pn-tanahgrogot.go.id
 SESSION_SECURE_COOKIE=true
-SESSION_COOKIE=web-cms-session
+SESSION_COOKIE=web-cms-admin-session
 
-SANCTUM_STATEFUL_DOMAINS=test.pn-tanahgrogot.go.id,api.pn-tanahgrogot.go.id
+SANCTUM_STATEFUL_DOMAINS=admin.pn-tanahgrogot.go.id,api.admin.pn-tanahgrogot.go.id
 
 CACHE_STORE=database
 QUEUE_CONNECTION=database
@@ -700,6 +728,8 @@ MAIL_FROM_NAME="PN Tanah Grogot CMS"
 API_SHARED_SECRET=GENERATE_64_CHAR_HEX_SECRET
 MYSQLDUMP_BINARY=/usr/bin/mysqldump
 BACKUP_RETENTION_DAYS=7
+CMS_FRONTEND_URL=https://admin.pn-tanahgrogot.go.id
+CMS_API_URL=https://api.admin.pn-tanahgrogot.go.id
 ```
 
 Generate API secret locally:
@@ -795,7 +825,10 @@ per §3.7.
 ```bash
 cd /home/CPANEL_USER/web-cms/backend
 
-php artisan optimize:clear
+php artisan config:clear
+php artisan route:clear
+php artisan view:clear
+php artisan event:clear
 php artisan config:cache
 php artisan route:cache
 php artisan view:cache
@@ -852,7 +885,10 @@ After every `backend/config/purifier.php` change — including a manual zip
 upload, which must run the same steps as `ops/scripts/cpanel-deploy.sh`:
 
 ```bash
-php artisan optimize:clear
+php artisan config:clear
+php artisan route:clear
+php artisan view:clear
+php artisan event:clear
 php artisan config:cache
 ```
 
@@ -892,7 +928,7 @@ public_html/test.pn-tanahgrogot.go.id
 6. Application URL:
 
 ```text
-test.pn-tanahgrogot.go.id
+pn-tanahgrogot.go.id
 ```
 
 7. Application startup file:
@@ -906,11 +942,13 @@ server.js
 ```env
 NODE_ENV=production
 HOSTNAME=0.0.0.0
-FRONTEND_URL=https://test.pn-tanahgrogot.go.id
-NEXT_PUBLIC_BACKEND_API_BASE_URL=https://api.pn-tanahgrogot.go.id/api/v1
+FRONTEND_URL=https://pn-tanahgrogot.go.id
+NEXT_PUBLIC_BACKEND_API_BASE_URL=https://api.admin.pn-tanahgrogot.go.id/api/v1
+CMS_FRONTEND_URL=https://admin.pn-tanahgrogot.go.id
+NEXT_PUBLIC_PUBLIC_MEDIA_BASE_URL=https://api.pn-tanahgrogot.go.id
 BACKEND_API_BASE_URL=https://api.pn-tanahgrogot.go.id/api/v1/public
 BACKEND_API_SHARED_SECRET=SAME_64_HEX_VALUE_AS_BACKEND_API_SHARED_SECRET_FROM_ENV
-SESSION_COOKIE=web-cms-session
+SESSION_COOKIE=web-cms-admin-session
 ```
 
 *Note: Do not set `PORT` (Passenger assigns it dynamically). Do not set `HOSTNAME=127.0.0.1` (use `0.0.0.0` to avoid connection issues).*
@@ -1075,8 +1113,11 @@ UPDATER_STAGING_PATH=/home/CPANEL_USER/web-cms/backend/storage/app/updates/stagi
 UPDATER_BACKUP_PATH=/home/CPANEL_USER/web-cms/backend/storage/app/updates/backups
 UPDATER_BACKUP_COMMAND="php artisan database:backup"
 UPDATER_NODE_RESTART_COMMAND=
-UPDATER_SMOKE_BASE_URL=https://api.pn-tanahgrogot.go.id
+UPDATER_SMOKE_BASE_URL=https://pn-tanahgrogot.go.id
 UPDATER_SMOKE_PATHS=/api/v1/health,/admin/login
+UPDATER_V2_VERIFY_HOMEPAGE_CONTENT_MARKER="Pengadilan Negeri Tanah Grogot"
+UPDATER_V2_VERIFY_STATIC_ASSET_PATH=/assets/pn-tanah-grogot-logo.png
+UPDATER_V2_NONCE_CACHE_STORE=database
 ```
 
 Updater flow:
@@ -1126,15 +1167,15 @@ Backend:
 ```bash
 curl -I https://api.pn-tanahgrogot.go.id
 curl https://api.pn-tanahgrogot.go.id/api/v1/health
-curl -I https://api.pn-tanahgrogot.go.id/admin/login
+curl -I https://api.admin.pn-tanahgrogot.go.id/admin/login
 ```
 
 Frontend:
 
 ```bash
-curl -I https://test.pn-tanahgrogot.go.id
-curl -I https://test.pn-tanahgrogot.go.id/berita
-curl -I https://test.pn-tanahgrogot.go.id/jadwal-sidang
+curl -I https://pn-tanahgrogot.go.id
+curl -I https://pn-tanahgrogot.go.id/berita
+curl -I https://pn-tanahgrogot.go.id/jadwal-sidang
 ```
 
 Manual checks:
@@ -1269,7 +1310,10 @@ Run:
 
 ```bash
 cd /home/CPANEL_USER/web-cms/backend
-php artisan optimize:clear
+php artisan config:clear
+php artisan route:clear
+php artisan view:clear
+php artisan event:clear
 php artisan config:cache
 chmod -R 775 storage bootstrap/cache
 ```
@@ -1345,9 +1389,9 @@ Check backend env:
 
 ```env
 API_SHARED_SECRET=GENERATE_64_CHAR_HEX_SECRET
-FRONTEND_URL=https://test.pn-tanahgrogot.go.id
-SANCTUM_STATEFUL_DOMAINS=test.pn-tanahgrogot.go.id,api.pn-tanahgrogot.go.id
-SESSION_DOMAIN=.pn-tanahgrogot.go.id
+FRONTEND_URL=https://pn-tanahgrogot.go.id
+SANCTUM_STATEFUL_DOMAINS=admin.pn-tanahgrogot.go.id,api.admin.pn-tanahgrogot.go.id
+SESSION_DOMAIN=.admin.pn-tanahgrogot.go.id
 ```
 
 ### Build fails with `ENOTEMPTY .next/server`
@@ -1476,10 +1520,193 @@ mv frontend_failed frontend_failed_YYYYMMDD_HHMM
 mv frontend_YYYYMMDD_HHMM_backup frontend
 
 cd backend
-php artisan optimize:clear
+php artisan config:clear
+php artisan route:clear
+php artisan view:clear
+php artisan event:clear
 php artisan config:cache
 php artisan route:cache
 php artisan queue:restart
 ```
 
 Restart Node app from cPanel UI.
+
+## CMS origin isolation cutover
+
+### Approval and readiness gates
+
+`OPERATOR_APPROVAL_REQUIRED`: obtain separate approval for DNS/TLS changes,
+production environment edits, deployment, and session revocation. Confirmation
+of the existing driver is not permission to change it or delete its contents.
+The operator confirmed `SESSION_DRIVER=file` and `backend/.env` as the source of
+truth on 2026-10-20. Verify effective Laravel configuration: a cached config or
+server-injected variable can differ from the file. Never print the entire env or
+cached configuration, which contains secrets.
+
+Before modifying cookies or session configuration, pause CMS traffic and workers
+that can initiate a cutover, and require **no active updater nonce**, staging
+operation, or pending cutover. Finish or cancel through the existing control
+plane. A nonce is bound to its authenticated session; do not assume it survives
+logout, cookie/domain changes, config reload, or session revocation. Retain an
+independent cPanel recovery path. Do not rotate the updater nonce HMAC key as a
+side effect of this change.
+
+The following non-secret identities must match the selected build and runtime:
+
+| Role | Required value |
+| --- | --- |
+| Public Next frontend (`FRONTEND_URL`) | `https://pn-tanahgrogot.go.id` |
+| CMS Next frontend (`CMS_FRONTEND_URL`) | `https://admin.pn-tanahgrogot.go.id` |
+| Public Laravel identity (`APP_URL`) and public media origin | `https://api.pn-tanahgrogot.go.id` |
+| CMS Laravel/Filament and `CMS_API_URL` | `https://api.admin.pn-tanahgrogot.go.id` |
+| Browser admin build base | `https://api.admin.pn-tanahgrogot.go.id/api/v1` |
+| `NEXT_PUBLIC_PUBLIC_MEDIA_BASE_URL` | `https://api.pn-tanahgrogot.go.id` |
+| Node signed-read base | `https://api.pn-tanahgrogot.go.id/api/v1/public` |
+
+Both frontend hosts use the same Node root/process and immutable build. Both API
+hosts use the same Laravel deployment; do not create a second session store.
+`SANCTUM_STATEFUL_DOMAINS` contains only the CMS frontend/API hosts.
+`SESSION_COOKIE=web-cms-admin-session`, `SESSION_DOMAIN=.admin.pn-tanahgrogot.go.id`,
+and secure/encrypted cookies must be effective. App cache may be file or database;
+queue and `UPDATER_V2_NONCE_CACHE_STORE` must independently be database.
+
+Require valid DNS and TLS for all four hosts. Preserve the actual Host and HTTPS
+scheme through cPanel/Apache; Laravel deliberately does not trust forwarded Host
+or forwarded scheme for the auth boundary. Verify Next self-origin maintenance
+rewrites under both hosts. Inspect the effective Apache/CDN **and** Next CSP:
+multiple policies intersect; a restrictive upstream policy is not overridden by
+Next headers. The public policy may permit translation; the CMS policy must not.
+
+Before packaging, explicitly supply the four selected release origins and public
+signed-read base. The version-2 `browser-artifact.json` receipt pins the origins,
+build ID, static hashes, and serialized host headers. Never derive expected
+packaging targets from the receipt being checked. Rebuild if a pinned value
+changes; editing Node environment variables cannot fix baked browser URLs/CSP.
+Validation-only prerender output is not releasable. Archives must contain no
+dotenv files, persisted sessions, uploaded media, or private application data.
+
+Set `UPDATER_SMOKE_BASE_URL` to the public Next frontend, not an API host.
+`UPDATER_V2_VERIFY_HOMEPAGE_CONTENT_MARKER` must match actual served homepage
+content; verify it in rehearsal, not just against the template.
+`UPDATER_V2_VERIFY_STATIC_ASSET_PATH=/assets/pn-tanah-grogot-logo.png` must return
+direct 2xx. Shared `/api/health` must work on both Next hosts; `/api/public/*`
+remains public-host-only. Do not refactor the sealed updater to perform this cutover.
+
+### Discover the effective session store
+
+Run read-only discovery from the deployed backend, using the production PHP
+version and account. This prints only the driver and configured session path:
+
+```bash
+php artisan tinker --execute='dump(config("session.driver"), config("session.files"));'
+```
+
+Record the driver, canonical configured path (or database connection/table for a
+database driver), ownership, release/build IDs, and frozen-traffic time in the
+operator record. Do not record session filenames, payloads, or IDs. Back up code,
+configuration, and database privately before cutover. If policy requires a
+session-store backup, restrict it as credential material; never ship it or use
+it to restore revoked identities. Stop on a driver mismatch: do not switch stores
+to make this runbook match. Clear only config/route/view/event caches when
+needed; do not use the database-dependent aggregate cache-clear command.
+
+### Approved revocation and legacy-cookie cleanup
+
+**Operator only; never run automatically during build or deployment.** Obtain a
+new explicit `SESSION_REVOCATION_APPROVED` decision after CMS traffic is frozen
+and the effective store has been identified. Revocation forces all browser users
+to log in again. Preserve `personal_access_tokens`: SIPP bearer tokens and other
+personal access tokens are not browser sessions.
+
+For the confirmed file driver, review this PHP body in a trusted Laravel console
+before execution. Set the two approval/path placeholders yourself; this example
+intentionally refuses custom paths, symlinked directories, unexpected entries,
+or a driver mismatch. For a custom configured session path, stop for a separately
+reviewed procedure instead of broadening deletion scope.
+
+```php
+$approval = 'NOT_APPROVED';
+$approvedDirectory = '/operator/must/confirm/absolute/backend/storage/framework/sessions';
+if ($approval !== 'SESSION_REVOCATION_APPROVED' || config("session.driver") !== 'file') {
+    throw new RuntimeException('Session revocation is not approved for this store.');
+}
+$configured = rtrim((string) config("session.files"), DIRECTORY_SEPARATOR);
+$directory = realpath($configured);
+$expected = base_path('storage/framework/sessions');
+if ($directory === false || $directory !== $configured || $directory !== $expected
+    || $directory !== $approvedDirectory || is_link($configured) || !is_dir($directory)) {
+    throw new RuntimeException('Session directory requires operator review.');
+}
+$files = [];
+foreach (new DirectoryIterator($directory) as $entry) {
+    if ($entry->isDot()) {
+        continue;
+    }
+    if ($entry->isLink() || !$entry->isFile()) {
+        throw new RuntimeException('Unexpected session-directory entry; nothing deleted.');
+    }
+    if ($entry->getFilename() === '.gitignore') {
+        continue;
+    }
+    if (!preg_match('/^[A-Za-z0-9]{40}$/D', $entry->getFilename())) {
+        throw new RuntimeException('Unexpected session filename; nothing deleted.');
+    }
+    $files[] = $entry->getPathname();
+}
+// CMS traffic must remain frozen: do not run concurrently with session writers.
+foreach ($files as $file) {
+    if (is_link($file) || !is_file($file) || !unlink($file)) {
+        throw new RuntimeException('Revocation incomplete; keep traffic frozen.');
+    }
+}
+echo 'Revoked browser sessions: '.count($files).PHP_EOL;
+```
+
+For a separately confirmed **database** deployment, instead verify the effective
+session connection and table, schema, row scope, and private backup; obtain the
+same revocation approval, then remove only browser-session rows in that verified
+table under a transaction while traffic is paused. Never delete users or
+`personal_access_tokens`, never assume the default connection/table, and never
+apply the file procedure to a database deployment. Other drivers require their
+own reviewed revocation procedure; changing the driver is not revocation.
+
+Use the approved legacy-cookie expiry navigation on both public and CMS hosts.
+Expire `web-cms-session` and `XSRF-TOKEN` for the historical host-only cookies and
+parent-domain cookies (including `.pn-tanahgrogot.go.id`, Path `/`). A response
+cannot delete another host's host-only cookie: navigate to each host that issued
+one and verify expiry there. Remove stale public/API host cookies as applicable;
+do not create replacement CMS cookies on public hosts. Verify the new
+`web-cms-admin-session` and new XSRF cookie belong only to the CMS cookie family
+`.admin.pn-tanahgrogot.go.id`. Require **forced CMS re-login**, even if an old tab
+still appears authenticated. Do not treat cookie expiry alone as server-side
+revocation.
+
+### Rehearsal, release decision, and coordinated rollback
+
+Keep **translation only after browser verification** as an explicit gate. With a
+fresh browser profile and a profile containing legacy cookies, verify public
+navigation never receives CMS credentials, public CMS-document redirects use
+307/private-no-store and preserve queries, and stable `www` redirects remain
+308. Verify CMS login/logout/CSRF, signed previews, public media, unknown-host
+denial, maintenance retry, and both health paths. Test public translation and
+third-party media against the effective combined CSP; CMS must remain free of
+translation scripts and their permissions. Verify stateless SIPP token imports
+on the CMS API host without a browser Origin. Test updater login/nonce flow only
+after a fresh CMS login; do not resume an old nonce.
+
+Record real hosting rehearsal results, security-advisory status, all test/build
+gates, the inherited test skip disposition, and operator sign-off. Local fixture
+proof does not establish production DNS/TLS, Apache policy, or hosting readiness.
+Do not generate or publish the final distribution ZIP while these gates remain
+unverified. No SQL delta is required solely for this origin/session change;
+recheck migration/schema changes before final packaging.
+
+On failure, keep CMS traffic paused and obtain rollback approval. Restore the
+matching frontend/backend code and their coordinated origin/cookie environment,
+reload Laravel config and restart the same Node process. Verify host/CSP/auth
+boundaries again before resuming traffic. **Never restore revoked session IDs**,
+old session-store backups, or a parent-domain session cookie; require fresh
+logins on the isolated CMS. If the previous release cannot maintain isolation,
+keep CMS unavailable and escalate rather than broaden CORS/cookie scope or
+re-enable the public authentication surface. Preserve bearer tokens and record
+partial revocation/rollback failures without logging IDs.
