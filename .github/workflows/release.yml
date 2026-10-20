@@ -82,6 +82,10 @@ jobs:
     env:
       RAW_VERSION: ${{ inputs.version || github.ref_name }}
       PRODUCTION_API_URL: ${{ vars.PRODUCTION_API_URL }}
+      FRONTEND_URL: ${{ vars.FRONTEND_URL }}
+      CMS_FRONTEND_URL: ${{ vars.CMS_FRONTEND_URL }}
+      NEXT_PUBLIC_BACKEND_API_BASE_URL: ${{ vars.NEXT_PUBLIC_BACKEND_API_BASE_URL }}
+      NEXT_PUBLIC_PUBLIC_MEDIA_BASE_URL: ${{ vars.NEXT_PUBLIC_PUBLIC_MEDIA_BASE_URL }}
       # build-v1 credential protocol for signed prerender fetches
       BACKEND_API_KEY_ID: build-v1
 
@@ -247,15 +251,8 @@ jobs:
         # so the build retries instead. plan-ci-resilience-2026-09-04.md
         run: |
           set -euo pipefail
-          # The browser/admin API base must be a real https URL: an empty value
-          # bakes the inert localhost default into every client chunk (v1.9-1.11
-          # shipped that way — the admin SPA called http://localhost:8000).
-          # Derive it from PRODUCTION_API_URL (.../api/v1/public -> .../api/v1)
-          # unless an explicit NEXT_PUBLIC_BACKEND_API_BASE_URL variable is set.
-          if [ -z "${NEXT_PUBLIC_BACKEND_API_BASE_URL:-}" ]; then
-            NEXT_PUBLIC_BACKEND_API_BASE_URL="${PRODUCTION_API_URL%/public}"
-            export NEXT_PUBLIC_BACKEND_API_BASE_URL
-          fi
+          # Every public/CMS build input is explicit. The public signed-read
+          # origin must never become the credentialed browser API by fallback.
           node scripts/check-browser-base.mjs
           for ATTEMPT in 1 2 3; do
             echo "::group::Frontend build attempt ${ATTEMPT}/3"
