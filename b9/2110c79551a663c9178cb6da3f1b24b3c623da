@@ -1,0 +1,97 @@
+backend/tests/Unit/Support/AuthOriginConfigTest.php
+  s_4779c4cda417f6::t_2290cf062e091c 68,71-75,77-78,80,82-83
+  s_4779c4cda417f6::t_e594657f220bac 50-66
+  s_4779c4cda417f6::t_f60ba14974f881 67,69-70,76,79,81
+plan-cms-origin-isolation-2026-10-19.md
+  s_4779c4cda417f6::t_cfb43e5ccc5462 275,282-283
+  s_4779c4cda417f6::t_a5256b4ab7c08f 280
+  s_4779c4cda417f6::t_9eb5ec60557230 284,290,296
+  s_4779c4cda417f6::t_0879abdc9ccd3a 285-288,292-295,297
+  s_4779c4cda417f6::t_03b55ada70fd8c 276-278,291
+  s_4779c4cda417f6::t_01d4a210c89816 281
+  s_4779c4cda417f6::t_b9e809857fea0f 299-301
+backend/tests/Feature/Middleware/RouteMiddlewareMatrixTest.php
+  s_30332d8b717ce6::t_13fdcab963b54d 8
+  s_30332d8b717ce6::t_9891e77fdd5543 166-168,172-173,178-182,184-192,194,196-201,212-213,223-226,229-231,233-237,240-245
+  s_4779c4cda417f6::t_b0124fb627d1a9 7,31-37,306-308,312-313,322-325,462-463
+  s_30332d8b717ce6::t_934741c068cc3b 21-24
+  s_30332d8b717ce6::t_5e13629e4799f1 28
+  s_30332d8b717ce6::t_f653d66bef0224 29-30,52-74
+  s_30332d8b717ce6::t_ba75bdae71142e 227
+  s_30332d8b717ce6::t_80255a02582d58 498-539
+  s_4779c4cda417f6::t_4002f3f44d5662 110,129,148-152
+  s_30332d8b717ce6::t_6c23616b4a94b8 174
+  s_30332d8b717ce6::t_c5eccfb0cccf7e 11-12
+  s_30332d8b717ce6::t_3c9c7533b63e5e 193
+  s_4779c4cda417f6::t_feb2f366758c6c 256-298
+  s_30332d8b717ce6::t_3297530a37a749 162,540-549
+  s_30332d8b717ce6::t_c4b84e5106461b 163-165,169-171,175-177,183,195,202-211,214-222,228,232,238-239,246-255,299-300
+  s_30332d8b717ce6::t_2584ec5b93bfea 75-76
+  s_4779c4cda417f6::t_15ca47e631c8b7 153
+backend/tests/TestCase.php
+  s_4779c4cda417f6::t_f64c01a022c319 11-19
+  s_4779c4cda417f6::t_a2ce5f104ef38a 10
+backend/app/Support/AuthOriginConfig.php
+  s_4779c4cda417f6::t_c339fb7ab5695f 81-107,124-133
+  s_4779c4cda417f6::t_00e18da686fa81 134
+backend/routes/web.php
+  s_4779c4cda417f6::t_a5678c2beea908 6,16,19-21,25,50
+backend/app/Providers/Filament/AdminPanelProvider.php
+  s_4779c4cda417f6::t_bad523c35c55ec 9,51
+backend/tests/Feature/Updater/V2/CutoverHttpTest.php
+  s_4779c4cda417f6::t_b7122068cee004 672-676,679
+backend/routes/api.php
+  s_4779c4cda417f6::t_fdeaa2ae496e21 39,43,60,69,240,243-244
+backend/bootstrap/app.php
+  s_4779c4cda417f6::t_776e642d53c7de 76
+  s_4779c4cda417f6::t_e5a950929ac257 3,65-67
+  s_4779c4cda417f6::t_a2468045514803 6
+  s_4779c4cda417f6::t_3aeb637e5e8aef 16,69,73
+  s_4779c4cda417f6::t_a5237b3413f7cc 68,70-72,74-75
+  s_4779c4cda417f6::t_b2d89434ed71c6 91-93
+backend/tests/Feature/Middleware/CmsOriginGuardTest.php
+  s_30332d8b717ce6::t_420c702989a66c 417,419-428
+  s_4779c4cda417f6::t_57449b67362690 66-67
+  s_4779c4cda417f6::t_3aeb637e5e8aef 12-13,18
+  s_4779c4cda417f6::t_38c8c1fef40474 115
+  s_30332d8b717ce6::t_8901726027c1ec 511
+  s_4779c4cda417f6::t_06fac056e91394 128
+  s_4779c4cda417f6::t_4534631f3ebc80 20-21,90,94,119-127,129-142
+  s_4779c4cda417f6::t_b3a63f3f644a0f 9-11,304-308,318-343
+  s_4779c4cda417f6::t_eeb360ba21ff6c 88
+  s_30332d8b717ce6::t_b5d6fa6ce3deb1 1-6,14,19,22-65,68-81,143-303,309-317,344-416,418,429-510,512-516
+  s_4779c4cda417f6::t_d0865c539597ef 96-103
+  s_4779c4cda417f6::t_8c3c1a7bcfff4c 7-8,15-17,82-87,89,91-93,95,104-114,116-118
+backend/app/Http/Middleware/EnsureApiHost.php
+  s_4779c4cda417f6::t_b2d89434ed71c6 44,47-49
+  s_4779c4cda417f6::t_e1ee6d1d9e1f66 1-11,13-14,16,23-24,26-41,50-51
+  s_4779c4cda417f6::t_a901c7d12b908a 15,17-22,42-43,45-46
+  s_4779c4cda417f6::t_8c30de5a09140e 12,25
+backend/app/Http/Middleware/RequireCmsOrigin.php
+  s_4779c4cda417f6::t_2c558fbc0fc598 1-11,13-21,23-37
+  s_4779c4cda417f6::t_8c30de5a09140e 12,22
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "b92110c79551a663c9178cb6da3f1b24b3c623da",
+  "prompts": {},
+  "sessions": {
+    "s_30332d8b717ce6": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_ea818241cffeVvR6I02BkCoEnC",
+        "model": "unknown"
+      },
+      "human_author": "ragrin <kwanterpepen@gmail.com>"
+    },
+    "s_4779c4cda417f6": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_eb123a902ffe1LpXBio1O56Hcf",
+        "model": "unknown"
+      },
+      "human_author": "ragrin <kwanterpepen@gmail.com>"
+    }
+  }
+}
