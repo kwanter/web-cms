@@ -1,0 +1,40 @@
+ops/scripts/session-cutover-docs.test.sh
+  s_4779c4cda417f6::t_ed4e46001b00f6 1-21,29-55
+  s_4779c4cda417f6::t_411a8d205adb62 22,24-28
+  s_4779c4cda417f6::t_36db1a23a786b0 23
+ops/DEPLOYMENT.md
+  s_4779c4cda417f6::t_9e2cd83ab4d353 14-19,25-26,450-454
+  s_4779c4cda417f6::t_9fc0ffa1ec7b90 392-397
+  s_4779c4cda417f6::t_f4a13b287708f7 118,120,127-128,250,343-345,367-369,389
+  s_4779c4cda417f6::t_d1add0a5563ca0 185,197-201,206,390-391,398-399
+  s_4779c4cda417f6::t_cfdcbc5a2cda68 108,244,246-247
+  s_4779c4cda417f6::t_d332047e134732 28,116,165-168,245,341,361,419-422
+docs/ARCHITECTURE.md
+  s_4779c4cda417f6::t_1c0012d467b0b7 71-74
+ops/CPANEL_DEPLOYMENT.md
+  s_4779c4cda417f6::t_75ffeed8b4df55 5-8,1533-1712
+  s_4779c4cda417f6::t_f4a13b287708f7 68,112,198-202,361,373-374,419-420,435,709,711,713,731-732,951,1118-1120,1176-1178,1393-1394
+  s_4779c4cda417f6::t_9fc0ffa1ec7b90 69,71,252,931
+  s_4779c4cda417f6::t_d1add0a5563ca0 549-550,563-571
+  s_4779c4cda417f6::t_d332047e134732 72,108,197,345,418,484-487,494,705,828-831,888-891,946,1116,1170,1313-1316,1523-1526
+  s_4779c4cda417f6::t_cfdcbc5a2cda68 109-111,179-180,370,495-497,688,945,947-948,1392
+ops/ENVIRONMENT.md
+  s_4779c4cda417f6::t_d332047e134732 11
+  s_4779c4cda417f6::t_9e2cd83ab4d353 8-10,14-16,22-27,47,56,63-64,101-103
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "509a6f92707622d62e89922264422c417064e048",
+  "prompts": {},
+  "sessions": {
+    "s_4779c4cda417f6": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_eb123a902ffe1LpXBio1O56Hcf",
+        "model": "unknown"
+      },
+      "human_author": "ragrin <kwanterpepen@gmail.com>"
+    }
+  }
+}
