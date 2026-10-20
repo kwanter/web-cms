@@ -1,0 +1,44 @@
+backend/config/app.php
+  s_4779c4cda417f6::t_9f0d58869ab134 57-58
+plan-cms-origin-isolation-2026-10-19.md
+  s_4779c4cda417f6::t_ca346016e092a9 382-384,388,391,394-399,593-596
+  s_4779c4cda417f6::t_f26a7b73419179 370
+backend/tests/Feature/PreviewApiTest.php
+  s_1060580276dea4::t_59e4c32e82c24b 383-450,452-466,468-486,488-493,505-512,514-542
+  s_1060580276dea4::t_82585652effa87 451,467,487,513
+  s_1060580276dea4::t_7ef8a671cabd58 16
+  s_1060580276dea4::t_63cb656b489887 34-49,56-58
+  s_1060580276dea4::t_5776c1a5f6448f 9,11-12,17
+  s_4779c4cda417f6::t_bfc5f6839ae41f 591
+  s_4779c4cda417f6::t_71137e80f6c518 494-504
+  s_1060580276dea4::t_5bb53e0f71c01e 606-732,734-757
+  s_1060580276dea4::t_1143cef421d763 733
+backend/app/Support/PreviewUrl.php
+  s_4779c4cda417f6::t_9f0d58869ab134 8-9,20-29
+docs/ARCHITECTURE.md
+  s_4779c4cda417f6::t_ca346016e092a9 57
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "4f9a00f8fe27e32aa4dd02933ef1c7d8e83ba5de",
+  "prompts": {},
+  "sessions": {
+    "s_1060580276dea4": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_ea711bb8dffeZePaoTWVwxGerI",
+        "model": "unknown"
+      },
+      "human_author": "ragrin <kwanterpepen@gmail.com>"
+    },
+    "s_4779c4cda417f6": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_eb123a902ffe1LpXBio1O56Hcf",
+        "model": "unknown"
+      },
+      "human_author": "ragrin <kwanterpepen@gmail.com>"
+    }
+  }
+}
