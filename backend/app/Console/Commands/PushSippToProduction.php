@@ -8,6 +8,7 @@ use App\Models\CaseStatistic;
 use App\Models\Setting;
 use App\Models\SippSchedule;
 use App\Services\Integrations\SippSyncService;
+use App\Support\AuthOriginConfig;
 use App\Support\Net\SafeOutboundUrl;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Http;
@@ -19,15 +20,15 @@ use Throwable;
  * then pushes the staged rows to the production CMS, whose own outbound
  * connection to SIPP is refused by the network path.
  *
- *   php artisan sipp:push --target=https://api.pn-tanahgrogot.go.id --token=…
+ *   php artisan sipp:push --target=https://api.admin.pn-tanahgrogot.go.id --token=…
  *
- * The token comes from `php artisan sipp:push-token <email>` run once on
+ * The token comes from `php artisan sipp:push-token <nip>` run once on
  * production (Sanctum personal access token, admin_it user).
  */
 class PushSippToProduction extends Command
 {
     protected $signature = 'sipp:push
-        {--target= : Base URL of the production CMS API, e.g. https://api.pn-tanahgrogot.go.id}
+        {--target= : Base URL of the production CMS API, e.g. https://api.admin.pn-tanahgrogot.go.id}
         {--token= : Sanctum token issued from the dashboard or `sipp:push-token`}
         {--sipp-api-key= : SIPP API key; persisted in this runner\'s settings when given}
         {--month= : Statistics month (01-12). Defaults to the current month}
@@ -44,9 +45,13 @@ class PushSippToProduction extends Command
         $apiKey = (string) $this->option('sipp-api-key');
 
         if ($target === '') {
-            $this->error('Opsi --target wajib diisi (mis. https://api.pn-tanahgrogot.go.id).');
+            try {
+                $target = AuthOriginConfig::cmsApiUrl();
+            } catch (\InvalidArgumentException $exception) {
+                $this->error($exception->getMessage());
 
-            return self::FAILURE;
+                return self::FAILURE;
+            }
         }
 
         if ($token === '') {

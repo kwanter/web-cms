@@ -14,6 +14,7 @@ use App\Services\Integrations\IntegrationRunCoordinator;
 use App\Services\Integrations\IntegrationSettings;
 use App\Services\Integrations\Sipp\SippScheduleRepository;
 use App\Services\Integrations\SippSyncService;
+use App\Support\AuthOriginConfig;
 use App\Support\LikePattern;
 use App\Support\Net\HostDiagnostics;
 use App\Support\Net\SafeOutboundUrl;
@@ -218,11 +219,16 @@ class AdminSippScheduleController extends Controller
      */
     public function issuePushToken(Request $request): JsonResponse
     {
+        try {
+            $target = AuthOriginConfig::cmsApiUrl();
+        } catch (\InvalidArgumentException $exception) {
+            abort(503, $exception->getMessage());
+        }
         $token = $request->user()->createToken('office-sync');
 
         return response()->json([
             'token' => $token->plainTextToken,
-            'command' => 'php artisan sipp:push --target='.rtrim((string) config('app.url'), '/')
+            'command' => 'php artisan sipp:push --target='.$target
                 .' --token='.$token->plainTextToken,
         ]);
     }

@@ -105,6 +105,31 @@ final class AuthOriginConfig
         return 'api.'.$cmsHost;
     }
 
+    /** Explicit origin used by generated office-runner commands, never APP_URL. */
+    public static function cmsApiUrl(): string
+    {
+        $raw = config('services.cms_api_url');
+        $error = 'CMS_API_URL must be configured as the clean, isolated CMS API origin.';
+        if (! is_string($raw) || ! filter_var(trim($raw), FILTER_VALIDATE_URL)) {
+            throw new \InvalidArgumentException($error);
+        }
+        $parts = parse_url(trim($raw));
+        if (! is_array($parts) || isset($parts['user']) || isset($parts['pass']) || isset($parts['query']) || isset($parts['fragment'])
+            || ! in_array($parts['path'] ?? '', ['', '/'], true)) {
+            throw new \InvalidArgumentException($error);
+        }
+        $host = strtolower($parts['host'] ?? '');
+        $scheme = strtolower($parts['scheme'] ?? '');
+        $local = app()->environment(['local', 'testing'])
+            && in_array($host, ['localhost', '127.0.0.1', '[::1]'], true);
+        if ((! $local && ($scheme !== 'https' || $host !== self::cmsApiHost() || $host === self::publicApiHost()))
+            || ($local && ! in_array($scheme, ['http', 'https'], true))) {
+            throw new \InvalidArgumentException($error);
+        }
+
+        return $scheme.'://'.$host.(isset($parts['port']) ? ':'.$parts['port'] : '');
+    }
+
     private static function hostFor(?string $frontend): ?string
     {
         if ($frontend === null) {

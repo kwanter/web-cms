@@ -6,6 +6,8 @@ namespace Tests\Feature;
 
 use App\Models\Setting;
 use App\Models\User;
+use App\Services\Integrations\SippSyncService;
+use App\Services\Integrations\SippSyncSummary;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
@@ -27,6 +29,11 @@ class SippPushCommandTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+
+        config([
+            'app.url' => 'https://api.pn-tanahgrogot.go.id',
+            'services.cms_api_url' => 'https://api.admin.pn-tanahgrogot.go.id',
+        ]);
 
         foreach ([
             'sipp_api_url' => self::SIPP_API,
@@ -179,6 +186,7 @@ class SippPushCommandTest extends TestCase
         ]);
 
         $this->artisan('sipp:push-token', ['nip' => '198710102010011001'])
+            ->expectsOutputToContain('--target=https://api.admin.pn-tanahgrogot.go.id')
             ->assertSuccessful();
 
         $this->assertSame(1, $admin->tokens()->count());
@@ -212,6 +220,48 @@ class SippPushCommandTest extends TestCase
         // The API path was used (key accepted), not the HTML scrape.
         Http::assertSent(fn (Request $request) => str_contains($request->url(), 'sipp-api/api/v1/jadwal-sidang')
             && $request->hasHeader('X-API-KEY', 'sipp_runner_key'));
+    }
+
+    public function test_default_runner_target_comes_from_cms_api_url(): void
+    {
+        $this->mock(SippSyncService::class)
+            ->shouldReceive('syncRollingWindow')->once()
+            ->andReturn(new SippSyncSummary('success', successfulDates: [now()->toDateString()]));
+        // Stop before DNS/network while proving the resolved endpoint reaches
+        // the sending path. Reverting the default to public APP_URL fails here.
+        Http::shouldReceive('timeout')->with(120)->once()
+            ->andThrow(new \RuntimeException('fixture transport stopped'));
+
+        $this->artisan('sipp:push', [
+            '--token' => 'test-token',
+            '--skip-statistics' => true,
+        ])->expectsOutputToContain('Gagal mengirim ke https://api.admin.pn-tanahgrogot.go.id/api/v1/admin/sipp-schedules/import: fixture transport stopped')
+            ->assertFailed();
+    }
+
+    public function test_missing_default_target_fails_before_sync_or_network(): void
+    {
+        config(['services.cms_api_url' => null]);
+        Http::fake();
+
+        $this->artisan('sipp:push', ['--token' => 'test-token'])
+            ->expectsOutputToContain('CMS_API_URL')
+            ->assertFailed();
+
+        Http::assertNothingSent();
+        $this->assertDatabaseCount('integration_runs', 0);
+    }
+
+    public function test_token_issuer_rejects_missing_target_before_creating_a_token(): void
+    {
+        config(['services.cms_api_url' => null]);
+        $admin = User::factory()->create(['nip' => '198710102010011002', 'role' => 'admin_it', 'is_active' => true]);
+
+        $this->artisan('sipp:push-token', ['nip' => $admin->nip])
+            ->expectsOutputToContain('CMS_API_URL')
+            ->assertFailed();
+
+        $this->assertSame(0, $admin->tokens()->count());
     }
 
     public function test_local_sync_rows_are_staged_before_pushing(): void

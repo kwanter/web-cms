@@ -20,7 +20,7 @@ that:
 
 * resolves `sipp.pn-tanahgrogot.go.id` to the LAN address and reaches it on
   port 443, and
-* has outbound internet to `api.pn-tanahgrogot.go.id`, and
+* has outbound internet to `api.admin.pn-tanahgrogot.go.id`, and
 * runs **PHP 8.3+ CLI** with `curl`, `mbstring`, `openssl`, `json`, plus a PDO
   driver for its staging database (`pdo_mysql` or `pdo_sqlite`).
 
@@ -121,6 +121,14 @@ Redeploying the runner after a code change is a `tar` of `backend/` (excluding
 
 ## One-time setup
 
+After the origin-isolation release, set `CMS_API_URL` on both the production
+backend and the office runner to `https://api.admin.pn-tanahgrogot.go.id`.
+Generated instructions and an omitted `--target` use this setting, never the
+public `APP_URL`. Existing explicit `--target` overrides remain supported; update
+the runner's `SIPP_PUSH_TARGET` as well. Missing or invalid configured CMS targets
+fail before a token is issued. Existing personal access tokens are not revoked
+by browser-session cleanup. Do not copy tokens into a release package or logs.
+
 1. **On the dashboard** (no terminal needed on the hosting):
 
    `/cms/dashboard/sipp-schedules` → card **"Sinkronisasi dari Jaringan Kantor"** →
@@ -136,7 +144,7 @@ Redeploying the runner after a code change is a `tar` of `backend/` (excluding
 
    ```bash
    # /opt/web-cms-runner/sipp-push.env
-   SIPP_PUSH_TARGET=https://api.pn-tanahgrogot.go.id
+   SIPP_PUSH_TARGET=https://api.admin.pn-tanahgrogot.go.id
    SIPP_PUSH_TOKEN=<token-from-step-1>
    SIPP_API_KEY=<sipp_…>
    ```
