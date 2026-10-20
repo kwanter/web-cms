@@ -272,23 +272,33 @@ effective session-driver values are verification gates, not assumed facts.
 - **File Impact:**
   `backend/app/Http/Middleware/RequireCmsOrigin.php` (new),
   `backend/app/Http/Middleware/EnsureApiHost.php` (new),
-  `backend/routes/api.php`, `backend/routes/web.php`,
+  `backend/app/Support/AuthOriginConfig.php`,
+  `backend/bootstrap/app.php`, `backend/routes/api.php`,
+  `backend/routes/web.php`,
+  `backend/app/Providers/Filament/AdminPanelProvider.php`,
   `backend/tests/Feature/Middleware/RouteMiddlewareMatrixTest.php`,
-  `backend/tests/Feature/Middleware/CmsOriginGuardTest.php` (new) — **Size L**.
-- [ ] **Step 1 (RED):** Add matrix tests proving `api.pn` rejects admin/auth,
-  Sanctum, Filament, and updater routes; `api.admin` accepts intended API and
-  web routes; stateful admin endpoints reject missing/public `Origin`; and
-  personal-token imports remain valid without a browser Origin. Confirm focused
+  `backend/tests/Feature/Middleware/CmsOriginGuardTest.php` (new),
+  `backend/tests/Feature/Updater/V2/CutoverHttpTest.php`,
+  `backend/tests/TestCase.php`,
+  `backend/tests/Unit/Support/AuthOriginConfigTest.php` — **Size L**.
+- [x] **Step 1 (RED):** Add two-way host matrix tests for public and CMS API/web
+  routes, including Filament Livewire update; verify trusted-proxy forwarded-host
+  spoofing cannot cross the boundary. Prove wrong-host personal-token imports
+  create no records or integration runs, while valid admin-host imports work
+  without a browser Origin. Pin Sanctum CSRF and Filament routes. Confirm focused
   tests fail.
-- [ ] **Step 2 (GREEN):** Add host enforcement and exact CMS-Origin validation
-  before stateful controllers. Trust only the configured request Host provided
-  by the known reverse-proxy topology; do not authorize from an untrusted
-  forwarded-host header.
-- [ ] **Step 3 (VERIFY):** Run
-  `cd backend && php artisan test --filter='RouteMiddlewareMatrixTest|CmsOriginGuardTest|SippPushImportTest'`.
+- [x] **Step 2 (GREEN):** Register path-aware browser-Origin protection in the
+  `web` middleware group for auth/admin/CSRF endpoints, and apply host guards to
+  explicit public/admin API groups, web cutover routes, Filament Livewire routes,
+  and the Filament panel. Require exact `Origin` equality for stateful
+  browser-session routes. Use the original `Host`, not `X-Forwarded-Host`, for
+  host authorization; the documented reverse proxy preserves the original Host.
+- [x] **Step 3 (VERIFY):** Run
+  `cd backend && php artisan test --filter='RouteMiddlewareMatrixTest|CmsOriginGuardTest|AuthOriginConfigTest|CutoverHttpTest|SippPushImportTest'`.
   Check route list/middleware order and confirm public signed reads remain
-  available on `api.pn`.
-- [ ] **Step 4 (COMMIT):** `feat(auth): enforce CMS API host boundary`
+  available on `api.pn`. Also run `composer test`, Pint, Larastan, and the
+  cPanel auth-origin preflight.
+- [x] **Step 4 (COMMIT):** `feat(auth): enforce CMS API host boundary`
 
 #### Ticket-005: Make SIPP diagnostics use safe HTTP methods
 

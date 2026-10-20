@@ -669,11 +669,14 @@ class CutoverHttpTest extends TestCase
         // controlled sub-test that boots a production environment.
         $this->app['env'] = 'production';
         config(['updater.v2.nonce.cache_store' => 'redis']);
-        // Re-login in the new environment.
-        $this->loginAsBrowser($this->operator);
+        $adminApi = 'https://api.admin.pn-tanahgrogot.go.id';
+        // Re-login on the production CMS API host in the new environment.
+        $this->browserGet($adminApi.'/admin/cutover-control');
+        $this->actingAs($this->operator, 'web');
+        $this->browserGet($adminApi.'/admin/cutover-control');
 
         try {
-            $response = $this->browserPost('/admin/cutover/issue', [
+            $response = $this->browserPost($adminApi.'/admin/cutover/issue', [
                 'update_id' => $update->id,
                 'action' => NonceAuthority::ACTION_ACTIVATE,
             ]);

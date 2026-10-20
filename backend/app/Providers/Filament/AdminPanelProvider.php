@@ -6,6 +6,7 @@ use App\Filament\Pages\Auth\Login;
 use App\Filament\Widgets\CmsOverviewWidget;
 use App\Filament\Widgets\IntegrationHealthWidget;
 use App\Filament\Widgets\RecentAuditLogsWidget;
+use App\Http\Middleware\EnsureApiHost;
 use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\AuthenticateSession;
 use Filament\Http\Middleware\DisableBladeIconComponents;
@@ -47,6 +48,7 @@ class AdminPanelProvider extends PanelProvider
                 RecentAuditLogsWidget::class,
             ])
             ->middleware([
+                EnsureApiHost::class.':cms',
                 EncryptCookies::class,
                 AddQueuedCookiesToResponse::class,
                 StartSession::class,
