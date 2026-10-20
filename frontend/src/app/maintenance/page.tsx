@@ -4,9 +4,13 @@ import Image from "next/image";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useState } from "react";
 
-import { getBrowserBackendOrigin } from "@/lib/api-config";
-
-const BACKEND_ORIGIN = getBrowserBackendOrigin();
+/**
+ * Same-origin health handler. The browser never calls the API origin
+ * directly: this Next handler (served on the public host) probes the public
+ * API server-side. In particular the public browser must never reach the
+ * nested CMS admin API origin.
+ */
+const HEALTH_PATH = "/api/health";
 
 function MaintenanceContent() {
   const searchParams = useSearchParams();
@@ -95,23 +99,38 @@ function RetryButton() {
     setLoading(true);
     setRetryState("idle");
     try {
-      const response = await fetch(`${BACKEND_ORIGIN}/api/v1/health`, {
+      const response = await fetch(HEALTH_PATH, {
         signal: AbortSignal.timeout(5_000),
       });
 
-      if (response.ok) {
-        const data: { maintenance?: boolean } = await response.json();
-        if (!data.maintenance) {
-          // Full reload is intentional: leaving maintenance mode must
-          // re-bootstrap the whole app, not SPA-navigate a degraded tree.
-          // eslint-disable-next-line @next/next/no-location-assign-relative-destination
-          window.location.href = "/";
-          return;
-        }
-        setRetryState("maintenance");
-      } else {
-        setRetryState("error");
+      if (!response.ok) {
+        // The same-origin handler itself failed — it never reached the API.
+        setRetryState("unreachable");
+        return;
       }
+
+      const data: { status?: string } = await response.json();
+
+      if (data.status === "ok") {
+        // Full reload is intentional: leaving maintenance mode must
+        // re-bootstrap the whole app, not SPA-navigate a degraded tree.
+        window.location.assign(new URL("/", window.location.href).href);
+        return;
+      }
+
+      if (data.status === "maintenance") {
+        setRetryState("maintenance");
+        return;
+      }
+
+      if (data.status === "error") {
+        setRetryState("error");
+        return;
+      }
+
+      // "unavailable" (or an unrecognised payload) — the API could not be
+      // reached or answered unusably. Uncertainty is never "all clear".
+      setRetryState("unreachable");
     } catch {
       // Network failure or timeout — the health endpoint never answered.
       setRetryState("unreachable");
