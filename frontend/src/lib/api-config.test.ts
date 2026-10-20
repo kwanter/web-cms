@@ -10,7 +10,10 @@ import {
   getBackendOrigin,
   getBrowserApiBase,
   getBrowserBackendOrigin,
+  getCmsFrontendOrigin,
   getFrontendOrigin,
+  getPublicMediaBase,
+  getPublicMediaOrigin,
   getServerApiBase,
   isServerApiConfigured,
   resolveBrowserMediaUrl,
@@ -23,8 +26,10 @@ const ENV_KEYS = [
   "BACKEND_API_BASE_URL",
   "NEXT_PUBLIC_BACKEND_API_BASE_URL",
   "NEXT_PUBLIC_BACKEND_URL",
+  "NEXT_PUBLIC_PUBLIC_MEDIA_BASE_URL",
   "BACKEND_API_SHARED_SECRET",
   "FRONTEND_URL",
+  "CMS_FRONTEND_URL",
   "NEXT_PHASE",
   "CI",
   "CI_ALLOW_EMPTY_CMS_PRERENDER",
@@ -208,12 +213,113 @@ describe("resolveMediaUrl matrix", () => {
       "https://api.example.com/api/v1/public";
     process.env.NEXT_PUBLIC_BACKEND_API_BASE_URL =
       "https://api.example.com/api/v1";
+    process.env.NEXT_PUBLIC_PUBLIC_MEDIA_BASE_URL =
+      "https://media.example.com";
     expect(resolveServerMediaUrl("posts/a.jpg")).toBe(
       "https://api.example.com/storage/posts/a.jpg",
     );
+    // The browser media resolver is bound to the PUBLIC media base, not to
+    // the browser/admin API base (CMS origin isolation, Ticket-008).
     expect(resolveBrowserMediaUrl("posts/a.jpg")).toBe(
-      "https://api.example.com/storage/posts/a.jpg",
+      "https://media.example.com/storage/posts/a.jpg",
     );
+  });
+});
+
+describe("public media base resolver", () => {
+  it("resolves public storage paths through the explicit public media base, never the CMS admin API base", () => {
+    process.env.NEXT_PUBLIC_BACKEND_API_BASE_URL =
+      "https://api.admin.example.com/api/v1";
+    process.env.NEXT_PUBLIC_PUBLIC_MEDIA_BASE_URL = "https://api.pn.example.com";
+
+    // The CMS/admin browser API stays on the admin origin ...
+    expect(getBrowserApiBase()).toBe("https://api.admin.example.com/api/v1");
+    expect(getBrowserBackendOrigin()).toBe("https://api.admin.example.com");
+    // ... while public media resolves on the public media origin.
+    expect(getPublicMediaOrigin()).toBe("https://api.pn.example.com");
+    expect(resolveBrowserMediaUrl("posts/a.jpg")).toBe(
+      "https://api.pn.example.com/storage/posts/a.jpg",
+    );
+    expect(resolveBrowserMediaUrl("/storage/posts/a.jpg")).toBe(
+      "https://api.pn.example.com/storage/posts/a.jpg",
+    );
+    expect(resolveBrowserMediaUrl("storage/posts/a.jpg")).toBe(
+      "https://api.pn.example.com/storage/posts/a.jpg",
+    );
+  });
+
+  it("normalizes a trailing slash on the public media base", () => {
+    process.env.NEXT_PUBLIC_PUBLIC_MEDIA_BASE_URL = "https://api.pn.example.com/";
+    expect(getPublicMediaBase()).toBe("https://api.pn.example.com");
+    expect(getPublicMediaOrigin()).toBe("https://api.pn.example.com");
+  });
+
+  it("falls back to the inert loopback default when unset", () => {
+    expect(getPublicMediaBase()).toBe("http://localhost:8000");
+    expect(getPublicMediaOrigin()).toBe("http://localhost:8000");
+  });
+
+  it("rejects a non-absolute public media base without echoing it", () => {
+    const raw = "api.pn.example.com";
+    process.env.NEXT_PUBLIC_PUBLIC_MEDIA_BASE_URL = raw;
+
+    expect(() => getPublicMediaBase()).toThrow(ApiConfigError);
+    expect(() => getPublicMediaBase()).toThrow(/absolute http\(s\) URL/);
+    try {
+      getPublicMediaBase();
+    } catch (err) {
+      expect(String(err)).not.toContain(raw);
+    }
+  });
+
+  it("rejects a public media base that carries a path (it is an origin, not an API base)", () => {
+    const raw = "https://api.pn.example.com/api/v1";
+    process.env.NEXT_PUBLIC_PUBLIC_MEDIA_BASE_URL = raw;
+
+    expect(() => getPublicMediaBase()).toThrow(/origin/);
+    try {
+      getPublicMediaBase();
+    } catch (err) {
+      expect(String(err)).not.toContain(raw);
+    }
+  });
+
+  it("rejects a public media base with credentials without echoing userinfo", () => {
+    const raw = "https://user:p4ssw0rd@api.pn.example.com";
+    process.env.NEXT_PUBLIC_PUBLIC_MEDIA_BASE_URL = raw;
+
+    expect(() => getPublicMediaBase()).toThrow(ApiConfigError);
+    try {
+      getPublicMediaBase();
+    } catch (err) {
+      expect(String(err)).not.toContain("p4ssw0rd");
+      expect(String(err)).not.toContain("user:");
+    }
+  });
+});
+
+describe("CMS frontend origin resolver", () => {
+  it("reports the CMS frontend origin, and null when it is not configured", () => {
+    expect(getCmsFrontendOrigin()).toBeNull();
+    process.env.CMS_FRONTEND_URL = "https://admin.pn.example.com";
+    expect(getCmsFrontendOrigin()).toBe("https://admin.pn.example.com");
+  });
+
+  it.each([
+    "https://admin.pn.example.com/cms",
+    "https://admin.pn.example.com?x=1",
+    "https://admin.pn.example.com#fragment",
+    "https://operator:secret@admin.pn.example.com",
+  ])("rejects a CMS frontend URL that is not an exact origin: %s", (raw) => {
+    process.env.CMS_FRONTEND_URL = raw;
+    expect(getCmsFrontendOrigin()).toBeNull();
+  });
+
+  it("returns null for a malformed CMS frontend URL instead of throwing", () => {
+    process.env.CMS_FRONTEND_URL = "not-a-url";
+    expect(getCmsFrontendOrigin()).toBeNull();
+    process.env.CMS_FRONTEND_URL = "ftp://admin.pn.example.com";
+    expect(getCmsFrontendOrigin()).toBeNull();
   });
 });
 
@@ -271,7 +377,7 @@ describe("direct env-reader discipline", () => {
     path.join("src", "lib", "cms-transport.ts"),
   ]);
   const PATTERN =
-    /process\.env\.(BACKEND_API_BASE_URL|NEXT_PUBLIC_BACKEND_API_BASE_URL|NEXT_PUBLIC_BACKEND_URL|BACKEND_API_SHARED_SECRET|FRONTEND_URL)/;
+    /process\.env\.(BACKEND_API_BASE_URL|NEXT_PUBLIC_BACKEND_API_BASE_URL|NEXT_PUBLIC_BACKEND_URL|NEXT_PUBLIC_PUBLIC_MEDIA_BASE_URL|BACKEND_API_SHARED_SECRET|FRONTEND_URL|CMS_FRONTEND_URL)/;
 
   function listTsFiles(dir: string, acc: string[] = []): string[] {
     if (!statSync(dir, { throwIfNoEntry: false })?.isDirectory()) return acc;

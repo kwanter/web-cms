@@ -45,6 +45,23 @@ describe("GET /api/attachment/[...path]", () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
+  it("pins the upstream to the configured server API base and never to the request host", async () => {
+    // The browser must never supply the proxy's upstream origin: the upstream
+    // is always the server-only BACKEND_API_BASE_URL (public API origin).
+    fetchMock.mockResolvedValue(upstreamPdf());
+
+    const response = await GET(
+      new Request("https://attacker.example/api/attachment/attachments/report.pdf"),
+      ctx(["attachments", "report.pdf"]),
+    );
+
+    expect(response.status).toBe(200);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    const [upstreamUrl] = fetchMock.mock.calls[0] as [string];
+    expect(upstreamUrl).toBe("https://api.example.go.id/storage/attachments/report.pdf");
+    expect(upstreamUrl).not.toContain("attacker.example");
+  });
+
   it("rejects PDF traversal without leaking a response body", async () => {
     const response = await GET(
       new Request("https://test.test/api/attachment/x"),
