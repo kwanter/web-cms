@@ -1,0 +1,56 @@
+plan-cms-origin-isolation-2026-10-19.md
+  s_4779c4cda417f6::t_5e51c71866aa1d 410-412,417,420,428,439-440,446-449,459-461,475-479
+  s_4779c4cda417f6::t_da435477022bec 441,462-465,487-489
+  s_4779c4cda417f6::t_36082d016235be 480-483
+frontend/.env.example
+  s_4779c4cda417f6::t_5e51c71866aa1d 41-43
+  s_2805e2988a5e0d::t_cac252d646b0d1 8-13
+  s_2805e2988a5e0d::t_d4e4dd3d758ff7 37-40,44
+  s_2805e2988a5e0d::t_cdde0ff448849d 45
+frontend/src/lib/api-config.test.ts
+  s_4779c4cda417f6::t_177f3c36638381 308-315
+  s_2805e2988a5e0d::t_7190576ee7e844 13,15-16,29,32
+  s_2805e2988a5e0d::t_27db5fb1940788 216-217,221-222,224,229-307,316-324
+  s_2805e2988a5e0d::t_c435b34b653f86 380
+  s_2805e2988a5e0d::t_9f3cb1bf2755bc 325
+frontend/src/lib/api-config.ts
+  s_2805e2988a5e0d::t_0a23c06fe9705b 49
+  s_4779c4cda417f6::t_90ecb84f731d5e 255-256
+  s_2805e2988a5e0d::t_3cdf0a65ef376a 34,207-254,257-261
+  s_2805e2988a5e0d::t_c718e2bd47e1d4 206,339-344,348
+  s_2805e2988a5e0d::t_02e1924a29de98 17,19,21,25-33
+  s_2805e2988a5e0d::t_d36314b5bfd114 262
+frontend/src/lib/attachment.ts
+  s_2805e2988a5e0d::t_64b23fa86456d8 8
+  s_2805e2988a5e0d::t_70b389cce30a85 112-139,151
+frontend/src/app/api/attachment/[...path]/route.test.ts
+  s_2805e2988a5e0d::t_b7a808711c4b58 48-64
+frontend/src/lib/attachment.test.ts
+  s_2805e2988a5e0d::t_bb4726ed3721fc 22-25
+  s_2805e2988a5e0d::t_2d7673067a3474 148-166
+  s_2805e2988a5e0d::t_1d56db4aa055c3 167
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "e0abae39ee9a6765cbacb0a7b2374c209300890b",
+  "prompts": {},
+  "sessions": {
+    "s_2805e2988a5e0d": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_ea711bbf7ffe6w8fUFmpUXEI7V",
+        "model": "unknown"
+      },
+      "human_author": "ragrin <kwanterpepen@gmail.com>"
+    },
+    "s_4779c4cda417f6": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_eb123a902ffe1LpXBio1O56Hcf",
+        "model": "unknown"
+      },
+      "human_author": "ragrin <kwanterpepen@gmail.com>"
+    }
+  }
+}
