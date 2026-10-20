@@ -111,3 +111,38 @@
 <!-- checkpoint-tail: Plan remediation adds legacy-cookie expiry coverage and a driver-aware operator cutover checklist; projected readiness 94/100 pending re-audit. -->
 
 ---
+
+## Session Checkpoint: 2026-10-20 — Ticket-004 Implementation
+
+- **Active Memory Path:** `instructions/memory.instructions.md`
+- **Current SDLC Phase:** Implementation (Ticket-004 complete; the 18-ticket plan remains in progress).
+- **Active Artifacts:**
+  - `docs/superpowers/specs/2026-10-19-cms-origin-isolation-design.md` — Status: approved by user; document review pending.
+  - `docs/adr/0010-cms-origin-isolation.md` — Status: accepted.
+  - `plan-cms-origin-isolation-2026-10-19.md` — Status: Ticket-004 complete; remaining tickets pending.
+- **Achieved Milestones:**
+  - Committed Ticket-004 as `b92110c7` on `feature/cms-origin-isolation`; no push or deployment. The code worktree was clean after commit; this checkpoint is the only current uncommitted change.
+  - Added exact CMS-Origin validation for stateful auth/admin API and Sanctum CSRF-cookie requests; host guards cover public/CMS API groups, Filament, Livewire, and updater routes.
+  - Removed `X-Forwarded-Host` from Laravel's trusted proxy header mask. The reverse proxy must preserve the original `Host` header.
+  - Full backend suite: 1,367 passed, 1 existing skipped, 7,465 assertions. Pint, Larastan, and cPanel auth-origin preflight passed.
+- **Dead-Ends (Do NOT Repeat):**
+  - **Attempted:** Use an empty-payload `POST /livewire/update` response as proof of host-guard behavior.
+  - **Reason:** Livewire itself returns 404 when the request has no component payload, independently of the host guard.
+  - **Note:** Test the path-aware middleware directly and pin its presence/order before session startup.
+  - **Attempted:** Trust `X-Forwarded-Host` when selecting an API host.
+  - **Reason:** Symfony honors that header from a configured trusted proxy; a forged value could select the CMS host.
+  - **Note:** Do not trust its header bit; preserve the original `Host` at the proxy.
+- **Updated Files:**
+  - Ticket-004 middleware, route/bootstrap wiring, tests, and plan — committed in `b92110c7`.
+  - `instructions/memory.instructions.md` — appended this checkpoint.
+- **Decisions Made:**
+  - Only stateful browser auth/admin and Sanctum CSRF routes require exact CMS Origin; Filament, Livewire, and updater surfaces receive host-boundary enforcement.
+  - No production DNS, environment, session-store, deployment, or push changes were made.
+- **Next Action / Pending:**
+  - Continue sequentially with Ticket-005, then complete the Phase 1 verification and approval gate.
+  - Before production cutover, complete Tickets 012–018: explicit admin API build inputs (012), artifact receipts (013), SIPP runner migration (014), proxy/host rehearsal (015), operator-confirmed effective `SESSION_DRIVER` and source of truth (016), cookie/session runbook (017), and full host/trust matrix plus approval (018).
+  - Ticket-009 handles the same-origin maintenance health handler. Keep production DNS, environment, session revocation, and deployment behind separate operator approval.
+
+<!-- checkpoint-tail: Ticket-004 is locally committed and verified; continue sequential plan work, with production cutover gated on Tickets 012–018 and operator approval. -->
+
+---
