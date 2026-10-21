@@ -3,8 +3,9 @@
 Target: shared hosting / cPanel deployment for PN Tanah Grogot Web CMS.
 
 For the split public/CMS topology, the [CMS origin isolation cutover](#cms-origin-isolation-cutover)
-below supersedes older test-host examples. No procedure here authorizes a
-production action without the operator's separate approval.
+below supersedes older test-host examples. Rehearse it first with
+[the hosting rehearsal checklist](HOSTING-REHEARSAL.md). No procedure here
+authorizes a production action without the operator's separate approval.
 
 Repo layout:
 
