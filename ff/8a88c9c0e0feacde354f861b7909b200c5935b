@@ -1,0 +1,21 @@
+frontend/scripts/check-browser-artifact.mjs
+  s_4779c4cda417f6::t_ea37a7a844375b 102-109
+VERSION
+  s_4779c4cda417f6::t_a5962a605a9b69 1
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "ff8a88c9c0e0feacde354f861b7909b200c5935b",
+  "prompts": {},
+  "sessions": {
+    "s_4779c4cda417f6": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_eb123a902ffe1LpXBio1O56Hcf",
+        "model": "unknown"
+      },
+      "human_author": "ragrin <kwanterpepen@gmail.com>"
+    }
+  }
+}
