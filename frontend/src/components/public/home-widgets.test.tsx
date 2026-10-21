@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it } from "vitest";
 
 import {
   AchievementWidget,
+  RoleModelAgenPerubahanWidget,
   SurveySidebarWidget,
   UcapanWidget,
 } from "@/components/public/home-widgets";
@@ -48,5 +49,15 @@ describe("homepage Sidebar labels", () => {
 
     expect(screen.getByText(/50 responden/)).toBeInTheDocument();
     expect(screen.queryByText(/50 mengisi/)).not.toBeInTheDocument();
+  });
+
+  it("renders Role Model and Agen Perubahan links with correct targets", () => {
+    render(<RoleModelAgenPerubahanWidget />);
+
+    const roleModelLink = screen.getByRole("link", { name: /role model/i });
+    expect(roleModelLink).toHaveAttribute("href", "/halaman/profil-role-model");
+
+    const agenPerubahanLink = screen.getByRole("link", { name: /agen perubahan/i });
+    expect(agenPerubahanLink).toHaveAttribute("href", "/halaman/profil-agen-perubahan");
   });
 });
