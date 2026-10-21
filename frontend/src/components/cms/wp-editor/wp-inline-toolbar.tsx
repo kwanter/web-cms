@@ -35,12 +35,14 @@ import {
   StretchHorizontal,
   Table2,
   FileText,
+  Images,
   TextAlignJustify,
   Trash2,
   Undo2,
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
+import { getActiveGalleryRange } from "@/components/cms/wp-editor/wp-gallery-node";
 import {
   duplicateWpBlock,
   getWpToolbarBlockType,
@@ -242,7 +244,7 @@ function TableInsertPicker({ editor }: { editor: Editor }) {
   );
 }
 
-export function WpInlineToolbar({ editor, onImage, onFile }: { editor: Editor | null; onImage: () => void; onFile: () => void }) {
+export function WpInlineToolbar({ editor, onImage, onFile, onEditGallery }: { editor: Editor | null; onImage: () => void; onFile: () => void; onEditGallery?: () => void }) {
   useToolbarTick(editor);
   const toolbarRef = useRef<HTMLDivElement>(null);
   const [linkPanelOpen, setLinkPanelOpen] = useState(false);
@@ -273,6 +275,7 @@ export function WpInlineToolbar({ editor, onImage, onFile }: { editor: Editor | 
 
   const blockType = getWpToolbarBlockType(editor);
   const inTable = editor.isActive("table");
+  const galleryActive = Boolean(onEditGallery && getActiveGalleryRange(editor));
   const normalizedLink = normalizeEditorLinkHref(linkHref);
 
   const toggleLinkPanel = () => {
@@ -394,6 +397,9 @@ export function WpInlineToolbar({ editor, onImage, onFile }: { editor: Editor | 
       <ToolButton label="Separator" onClick={() => editor.chain().focus().setHorizontalRule().run()}><SeparatorHorizontal className="size-4" /></ToolButton>
       <ToolButton label="Image" onClick={onImage}><ImageIcon className="size-4" /></ToolButton>
       <ToolButton label="Sisipkan file" onClick={onFile}><FileText className="size-4" /></ToolButton>
+      {galleryActive && onEditGallery ? (
+        <ToolButton label="Edit galeri" onClick={onEditGallery}><Images className="size-4" /></ToolButton>
+      ) : null}
       </div>
       {linkPanelOpen ? (
         <div data-testid="wp-link-panel" className="w-full max-w-full rounded-xl border border-slate-200 bg-white p-3 shadow-md shadow-slate-900/5">

@@ -1,6 +1,96 @@
 import { Node } from "@tiptap/core";
+import { NodeSelection } from "@tiptap/pm/state";
+
+import type { Node as ProseMirrorNode } from "@tiptap/pm/model";
+import type { Editor } from "@tiptap/react";
 
 type GalleryColumns = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8;
+
+/** Structural image input shared by the insert dialog and canvas editing. */
+export type GalleryImageInput = {
+  src: string;
+  alt?: string;
+};
+
+export type GalleryEditInitial = {
+  images: GalleryImageInput[];
+  columns: string;
+};
+
+/**
+ * The wpGallery node that contains the current selection, if any, together
+ * with the position it starts at (usable for insertContentAt replacement).
+ */
+export function getActiveGalleryRange(editor: Editor | null): { from: number; node: ProseMirrorNode } | null {
+  if (!editor?.state) return null;
+  const selection = editor.state.selection;
+  // A NodeSelection sitting exactly on the gallery (block-list path) counts.
+  if (selection instanceof NodeSelection && selection.node.type.name === "wpGallery") {
+    return { from: selection.from, node: selection.node };
+  }
+  const { $from } = selection;
+  for (let depth = $from.depth; depth >= 0; depth -= 1) {
+    const node = $from.node(depth);
+    if (node.type.name === "wpGallery") {
+      return { from: $from.before(depth), node };
+    }
+  }
+  return null;
+}
+
+/** Flatten an existing gallery node into plain image inputs (per item). */
+export function getGalleryImages(node: ProseMirrorNode): GalleryImageInput[] {
+  const images: GalleryImageInput[] = [];
+  node.descendants((child: ProseMirrorNode) => {
+    if (child.type.name !== "wpGalleryItem") return;
+    const image = child.firstChild;
+    if (image && image.type.name === "image") {
+      images.push({ src: String(image.attrs.src ?? ""), alt: String(image.attrs.alt ?? "") });
+    }
+  });
+  return images;
+}
+
+/**
+ * Rebuild a wpGallery JSON node from an edited image list. Items whose `src`
+ * survives the edit keep their original node JSON — including per-image
+ * captions — so removing one image never destroys its siblings' captions.
+ */
+export function buildGalleryNodeJson(
+  images: GalleryImageInput[],
+  columns: string,
+  existingNode: ProseMirrorNode | null,
+): Record<string, unknown> {
+  const reusable = new Map<string, Record<string, unknown>>();
+  let galleryCaption: Record<string, unknown> | null = null;
+  existingNode?.forEach((child: ProseMirrorNode) => {
+    if (child.type.name === "wpGalleryCaption") {
+      // Direct child = the gallery-level caption. Per-item captions live
+      // inside wpGalleryItem nodes and ride along through item reuse.
+      galleryCaption = child.toJSON();
+      return;
+    }
+    if (child.type.name === "wpGalleryItem") {
+      const image = child.firstChild;
+      if (image && image.type.name === "image") {
+        reusable.set(String(image.attrs.src ?? ""), child.toJSON());
+      }
+    }
+  });
+
+  const items = images.map((image) => reusable.get(image.src) ?? {
+    type: "wpGalleryItem",
+    content: [{ type: "image", attrs: { src: image.src, alt: image.alt ?? "" } }],
+  });
+  if (galleryCaption) items.push(galleryCaption);
+
+  return {
+    type: "wpGallery",
+    attrs: { columns: Number(columns) || 3 },
+    content: items,
+  };
+}
+
 
 function normalizeGalleryColumns(value: unknown): GalleryColumns {
   const columns = Number(value);
