@@ -845,6 +845,22 @@ effective session-driver values are verification gates, not assumed facts.
   empty query segment (`path..bodyhash`); an earlier diagnostic probe omitted
   it, which briefly mis-blamed two operator-supplied values. Final conclusions
   were re-derived with the corrected canonical.
+
+#### CMS host wiring verified on the real edge (2026-10-21)
+
+- Operator wired `admin.` to the shared Node app (login page `200`, full CSP
+  headers, root `307`) and `api.admin.` to the shared `backend/public`
+  (Filament `200`, `/up` `200`).
+- Credential-free boundary matrix against `api.admin.`: public-only endpoints
+  `404` on the CMS host (`/api/v1/public/*`, public health — host-gated by
+  design); `auth/user` without Origin `403`; login POST with **public** Origin
+  `403`; login POST with the **exact CMS** Origin passes the Origin gate and is
+  then rejected `419` by active CSRF (layer order proven); login POST without
+  Origin `403`. No production credentials were used, requested, or logged.
+- Remaining human checks: one real dashboard login (cookie attributes
+  `Secure`/`HttpOnly`/`Domain=.admin.…`, dashboard `200`, logout), signed
+  preview/private PDF spot-check, then the separately approved cutover steps
+  (public frontend cutover, session revocation, legacy-cookie cleanup).
   intersection, production translation opt-in verification, operator-approved
   session revocation, a security recheck with working advisory feeds, and every
   production action (environment, deploy, release publication, distribution ZIP).
