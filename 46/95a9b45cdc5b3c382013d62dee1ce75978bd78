@@ -1,0 +1,23 @@
+backend/tests/Feature/Updater/V2/CutoverHttpTest.php
+  s_4779c4cda417f6::t_119b63d7bf9fb9 666-669,677,679-683,686,688-690,700-701,703,707-710,715
+  s_4779c4cda417f6::t_5266fb9bbb958d 702,704-705
+  s_4779c4cda417f6::t_f355cf1d202e77 670-673,678,692-698,714
+  s_4779c4cda417f6::t_5dded2d05b6ebf 691
+  s_4779c4cda417f6::t_d74efa02245542 699
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "4695a9b45cdc5b3c382013d62dee1ce75978bd78",
+  "prompts": {},
+  "sessions": {
+    "s_4779c4cda417f6": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_eb123a902ffe1LpXBio1O56Hcf",
+        "model": "unknown"
+      },
+      "human_author": "ragrin <kwanterpepen@gmail.com>"
+    }
+  }
+}
