@@ -1,7 +1,7 @@
 "use client";
 
 import { ImagePlus, X } from "lucide-react";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { MediaLibraryBrowser } from "@/components/cms/media-library-browser";
 import { Button } from "@/components/ui/button";
@@ -12,11 +12,26 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { useObjectUrlPool } from "@/hooks/use-object-url-pool";
 import { adminUploadImage, resolveAdminAssetUrl } from "@/lib/cms-admin-client";
 
+import type { GalleryEditInitial } from "./wp-gallery-node";
 import type { AdminMediaFile } from "@/lib/cms-admin-types";
 
 export type WpGalleryImage = {
   src: string;
   alt?: string;
+};
+
+export type WpGalleryDialogProps = {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  /** Insert mode (default): the built gallery HTML is appended to the document. */
+  onInsert: (html: string) => void;
+  /**
+   * Edit mode: present when the dialog is opened for an existing gallery.
+   * Receives the surviving image list and columns so the canvas can rebuild
+   * the node while preserving per-image captions.
+   */
+  onSave?: (update: { images: WpGalleryImage[]; columns: string }) => void;
+  initial?: GalleryEditInitial | null;
 };
 
 type GalleryEntry = {
@@ -53,7 +68,7 @@ export function buildGalleryHtml(images: WpGalleryImage[], columns: string): str
   return `<figure class="wp-block-gallery columns-${safeColumns}">${items}</figure><p></p>`;
 }
 
-export function WpGalleryInsertDialog({ open, onOpenChange, onInsert }: { open: boolean; onOpenChange: (open: boolean) => void; onInsert: (html: string) => void }) {
+export function WpGalleryInsertDialog({ open, onOpenChange, onInsert, onSave, initial }: WpGalleryDialogProps) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [libraryOpen, setLibraryOpen] = useState(false);
   const [images, setImages] = useState<GalleryEntry[]>([]);
@@ -143,9 +158,34 @@ export function WpGalleryInsertDialog({ open, onOpenChange, onInsert }: { open: 
   );
   const allUploaded = images.length > 0 && readyImages.length === images.length;
 
+  const isEdit = Boolean(initial);
+
+  // (Re)seed the dialog state whenever it opens. Edit mode starts from the
+  // existing gallery; insert mode always starts empty. `initial` is a stable
+  // object the canvas creates for one edit session.
+  useEffect(() => {
+    if (!open) return;
+    entryId.current = 0;
+    if (isEdit && initial) {
+      setImages(initial.images.map((image) => ({ id: nextEntryId(), alt: image.alt ?? "", src: image.src, localUrl: null })));
+      setColumns(initial.columns);
+    } else {
+      setImages([]);
+      setColumns("3");
+    }
+    setError(null);
+    setUploading(false);
+  }, [isEdit, open, initial]);
+
   const insert = () => {
     if (!allUploaded) return;
     onInsert(buildGalleryHtml(readyImages, columns));
+    closeAndReset();
+  };
+
+  const save = () => {
+    if (!allUploaded || !onSave) return;
+    onSave({ images: readyImages, columns });
     closeAndReset();
   };
 
@@ -154,7 +194,7 @@ export function WpGalleryInsertDialog({ open, onOpenChange, onInsert }: { open: 
       <Dialog open={open} onOpenChange={handleOpenChange}>
         <DialogContent className="sm:max-w-3xl">
           <DialogHeader>
-            <DialogTitle>Insert gallery</DialogTitle>
+            <DialogTitle>{isEdit ? "Edit gallery" : "Insert gallery"}</DialogTitle>
           </DialogHeader>
           <div className="grid gap-4 sm:grid-cols-[1fr_180px]">
             <div className="space-y-3">
@@ -168,7 +208,7 @@ export function WpGalleryInsertDialog({ open, onOpenChange, onInsert }: { open: 
                 {images.length ? images.map((image) => (
                   <div key={image.id} className="group relative overflow-hidden rounded-md border bg-white">
                     <img src={image.src ?? image.localUrl ?? ""} alt={image.alt} className="aspect-square w-full object-cover" />
-                    <button className="absolute right-1 top-1 rounded bg-white/90 p-1 opacity-0 shadow group-hover:opacity-100" type="button" onClick={() => removeImage(image)}>
+                    <button aria-label={`Hapus gambar ${image.alt || image.id}`} className="absolute right-1 top-1 rounded bg-white/90 p-1 opacity-0 shadow group-hover:opacity-100" type="button" onClick={() => removeImage(image)}>
                       <X className="size-3" />
                     </button>
                   </div>
@@ -190,7 +230,11 @@ export function WpGalleryInsertDialog({ open, onOpenChange, onInsert }: { open: 
           {error ? <p className="text-sm text-red-600">{error}</p> : null}
           <DialogFooter>
             <Button type="button" variant="outline" onClick={() => handleOpenChange(false)}>Cancel</Button>
-            <Button disabled={uploading || !allUploaded} type="button" onClick={insert}>Insert gallery</Button>
+            {isEdit ? (
+              <Button disabled={uploading || !allUploaded} type="button" onClick={save}>Simpan perubahan</Button>
+            ) : (
+              <Button disabled={uploading || !allUploaded} type="button" onClick={insert}>Insert gallery</Button>
+            )}
           </DialogFooter>
         </DialogContent>
       </Dialog>

@@ -23,7 +23,7 @@ import { WpAttachmentNode } from "@/components/cms/wp-editor/wp-attachment-node"
 import { moveWpBlock, wpMoveShortcuts } from "@/components/cms/wp-editor/wp-block-move";
 import { getLiveEditorState } from "@/components/cms/wp-editor/wp-editor-state";
 import { WpGalleryInsertDialog } from "@/components/cms/wp-editor/wp-gallery-insert-dialog";
-import { WpGallery, WpGalleryCaption, WpGalleryItem } from "@/components/cms/wp-editor/wp-gallery-node";
+import { buildGalleryNodeJson, getActiveGalleryRange, getGalleryImages, WpGallery, WpGalleryCaption, WpGalleryItem } from "@/components/cms/wp-editor/wp-gallery-node";
 import { WpInlineToolbar } from "@/components/cms/wp-editor/wp-inline-toolbar";
 import { WpMediaInsertDialog } from "@/components/cms/wp-editor/wp-media-insert-dialog";
 import { WpSlashInserter } from "@/components/cms/wp-editor/wp-slash-inserter";
@@ -35,12 +35,15 @@ import { buildImageStyle } from "@/lib/image-style";
 import type { WpAttachmentChipContext } from "@/components/cms/wp-editor/wp-attachment-chip";
 import type { WpImageAttrs, WpLiveEditorState } from "@/components/cms/wp-editor/wp-editor-state";
 import type { WpContentType } from "@/components/cms/wp-editor/wp-editor-types";
+import type { WpGalleryImage } from "@/components/cms/wp-editor/wp-gallery-insert-dialog";
 import type { WpImageInsertValue } from "@/components/cms/wp-editor/wp-media-insert-dialog";
 import type { WpAttachmentInsertValue } from "@/lib/attachment";
 import type { Attributes } from "@tiptap/core";
+import type { Editor } from "@tiptap/react";
 import type { Ref } from "react";
 
 export type WpBlockCanvasHandle = {
+  editor: Editor | null;
   focus: () => void;
   focusBlock: (pos: number, type?: string) => void;
   updateImage: (attrs: WpImageAttrs) => void;
@@ -281,6 +284,7 @@ export function WpBlockCanvas({ value, onChange, onEditorStateChange, postId, po
   const [imageDialogOpen, setImageDialogOpen] = useState(false);
   const [attachmentDialogOpen, setAttachmentDialogOpen] = useState(false);
   const [galleryDialogOpen, setGalleryDialogOpen] = useState(false);
+  const [galleryEdit, setGalleryEdit] = useState<{ from: number; images: WpGalleryImage[]; columns: string } | null>(null);
   const [imageDialogMode, setImageDialogMode] = useState<"insert" | "replace">("insert");
 
   // The chip reads the current post context through a stable ref so saving a
@@ -436,6 +440,7 @@ export function WpBlockCanvas({ value, onChange, onEditorStateChange, postId, po
   useImperativeHandle(
     ref,
     () => ({
+      editor,
       focus: () => editor?.chain().focus().run(),
       focusBlock,
       updateImage,
@@ -475,6 +480,41 @@ export function WpBlockCanvas({ value, onChange, onEditorStateChange, postId, po
     editor?.chain().focus().insertContent(html).run();
   };
 
+  const openEditGalleryDialog = useCallback(() => {
+    if (!editor) return;
+    const active = getActiveGalleryRange(editor);
+    if (!active) return;
+    setGalleryEdit({
+      from: active.from,
+      images: getGalleryImages(active.node),
+      columns: String(active.node.attrs.columns ?? 3),
+    });
+    setGalleryDialogOpen(true);
+  }, [editor]);
+
+  // Rebuild the gallery node in place. Items whose src survives the edit keep
+  // their original node JSON (captions included); new items start bare.
+  const applyGalleryEdit = useCallback((update: { images: WpGalleryImage[]; columns: string }) => {
+    if (!editor || !galleryEdit) return;
+    const node = editor.state.doc.nodeAt(galleryEdit.from);
+    if (!node || node.type.name !== "wpGallery") {
+      setGalleryEdit(null);
+      return;
+    }
+    const json = buildGalleryNodeJson(update.images, update.columns, node);
+    editor.chain().focus()
+      .insertContentAt({ from: galleryEdit.from, to: galleryEdit.from + node.nodeSize }, json)
+      .run();
+    onChange(editor.getHTML());
+    emitEditorState(editor);
+    setGalleryEdit(null);
+  }, [editor, emitEditorState, galleryEdit, onChange]);
+
+  const handleGalleryDialogChange = useCallback((next: boolean) => {
+    setGalleryDialogOpen(next);
+    if (!next) setGalleryEdit(null);
+  }, []);
+
   const openInsertImageDialog = () => {
     setImageDialogMode("insert");
     setImageDialogOpen(true);
@@ -491,14 +531,20 @@ export function WpBlockCanvas({ value, onChange, onEditorStateChange, postId, po
     <div className="min-w-0 max-w-full">
       {/* The toolbar lives outside the overflow-x shell: a sticky element
           inside a scroll container only sticks to that container. */}
-      <WpInlineToolbar editor={editor} onImage={openInsertImageDialog} onFile={openInsertAttachmentDialog} />
+      <WpInlineToolbar editor={editor} onImage={openInsertImageDialog} onFile={openInsertAttachmentDialog} onEditGallery={openEditGalleryDialog} />
       <div className="wp-editor-shell min-w-0 max-w-full overflow-x-auto rounded-2xl bg-white p-1 sm:p-2">
         <EditorContent editor={editor} />
         <WpSlashInserter editor={editor} onGallery={() => setGalleryDialogOpen(true)} onImage={openInsertImageDialog} />
       </div>
       <WpMediaInsertDialog open={imageDialogOpen} onOpenChange={setImageDialogOpen} onInsert={insertImage} title={imageDialogMode === "replace" ? "Replace image" : "Insert image"} />
       <WpAttachmentInsertDialog open={attachmentDialogOpen} onOpenChange={setAttachmentDialogOpen} onInsert={insertAttachment} />
-      <WpGalleryInsertDialog open={galleryDialogOpen} onOpenChange={setGalleryDialogOpen} onInsert={insertGallery} />
+      <WpGalleryInsertDialog
+        open={galleryDialogOpen}
+        onOpenChange={handleGalleryDialogChange}
+        onInsert={insertGallery}
+        onSave={applyGalleryEdit}
+        initial={galleryEdit ? { images: galleryEdit.images, columns: galleryEdit.columns } : null}
+      />
     </div>
   );
 }

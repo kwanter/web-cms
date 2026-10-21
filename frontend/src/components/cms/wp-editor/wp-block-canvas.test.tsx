@@ -45,6 +45,69 @@ describe("WpBlockCanvas attachment insertion", () => {
   });
 });
 
+describe("WpBlockCanvas gallery editing", () => {
+  const CAPTIONED_GALLERY =
+    '<figure class="wp-block-gallery columns-3"><figure class="wp-block-image"><img src="/storage/gallery/one.jpg" alt="One" /><figcaption>First image caption</figcaption></figure><figure class="wp-block-image"><img src="/storage/gallery/two.jpg" alt="Two" /><figcaption>Second image caption</figcaption></figure><figcaption>Gallery caption</figcaption></figure><p></p>';
+
+  it("opens a prefilled edit dialog for an existing gallery and applies changes", async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    const ref = { current: null as WpBlockCanvasHandle | null };
+    const { container } = render(<WpBlockCanvas ref={ref} value={CAPTIONED_GALLERY} onChange={onChange} />);
+
+    const gallery = await waitFor(() => {
+      const element = container.querySelector(".wp-editor-canvas figure.wp-block-gallery.columns-3");
+      expect(element).not.toBeNull();
+      return element;
+    });
+    expect(gallery?.querySelectorAll("img")).toHaveLength(2);
+
+    // Select inside the gallery the way the block list does (deterministic
+    // selection — DOM-coordinate clicks cannot map to positions in jsdom).
+    const editor = ref.current?.editor;
+    if (!editor) throw new Error("canvas editor not exposed");
+    let galleryPos = 0;
+    editor.state.doc.descendants((node, pos) => {
+      if (node.type.name === "wpGallery") {
+        galleryPos = pos;
+        return false;
+      }
+      return true;
+    });
+    editor.commands.setTextSelection(galleryPos + 1);
+
+    await user.click(await screen.findByRole("button", { name: /edit galeri/i }));
+
+    // The dialog is prefilled from the existing node.
+    expect(screen.getAllByRole("button", { name: /hapus gambar/i })).toHaveLength(2);
+
+    // Remove the first image and save.
+    await user.click(screen.getAllByRole("button", { name: /hapus gambar/i })[0]);
+    await user.click(screen.getByRole("button", { name: /simpan perubahan/i }));
+
+    await waitFor(() => expect(onChange).toHaveBeenCalled());
+    const html = String(onChange.mock.lastCall?.[0] ?? "");
+    expect(html).toContain("columns-3");
+    expect(html).toContain('src="/storage/gallery/two.jpg"');
+    expect(html).toContain("Second image caption");
+    expect(html).not.toContain('src="/storage/gallery/one.jpg"');
+    expect(html).not.toContain("First image caption");
+    // The gallery wrapper and its trailing gallery caption survive the edit.
+    expect(html).toContain("wp-block-gallery");
+    expect(html).toContain("Gallery caption");
+  });
+
+  it("hides the edit affordance outside galleries", async () => {
+    const ref = { current: null as WpBlockCanvasHandle | null };
+    render(<WpBlockCanvas ref={ref} value="<p>plain paragraph</p>" onChange={vi.fn()} />);
+    await waitFor(() => expect(ref.current?.editor).not.toBeNull());
+    // Move the caret into the plain paragraph without DOM-coordinate clicks
+    // (ProseMirror's posAtCoords needs browser APIs jsdom lacks).
+    ref.current!.editor!.commands.setTextSelection(1);
+    await waitFor(() => expect(screen.queryByRole("button", { name: /edit galeri/i })).toBeNull());
+  });
+});
+
 describe("WpBlockCanvas gallery rendering", () => {
   it("serializes gallery images as safe gallery children", () => {
     expect(

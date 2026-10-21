@@ -16,6 +16,51 @@ import { adminUploadImage } from "@/lib/cms-admin-client";
 
 import { WpGalleryInsertDialog } from "./wp-gallery-insert-dialog";
 
+const TWO_IMAGES = [
+  { src: "/storage/gallery/one.jpg", alt: "One" },
+  { src: "/storage/gallery/two.jpg", alt: "Two" },
+];
+
+describe("WpGalleryInsertDialog edit mode", () => {
+  afterEach(cleanup);
+
+  it("prefills images and columns and saves changes through onSave", async () => {
+    const user = userEvent.setup();
+    const onSave = vi.fn();
+    const onInsert = vi.fn();
+    render(
+      <WpGalleryInsertDialog
+        open
+        onOpenChange={vi.fn()}
+        onInsert={onInsert}
+        onSave={onSave}
+        initial={{ images: TWO_IMAGES, columns: "2" }}
+      />,
+    );
+
+    expect(screen.getByRole("dialog")).toHaveTextContent("Edit gallery");
+    expect(screen.getAllByRole("button", { name: /hapus gambar/i })).toHaveLength(2);
+    expect(screen.getByRole("combobox")).toHaveTextContent("2 columns");
+
+    await user.click(screen.getByRole("button", { name: /simpan perubahan/i }));
+
+    expect(onInsert).not.toHaveBeenCalled();
+    expect(onSave).toHaveBeenCalledWith({ images: TWO_IMAGES, columns: "2" });
+  });
+
+  it("keeps insert mode untouched when no initial gallery is given", () => {
+    const onSave = vi.fn();
+    const onInsert = vi.fn();
+    render(<WpGalleryInsertDialog open onOpenChange={vi.fn()} onInsert={onInsert} onSave={onSave} />);
+
+    expect(screen.getByRole("dialog")).toHaveTextContent("Insert gallery");
+    expect(screen.queryAllByRole("button", { name: /hapus gambar/i })).toHaveLength(0);
+    expect(screen.queryByRole("button", { name: /simpan perubahan/i })).toBeNull();
+    expect(onInsert).not.toHaveBeenCalled();
+    expect(onSave).not.toHaveBeenCalled();
+  });
+});
+
 function uploadInput(): HTMLInputElement {
   const dialog = screen.getByRole("dialog");
   const input = dialog.querySelector('input[type="file"]');
