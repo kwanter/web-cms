@@ -47,6 +47,33 @@ class AuthOriginConfigTest extends TestCase
         $this->assertSame('admin.pn-tanahgrogot.go.id', AuthOriginConfig::cmsFrontendHost());
     }
 
+    public function test_cookie_scope_uses_hostname_while_stateful_origins_retain_https_ports(): void
+    {
+        $this->configureAuthOrigins(
+            cmsFrontend: 'https://admin.pn-tanahgrogot.go.id:8443',
+            statefulDomains: ['admin.pn-tanahgrogot.go.id:8443', 'api.admin.pn-tanahgrogot.go.id:9443'],
+        );
+        config(['cors.frontend_url' => 'https://pn-tanahgrogot.go.id:8443']);
+
+        $this->assertSame([], AuthOriginConfig::validate(requireHttps: true));
+        $this->assertSame('admin.pn-tanahgrogot.go.id:8443', AuthOriginConfig::cmsFrontendHost());
+
+        config(['session.domain' => '.pn-tanahgrogot.go.id']);
+        $this->assertStringContainsString(
+            'must not cover the public FRONTEND_URL host',
+            implode(' ', AuthOriginConfig::validate(requireHttps: true)),
+        );
+
+        config([
+            'session.domain' => '.admin.pn-tanahgrogot.go.id',
+            'sanctum.stateful' => ['admin.pn-tanahgrogot.go.id', 'api.admin.pn-tanahgrogot.go.id'],
+        ]);
+        $this->assertStringContainsString(
+            'SANCTUM_STATEFUL_DOMAINS must include',
+            implode(' ', AuthOriginConfig::validate(requireHttps: true)),
+        );
+    }
+
     public function test_explicit_cms_api_origin_is_normalized_without_using_public_app_url(): void
     {
         $this->configureAuthOrigins();
