@@ -1,0 +1,19 @@
+frontend/package-lock.json
+  s_4779c4cda417f6::t_cc985f8a99fc9e 2455-2457,4064-4066,4082-4084,4100-4102,4118-4120,4136-4138,4154-4156,4172-4174,4193-4195,4214-4216,4235-4237,4256-4258,4277-4279,4298-4300,4316-4318,4334-4336,9484-9486,12869-12871,12876,12886-12900,14731-14733,14740-14741
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "9beff4e3e769216c4595e39e0c2e6f331fa4310e",
+  "prompts": {},
+  "sessions": {
+    "s_4779c4cda417f6": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_eb123a902ffe1LpXBio1O56Hcf",
+        "model": "unknown"
+      },
+      "human_author": "ragrin <kwanterpepen@gmail.com>"
+    }
+  }
+}
