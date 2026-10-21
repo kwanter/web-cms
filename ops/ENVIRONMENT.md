@@ -21,6 +21,7 @@ of truth. This is not authorization to change production configuration or revoke
 | --- | --- | --- | --- | --- |
 | `APP_URL` | backend | yes | `https://api.pn-tanahgrogot.go.id` | Public API/media identity, not the CMS authentication origin. |
 | `FRONTEND_URL` | backend, frontend | yes | `https://pn-tanahgrogot.go.id` | Public frontend; also a build-time host/CSP input. |
+| `FRONTEND_PUBLIC_HOST_ALIASES` | frontend build + runtime | no | `test.pn-tanahgrogot.go.id` | Comma-separated extra public hostnames (e.g. staging rehearsal). Baked into CSP rules at build and classified as public at runtime. |
 | `CMS_FRONTEND_URL` | backend, frontend | yes | `https://admin.pn-tanahgrogot.go.id` | CMS host/CSP input at build and runtime; exact credentialed CORS origin. |
 | `CMS_API_URL` | backend/runner | yes | `https://api.admin.pn-tanahgrogot.go.id` | Clean CMS origin for token instructions and default SIPP push target. |
 | `NEXT_PUBLIC_BACKEND_API_BASE_URL` | frontend build | yes | `https://api.admin.pn-tanahgrogot.go.id/api/v1` | Credentialed browser API; never derive from public reads. |

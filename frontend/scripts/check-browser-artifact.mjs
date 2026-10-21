@@ -99,7 +99,14 @@ function inspectHeaders(root, selected) {
   const adminOrigin = new URL(selected.base).origin;
   for (const [role, origin] of [["public", selected.publicFrontendOrigin], ["cms", selected.cmsFrontendOrigin]]) {
     const host = new URL(origin).hostname.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-    const rules = manifest.headers.filter((rule) => rule.has?.some((condition) => condition.type === "host" && condition.value === host));
+    // The host condition may be an exact escaped host or a regex alternation
+    // grouping the canonical host with configured aliases (e.g. staging rehearsal).
+    const hostMatches = (pattern) => {
+      if (pattern === host) return true;
+      const alternation = pattern.match(/^\(\?:(.+)\)$/);
+      return Boolean(alternation && alternation[1].split("|").includes(host));
+    };
+    const rules = manifest.headers.filter((rule) => rule.has?.some((condition) => condition.type === "host" && hostMatches(condition.value)));
     const policies = rules.flatMap((rule) => rule.headers || []).filter((header) => header.key.toLowerCase() === "content-security-policy");
     if (!rules.some((rule) => rule.source === "/:path*") || policies.length === 0) {
       throw new Error(`compiled ${role} host headers differ from the selected target`);

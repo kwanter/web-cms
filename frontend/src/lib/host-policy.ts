@@ -36,6 +36,14 @@ export type HostPolicy = {
   cmsHost: string | null;
   /** The `www.` alias of the public host, when one exists. */
   wwwHost: string | null;
+  /**
+   * Extra hostnames that serve the public site exactly like `publicHost`
+   * (e.g. a staging host during a cutover rehearsal). They come from the
+   * operator-set `FRONTEND_PUBLIC_HOST_ALIASES` env var (comma-separated) —
+   * never from a request header — so the trust decision stays with the
+   * operator. Entries colliding with the public, www or CMS host are dropped.
+   */
+  publicAliases: string[];
 };
 
 /** Hostname of an origin, lowercased. Null for a missing/invalid origin. */
@@ -92,6 +100,30 @@ function deriveWwwAlias(publicHost: string | null): string | null {
   return `www.${publicHost}`;
 }
 
+/**
+ * Parse `FRONTEND_PUBLIC_HOST_ALIASES` (comma-separated hostnames) into a
+ * normalized alias list. Every entry passes through `normalizeHostHeader`, so
+ * a malformed value is dropped rather than weakening classification. Entries
+ * equal to the public, www or CMS host are dropped too: an alias must never
+ * redefine an already-configured surface (fail closed).
+ */
+function readPublicHostAliases(
+  publicHost: string | null,
+  wwwHost: string | null,
+  cmsHost: string | null,
+): string[] {
+  const raw = process.env.FRONTEND_PUBLIC_HOST_ALIASES;
+  if (!raw) return [];
+  const reserved = new Set([publicHost, wwwHost, cmsHost].filter((h): h is string => Boolean(h)));
+  const aliases: string[] = [];
+  for (const entry of raw.split(",")) {
+    const host = normalizeHostHeader(entry);
+    if (!host || reserved.has(host) || aliases.includes(host)) continue;
+    aliases.push(host);
+  }
+  return aliases;
+}
+
 /** Read the host policy from the current configuration. */
 export function readHostPolicy(): HostPolicy {
   const publicOrigin = getFrontendOrigin();
@@ -100,15 +132,17 @@ export function readHostPolicy(): HostPolicy {
   const cmsHost = hostnameOf(cmsOrigin);
 
   if (publicHost && publicHost === cmsHost && !canShareDevelopmentHost(publicHost)) {
-    return { publicOrigin: null, publicHost: null, cmsOrigin: null, cmsHost: null, wwwHost: null };
+    return { publicOrigin: null, publicHost: null, cmsOrigin: null, cmsHost: null, wwwHost: null, publicAliases: [] };
   }
 
+  const wwwHost = deriveWwwAlias(publicHost);
   return {
     publicOrigin,
     publicHost,
     cmsOrigin,
     cmsHost,
-    wwwHost: deriveWwwAlias(publicHost),
+    wwwHost,
+    publicAliases: readPublicHostAliases(publicHost, wwwHost, cmsHost),
   };
 }
 
@@ -125,6 +159,7 @@ export function classifyHost(
   if (!host) return "unknown";
 
   if (policy.publicHost && host === policy.publicHost) return "public";
+  if (policy.publicAliases?.includes(host)) return "public";
   if (policy.cmsHost && host === policy.cmsHost) return "cms";
   if (policy.wwwHost && host === policy.wwwHost) return "www";
   return "unknown";
@@ -214,6 +249,22 @@ export function cmsHostUrl(
 export function hostMatchValue(hostname: string | null): string | null {
   if (!hostname) return null;
   return hostname.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+/**
+ * A `has: [{ type: "host" }]` matcher value that matches ANY host in the given
+ * list. Emits a single escaped regex alternation when there are two or more,
+ * a plain escaped hostname when there is one, and null when none.
+ */
+export function hostGroupMatchValue(
+  hostnames: Array<string | null | undefined>,
+): string | null {
+  const escaped = hostnames
+    .filter((hostname): hostname is string => Boolean(hostname))
+    .map((hostname) => hostMatchValue(hostname) as string);
+  if (escaped.length === 0) return null;
+  if (escaped.length === 1) return escaped[0];
+  return `(?:${escaped.join("|")})`;
 }
 
 /**
