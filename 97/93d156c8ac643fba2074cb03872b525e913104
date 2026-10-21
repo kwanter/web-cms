@@ -1,0 +1,35 @@
+frontend/src/lib/host-policy.test.ts
+  s_4779c4cda417f6::t_45a2b6c3a19ae7 6
+  s_4779c4cda417f6::t_30be2cb6a06ac1 121-177
+  s_4779c4cda417f6::t_badfa2d82d8563 120
+frontend/scripts/check-browser-artifact.mjs
+  s_4779c4cda417f6::t_26f26657f17a53 102-109
+ops/ENVIRONMENT.md
+  s_4779c4cda417f6::t_6c48a6294eb32c 24
+frontend/src/proxy.test.ts
+  s_4779c4cda417f6::t_58ad46d98cddb9 136-148
+frontend/next.config.ts
+  s_4779c4cda417f6::t_fe4f780af8e011 5-10
+  s_4779c4cda417f6::t_21d78e7dcd885c 24-28,31-33,36
+frontend/src/lib/host-policy.ts
+  s_4779c4cda417f6::t_85d1d9737d4295 162
+  s_4779c4cda417f6::t_7ca7851101d3a2 39-46
+  s_4779c4cda417f6::t_7308547b35bbd5 103-126,135,138,144-145,254
+  s_4779c4cda417f6::t_c2817537f04d14 255-269
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "9793d156c8ac643fba2074cb03872b525e913104",
+  "prompts": {},
+  "sessions": {
+    "s_4779c4cda417f6": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_eb123a902ffe1LpXBio1O56Hcf",
+        "model": "unknown"
+      },
+      "human_author": "ragrin <kwanterpepen@gmail.com>"
+    }
+  }
+}
