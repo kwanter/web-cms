@@ -797,6 +797,13 @@ effective session-driver values are verification gates, not assumed facts.
   dev/transitive only (`eslint-config-next`, `shadcn`), absent from the traced
   standalone artifact, and not reachable at runtime. The alert stays open; no
   suppression or forced dependency change was made.
+- GitHub default-branch alert triage found a runtime advisory: #164
+  `sanitize-html` 2.17.7 (`GHSA-374f-7chj-9948`, low, SMIL namespace-prefix
+  bypass allowing `javascript:` URI injection). The operator approved a patch
+  release; `sanitize-html` is now 2.18.1 with its transitive `launder` 1.7.2.
+  #165 `vite` 8.3.0 (medium) is dev-only and Windows-specific in
+  `launch-editor` argument escaping, on the Vitest toolchain; it stays open and
+  is not changed without separate approval.
 - Observations recorded honestly: the public article route answers missing or
   draft slugs with a `200` fallback shell containing no draft content
   (pre-existing soft-404 behaviour, not an isolation leak); Composer's online
