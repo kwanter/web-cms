@@ -2,7 +2,12 @@ import path from "node:path";
 
 import { contentSecurityPolicy } from "./src/lib/csp-headers";
 import { translationCspSourcePatterns } from "./src/lib/gtranslate";
-import { hostMatchValue, nonMatchingHostMatchValue, readHostPolicy } from "./src/lib/host-policy";
+import {
+  hostGroupMatchValue,
+  hostMatchValue,
+  nonMatchingHostMatchValue,
+  readHostPolicy,
+} from "./src/lib/host-policy";
 
 import type { CspScope } from "./src/lib/csp-headers";
 import type { NextConfig } from "next";
@@ -16,15 +21,19 @@ const IS_PRODUCTION = process.env.NODE_ENV === "production";
  * present in the build environment for the host-scoped policies to exist.
  */
 const hostPolicy = readHostPolicy();
-const publicHostMatch = hostMatchValue(hostPolicy.publicHost);
+const allPublicHosts = [
+  hostPolicy.publicHost,
+  ...(hostPolicy.publicAliases ?? []),
+].filter((h): h is string => Boolean(h));
+const publicHostMatch = hostGroupMatchValue(allPublicHosts);
 const cmsHostMatch = hostMatchValue(hostPolicy.cmsHost);
 /**
- * The base policy is bound to "a host that is neither the public host nor
- * the CMS host", so it never intersects — and never shadows — the
- * host-scoped policies below.
+ * The base policy is bound to "a host that is neither the public host, nor
+ * any public alias, nor the CMS host", so it never intersects — and never
+ * shadows — the host-scoped policies below.
  */
 const otherHostMatch = nonMatchingHostMatchValue([
-  hostPolicy.publicHost,
+  ...allPublicHosts,
   hostPolicy.cmsHost,
 ]);
 

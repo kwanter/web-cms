@@ -133,6 +133,19 @@ describe("proxy session-cookie gate", () => {
     expect(response.headers.get("location") ?? "").toContain("/cms/login");
   });
 
+  it("serves public requests sent to a configured public alias", async () => {
+    process.env.FRONTEND_PUBLIC_HOST_ALIASES = "test.pn-tanahgrogot.go.id";
+    const { proxy } = await import("@/proxy");
+
+    const response = await proxy(
+      buildRequest("/berita", undefined, undefined, "https://test.pn-tanahgrogot.go.id"),
+    );
+
+    // Passes through (no restrictive 404 and no redirect away from the alias).
+    expect(response.status).toBe(200);
+    expect(response.headers.get("location")).toBeNull();
+  });
+
   it.each([
     ["public", "https://pn-tanahgrogot.go.id", "/"],
     ["CMS", "https://admin.pn-tanahgrogot.go.id", "/cms/login"],

@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   classifyHost,
   cmsHostRoute,
+  hostGroupMatchValue,
   normalizeHostHeader,
   publicCmsAction,
   readHostPolicy,
@@ -114,6 +115,64 @@ describe("host policy", () => {
 
     expect(classifyHost("pn-tanahgrogot.go.id", policy)).toBe("unknown");
     expect(publicCmsAction(policy)).toBe("deny");
+  });
+});
+
+describe("public host aliases", () => {
+  it("defaults to no aliases when the env var is unset", () => {
+    const policy = readHostPolicy();
+
+    expect(policy.publicAliases).toEqual([]);
+  });
+
+  it("parses, trims and lowercases a comma-separated alias list", () => {
+    vi.stubEnv("FRONTEND_PUBLIC_HOST_ALIASES", " TEST.pn-tanahgrogot.go.id , staging2.example.test ");
+    const policy = readHostPolicy();
+
+    expect(policy.publicAliases).toEqual(["test.pn-tanahgrogot.go.id", "staging2.example.test"]);
+  });
+
+  it("drops malformed entries instead of failing the whole list", () => {
+    vi.stubEnv("FRONTEND_PUBLIC_HOST_ALIASES", "test.pn-tanahgrogot.go.id, evil.test/path, ,user@evil.test");
+    const policy = readHostPolicy();
+
+    expect(policy.publicAliases).toEqual(["test.pn-tanahgrogot.go.id"]);
+  });
+
+  it("drops entries that collide with the public, www or CMS host (fail closed)", () => {
+    vi.stubEnv(
+      "FRONTEND_PUBLIC_HOST_ALIASES",
+      "pn-tanahgrogot.go.id, www.pn-tanahgrogot.go.id, admin.pn-tanahgrogot.go.id, test.pn-tanahgrogot.go.id",
+    );
+    const policy = readHostPolicy();
+
+    expect(policy.publicAliases).toEqual(["test.pn-tanahgrogot.go.id"]);
+  });
+
+  it("classifies a configured alias as public and other hosts as unknown", () => {
+    vi.stubEnv("FRONTEND_PUBLIC_HOST_ALIASES", "test.pn-tanahgrogot.go.id");
+    const policy = readHostPolicy();
+
+    expect(classifyHost("test.pn-tanahgrogot.go.id", policy)).toBe("public");
+    expect(classifyHost("test.pn-tanahgrogot.go.id:443", policy)).toBe("public");
+    expect(classifyHost("other.pn-tanahgrogot.go.id", policy)).toBe("unknown");
+    expect(classifyHost("test.pn-tanahgrogot.go.id.evil.test", policy)).toBe("unknown");
+  });
+});
+
+describe("host group match values", () => {
+  it("escapes a single host exactly like hostMatchValue", () => {
+    expect(hostGroupMatchValue(["pn-tanahgrogot.go.id"])).toBe("pn-tanahgrogot\\.go\\.id");
+  });
+
+  it("builds an alternation for multiple hosts", () => {
+    expect(hostGroupMatchValue(["pn-tanahgrogot.go.id", "test.pn-tanahgrogot.go.id"]))
+      .toBe("(?:pn-tanahgrogot\\.go\\.id|test\\.pn-tanahgrogot\\.go\\.id)");
+  });
+
+  it("returns null for an empty or all-invalid group", () => {
+    expect(hostGroupMatchValue([])).toBeNull();
+    expect(hostGroupMatchValue([null, undefined, ""])).toBeNull();
   });
 });
 
