@@ -1,0 +1,19 @@
+plan-cms-origin-isolation-2026-10-19.md
+  s_4779c4cda417f6::t_17f4fcedc9b9b9 848-863
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "cf443f043676d5b39d64333d1bf842d395a85923",
+  "prompts": {},
+  "sessions": {
+    "s_4779c4cda417f6": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_eb123a902ffe1LpXBio1O56Hcf",
+        "model": "unknown"
+      },
+      "human_author": "ragrin <kwanterpepen@gmail.com>"
+    }
+  }
+}
