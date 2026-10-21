@@ -801,9 +801,11 @@ effective session-driver values are verification gates, not assumed facts.
   `sanitize-html` 2.17.7 (`GHSA-374f-7chj-9948`, low, SMIL namespace-prefix
   bypass allowing `javascript:` URI injection). The operator approved a patch
   release; `sanitize-html` is now 2.18.1 with its transitive `launder` 1.7.2.
-  #165 `vite` 8.3.0 (medium) is dev-only and Windows-specific in
-  `launch-editor` argument escaping, on the Vitest toolchain; it stays open and
-  is not changed without separate approval.
+  #165/#167/#168 `vite` 8.3.0 (medium/high) are dev-only, Windows-specific
+  issues in `launch-editor` argument escaping; with operator approval the
+  `vite` toolchain moved to 8.3.4 and `hono` to 4.13.13 (19 dev-only packages,
+  zero runtime changes), closing #165–#168. Only #158 (`braces`) remains open
+  pending an upstream release.
 - Observations recorded honestly: the public article route answers missing or
   draft slugs with a `200` fallback shell containing no draft content
   (pre-existing soft-404 behaviour, not an isolation leak); Composer's online
