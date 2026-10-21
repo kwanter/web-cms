@@ -1,0 +1,67 @@
+frontend/src/components/cms/wp-editor/wp-block-canvas.tsx
+  s_4779c4cda417f6::t_e1409b442fe6a3 46
+  s_4779c4cda417f6::t_b875e30156396a 287
+  s_4779c4cda417f6::t_0abf6d68172209 443
+  s_4779c4cda417f6::t_5afe4844ce6f82 483-517
+  s_4779c4cda417f6::t_1d8fdb907cdb71 26
+  s_4779c4cda417f6::t_0b50ff417e9aa1 534,541-547
+  s_4779c4cda417f6::t_29947d416c4f49 38,42
+frontend/src/components/cms/wp-editor/wp-gallery-insert-dialog.test.tsx
+  s_4779c4cda417f6::t_afd4e1a5e45519 48
+  s_4779c4cda417f6::t_45fba98a0e7fe1 57
+  s_4779c4cda417f6::t_2645b015684307 37
+  s_4779c4cda417f6::t_79d6a992d0b86e 34-36
+  s_4779c4cda417f6::t_28a5a045bd7a17 38-40,45-47
+  s_4779c4cda417f6::t_da183ded204189 49-51,54-56
+  s_4779c4cda417f6::t_bff4a0ce56a0ba 58-60
+frontend/src/components/cms/wp-editor/wp-gallery-node.ts
+  s_4779c4cda417f6::t_990ceb2c510391 4
+  s_4779c4cda417f6::t_f46110ce939adb 2
+  s_4779c4cda417f6::t_150cfe846cadf2 26-31
+  s_4779c4cda417f6::t_37480518bf95b0 65,67-71,73-78,85
+  s_4779c4cda417f6::t_0bb16449e51a0d 5,9-23,25,32-41,43,45-61,63-64,72,79-84,86-93
+  s_4779c4cda417f6::t_91b2051a46a4fa 3
+  s_4779c4cda417f6::t_d4d26eee69b6bf 24
+  s_4779c4cda417f6::t_6bf4e46ce28f8f 42
+  s_4779c4cda417f6::t_28c21b549c9cd3 44
+  s_4779c4cda417f6::t_006a1a0f6e1c63 62
+  s_4779c4cda417f6::t_bc49e7fdd74a47 66
+  s_4779c4cda417f6::t_7cc20c2574b24c 94
+frontend/src/components/cms/wp-editor/wp-block-canvas.test.tsx
+  s_4779c4cda417f6::t_3c00313b9e3529 55-78
+  s_4779c4cda417f6::t_e00b255f8f7086 96
+  s_4779c4cda417f6::t_c4034f528807fd 52-54
+  s_4779c4cda417f6::t_3f7cadee9d19ed 79-81,93-95
+  s_4779c4cda417f6::t_51867f859626ef 97-99
+frontend/src/components/cms/wp-editor/wp-inline-toolbar.tsx
+  s_4779c4cda417f6::t_c680dc6020fdb4 278
+  s_4779c4cda417f6::t_66b66619ddd9e5 247
+  s_4779c4cda417f6::t_872791bb494937 38
+  s_4779c4cda417f6::t_898f714987cd9d 400-402
+  s_4779c4cda417f6::t_ec0a5f1e02b53c 45
+frontend/src/components/cms/wp-editor/wp-gallery-insert-dialog.tsx
+  s_4779c4cda417f6::t_a194508ca40a81 233-237
+  s_4779c4cda417f6::t_00186d5a646914 211
+  s_4779c4cda417f6::t_b91ace19ea6ed8 161-163,166-177
+  s_4779c4cda417f6::t_510d079cceb03b 4,15,23-34
+  s_4779c4cda417f6::t_9e470ddbde5b47 71
+  s_4779c4cda417f6::t_52c686476b84f3 164-165,178-179,186-190
+  s_4779c4cda417f6::t_f48689523e624a 197
+  s_4779c4cda417f6::t_6fdbb080e206e3 35-36,191
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "1847157ba61220501302df84e9198a505ecbeffa",
+  "prompts": {},
+  "sessions": {
+    "s_4779c4cda417f6": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_eb123a902ffe1LpXBio1O56Hcf",
+        "model": "unknown"
+      },
+      "human_author": "ragrin <kwanterpepen@gmail.com>"
+    }
+  }
+}
