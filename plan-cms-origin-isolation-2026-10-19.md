@@ -812,7 +812,8 @@ effective session-driver values are verification gates, not assumed facts.
   advisory check timed out against Packagist, so current online PHP advisories
   are unconfirmed; the multi-check browser preview suite is flaky when a stale
   fixture backend holds the port, while direct and minimal browser checks pass.
-- **Still open:** real hosting DNS/TLS alias rehearsal, effective Apache/CDN CSP
+- **Still open:** real hosting DNS/TLS alias rehearsal (runbook prepared:
+  `ops/HOSTING-REHEARSAL.md`), effective Apache/CDN CSP
   intersection, production translation opt-in verification, operator-approved
   session revocation, a security recheck with working advisory feeds, and every
   production action (environment, deploy, release publication, distribution ZIP).
