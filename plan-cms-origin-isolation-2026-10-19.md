@@ -814,6 +814,37 @@ effective session-driver values are verification gates, not assumed facts.
   fixture backend holds the port, while direct and minimal browser checks pass.
 - **Still open:** real hosting DNS/TLS alias rehearsal (runbook prepared:
   `ops/HOSTING-REHEARSAL.md`), effective Apache/CDN CSP
+
+#### Hosting rehearsal progress — real edge (2026-10-21)
+
+- Operator deployed backend 1.22.0 live at `api.pn-tanahgrogot.go.id` and set
+  `API_BUILD_SHARED_SECRET`; production bootstrap validation passes on first
+  web request (auth-origin `.env` block accepted). Public-only npm audit: 0;
+  Composer online audit: clean. Only #158 `braces` (dev-only, no upstream
+  patch) remains open.
+- Production `build-v1` credential accepted; a release build prerendered
+  **real production content** (61 pages) — the shipped artifacts above were
+  re-packaged from this run.
+- Frontend 1.22.0 is staged on the real edge at `test.pn-tanahgrogot.go.id`
+  (public-host family). Browser matrix on real DNS/TLS: **9/10 pass** —
+  homepage+CSP, CSP never trusts CMS API and no `unsafe-eval`, legacy
+  parent+host cookie expiry on navigation, real production article renders,
+  shared health `200`, public-only API `200` on public family, CMS path
+  `307 private, no-store → admin.` with query preservation, no CMS cookie on
+  public host; real media file `200 image/png` via `/storage`.
+- R5 media-sampling step flagged "no storage images" — selection artifact of
+  the sampled pages, disproven by the direct media check; attachment proxy
+  `403` for non-allowlisted png paths is by design.
+- Apex `301` (old frontend on `www` family) and `admin.`/`api.admin.` 404s are
+  expected pre-wiring state. Pending: wire `admin.` to the same Node app and
+  `api.admin.` to `backend/public` (PHP 8.3), then the CMS auth/cookie matrix
+  (login, cookie attributes, Origin enforcement, CSRF 419), signed
+  preview/private PDF on the real edge, and the operator-approved session
+  revocation at cutover.
+- Probe-tooling correction recorded: the build-v1 canonical string includes an
+  empty query segment (`path..bodyhash`); an earlier diagnostic probe omitted
+  it, which briefly mis-blamed two operator-supplied values. Final conclusions
+  were re-derived with the corrected canonical.
   intersection, production translation opt-in verification, operator-approved
   session revocation, a security recheck with working advisory feeds, and every
   production action (environment, deploy, release publication, distribution ZIP).
