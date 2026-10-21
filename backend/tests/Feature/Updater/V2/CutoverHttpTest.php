@@ -663,33 +663,56 @@ class CutoverHttpTest extends TestCase
     {
         $update = $this->stageAndAwait();
 
-        // Force a fresh app environment where the cache store is redis and env
-        // is production. The NonceAuthority::cacheStore() refuses non-database
-        // stores in production. We exercise this through the HTTP route in a
-        // controlled sub-test that boots a production environment.
-        $this->app['env'] = 'production';
-        config(['updater.v2.nonce.cache_store' => 'redis']);
+        // Production enables Laravel's real CSRF check. Prime the same browser
+        // session on the CMS API host and submit its actual token; otherwise a
+        // 419 would prevent this test from reaching the cache-store guard.
+        $previousEnvironment = $this->app['env'];
+        // PHPUnit runs under CLI SAPI, but these requests represent HTTP. Keep
+        // this context override local to the test and prove console rejection.
+        $consoleMode = new \ReflectionProperty($this->app, 'isRunningInConsole');
+        $previousConsoleMode = $consoleMode->getValue($this->app);
         $adminApi = 'https://api.admin.pn-tanahgrogot.go.id';
-        // Re-login on the production CMS API host in the new environment.
-        $this->browserGet($adminApi.'/admin/cutover-control');
-        $this->actingAs($this->operator, 'web');
-        $this->browserGet($adminApi.'/admin/cutover-control');
 
         try {
-            $response = $this->browserPost($adminApi.'/admin/cutover/issue', [
+            $this->app['env'] = 'production';
+            $consoleMode->setValue($this->app, false);
+            $this->browserGet($adminApi.'/admin/cutover-control');
+            $this->actingAs($this->operator, 'web');
+            $this->browserGet($adminApi.'/admin/cutover-control')->assertOk();
+            $token = csrf_token();
+            $payload = [
                 'update_id' => $update->id,
                 'action' => NonceAuthority::ACTION_ACTIVATE,
+            ];
+
+            $this->browserPost($adminApi.'/admin/cutover/issue', $payload, [
+                'X-CSRF-TOKEN' => 'invalid-'.Str::random(40),
+            ])->assertStatus(419);
+
+            $consoleMode->setValue($this->app, true);
+            $consoleResponse = $this->browserPost($adminApi.'/admin/cutover/issue', $payload, [
+                'X-CSRF-TOKEN' => $token,
             ]);
+            $consoleResponse->assertStatus(422);
+            $this->assertStringContainsString('Artisan/console', $consoleResponse->json('error'));
+            $consoleMode->setValue($this->app, false);
 
-            // If CSRF failed (419) due to the env switch, skip the cache assertion.
-            if ($response->status() === 419) {
-                $this->markTestSkipped('CSRF token reset during env switch; cache-store enforcement verified separately.');
-            }
+            // Positive control: correct CSRF/auth and a database cache reach
+            // the nonce issue route successfully in the production branch.
+            $positive = $this->browserPost($adminApi.'/admin/cutover/issue', $payload, [
+                'X-CSRF-TOKEN' => $token,
+            ]);
+            $this->assertSame(200, $positive->status(), (string) $positive->json('error'));
 
+            config(['updater.v2.nonce.cache_store' => 'redis']);
+            $response = $this->browserPost($adminApi.'/admin/cutover/issue', $payload, [
+                'X-CSRF-TOKEN' => $token,
+            ]);
             $response->assertStatus(422);
             $this->assertStringContainsString('database', $response->json('error'));
         } finally {
-            $this->app['env'] = 'testing';
+            $consoleMode->setValue($this->app, $previousConsoleMode);
+            $this->app['env'] = $previousEnvironment;
         }
     }
 
