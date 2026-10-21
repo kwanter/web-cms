@@ -294,11 +294,11 @@ final class AuthOriginConfig
             if ($normalizedDomain === null || $normalizedDomain === '') {
                 $errors[] = 'SESSION_DOMAIN must be configured for the admin-only session cookie.';
             } else {
-                if (! self::cookieDomainCoversHost($normalizedDomain, $host)) {
+                if (! self::cookieDomainCoversHost($normalizedDomain, self::hostnameFor($cmsFrontend) ?? $host)) {
                     $errors[] = "SESSION_DOMAIN must cover CMS_FRONTEND_URL host \"{$host}\".";
                 }
 
-                $publicHost = self::frontendHost();
+                $publicHost = self::hostnameFor($publicFrontend);
                 if ($publicHost !== null && self::cookieDomainCoversHost($normalizedDomain, $publicHost)) {
                     $errors[] = "SESSION_DOMAIN must not cover the public FRONTEND_URL host \"{$publicHost}\".";
                 }
