@@ -762,6 +762,52 @@ effective session-driver values are verification gates, not assumed facts.
 
 ### Phase 4: Cross-origin rehearsal and release gate
 
+#### Phase 4 progress (2026-10-21)
+
+- Approved scoped repairs completed and committed locally:
+  `a97641bd` scopes cookie-domain validation to hostnames (a non-default port
+  previously rejected valid configs and skipped the public-host cookie guard;
+  exact-origin/port CORS and Sanctum contracts are unchanged) and `4695a9b4`
+  replaces the inherited updater skip with invalid-CSRF `419`, console
+  prohibition, HTTP+database `200`, and non-database `422` controls.
+- Full backend suite: **1,402 passed, 0 skipped, 7,653 assertions**; Pint and
+  Larastan pass. Full frontend suite: **1,319 passed**; lint, typecheck, and
+  client-boundary pass. Packaging regression suite: **12/12**.
+- Isolated real `build:cpanel` against a local HTTPS Laravel/SQLite fixture:
+  61 pages, receipt recorded (19 admin + 19 media resolvers), ISR manifest and
+  secret scan pass. The fixture runs production-mode bootstrap and real signed
+  reads; it is not a distributable artifact.
+- Browser matrix on the fixture (`*.pn-tanahgrogot.go.id` mapped to loopback in
+  the test browser only, external origins blocked): public homepage/CSP,
+  legacy parent+host cookie expiry, article render, public media source and
+  bytes, shared `/api/health` on both hosts, CMS-only `/api/public/*` denial,
+  307 private-no-store CMS redirect with query preservation, CMS CSP exact API
+  port with no translator/eval, and unknown-host `404` (HTTP-level check).
+- Browser auth matrix: real Sanctum login, admin cookie `Secure`/`HttpOnly`
+  scoped to `.admin.pn-tanahgrogot.go.id` and invisible to public hosts,
+  authenticated API read from exact CMS Origin (`200`), public-Origin and
+  missing-Origin rejection (`403`), public auth surface `404`, real POST without
+  CSRF `419`, no CMS cookie on 31 observed public requests, and forced re-login
+  after cookie removal.
+- Signed preview renders draft content (browser `200`); a private PDF streams
+  inline as `application/pdf` with `private, no-store` and `nosniff` under a
+  valid preview proof, and the same proof cannot read a different path (`404`).
+- Security advisory: GitHub #158 (`braces` GHSA-vfj7-8cjw-p6xm) is open/high with
+  **no patched release upstream**. Independent review confirms it is
+  dev/transitive only (`eslint-config-next`, `shadcn`), absent from the traced
+  standalone artifact, and not reachable at runtime. The alert stays open; no
+  suppression or forced dependency change was made.
+- Observations recorded honestly: the public article route answers missing or
+  draft slugs with a `200` fallback shell containing no draft content
+  (pre-existing soft-404 behaviour, not an isolation leak); Composer's online
+  advisory check timed out against Packagist, so current online PHP advisories
+  are unconfirmed; the multi-check browser preview suite is flaky when a stale
+  fixture backend holds the port, while direct and minimal browser checks pass.
+- **Still open:** real hosting DNS/TLS alias rehearsal, effective Apache/CDN CSP
+  intersection, production translation opt-in verification, operator-approved
+  session revocation, a security recheck with working advisory feeds, and every
+  production action (environment, deploy, release publication, distribution ZIP).
+
 #### Ticket-018: Verify the complete host and trust matrix
 
 - **Blocked by:** Tickets 001–017 and prerequisite P0.
