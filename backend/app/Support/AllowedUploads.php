@@ -17,6 +17,10 @@ final class AllowedUploads
             'mimes' => 'jpg,jpeg,png,gif,webp',
             'mimetypes' => 'image/jpeg,image/png,image/gif,image/webp',
         ],
+        'personnel_profile' => [
+            'mimes' => 'jpg,jpeg,png,webp',
+            'mimetypes' => 'image/jpeg,image/png,image/webp',
+        ],
         'attachment' => [
             'mimes' => 'pdf,doc,docx,xls,xlsx,ppt,pptx,zip,rar,7z,txt,csv,jpg,jpeg,png,gif,webp,mp3,mp4,webm',
             'mimetypes' => 'application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-powerpoint,application/vnd.openxmlformats-officedocument.presentationml.presentation,application/zip,application/x-rar-compressed,application/x-7z-compressed,text/plain,text/csv,image/jpeg,image/png,image/gif,image/webp,audio/mpeg,video/mp4,video/webm',

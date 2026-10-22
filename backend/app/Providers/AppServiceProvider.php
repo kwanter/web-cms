@@ -9,6 +9,7 @@ use App\Models\Collection;
 use App\Models\GalleryItem;
 use App\Models\MediaFile;
 use App\Models\Menu;
+use App\Models\PersonnelProfile;
 use App\Models\Post;
 use App\Models\PostMedia;
 use App\Models\RssItem;
@@ -65,6 +66,7 @@ class AppServiceProvider extends ServiceProvider
         Post::observe(PostObserver::class);
         Application::observe(AuditObserver::class);
         Menu::observe(AuditObserver::class);
+        PersonnelProfile::observe(AuditObserver::class);
         GalleryItem::observe(AuditObserver::class);
         CaseStatistic::observe(AuditObserver::class);
         Survey::observe(AuditObserver::class);

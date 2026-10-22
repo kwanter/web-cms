@@ -7,6 +7,7 @@ use App\Models\CaseStatistic;
 use App\Models\GalleryItem;
 use App\Models\MediaFile;
 use App\Models\Menu;
+use App\Models\PersonnelProfile;
 use App\Models\Post;
 use App\Models\PostMedia;
 use App\Models\RssItem;
@@ -316,6 +317,16 @@ class PublicWireShapeSnapshotTest extends TestCase
 
     public function test_homepage_shape(): void
     {
+        (new PersonnelProfile)->forceFill([
+            'category' => 'role_model',
+            'name' => 'Role Model Contract',
+            'position' => 'Panitera',
+            'period' => '2026',
+            'photo_path' => 'personnel-profiles/role-model.jpg',
+            'sort_order' => 0,
+            'is_active' => true,
+        ])->save();
+
         $response = $this->signedGetJson('/api/v1/public/homepage');
         $response->assertOk();
 
@@ -328,6 +339,7 @@ class PublicWireShapeSnapshotTest extends TestCase
             'latest_topics' => ['berita', 'kegiatan', 'pengumuman', 'relaas'],
             'sidebar' => [
                 'office_panels' => ['*' => ['title', 'description', 'meta']],
+                'personnel_profiles' => ['*' => ['id', 'category', 'name', 'position', 'period', 'photo_url', 'href']],
                 'innovation_banners' => [],
                 'survey_links' => [],
                 'ucapan' => [],
@@ -344,6 +356,9 @@ class PublicWireShapeSnapshotTest extends TestCase
                 'health' => ['rss', 'youtube', 'sipp'],
             ],
         ]);
+        $profileKeys = array_keys($response->json('sidebar.personnel_profiles.0'));
+        sort($profileKeys);
+        $this->assertSame(['category', 'href', 'id', 'name', 'period', 'photo_url', 'position'], $profileKeys);
     }
 
     public function test_chrome_shape(): void

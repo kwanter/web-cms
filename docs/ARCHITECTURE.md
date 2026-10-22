@@ -14,7 +14,7 @@ web-cms/
 │   │   ├── Http/Controllers/Api/V1/{Admin,Public,Auth}/
 │   │   ├── Http/Middleware/      # RequireAdminRole + staff_humas area boundary (incl. editor upload exceptions)
 │   │   ├── Jobs/                # RunSystemUpdate (queue:updates), ImportWordPressMedia (queue:imports)
-│   │   ├── Models/              # Post, Page, Collection, MediaFile, SippSchedule, RssItem, YoutubeItem, IntegrationRun...
+│   │   ├── Models/              # Post, Page, Collection, MediaFile, PersonnelProfile, SippSchedule, RssItem, YoutubeItem...
 │   │   ├── Services/
 │   │   │   ├── Integrations/    # SippSyncService + Sipp/*, RssSync, YoutubeSync, IntegrationRunCoordinator
 │   │   │   ├── Media/Actions/   # MediaUploadAction, MediaReplaceAction, GalleryThumbnailStorage
@@ -30,9 +30,10 @@ web-cms/
 │   ├── config/queue.php         # default: database
 │   └── tests/{Unit,Feature}/    # PHPUnit 11, SQLite in-memory (phpunit.xml)
 ├── frontend/                    # Next.js 16 + React 19 admin SPA + public SSR
-│   ├── src/app/                 # App Router; /cms admin SPA, public pages
+│   ├── src/app/                 # App Router; /cms admin SPA (including personnel-profiles CRUD), public pages
 │   ├── src/components/
-│   │   └── cms/wp-editor/      # TipTap editor blocks and attachment schema
+│   │   ├── cms/wp-editor/      # TipTap editor blocks and attachment schema
+│   │   └── public/personnel-profiles-widget.tsx # Active Role Model/Agen Perubahan sidebar widget
 │   ├── src/lib/                 # API clients, shared host-policy, CSP, staff route allowlist
 │   ├── src/hooks/               # use-object-url-pool owns temporary local image URLs
 │   └── scripts/                 # build guards: check-browser-base, check-browser-artifact, scan-secrets
@@ -53,6 +54,8 @@ web-cms/
 | `backend/tests/Feature/` (auth, media, taxonomy) | Feature | Sanctum cookie sessions; roles `admin_it` / `staff_humas`; staff-area 401/403 matrix. |
 | `backend/tests/Feature/Api/V1/Auth/ChangePasswordTest.php` | Password change | Own-account update, confirmation, session invalidation, and unchanged personal access tokens. |
 | `backend/tests/Feature/Api/V1/Admin/StaffHumasAccessTest.php` | Staff area authorization | Approved API areas and read-only collections; Filament denial is pinned in `AdminAccessTest.php`. |
+| `backend/tests/Feature/Api/V1/Admin/PersonnelProfileCrudTest.php` | Personnel profile CRUD | Admin IT authorization, single-active-Role-Model uniqueness, owned-photo cleanup, audit/cache invalidation, and active sidebar payload. |
+| `backend/tests/Feature/Api/V1/Contract/{AdminListEndpointsContractTest,PublicWireShapeSnapshotTest}.php` | Personnel profile wire contract | Pins admin resource fields and additive public `sidebar.personnel_profiles` entries. |
 | `backend/tests/Feature/PdfDeliveryTest.php` | PDF direct HTTP | Real DB + separate fake disks verify published references, denial, HEAD, Range, and path validation. Physical-file bypass remains gated to host rehearsal/cutover. |
 | `backend/tests/Feature/PreviewApiTest.php` | Public-origin previews | Draft post/page capabilities are signed against public `APP_URL` by an isolated URL generator. Tests pin public frontend URLs, cross-host rejection, warmed-generator isolation, and PDF HEAD/Range proofs on the public API host. |
 | `backend/tests/Feature/UploadAttachmentTest.php` | Admin media upload | Both upload endpoints route PDFs to the private disk; non-PDF stays public. Tests pin stable logical URLs, collision handling, and published direct reads. |
@@ -67,6 +70,7 @@ web-cms/
 | `frontend/src/components/cms/wp-editor/wp-block-move.test.ts` | Editor block-move | Headless TipTap seam for `moveWpBlock`/`wpMoveShortcuts` (anchor-block, single-undo). |
 | `frontend/src/components/cms/wp-editor/wp-attachment-node.test.ts`, `wp-block-canvas.test.tsx` | Editor attachment | Headless TipTap and actual canvas seams for attachment serialization, insertion ordering, published upgrade, round-trip, and deletion. |
 | `frontend/src/hooks/use-object-url-pool.test.ts` and upload component tests | Local image previews | Pins URL ownership, replacement/removal/unmount cleanup, StrictMode behavior, pending upload races, and server-only persisted URLs. CSP permits `blob:` in `img-src` only. |
+| `frontend/src/lib/cms-mappers/home-sections.test.ts`, personnel profile UI tests | Personnel profile frontend | Pins Sidebar mapping, admin editor/list, direct staff-route denial, and public carousel behavior. |
 | `frontend/src/**/*.test.ts(x)` | Co-located | Vitest 3; setup in `vitest.config.ts` + `vitest.setup.tsx`. |
 | `frontend/scripts/check-browser-base.test.mjs`, `check-browser-artifact.test.mjs` | Release origin/receipt guards | Vitest CLI tests exercise the shared release-only `release-origins.mjs` validator and version-2 receipt. Compiled admin/media resolvers are inspected with Acorn, never executed; four non-secret origins, serialized host-header hash, build ID, and static inventory are pinned. Expected targets come from caller configuration, not the receipt. |
 | `ops/scripts/cpanel-browser-base.test.mjs` | Release packaging | `node --test`. Runs monolith and split packagers in temporary trees with webpack-compiled auth/media clients. Rejects wrong-target or stale receipts, validation output, and missing resolvers; verifies receipt inclusion, dotenv exclusion, and no persisted Laravel file sessions. |
