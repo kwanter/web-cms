@@ -1,0 +1,121 @@
+backend/tests/Feature/SippPushImportReconciliationTest.php
+  s_6e864032d1521e::t_d8b84c9dae6546 219-243
+  s_6e864032d1521e::t_6ac6b4b5d768df 175-176
+  s_1a70a10c9f1c82::t_d444cc261b025d 1-63,65-134,138-155,157-172,174,177-196,198-218,244
+  s_1a70a10c9f1c82::t_c28f9aae301617 64,135-137,156,173,197
+backend/app/Console/Commands/ReportSippScheduleDuplicates.php
+  s_6e864032d1521e::t_63bbaa254d3701 1-17,31,34-37,39-53
+  s_6e864032d1521e::t_509c1b99bdcc88 32-33
+  s_6e864032d1521e::t_d3e570251e9631 18-30,38
+backend/database/migrations/2026_10_22_000001_enforce_sipp_schedule_case_date_unique.php
+  s_6e864032d1521e::t_509c1b99bdcc88 21-22
+  s_6e864032d1521e::t_6825dfbb33e15c 1-13,20,23-41
+  s_6e864032d1521e::t_5723ad197c3642 14-19
+backend/tests/Unit/Services/Integrations/SippApiRowMapperTest.php
+  s_1a70a10c9f1c82::t_5cd551b6421471 65,67-69,79-88,91,100-112
+backend/tests/Feature/SippPushCommandTest.php
+  s_6e864032d1521e::t_9803182cb793a9 62,65,166
+ops/SIPP-SCHEDULE-RECONCILIATION.md
+  s_6e864032d1521e::t_f038b10b8d705f 26-29
+  s_6e864032d1521e::t_601d4d3a49de78 1-4,7-25,34-53,60,63-67,70
+  s_6e864032d1521e::t_55583779555506 5-6,30-33,61-62,68-69
+  s_6e864032d1521e::t_ebf04cafa079b2 54-59
+backend/tests/Feature/SippHtmlReconciliationGuardTest.php
+  s_1a70a10c9f1c82::t_8bfd4934aa4a0a 267-288
+  s_1a70a10c9f1c82::t_6e1ed39aa0fd7a 9
+  s_6e864032d1521e::t_6ac6b4b5d768df 188
+  s_1a70a10c9f1c82::t_9edea0a434050d 1-8,10-168,182-187,189-266,289
+  s_6e864032d1521e::t_c5384aba9e5c04 169-181
+backend/app/Services/Integrations/Sipp/SippScheduleRepository.php
+  s_6e864032d1521e::t_4e99c25561d0e4 8-10,15-16,29-36,38-44,51,53-54,56,58-60,65-70,72-89,91-104,108-109,114-115,118-119,122-123,129-136,138-139,141-158
+  s_6e864032d1521e::t_315e7c4e814e3b 62,126
+  s_6e864032d1521e::t_cda4b7b594c4ba 61,63-64,125,127-128
+  s_6e864032d1521e::t_509c1b99bdcc88 105-107,110-113,116-117,137,140
+backend/tests/Feature/SippRollingSyncTest.php
+  s_1a70a10c9f1c82::t_f501a1f5f867d6 142-145
+  s_1a70a10c9f1c82::t_144277992beb91 619,625
+  s_1a70a10c9f1c82::t_0a6c0aecd07553 495,497,499-501,505-506,522,526-527
+  s_6e864032d1521e::t_fffecee6e6e762 638,641-642
+  s_1a70a10c9f1c82::t_f56c2f6c8b5db0 160,177,183
+  s_1a70a10c9f1c82::t_504d0900f6db0b 677
+  s_6e864032d1521e::t_752c1343cc6341 571
+  s_6e864032d1521e::t_315e7c4e814e3b 635
+  s_1a70a10c9f1c82::t_6b581ae49fa989 120,124
+  s_1a70a10c9f1c82::t_02e69247395ee2 675-676
+backend/app/Services/Integrations/SippSyncService.php
+  s_6e864032d1521e::t_cda4b7b594c4ba 408,411-412
+  s_6e864032d1521e::t_315e7c4e814e3b 409-410
+  s_6e864032d1521e::t_9803182cb793a9 449,484-485,487-489,491-493,500
+  s_6e864032d1521e::t_51ced857fdc832 526
+  s_6e864032d1521e::t_9370cf8bae68cc 20,347,356-359,405-406,413-427,448,481-483,486,490,494-499,501-514,516,527-530
+backend/tests/Feature/SippApiFetchValidationTest.php
+  s_1a70a10c9f1c82::t_1a371b88f09367 1-139,155-198,217-290
+  s_6e864032d1521e::t_44f3cf153e11ba 140-154,199-216
+backend/tests/Feature/SippPushTokenTest.php
+  s_6e864032d1521e::t_82dd11afe03aa2 68
+backend/tests/Feature/SippSyncToggleTest.php
+  s_6e864032d1521e::t_82dd11afe03aa2 121
+backend/tests/Feature/Api/V1/Admin/SippScheduleSyncEndpointTest.php
+  s_6e864032d1521e::t_752c1343cc6341 285
+backend/app/Services/Integrations/Sipp/SippApiRowMapper.php
+  s_6e864032d1521e::t_95835555b74cb4 11-12,83,97
+backend/tests/Feature/SippReconcileDateRepositoryTest.php
+  s_6e864032d1521e::t_2ec35bb0f52224 10
+  s_6e864032d1521e::t_bfdedf57906748 9,273-312
+  s_1a70a10c9f1c82::t_c28f9aae301617 67,90,105,157-159,176-178,190,209,227,241,259-260
+  s_1a70a10c9f1c82::t_d666127183e69c 1-8,11-66,68-89,91-104,106-156,160-175,179-189,191-208,210-226,228-240,242-258,261-272,313,359
+  s_6e864032d1521e::t_743ec2c8514369 314-358
+backend/app/Services/Integrations/Sipp/SippHtmlParser.php
+  s_6e864032d1521e::t_7b933072df741e 77-81,83-85,87-89,94-97,107-109,140,213,228
+  s_6e864032d1521e::t_a7c2d335f6895b 82
+  s_6e864032d1521e::t_cd219a7a6beb58 86,92-93,136-139
+  s_6e864032d1521e::t_95835555b74cb4 264
+  s_6e864032d1521e::t_648041f2107a7b 141
+backend/tests/Feature/SippPushImportTest.php
+  s_1a70a10c9f1c82::t_f83fb1781f4790 59,63,90
+  s_1a70a10c9f1c82::t_51034466374914 82,86
+  s_1a70a10c9f1c82::t_c633548a7d7d46 88-89
+frontend/src/components/cms/sipp-sync-status-card.tsx
+  s_6e864032d1521e::t_d8e9a2af1ba615 76
+backend/app/Http/Controllers/Api/V1/Admin/AdminSippScheduleController.php
+  s_6e864032d1521e::t_55583779555506 302-303
+  s_6e864032d1521e::t_6174730aea06ae 23-24,241,273-279,281,283-288,290-292,295-301,304-313,315-323,325-342
+backend/phpstan-baseline.neon
+  s_6e864032d1521e::t_cda4b7b594c4ba 1560
+backend/tests/Unit/Services/Integrations/SippSyncServiceParsePageTest.php
+  s_1a70a10c9f1c82::t_f058c505ff4fe3 73
+backend/tests/Feature/SippScheduleUniquenessTest.php
+  s_6e864032d1521e::t_4c60218eb35ea6 43-76
+  s_6e864032d1521e::t_a3ca81c5efd579 91-114
+  s_6e864032d1521e::t_f86931080d5c19 115-132
+  s_6e864032d1521e::t_e02ccb2cbef624 1-42,77-90,133
+docs/ARCHITECTURE.md
+  s_6e864032d1521e::t_31ab53ab27dfef 53-54
+  s_6e864032d1521e::t_9e746b0132135f 52
+frontend/src/components/cms/sipp-sync-status-card.test.tsx
+  s_6e864032d1521e::t_af75eb1a392513 33-64
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "9e12965c7d714c0e87b8a77cc2323b360c1865a0",
+  "prompts": {},
+  "sessions": {
+    "s_1a70a10c9f1c82": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_e9bcb4027ffesU1vIbw27Fzz4U",
+        "model": "unknown"
+      },
+      "human_author": "ragrin <kwanterpepen@gmail.com>"
+    },
+    "s_6e864032d1521e": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_e9bef94c0ffeeMfO4uk0ZZhZLt",
+        "model": "unknown"
+      },
+      "human_author": "ragrin <kwanterpepen@gmail.com>"
+    }
+  }
+}
