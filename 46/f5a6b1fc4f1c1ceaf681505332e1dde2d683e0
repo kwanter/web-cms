@@ -1,0 +1,117 @@
+backend/app/Support/AllowedUploads.php
+  s_4779c4cda417f6::t_ae05f0a62d1a15 20-23
+frontend/src/app/cms/dashboard/personnel-profiles/[id]/edit/page.tsx
+  s_4779c4cda417f6::t_59402a15a7c395 1-12
+frontend/src/components/public/home-screen.tsx
+  s_4779c4cda417f6::t_59402a15a7c395 18,379
+backend/app/Models/PersonnelProfile.php
+  s_4779c4cda417f6::t_acee97a66f8caa 10
+  s_4779c4cda417f6::t_e0df3c9d4da7bc 1-9,11-37
+backend/app/Http/Controllers/Api/V1/Admin/PersonnelProfileController.php
+  s_4779c4cda417f6::t_e0df3c9d4da7bc 1-7,9-61,63-75,82-84,86-92,94-102,104-105,113-114
+  s_4779c4cda417f6::t_821a3a8f82d88a 8,62,76-81,85,93,103,106-112
+backend/app/Http/Resources/Api/V1/Admin/PersonnelProfileResource.php
+  s_4779c4cda417f6::t_e0df3c9d4da7bc 1-28
+frontend/src/components/public/personnel-profiles-widget.test.tsx
+  s_4779c4cda417f6::t_28fb9cd4ebabce 53-56,60-68
+  s_4779c4cda417f6::t_c38708cd7365c5 25-33
+  s_4779c4cda417f6::t_3b94b4fbd18810 6,70
+  s_4779c4cda417f6::t_a965918d6398e5 1-5,7-24,35,45-46,48,51-52,69,71-73
+  s_4779c4cda417f6::t_1786ef710b545a 34,36-44,47,50
+  s_4779c4cda417f6::t_25885c88d078d7 49,57-59
+frontend/src/components/cms/personnel-profile-editor.tsx
+  s_4779c4cda417f6::t_354e5329a5a8f4 69
+  s_4779c4cda417f6::t_59402a15a7c395 1-12,14-32,40-68,70-77
+  s_4779c4cda417f6::t_5fe7bfaa5616ca 13,33-39
+frontend/src/app/cms/dashboard/personnel-profiles/page.tsx
+  s_4779c4cda417f6::t_a1884bead9f02e 1-219
+docs/ARCHITECTURE.md
+  s_4779c4cda417f6::t_0c66f219b465e1 17,33,35-36,57-58,73
+frontend/src/components/public/personnel-profiles-widget.tsx
+  s_4779c4cda417f6::t_59402a15a7c395 1-9,23-28,48-50,52,55-60,62-72
+  s_4779c4cda417f6::t_19cc68368a58f7 10-22,29-47,51,54
+  s_4779c4cda417f6::t_afc603f55dcb05 53,61
+backend/routes/api.php
+  s_4779c4cda417f6::t_35338eacbfec17 12,122
+  s_4779c4cda417f6::t_e0df3c9d4da7bc 121,123-125
+frontend/src/lib/cms-dashboard-nav.ts
+  s_4779c4cda417f6::t_59402a15a7c395 20
+backend/app/Services/HomepageService.php
+  s_4779c4cda417f6::t_e0df3c9d4da7bc 10,115-117
+backend/tests/Feature/Api/V1/Admin/PersonnelProfileCrudTest.php
+  s_4779c4cda417f6::t_5a448b920db609 1-10,12-44,46-60,63-65,70-80,84,93-122,124,126-149,178-183,186-187,196-208
+  s_4779c4cda417f6::t_0d3f047aabe739 82
+  s_4779c4cda417f6::t_64d9b507e35f73 11,45,61-62,66-69,123,125,150-177,184-185,188-195
+  s_4779c4cda417f6::t_8fa8ea16225385 81,83,85-92
+frontend/src/lib/cms-mappers/home-sections.ts
+  s_4779c4cda417f6::t_59402a15a7c395 27
+  s_4779c4cda417f6::t_df3489c2ddba5b 229,284-291
+ops/DEPLOYMENT.md
+  s_4779c4cda417f6::t_689fd9a66ec638 182-218
+backend/database/migrations/2026_10_21_000001_create_personnel_profiles_table.php
+  s_4779c4cda417f6::t_e0df3c9d4da7bc 1-32
+frontend/src/components/cms/personnel-profile-editor.test.tsx
+  s_4779c4cda417f6::t_a51249cc23155d 6-7,20-24
+  s_4779c4cda417f6::t_880ad51321daca 1,36,38-40
+  s_4779c4cda417f6::t_a965918d6398e5 2-5,8-9,14,17-19,25-33,41-44,47-69,73-81
+  s_4779c4cda417f6::t_df6f3e3cdc6538 16
+  s_4779c4cda417f6::t_9c96ce426fd848 34
+  s_4779c4cda417f6::t_0d77edb6f2a93d 10-13,15,45-46,70-72
+  s_4779c4cda417f6::t_45ab40d5764a4c 35,37
+frontend/src/lib/cms-admin-types.ts
+  s_4779c4cda417f6::t_59402a15a7c395 716-727
+frontend/src/lib/cms-mappers/home-sections.test.ts
+  s_4779c4cda417f6::t_e4f063079148cc 351-406
+  s_4779c4cda417f6::t_e780208d617d2f 437
+docs/api.md
+  s_4779c4cda417f6::t_911470479e642a 81
+frontend/src/app/cms/dashboard/personnel-profiles/new/page.tsx
+  s_4779c4cda417f6::t_59402a15a7c395 1-7
+frontend/src/lib/cms-types.ts
+  s_4779c4cda417f6::t_59402a15a7c395 164-173,175,568
+frontend/src/app/cms/dashboard/layout.test.tsx
+  s_4779c4cda417f6::t_e328866a40d261 78-92
+  s_4779c4cda417f6::t_05bda1baf8c50d 58
+spec/personnel-profiles.md
+  s_4779c4cda417f6::t_62cf1dcf188df3 50-55
+  s_4779c4cda417f6::t_42488cd0569329 1-49,56-70
+frontend/src/app/cms/dashboard/personnel-profiles/page.test.tsx
+  s_4779c4cda417f6::t_3c72c13a8c2182 26-30
+  s_4779c4cda417f6::t_07c82eeeb1e650 1-4,8-16,18-25,31-42,65
+  s_4779c4cda417f6::t_a62220a4185333 5-7,17,43-64
+backend/tests/Feature/Api/V1/Contract/PublicWireShapeSnapshotTest.php
+  s_4779c4cda417f6::t_728511a00c7530 359
+  s_4779c4cda417f6::t_63aff59187c217 10
+  s_4779c4cda417f6::t_6bf1e46856877a 320-329,342,360-361
+backend/app/Providers/AppServiceProvider.php
+  s_4779c4cda417f6::t_77681c915e2951 12,69
+frontend/src/app/globals.css
+  s_4779c4cda417f6::t_5b98795c1f99c6 2848,2851-2852,2854-2856
+  s_4779c4cda417f6::t_59402a15a7c395 2840-2843,2849-2850,2857-2862,2886,2888,2890-2892,2894-2895,2898,2901,2909-2911
+  s_4779c4cda417f6::t_2ed26953fd2c5a 2936
+  s_4779c4cda417f6::t_7a0ac77bb352b4 2844-2847,2863-2868,2870,2873-2880,2882-2884,2896-2897,2899-2900,2902-2903,2905-2907,2912,2914-2919,2922,2925-2929,2932-2933
+  s_4779c4cda417f6::t_b9ca6aa45bb28f 2934-2935
+backend/tests/Feature/Api/V1/Contract/AdminListEndpointsContractTest.php
+  s_4779c4cda417f6::t_ab98070b83f25f 10,154-170
+  s_4779c4cda417f6::t_02d77a477f2cbf 171-173
+CONTEXT.md
+  s_4779c4cda417f6::t_98e3e8336797d4 46,48-50,52-54,56
+  s_4779c4cda417f6::t_94866d10ca8703 39,44-45,47,51,55
+  s_4779c4cda417f6::t_5ddfcf2a6e4a35 57
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "46f5a6b1fc4f1c1ceaf681505332e1dde2d683e0",
+  "prompts": {},
+  "sessions": {
+    "s_4779c4cda417f6": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_eb123a902ffe1LpXBio1O56Hcf",
+        "model": "unknown"
+      },
+      "human_author": "ragrin <kwanterpepen@gmail.com>"
+    }
+  }
+}
