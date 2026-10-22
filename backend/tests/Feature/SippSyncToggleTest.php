@@ -118,7 +118,7 @@ class SippSyncToggleTest extends TestCase
             ])
             ->assertOk();
 
-        $this->assertDatabaseHas('sipp_schedules', ['external_id' => 'toggle-row']);
+        $this->assertDatabaseHas('sipp_schedules', ['external_id' => sha1('11/Pdt/2026/PN.Tgt|2026-10-15')]);
         $this->assertDatabaseHas('case_statistics', ['period' => '2026-10', 'classification' => 'Gugatan']);
     }
 

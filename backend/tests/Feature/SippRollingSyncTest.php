@@ -117,11 +117,11 @@ class SippRollingSyncTest extends TestCase
         ]);
     }
 
-    public function test_recognized_empty_deactivates_only_that_date(): void
+    public function test_recognized_empty_hard_deletes_only_that_date(): void
     {
         $today = now()->format('Y-m-d');
 
-        SippSchedule::query()->create([
+        $stale = SippSchedule::query()->create([
             'external_id' => sha1("today-stale|{$today}"),
             'hearing_date' => $today,
             'case_number' => '111/Pdt.G/2026/PN.Tgt',
@@ -139,11 +139,10 @@ class SippRollingSyncTest extends TestCase
         $summary = app(SippSyncService::class)->syncRollingWindow();
 
         $this->assertSame(1, $summary->rowsDeactivated);
-        $this->assertDatabaseHas('sipp_schedules', [
-            'case_number' => '111/Pdt.G/2026/PN.Tgt',
-            'is_active' => false,
-            'deactivated_at' => now()->format('Y-m-d H:i:s'),
-        ]);
+        $this->assertNull(
+            SippSchedule::query()->find($stale->getKey()),
+            'A missing hearing is hard deleted, not soft-deactivated.',
+        );
     }
 
     public function test_rolling_failure_does_not_clear_other_dates_rows(): void
@@ -158,7 +157,7 @@ class SippRollingSyncTest extends TestCase
             'source_url' => 'https://1.1.1.1/seeded',
             'is_active' => true,
         ]);
-        SippSchedule::query()->create([
+        $tomorrowRow = SippSchedule::query()->create([
             'external_id' => sha1("tomorrow-row|{$tomorrow}"),
             'hearing_date' => $tomorrow,
             'case_number' => '222/Pdt.G/2026/PN.Tgt',
@@ -175,16 +174,13 @@ class SippRollingSyncTest extends TestCase
 
         $this->assertSame('partial', $summary->status);
         // Today failed → its stale row untouched (no cascade). Other dates returned
-        // empty and correctly deactivated their own missing rows.
+        // empty and correctly deleted their own missing rows.
         $this->assertSame(1, $summary->rowsDeactivated);
         $this->assertDatabaseHas('sipp_schedules', [
             'case_number' => '111/Pdt.G/2026/PN.Tgt',
             'is_active' => true,
         ]);
-        $this->assertDatabaseHas('sipp_schedules', [
-            'case_number' => '222/Pdt.G/2026/PN.Tgt',
-            'is_active' => false,
-        ]);
+        $this->assertDatabaseMissing('sipp_schedules', ['id' => $tomorrowRow->getKey()]);
     }
 
     public function test_wrong_date_response_is_non_reconcilable(): void
@@ -496,16 +492,18 @@ class SippRollingSyncTest extends TestCase
     public function test_reconciliation_persists_last_seen_at_and_clears_deactivated_at(): void
     {
         $today = now()->format('Y-m-d');
-        [$year, $month, $day] = explode('-', $today);
+        [$year] = explode('-', $today);
         // Match the case_number produced by recognizedWithRowsHtmlForDate() so the
-        // parser yields the same external_id as the seeded row.
+        // parser yields the same natural key as the seeded row.
         $caseNumber = "11/Pdt.G/{$year}/PN.Tgt";
-        $externalId = sha1(implode('|', [$caseNumber, $today, '', 'Mediasi']));
+        // Legacy identity shape (case|date|time|agenda) left over from before the
+        // natural-key migration: reconciliation must still find this row.
+        $legacyExternalId = sha1(implode('|', [$caseNumber, $today, '', 'Mediasi']));
 
         // Pre-existing inactive row with deactivated_at set — a confident re-fetch
         // should reactivate it and clear deactivated_at while stamping last_seen_at.
-        SippSchedule::query()->create([
-            'external_id' => $externalId,
+        $existing = SippSchedule::query()->create([
+            'external_id' => $legacyExternalId,
             'hearing_date' => $today,
             'case_number' => $caseNumber,
             'agenda' => 'Mediasi',
@@ -521,11 +519,12 @@ class SippRollingSyncTest extends TestCase
 
         app(SippSyncService::class)->syncRollingWindow();
 
-        $row = SippSchedule::query()->where('external_id', $externalId)->first();
+        $row = $existing->fresh();
         $this->assertNotNull($row, 'Pre-existing row must still exist after sync.');
         $this->assertTrue($row->is_active, 'Row must be reactivated by a confident re-fetch.');
         $this->assertNull($row->deactivated_at, 'deactivated_at must be cleared on reactivation.');
-        $this->assertNotNull($row->last_seen_at, 'last_seen_at must be persisted through updateOrCreate.');
+        $this->assertNotNull($row->last_seen_at, 'last_seen_at must be persisted through reconciliation.');
+        $this->assertSame(sha1($caseNumber.'|'.$today), $row->external_id, 'The legacy identity is replaced by the natural key.');
     }
 
     private function searchUrl(string $date): string
@@ -569,6 +568,7 @@ class SippRollingSyncTest extends TestCase
             <tr><td>1</td><td>{$indo}</td><td>105/Pid.B/{$year}/PN.Tgt</td><td>TIDAK</td><td>Koesoemah Atmadja</td><td>Pemeriksaan Terdakwa</td><td>[Detil]</td></tr>
             <tr><td>2</td><td>{$indo}</td><td>11/Pdt.G/{$year}/PN.Tgt</td><td>TIDAK</td><td>Koesoemah Atmadja</td><td>Mediasi</td><td>[Detil]</td></tr>
         </tbody></table>
+        <div class="total_perkara">Total : 2 Perkara</div>
         <div id="pageTitle"><b>JADWAL SIDANG - {$indo}</b></div>
         </body></html>
         HTML;
@@ -616,13 +616,13 @@ class SippRollingSyncTest extends TestCase
         ];
     }
 
-    public function test_sipp_api_sync_maps_json_rows_and_deactivates_missing_ones(): void
+    public function test_sipp_api_sync_maps_json_rows_and_hard_deletes_missing_ones(): void
     {
         $this->travelTo(Carbon::create(2026, 7, 7));
         $this->sippApiSettings();
         $today = now(config('app.timezone'))->format('Y-m-d');
 
-        SippSchedule::query()->create([
+        $stale = SippSchedule::query()->create([
             'external_id' => 'stale-html-row',
             'hearing_date' => $today,
             'hearing_time' => '08:00',
@@ -632,13 +632,14 @@ class SippRollingSyncTest extends TestCase
             'is_active' => true,
         ]);
 
-        Http::fake(function (Request $request) use ($today) {
+        Http::fake(function (Request $request) {
             if (str_contains($request->url(), '/sipp-api/api/v1/jadwal-sidang')) {
                 $page = (string) ($request['page'] ?? '1');
+                $requestedDate = (string) $request['tanggal'];
 
                 $items = $page === '1'
-                    ? [$this->apiItem('11/Pdt/2026/PN.Tgt', $today, 'Pihak A')]
-                    : [$this->apiItem('22/Pid/2026/PN.Tgt', $today)];
+                    ? [$this->apiItem('11/Pdt/2026/PN.Tgt', $requestedDate, 'Pihak A')]
+                    : [$this->apiItem('22/Pid/2026/PN.Tgt', $requestedDate)];
 
                 return Http::response([
                     'status' => true,
@@ -671,9 +672,9 @@ class SippRollingSyncTest extends TestCase
         // The key rides in the header, never the URL.
         Http::assertSent(fn (Request $request) => $request->hasHeader('X-API-KEY', 'sipp_test_key'));
 
-        $this->assertFalse(
-            SippSchedule::query()->where('external_id', 'stale-html-row')->value('is_active'),
-            'Rows the API no longer returns must be deactivated for that date.',
+        $this->assertNull(
+            SippSchedule::query()->find($stale->getKey()),
+            'Rows the API no longer returns are hard deleted for that date.',
         );
     }
 

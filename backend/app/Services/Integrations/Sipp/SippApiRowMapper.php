@@ -8,11 +8,8 @@ namespace App\Services\Integrations\Sipp;
  * Maps one JSON item from the SIPP web API (api/v1/jadwal-sidang) onto the
  * same sipp_schedules row shape the HTML scraper produces.
  *
- * The external_id formula is deliberately identical to SippHtmlParser's
- * (sha1 of case|date|time|agenda) so switching between the API and the HTML
- * source reconciles existing rows instead of duplicating them. Time is
- * normalized to HH:MM for that hash because the HTML table carries no
- * seconds.
+ * Identity is sha1(trimmed case|date), identical to SippHtmlParser's. Mutable
+ * time and agenda never create a second schedule for the same case/date.
  */
 class SippApiRowMapper
 {
@@ -83,7 +80,7 @@ class SippApiRowMapper
         $rawTime = isset($item['jam_mulai']) && is_string($item['jam_mulai']) ? $item['jam_mulai'] : null;
         $agenda = isset($item['agenda']) && is_string($item['agenda']) ? $item['agenda'] : null;
 
-        // HH:MM:SS -> HH:MM (the identity hash and the UI carry minutes).
+        // HH:MM:SS -> HH:MM (the UI carries minutes).
         $time = $rawTime !== null && $rawTime !== '' ? substr($rawTime, 0, 5) : null;
 
         $party = null;
@@ -97,7 +94,7 @@ class SippApiRowMapper
         }
 
         return [
-            'external_id' => sha1(implode('|', [$caseNumber, $date ?? '', $time ?? '', $agenda ?? ''])),
+            'external_id' => sha1($caseNumber.'|'.($date ?? '')),
             'hearing_date' => $date,
             'hearing_time' => $time,
             'case_number' => $caseNumber,

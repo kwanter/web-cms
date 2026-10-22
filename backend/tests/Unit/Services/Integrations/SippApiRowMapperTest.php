@@ -62,10 +62,11 @@ class SippApiRowMapperTest extends TestCase
         $this->assertTrue($row['is_active']);
     }
 
-    public function test_external_id_matches_the_html_parser_formula(): void
+    public function test_external_id_is_the_case_and_date_identity(): void
     {
-        // Same case/date/time/agenda must produce the same identity the HTML
-        // scraper uses, so switching sources reconciles instead of duplicating.
+        // A hearing is identified by case number + date only. Time and agenda
+        // move between fetches (adjournments, re-scheduling) and must never
+        // produce a second row — the old hash included both and did.
         $item = [
             'no_perkara' => '35/Pdt.G/2026/PN Tgt',
             'tanggal' => '2026-07-07',
@@ -75,13 +76,19 @@ class SippApiRowMapperTest extends TestCase
 
         $row = SippApiRowMapper::toRow($item, 'https://1.1.1.1/api/v1/jadwal-sidang');
 
-        $this->assertSame(
-            sha1(implode('|', ['35/Pdt.G/2026/PN Tgt', '2026-07-07', '10:00', 'Sidang Pertama'])),
-            $row['external_id'],
-        );
+        $this->assertSame(sha1('35/Pdt.G/2026/PN Tgt|2026-07-07'), $row['external_id']);
+
+        $moved = SippApiRowMapper::toRow([
+            'no_perkara' => '35/Pdt.G/2026/PN Tgt',
+            'tanggal' => '2026-07-07',
+            'jam_mulai' => '14:15:00',
+            'agenda' => 'Putusan',
+        ], 'https://1.1.1.1/api/v1/jadwal-sidang');
+
+        $this->assertSame($row['external_id'], $moved['external_id'], 'Time and agenda must not change the identity.');
     }
 
-    public function test_null_fields_use_empty_strings_in_the_identity_hash(): void
+    public function test_null_time_and_agenda_do_not_change_the_identity(): void
     {
         $row = SippApiRowMapper::toRow([
             'no_perkara' => '12/Pid.B/2026/PN Tgt',
@@ -90,10 +97,19 @@ class SippApiRowMapperTest extends TestCase
             'agenda' => null,
         ], 'https://1.1.1.1/api/v1/jadwal-sidang');
 
-        $this->assertSame(
-            sha1(implode('|', ['12/Pid.B/2026/PN Tgt', '2026-07-07', '', ''])),
-            $row['external_id'],
-        );
+        $this->assertSame(sha1('12/Pid.B/2026/PN Tgt|2026-07-07'), $row['external_id']);
+    }
+
+    public function test_case_number_whitespace_is_trimmed_in_the_identity(): void
+    {
+        $row = SippApiRowMapper::toRow([
+            'no_perkara' => '  12/Pid.B/2026/PN Tgt  ',
+            'tanggal' => '2026-07-07',
+            'jam_mulai' => '09:00:00',
+            'agenda' => 'Sidang',
+        ], 'https://1.1.1.1/api/v1/jadwal-sidang');
+
+        $this->assertSame(sha1('12/Pid.B/2026/PN Tgt|2026-07-07'), $row['external_id']);
     }
 
     public function test_party_markup_is_normalized_into_plain_text(): void

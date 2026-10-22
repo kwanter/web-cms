@@ -17,6 +17,7 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
 use Throwable;
 
@@ -343,24 +344,18 @@ class SippSyncService
         $apiKey = IntegrationSettings::sippApiKey();
 
         if ($apiKey !== '') {
+            $rows = null;
             try {
                 $rows = $this->fetchApiRows($date);
-
-                $upserted = $this->repository->upsertReturnedRows($rows);
-                $deactivated = $this->repository->deactivateMissingRowsForDate($date, $rows);
-
-                return [
-                    'success' => true,
-                    'rows_upserted' => $upserted,
-                    'rows_deactivated' => $deactivated,
-                    'warnings' => [],
-                    'failure_message' => null,
-                ];
             } catch (Throwable $apiException) {
                 Log::warning('SIPP API sync failed; falling back to HTML scraping.', [
                     'date' => $date,
                     'error' => $apiException->getMessage(),
                 ]);
+            }
+
+            if ($rows !== null) {
+                return $this->reconcileFetchedDate($date, $rows);
             }
         }
 
@@ -407,16 +402,29 @@ class SippSyncService
             ];
         }
 
-        $upserted = $this->repository->upsertReturnedRows($result->rows);
-        $deactivated = $this->repository->deactivateMissingRowsForDate($date, $result->rows);
+        return $this->reconcileFetchedDate($date, $result->rows, $result->warnings);
+    }
 
-        return [
-            'success' => true,
-            'rows_upserted' => $upserted,
-            'rows_deactivated' => $deactivated,
-            'warnings' => $result->warnings,
-            'failure_message' => null,
-        ];
+    /**
+     * @param  list<array<string,mixed>>  $rows
+     * @param  list<string>  $warnings
+     * @return array{success:bool, rows_upserted:int, rows_deactivated:int, warnings:list<string>, failure_message:?string}
+     */
+    private function reconcileFetchedDate(string $date, array $rows, array $warnings = []): array
+    {
+        try {
+            $counts = $this->repository->reconcileDate($date, $rows);
+
+            return $counts + ['success' => true, 'warnings' => $warnings, 'failure_message' => null];
+        } catch (Throwable $exception) {
+            return [
+                'success' => false,
+                'rows_upserted' => 0,
+                'rows_deactivated' => 0,
+                'warnings' => $warnings,
+                'failure_message' => 'reconcile: '.$exception->getMessage(),
+            ];
+        }
     }
 
     /**
@@ -437,6 +445,8 @@ class SippSyncService
         $rows = [];
         $page = 1;
         $totalPages = 1;
+        $expectedTotal = null;
+        $expectedPageSize = null;
 
         do {
             $response = Http::timeout(20)
@@ -468,15 +478,44 @@ class SippSyncService
                 throw new \RuntimeException("SIPP API error ({$code}).");
             }
 
-            foreach (data_get($payload, 'data', []) as $item) {
-                if (is_array($item)) {
-                    $rows[] = SippApiRowMapper::toRow($item, $apiUrl);
-                }
+            $data = $payload['data'] ?? null;
+            $pages = data_get($payload, 'meta.total_pages');
+            $total = data_get($payload, 'meta.total');
+            $reportedPage = data_get($payload, 'meta.page');
+            $pageSize = data_get($payload, 'meta.per_page');
+            if (! is_array($data) || ! array_is_list($data)
+                || ! is_int($pages) || $pages < 0 || $pages > 10
+                || ! is_int($total) || $total < 0
+                || ! is_int($pageSize) || $pageSize < 1 || $pageSize > 50
+                || $reportedPage !== $page
+                || ($page > 1 && ($pages !== $totalPages || $total !== $expectedTotal || $pageSize !== $expectedPageSize))
+                || ($pages === 0 && ($total !== 0 || $data !== []))
+                || count($data) > $pageSize
+                || ($pages > 1 && $data === [])) {
+                throw new \RuntimeException('SIPP API snapshot has invalid or incomplete pagination/data.');
             }
 
-            // Safety cap: one hearing day never legitimately needs more pages
-            // than this; stop rather than hammer the rate limit.
-            $totalPages = min((int) data_get($payload, 'meta.total_pages', 1), 10);
+            $totalPages = $pages;
+            $expectedTotal = $total;
+            $expectedPageSize = $pageSize;
+            foreach ($data as $item) {
+                if (! is_array($item)) {
+                    throw new \RuntimeException('SIPP API snapshot contains an invalid row.');
+                }
+                $validator = Validator::make($item, [
+                    'no_perkara' => ['required', 'string', 'max:255'],
+                    'tanggal' => ['required', 'date_format:Y-m-d'],
+                    'jam_mulai' => ['nullable', 'string', 'max:16'],
+                    'agenda' => ['nullable', 'string', 'max:255'],
+                    'ruangan' => ['nullable', 'string', 'max:255'],
+                    'pihak' => ['nullable', 'string'],
+                ]);
+                if ($validator->fails() || $item['tanggal'] !== $date) {
+                    throw new \RuntimeException('SIPP API snapshot contains invalid or out-of-date row data.');
+                }
+                $rows[] = SippApiRowMapper::toRow($item, $apiUrl);
+            }
+
             $page++;
 
             if ($page <= $totalPages) {
@@ -484,7 +523,11 @@ class SippSyncService
             }
         } while ($page <= $totalPages);
 
-        return $rows;
+        if (count($rows) !== $expectedTotal) {
+            throw new \RuntimeException('SIPP API snapshot row count does not match its declared total.');
+        }
+
+        return $this->repository->prepareDateRows($date, $rows);
     }
 
     /** Unconditional post-run cache invalidation so admin status refreshes after every terminal state. */

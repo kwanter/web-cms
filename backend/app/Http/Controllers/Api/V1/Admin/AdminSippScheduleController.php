@@ -20,6 +20,8 @@ use App\Support\Net\HostDiagnostics;
 use App\Support\Net\SafeOutboundUrl;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
 use Throwable;
@@ -236,7 +238,7 @@ class AdminSippScheduleController extends Controller
     /**
      * Push-import: accept schedule rows fetched by a machine that CAN reach
      * SIPP (office LAN) and reconcile them here exactly like the local sync
-     * would — upsert, deactivate rows the confident fetch no longer returns
+     * would — upsert, permanently delete rows the complete fetch no longer returns
      * for the covered dates, record the run, bust the public caches.
      *
      * Restricted to admin_it via route middleware; authenticated with a
@@ -268,42 +270,76 @@ class AdminSippScheduleController extends Controller
         $repository = app(SippScheduleRepository::class);
         $coordinator = app(IntegrationRunCoordinator::class);
 
-        $run = $coordinator->start('sipp', 'push', [
-            'operation' => $validated['operation'] ?? 'push_import',
-            'requested_dates' => $dates,
-        ]);
-
-        $upserted = $repository->upsertReturnedRows($rows);
-        $deactivated = 0;
-
-        foreach ($dates as $date) {
-            $rowsForDate = array_values(array_filter(
-                $rows,
-                fn (array $row): bool => ($row['hearing_date'] ?? null) === $date,
-            ));
-
-            $deactivated += $repository->deactivateMissingRowsForDate($date, $rowsForDate);
+        $snapshots = array_fill_keys($dates, []);
+        foreach ($rows as $row) {
+            if (! array_key_exists($row['hearing_date'], $snapshots)) {
+                return response()->json(['message' => 'Tanggal baris jadwal berada di luar cakupan sinkron.'], 422);
+            }
+            $snapshots[$row['hearing_date']][] = $row;
         }
 
-        $coordinator->succeed($run, $upserted, [
-            'operation' => $validated['operation'] ?? 'push_import',
-            'requested_dates' => $dates,
-            'successful_dates' => $dates,
-            'failed_dates' => [],
-            'warnings' => [],
-            'rows_upserted' => $upserted,
-            'rows_deactivated' => $deactivated,
-        ]);
+        // Reject the entire payload before starting a run or writing any date.
+        foreach ($dates as $date) {
+            try {
+                $snapshots[$date] = $repository->prepareDateRows($date, $snapshots[$date]);
+            } catch (\InvalidArgumentException $exception) {
+                return response()->json(['message' => $exception->getMessage()], 422);
+            }
+        }
 
-        app(PublicCacheInvalidator::class)->invalidate();
+        $lock = Cache::lock('sipp-sync', 600);
+        if (! $lock->get()) {
+            return response()->json(['message' => 'Sinkronisasi SIPP sedang berjalan.'], 409);
+        }
 
-        return response()->json([
-            'status' => 'success',
-            'rows_upserted' => $upserted,
-            'rows_deactivated' => $deactivated,
-            'dates' => $dates,
-            'run_id' => $run->getKey(),
-        ]);
+        $run = null;
+        try {
+            $run = $coordinator->start('sipp', 'push', [
+                'operation' => $validated['operation'] ?? 'push_import',
+                'requested_dates' => $dates,
+            ]);
+            [$upserted, $deactivated] = DB::transaction(function () use ($repository, $snapshots): array {
+                // The global run lock covers the entire transaction; per-date
+                // row locks remain held until this outer transaction commits.
+                $upserted = 0;
+                $deleted = 0;
+                foreach ($snapshots as $date => $dateRows) {
+                    $result = $repository->reconcileDate($date, $dateRows);
+                    $upserted += $result['rows_upserted'];
+                    $deleted += $result['rows_deactivated'];
+                }
+
+                return [$upserted, $deleted];
+            });
+
+            $coordinator->succeed($run, $upserted, [
+                'operation' => $validated['operation'] ?? 'push_import',
+                'requested_dates' => $dates,
+                'successful_dates' => $dates,
+                'failed_dates' => [],
+                'warnings' => [],
+                'rows_upserted' => $upserted,
+                'rows_deactivated' => $deactivated,
+            ]);
+
+            app(PublicCacheInvalidator::class)->invalidate();
+
+            return response()->json([
+                'status' => 'success',
+                'rows_upserted' => $upserted,
+                'rows_deactivated' => $deactivated,
+                'dates' => $dates,
+                'run_id' => $run->getKey(),
+            ]);
+        } catch (Throwable $exception) {
+            if ($run !== null) {
+                $coordinator->fail($run, $exception->getMessage());
+            }
+
+            throw $exception;
+        } finally {
+            $lock->release();
+        }
     }
 
     public function index(Request $request): JsonResponse

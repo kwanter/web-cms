@@ -282,6 +282,7 @@ class SippScheduleSyncEndpointTest extends TestCase
             </tr>
             <tr><td>1</td><td>{$indo}</td><td>105/Pid.B/{$year}/PN.Tgt</td><td>TIDAK</td><td>Koesoemah Atmadja</td><td>Pemeriksaan Terdakwa</td><td>[Detil]</td></tr>
         </tbody></table>
+        <div class="total_perkara">Total : 1 Perkara</div>
         <div id="pageTitle"><b>JADWAL SIDANG - {$indo}</b></div>
         </body></html>
         HTML;

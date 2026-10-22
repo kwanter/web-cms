@@ -59,10 +59,10 @@ class SippPushCommandTest extends TestCase
             if (str_contains($url, 'sipp-api/api/v1/jadwal-sidang')) {
                 return Http::response([
                     'status' => true,
-                    'meta' => ['total_pages' => 1],
+                    'meta' => ['total_pages' => 1, 'total' => 1, 'page' => 1, 'per_page' => 50],
                     'data' => [[
                         'no_perkara' => '11/Pdt/2026/PN.Tgt',
-                        'tanggal' => now()->toDateString(),
+                        'tanggal' => $request['tanggal'],
                         'jam_mulai' => '09:00:00',
                         'agenda' => 'Sidang Pertama',
                         'ruangan' => 'Ruang 1',
@@ -163,7 +163,7 @@ class SippPushCommandTest extends TestCase
     {
         Http::fake(function (Request $request) {
             if (str_contains($request->url(), 'sipp-api/api/v1/jadwal-sidang')) {
-                return Http::response(['status' => true, 'meta' => ['total_pages' => 1], 'data' => []]);
+                return Http::response(['status' => true, 'meta' => ['total_pages' => 0, 'total' => 0, 'page' => 1, 'per_page' => 50], 'data' => []]);
             }
 
             return Http::response(['message' => 'Unauthenticated.'], 401);
