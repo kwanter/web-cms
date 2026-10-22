@@ -55,7 +55,7 @@ describe("DashboardLayout role access", () => {
       expect(within(navigation).getByRole("link", { name: label })).toBeInTheDocument();
     }
     expect(within(navigation).getByRole("link", { name: "Ubah Password" })).toBeInTheDocument();
-    for (const label of ["Dashboard", "Halaman", "Menu", "Survei", "Pengaturan"]) {
+    for (const label of ["Dashboard", "Halaman", "Menu", "Survei", "Pengaturan", "Role Model & Agen Perubahan"]) {
       expect(within(navigation).queryByRole("link", { name: label })).not.toBeInTheDocument();
     }
   });
@@ -70,6 +70,21 @@ describe("DashboardLayout role access", () => {
     );
 
     expect(screen.queryByText("Protected page content")).not.toBeInTheDocument();
+    await waitFor(() => {
+      expect(mocks.replace).toHaveBeenCalledWith("/cms/dashboard/posts");
+    });
+  });
+
+  it("blocks staff from opening personnel profiles directly", async () => {
+    mocks.pathname = "/cms/dashboard/personnel-profiles";
+
+    render(
+      <DashboardLayout>
+        <p>Protected personnel profile content</p>
+      </DashboardLayout>,
+    );
+
+    expect(screen.queryByText("Protected personnel profile content")).not.toBeInTheDocument();
     await waitFor(() => {
       expect(mocks.replace).toHaveBeenCalledWith("/cms/dashboard/posts");
     });

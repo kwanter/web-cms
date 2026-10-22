@@ -713,3 +713,15 @@ export type MediaFileFilters = {
   uploader?: number;
   collections?: number[];
 };
+export type AdminPersonnelProfile = {
+  id: number;
+  category: "role_model" | "change_agent";
+  name: string;
+  position: string;
+  period: string;
+  photo_url: string;
+  sort_order: number;
+  is_active: boolean;
+  created_at: string;
+  updated_at: string;
+};

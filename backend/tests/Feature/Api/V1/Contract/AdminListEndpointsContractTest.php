@@ -7,6 +7,7 @@ namespace Tests\Feature\Api\V1\Contract;
 use App\Models\Application;
 use App\Models\AuditLog;
 use App\Models\Collection;
+use App\Models\PersonnelProfile;
 use App\Models\Post;
 use App\Models\RssItem;
 use App\Models\Survey;
@@ -146,6 +147,27 @@ class AdminListEndpointsContractTest extends TestCase
 
         $this->assertSame(
             ['created_at', 'creator', 'description', 'id', 'media_count', 'name', 'slug', 'updated_at'],
+            $this->sortedKeys($payload['data'][0]),
+        );
+    }
+
+    public function test_personnel_profiles_index_wire_shape(): void
+    {
+        (new PersonnelProfile)->forceFill([
+            'category' => 'role_model',
+            'name' => 'Role Model Contract',
+            'position' => 'Panitera',
+            'period' => '2026',
+            'photo_path' => 'personnel-profiles/role-model.jpg',
+            'sort_order' => 0,
+            'is_active' => false,
+        ])->save();
+
+        $payload = $this->getJson('/api/v1/admin/personnel-profiles')->assertOk()->json();
+
+        $this->assertEnvelope($payload);
+        $this->assertSame(
+            ['category', 'created_at', 'id', 'is_active', 'name', 'period', 'photo_url', 'position', 'sort_order', 'updated_at'],
             $this->sortedKeys($payload['data'][0]),
         );
     }

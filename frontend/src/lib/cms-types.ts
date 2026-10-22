@@ -161,7 +161,18 @@ export type KetuaGreeting = {
   href: string;
 };
 
+export type PersonnelProfile = {
+  id: number;
+  category: "role_model" | "change_agent";
+  name: string;
+  position: string;
+  period: string;
+  photo_url: string;
+  href: string;
+};
+
 export type HomeScreenData = {
+  personnelProfiles?: PersonnelProfile[];
   heroTitle: string;
   heroTagline: string;
   heroImage: string;
@@ -554,6 +565,7 @@ export type ApiHomepageResponse = {
       description: string | null;
       meta?: string | null;
     }>;
+    personnel_profiles?: PersonnelProfile[];
     innovation_banners: ApiApplication[];
     survey_links: ApiSurvey[];
     ucapan: ApiPost[];

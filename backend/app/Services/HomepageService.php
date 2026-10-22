@@ -7,6 +7,7 @@ use App\Models\CaseStatistic;
 use App\Models\GalleryItem;
 use App\Models\IntegrationRun;
 use App\Models\Menu;
+use App\Models\PersonnelProfile;
 use App\Models\Post;
 use App\Models\RssItem;
 use App\Models\Setting;
@@ -111,6 +112,9 @@ class HomepageService
                 ->where('location', 'sidebar')
                 ->limit(5)
                 ->get(),
+            'personnel_profiles' => PersonnelProfile::query()->where('is_active', true)
+                ->orderBy('sort_order')->orderBy('id')->get()
+                ->map(fn (PersonnelProfile $profile): array => $profile->publicProfile())->all(),
             'survey_links' => Survey::query()->latestByType()->limit(3)->get(),
             'ucapan' => $this->latestPosts('ucapan', 3),
             'achievements' => $this->latestPosts('prestasi', 3),

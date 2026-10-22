@@ -348,6 +348,62 @@ describe("mapSidebarSection", () => {
     const section = mapSidebarSection(emptyHomepage(), undefined, { items: [], formUrl: "" });
 
     expect(section.sidebarSlides.map((slide) => slide.id)).toEqual(["survei", "ucapan", "prestasi"]);
+    expect(section.personnelProfiles).toEqual([]);
+  });
+
+  it("maps personnel profiles from the sidebar payload", () => {
+    const homepage = emptyHomepage({
+      sidebar: {
+        office_panels: [],
+        innovation_banners: [],
+        survey_links: [],
+        ucapan: [],
+        achievements: [],
+        personnel_profiles: [
+          {
+            id: 8,
+            category: "role_model",
+            name: "Siti",
+            position: "Panitera",
+            period: "2026",
+            photo_url: "/storage/siti.jpg",
+            href: "",
+          },
+          {
+            id: 9,
+            category: "change_agent",
+            name: "Budi",
+            position: "Juru Sita",
+            period: "2026",
+            photo_url: "/storage/budi.jpg",
+            href: "",
+          },
+        ],
+      },
+    });
+
+    const section = mapSidebarSection(homepage, homepage.settings, { items: [], formUrl: "" });
+
+    expect(section.personnelProfiles).toEqual([
+      {
+        id: 8,
+        category: "role_model",
+        name: "Siti",
+        position: "Panitera",
+        period: "2026",
+        photo_url: "https://media.test/storage/siti.jpg",
+        href: "/halaman/profil-role-model",
+      },
+      {
+        id: 9,
+        category: "change_agent",
+        name: "Budi",
+        position: "Juru Sita",
+        period: "2026",
+        photo_url: "https://media.test/storage/budi.jpg",
+        href: "/halaman/profil-agen-perubahan",
+      },
+    ]);
   });
 
   it("routes ucapan posts into the sidebar and pengumumanItems", () => {
@@ -378,5 +434,6 @@ describe("mapHomeScreenData composition", () => {
     expect(Object.keys(data).sort()).toContain("maklumatCards");
     expect(data.settings).toEqual({});
     expect(data.sidebarSlides.map((slide) => slide.id)).toEqual(["survei", "ucapan", "prestasi"]);
+    expect(data.personnelProfiles).toEqual([]);
   });
 });

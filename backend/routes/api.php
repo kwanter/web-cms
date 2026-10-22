@@ -9,6 +9,7 @@ use App\Http\Controllers\Api\V1\Admin\CollectionController;
 use App\Http\Controllers\Api\V1\Admin\DashboardController;
 use App\Http\Controllers\Api\V1\Admin\MediaFileController;
 use App\Http\Controllers\Api\V1\Admin\MenuController;
+use App\Http\Controllers\Api\V1\Admin\PersonnelProfileController;
 use App\Http\Controllers\Api\V1\Admin\PostController as AdminPostController;
 use App\Http\Controllers\Api\V1\Admin\SettingController;
 use App\Http\Controllers\Api\V1\Admin\SystemUpdateController;
@@ -116,6 +117,11 @@ Route::prefix('v1/admin')->middleware([EnsureApiHost::class.':cms', 'web', 'auth
     // Menus CRUD — admin_it only (navigation structure is admin-controlled)
     Route::put('menus/reorder', [MenuController::class, 'reorder'])->middleware('admin.role:admin_it');
     Route::apiResource('menus', MenuController::class)->middleware('admin.role:admin_it');
+
+    // Personnel profiles — organizational appointments are managed by Admin IT.
+    Route::apiResource('personnel-profiles', PersonnelProfileController::class)
+        ->parameters(['personnel-profiles' => 'personnelProfile'])
+        ->middleware('admin.role:admin_it');
 
     // Applications CRUD — admin_it only
     Route::apiResource('applications', App\Http\Controllers\Api\V1\Admin\ApplicationController::class)->except(['destroy'])->middleware('admin.role:admin_it');

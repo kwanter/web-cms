@@ -11,11 +11,11 @@ import { InnovationBannerSlider } from "@/components/innovation-banner-slider";
 import { JadwalSidangWidget } from "@/components/jadwal-sidang-widget";
 import {
   AchievementWidget,
-  RoleModelAgenPerubahanWidget,
   SurveySidebarWidget,
   UcapanWidget,
 } from "@/components/public/home-widgets";
 import { LanguageTranslator } from "@/components/public/language-translator";
+import { PersonnelProfilesWidget } from "@/components/public/personnel-profiles-widget";
 import { CardWrapper, StatGrid, SurfaceCard } from "@/components/public/shared";
 import { RssSidebarWidget } from "@/components/rss-sidebar-widget";
 import { YoutubeCarousel } from "@/components/youtube-carousel";
@@ -376,9 +376,7 @@ export function HomeScreen({
             <p className="home-sidebar-stack__label">Inovasi &amp; Program</p>
             <InnovationBannerSlider items={data.innovationBanners} />
           </SurfaceCard>
-          <SurfaceCard compact>
-            <RoleModelAgenPerubahanWidget />
-          </SurfaceCard>
+          <PersonnelProfilesWidget profiles={data.personnelProfiles ?? []} />
           <SurfaceCard compact>
             <AchievementWidget items={data.achievementItems} />
           </SurfaceCard>

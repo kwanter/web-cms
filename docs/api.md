@@ -78,6 +78,7 @@ Returns the full homepage payload in a single request.
   },
   "sidebar": {
     "office_panels": [ { "title": "Jam Pelayanan", "description": "...", "meta": "..." } ],
+    "personnel_profiles": [ { "id": 1, "category": "role_model", "name": "...", "position": "...", "period": "2026", "photo_url": "https://...", "href": "/halaman/profil-role-model" } ],
     "innovation_banners": [ ... ],
     "survey_links": [ { "survey_type": "skm", "period": "2026-Q1", "score": 91.2, ... } ],
     "ucapan": [ ... ],

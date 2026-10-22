@@ -179,6 +179,43 @@ chmod 600 .env
 
 If Composer is unavailable on hosting, run Composer locally with production flags and upload `vendor/`.
 
+## Personnel profiles schema change (operator-gated)
+
+The personnel profiles feature adds `personnel_profiles` through
+`backend/database/migrations/2026_10_21_000001_create_personnel_profiles_table.php`.
+It does not migrate or overwrite existing profile pages or menu content. This
+implementation task does not authorize a production migration or deployment;
+apply the schema only in a separately approved release.
+
+Before an approved migration:
+
+- Back up the database and the configured public storage root, including
+  `personnel-profiles/`, using the procedures in `BACKUP-RESTORE.md`.
+- Rehearse on a production-like MySQL/MariaDB version. Confirm its support for
+  a unique index on the generated `active_role_model` column and verify that
+  multiple active change agents remain allowed while a second active Role
+  Model is rejected.
+- Deploy through the normal maintenance-mode backend sequence above; do not
+  run this migration as an isolated production action.
+
+After migration, inspect `SHOW CREATE TABLE personnel_profiles` and
+`SHOW INDEX FROM personnel_profiles`. Confirm the generated column and unique
+index `personnel_profiles_active_role_model_unique` exist before restoring
+traffic. The migration creates the table and indexes through separate schema
+statements; if it fails partway, stop and inspect the table, indexes, and
+`migrations` ledger. Do not rerun blindly or assume the invariant exists.
+
+Rollback notes:
+
+- An application-only rollback may leave the additive table and its data in
+  place; older application code ignores it. Do not roll back the schema as an
+  automatic consequence of restoring application files.
+- The migration `down()` drops the entire table and all personnel profile
+  records. It does not delete photos from the public storage root. A schema
+  rollback therefore requires separate operator approval and verified exports
+  of both records and owned photos; use the approved database/file restore plan
+  if those records must be recovered.
+
 Note: `storage:link` is NOT used. Media is served from a real directory at `backend/public/storage/` configured via `PUBLIC_DISK_ROOT` env var.
 
 **Purifier config rule:** any change to `backend/config/purifier.php` requires

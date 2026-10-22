@@ -24,6 +24,7 @@ import type {
   ListItem,
   MaklumatCard,
   MediaCard,
+  PersonnelProfile,
   QuickLink,
   SidebarSlide,
   SippScheduleItem,
@@ -225,6 +226,7 @@ export function mapSurveySidebar(homepage: ApiHomepageResponse | null): SurveysS
 // ── Sidebar ─────────────────────────────────────────────────
 
 export type SidebarSection = {
+  personnelProfiles: PersonnelProfile[];
   sidebarSlides: SidebarSlide[];
   achievementItems: ListItem[];
   pengumumanItems: ListItem[];
@@ -279,6 +281,14 @@ export function mapSidebarSection(
   ].filter((slide): slide is SidebarSlide => slide !== null);
 
   return {
+    personnelProfiles: (homepage?.sidebar?.personnel_profiles ?? []).map((profile) => ({
+      ...profile,
+      photo_url: resolvePublicMedia(profile.photo_url, ""),
+      href:
+        profile.category === "role_model"
+          ? "/halaman/profil-role-model"
+          : "/halaman/profil-agen-perubahan",
+    })),
     sidebarSlides:
       sidebarSlides.length > 0
         ? sidebarSlides

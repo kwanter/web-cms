@@ -36,10 +36,24 @@ _Avoid_: stats widget.
 The public photo/video showcase items previewed on the homepage.
 
 **Sidebar**:
-The stacked column of Sidebar Slides beside the homepage content.
+The stacked column beside the homepage content.
 
 **Sidebar Slide**:
 One card in the Sidebar: an office panel, Surveys summary, Ucapan, or Prestasi listing.
+
+### Personnel
+
+**Personnel Profile**:
+A court employee publicly presented as a Role Model or Agen Perubahan, distinct from the existing profile page content.
+_Avoid_: employee biography, profile page
+
+**Role Model**:
+A court employee recognized for exemplary integrity and professional conduct.
+_Avoid_: model pegawai
+
+**Agen Perubahan**:
+A court employee who leads and encourages organizational change.
+_Avoid_: change-maker profile
 
 **Integrations**:
 Externally synced content: RSS feed items, YouTube videos, SIPP hearing schedules, plus
