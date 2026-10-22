@@ -65,7 +65,7 @@ class SippPushTokenTest extends TestCase
             ])
             ->assertOk();
 
-        $this->assertDatabaseHas('sipp_schedules', ['external_id' => 'issued-token-row']);
+        $this->assertDatabaseHas('sipp_schedules', ['external_id' => sha1('11/Pdt/2026/PN.Tgt|2026-10-15')]);
     }
 
     public function test_staff_cannot_issue_a_push_token(): void

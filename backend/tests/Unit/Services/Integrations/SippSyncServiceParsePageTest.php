@@ -70,7 +70,7 @@ class SippSyncServiceParsePageTest extends TestCase
             '2026-07-07',
         );
 
-        $expectedFirst = sha1('105/Pid.B/2026/PN Tgt|2026-07-07||Pemeriksaan Terdakwa');
+        $expectedFirst = sha1('105/Pid.B/2026/PN Tgt|2026-07-07');
 
         $this->assertSame($expectedFirst, $result->rows[0]['external_id']);
     }

@@ -73,7 +73,7 @@ export function SyncStatusCard({
           )}
           {meta?.rows_deactivated != null && meta.rows_deactivated > 0 && (
             <span className="text-sm text-muted-foreground">
-              {meta.rows_deactivated} dinonaktifkan
+              {meta.rows_deactivated} jadwal dikeluarkan
             </span>
           )}
         </div>

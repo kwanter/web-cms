@@ -56,11 +56,11 @@ class SippPushImportTest extends TestCase
         ];
     }
 
-    public function test_push_import_upserts_rows_and_deactivates_missing_ones(): void
+    public function test_push_import_upserts_rows_and_hard_deletes_missing_ones(): void
     {
         $token = $this->adminToken();
 
-        SippSchedule::query()->create([
+        $stale = SippSchedule::query()->create([
             'external_id' => 'stale-row',
             'hearing_date' => '2026-10-15',
             'hearing_time' => '08:00',
@@ -79,15 +79,15 @@ class SippPushImportTest extends TestCase
             ->assertJsonPath('rows_deactivated', 1);
 
         $this->assertDatabaseHas('sipp_schedules', [
-            'external_id' => 'push-row-1',
+            'external_id' => sha1('11/Pdt/2026/PN.Tgt|2026-10-15'),
             'case_number' => '11/Pdt/2026/PN.Tgt',
             'is_active' => true,
         ]);
-        $this->assertNotNull(SippSchedule::query()->where('external_id', 'push-row-1')->value('last_seen_at'));
+        $this->assertNotNull(SippSchedule::query()->where('case_number', '11/Pdt/2026/PN.Tgt')->value('last_seen_at'));
 
-        $this->assertFalse(
-            SippSchedule::query()->where('external_id', 'stale-row')->value('is_active'),
-            'Rows the pushed payload does not contain must be deactivated for the covered dates.',
+        $this->assertNull(
+            SippSchedule::query()->find($stale->getKey()),
+            'Rows the pushed payload does not contain are hard deleted for the covered dates.',
         );
 
         $this->assertDatabaseHas('integration_runs', [

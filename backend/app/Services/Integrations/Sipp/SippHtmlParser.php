@@ -74,8 +74,27 @@ class SippHtmlParser
         $rawRows = $this->extractRowCells($xpath, $tableNode);
         $markers['row_count_raw'] = count($rawRows);
 
+        // SIPP's totalPage variable is the item count passed to simplePagination,
+        // not the number of pages. A first-page table must never erase later pages.
+        preg_match_all('/\bTotal\s*:\s*([\d.,]+)\s+Perkara/i', $this->nodeText($document), $textTotals);
+        preg_match_all('/\bvar\s+totalPage\s*=\s*[\'\"]?(\d+)/', $html, $scriptTotals);
+        $totals = array_merge($textTotals[1], $scriptTotals[1]);
+        $totalMatches = $rawRows === [] || $totals !== [];
+        foreach ($totals as $total) {
+            $declared = (int) str_replace([',', '.'], '', $total);
+            if ($declared !== count($rawRows)) {
+                $totalMatches = false;
+            }
+        }
+
         // Explicit empty marker: SIPP authoritatively says zero hearings for this date.
         if ($emptyMarkerPresent) {
+            if ($rawRows !== [] || ! $totalMatches) {
+                $warnings[] = 'Schedule empty marker contradicts the data rows or advertised total.';
+
+                return $this->unrecognized($warnings, $markers);
+            }
+
             return $this->recognizedEmpty($warnings, $markers);
         }
 
@@ -85,7 +104,9 @@ class SippHtmlParser
             $shaped = $this->shapeRow($rowCells, $sourceUrl);
 
             if ($shaped === null) {
-                continue;
+                $warnings[] = 'Schedule page contains an unrecognized data row.';
+
+                return $this->unrecognized($warnings, $markers);
             }
 
             // Date-match invariant: every recognized row must match the requested date.
@@ -110,6 +131,12 @@ class SippHtmlParser
             );
 
             return $this->unrecognized($warnings, $markers, ['date_violations' => $dateViolations]);
+        }
+
+        if (! $totalMatches) {
+            $warnings[] = 'Schedule page total does not match the complete table row count.';
+
+            return $this->unrecognized($warnings, $markers);
         }
 
         if ($items === []) {
@@ -183,7 +210,7 @@ class SippHtmlParser
                 $cells[] = trim(preg_replace('/\s+/', ' ', $cell->textContent));
             }
 
-            if (count($cells) < 3) {
+            if ($cells === []) {
                 continue;
             }
 
@@ -198,7 +225,7 @@ class SippHtmlParser
             }
 
             // Explicit empty-marker row — never a data row.
-            if ($this->isEmptyMarkerText($rowJoined)) {
+            if (count($cells) === 1 && $this->isEmptyMarkerText($rowJoined)) {
                 continue;
             }
 
@@ -234,7 +261,7 @@ class SippHtmlParser
             : ($cells[count($cells) - 1] ?? null);
 
         return [
-            'external_id' => sha1(implode('|', [$caseNumber, $dateValue ?? '', $hearingTime ?? '', $agenda ?? ''])),
+            'external_id' => sha1($caseNumber.'|'.($dateValue ?? '')),
             'hearing_date' => $dateValue,
             'hearing_time' => $hearingTime,
             'case_number' => $caseNumber,

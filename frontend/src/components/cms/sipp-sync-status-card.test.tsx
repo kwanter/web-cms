@@ -30,6 +30,38 @@ const unreachablePing: AdminSippPingResponse = {
 describe("SippSyncStatusCard ping", () => {
   afterEach(cleanup);
 
+  it("labels removed schedules without claiming old runs permanently deleted data", () => {
+    render(
+      <SippSyncStatusCard
+        run={{
+          id: 1,
+          integration_name: "sipp",
+          source: null,
+          status: "success",
+          items_synced: 1,
+          error_message: null,
+          started_at: "2026-10-22T08:00:00+08:00",
+          finished_at: null,
+          meta: {
+            operation: "single_date",
+            requested_dates: ["2026-10-22"],
+            successful_dates: ["2026-10-22"],
+            failed_dates: [],
+            warnings: [],
+            rows_upserted: 1,
+            rows_deactivated: 2,
+          },
+        }}
+        syncing={false}
+        lockMessage={null}
+        onSyncRolling={vi.fn()}
+        onSyncDate={vi.fn()}
+      />,
+    );
+
+    expect(screen.getByText("2 jadwal dikeluarkan")).toBeInTheDocument();
+  });
+
   it("renders the reachability check button", () => {
     render(
       <SippSyncStatusCard
