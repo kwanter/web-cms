@@ -216,3 +216,40 @@
 <!-- checkpoint-tail: Phase 2 is locally committed and verified; await Phase 3 approval, with no production ZIP, SQL delta, push, or deploy performed. -->
 
 ---
+
+## Session Checkpoint: 2026-10-23 — SIPP Reconciliation Verified
+
+- **Active Memory Path:** `instructions/memory.instructions.md`
+- **Current SDLC Phase:** Implementation and review complete; production rollout pending.
+- **Active Artifacts:**
+  - Branch `feature/sipp-schedule-reconciliation`, commit `9e12965c` — local implementation committed.
+  - `ops/SIPP-SCHEDULE-RECONCILIATION.md` — staged repair, backup and migration runbook.
+  - `docs/ARCHITECTURE.md` — reconciliation and snapshot-completeness test seams recorded.
+  - `plan-sipp-schedule-reconciliation.md` — removed after completed verification.
+- **Achieved Milestones:**
+  - Implemented shared pull/push reconciliation: one trimmed, case-insensitive case number per hearing date; changes update the same database record.
+  - Complete snapshots permanently delete missing and duplicate dated records. Failed, invalid or incomplete snapshots preserve the affected date.
+  - Added transactional rollback, per-date write locks, push run locking, a read-only duplicate report and a migration that refuses unresolved legacy keys.
+  - Latest full backend verification: 1,468 tests, 8,039 assertions; Pint and PHPStan passed. Frontend: 1,348 tests; typecheck and lint passed.
+  - Independent final review reported no new blockers; no suppressions were added.
+- **Dead-Ends (Do NOT Repeat):**
+  - **Attempted:** Treat an empty SIPP API response as requiring at least one page.
+  - **Reason:** The real upstream emits `total=0`, `total_pages=0`, `page=1` for an empty day.
+  - **Note:** Require explicit valid pagination metadata and exact totals; nonempty HTML must advertise a matching total too.
+  - **Attempted:** Run local HTTP tests with the production `APP_URL` inherited from the development environment.
+  - **Reason:** Host isolation returns 404 for mismatched test request hosts.
+  - **Note:** Verification used the process-only `APP_URL=http://localhost` override; no environment file was changed.
+- **Updated Files:**
+  - SIPP repository, mapper/parser, sync service, admin import controller, guarded migration, duplicate-report command and regression tests.
+  - Frontend status copy uses neutral wording for historical deactivations and new permanent deletion counts.
+- **Decisions Made:**
+  - User explicitly approved one schedule per case/date, permanent deletion, and source-backed staged repair rather than deletion inside a migration.
+  - Preserve legacy `rows_deactivated` / `deactivated_count` wire names; new runs count hard deletions. Retain source spelling while matching case variants consistently.
+  - Nonstandard accented case-code conflicts require source-backed operator correction; do not silently transliterate legacy data.
+- **Next Action / Pending:**
+  - Obtain separate production rollout approval and a verified backup before cleanup, deployment or migration. Reconcile duplicate dates from complete fresh snapshots, then apply the guarded unique index.
+  - No production database cleanup, migration, deployment or remote push was performed. Unrelated `ops/sql/README.md` and personnel-profile SQL changes remain uncommitted and were left as-is by this session.
+
+<!-- checkpoint-tail: SIPP reconciliation is locally committed as 9e12965c on feature/sipp-schedule-reconciliation, fully verified and reviewed; production rollout requires separate approval and backup. -->
+
+---
