@@ -1,0 +1,24 @@
+ops/sql/delta-2026-10-23-personnel-profiles.draft.sql
+  s_6e864032d1521e::t_98ec8dc1e95d7c 12-14
+  s_6e864032d1521e::t_796ce18046f972 5-9
+  s_6e864032d1521e::t_6c6b7562a1bf9a 1-4,10-11,15-41
+ops/scripts/personnel-profiles-delta.test.mjs
+  s_6e864032d1521e::t_cd5a28f622c0ac 1-33,35-36,39-41
+  s_6e864032d1521e::t_796ce18046f972 34,37-38
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "d8495719907b34c939720af7e16e0980109f2bd5",
+  "prompts": {},
+  "sessions": {
+    "s_6e864032d1521e": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_e9bef94c0ffeeMfO4uk0ZZhZLt",
+        "model": "unknown"
+      },
+      "human_author": "ragrin <kwanterpepen@gmail.com>"
+    }
+  }
+}
