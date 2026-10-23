@@ -1,0 +1,20 @@
+instructions/memory.instructions.md
+  s_6e864032d1521e::t_83d2eeabaf78a9 251
+  s_6e864032d1521e::t_b9588481b376b7 219-250,252-255
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "7a3a55c45bfc352e05069fc24241535d911a2b71",
+  "prompts": {},
+  "sessions": {
+    "s_6e864032d1521e": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_e9bef94c0ffeeMfO4uk0ZZhZLt",
+        "model": "unknown"
+      },
+      "human_author": "ragrin <kwanterpepen@gmail.com>"
+    }
+  }
+}
