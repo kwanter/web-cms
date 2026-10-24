@@ -61,6 +61,8 @@ class SippScheduleRepository
     /**
      * Internal write seam: callers must first validate with prepareDateRows().
      *
+     * @internal
+     *
      * @param  list<array<string,mixed>>  $preparedRows
      * @return array{rows_upserted:int, rows_deactivated:int}
      */

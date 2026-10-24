@@ -174,6 +174,30 @@ class SippPushCommandTest extends TestCase
         Http::assertNothingSent();
     }
 
+    /** @return array<string,array{int}> */
+    public static function rejectedImports(): array
+    {
+        return ['unauthorized' => [401], 'validation' => [422], 'storage failure' => [500]];
+    }
+
+    #[DataProvider('rejectedImports')]
+    public function test_date_apply_reports_failure_when_production_rejects_the_import(int $status): void
+    {
+        Http::fake([
+            '1.1.1.1/sipp-api/*' => Http::response([
+                'status' => true, 'data' => [$this->dateItem()],
+                'meta' => ['total' => 1, 'total_pages' => 1, 'page' => 1, 'per_page' => 50],
+            ]),
+            '1.1.1.1/prod/*' => Http::response(['message' => 'Import rejected'], $status),
+        ]);
+
+        $this->artisan('sipp:push', ['--target' => self::TARGET, '--token' => 'test-token', '--date' => self::DATE, '--apply' => true])
+            ->expectsOutputToContain('Produksi menolak payload')->assertFailed();
+        Http::assertSent(fn (Request $request): bool => $request->url() === self::TARGET.'/api/v1/admin/sipp-schedules/import'
+            && $request->data()['dates'] === [self::DATE]);
+        Http::assertNotSent(fn (Request $request): bool => str_contains($request->url(), 'case-statistics'));
+    }
+
     public function test_push_uses_validated_source_even_if_staging_changes_before_return(): void
     {
         $this->fakeDate([$this->dateItem()]);

@@ -10,8 +10,10 @@ path is fixed, schedules and statistics are fetched **from a machine inside the
 office LAN** and pushed to production over HTTPS.
 
 Nothing else changes: the push import applies exactly the same reconciliation
-as a local sync (upsert, `last_seen_at` bump, deactivate rows a confident fetch
-no longer returns, `IntegrationRun` record, public-cache invalidation).
+as a local sync (upsert, `last_seen_at` bump, permanent deletion of rows a
+complete validated snapshot no longer returns, `IntegrationRun` record,
+public-cache invalidation). The `rows_deactivated` counter keeps its legacy
+name but now counts permanent deletions.
 
 ## The runner machine
 
@@ -22,7 +24,12 @@ that:
   port 443, and
 * has outbound internet to `api.admin.pn-tanahgrogot.go.id`, and
 * runs **PHP 8.3+ CLI** with `curl`, `mbstring`, `openssl`, `json`, plus a PDO
-  driver for its staging database (`pdo_mysql` or `pdo_sqlite`).
+  driver for its staging database (`pdo_mysql` or `pdo_sqlite`),
+* runs the backend's **production Composer dependency set**
+  (`composer install --no-dev --optimize-autoloader`) — the command boots the
+  whole Laravel application, so PHP extensions alone are not enough, and
+* holds **no production database connection**: it stages rows in its own local
+  database and pushes them over HTTPS.
 
 Good choices: an always-on office PC, a mini PC, or a VM/NAS in the LAN. The
 SIPP server itself only works if PHP 8.3 is installed alongside its PHP 5.6
@@ -61,12 +68,12 @@ deployed instance (see below) — budget for them up front:
 
 ## Staging database
 
-The runner only stages rows before pushing, so any PDO driver works. Prefer
-SQLite when the PHP build has `pdo_sqlite`:
+The runner only stages rows before pushing, so any PDO driver works. The
+database must be **the runner's own local database** — never a production
+connection. Prefer SQLite when the PHP build has `pdo_sqlite`:
 
 ```bash
 touch database/database.sqlite   # DB_CONNECTION=sqlite
-php artisan migrate --force
 ```
 
 Where it does not (the PN Tanahgrogot production server runs PHP 8.4 with only
@@ -77,6 +84,29 @@ CREATE DATABASE web_cms_runner CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 CREATE USER 'web_cms_runner'@'localhost' IDENTIFIED BY '<generated>';
 GRANT ALL PRIVILEGES ON web_cms_runner.* TO 'web_cms_runner'@'localhost';
 ```
+
+Create that database and user on the runner host only, with credentials that
+exist nowhere else. A runner configured with production database credentials
+would reconcile the production database directly — bypassing the import
+endpoint, the production-side synchronization lock, and the operator review
+step.
+
+> [!IMPORTANT]
+> Initialize the schema with `php artisan migrate --force` **only after**
+> confirming which database the runner is connected to, and only against a new
+> empty runner database. Read the `DB_*` values in the runner's `.env` and
+> confirm them with `php artisan migrate:status`, which connects to the
+> configured database. Never start a migration run against the production
+> hosting database.
+>
+> Do **not** fall back to a blanket `php artisan migrate --force` on an
+> **existing** runner database. The backend migration set contains
+> `2026_10_22_000001_enforce_sipp_schedule_case_date_unique`, which refuses to
+> run while duplicate case/date keys exist and never deletes rows itself; a
+> runner staging database that still holds duplicates fails that migration.
+> The index is a production-side, operator-approved operation and is not
+> required for the runner to stage and push rows — the import endpoint
+> re-validates every payload row.
 
 ## Deployed instance
 
@@ -94,9 +124,11 @@ The runner for PN Tanah Grogot lives on `192.168.5.14` (`production-server`):
 | Log rotation | `/etc/logrotate.d/sipp-push` (daily, 14, compressed) |
 | Log | `/opt/web-cms-runner/logs/sipp-push.log` |
 
-The wrapper keeps the token out of the crontab and the process list: fill
-`SIPP_PUSH_TOKEN` and `SIPP_API_KEY` in `sipp-push.env` and every later run
-picks them up. It also passes the CA bundle, so the cron entry stays one line.
+The wrapper keeps the token out of the crontab: fill `SIPP_PUSH_TOKEN` and
+`SIPP_API_KEY` in `sipp-push.env` and every later run picks them up. It also
+passes the CA bundle, so the cron entry stays one line. The token itself is
+still handed to the command as a `--token` option, so it is visible in the
+process list while the command runs — see the token warning below.
 
 > [!IMPORTANT]
 > As of 2026-10-15 the cron line is **enabled** and the runner's env file holds
@@ -108,8 +140,12 @@ picks them up. It also passes the CA bundle, so the cron entry stays one line.
 
 Redeploying the runner after a code change is a `tar` of `backend/` (excluding
 `.env`, `storage/`, `bootstrap/cache`, `graphify-out`, `tests` optional), then
-`chown -R sipprunner:sipprunner /opt/web-cms-runner` and
-`php artisan migrate --force`.
+`chown -R sipprunner:sipprunner /opt/web-cms-runner`. Keep the existing
+`.env`, env file, CA bundle and `sipp-push.sh` wrapper exactly as they are —
+they hold the secrets and the private-host allowlist. Check what the new tree
+still owes the runner database with `php artisan migrate:status`; do **not**
+fall back to a blanket `php artisan migrate --force` (see the staging
+database warning above).
 
 > [!NOTE]
 > The runner is not config-cached. If a redeploy ever adds
@@ -117,7 +153,6 @@ Redeploying the runner after a code change is a `tar` of `backend/` (excluding
 > `OUTBOUND_ALLOWED_PRIVATE_HOSTS`) needs a matching `php artisan config:clear`
 > — a stale cache silently keeps the old allowlist and every fetch stays
 > blocked.
-
 
 ## One-time setup
 
@@ -163,6 +198,8 @@ by browser-session cleanup. Do not copy tokens into a release package or logs.
 
 ## What one run does
 
+Without `--date` the command runs the rolling path:
+
 1. Rolling-window schedule sync **locally** (`today … today+14d`) through the
    normal pipeline: SIPP JSON API first (when `sipp_api_key` is set), HTML
    scrape fallback.
@@ -170,6 +207,10 @@ by browser-session cleanup. Do not copy tokens into a release package or logs.
    `POST /api/v1/admin/sipp-schedules/import`.
 3. Statistics sync locally for the current month, then POSTs to
    `POST /api/v1/admin/case-statistics/import`.
+
+With `--date=YYYY-MM-DD` the command runs the date-scoped path instead — one
+hearing date, no statistics, and no production write unless `--apply` is
+given. See [Reconciling one date](#reconciling-one-date-date-scoped-push).
 
 Useful flags:
 
@@ -179,9 +220,239 @@ Useful flags:
 | `--month=10 --year=2026` | Statistics period to push (default: current month) |
 | `--skip-schedules` | Push statistics only |
 | `--skip-statistics` | Push schedules only |
+| `--date=2026-10-15` | Reconcile exactly one hearing date; dry run unless `--apply` is given |
+| `--apply` | Push the validated single-date snapshot; requires `--date`, refuses `--skip-schedules` |
 
 Exit code is non-zero when the local fetch or the push fails; the error names
 the endpoint and the response body (truncated).
+
+## Reconciling one date (date-scoped push)
+
+`--date=YYYY-MM-DD` reconciles **one** hearing date instead of the rolling
+window. It is the repair path for duplicate SIPP case/date keys on dates the
+rolling window no longer covers, and it is the only push path that can be
+rehearsed without touching production.
+
+| Aspect | Rolling (no `--date`) | Date-scoped (`--date`) |
+|---|---|---|
+| Dates fetched | today … today+14d | exactly the requested date |
+| Statistics pushed | yes | never |
+| Production write | yes, after a successful local sync | only with `--apply` |
+| Import payload | `operation: rolling_window_push` | `operation: single_date_push` |
+
+### Safety rules
+
+- **Dry run by default.** Without `--apply` the command never calls the
+  production import endpoint. It reports the requested date and the validated
+  row count it fetched.
+- **`--apply` requires `--date`.** `--apply` without `--date` fails before any
+  fetch, so it can never fall back to the rolling window.
+- **One date per invocation.** There is no batch mode: every date is a
+  separate production write with its own review and approval.
+- **`--apply` re-fetches.** The apply run performs its own fetch, so the dry
+  run is a rehearsal, not a frozen payload. There is no interactive pause
+  after the apply fetch: approval to invoke `--apply` authorizes that fresh
+  validated snapshot. Compare counts afterwards; if an exact pre-reviewed
+  payload is required, stop and arrange a separate workflow.
+- **The write is a permanent deletion.** Production rows that exist for that
+  date but are absent from the validated snapshot are **deleted, not
+  deactivated**. `is_active` is not a safety net — `SippSchedule` has no soft
+  deletes.
+- **No rollback.** The command has no undo. Recovery is a restore from a
+  verified database backup (see `ops/BACKUP-RESTORE.md`).
+- **Backup and approval come first.** Take a real, verified backup of the
+  production database and obtain explicit operator approval for that date
+  before running `--apply`.
+
+### Prepare the office PC runner
+
+The date-scoped push runs on the office PC, where SIPP is reachable. It never
+runs on the hosting.
+
+1. **PHP 8.3+ CLI.** `backend/composer.json` requires `php: ^8.3` (Composer
+   platform `8.3.30`). Confirm with `php -v`.
+2. **The production dependency set.** The runner needs the real backend
+   packages, not only PHP extensions:
+   `composer install --no-dev --optimize-autoloader` inside `backend/`. The
+   `web-cms/updater` path repository must exist at `../packages/updater`
+   relative to `backend/`, or Composer cannot resolve it. Besides the usual
+   Laravel extensions (`ctype`, `fileinfo`, `filter`, `hash`, `json`,
+   `mbstring`, `openssl`, `session`, `tokenizer`), the set includes `curl`,
+   `intl` (Filament) and the DOM/XML extensions the HTML sanitizer needs.
+   Composer names any missing extension during the install; add a PDO driver
+   (`pdo_sqlite` or `pdo_mysql`) for the runner's own database as well.
+3. **A dedicated runner database — never a production connection.** The runner
+   stages rows in its own local database and reaches production only over
+   HTTPS through the import endpoint. Point `DB_CONNECTION` / `DB_DATABASE` at
+   the runner's local database only.
+4. **A new empty local database: migrate only after confirming the target.**
+   Create the empty database, point the runner's `.env` at it, then confirm the
+   resolved connection (`php artisan migrate:status` connects to the
+   configured database) before running `php artisan migrate --force`. Never
+   initialize a migration run against the production hosting database.
+5. **Preserve the existing secrets and configuration.** Keep the runner's
+   `.env` (`OUTBOUND_ALLOWED_PRIVATE_HOSTS`), the CA bundle, the SIPP API key
+   and the Sanctum push token exactly as they are. Rebuilding the tree is not
+   a reason to issue a new token or drop the key.
+
+### Run the dry run
+
+Keep the token in the protected local env file and refer to it by variable
+name. Never paste the literal token into a command, a ticket, a chat message
+or a log.
+
+```bash
+# /opt/web-cms-runner/sipp-push.env  (mode 600, runner user only)
+SIPP_PUSH_TARGET=https://api.admin.pn-tanahgrogot.go.id
+SIPP_PUSH_TOKEN=<token>
+SIPP_API_KEY=<sipp_…>
+```
+
+```bash
+set -a; . /opt/web-cms-runner/sipp-push.env; set +a
+cd /opt/web-cms-runner/backend
+php artisan sipp:push \
+  --target="$SIPP_PUSH_TARGET" \
+  --token="$SIPP_PUSH_TOKEN" \
+  --date=2026-10-15
+```
+
+Expected output:
+
+```text
+Fetching SIPP snapshot for 2026-10-15 from the office network...
+Validated snapshot: 2026-10-15, 12 rows. Target: https://api.admin.pn-tanahgrogot.go.id
+Dry run: production unchanged; local staging may have changed. Use --apply only after operator approval.
+```
+
+Production is unchanged by this run. The runner's own staging database may
+have changed: the local fetch prunes staging rows for that date.
+
+> [!WARNING]
+> `--token` is a command-line option, so the token value is in the runner's
+> process list (`ps`) for as long as the command runs. Writing
+> `"$SIPP_PUSH_TOKEN"` keeps the literal out of the shell history and out of
+> the crontab, but it does **not** remove the token from the process list.
+> Therefore: keep the runner host trusted, keep the env file at mode `600`,
+> never enable shell tracing (`set -x`) around the command, and never log the
+> command line. Rotate the token when the runner is retired.
+
+### Run the apply
+
+Only after the backup is verified and the date is approved:
+
+```bash
+set -a; . /opt/web-cms-runner/sipp-push.env; set +a
+cd /opt/web-cms-runner/backend
+php artisan sipp:push \
+  --target="$SIPP_PUSH_TARGET" \
+  --token="$SIPP_PUSH_TOKEN" \
+  --date=2026-10-15 \
+  --apply
+```
+
+Expected output:
+
+```text
+Fetching SIPP snapshot for 2026-10-15 from the office network...
+Validated snapshot: 2026-10-15, 12 rows. Target: https://api.admin.pn-tanahgrogot.go.id
+Applying snapshot for 2026-10-15: missing production rows for this date will be permanently deleted.
+Date 2026-10-15: 12 validated rows pushed to https://api.admin.pn-tanahgrogot.go.id
+```
+
+### What the command refuses
+
+The following source and flag refusals make **no production import request**
+and exit non-zero.
+
+| Situation | Result |
+|---|---|
+| `--apply` without `--date` | fails before any fetch |
+| `--date` combined with `--skip-schedules` | fails before any fetch |
+| Malformed date (`15-10-2026`, `2026-13-01`, `2026-02-30`) | fails before any fetch |
+| Another SIPP sync holds the lock | `Sinkronisasi SIPP sedang berjalan.` |
+| Fetch failed or the snapshot is incomplete | `Snapshot gagal atau tidak lengkap.` |
+| Conflicting duplicate source rows for one case/date | snapshot rejected as not usable |
+| Complete but empty snapshot | `Snapshot kosong memerlukan keputusan operator.` |
+
+If production rejects the payload (4xx/5xx), the import request **has already
+been sent**. The command exits non-zero and prints the status with a truncated
+response body. Inspect the production run and data before retrying; a network
+error or failed response is not proof that no production write committed.
+
+An empty snapshot stops on purpose: applying it would delete every production
+schedule for that date. Clearing a date deliberately is out of scope and needs
+its own operator decision.
+
+### After every apply
+
+1. **Re-check the date for duplicates** (read-only) in the production
+   phpMyAdmin:
+
+   ```sql
+   SELECT hearing_date,
+          LOWER(TRIM(case_number)) AS case_key,
+          COUNT(*) AS row_count
+   FROM sipp_schedules
+   WHERE hearing_date = '2026-10-15'
+   GROUP BY hearing_date, LOWER(TRIM(case_number))
+   HAVING COUNT(*) > 1;
+   ```
+
+   An empty result means no duplicate case/date key remains for that date.
+2. **Re-run the whole-table duplicate and invalid-key SELECT reports** in
+   phpMyAdmin. If Terminal is available, the equivalent application report is
+   `php artisan sipp:schedule-duplicates`; it exits non-zero while duplicate
+   or invalid keys remain. Do not mistake a clean single-date query for a
+   clean whole-table report.
+3. **Read the production counters** (read-only) in the production phpMyAdmin:
+
+   ```sql
+   SELECT id, status, items_synced, finished_at, meta_json
+   FROM integration_runs
+   WHERE integration_name = 'sipp'
+   ORDER BY id DESC
+   LIMIT 5;
+   ```
+
+   `meta_json.rows_upserted` and `meta_json.rows_deactivated` hold the
+   counters of the import run; `rows_deactivated` counts permanent deletions.
+4. **Confirm the schedule itself** in the admin schedule list for that date.
+
+### What the output proves — and what it does not
+
+- The command reports the requested date and the number of validated rows it
+  sent. It does **not** print a production diff.
+- The production side records `rows_upserted` and `rows_deactivated` on the
+  import's `integration_runs` row.
+- Neither number proves that production now matches the source. The duplicate
+  re-check and the admin schedule list are the verification.
+- There is **no rollback**. If an apply deleted rows that should have stayed,
+  restore the verified backup — see `ops/BACKUP-RESTORE.md`.
+
+### The rolling window stays live
+
+Omitting `--date` keeps the scheduled rolling push unchanged (today … today+14d
+plus statistics). That path is still live, so **keep `--date` in every command
+you run by hand**, including the dry run — an accidental omission turns a
+rehearsal into a full rolling push plus statistics push.
+
+### Known limitation: rolling post-lock race
+
+Rolling mode re-reads the local staging table after the synchronization lock
+has been released. Another writer can change those rows between the fetch and
+the read, so that rolling payload can differ from the fetched snapshot. This
+pre-existing limitation remains unchanged. Date-scoped mode instead uses the
+captured validated source rows and does not re-read staging for its payload.
+Keep scheduled rolling pushes and manual date repairs apart.
+
+### The unique index stays deferred
+
+Do not apply `2026_10_22_000001_enforce_sipp_schedule_case_date_unique` until
+the read-only report is clean for the **whole** table (no duplicate case/date
+keys, no invalid legacy keys) and the operator has approved it as a separate
+operation. That migration refuses to choose a survivor and never deletes
+rows by itself.
 
 ## Switching the hosting off (push-runner mode)
 
@@ -221,8 +492,10 @@ without repeating them:
 > runner to a box with a different clock.
 
 The wrapper reads `SIPP_PUSH_TARGET`, `SIPP_PUSH_TOKEN` and `SIPP_API_KEY` from
-`/opt/web-cms-runner/sipp-push.env` (mode `600`). Keeping the token there rather
-than in the crontab keeps it out of `crontab -l` and the process list.
+`/opt/web-cms-runner/sipp-push.env` (mode `600`). Keeping the token there
+rather than in the crontab keeps it out of `crontab -l`; it is still handed to
+the command as a `--token` option, so it stays visible in the process list
+while the command runs.
 
 Log growth is bounded by `/etc/logrotate.d/sipp-push` (daily, 14 rotations,
 compressed, `su sipprunner`). Check it after a runner change with
@@ -232,6 +505,10 @@ compressed, `su sipprunner`). Check it after a runner change with
 
 * The token is a Sanctum personal access token for an `admin_it` user; revoke
   it in the database (`personal_access_tokens`) if the machine is retired.
+* The token reaches the command through `--token`, so it is readable from the
+  process list on the runner host for the duration of every run. Treat the
+  runner host as a trusted host, keep the env file at mode `600`, and never
+  log the command line or enable shell tracing around the push.
 * Both import endpoints are `admin_it`-only and rate-limited like the rest of
   the admin API.
 * Once the hosting can reach SIPP again, simply stop running this job — the

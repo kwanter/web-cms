@@ -21,6 +21,12 @@ Add your topic files in `docs/learnings/` and list them here with token estimate
 - `docs/api.md` — API surface notes
 - `docs/superpowers/specs/2026-10-19-cms-origin-isolation-design.md` — approved
   design for separating public translation from CMS authentication.
+- `docs/superpowers/specs/2026-10-24-sipp-date-push-reconciliation-design.md` —
+  approved design for the date-scoped SIPP push: the office runner reconciles
+  one hearing date per invocation, dry run unless `--apply` is given.
+- `ops/SIPP-PUSH.md` — office-LAN SIPP push runbook (rolling and date-scoped).
+- `ops/SIPP-SCHEDULE-RECONCILIATION.md` — SIPP schedule reconciliation contract
+  and the staged repair rollout before the unique index.
 - Architecture decision records use numbered files in `docs/adr/` and legacy
   `docs/adr-*.md` files at the docs root.
 - `docs/adr/0010-cms-origin-isolation.md` — isolate CMS authentication from
@@ -41,4 +47,4 @@ Add your topic files in `docs/learnings/` and list them here with token estimate
 
 ---
 
-**Last Updated**: 2026-10-19
+**Last Updated**: 2026-10-24
