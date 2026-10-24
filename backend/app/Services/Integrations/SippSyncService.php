@@ -180,6 +180,7 @@ class SippSyncService
 
     /**
      * @param  list<string>  $dates  Y-m-d dates the operation will attempt.
+     * @param  bool  $captureRows  Only used with exactly one requested date by syncDateForPush().
      * @return array{summary:SippSyncSummary, dateRows:list<array<string,mixed>>}
      */
     protected function runWithLock(array $dates, string $sourceUrl, ?string $date, bool $isRolling, bool $captureRows = false): array

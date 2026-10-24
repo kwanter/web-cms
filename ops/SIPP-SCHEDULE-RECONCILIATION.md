@@ -17,10 +17,34 @@ requests and incomplete pagination do not authorize deletion. Identical repeated
 entries are collapsed. API and office push payloads use the same repository rules;
 client-provided external IDs are not authoritative.
 
+## Office push for one date
+
+For push-only hosting, a date is reconciled by the office runner with
+`php artisan sipp:push --date=YYYY-MM-DD` (see `ops/SIPP-PUSH.md`):
+
+- One date per invocation. The rolling-window push and the statistics push
+  stay unchanged for every other caller.
+- The command is a dry run unless `--apply` is given, and it refuses to send
+  anything for an invalid date, a failed or incomplete fetch, conflicting
+  duplicate source rows, an empty snapshot, or a synchronization lock that is
+  already held.
+- The payload is the validated source snapshot captured under the
+  synchronization lock, not a re-read of the runner's staging rows.
+- `--apply` re-fetches the date, so the dry run is a rehearsal and not a
+  frozen payload.
+- The import applies the contract above: the authoritative rows are upserted
+  and the production rows for that date that the snapshot does not contain are
+  permanently deleted. Other dates are untouched.
+
 ## Staged rollout for existing installations
 
 Do not run a production cleanup or migration without operator approval and a
 verified database backup. These instructions do not grant deployment approval.
+
+A date-scoped push (`sipp:push --date=… --apply`) **permanently deletes**
+production rows for that date that the validated snapshot does not contain.
+It has no rollback, so take a real, verified backup before the first apply and
+obtain a separate operator approval for every date.
 
 1. Inspect the database with `php artisan sipp:schedule-duplicates`. This command
    only reads; it exits nonzero when duplicate case/date keys or invalid legacy
@@ -38,9 +62,15 @@ verified database backup. These instructions do not grant deployment approval.
    date. Dates outside today's rolling window require explicit single-date repair
    through the admin selected-date action. For push-only hosting, send a complete
    validated snapshot for that date from the office runner/import path; never
-   declare a failed date successful or omit pages from its payload.
-4. Run the read-only report again. The report must be clean before applying the
-   `2026_10_22_000001_enforce_sipp_schedule_case_date_unique` migration.
+   declare a failed date successful or omit pages from its payload. The office
+   runner does this one date per invocation with
+   `php artisan sipp:push --date=YYYY-MM-DD`, which is a dry run unless
+   `--apply` is added — see `ops/SIPP-PUSH.md` for the operator runbook.
+4. Run the read-only report again after **every** reconciled date, not only at
+   the end. The report must be clean for the whole table before applying the
+   `2026_10_22_000001_enforce_sipp_schedule_case_date_unique` migration; that
+   migration stays deferred until the report is clean and the operator has
+   approved it as a separate operation.
 5. Check admin/public schedules, integration-run status and repeat the same sync.
    Record counts must stay stable; time/agenda changes must update the same row.
 
@@ -63,6 +93,9 @@ the verified backup for data recovery.
   accepted as a complete day; use the JSON API for those dates.
 - An explicit valid empty result deletes schedules for that date. A missing data
   field, unrelated HTML or a contradictory empty marker is not an empty result.
+  The date-scoped office push is the exception: it refuses to send an empty
+  snapshot and stops for an operator decision instead, because the delete
+  would remove every schedule for that date.
 - Pull and push writes share the synchronization lock and database transactions.
   A busy import returns 409; retry later instead of bypassing the lock.
 - The deprecated `sync()` upsert-only path does not hold the whole-run lock, but

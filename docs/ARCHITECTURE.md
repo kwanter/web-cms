@@ -16,7 +16,7 @@ web-cms/
 │   │   ├── Jobs/                # RunSystemUpdate (queue:updates), ImportWordPressMedia (queue:imports)
 │   │   ├── Models/              # Post, Page, Collection, MediaFile, PersonnelProfile, SippSchedule, RssItem, YoutubeItem...
 │   │   ├── Services/
-│   │   │   ├── Integrations/    # SippSyncService + Sipp/*, RssSync, YoutubeSync, IntegrationRunCoordinator
+│   │   │   ├── Integrations/    # SippSyncService + SippDateSnapshot + Sipp/*, RssSync, YoutubeSync, IntegrationRunCoordinator
 │   │   │   ├── Media/Actions/   # MediaUploadAction, MediaReplaceAction, GalleryThumbnailStorage
 │   │   │   └── Cache/PublicCacheInvalidator.php
 │   │   ├── Support/
@@ -52,6 +52,7 @@ web-cms/
 | `backend/tests/Feature/SippScheduleUniquenessTest.php` | SIPP storage invariant | One case/date row; guarded unique-index migration refuses legacy duplicates without modifying data. `sipp:schedule-duplicates` is a read-only operator report. See `ops/SIPP-SCHEDULE-RECONCILIATION.md` for staged repair and permanent-deletion semantics. |
 | `backend/tests/Feature/{SippReconcileDateRepositoryTest,SippPushImportReconciliationTest}.php` | SIPP reconciliation | Shared `SippScheduleRepository::reconcileDate()` validates case/date keys, updates in place and hard-deletes missing/duplicate rows transactionally under a date lock. Push uses the run lock and an outer transaction. |
 | `backend/tests/Feature/{SippApiFetchValidationTest,SippHtmlReconciliationGuardTest}.php` | SIPP snapshot completeness | API pagination, malformed rows and conflicting HTML empty/total markers fail closed before date reconciliation. |
+| `backend/tests/Feature/SippPushCommandTest.php`, `backend/tests/Feature/SippDateSnapshotTest.php` | Office push, date-scoped | `sipp:push --date=YYYY-MM-DD` is a dry run unless `--apply` is given; `--apply` requires `--date` and refuses `--skip-schedules`. The payload comes from the source rows captured under the sync lock (`SippSyncService::syncDateForPush()` → `SippDateSnapshot`), never a staging-table reread. Empty, failed, incomplete, conflicting and lock-held snapshots make no production request; date mode never pushes statistics. The rolling-window and statistics paths stay unchanged. |
 | `backend/tests/Feature/IntegrationRunCoordinatorTest.php`, `Api/V1/Admin/IntegrationStatusReadOnlyTest.php` | Integration status reads | SIPP/RSS/YouTube GET status leaves stale and fresh runs unchanged; sync/start owns stale-run reconciliation. |
 | `backend/tests/Feature/SippPingTest.php`, `Api/V1/Admin/SippScheduleSyncEndpointTest.php`, `frontend/src/lib/cms-admin/sipp.test.ts` | Admin diagnostics | SIPP ping is POST with normal CMS auth/CSRF transport; GET is rejected before outbound HTTP. Sync lock recovery, metadata, and stale predecessor cleanup remain covered. |
 | `backend/tests/Feature/` (auth, media, taxonomy) | Feature | Sanctum cookie sessions; roles `admin_it` / `staff_humas`; staff-area 401/403 matrix. |
@@ -122,3 +123,7 @@ Everything else is synchronous or scheduled.
 6. Password changes target the authenticated browser user, invalidate
    database-backed browser sessions, and leave Sanctum personal access tokens
    unchanged for integrations.
+7. The date-scoped SIPP push (`sipp:push --date=…`) sends the validated source
+   rows captured under the SIPP synchronization lock (`SippDateSnapshot`), never
+   a staging-table reread. It writes to production only with `--apply`, and the
+   rolling-window and statistics push paths keep their existing behavior.
