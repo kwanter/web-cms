@@ -1,0 +1,23 @@
+backend/app/Console/Commands/PushSippToProduction.php
+  s_6e864032d1521e::t_2a4c028399daa0 36-37,45-63,95-99,202-244
+  s_6e864032d1521e::t_2f0f543e627768 245-246
+backend/tests/Feature/SippPushCommandTest.php
+  s_6e864032d1521e::t_9637f00e979062 7,9,15,17,33-34,38,61-187
+  s_6e864032d1521e::t_2b39544d845645 188
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "bd7a37b045d935af18be022e24a2fa5f27956023",
+  "prompts": {},
+  "sessions": {
+    "s_6e864032d1521e": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_e9bef94c0ffeeMfO4uk0ZZhZLt",
+        "model": "unknown"
+      },
+      "human_author": "ragrin <kwanterpepen@gmail.com>"
+    }
+  }
+}
