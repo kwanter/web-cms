@@ -1,0 +1,27 @@
+backend/app/Services/Integrations/Sipp/SippScheduleRepository.php
+  s_6e864032d1521e::t_f7caefecf98e73 58-63,65-69
+  s_6e864032d1521e::t_cbadde3d87176e 64
+backend/app/Services/Integrations/SippDateSnapshot.php
+  s_6e864032d1521e::t_f7caefecf98e73 1-31
+backend/app/Services/Integrations/SippSyncService.php
+  s_6e864032d1521e::t_f7caefecf98e73 125,131-132,143,149-150,153-181,183-185,205,216,230,266,278,285-288,319,331,374-378,429,447,457,462-463,465,473
+  s_6e864032d1521e::t_cbadde3d87176e 182
+backend/tests/Feature/SippDateSnapshotTest.php
+  s_6e864032d1521e::t_aac3419dee76a2 1-117
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "8936b50163077b8e23e38dd7992684daab43eada",
+  "prompts": {},
+  "sessions": {
+    "s_6e864032d1521e": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_e9bef94c0ffeeMfO4uk0ZZhZLt",
+        "model": "unknown"
+      },
+      "human_author": "ragrin <kwanterpepen@gmail.com>"
+    }
+  }
+}
