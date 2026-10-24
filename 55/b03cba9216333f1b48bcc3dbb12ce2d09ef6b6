@@ -1,0 +1,19 @@
+docs/superpowers/specs/2026-10-24-sipp-date-push-reconciliation-design.md
+  s_6e864032d1521e::t_e07f001bb4988d 1-127
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "55b03cba9216333f1b48bcc3dbb12ce2d09ef6b6",
+  "prompts": {},
+  "sessions": {
+    "s_6e864032d1521e": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_e9bef94c0ffeeMfO4uk0ZZhZLt",
+        "model": "unknown"
+      },
+      "human_author": "ragrin <kwanterpepen@gmail.com>"
+    }
+  }
+}
