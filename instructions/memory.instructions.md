@@ -253,3 +253,38 @@
 <!-- checkpoint-tail: SIPP reconciliation is locally committed as 9e12965c on feature/sipp-schedule-reconciliation, fully verified and reviewed; production rollout requires separate approval and backup. -->
 
 ---
+
+## Session Checkpoint: 2026-10-24 — Date-Scoped Office Push Verified
+
+- **Active Memory Path:** `instructions/memory.instructions.md`
+- **Current SDLC Phase:** Implementation, review and documentation complete; office-PC setup pending.
+- **Active Artifacts:**
+  - Branch `feature/sipp-date-push-reconciliation`; implementation commits `8936b501`, `bd7a37b0`, `8c1ecf81`.
+  - `docs/superpowers/specs/2026-10-24-sipp-date-push-reconciliation-design.md` — implemented and verified.
+  - `ops/SIPP-PUSH.md` — office-PC prerequisites, single-date dry-run/apply and recovery guidance.
+  - `plan-sipp-date-push-reconciliation-2026-10-24.md` — deleted after verification.
+- **Achieved Milestones:**
+  - Added `sipp:push --date=YYYY-MM-DD`: production dry run by default; `--apply` required to import that date. Existing rolling mode remains live when `--date` is omitted.
+  - Captured immutable validated source rows under the synchronization lock; the date payload never re-reads mutable staging rows.
+  - Refused invalid dates, contradictory flags, locked syncs and empty/failed/incomplete/conflicting snapshots. Date mode never syncs statistics.
+  - Final backend suite: 1,493 tests passed, 8,132 assertions; 36 focused command/snapshot tests passed; Pint and PHPStan passed. Independent review found no blocking issues.
+- **Dead-Ends (Do NOT Repeat):**
+  - See the preceding checkpoint's test-host lesson: use process-only `APP_URL=http://localhost` for the whole suite, not the public or CMS production host. Both API surfaces then use the existing testing loopback allowance.
+- **Updated Files:**
+  - SIPP push command, sync service, snapshot value object, repository internal seam and command/snapshot tests.
+  - Removed one obsolete PHPStan baseline entry after specifying the return shape; no suppressions added.
+  - Operator runbooks, architecture map, documentation index and approved design.
+- **Decisions Made:**
+  - Prepare a dedicated PHP 8.3+ office-PC runner with its own database, never production DB credentials.
+  - `--apply` fetches a fresh snapshot and has no confirmation pause after fetch; the earlier dry run is not a frozen payload.
+  - Production import permanently deletes rows absent from the complete snapshot for the selected date. Empty snapshots stop for separate operator review.
+  - The unique index and its SQL remain deferred until whole-table duplicate/invalid-key reports are clean and the operator approves separately.
+- **Next Action / Pending:**
+  - User authorized saving this checkpoint and pushing the feature branch to `origin`; remote success must be verified separately after this commit.
+  - Prepare the office PC, verify backup and run a reviewed single-date dry run before any separately approved apply. No production push, migration or deployment was performed by this implementation.
+  - Earlier ZIP packages predate this date-scoped feature; no replacement ZIP has been built during this implementation.
+  - Leave `ops/sql/README.md` and `ops/sql/schema-v1.22.3-personnel-profiles-46f5a6b1.sql` uncommitted; these user changes are excluded from checkpoint and feature commits.
+
+<!-- checkpoint-tail: Date-scoped SIPP office push is implemented and fully verified on feature/sipp-date-push-reconciliation; user authorized checkpoint plus Git push only, while office setup and production reconciliation remain pending. -->
+
+---
