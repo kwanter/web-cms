@@ -55,7 +55,18 @@ class SippScheduleRepository
      */
     public function reconcileDate(string $date, array $rows): array
     {
-        return $this->writeDateRows($date, $this->prepareDateRows($date, $rows), true);
+        return $this->reconcilePreparedDate($date, $this->prepareDateRows($date, $rows));
+    }
+
+    /**
+     * Internal write seam: callers must first validate with prepareDateRows().
+     *
+     * @param  list<array<string,mixed>>  $preparedRows
+     * @return array{rows_upserted:int, rows_deactivated:int}
+     */
+    public function reconcilePreparedDate(string $date, array $preparedRows): array
+    {
+        return $this->writeDateRows($date, $preparedRows, true);
     }
 
     /**

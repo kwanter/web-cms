@@ -122,12 +122,14 @@ class SippSyncService
     /** Sync rolling window: today through today+14d. Locked entrances skip without a new run row. */
     public function syncRollingWindow(): SippSyncSummary
     {
-        return $this->runWithLock(
+        ['summary' => $summary] = $this->runWithLock(
             $this->coordinator->buildRollingWindowDates(),
             sourceUrl: IntegrationSettings::sippScheduleUrl(),
             date: null,
             isRolling: true,
         );
+
+        return $summary;
     }
 
     /** Sync a single specific date for admin manual sync. */
@@ -138,16 +140,49 @@ class SippSyncService
             throw new \InvalidArgumentException("Invalid date format, expected Y-m-d: {$date}");
         }
 
-        return $this->runWithLock(
+        ['summary' => $summary] = $this->runWithLock(
             [$date],
             sourceUrl: IntegrationSettings::sippScheduleUrl(),
             date: $date,
             isRolling: false,
         );
+
+        return $summary;
     }
 
-    /** @param list<string> $dates Y-m-d dates the operation will attempt. */
-    protected function runWithLock(array $dates, string $sourceUrl, ?string $date, bool $isRolling): SippSyncSummary
+    /** Capture a validated date snapshot before releasing the synchronization lock. */
+    public function syncDateForPush(string $date): SippDateSnapshot
+    {
+        if (! preg_match('/\A[0-9]{4}-[0-9]{2}-[0-9]{2}\z/', $date)
+            || ! checkdate((int) substr($date, 5, 2), (int) substr($date, 8, 2), (int) substr($date, 0, 4))) {
+            throw new \InvalidArgumentException('Invalid date format, expected Y-m-d.');
+        }
+
+        ['summary' => $summary, 'dateRows' => $rows] = $this->runWithLock(
+            [$date],
+            sourceUrl: IntegrationSettings::sippScheduleUrl(),
+            date: $date,
+            isRolling: false,
+            captureRows: true,
+        );
+
+        return new SippDateSnapshot(
+            date: $date,
+            status: $summary->status,
+            rows: $rows,
+            rowsUpserted: $summary->rowsUpserted,
+            rowsDeactivated: $summary->rowsDeactivated,
+            failureMessage: $summary->failedDates[0]['message'] ?? null,
+            lockAcquired: $summary->lock['acquired'],
+            activeRunId: $summary->activeRunId,
+        );
+    }
+
+    /**
+     * @param  list<string>  $dates  Y-m-d dates the operation will attempt.
+     * @return array{summary:SippSyncSummary, dateRows:list<array<string,mixed>>}
+     */
+    protected function runWithLock(array $dates, string $sourceUrl, ?string $date, bool $isRolling, bool $captureRows = false): array
     {
         // 600s: comfortably above the rolling-window worst case (15 dates ×
         // 20s fetch timeout ≈ 300s) while halving the time a lock left behind
@@ -167,7 +202,7 @@ class SippSyncService
                 ->first();
 
             if ($activeRun !== null) {
-                return $this->lockHeldSummary($dates, $date, (int) $activeRun->getKey());
+                return ['summary' => $this->lockHeldSummary($dates, $date, (int) $activeRun->getKey()), 'dateRows' => []];
             }
 
             // Orphaned lock: no live run row exists, so the process holding
@@ -178,7 +213,7 @@ class SippSyncService
             $lock = Cache::lock(self::LOCK_KEY, self::LOCK_TTL_SECONDS);
 
             if (! $lock->get()) {
-                return $this->lockHeldSummary($dates, $date);
+                return ['summary' => $this->lockHeldSummary($dates, $date), 'dateRows' => []];
             }
 
             $orphanBreakAt = now();
@@ -192,6 +227,7 @@ class SippSyncService
         $warnings = [];
         $rowsUpserted = 0;
         $rowsDeactivated = 0;
+        $dateRows = [];
 
         try {
             $run = $this->runCoordinator->start('sipp', $sourceUrl, [
@@ -227,7 +263,7 @@ class SippSyncService
                         $dates,
                     );
 
-                    return new SippSyncSummary(
+                    return ['summary' => new SippSyncSummary(
                         status: self::STATUS_FAILED,
                         requestedDates: $dates,
                         successfulDates: [],
@@ -239,12 +275,16 @@ class SippSyncService
                         activeRunId: null,
                         runId: $run->getKey(),
                         date: $date,
-                    );
+                    ), 'dateRows' => []];
                 }
             }
 
             foreach ($dates as $targetDate) {
                 $outcome = $this->syncOneDate($sourceUrl, $targetDate);
+
+                if ($captureRows && $outcome['success']) {
+                    $dateRows = $outcome['rows'];
+                }
 
                 $successful[] = $targetDate;
                 $rowsUpserted += $outcome['rows_upserted'];
@@ -276,7 +316,7 @@ class SippSyncService
 
             $this->invalidatePublicCaches();
 
-            return new SippSyncSummary(
+            return ['summary' => new SippSyncSummary(
                 status: $status,
                 requestedDates: $dates,
                 successfulDates: $successful,
@@ -288,7 +328,7 @@ class SippSyncService
                 activeRunId: null,
                 runId: $run->getKey(),
                 date: $date,
-            );
+            ), 'dateRows' => $dateRows];
         } catch (Throwable $e) {
             // Finalize as failed so run is never stuck at running.
             if ($run instanceof IntegrationRun) {
@@ -331,7 +371,11 @@ class SippSyncService
         return $summary;
     }
 
-    /** Fetch + reconcile a single date. Never throws so one failure doesn't abort the rolling op. */
+    /**
+     * Fetch + reconcile one date; failure does not abort the rolling operation.
+     *
+     * @return array{success:bool, rows_upserted:int, rows_deactivated:int, warnings:list<string>, failure_message:?string, rows:list<array<string,mixed>>}
+     */
     protected function syncOneDate(string $baseUrl, string $date): array
     {
         $urlDate = Carbon::createFromFormat('Y-m-d', $date)
@@ -382,6 +426,7 @@ class SippSyncService
                 'rows_deactivated' => 0,
                 'warnings' => [],
                 'failure_message' => 'fetch: '.$exception->getMessage().($diagnostic !== null ? " [{$diagnostic}]" : ''),
+                'rows' => [],
             ];
         }
 
@@ -399,6 +444,7 @@ class SippSyncService
                 'rows_deactivated' => 0,
                 'warnings' => $result->warnings,
                 'failure_message' => $failureMessage,
+                'rows' => [],
             ];
         }
 
@@ -408,14 +454,15 @@ class SippSyncService
     /**
      * @param  list<array<string,mixed>>  $rows
      * @param  list<string>  $warnings
-     * @return array{success:bool, rows_upserted:int, rows_deactivated:int, warnings:list<string>, failure_message:?string}
+     * @return array{success:bool, rows_upserted:int, rows_deactivated:int, warnings:list<string>, failure_message:?string, rows:list<array<string,mixed>>}
      */
     private function reconcileFetchedDate(string $date, array $rows, array $warnings = []): array
     {
         try {
-            $counts = $this->repository->reconcileDate($date, $rows);
+            $prepared = $this->repository->prepareDateRows($date, $rows);
+            $counts = $this->repository->reconcilePreparedDate($date, $prepared);
 
-            return $counts + ['success' => true, 'warnings' => $warnings, 'failure_message' => null];
+            return $counts + ['success' => true, 'warnings' => $warnings, 'failure_message' => null, 'rows' => $prepared];
         } catch (Throwable $exception) {
             return [
                 'success' => false,
@@ -423,6 +470,7 @@ class SippSyncService
                 'rows_deactivated' => 0,
                 'warnings' => $warnings,
                 'failure_message' => 'reconcile: '.$exception->getMessage(),
+                'rows' => [],
             ];
         }
     }
