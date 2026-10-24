@@ -33,6 +33,8 @@ class PushSippToProduction extends Command
         {--sipp-api-key= : SIPP API key; persisted in this runner\'s settings when given}
         {--month= : Statistics month (01-12). Defaults to the current month}
         {--year= : Statistics year. Defaults to the current year}
+        {--date= : Reconcile one date (YYYY-MM-DD); dry run unless --apply is given}
+        {--apply : Push the validated single-date snapshot; requires --date}
         {--skip-schedules : Do not sync/push the hearing schedule}
         {--skip-statistics : Do not sync/push case statistics}';
 
@@ -40,6 +42,25 @@ class PushSippToProduction extends Command
 
     public function handle(SippSyncService $service): int
     {
+        $date = $this->option('date');
+        $apply = (bool) $this->option('apply');
+        if ($apply && $date === null) {
+            $this->error('--apply requires --date. No synchronization was started.');
+
+            return self::FAILURE;
+        }
+        if ($date !== null && $this->option('skip-schedules')) {
+            $this->error('--date cannot be combined with --skip-schedules.');
+
+            return self::FAILURE;
+        }
+        if ($date !== null && (! preg_match('/\A[0-9]{4}-[0-9]{2}-[0-9]{2}\z/', (string) $date)
+            || ! checkdate((int) substr((string) $date, 5, 2), (int) substr((string) $date, 8, 2), (int) substr((string) $date, 0, 4)))) {
+            $this->error('Tanggal tidak valid. Format wajib YYYY-MM-DD.');
+
+            return self::FAILURE;
+        }
+
         $target = rtrim((string) $this->option('target'), '/');
         $token = (string) $this->option('token');
         $apiKey = (string) $this->option('sipp-api-key');
@@ -69,6 +90,11 @@ class PushSippToProduction extends Command
             );
 
             $this->info('SIPP API key disimpan untuk runner ini.');
+        }
+
+        if ($date !== null) {
+            return $this->pushSingleDate($service, $target, $token, (string) $date, $apply)
+                ? self::SUCCESS : self::FAILURE;
         }
 
         if (! $this->option('skip-schedules') && ! $this->pushSchedules($service, $target, $token)) {
@@ -171,6 +197,51 @@ class PushSippToProduction extends Command
             'period' => $period,
             'rows' => $rows,
         ], sprintf('Statistik: %d baris periode %s dikirim ke %s.', count($rows), $period, $target));
+    }
+
+    /** Use the captured source snapshot, never mutable staging rows, for a date repair. */
+    private function pushSingleDate(SippSyncService $service, string $target, string $token, string $date, bool $apply): bool
+    {
+        $this->info("Fetching SIPP snapshot for {$date} from the office network...");
+        try {
+            $snapshot = $service->syncDateForPush($date);
+        } catch (Throwable $exception) {
+            $this->error('Snapshot gagal. Tidak ada yang dikirim ke produksi. '.$exception->getMessage());
+
+            return false;
+        }
+
+        if (! $snapshot->lockAcquired) {
+            $this->error('Sinkronisasi SIPP sedang berjalan. Tidak ada yang dikirim ke produksi.');
+
+            return false;
+        }
+        if (! $snapshot->isSuccessful()) {
+            $this->error('Snapshot gagal atau tidak lengkap. Tidak ada yang dikirim ke produksi. '.$snapshot->failureMessage);
+
+            return false;
+        }
+        if ($snapshot->isEmpty()) {
+            $this->error('Snapshot kosong memerlukan keputusan operator. Tidak ada yang dikirim ke produksi.');
+
+            return false;
+        }
+
+        $count = count($snapshot->rows);
+        $this->info("Validated snapshot: {$date}, {$count} rows. Target: {$target}");
+        if (! $apply) {
+            $this->info('Dry run: production unchanged; local staging may have changed. Use --apply only after operator approval.');
+
+            return true;
+        }
+
+        $this->warn("Applying snapshot for {$date}: missing production rows for this date will be permanently deleted.");
+
+        return $this->post($target, '/api/v1/admin/sipp-schedules/import', $token, [
+            'operation' => 'single_date_push',
+            'dates' => [$date],
+            'rows' => $snapshot->rows,
+        ], "Date {$date}: {$count} validated rows pushed to {$target}.");
     }
 
     /** @param array<string, mixed> $payload */

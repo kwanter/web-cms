@@ -4,13 +4,17 @@ declare(strict_types=1);
 
 namespace Tests\Feature;
 
+use App\Models\IntegrationRun;
 use App\Models\Setting;
+use App\Models\SippSchedule;
 use App\Models\User;
 use App\Services\Integrations\SippSyncService;
 use App\Services\Integrations\SippSyncSummary;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
 /**
@@ -26,9 +30,12 @@ class SippPushCommandTest extends TestCase
 
     private const SIPP_API = 'https://1.1.1.1/sipp-api/api/v1/jadwal-sidang';
 
+    private const DATE = '2026-10-15';
+
     protected function setUp(): void
     {
         parent::setUp();
+        Http::preventStrayRequests();
 
         config([
             'app.url' => 'https://api.pn-tanahgrogot.go.id',
@@ -49,6 +56,134 @@ class SippPushCommandTest extends TestCase
             ['key' => 'sipp_api_key'],
             ['group' => 'integrations', 'value' => 'sipp_test_key', 'is_public' => false],
         );
+    }
+
+    /** @return array<string,mixed> */
+    private function dateItem(string $case = '11/Pdt/2026/PN.Tgt', string $time = '09:00:00'): array
+    {
+        return ['no_perkara' => $case, 'tanggal' => self::DATE, 'jam_mulai' => $time,
+            'agenda' => 'Sidang Pertama', 'ruangan' => 'Ruang 1', 'pihak_dipublikasikan' => false];
+    }
+
+    /** @param list<array<string,mixed>> $items */
+    private function fakeDate(array $items, ?int $total = null, bool $fail = false): void
+    {
+        Http::fake([
+            '1.1.1.1/sipp-api/*' => Http::response($fail ? [] : [
+                'status' => true, 'data' => $items,
+                'meta' => ['total' => $total ?? count($items), 'total_pages' => $items === [] ? 0 : 1, 'page' => 1, 'per_page' => 50],
+            ], $fail ? 500 : 200),
+            '1.1.1.1/sipp-base/*' => Http::response('', 500),
+            '1.1.1.1/prod/*' => Http::response(['status' => 'success', 'rows_upserted' => count($items), 'rows_deactivated' => 0, 'dates' => [self::DATE]], 200),
+        ]);
+    }
+
+    public function test_date_mode_without_apply_reports_snapshot_without_production_requests(): void
+    {
+        $this->fakeDate([$this->dateItem()]);
+        $this->artisan('sipp:push', ['--target' => self::TARGET, '--token' => 'test-token', '--date' => self::DATE])
+            ->expectsOutputToContain('Dry run')->expectsOutputToContain(self::DATE)->assertSuccessful();
+        Http::assertNotSent(fn (Request $request): bool => str_contains($request->url(), '/prod/'));
+        $this->assertDatabaseHas('sipp_schedules', ['external_id' => sha1('11/Pdt/2026/PN.Tgt|'.self::DATE)]);
+    }
+
+    public function test_date_mode_apply_sends_exact_snapshot_and_no_statistics(): void
+    {
+        $this->fakeDate([$this->dateItem(), $this->dateItem('22/Pid/2026/PN.Tgt')]);
+        $this->artisan('sipp:push', ['--target' => self::TARGET, '--token' => 'test-token', '--date' => self::DATE, '--apply' => true])->assertSuccessful();
+        Http::assertSent(function (Request $request): bool {
+            if ($request->url() !== self::TARGET.'/api/v1/admin/sipp-schedules/import') {
+                return false;
+            }
+            $payload = $request->data();
+
+            return $request->hasHeader('Authorization', 'Bearer test-token')
+                && $payload['operation'] === 'single_date_push'
+                && $payload['dates'] === [self::DATE]
+                && count($payload['rows']) === 2
+                && $payload['rows'][0]['case_number'] === '11/Pdt/2026/PN.Tgt'
+                && $payload['rows'][0]['hearing_time'] === '09:00'
+                && $payload['rows'][0]['source_url'] === self::SIPP_API
+                && collect($payload['rows'])->every(fn (array $row): bool => $row['hearing_date'] === self::DATE);
+        });
+        Http::assertNotSent(fn (Request $request): bool => str_contains($request->url(), 'statistik-perkara') || str_contains($request->url(), 'case-statistics'));
+        $this->assertDatabaseCount('case_statistics', 0);
+    }
+
+    /** @return array<string,array{string}> */
+    public static function invalidPushDates(): array
+    {
+        return ['empty' => [''], 'day first' => ['15-10-2026'], 'day overflow' => ['2026-02-30'],
+            'month overflow' => ['2026-13-01'], 'partial' => ['2026-10'], 'trailing data' => ["2026-10-15\n"]];
+    }
+
+    #[DataProvider('invalidPushDates')]
+    public function test_invalid_date_refuses_before_any_fetch(string $date): void
+    {
+        Http::fake();
+        $this->artisan('sipp:push', ['--target' => self::TARGET, '--token' => 'test-token', '--date' => $date])
+            ->expectsOutputToContain('Tanggal tidak valid')->assertFailed();
+        Http::assertNothingSent();
+        $this->assertDatabaseCount('sipp_schedules', 0);
+    }
+
+    public function test_apply_without_date_cannot_run_rolling(): void
+    {
+        Http::fake();
+        $this->artisan('sipp:push', ['--target' => self::TARGET, '--token' => 'test-token', '--apply' => true])
+            ->expectsOutputToContain('--apply')->assertFailed();
+        Http::assertNothingSent();
+    }
+
+    public function test_date_cannot_be_combined_with_skip_schedules(): void
+    {
+        Http::fake();
+        $this->artisan('sipp:push', ['--target' => self::TARGET, '--token' => 'test-token', '--date' => self::DATE, '--skip-schedules' => true])
+            ->expectsOutputToContain('--skip-schedules')->assertFailed();
+        Http::assertNothingSent();
+    }
+
+    /** @return array<string,array{string}> */
+    public static function refusedSnapshots(): array
+    {
+        return ['failed' => ['failed'], 'incomplete' => ['incomplete'], 'conflicting' => ['conflicting'], 'empty' => ['empty']];
+    }
+
+    #[DataProvider('refusedSnapshots')]
+    public function test_unusable_snapshots_are_never_pushed(string $scenario): void
+    {
+        $items = match ($scenario) {
+            'empty' => [],
+            'conflicting' => [$this->dateItem(), $this->dateItem(time: '10:30:00')],
+            default => [$this->dateItem()],
+        };
+        $this->fakeDate($items, total: $scenario === 'incomplete' ? 2 : null, fail: $scenario === 'failed');
+        $this->artisan('sipp:push', ['--target' => self::TARGET, '--token' => 'test-token', '--date' => self::DATE, '--apply' => true])
+            ->expectsOutputToContain('Tidak ada yang dikirim')->assertFailed();
+        Http::assertNotSent(fn (Request $request): bool => str_contains($request->url(), '/prod/'));
+    }
+
+    public function test_date_mode_never_fetches_or_pushes_when_sync_lock_is_held(): void
+    {
+        $this->fakeDate([$this->dateItem()]);
+        IntegrationRun::query()->create(['integration_name' => 'sipp', 'source' => self::SIPP_API, 'status' => 'running', 'started_at' => now()]);
+        Cache::lock('sipp-sync', 600)->block(5, function (): void {
+            $this->artisan('sipp:push', ['--target' => self::TARGET, '--token' => 'test-token', '--date' => self::DATE, '--apply' => true])
+                ->expectsOutputToContain('sedang berjalan')->assertFailed();
+        });
+        Http::assertNothingSent();
+    }
+
+    public function test_push_uses_validated_source_even_if_staging_changes_before_return(): void
+    {
+        $this->fakeDate([$this->dateItem()]);
+        IntegrationRun::updated(function (): void {
+            SippSchedule::query()->whereDate('hearing_date', self::DATE)->update(['agenda' => 'LOCAL CHANGE']);
+        });
+        $this->artisan('sipp:push', ['--target' => self::TARGET, '--token' => 'test-token', '--date' => self::DATE, '--apply' => true])->assertSuccessful();
+        $this->assertSame('LOCAL CHANGE', SippSchedule::query()->whereDate('hearing_date', self::DATE)->value('agenda'));
+        Http::assertSent(fn (Request $request): bool => str_contains($request->url(), '/prod/')
+            && ($request->data()['rows'][0]['agenda'] ?? null) === 'Sidang Pertama');
     }
 
     private function fakeSippAndTarget(): void
