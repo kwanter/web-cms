@@ -66,14 +66,14 @@
     "@types/react": "^19.2.18",
     "@types/react-dom": "^19.2.4",
     "@types/sanitize-html": "^2.16.1",
-    "@vitest/coverage-v8": "5.0.0",
+    "@vitest/coverage-v8": "5.0.5",
     "eslint": "^9.39.5",
     "eslint-config-next": "16.3.8",
     "jsdom": "^26.1.0",
     "openapi-typescript": "^7.13.0",
     "shadcn": "^4.17.0",
     "typescript": "^5.9.3",
-    "vitest": "^5.0.0"
+    "vitest": "^5.0.5"
   },
   "overrides": {
     "postcss": "8.5.23",
