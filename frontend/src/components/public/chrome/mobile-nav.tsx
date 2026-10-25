@@ -3,6 +3,7 @@
 import { Menu, X } from "lucide-react";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 
+import { HeaderActions } from "./header-actions";
 import { NavBarItem } from "./nav-shared";
 
 import type { MenuItem } from "@/lib/cms-types";
@@ -137,6 +138,7 @@ export function MobileNavDrawer({
             />
           ))}
         </nav>
+        <HeaderActions />
       </div>
     </>
   );

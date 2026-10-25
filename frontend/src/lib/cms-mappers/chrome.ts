@@ -5,6 +5,8 @@ import {
   getStringArraySetting,
   getStringSetting,
   mapMenu,
+  resolvePublicMedia,
+  safeRemoteUrl,
 } from "./shared";
 
 import type {
@@ -61,6 +63,12 @@ export function mapChromeViewModel(
     sidebarNotes: getStringSetting(settings, "sidebar_notes", ""),
     waNumber: getStringSetting(settings, "wa_number", ""),
     socialLinks: getRecordSetting(settings, "social_links"),
+    integrityLogos: Object.fromEntries(
+      Object.entries({
+        WBK: resolvePublicMedia(safeRemoteUrl(getStringSetting(settings, "wbk_logo", "").trim(), { allowRelative: true }), ""),
+        WBBM: resolvePublicMedia(safeRemoteUrl(getStringSetting(settings, "wbbm_logo", "").trim(), { allowRelative: true }), ""),
+      }).filter(([, value]) => value !== ""),
+    ),
     footerLinks: getRecordSetting(settings, "footer_links"),
     footerAphLinks: getRecordSetting(settings, "footer_aph_links"),
     footerContactItems: getRecordSetting(settings, "footer_contact_items"),

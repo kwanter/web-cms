@@ -28,46 +28,37 @@ export function SiteHeader({ headerMenu }: { headerMenu: MenuItem[] }) {
 
   return (
     <header className={`site-header ${isSticky ? "site-header--stuck" : ""}`}>
-      {/* ── Identity bar: logo + institution text (SK-127 split) ── */}
-      <div className="site-header__identity">
-        <div className="shell-inner site-header__identity-inner">
-          <Link href="/" className="site-header__brand">
-            <Image
-              src="/assets/pn-tanah-grogot-logo.png"
-              alt="Logo Pengadilan Negeri Tanah Grogot"
-              width={50}
-              height={70}
-              priority
-              className="site-header__logo"
-            />
-            <div className="site-header__text">
-              <span className="site-header__org">
-                MAHKAMAH AGUNG REPUBLIK INDONESIA
-              </span>
-              <span className="site-header__court">
-                PENGADILAN NEGERI TANAH GROGOT KELAS II
-              </span>
-            </div>
-          </Link>
-        </div>
-      </div>
-
-      {/* ── Navigation bar: menu + CTA, separate from identity ── */}
-      <div className="site-header__navbar">
-        {/* DesktopNav owns the "Menu utama" nav landmark; this row is a
-            plain layout div so landmarks are never nested. */}
-        <div className="shell-inner site-header__inner">
-          <div className="site-header__right">
-            <DesktopNav headerMenu={headerMenu} pathname={pathname} />
-
-            <HeaderActions />
-
-            <MobileNavButton mobile={mobile} />
+      {/* Identity and navigation share one row; the drawer remains a sibling. */}
+      <div className="shell-inner site-header__inner">
+        <Link href="/" className="site-header__brand">
+          <Image
+            src="/assets/pn-tanah-grogot-logo.png"
+            alt="Logo Pengadilan Negeri Tanah Grogot"
+            width={50}
+            height={70}
+            priority
+            className="site-header__logo"
+          />
+          <div className="site-header__text">
+            <span className="site-header__org">
+              MAHKAMAH AGUNG REPUBLIK INDONESIA
+            </span>
+            <span className="site-header__court">
+              PENGADILAN NEGERI TANAH GROGOT KELAS II
+            </span>
           </div>
+        </Link>
+        {/* DesktopNav owns the "Menu utama" nav landmark. */}
+        <div className="site-header__right">
+          <DesktopNav headerMenu={headerMenu} pathname={pathname} />
+
+          <HeaderActions />
+
+          <MobileNavButton mobile={mobile} />
         </div>
       </div>
 
-      {/* Mobile drawer (sibling of the bars, inside header) */}
+      {/* Mobile drawer (sibling of the main row, inside header) */}
       <MobileNavDrawer
         mobile={mobile}
         headerMenu={headerMenu}

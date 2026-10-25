@@ -1,5 +1,6 @@
 import { Mail, MapPin, Phone } from "lucide-react";
 
+import { IntegrityLogo } from "./integrity-logo";
 import { SocialIcon } from "./social-icon";
 
 import type { SiteSettingsView } from "@/lib/cms-types";
@@ -40,6 +41,9 @@ export function UtilityBar({ settings }: { settings: SiteSettingsView }) {
 
         {/* Social links right */}
         <div className="utility-bar__social">
+          {Object.entries(settings.integrityLogos ?? {}).map(([label, src]) => (
+            src ? <IntegrityLogo key={`${label}:${src}`} src={src} label={label} /> : null
+          ))}
           {Object.entries(settings.socialLinks).map(([label, href]) => (
             <a
               key={label}

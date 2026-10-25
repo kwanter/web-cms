@@ -9142,9 +9142,9 @@ body[data-contrast="yellow_black"] .pn-translator__select {
   border-radius: 8px;
 }
 
-/* Solid identity maroon per approved mockup (no gradient). */
+/* Solid institutional red per approved header option A (no gradient). */
 .public-shell .site-header {
-  background: #7a1e09;
+  background: #9a2109;
 }
 
 .public-shell .site-header__btn {
@@ -9152,36 +9152,194 @@ body[data-contrast="yellow_black"] .pn-translator__select {
   min-height: 44px;
 }
 
-/* ── Header identity / navigation split ─────────────────────────────── */
-.public-shell .site-header__identity {
-  border-bottom: 1px solid rgba(255, 250, 245, 0.12);
+/* One aligned row keeps the court identity beside navigation (approved option A). */
+.public-shell .site-header__inner {
+  min-height: 96px;
+  gap: 20px;
+  padding-top: 12px;
+  padding-bottom: 12px;
 }
 
-.public-shell .site-header__identity-inner {
-  display: flex;
-  align-items: center;
-  min-height: 72px;
-  padding-top: 8px;
-  padding-bottom: 8px;
+.public-shell .site-header__brand {
+  min-width: 0;
+  gap: 12px;
 }
 
-.public-shell .site-header__navbar {
-  background: #7a1e09;
-  border-top: 1px solid rgba(255, 250, 245, 0.08);
+.public-shell .site-header__logo {
+  width: 46px;
+  height: 64px;
 }
 
-.public-shell .site-header__navbar .site-header__inner {
+.public-shell .site-header__text {
+  min-width: 0;
+  max-width: 310px;
+  gap: 5px;
+}
+
+.public-shell .site-header__org {
+  display: block;
+  font-size: 0.6875rem;
+  letter-spacing: 0.025em;
+  line-height: 1.4;
+  color: #ffdc8c;
+}
+
+.public-shell .site-header__court {
+  font-size: 0.8125rem;
+  line-height: 1.4;
+  letter-spacing: 0;
+  color: #fffaf5;
+}
+
+.public-shell .site-header__right {
+  flex-shrink: 0;
+}
+
+.public-shell .site-nav {
+  flex-wrap: nowrap;
+}
+
+.public-shell .site-nav > .nav-item > :is(.nav-link, .nav-toggle-full) {
+  padding-left: 9px;
+  padding-right: 9px;
+  min-height: 48px;
+  font-size: 0.8125rem;
+}
+
+.public-shell .site-header__btn {
+  border-radius: 6px;
+  box-shadow: none;
+}
+
+.public-shell .site-header__btn--ghost {
+  padding: 0 12px;
+}
+
+.public-shell .site-header__btn--ghost .btn-label {
+  display: none;
+}
+
+.public-shell .site-header__btn--cta {
+  background: #fca311;
+  padding: 0 14px;
+  font-size: 0.8125rem;
+}
+
+.public-shell .utility-bar__inner {
+  gap: 8px 16px;
+  padding-top: 4px;
+  padding-bottom: 4px;
+}
+
+.public-shell .utility-bar__left {
+  flex: 1 1 600px;
+  min-width: 0;
+  gap: 8px 16px;
+}
+
+.public-shell .utility-bar__social {
+  flex-wrap: wrap;
   justify-content: flex-end;
-  min-height: 56px;
+  gap: 8px;
+  max-width: 100%;
 }
 
-@media (max-width: 1024px) {
-  .public-shell .site-header__identity-inner {
-    min-height: 60px;
+.public-shell .utility-bar__social-link {
+  width: 44px;
+  height: 44px;
+}
+
+.utility-bar__integrity-logo {
+  width: 64px;
+  height: 36px;
+  object-fit: contain;
+  flex-shrink: 0;
+}
+
+@media (max-width: 1399px) {
+  .public-shell .site-header .site-nav {
+    display: none;
   }
 
-  .public-shell .site-header__navbar .site-header__inner {
-    min-height: 48px;
+  .public-shell .site-header__hamburger {
+    display: flex;
+    width: 44px;
+    height: 44px;
+    margin-left: 4px;
+    flex-shrink: 0;
+  }
+
+  .public-shell .site-header__mobile-menu {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+    z-index: 32;
+  }
+
+  .public-shell .site-header__mobile-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 31;
+    background: rgba(0, 0, 0, 0.5);
+  }
+}
+
+.public-shell .site-header__mobile-menu .site-header__actions {
+  display: flex;
+  margin: 12px 20px 0;
+  padding: 12px 0 0;
+  border-left: 0;
+  border-top: 1px solid rgba(255, 250, 245, 0.2);
+}
+
+.public-shell .site-header__mobile-menu .btn-label {
+  display: inline;
+}
+
+@media (max-width: 768px) {
+  .public-shell .site-header__inner {
+    min-height: 88px;
+    gap: 8px;
+  }
+
+  .public-shell .site-header__logo {
+    width: 36px;
+    height: 51px;
+  }
+
+  .public-shell .site-header__brand {
+    gap: 9px;
+  }
+
+  .public-shell .site-header__org {
+    font-size: 0.5625rem;
+  }
+
+  .public-shell .site-header__court {
+    font-size: 0.625rem;
+    max-width: none;
+  }
+
+  .public-shell .site-header__actions {
+    display: none;
+  }
+
+  .public-shell .utility-bar__left {
+    flex-basis: auto;
+  }
+
+  .public-shell .utility-bar__inner {
+    justify-content: flex-end;
+  }
+
+  .public-shell .utility-bar__social {
+    gap: 6px;
+  }
+
+  .utility-bar__integrity-logo {
+    width: 48px;
+    height: 32px;
   }
 }
 

@@ -65,14 +65,14 @@ describe("SK-127 header scoping", () => {
     expect(rule).toContain("min-height: 44px");
   });
 
-  it("prefixes every new identity/navbar selector with .public-shell (base and media)", () => {
+  it("prefixes the unified header selectors with .public-shell (base and media)", () => {
     const block = sk127Block();
 
     const selectors = [
-      ".site-header__identity {",
-      ".site-header__identity-inner {",
-      ".site-header__navbar {",
-      ".site-header__navbar .site-header__inner {",
+      ".site-header__inner {",
+      ".site-header__brand {",
+      ".site-header__logo {",
+      ".site-header__text {",
     ];
 
     for (const selector of selectors) {

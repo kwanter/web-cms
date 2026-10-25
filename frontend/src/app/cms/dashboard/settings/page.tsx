@@ -21,6 +21,8 @@ const IMAGE_SETTING_KEYS = new Set([
   "maklumat_publik_image",
   "maklumat_informasi_image",
   "ketua_greeting_image",
+  "wbk_logo",
+  "wbbm_logo",
 ]);
 
 /** Settings rendered as an on/off switch (stored as the strings true/false). */
@@ -35,6 +37,8 @@ const isTruthySetting = (value: string | undefined): boolean =>
 const FRIENDLY_LABELS: Record<string, string> = {
   hero_title: "Judul Hero",
   hero_image: "Gambar Hero",
+  wbk_logo: "Logo WBK",
+  wbbm_logo: "Logo WBBM",
   tagline: "Site Tagline",
   youtube_api_key: "YouTube API Key",
   sipp_api_url: "SIPP API URL",

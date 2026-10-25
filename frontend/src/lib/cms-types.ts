@@ -124,6 +124,7 @@ export type SiteSettingsView = {
   sidebarNotes: string;
   waNumber: string;
   socialLinks: Record<string, string>;
+  integrityLogos?: Partial<Record<"WBK" | "WBBM", string>>;
   footerLinks: Record<string, string>;
   footerAphLinks: Record<string, string>;
   footerLayananLinks: Record<string, string>;
