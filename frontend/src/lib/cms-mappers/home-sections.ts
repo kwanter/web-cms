@@ -50,16 +50,33 @@ export type HeroSection = {
   innovationBanners: QuickLink[];
 };
 
-export function mapHeroSection(homepage: ApiHomepageResponse | null): HeroSection {
+export type HeroSectionOptions = {
+  /**
+   * View-only display cap for configured quick links. Default 6 preserves
+   * the legacy spotlight-carousel contract; "all" maps every configured
+   * link for the SK-127 service grid (home screen + detail frame).
+   */
+  applicationSlideLimit?: number | "all";
+};
+
+export function mapHeroSection(
+  homepage: ApiHomepageResponse | null,
+  options: HeroSectionOptions = {},
+): HeroSection {
+  const quickLinks = homepage?.hero?.quick_links ?? [];
+  const applicationSlides = (
+    options.applicationSlideLimit === "all"
+      ? quickLinks
+      : quickLinks.slice(0, options.applicationSlideLimit ?? 6)
+  ).map(mapApplicationSlide);
+
   return {
     heroTitle: homepage?.hero?.title ?? "Melayani Transparan, Akuntabel, dan Responsif",
     heroTagline:
       homepage?.hero?.tagline ??
       "Portal publik dan dashboard CMS kini merangkum berita, pengumuman, statistik perkara, dan kontak bantuan.",
     heroImage: resolvePublicMedia(homepage?.hero?.image, "/assets/hero-cleaner.jpg"),
-    applicationSlides: (homepage?.hero?.quick_links ?? [])
-      .slice(0, 6)
-      .map(mapApplicationSlide),
+    applicationSlides,
     innovationBanners: (homepage?.sidebar?.innovation_banners ?? []).map(mapApplicationSlide),
   };
 }

@@ -35,12 +35,14 @@ export function mapHomeScreenData(
 ): HomeScreenData {
   const settings = homepage?.settings;
 
-  const hero = mapHeroSection(homepage);
   const surveys = mapSurveySidebar(homepage);
   const sidebar = mapSidebarSection(homepage, settings, surveys);
 
   return {
-    ...hero,
+    // SK-127: the service grid shows every configured quick link (view-only;
+    // the wire shape is unchanged). mapHeroSection's own default cap of 6
+    // stays intact for the legacy carousel contract.
+    ...mapHeroSection(homepage, { applicationSlideLimit: "all" }),
     ...sidebar,
     surveyFormUrl: surveys.formUrl,
     ...mapTopicTabsSection(homepage),

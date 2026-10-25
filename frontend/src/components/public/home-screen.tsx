@@ -5,7 +5,6 @@ import Image from "next/image";
 import Link from "next/link";
 import { useRef, useState } from "react";
 
-import { ApplicationCarousel } from "@/components/application-carousel";
 import { HomeTabs } from "@/components/home-tabs";
 import { InnovationBannerSlider } from "@/components/innovation-banner-slider";
 import { JadwalSidangWidget } from "@/components/jadwal-sidang-widget";
@@ -16,22 +15,34 @@ import {
 } from "@/components/public/home-widgets";
 import { LanguageTranslator } from "@/components/public/language-translator";
 import { PersonnelProfilesWidget } from "@/components/public/personnel-profiles-widget";
+import { PublicBanner, ServiceGrid } from "@/components/public/public-frame";
 import { CardWrapper, StatGrid, SurfaceCard } from "@/components/public/shared";
+import {
+  OfficialLinksWidget,
+  ServiceHoursWidget,
+  SidebarSearchForm,
+  SocialLinksWidget,
+  VisitorStatsWidget,
+} from "@/components/public/supporting";
 import { RssSidebarWidget } from "@/components/rss-sidebar-widget";
 import { YoutubeCarousel } from "@/components/youtube-carousel";
+import { resolveBrowserMediaUrl } from "@/lib/api-config";
+
+import type {
+  GroupedStats,
+  HomeScreenData,
+  ListItem,
+  MaklumatCard,
+  MediaCard,
+  StatItem,
+  TopicTab,
+} from "@/lib/cms-types";
+import type { PublicSupporting } from "@/lib/public-supporting";
 
 const CaseStatisticsChart = dynamic(
   () => import("@/components/case-statistics-chart").then((m) => ({ default: m.CaseStatisticsChart })),
   { loading: () => <div className="chart-loading" role="status" aria-live="polite">Memuat grafik statistik…</div>, ssr: false },
 );
-
-import type {
-  GroupedStats,
-  HomeScreenData,
-  MaklumatCard,
-  MediaCard,
-  StatItem,
-} from "@/lib/cms-types";
 
 function categoryLabel(category: string | null | undefined) {
   switch (category) {
@@ -40,6 +51,200 @@ function categoryLabel(category: string | null | undefined) {
     case "hukum": return "Hukum";
     default: return category ?? "—";
   }
+}
+
+// ── SK-127 home sections (Lampiran II order) ────────────────────────────
+
+/** Settings passthrough reader kept local so client code does not import the
+ * server mapper barrel. Unknown/blank values stay blank (honest empty). */
+function settingString(settings: HomeScreenData["settings"], key: string): string {
+  const value = settings?.[key];
+  return typeof value === "string" ? value.trim() : "";
+}
+
+function pickTopicItems(tabs: TopicTab[], id: string): ListItem[] {
+  return tabs.find((tab) => tab.id === id)?.items ?? [];
+}
+
+/** Remaining topics that have no dedicated Lampiran II section (kegiatan,
+ * relaas) stay reachable through the existing tabbed panel. */
+function remainingTopics(tabs: TopicTab[]): TopicTab[] {
+  const dedicated = new Set(["berita", "pengumuman"]);
+  return tabs.filter((tab) => !dedicated.has(tab.id));
+}
+
+const MONTHS_SHORT = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"];
+const MONTHS_LONG: Record<string, number> = {
+  januari: 0, februari: 1, maret: 2, april: 3, mei: 4, juni: 5,
+  juli: 6, agustus: 7, september: 8, oktober: 9, november: 10, desember: 11,
+};
+
+/** Parses the mapper date prefix ("12 Maret 2026 • Penulis • Berita") into a
+ * date block. Returns null for anything unparseable — no fabricated dates. */
+function parseAnnouncementDate(meta: string | undefined): { day: string; monthYear: string } | null {
+  if (!meta) return null;
+  const match = meta.match(/^(\d{1,2})\s+([A-Za-z]+)\s+(\d{4})/);
+  if (!match) return null;
+  const monthIndex = MONTHS_LONG[match[2].toLowerCase()];
+  if (monthIndex === undefined) return null;
+  return {
+    day: match[1],
+    monthYear: `${MONTHS_SHORT[monthIndex]} ${match[3]}`,
+  };
+}
+
+function newsTileImage(item: ListItem): string | null {
+  const resolved = item.image ? resolveBrowserMediaUrl(item.image) : null;
+  return resolved && resolved.length > 0 ? resolved : null;
+}
+
+function NewsGrid({ items }: { items: ListItem[] }) {
+  if (items.length === 0) {
+    return <p className="home-section-empty">Belum ada berita yang dipublikasikan.</p>;
+  }
+
+  return (
+    <div className="home-news-grid">
+      {items.slice(0, 6).map((item, index) => {
+        const image = newsTileImage(item);
+        return (
+          <CardWrapper key={`${item.title}-${item.href ?? ""}-${index}`} href={item.href} className="home-news-card">
+            <div className="home-news-card__media">
+              {image ? (
+                <Image src={image} alt="" fill sizes="(max-width: 768px) 100vw, (max-width: 1100px) 50vw, 33vw" />
+              ) : (
+                <span className="home-news-card__media-fallback" aria-hidden="true" />
+              )}
+            </div>
+            <h3>{item.title}</h3>
+            {item.meta ? <p className="home-news-card__meta">{item.meta}</p> : null}
+            {item.description ? <p className="home-news-card__excerpt">{item.description}</p> : null}
+          </CardWrapper>
+        );
+      })}
+    </div>
+  );
+}
+
+function AnnouncementList({ items }: { items: ListItem[] }) {
+  if (items.length === 0) {
+    return <p className="home-section-empty">Belum ada pengumuman yang dipublikasikan.</p>;
+  }
+
+  return (
+    <ul className="home-announcements">
+      {items.map((item, index) => {
+        const date = parseAnnouncementDate(item.meta);
+        return (
+          <li key={`${item.title}-${item.href ?? ""}-${index}`}>
+            <CardWrapper href={item.href} className="home-announcements__row">
+              {date ? (
+                <span className="home-announcements__date" aria-hidden="true">
+                  <span className="home-announcements__day">{date.day}</span>
+                  <span className="home-announcements__month-year">{date.monthYear}</span>
+                </span>
+              ) : null}
+              <span className="home-announcements__body">
+                <span className="home-announcements__title">{item.title}</span>
+                {/* Without a parseable date the mapper meta is shown as-is;
+                    no date is ever invented. */}
+                {item.meta ? <span className="home-announcements__meta">{item.meta}</span> : null}
+              </span>
+            </CardWrapper>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+/** Groups the configured RSS feed items by their real source (the first meta
+ * segment written by the mapper, "Source • date"). Items whose meta carries
+ * no recognizable source fall into an explicit "Lainnya" group. */
+function groupRssBySource(items: ListItem[]): Array<{ source: string; items: ListItem[] }> {
+  const groups = new Map<string, ListItem[]>();
+  for (const item of items) {
+    const source = item.meta?.split("•")[0].trim() || "Lainnya";
+    const bucket = groups.get(source);
+    if (bucket) bucket.push(item);
+    else groups.set(source, [item]);
+  }
+  return Array.from(groups, ([source, groupItems]) => ({ source, items: groupItems }));
+}
+
+function RssFeedGroups({ items }: { items: ListItem[] }) {
+  if (items.length === 0) {
+    return <p className="home-section-empty">Belum ada kabar RSS yang tersedia.</p>;
+  }
+
+  return (
+    <div className="home-rss-groups">
+      {groupRssBySource(items).map((group) => (
+        <div key={group.source} className="home-rss-group">
+          <h3>
+            RSS <span className="home-rss-group__source">• {group.source}</span>
+          </h3>
+          <ul>
+            {group.items.map((item, index) => (
+              <li key={`${item.title}-${item.href ?? ""}-${index}`}>
+                <CardWrapper href={item.href} className="home-rss-group__row">
+                  <span className="home-rss-group__title">{item.title}</span>
+                  {item.meta ? (
+                    <span className="home-rss-group__date">{item.meta.split("•").slice(1).join("•").trim()}</span>
+                  ) : null}
+                </CardWrapper>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function ContactSection({ settings }: { settings: HomeScreenData["settings"] }) {
+  const phone = settingString(settings, "phone");
+  const email = settingString(settings, "email");
+  const address = settingString(settings, "address");
+
+  if (!phone && !email && !address) {
+    return (
+      <SurfaceCard title="Kontak">
+        <p className="home-section-empty">Kontak resmi belum tersedia.</p>
+      </SurfaceCard>
+    );
+  }
+
+  return (
+    <SurfaceCard title="Kontak">
+      <ul className="home-contact">
+        {address ? (
+          <li>
+            <span className="home-contact__label">Alamat</span>
+            <span>{address}</span>
+          </li>
+        ) : null}
+        {phone ? (
+          <li>
+            <span className="home-contact__label">Telepon</span>
+            <a href={`tel:${phone.replace(/[^+\d]/g, "")}`}>{phone}</a>
+          </li>
+        ) : null}
+        {email ? (
+          <li>
+            <span className="home-contact__label">Surel</span>
+            <a href={`mailto:${email}`}>{email}</a>
+          </li>
+        ) : null}
+        {!address || !phone || !email ? (
+          <li>
+            <span className="home-contact__label">Lainnya</span>
+            <span className="home-contact__missing">Data kontak lain belum tersedia.</span>
+          </li>
+        ) : null}
+      </ul>
+    </SurfaceCard>
+  );
 }
 
 type CaseTypeMetric = {
@@ -231,8 +436,11 @@ function KetuaGreetingCard({ data }: { data: HomeScreenData["ketuaGreeting"] }) 
 
 export function HomeScreen({
   data,
+  supporting,
 }: {
   data: HomeScreenData;
+  /** SK-127 supporting sidebar data (view-only, from the homepage payload). */
+  supporting?: PublicSupporting;
 }) {
   // Computed per request on the server in the court's timezone (WITA) so the
   // schedule widget's SSR output and client hydration agree on "today".
@@ -242,51 +450,57 @@ export function HomeScreen({
 
   return (
     <div className="page-stack">
-      <section className="home-hero-wrapper">
-        <div className="home-hero-banner">
-          <Image
-            src={data.heroImage}
-            alt="Banner utama Pengadilan Negeri Tanah Grogot"
-            fill
-            priority
-            sizes="(max-width: 760px) calc(100vw - 16px), (max-width: 1100px) calc(100vw - 24px), 1392px"
-            className="home-hero-banner__image"
-          />
-          <h1 className="sr-only">Pengadilan Negeri Tanah Grogot</h1>
-        </div>
-      </section>
+      {/* ── 1. Banner (Lampiran II) ─────────────────────────────── */}
+      <PublicBanner image={data.heroImage} title="Pengadilan Negeri Tanah Grogot" />
 
-      <section className="home-apps-section-wrapper">
-        <div className="home-apps-section">
-          <p className="home-section-eyebrow">Layanan Bagi Masyarakat Umum</p>
-          <ApplicationCarousel items={data.applicationSlides} />
-        </div>
-      </section>
+      {/* ── 2. Configured services, all visible at once ─────────── */}
+      <ServiceGrid services={data.applicationSlides} />
 
+      {/* ── 3. Main 75% + sidebar 25% ──────────────────────────── */}
       <section className="shell-inner two-column-grid two-column-grid--home">
         <div className="content-column">
-          <SurfaceCard title="Jadwal Sidang Terkini" compact emphasis>
-            <JadwalSidangWidget
-              phone={typeof data.settings.phone === "string" && data.settings.phone ? data.settings.phone : undefined}
-              defaultDate={witaToday}
-            />
+          {/* Paired maklumat + ketua greeting (both preserve configured data) */}
+          <div className="home-pair">
+            {data.maklumatCards.length > 0 ? (
+              <SurfaceCard>
+                <MaklumatCards cards={data.maklumatCards} />
+              </SurfaceCard>
+            ) : null}
+            <KetuaGreetingCard data={data.ketuaGreeting} />
+          </div>
+
+          <SurfaceCard title="Berita Terkini">
+            <NewsGrid items={pickTopicItems(data.latestTopicTabs, "berita")} />
           </SurfaceCard>
 
-          <SurfaceCard title="Topik Terkini" emphasis>
-            <HomeTabs tabs={data.latestTopicTabs} />
+          <SurfaceCard title="Pengumuman">
+            <AnnouncementList items={pickTopicItems(data.latestTopicTabs, "pengumuman")} />
           </SurfaceCard>
 
-          {data.maklumatCards.length > 0 && (
-            <SurfaceCard>
-              <MaklumatCards cards={data.maklumatCards} />
+          {remainingTopics(data.latestTopicTabs).length > 0 && (
+            <SurfaceCard title="Topik Terkini" emphasis>
+              <HomeTabs tabs={remainingTopics(data.latestTopicTabs)} />
             </SurfaceCard>
           )}
 
-          <KetuaGreetingCard data={data.ketuaGreeting} />
+          {data.caseStatisticGroups.keys.length > 0 && (
+            <div className="home-stat-panel">
+              <SurfaceCard title="Statistik Perkara">
+                <StatSection groups={data.caseStatisticGroups} />
+              </SurfaceCard>
+            </div>
+          )}
 
-          <div className="home-stat-panel">
-            <SurfaceCard title="Statistik Perkara">
-              <StatSection groups={data.caseStatisticGroups} />
+          <SurfaceCard title="Kabar Peradilan (RSS)">
+            <RssFeedGroups items={data.rssItems} />
+          </SurfaceCard>
+
+          <div className="home-schedule-section">
+            <SurfaceCard title="Jadwal Sidang Terkini" compact emphasis>
+              <JadwalSidangWidget
+                phone={typeof data.settings.phone === "string" && data.settings.phone ? data.settings.phone : undefined}
+                defaultDate={witaToday}
+              />
             </SurfaceCard>
           </div>
 
@@ -297,74 +511,19 @@ export function HomeScreen({
           <SurfaceCard title="Video terbaru kanal resmi">
             <YoutubeCarousel items={data.youtubeItems} />
           </SurfaceCard>
+
+          <ContactSection settings={data.settings} />
         </div>
 
         <aside className="sidebar-column">
+          {/* SK-127 supporting sidebar: search sits before the translation
+              card so the translator stays directly above the hours card. */}
+          <SidebarSearchForm />
           {/* The visible half of the shared public translation runtime (the
               runtime and provider host live in PublicChrome). Kept above the
               service-hour card so it stays the first thing in the stack. */}
           <LanguageTranslator />
-          <SurfaceCard title="Jam Layanan">
-            <div className="jam-layanan">
-              <div className="jam-layanan__row">
-                <span className="jam-layanan__day-label">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8}>
-                    <rect x="3" y="4" width="18" height="18" rx="2" ry="2" />
-                    <line x1="16" y1="2" x2="16" y2="6" />
-                    <line x1="8" y1="2" x2="8" y2="6" />
-                    <line x1="3" y1="10" x2="21" y2="10" />
-                  </svg>
-                  Senin — Kamis
-                </span>
-                <div className="jam-layanan__hours-row">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8}>
-                    <circle cx="12" cy="12" r="10" />
-                    <polyline points="12 6 12 12 16 14" />
-                  </svg>
-                  <span>{String(data.settings["service_hours_mon_thu"] ?? "08.00 — 16.00 WITA")}</span>
-                </div>
-                <div className="jam-layanan__break-row">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8}>
-                    <path d="M18 8h1a4 4 0 0 1 0 8h-1" />
-                    <path d="M2 8h16v9a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4V8z" />
-                    <line x1="6" y1="1" x2="6" y2="4" />
-                    <line x1="10" y1="1" x2="10" y2="4" />
-                    <line x1="14" y1="1" x2="14" y2="4" />
-                  </svg>
-                  <span>Istirahat {String(data.settings["break_hours_mon_thu"] ?? "12.00 — 13.00")}</span>
-                </div>
-              </div>
-              <hr className="jam-layanan__divider" />
-              <div className="jam-layanan__row">
-                <span className="jam-layanan__day-label">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8}>
-                    <rect x="3" y="4" width="18" height="18" rx="2" ry="2" />
-                    <line x1="16" y1="2" x2="16" y2="6" />
-                    <line x1="8" y1="2" x2="8" y2="6" />
-                    <line x1="3" y1="10" x2="21" y2="10" />
-                  </svg>
-                  Jumat
-                </span>
-                <div className="jam-layanan__hours-row">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8}>
-                    <circle cx="12" cy="12" r="10" />
-                    <polyline points="12 6 12 12 16 14" />
-                  </svg>
-                  <span>{String(data.settings["service_hours_fri"] ?? "08.00 — 16.00 WITA")}</span>
-                </div>
-                <div className="jam-layanan__break-row">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8}>
-                    <path d="M18 8h1a4 4 0 0 1 0 8h-1" />
-                    <path d="M2 8h16v9a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4V8z" />
-                    <line x1="6" y1="1" x2="6" y2="4" />
-                    <line x1="10" y1="1" x2="10" y2="4" />
-                    <line x1="14" y1="1" x2="14" y2="4" />
-                  </svg>
-                  <span>Istirahat {String(data.settings["break_hours_fri"] ?? "11.30 — 13.00")}</span>
-                </div>
-              </div>
-            </div>
-          </SurfaceCard>
+          <ServiceHoursWidget settings={data.settings} />
           <SurfaceCard title="Pengumuman MA & Badilum" compact>
             <RssSidebarWidget />
           </SurfaceCard>
@@ -380,6 +539,13 @@ export function HomeScreen({
           <SurfaceCard compact>
             <AchievementWidget items={data.achievementItems} />
           </SurfaceCard>
+          {supporting ? (
+            <>
+              <OfficialLinksWidget links={supporting.officialLinks} />
+              <SocialLinksWidget links={supporting.socialLinks} />
+              <VisitorStatsWidget stats={supporting.visitorStats} />
+            </>
+          ) : null}
         </aside>
       </section>
     </div>

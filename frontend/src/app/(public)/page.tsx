@@ -1,6 +1,7 @@
 import { HomeScreen } from "@/components/public-pages";
 import { getHomepage } from "@/lib/cms-client";
 import { mapHomeScreenData } from "@/lib/cms-mappers";
+import { extractRecordLinks, extractVisitorStats } from "@/lib/public-supporting";
 import { SITE_NAME, buildListingMetadata } from "@/lib/seo";
 
 export const metadata = buildListingMetadata(
@@ -12,5 +13,14 @@ export default async function HomePage() {
   const homepage = await getHomepage();
   const homeData = mapHomeScreenData(homepage);
 
-  return <HomeScreen data={homeData} />;
+  return (
+    <HomeScreen
+      data={homeData}
+      supporting={{
+        officialLinks: extractRecordLinks(homepage?.settings, "sidebar_links"),
+        socialLinks: extractRecordLinks(homepage?.settings, "social_links"),
+        visitorStats: extractVisitorStats(homepage?.visitor_stats),
+      }}
+    />
+  );
 }

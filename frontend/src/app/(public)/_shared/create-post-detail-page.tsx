@@ -2,7 +2,8 @@ import { notFound } from "next/navigation";
 
 import { NewsDetailScreen } from "@/components/public-pages";
 import { getHomepage, getPost, getPosts } from "@/lib/cms-client";
-import { mapPostDetailScreenData, mapSurveySidebar } from "@/lib/cms-mappers";
+import { mapHomeScreenData, mapPostDetailScreenData, mapSurveySidebar } from "@/lib/cms-mappers";
+import { extractRecordLinks, extractVisitorStats } from "@/lib/public-supporting";
 import { buildPostMetadata } from "@/lib/seo";
 
 import type { Metadata } from "next";
@@ -45,8 +46,27 @@ export function createPostDetailPage(pathPrefix: string) {
 
     const surveySidebar = mapSurveySidebar(homepage);
 
+    // SK-127 frame continuity: the banner + service grid the home screen
+    // shows travel with berita/pengumuman details, computed locally from the
+    // homepage payload already fetched above (no new requests, no wire-type
+    // changes). Null homepage falls back to the mapper defaults, matching
+    // the home screen's own fallbacks.
+    const homeFrame = mapHomeScreenData(homepage);
+
     return (
       <NewsDetailScreen
+        frame={{
+          bannerImage: homeFrame.heroImage,
+          services: homeFrame.applicationSlides,
+          // SK-127 supporting sidebar: every value comes from the homepage
+          // payload already fetched above — view-only, no wire-type changes.
+          supporting: {
+            settings: homepage?.settings,
+            officialLinks: extractRecordLinks(homepage?.settings, "sidebar_links"),
+            socialLinks: extractRecordLinks(homepage?.settings, "social_links"),
+            visitorStats: extractVisitorStats(homepage?.visitor_stats),
+          },
+        }}
         data={mapPostDetailScreenData(post, {
           sidebar: {
             latestPosts: postsFeed.data,
