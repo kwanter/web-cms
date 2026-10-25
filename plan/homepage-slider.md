@@ -1,0 +1,924 @@
+---
+goal: Publish an administrator-managed homepage information slider below the existing banner
+version: 1.0
+date_created: 2026-10-26
+status: Planned, awaiting pre-execution review
+upstream_spec: spec/spec-feature-homepage-slider.md
+target_executor: builder, using /tdd-write-code
+implementation_branch: feature/homepage-slider
+tags: [feature, tdd, vertical-slice]
+---
+
+# Implementation Plan: Homepage Information Slider
+
+## Objective
+
+Let Admin IT publish and manage image/title/description/button slides immediately
+below the existing court-building banner on the public homepage. Deliver the
+user-selected overlay layout B without replacing that banner or changing other
+homepage sections.
+
+## Scope
+
+Implement five sequential, demonstrable vertical slices:
+
+1. Publish the first slide through CMS and display it on the homepage.
+2. Manage the collection and navigate multiple published slides.
+3. Configure accessible autoplay from CMS.
+4. Keep published slides safe through media and network failures.
+5. Verify the integrated feature and document its operational boundaries.
+
+Do not add Filament resources, scheduled publication, video, rich text, news
+auto-selection, multiple placements, drag-and-drop ordering, or a carousel package.
+Do not change Applications/Quick Links, the Updater, importer, authentication
+design, deployment configuration, package manifests, or lockfiles.
+
+## Context
+
+### Approved decisions and current baseline
+
+- The user approved the technical specification and the five-slice sequence.
+  The specification's original review-status text has not been edited by this
+  planning task; approval is recorded in the conversation and agentmemory.
+- Backend: PHP 8.3+, Laravel 12, PHPUnit 11, SQLite tests and MySQL 8 production.
+- Frontend manifests currently pin Next.js 16.3.8, React 19.2.8, TypeScript 5.9.3,
+  and Vitest 5.0.0. Prefer manifests over older version summaries in AGENTS.md.
+- `PublicBanner` is shared with article pages. Insert the slider in `HomeScreen`
+  only, immediately after `PublicBanner` and before `ServiceGrid`.
+- Admin lives in Next.js under `/cms/dashboard`; Filament remains ops-only.
+- Admin API calls use existing Sanctum/CSRF, CMS-host checks, and
+  `admin.role:admin_it`. Do not extend the staff-area allowlist.
+- Public reads remain HMAC-signed, server-side, through `cms-client.ts`.
+- API types remain hand-maintained and pinned by backend contract tests, per
+  `docs/adr-002-wire-contract-types.md`. Do not introduce code generation.
+- Preserve public media origins independently of the CMS API origin, per
+  `docs/adr/0010-cms-origin-isolation.md`.
+- Existing `useRotatingIndex` lacks persistent pause and motion preferences.
+  Keep it unchanged; implement narrowly scoped playback logic for this slider.
+- No prefactoring is necessary. Do not split unrelated large files.
+
+### Self-contained feature contract
+
+Create `HomepageSlide` records in `homepage_slides`. Use existing Media Library
+records; never copy, upload directly through slide CRUD, or delete shared files.
+
+| Field | Contract |
+| --- | --- |
+| `id` | Generated primary key |
+| `media_file_id` | Nullable FK to `media_files`, null on hard deletion |
+| `image_alt` | Required trimmed text, 1 through 255 characters |
+| `title` | Required trimmed text, 1 through 180 characters |
+| `description` | Required trimmed text, 1 through 1000 characters |
+| `button_label` | Null or trimmed text, 1 through 80 characters |
+| `button_url` | Null or allowed destination, maximum 2048 characters |
+| `sort_order` | Nonnegative integer, default 0 |
+| `is_active` | Boolean, default false |
+| timestamps | Existing `created_at` / `updated_at` convention |
+
+Require a valid image on creation, replacement, and activation. An existing
+image-less slide remains editable for repair or deactivation. Omitted PATCH/PUT
+fields retain current values; explicit paired null button fields clear the CTA.
+Validate the merged state before saving anything.
+
+Allow JPEG, PNG, and WebP on the public disk, not trashed, not SVG/GIF/video/PDF.
+Use the existing upload limits and picker. Do not introduce animated-image
+support. Reject known animated inputs; use existing media metadata/inspection
+where available rather than adding a decoder dependency.
+
+CTA fields must both be present or both null. Allow single-leading-slash
+same-site paths and absolute HTTP(S) URLs with a host. Reject `//`, backslashes,
+control characters, executable schemes, and malformed destinations. Do not fetch
+destinations server-side. Render plain text, not HTML.
+
+Public `GET /api/v1/public/homepage` gains `homepage_slider`:
+
+```json
+{
+  "autoplay": false,
+  "interval_ms": 6000,
+  "items": [
+    {
+      "id": 1,
+      "image_url": "/storage/media/slide.jpg",
+      "image_alt": "Example test image",
+      "title": "Example test title",
+      "description": "Example test description",
+      "button_label": null,
+      "button_url": null
+    }
+  ]
+}
+```
+
+The example is a test contract, not seed content. Public items contain exactly
+the seven displayed keys. Include active slides with eligible, non-trashed
+media, ordered by `sort_order`, then `id`, both ascending. Eager-load media.
+Do not perform a filesystem existence check per item on every homepage read;
+the browser handles missing bytes through image-error recovery.
+
+Client wire types accept a missing Section for old backend compatibility.
+The homepage mapper always supplies an empty collection and safe playback
+defaults when the Section is missing or the homepage is null. Use optional
+`HomeScreenData.homepageSlider` during rollout so unrelated hand-built fixtures
+do not require bulk rewrites; `HomeScreen` handles its absence as empty.
+
+Admin resource `/api/v1/admin/homepage-slides` provides index, create, show,
+PUT/PATCH update, and delete. Follow existing `data` resource wrapping and
+paginated `data`/`links`/`meta` conventions. Missing IDs return 404, invalid
+input 422, guests the existing unauthenticated response, wrong roles 403.
+Admin resources include persisted fields and nullable resolved `image_url`.
+Deletion removes the slide row only and returns 204.
+
+Register these public settings in group `homepage_slider` by additive migration:
+
+- `homepage_slider_autoplay`: false by default, stored using existing settings
+  serialization; reject invalid boolean input, including arbitrary strings.
+- `homepage_slider_interval_ms`: integer 6000 by default, inclusive range
+  5000 through 30000. Reject fractions and out-of-range values with 422.
+
+`adminUpdateSettings` submits strings, so accept canonical `true`/`false` and
+decimal integer strings as well as corresponding JSON boolean/integer values.
+Do not use PHP truthiness for the string `false`. Do not add these keys to the
+existing permissive/clamping normalization paths without dedicated validation.
+Validate the entire settings batch before persistence; keep existing keys'
+behavior unchanged. New defaults must not overwrite operator values.
+
+### Visual and playback contract
+
+- Follow `DESIGN.md`: warm surfaces, judicial red/gold, existing typography and
+  gutters. Use a solid dark-red text panel over the desktop image.
+- Below 760px, stack text below the image. At 760px and above, use layout B.
+  Allow content to grow; do not truncate long valid titles or descriptions.
+- Image guidance: 1600 by 700 landscape, centered cropping, original retained.
+  Give the frame an explicit aspect ratio; do not make slide height animate.
+- Preserve the existing banner's priority image. Slider imagery is lazy-loaded
+  and does not create a second priority image. Changes last at most 300ms.
+- Zero usable slides: render nothing. One usable slide: static, no controls or
+  timers. Multiple slides: previous/next wrapping and labelled indicators.
+- Optional CTA opens the configured destination in the same tab.
+- Autoplay requires enabled settings, at least two usable items, hydration,
+  neither reduced-motion preference, visibility, no hover/focus blocker, and
+  no explicit pause. No server render or pre-preference timer starts.
+- Temporary blockers are tracked independently. Resume only after all clear.
+  Manual navigation sets explicit pause until Resume is activated.
+- Activating Resume while focus remains inside records intent but does not
+  start the timer until focus leaves. Use `relatedTarget`/containment so moving
+  focus between internal controls never briefly resumes autoplay.
+- Check system `matchMedia('(prefers-reduced-motion: reduce)')` and the live
+  `document.body.dataset.motion` value used by `AccessibilityControls`.
+  Observe body `data-motion` changes locally; remove listeners/observers on
+  unmount. CSS also disables transitions under either reduced-motion setting.
+- Reduced-motion disables autoplay and hides pause/resume, not manual controls.
+  Autoplay does not move focus or repeatedly announce background changes.
+- Inactive content is unmounted or otherwise nonfocusable. Controls have
+  accessible names, current-slide state, visible focus, and >=44px targets.
+- Image errors exclude the failed item by stable identity. Recompute the
+  zero/single rules, cancel timers when necessary, and retain valid controls.
+  A replacement image for the same ID must not inherit the old URL's failure.
+
+### Analysis evidence
+
+- `graphify explain "HomepageService"` identifies `make()` and public
+  controllers as the composition seam. Source confirms one `homepage:payload`
+  cache with a 55-second backend TTL.
+- `graphify query "HomepageController homepage settings Application admin CRUD
+  media validation cache invalidation" --budget 1800` locates the existing
+  CRUD, mapper, resource, and homepage modules. Output was truncated; direct
+  source inspection, not inferred graph edges, established details below.
+- `graphify path "MediaFile" "PublicCacheInvalidator"` found no directed path
+  and ambiguous matches. Source proves the relationship through observers;
+  do not claim the graph established that path.
+- `AuditObserver` already invalidates public caches and logs mutations.
+  `PublicCacheObserver` currently has create/update/delete but no restore event.
+- `MediaUsageResolver` currently counts posts and collections. Both its scalar
+  counts and batched used-ID query feed delete/trash/purge protection.
+- `MediaFileService::usageData()` currently exposes post/page/collection lists.
+  Updating counts and guards is required; exposing a new list key is not needed
+  for this spec and would unnecessarily widen another public wire contract.
+- Next.js guides to read before implementation:
+  `frontend/node_modules/next/dist/docs/01-app/03-api-reference/02-components/image.md`
+  and `link.md` in the same directory. Check installed cache guidance before
+  making any cache-related change. No global caching changes are planned.
+
+### High-impact verification
+
+Planner classification: **high-impact** because this adds a migration, data
+model, and public wire field. Jev returned no tier field. Its verify result was
+`spec_fit=0.61`, `proceed=0.42`, `needs_human=0.83`, and
+`decision_risk=0.78` with the tool's failure-impact/reversibility legend.
+These are advisory, not proof of approval. Preserve the selected spec, require
+the pre-execution human checkpoint, and obtain separate permission for any
+production migration or destructive rollback. No production action is in scope.
+
+## Dependencies
+
+Read before execution: the approved upstream spec, `CONSTITUTION.md`,
+`CONSTRAINTS.md`, `CONTEXT.md`, `DESIGN.md`, `frontend/AGENTS.md`, relevant ADRs,
+and `docs/ARCHITECTURE.md`. This plan repeats the required feature contract so
+it remains usable without the chat or the temporary visual companion.
+
+Dependencies are existing Composer/npm installations and current test tooling.
+No new runtime dependency, Redis/cache tags, browser test framework, or service
+is required. Use existing browser automation for recorded smoke verification;
+do not add Playwright to package manifests solely for this feature.
+
+## Files / Areas Likely Affected
+
+New backend areas:
+
+- `backend/database/migrations/2026_10_26_000001_create_homepage_slides_table.php`
+- `backend/database/migrations/2026_10_26_000002_add_homepage_slider_settings.php`
+- `backend/app/Models/HomepageSlide.php`
+- `backend/database/factories/HomepageSlideFactory.php`
+- `backend/app/Http/Requests/Api/V1/Admin/UpsertHomepageSlideRequest.php`
+- `backend/app/Http/Controllers/Api/V1/Admin/HomepageSlideController.php`
+- `backend/app/Http/Resources/Api/V1/Admin/HomepageSlideResource.php`
+- Tests named in the packets below.
+
+Existing backend seams:
+
+- `backend/routes/api.php`
+- `backend/app/Providers/AppServiceProvider.php`
+- `backend/app/Services/HomepageService.php`
+- `backend/app/Http/Controllers/Api/V1/Admin/SettingController.php`
+- `backend/app/Support/Media/MediaUsageResolver.php`
+- `backend/app/Observers/PublicCacheObserver.php`
+- Existing wire and media protection tests, extended without deleting assertions.
+
+New frontend areas:
+
+- `frontend/src/components/public/homepage-slider.tsx`
+- `frontend/src/components/public/homepage-slider.module.css`
+- `frontend/src/components/public/use-homepage-slider-playback.ts`
+- `frontend/src/components/cms/homepage-slide-editor.tsx`
+- `frontend/src/components/cms/homepage-slider-settings.tsx`
+- `frontend/src/app/cms/dashboard/homepage-slides/page.tsx`
+- `frontend/src/app/cms/dashboard/homepage-slides/new/page.tsx`
+- `frontend/src/app/cms/dashboard/homepage-slides/[id]/edit/page.tsx`
+- `frontend/src/lib/cms-mappers/homepage-slider.ts`
+- Co-located tests named in the packets below.
+
+Existing frontend seams:
+
+- `frontend/src/lib/cms-types.ts` and `cms-admin-types.ts`
+- `frontend/src/lib/cms-mappers/home.ts`
+- `frontend/src/lib/cms-dashboard-nav.ts`
+- `frontend/src/components/public/home-screen.tsx`
+- `frontend/src/app/cms/dashboard/layout.test.tsx`
+
+Prefer a CSS module over editing the already large `globals.css`. Reuse
+`MediaLibraryBrowser`, `useResourceForm`, `usePaginatedList`, `useResourceActions`,
+`ResourceDeleteDialog`, `Pagination`, `resolveBrowserMediaUrl`, and
+`resolveAdminAssetUrl`. No changes to their public APIs are required.
+
+## Architectural Strategy & Task Graph
+
+```mermaid
+graph TD
+    S0[0: Preserve baseline] --> S1[1: Publish first slide]
+    S1 --> S2[2: Manage multiple slides]
+    S2 --> S3[3: Configure autoplay]
+    S3 --> S4[4: Recover from media failures]
+    S4 --> S5[5: Verify and document]
+```
+
+One plan is intentional: all slices share schema, wire types, admin routes, and
+the public component. They are not independent workstreams or parallel branches.
+Each numbered slice is the releasable unit; its lettered packets are small
+implementation/review units, not standalone horizontal releases. Complete all
+packets in a slice before its demo and phase-approval gate. Do not build all
+backend layers for all features before delivering the first homepage slice.
+
+## Delegation Strategy
+
+| Step | Owner | Parallel batch | Why |
+| --- | --- | --- | --- |
+| 0 | builder | - | Inline: preserve checkout, establish baseline |
+| 1A | builder | - | Inline: additive storage, current schema context |
+| 1B | builder | - | Inline: CRUD auth/validation boundary |
+| 1C | builder | - | Inline: public payload and wire contract together |
+| 1D | builder | - | Inline: small mapper compatibility seam |
+| 1E | designer | - | Overlay component, responsive design, accessibility |
+| 1F | designer | - | Create form reuses existing CMS UI patterns |
+| 1G | designer | - | List, navigation, role visibility |
+| 2A | builder | - | Inline: partial update and shared-media safety |
+| 2B | designer | - | Edit/delete/list workflow |
+| 2C | designer | - | Public manual carousel interaction |
+| 3A | builder | - | Inline: settings validation and atomicity |
+| 3B | designer | - | CMS playback settings form |
+| 3C | designer | - | Local timing/motion interaction, no shared refactor |
+| 4A | builder | - | Inline: media guards and cache events |
+| 4B | designer | - | Image-error recovery and repair UX |
+| 5A | tester | A | Run final tests/browser checks, no source edits |
+| 5B | reviewer | A | Read-only security/spec review, disjoint from tests |
+| 5C | documenter | - | Update glossary and architecture after green review |
+| 5D | builder | - | Inline: fixes, final checks, commit/integration |
+
+Batch A means builder dispatches 5A and 5B in one message after Slice 4 is green.
+5A may write only a new verification report under `plan/`; 5B is read-only.
+Neither changes implementation or tests during the batch. Builder owns fixes
+and reruns affected checks afterward. 5C starts only after 5A/5B findings are
+resolved; it must not modify this plan or the specification.
+
+All RED/GREEN/VERIFY/COMMIT substeps inherit their packet's owner. Builder owns
+every phase approval, review of delegated diffs, and Git operation. Mutation
+agents are dispatched only by builder, never by planner. Sequential dispatch is
+deliberate because frontend packets overlap files. If a specialist is unavailable,
+builder completes that packet inline without weakening its acceptance criteria.
+Mechanical multi-file changes, if discovered, belong to builder inline through
+one bounded script, not multiple subagents.
+
+## Implementation Steps
+
+### Step 0: Preserve the baseline
+
+Owner: builder. Dependencies: approved plan and pre-execution checkpoint.
+
+- [ ] Record `git status --short`, current HEAD, and any pre-existing changes.
+  Do not stash, reset, clean, or stage unrelated work.
+- [ ] Start `feature/homepage-slider` from the committed planning base described
+  in Git below. Confirm both spec and plan exist in that base.
+- [ ] Check migration filename collisions before adding the two planned files.
+  If another migration now owns a filename, select the next available timestamp
+  without renaming any existing migration.
+- [ ] Read installed Next.js guides and the current test setup. Record the
+  current full-suite result before changes; distinguish pre-existing failures.
+- [ ] Stop local backend requests before `composer test`, whose preflight clears
+  `bootstrap/cache/*.php`. Never use `php artisan optimize:clear`.
+
+### Slice 1: Publish the first slide
+
+Phase: MVP vertical slice. Upstream: spec Sections 1, 4 through 6;
+HS-01, HS-02, HS-03, HS-05, HS-06, HS-10, HS-13, HS-14.
+Risk: High, carries the approved data/API assumptions.
+
+#### Packet 1A: Keep an image-linked slide record
+
+Owner: builder. Size M, four files:
+
+- Create the first migration, `HomepageSlide.php`, `HomepageSlideFactory.php`.
+- Create `backend/tests/Feature/HomepageSlideStorageTest.php`.
+
+- [ ] RED: assert defaults, media relationship, nullable FK, null-on-hard-delete,
+  field persistence, and rollback/reapply isolation on a disposable test DB.
+  Record the missing-table/model failure before adding implementation.
+- [ ] GREEN: create only the new table, model casts/fillable fields, relationship,
+  and factory. The factory uses existing `MediaFile` fixtures with public raster
+  media metadata. Do not seed real slides or alter `media_files` columns.
+- [ ] VERIFY: `cd backend && php artisan test --filter=HomepageSlideStorageTest`.
+- [ ] COMMIT: `feat(slider): persist media-linked homepage slides`.
+
+#### Packet 1B: Create and inspect a slide through authorized HTTP
+
+Owner: builder. Size M, five files:
+
+- Create `UpsertHomepageSlideRequest.php`, `HomepageSlideController.php`, and
+  `HomepageSlideResource.php` at the exact backend paths listed above.
+- Modify `backend/routes/api.php`.
+- Create `backend/tests/Feature/Api/V1/Admin/HomepageSlideCrudTest.php`.
+
+- [ ] RED: HTTP tests for index/show/create, inactive default, JSON wrapping,
+  missing fields, allowed/disallowed media, CTA pairing/URL attacks, pagination,
+  guests, wrong roles, public-host rejection, and invalid input without writes.
+  Use `actingAs(..., 'sanctum')` and the existing host/auth test helpers.
+- [ ] GREEN: implement index/store/show only, initially with resource routes
+  limited to those actions. Validate plain JSON IDs, not uploaded slide files.
+  Trim text and normalize paired empty button values to null before validation.
+  Keep the common middleware group and add `admin.role:admin_it`.
+- [ ] VERIFY: `cd backend && php artisan test --filter=HomepageSlideCrudTest`.
+- [ ] COMMIT: `feat(slider): create homepage slides through Admin IT API`.
+
+#### Packet 1C: Publish the additive signed homepage contract
+
+Owner: builder. Size M, five files:
+
+- Modify `backend/app/Services/HomepageService.php` and
+  `backend/app/Providers/AppServiceProvider.php`.
+- Create `backend/tests/Feature/Api/V1/Contract/HomepageSliderContractTest.php`.
+- Modify `frontend/src/lib/cms-types.ts` and `cms-admin-types.ts`.
+
+- [ ] RED: signed HTTP tests pin exact item keys/types, empty/default settings,
+  active/eligible filtering, order ties, and no internal metadata. Warm caches,
+  create through admin HTTP, then assert refreshed signed output and audit log.
+- [ ] GREEN: add `homepageSliderSection()` and compose it in `make()`. Read
+  playback settings with defaults even before their rows exist. Register
+  `HomepageSlide` with `AuditObserver`. Add `ApiHomepageSlide`,
+  `ApiHomepageSliderSection`, and `AdminHomepageSlide` matching resource output.
+  Use `image_url`, not `image`, on the wire; expose optional
+  `ApiHomepageResponse.homepage_slider` and `HomeScreenData.homepageSlider`.
+- [ ] VERIFY: run the new contract class and existing
+  `PublicWireShapeSnapshotTest`, then `cd frontend && npm run typecheck`.
+- [ ] COMMIT: `feat(slider): publish signed homepage slider contract`.
+
+#### Packet 1D: Map old and new homepage responses safely
+
+Owner: builder. Size S/M, three files:
+
+- Create `frontend/src/lib/cms-mappers/homepage-slider.ts` and its `.test.ts`.
+- Modify `frontend/src/lib/cms-mappers/home.ts`.
+
+- [ ] RED: null homepage, missing Section, empty collection, valid items,
+  public-media URL resolution, preserved alt text/CTA, and invalid legacy URLs.
+- [ ] GREEN: add `mapHomepageSliderSection()` and compose `homepageSlider`.
+  Use `resolveBrowserMediaUrl` from `api-config.ts`. Recheck single-leading-slash
+  and HTTP(S) CTA restrictions locally before using existing URL helpers;
+  `safeRemoteUrl` alone currently accepts protocol-relative URLs and is not
+  sufficient. Drop an unsafe CTA rather than dropping valid slide text.
+- [ ] VERIFY: `cd frontend && npm run test -- src/lib/cms-mappers/homepage-slider.test.ts`.
+- [ ] COMMIT: `feat(slider): map homepage slider with rollout-safe defaults`.
+
+#### Packet 1E: Render the selected layout below the unchanged banner
+
+Owner: designer. Size M, five files:
+
+- Create public `homepage-slider.tsx`, `homepage-slider.module.css`, and
+  `homepage-slider.test.tsx`.
+- Modify `frontend/src/components/public/home-screen.tsx`.
+- Create `frontend/src/components/public/home-slider-placement.test.tsx`.
+
+- [ ] RED: no data renders no Section; one slide displays escaped text, alt,
+  optional same-tab CTA, and no controls. Integration test asserts DOM order
+  banner, slider, services, with one existing homepage h1 and no extra banner.
+- [ ] GREEN: add `HomepageSlider` immediately after `PublicBanner`. Initially
+  render the first eligible item statically. Implement layout B and mobile
+  stacking with CSS module tokens. Preserve existing banner and service props.
+  Keep JSX default rendering escaped; do not add `dangerouslySetInnerHTML`.
+- [ ] VERIFY: run both new tests and `public-frame.test.tsx`; inspect 375px and
+  1440px in browser for overflow, readable panel, and real CTA navigation.
+- [ ] COMMIT: `feat(slider): render homepage overlay below court banner`.
+
+#### Packet 1F: Create the first published slide from CMS
+
+Owner: designer. Size S/M, three files:
+
+- Create `frontend/src/components/cms/homepage-slide-editor.tsx` and its test.
+- Create `frontend/src/app/cms/dashboard/homepage-slides/new/page.tsx`.
+
+- [ ] RED: picker selection submits `media_file_id`, alt remains independently
+  editable, required fields show inline errors, default inactive can be changed,
+  request failure retains values, and double submit produces one request.
+- [ ] GREEN: reuse `useResourceForm`, `useFormDirty`, JSON `adminCreate`, and
+  `MediaLibraryBrowser filterType="image"`. Restrict selectable MIME types in
+  the editor as well as the API; do not change the shared picker. Use
+  `resolveAdminAssetUrl` for previews. Save returns to the list page.
+- [ ] VERIFY: run the editor test and frontend typecheck.
+- [ ] COMMIT: `feat(slider): create image-linked slides from CMS`.
+
+#### Packet 1G: Reach the new CMS resource and prove the first full path
+
+Owner: designer. Size M, four files:
+
+- Create `frontend/src/app/cms/dashboard/homepage-slides/page.tsx` and its test.
+- Modify `frontend/src/lib/cms-dashboard-nav.ts` and
+  `frontend/src/app/cms/dashboard/layout.test.tsx`.
+
+- [ ] RED: loading/empty/error list, retry, paginated rows, create link,
+  `Slider Beranda` navigation visible to Admin IT and absent for staff.
+- [ ] GREEN: reuse paginated-list/Pagination helpers. Show thumbnail, title,
+  order, active status. No edit/delete controls before Slice 2 implements them.
+- [ ] VERIFY: run page/layout tests, then browser: choose existing media,
+  create an active slide, reload public homepage after existing cache freshness,
+  confirm actual title/image/button and unchanged banner/services. Do not mock
+  the admin API in this integrated smoke scenario.
+- [ ] COMMIT: `feat(slider): expose Admin IT homepage slider list`.
+- [ ] PHASE GATE: run backend/frontend suites and lint/typecheck, present the
+  first-slide demo, and obtain confirmation before Slice 2.
+
+### Slice 2: Manage and navigate the slide collection
+
+Phase: Core experience. Blocked by Slice 1.
+Upstream: spec Sections 4 through 7; HS-01, HS-02, HS-03, HS-07, HS-10.
+Risk: High for merged validation and allowed destination assumptions.
+
+#### Packet 2A: Edit, reorder, deactivate, or remove a record safely
+
+Owner: builder. Size S/M, four existing files:
+
+- `UpsertHomepageSlideRequest.php`, `HomepageSlideController.php`,
+  `backend/routes/api.php`, and `HomepageSlideCrudTest.php` from Slice 1.
+
+- [ ] RED: PUT/PATCH preserve omitted fields, paired null CTA clears, merged
+  validation rejects half-clears, active/order changes persist, missing IDs 404,
+  wrong roles cannot mutate, and deleting a slide preserves shared media bytes.
+- [ ] GREEN: implement update/destroy and enable resource actions. Validate
+  final state before a single write. Resource serialization remains identical.
+  No direct storage deletion, bulk reorder endpoint, or soft-delete feature.
+- [ ] VERIFY: run `HomepageSlideCrudTest` and `HomepageSliderContractTest`,
+  including warmed-cache update/delete assertions added before the new code.
+- [ ] COMMIT: `feat(slider): manage slide publication without deleting media`.
+
+#### Packet 2B: Expose complete collection management in CMS
+
+Owner: designer. Size M, five files:
+
+- Modify the slide editor/test and slide list page/test.
+- Create `frontend/src/app/cms/dashboard/homepage-slides/[id]/edit/page.tsx`.
+
+- [ ] RED: edit link loads the selected ID, immutable omitted values survive,
+  order/active inputs submit correctly, failed load disables unsafe save,
+  delete confirmation/cancel/error/success work and pagination refetches.
+- [ ] GREEN: add edit mode with `adminShow`/`adminUpdate`, numeric order input,
+  and status. Reuse `useResourceActions` and `ResourceDeleteDialog`; explain
+  that the image is retained. Read async route params using installed Next.js
+  conventions. Do not add dead controls or permissive staff navigation.
+- [ ] VERIFY: run editor/page tests and typecheck; browser-edit an active slide,
+  reorder two records, deactivate one, cancel then confirm deletion of another.
+- [ ] COMMIT: `feat(slider): edit and delete homepage slides in CMS`.
+
+#### Packet 2C: Navigate multiple published slides manually
+
+Owner: designer. Size S/M, public component, CSS module, and component test.
+
+- [ ] RED: next/previous wrap, each indicator selects the correct stable ID,
+  current state is announced only appropriately, hidden links cannot receive
+  focus, and one/zero-item transitions remove redundant controls.
+- [ ] GREEN: add manual navigation without a timer. Reset/clamp active identity
+  when props change. Keep text visible for arbitrary valid lengths. Use
+  labelled native buttons and >=44px targets; no global keyboard handlers.
+- [ ] VERIFY: run slider/placement tests; tab through controls and follow each
+  valid CTA with keyboard in browser.
+- [ ] COMMIT: `feat(slider): navigate published homepage information slides`.
+- [ ] PHASE GATE: run full suites and demonstrate CMS reorder/deactivation
+  reflected publicly, then obtain confirmation before Slice 3.
+
+### Slice 3: Configure accessible autoplay from CMS
+
+Phase: Core experience. Blocked by Slice 2.
+Upstream: spec Sections 4 through 7; HS-04, HS-08, HS-09, HS-10, HS-13.
+Risk: High for settings validation/default assumptions and timing semantics.
+
+#### Packet 3A: Persist strict playback settings through existing transport
+
+Owner: builder. Size M, four files:
+
+- Create the second migration listed above.
+- Modify `backend/app/Http/Controllers/Api/V1/Admin/SettingController.php`.
+- Create `backend/tests/Feature/HomepageSliderSettingsTest.php`.
+- Extend `HomepageSliderContractTest.php`.
+
+- [ ] RED: default rows appear on an existing-schema installation, pre-existing
+  values survive migration up, only new rows are removed by down, canonical
+  string/JSON values round-trip, boundaries 5000/30000 pass, 4999/30001/fractions
+  and invalid booleans fail 422, and a mixed valid/invalid batch saves nothing.
+- [ ] GREEN: register public defaults using insert-if-absent behavior. Add
+  key-specific validation before the existing permissive normalizer. Persist
+  canonical strings and let `Setting::publicMap()` decode them. Existing
+  `AuditObserver` on Setting handles cache invalidation.
+- [ ] VERIFY: run new settings tests, contract tests, and existing settings
+  tests. Confirm `false` is boolean false and interval is an integer publicly.
+- [ ] COMMIT: `feat(slider): persist validated homepage playback settings`.
+
+#### Packet 3B: Control playback from the slider admin page
+
+Owner: designer. Size S/M, three files:
+
+- Create `frontend/src/components/cms/homepage-slider-settings.tsx` and test.
+- Modify the homepage-slides list page to render the component.
+
+- [ ] RED: grouped settings load, canonical false is unchecked, interval inputs
+  use correct milliseconds, save sends only the two feature keys, error/retry
+  retains edits, load failure blocks save, and duplicate submits are disabled.
+- [ ] GREEN: reuse existing settings read/client and `adminUpdateSettings`;
+  offer labelled autoplay switch and bounded interval field. Keep list loading
+  independent of settings load errors. Do not alter the generic Settings page
+  or accidentally resubmit unrelated settings.
+- [ ] VERIFY: run settings component and list-page tests; enable/disable and
+  change interval in a running CMS, then inspect the signed public payload.
+- [ ] COMMIT: `feat(slider): configure autoplay from the slider dashboard`.
+
+#### Packet 3C: Apply timing without overriding accessibility choices
+
+Owner: designer. Size M, four files:
+
+- Create `frontend/src/components/public/use-homepage-slider-playback.ts`.
+- Modify public slider, its CSS module, and component test.
+
+- [ ] RED: fake-timer tests assert no movement while disabled or single-item,
+  movement after exactly the configured interval, independent hover/focus/
+  visibility blockers, explicit pause persistence, manual-navigation pause,
+  Resume while focused, both motion preferences and live preference changes,
+  timer cleanup after unmount, and no focus changes on autoplay.
+- [ ] GREEN: implement the playback predicate from Context. Keep explicit pause
+  separate from temporary blockers. Initialize motion eligibility conservatively
+  until mount. Register and clean up matchMedia, visibility, and local body
+  attribute observation. No changes to `useRotatingIndex` or accessibility UI.
+- [ ] VERIFY: run component/placement tests with fake timers restored after
+  each test; browser-check real timers, keyboard focus, and motion toggles.
+- [ ] COMMIT: `feat(slider): respect pause and motion preferences during autoplay`.
+- [ ] PHASE GATE: run full suites and demo configured autoplay with persistent
+  pause and reduced-motion suppression, then confirm Slice 4.
+
+### Slice 4: Recover safely through media and transport failures
+
+Phase: Edge cases and resilience. Blocked by Slice 3.
+Upstream: spec Sections 4, 6, 7; HS-02, HS-03, HS-04, HS-10, HS-12.
+Risk: High for media ownership and cache lifecycle.
+
+#### Packet 4A: Protect referenced media through all existing delete paths
+
+Owner: builder. Size M, four files:
+
+- Modify `backend/app/Support/Media/MediaUsageResolver.php` and
+  `backend/app/Observers/PublicCacheObserver.php`.
+- Create `backend/tests/Feature/HomepageSlideMediaLifecycleTest.php`.
+- Extend `backend/tests/Feature/Api/V1/Admin/MediaFileDeleteProtectionTest.php`.
+
+- [ ] RED: a slide-only media reference increases `total_references` and
+  `usage_count`, makes `is_used=true` and `safe_to_delete=false`, protects
+  trash/delete/bulk-delete/expired-trash purge, and includes inactive slide
+  references. Existing post/collection counts must not change.
+- [ ] RED: simulate exceptional model-level soft deletion/hard deletion outside
+  protected admin routes. Warm signed homepage cache, delete media, assert
+  exclusion; restore it and assert inclusion; hard delete nulls the slide FK
+  while preserving the repairable slide row. Do not weaken route guards to
+  manufacture these scenarios.
+- [ ] GREEN: count slide references in both scalar totals and batched
+  `usedMediaFileIds()` with one batched query, not one query per media item.
+  Add restore invalidation through the existing cache invalidator. Keep
+  public eligibility tied to non-trashed supported media. Existing usage API
+  totals update naturally through the resolver; no new usage-list key is needed.
+- [ ] VERIFY: run lifecycle and all existing media delete/usage/query-scope
+  tests plus the homepage contract class. Prove null-on-delete on SQLite and
+  the existing MySQL CI matrix before merge.
+- [ ] COMMIT: `fix(slider): protect shared images and invalidate restored slides`.
+
+#### Packet 4B: Keep public and admin surfaces repairable
+
+Owner: designer. Size M, four files:
+
+- Modify public slider/test and admin editor/test.
+
+- [ ] RED: active/inactive image errors remove only the failed item, last-image
+  failure hides the Section, one remaining item becomes static, replacing a
+  failed URL under the same ID recovers, and unrelated images/CTAs remain.
+- [ ] RED: editing an image-less slide loads text, reports missing media,
+  permits safe text edits/deactivation, rejects activation without replacement,
+  and succeeds after picking a valid replacement. Test network errors and retry.
+- [ ] GREEN: track failure identity by slide ID plus URL, normalize the active
+  item after removal, and let the playback predicate cancel timers when count
+  falls below two. Keep public API failures under existing homepage error
+  policy. Do not invent fallback slides or images.
+- [ ] VERIFY: component/editor tests and browser interception of one failing
+  image request, followed by real CMS image replacement and recovery.
+- [ ] COMMIT: `fix(slider): recover from failed images without losing slide content`.
+- [ ] PHASE GATE: run full suites and demonstrate media guard/repair behavior,
+  then confirm final verification.
+
+### Slice 5: Verify the integrated publishing experience
+
+Phase: Optimization and polish. Blocked by Slice 4.
+Upstream: HS-01 through HS-14; all requirements and quality constraints.
+
+#### Packets 5A and 5B: Independent verification and read-only review
+
+Owners: tester and reviewer, parallel batch A. No application edits allowed.
+
+- [ ] Tester runs the commands in Verification / Tests, records actual results,
+  and exercises the browser matrix below against the real local backend.
+  Use `plan/homepage-slider-verification.md` only if a persistent report is
+  needed; do not copy tokens, cookies, secrets, or real personal data into it.
+- [ ] Reviewer checks changed code against the spec, role/host/CSRF boundaries,
+  relative/absolute URL safety, migrations, shared-media lifetime, escaping,
+  listener cleanup, pause semantics, and unchanged existing carousel behavior.
+- [ ] Builder resolves actionable findings inline, using a failing regression
+  test for every behavioral fix, and reruns all affected checks.
+- [ ] Do not treat a review service verdict, DOM snapshot, or mockup smoke test
+  as a passing implementation suite. Report blocked checks explicitly.
+
+#### Packet 5C: Record the new module and domain terms
+
+Owner: documenter. Size S/M, three existing files:
+
+- `CONTEXT.md`: define Homepage Information Slider and Homepage Slide using the
+  glossary format. Keep Hero, Quick Links, and Sidebar Slide definitions intact.
+- `docs/ARCHITECTURE.md`: add the new resource, composition seam, test paths,
+  local playback/motion behavior, and media-usage protection relationship.
+- `docs/api.md`: document admin endpoints and additive homepage Section,
+  defaults, roles, errors, and existing cache freshness rather than instant
+  publication promises. Do not generate new API types or widen other APIs.
+
+- [ ] VERIFY documentation links and markdown, then builder reviews this diff.
+- [ ] COMMIT: `docs(slider): document publishing contract and test seams`.
+
+#### Packet 5D: Final integration gate
+
+Owner: builder. Inline, no delegated merge.
+
+- [ ] Review complete feature diff and confirm every HS acceptance row is met.
+- [ ] Check changed files for added suppressions, skipped tests, assertion
+  deletion, unrelated refactors, secret leakage, and package/lockfile churn.
+- [ ] Run all final quality commands again after review fixes and docs changes.
+- [ ] Run `graphify update .` once after completed application changes; do not
+  rebuild graphs during planning or after every commit.
+- [ ] Commit only named feature files. Follow Integration Notes, then remove
+  the completed plan only when every step is verified green and the user has
+  approved the appropriate integration workflow.
+
+## Acceptance Criteria
+
+| Spec ID | Covered by | Demonstrable outcome |
+| --- | --- | --- |
+| HS-01 | 1B, 1F, 1G, 2A, 2B | CRUD persists; slide deletion retains media |
+| HS-02 | 1B, 2A, 3A, 4B | Auth/host/validation fail without partial writes |
+| HS-03 | 1C, 2A, 4A | Active eligible slides in deterministic order |
+| HS-04 | 1C, 2A, 3A, 4A | Cached backend reads reflect every mutation |
+| HS-05 | 1D, 1E | Missing/null Section hides slider, banner remains |
+| HS-06 | 1E, 2C, 3C, 4B | Single item has no controls or timers |
+| HS-07 | 2C | Real controls navigate and wrap safely |
+| HS-08 | 3A, 3B, 3C | Configured autoplay and explicit pause work |
+| HS-09 | 3C | Motion, hover, focus, and visibility respected |
+| HS-10 | 1F, 1G, 2B, 3B, 4B | Loading/error/retry, retained values, one save |
+| HS-11 | 1E, 5A | Overlay desktop, stacked phone, zoom and targets |
+| HS-12 | 4A, 4B | Missing/restored/replaced images handled safely |
+| HS-13 | 1C, 1D, 3A | Backend contract and hand types agree |
+| HS-14 | 1E, 3C, 5A, 5B | Existing banner/services/carousels unchanged |
+
+## Verification / Tests
+
+### RED evidence and incremental verification
+
+Every behavior starts with a named failing test and the expected reason.
+Use the public HTTP seam, mapper output, or user interaction; do not assert
+private state or copy production calculations into the expected value.
+Read fixtures from existing test patterns; no shared fixture rewrite is needed.
+For migration tests, use isolated test DBs, never the developer or production DB.
+
+Canonical focused commands, from repository root:
+
+```bash
+(cd backend && php artisan test --filter='HomepageSlide|HomepageSlider')
+(cd backend && php artisan test --filter='MediaFileDeleteProtection|MediaFileUsage|MediaFileUsageQueryScope')
+(cd frontend && npm run test -- src/components/public/homepage-slider.test.tsx)
+(cd frontend && npm run test -- src/components/public/home-slider-placement.test.tsx)
+(cd frontend && npm run test -- src/components/cms/homepage-slide-editor.test.tsx)
+(cd frontend && npm run test -- src/components/cms/homepage-slider-settings.test.tsx)
+(cd frontend && npm run test -- src/app/cms/dashboard/homepage-slides/page.test.tsx)
+(cd frontend && npm run test -- src/lib/cms-mappers/homepage-slider.test.ts)
+```
+
+Run relevant focused commands after each packet, plus frontend typecheck/lint
+for changed TS/TSX and targeted Pint/Larastan for PHP. Record command, expected
+RED reason, final exit code, and test names in the implementation session.
+Full suites run at slice gates and final integration, not in the planner session.
+
+### Final quality commands
+
+Stop active backend requests before the preflight in `composer test`.
+
+```bash
+(cd backend && composer test)
+(cd backend && ./vendor/bin/pint --test)
+(cd backend && ./vendor/bin/phpstan analyse)
+(cd frontend && npm run test)
+(cd frontend && npm run typecheck)
+(cd frontend && npm run lint)
+(cd frontend && npm run check:client-boundary)
+(cd frontend && npm run build:validation)
+(cd frontend && npm run check:isr-manifest)
+(cd frontend && npm run budget:status)
+(cd frontend && npm run scan:secrets)
+git diff --check
+```
+
+Do not run release builds with empty-CMS validation bypasses. A validation
+build is not release/deployment approval. If secret scanning or budget inspection
+requires a particular build artifact, use its documented build prerequisite;
+never reinterpret missing output as PASS.
+
+Coverage targets: backend >=85% line (hard floor 75%); frontend >=80% line,
+>=75% branch (hard line floor 75%). Use existing CI coverage invocations and
+drivers, including SQLite/MySQL migration coverage. Do not install alternate
+coverage tooling or lower thresholds. Lint/typecheck/Larastan: zero errors.
+
+### Browser matrix and evidence
+
+Use `composer dev` for backend orchestration, not an additional artisan server.
+Run frontend dev with its established configuration. Use real local auth and
+CMS HTTP for the full publish/edit/delete/settings flow. Never record credentials.
+Use browser automation's request interception only for image-failure scenarios.
+
+At 375, 759, 760, and 1440px, with 200% zoom and both reduced-motion modes:
+
+1. Create/activate a slide, confirm banner-slider-services DOM order, inspect
+   cropped image and full readable text, verify no horizontal overflow.
+2. Navigate all controls by keyboard; verify focus, labels, >=44px targets,
+   same-tab CTA, and absent inactive links. Check supported contrast modes.
+3. Enable autoplay, test actual interval, hover/focus/hidden blockers, explicit
+   pause after manual navigation, and Resume requiring temporary blockers clear.
+4. Test empty/single/multiple collections, a failing image, replacement under
+   the same ID, and the media guard. Verify server cache mutation behavior
+   separately from frontend cached-page freshness; never weaken cache policy.
+5. Verify admin pagination, validation/transport errors, retained unsaved values,
+   delete cancel/confirm, staff denial, and no new console errors.
+
+Record per-control outcome, viewport, command/test evidence, and unresolved
+limitations. The earlier visual mockup is not implementation verification.
+
+## Risks & Assumptions
+
+All `[ASSUMPTION]` groups in the approved spec are retained below. Approval
+allows planning; it does not justify silently widening their meaning.
+
+| Assumption | Risk | Verified in |
+| --- | --- | --- |
+| Dedicated slide field limits and defaults | High | 1A, 1B, 1C |
+| Public-disk JPEG/PNG/WebP selection, no animation | High | 1B, 1F, 4A |
+| Paired CTA with safe root-relative/HTTP(S) URL | High | 1B, 1D, 2A |
+| Autoplay false; integer 6000; range 5000..30000 | High | 1C, 3A, 3B |
+| Conventional admin CRUD at `homepage-slides` | High | 1B, 2A |
+| Only `admin_it`, including settings writes | High | 1B, 1G, 2A, 3A |
+| CMS entry and route `Slider Beranda` | High | 1G, 2B |
+| Landscape guidance 1600 by 700 | High | 1E, 1F, 5A |
+| Transition <=300ms, no animated height | High | 1E, 3C, 5A |
+
+Other implementation risks:
+
+- A complete first vertical slice necessarily spans more than five files.
+  This plan does not disguise it as an S/M ticket: it is a milestone containing
+  1A through 1G, each limited to at most five implementation/test files. The
+  user approved the milestone granularity; intermediate packets are not
+  independently claimed releases.
+- Media guards prevent normal admin deletion of referenced files. Exceptional
+  deletion tests must use model-level setup without changing that protection.
+- Existing global settings rendering also exposes registered public keys.
+  The dedicated slider page is the intended editor, but server validation must
+  remain authoritative for writes from either existing client surface.
+- Runtime image failure recovery must identify URL changes, not permanently
+  blacklist an ID. Index-only timer state can otherwise select a removed item.
+- Avoid reading body/matchMedia on the server or starting timers before local
+  accessibility defaults hydrate. No shared accessibility rewrite is needed.
+- Site and system contrast/motion settings must not be overridden by fixed
+  component colors or animation declarations; test their actual computed result.
+
+## Rollback / Recovery Plan
+
+1. Prefer disabling autoplay or deactivating slides to hide a faulty surface.
+   These existing admin writes retain content and media and invalidate caches.
+2. For application regression, stop the rollout and revert the named feature
+   commits using the approved Git workflow. Never reset unrelated user work.
+   An older frontend ignores the additive Section; the new frontend tolerates
+   an old backend that omits it.
+3. On a deployed installation, prefer code rollback while leaving additive
+   schema/settings intact. Do not remove a table while code still references it.
+4. Migration down is destructive to newly created slides. Require separate
+   operator approval and a tested DB backup before production schema rollback.
+   Remove new code first, then only these two feature migrations in reverse
+   order after checking the actual migration batch. Never issue an unreviewed
+   broad `migrate:rollback` that could remove unrelated migrations.
+5. Test migration down/up only in disposable SQLite/MySQL environments. Confirm
+   shared media, unrelated tables, and unrelated settings survive unchanged.
+
+## Git (branch: feature/homepage-slider)
+
+- Planning baseline observed: `master` at `8b502a2b`; no tracked local changes.
+  The approved `spec/spec-feature-homepage-slider.md` was untracked. Other
+  earlier session edits have already been committed by their owning work.
+- Repository remote default and CI target are `master`, not `main`.
+  To satisfy the planning workflow's required `main` commit without renaming
+  the existing default, create a local `main` branch from the observed baseline
+  for the approved spec and this plan. Leave `master` and remote configuration
+  unchanged. No push, release, or default-branch migration is authorized.
+- Stage only the existing approved spec and this new plan. Include both so a
+  fresh builder checkout has the required upstream artifact. Do not rewrite
+  the spec's contents or stage unrelated files.
+- Before execution, create `feature/homepage-slider` from that committed local
+  planning base. Keep all five slices sequential on this single branch.
+- Commit each green packet with its named conventional message. Builder reviews
+  delegated diffs and stages explicit paths, never `git add -A`.
+- Commit plans before execution and verify `git status`. Unrelated changes
+  discovered later remain untouched and are not silently stashed or committed.
+
+## Integration Notes
+
+- There are no sibling plans and no parallel implementation branches. Merge
+  order inside this plan is Slice 1, 2, 3, 4, then final verification/docs.
+- Likely overlap with other work: `HomepageService.php`, `AppServiceProvider.php`,
+  `routes/api.php`, both TS wire-type files, `home.ts`, `home-screen.tsx`, admin
+  navigation, media resolver/observer, and architecture/glossary/API docs.
+- Recheck those files against the latest real mainline before execution. If
+  another task modified them, integrate deliberately, retain unrelated changes,
+  and rerun the existing regression tests. Do not overwrite with old snapshots.
+- Backend migration and Section are additive. Deploy the backend schema before
+  the new CRUD UI becomes reachable. The mapper's optional Section protects
+  public rendering only; it is not a substitute for backend deployment order.
+- After every step is verified green, a single-plan merge may follow the builder
+  workflow. Keep local `main` as an artifact/integration base only; do not claim
+  it replaced repository `master`. Land the verified feature on canonical
+  `master` through the repository's approved review/integration flow. No push
+  or remote/default-branch change is included in this plan.
+- If execution is later split into parallel branches, they must not self-merge.
+  The user runs `/integrate` in the agreed integration checkout after all are
+  green, and integration removes completed plan/report artifacts.
+
+## Final Floor-Guard Gate
+
+- [ ] All focused and full unit, feature, contract, and frontend suites pass.
+- [ ] SQLite and MySQL migration/FK behavior are verified; coverage floors hold.
+- [ ] Typecheck, Pint, Larastan, lint, build, ISR, boundary, budget, and secret
+  gates pass with recorded evidence, not absent-artifact assumptions.
+- [ ] No suppressions, skipped tests, removed assertions, weakened gates, or
+  new runtime dependencies are introduced.
+- [ ] Every HS acceptance ID has passing tests and required browser evidence.
+- [ ] Human pre-execution review and phase approvals are recorded.
+- [ ] No unrelated work, production data, media files, or remote branches were
+  altered outside approved scope.
