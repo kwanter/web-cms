@@ -1,18 +1,20 @@
 # ops/sql — Database snapshots for phpMyAdmin
 
-Generated from the real Laravel migrations executed against MySQL 8 in the docker
-dev stack (never hand-written, never from SQLite). Regenerate after merging new
-migrations — the filename carries the version it matches.
+Generated from the real Laravel migrations executed against MySQL 8 (never
+hand-written, never from SQLite). Regenerate after merging new migrations — the
+filename carries the version it matches.
 
 ## Files
 
-- `schema-v1.18.0.sql` — **current** full structure (35 tables) + the
+- `schema-v1.22.3-personnel-profiles-46f5a6b1.sql` — **current** full structure
+  (36 tables) + the `migrations` table rows as of v1.22.3 (66 migrations,
+  newest `2026_10_21_000001_create_personnel_profiles_table`). Generated from
+  the real Laravel migrations against MySQL 8. Use this for fresh installs.
+- `schema-v1.18.0.sql` — superseded full structure (35 tables) + the
   `migrations` table rows as of v1.18.0 (58 migrations, newest
-  `2026_09_19_000001_add_unique_to_surveys_type_period`). Generated from the
-  real Laravel migrations against MySQL 8. Use this for fresh installs. The
-  private-PDF feature (v1.17/v1.18) adds **no** schema changes, so no new delta
-  pack is required: `delta-2026-09-21.sql` already brings a pre-2026-09-21
-  database to migration 58.
+  `2026_09_19_000001_add_unique_to_surveys_type_period`). The private-PDF
+  feature (v1.17/v1.18) added **no** schema changes; `delta-2026-09-21.sql`
+  brings a pre-2026-09-21 database to migration 58.
 - `schema-v1.10.0.sql` — superseded full structure (35 tables) + `migrations`
   rows as of v1.10.0 (newest migration `2026_08_21_000001`). Kept for
   reference; v1.9.0 and v1.10.0 added **no** schema changes either.
@@ -34,17 +36,17 @@ migrations — the filename carries the version it matches.
   `surveys_survey_type_period_unique`, and records the migration row. Includes
   a duplicate pre-flight check that must return zero rows. Run AFTER
   delta-2026-09-13.sql if that one was never applied. After running:
-  migrations count = 58 — which is still the current count (no later release
-  added a migration).
+  migrations count = 58 at that point in the release history.
 
 ## Which case are you in?
 
 ### 1. Fresh / empty database (new install)
 
-Import `schema-v1.18.0.sql` via phpMyAdmin → Import. It creates every table and
-inserts the `migrations` rows so a later `php artisan migrate` (the updater runs
-`migrate --force` best-effort on every cutover) knows everything is applied and
-skips instead of failing on existing tables.
+Import `schema-v1.22.3-personnel-profiles-46f5a6b1.sql` via phpMyAdmin → Import.
+It creates every table and inserts the `migrations` rows so a later
+`php artisan migrate` (the updater runs `migrate --force` best-effort on every
+cutover) knows everything is applied and skips instead of failing on existing
+tables.
 
 The file is structure-only — it does NOT create the initial admin users, settings,
 or content. Those come from the app (seeder on first boot) or the Filament/admin
@@ -52,16 +54,17 @@ UI. A schema-only import will boot to an empty site, not a broken one.
 
 ### 2. Existing production database — DO NOT import this file
 
-`CREATE TABLE` on an existing table errors out mid-import. To check whether your
-production DB is current, run this in phpMyAdmin (SQL tab) against the CMS
-database:
+This full-install dump includes `DROP TABLE IF EXISTS` statements before each
+table definition. Importing it into an existing database can delete and recreate
+its tables, destroying their data. To check whether your production DB is
+current, run this in phpMyAdmin (SQL tab) against the CMS database:
 
 ```sql
 SELECT COUNT(*) AS applied FROM migrations;
 ```
 
-- **58** → your database matches v1.18.0 exactly. Nothing to do.
-- **Fewer than 58** → run
+- **66** → your database matches v1.22.3 exactly. Nothing to do.
+- **Fewer than 66** → run
   `SELECT migration FROM migrations ORDER BY batch, id;`, paste the output to the
   assistant, and you'll get an exact per-migration delta pack in MySQL dialect.
 
@@ -73,7 +76,7 @@ SELECT table_name FROM information_schema.tables
 WHERE table_schema = DATABASE() ORDER BY table_name;
 ```
 
-35 tables expected (excluding any foreign `scan_*` tables). On 2026-09-10 the
+36 tables expected (excluding any foreign `scan_*` tables). On 2026-09-10 the
 production DB failed exactly this check: 55/55 migrations but no `audit_logs`
 table — fixed by `delta-2026-09-10-audit-logs.sql`.
 
@@ -95,7 +98,7 @@ produce `schema-v1.18.0.sql`):
 docker run -d --name webcms-schema-probe \
   -e MYSQL_ROOT_PASSWORD=probepw -e MYSQL_DATABASE=web_cms_schema_probe \
   -p 13306:3306 mysql:8.0
-until docker exec webcms-schema-probe mysqladmin ping -uroot -pprobepw --silent; do sleep 1; done
+until docker exec webcms-schema-probe mysql -uroot -pprobepw --connect-timeout=2 -N -e 'SELECT 1' | grep -qx '1'; do sleep 1; done
 
 cd backend
 DB_CONNECTION=mysql DB_HOST=127.0.0.1 DB_PORT=13306 DB_DATABASE=web_cms_schema_probe \
@@ -112,8 +115,8 @@ docker exec webcms-schema-probe sh -c \
 docker rm -f webcms-schema-probe
 ```
 
-Verify before committing: `grep -c '^CREATE TABLE'` = 35, and the migrations
-INSERT carries one tuple per migration (58 at v1.18.0).
+Verify before committing: `grep -c '^CREATE TABLE'` = 36, and the migrations
+INSERT carries one tuple per migration (66 at v1.22.3).
 
 Variant B — the docker compose stack (requires `.env.docker`):
 
