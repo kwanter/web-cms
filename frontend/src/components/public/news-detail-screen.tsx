@@ -5,7 +5,16 @@ import Image from "next/image";
 import { useRef, useState } from "react";
 
 import { SurveySidebarWidget } from "@/components/public/home-widgets";
+import { LanguageTranslator } from "@/components/public/language-translator";
+import { PublicBanner, ServiceGrid } from "@/components/public/public-frame";
 import { LinkList, MetaList, ScreenIntro, SurfaceCard } from "@/components/public/shared";
+import {
+  OfficialLinksWidget,
+  ServiceHoursWidget,
+  SidebarSearchForm,
+  SocialLinksWidget,
+  VisitorStatsWidget,
+} from "@/components/public/supporting";
 import { usePdfAttachmentViewers } from "@/components/public/use-pdf-attachment-viewers";
 import { ReadingProgress } from "@/components/reading-progress";
 import { RssSidebarWidget } from "@/components/rss-sidebar-widget";
@@ -14,7 +23,8 @@ import { isEmbedHost } from "@/lib/cms-mappers/shared";
 import { sanitizeHtml } from "@/lib/sanitize-html";
 
 import type { PdfPreviewProof } from "@/lib/attachment";
-import type { MediaGalleryItem, PostDetailScreenData } from "@/lib/cms-types";
+import type { MediaGalleryItem, PostDetailScreenData, QuickLink } from "@/lib/cms-types";
+import type { DetailSupporting } from "@/lib/public-supporting";
 
 function MediaGallery({ items }: { items: MediaGalleryItem[] }) {
   const [activeMedia, setActiveMedia] = useState<{ type: 'video' | 'pdf'; src: string; title?: string } | null>(null);
@@ -108,12 +118,27 @@ function MediaGallery({ items }: { items: MediaGalleryItem[] }) {
   );
 }
 
+/**
+ * Local view props carrying the shared public frame (SK-127) from the page
+ * factory. Intentionally defined here — not in `cms-types.ts` — so the API
+ * wire contracts stay untouched; values come from the homepage payload the
+ * detail page already fetches.
+ */
+export type DetailPublicFrame = {
+  bannerImage: string;
+  services: QuickLink[];
+  /** SK-127 supporting sidebar payload (view-only, homepage-sourced). */
+  supporting?: DetailSupporting;
+};
+
 export function NewsDetailScreen({
   data,
   previewProof,
+  frame,
 }: {
   data: PostDetailScreenData;
   previewProof?: PdfPreviewProof;
+  frame?: DetailPublicFrame;
 }) {
   const articleRef = useRef<HTMLElement>(null);
   const previewProofKey = previewProof
@@ -127,6 +152,12 @@ export function NewsDetailScreen({
   return (
     <div className="page-stack">
       <ReadingProgress />
+      {frame ? (
+        <>
+          <PublicBanner image={frame.bannerImage} />
+          <ServiceGrid services={frame.services} />
+        </>
+      ) : null}
       <ScreenIntro
         breadcrumb={data.breadcrumb}
         crumbs={data.crumbs}
@@ -134,7 +165,7 @@ export function NewsDetailScreen({
         description={data.description}
       />
 
-      <section className="shell-inner">
+      <section className="shell-inner two-column-grid">
         <div className="content-column">
           <MetaList items={data.metaItems} />
           {data.heroImage !== null ? (
@@ -166,9 +197,17 @@ export function NewsDetailScreen({
           ) : null}
         </div>
 
-        {/* Desktop-only: .sidebar-column is display:none below 1024px on
-            detail screens, so the article keeps full width on mobile. */}
+        {/* Reflows below the article below 1024px (SK-127): the sidebar is
+            stacked, never hidden, so supporting info stays reachable on
+            phones. Requires .two-column-grid on the section above. */}
         <aside className="sidebar-column">
+          {frame ? (
+            <>
+              <LanguageTranslator />
+              <SidebarSearchForm />
+              <ServiceHoursWidget settings={frame.supporting?.settings} />
+            </>
+          ) : null}
           {data.sidebarLatestItems.length > 0 ? (
             <SurfaceCard title={`${data.categoryLabel} terbaru`} compact>
               <LinkList items={data.sidebarLatestItems} />
@@ -182,6 +221,13 @@ export function NewsDetailScreen({
               items={data.sidebarSurveyItems}
               formUrl={data.sidebarSurveyFormUrl}
             />
+          ) : null}
+          {frame ? (
+            <>
+              <OfficialLinksWidget links={frame.supporting?.officialLinks} />
+              <SocialLinksWidget links={frame.supporting?.socialLinks} />
+              <VisitorStatsWidget stats={frame.supporting?.visitorStats} />
+            </>
           ) : null}
         </aside>
       </section>

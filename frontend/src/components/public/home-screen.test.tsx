@@ -94,3 +94,297 @@ describe("home screen sidebar translation widget", () => {
     expect(sidebarCardTitles(container)).toEqual(["Jam Layanan", "Pengumuman MA & Badilum"]);
   });
 });
+
+// ── SK-127 public redesign: Lampiran II information architecture ─────────
+
+const richHomeData: HomeScreenData = {
+  ...homeData,
+  applicationSlides: [
+    { title: "PTSP Online", href: "/ptsp-online", image: "/assets/quick-survei.jpg" },
+    { title: "Siakap", href: "https://sipp.example.test", image: "/assets/quick-siakap.jpg" },
+    { title: "e-Court", href: "https://ecourt.example.test", image: "/assets/quick-ecourt.jpg" },
+    { title: "e-Library", href: "https://elibrary.example.test", image: "/assets/quick-elibrary.jpg" },
+    { title: "Televisi Peradilan", href: "https://tv.example.test", image: "/assets/quick-tv.jpg" },
+    { title: "Maklumat", href: "/maklumat-pelayanan", image: "/assets/quick-maklumat.jpg" },
+    { title: "Layanan Ketujuh", href: "/aplikasi", image: "/assets/quick-galeri.jpg" },
+  ],
+  maklumatCards: [
+    {
+      id: "pelayanan",
+      title: "Maklumat Pelayanan",
+      badge: "Standar Layanan",
+      description: "Komitmen layanan resmi.",
+      image: "/assets/quick-maklumat.jpg",
+      href: "/maklumat-pelayanan",
+      cta: "Lihat maklumat",
+    },
+  ],
+  latestTopicTabs: [
+    {
+      id: "berita",
+      label: "Berita",
+      items: Array.from({ length: 6 }, (_, i) => ({
+        title: `Berita resmi ${i + 1}`,
+        meta: `${10 + i} Maret 2026 • Penulis • Berita`,
+        href: `/berita/berita-${i + 1}`,
+      })),
+    },
+    {
+      id: "pengumuman",
+      label: "Pengumuman",
+      items: [
+        { title: "Pengumuman resmi 1", meta: "01 April 2026 • Sekretaris • Pengumuman", href: "/pengumuman/p1" },
+        { title: "Pengumuman resmi 2", meta: "28 Maret 2026 • Sekretaris • Pengumuman", href: "/pengumuman/p2" },
+      ],
+    },
+    { id: "kegiatan", label: "Kegiatan", items: [{ title: "Kegiatan utama", meta: "Kegiatan", href: "/kegiatan/k1" }] },
+  ],
+  rssItems: [
+    { title: "Kabar MA 1", meta: "Mahkamah Agung RI • 12 Maret 2026", href: "https://mahkamahagung.go.id/a" },
+    { title: "Kabar MA 2", meta: "Mahkamah Agung RI • 11 Maret 2026", href: "https://mahkamahagung.go.id/b" },
+    { title: "Kabar PT 1", meta: "Pengadilan Tinggi Kalimantan Timur • 10 Maret 2026", href: "https://pt-kaltim.go.id/a" },
+  ],
+  settings: {
+    phone: "(0543) 21012",
+    email: "pn.tanahgrogot@example.test",
+    address: "Jl. Panglima Batur No. 5, Tanah Grogot",
+  },
+};
+
+function renderRichHome() {
+  return render(
+    <PublicTranslationProvider>
+      <HomeScreen data={richHomeData} />
+    </PublicTranslationProvider>,
+  );
+}
+
+describe("home screen Lampiran II section order", () => {
+  beforeEach(() => {
+    nav.pathname = "/";
+  });
+  afterEach(cleanup);
+
+  it("orders banner before services before maklumat before news before announcements before RSS before schedule before gallery before contact", () => {
+    const { container } = renderRichHome();
+
+    const order = [
+      ["services", ".public-services"],
+      ["maklumat", ".maklumat-widget"],
+      ["berita", ".home-news-grid"],
+      ["pengumuman", ".home-announcements"],
+      ["rss", ".home-rss-groups"],
+      ["jadwal", ".home-schedule-section"],
+      ["galeri", ".media-grid"],
+      ["kontak", ".home-contact"],
+    ].map(([name, selector]) => {
+      const node = container.querySelector(selector);
+      if (!node) throw new Error(`home section "${name}" (${selector}) is missing`);
+      return node;
+    });
+
+    for (let i = 1; i < order.length; i += 1) {
+      const previous = order[i - 1];
+      const current = order[i];
+      expect(
+        previous.compareDocumentPosition(current) & Node.DOCUMENT_POSITION_FOLLOWING,
+        `section ${i - 1} must appear before section ${i} in DOM order`,
+      ).toBeTruthy();
+    }
+
+    // The banner is the first section of the page.
+    const banner = container.querySelector(".public-banner");
+    expect(banner, "the shared banner must render on the home screen").not.toBeNull();
+    const firstSection = order[0];
+    if (!banner || !firstSection) throw new Error("home frame sections missing");
+    expect(banner.compareDocumentPosition(firstSection) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it("shows every configured service at once in the services grid", () => {
+    const { container } = renderRichHome();
+
+    const tiles = container.querySelectorAll(".public-services__grid a");
+    expect(tiles).toHaveLength(7);
+    expect(screen.getByText("PTSP Online")).toBeInTheDocument();
+    expect(screen.getByText("Siakap")).toBeInTheDocument();
+    expect(screen.getByText("e-Court")).toBeInTheDocument();
+    expect(screen.getByText("Layanan Ketujuh")).toBeInTheDocument();
+  });
+
+  it("renders berita as independent visible cards and keeps only remaining topics tabbed", () => {
+    renderRichHome();
+
+    for (let i = 1; i <= 6; i += 1) {
+      expect(screen.getByText(`Berita resmi ${i}`)).toBeInTheDocument();
+    }
+    const firstCard = screen.getByText("Berita resmi 1").closest("a");
+    expect(firstCard).toHaveAttribute("href", "/berita/berita-1");
+
+    // Berita and pengumuman are independent sections now; kegiatan stays tabbed.
+    const tabs = screen.getAllByRole("tab").map((tab) => tab.textContent);
+    expect(tabs).toEqual(["Kegiatan"]);
+    expect(screen.getByRole("tab", { name: "Kegiatan" })).toHaveAttribute("aria-selected", "true");
+  });
+
+  it("renders dated announcement entries with day and month-year blocks", () => {
+    renderRichHome();
+
+    const list = screen.getByText("Pengumuman resmi 1").closest("a");
+    expect(list).toBeInTheDocument();
+    expect(list).toHaveAttribute("href", "/pengumuman/p1");
+    const dateblock = list?.querySelector(".home-announcements__date");
+    expect(dateblock?.textContent).toContain("1");
+    expect(dateblock?.textContent).toContain("Apr");
+  });
+
+  it("groups the configured RSS items by their real source", () => {
+    renderRichHome();
+
+    expect(screen.getByText(/Mahkamah Agung RI/)).toBeInTheDocument();
+    expect(screen.getByText(/Pengadilan Tinggi Kalimantan Timur/)).toBeInTheDocument();
+    const group = screen.getByText("Kabar MA 1").closest("li");
+    expect(group?.closest(".home-rss-groups")).not.toBeNull();
+  });
+
+  it("shows configured contact data and an honest empty state when nothing is configured", () => {
+    renderRichHome();
+    expect(screen.getByText("(0543) 21012")).toBeInTheDocument();
+    expect(screen.getByText("pn.tanahgrogot@example.test")).toBeInTheDocument();
+
+    cleanup();
+    render(
+      <PublicTranslationProvider>
+        <HomeScreen data={{ ...richHomeData, settings: {} }} />
+      </PublicTranslationProvider>,
+    );
+    expect(screen.getByText(/belum tersedia/i)).toBeInTheDocument();
+  });
+
+  it("keeps missing news and announcements honest instead of fabricating entries", () => {
+    render(
+      <PublicTranslationProvider>
+        <HomeScreen data={{ ...homeData, latestTopicTabs: [] }} />
+      </PublicTranslationProvider>,
+    );
+
+    expect(screen.getByText(/belum ada berita/i)).toBeInTheDocument();
+    expect(screen.getByText(/belum ada pengumuman/i)).toBeInTheDocument();
+  });
+
+  it("renders duplicated CMS entries in news, announcements and RSS without key collisions", () => {
+    const dupeData: HomeScreenData = {
+      ...richHomeData,
+      latestTopicTabs: [
+        {
+          id: "berita",
+          label: "Berita",
+          items: [
+            { title: "Berita kembar", meta: "12 Maret 2026 • Penulis • Berita", href: "/berita/kembar" },
+            { title: "Berita kembar", meta: "12 Maret 2026 • Penulis • Berita", href: "/berita/kembar" },
+          ],
+        },
+        {
+          id: "pengumuman",
+          label: "Pengumuman",
+          items: [
+            { title: "Pengumuman kembar", meta: "01 April 2026 • Sekretaris • Pengumuman", href: "/pengumuman/kembar" },
+            { title: "Pengumuman kembar", meta: "01 April 2026 • Sekretaris • Pengumuman", href: "/pengumuman/kembar" },
+          ],
+        },
+      ],
+      rssItems: [
+        { title: "Kabar kembar", meta: "Mahkamah Agung RI • 12 Maret 2026", href: "https://mahkamahagung.go.id/x" },
+        { title: "Kabar kembar", meta: "Mahkamah Agung RI • 12 Maret 2026", href: "https://mahkamahagung.go.id/x" },
+      ],
+    };
+
+    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      render(
+        <PublicTranslationProvider>
+          <HomeScreen data={dupeData} />
+        </PublicTranslationProvider>,
+      );
+
+      const keyWarnings = errorSpy.mock.calls.filter((call) =>
+        String(call[0]).includes("same key"),
+      );
+      expect(keyWarnings, "title+href keys must be disambiguated in all home lists").toHaveLength(0);
+    } finally {
+      errorSpy.mockRestore();
+    }
+  });
+
+  it("shows the supporting sidebar: search, configured links and visitor statistics", () => {
+    const { container } = render(
+      <PublicTranslationProvider>
+        <HomeScreen
+          data={richHomeData}
+          supporting={{
+            officialLinks: [{ label: "Mahkamah Agung RI", href: "https://mahkamahagung.go.id" }],
+            socialLinks: [{ label: "YouTube", href: "https://youtube.test/@pn" }],
+            visitorStats: { total: 150234, today: 0, week: 512, month: 4210, year: 38120 },
+          }}
+        />
+      </PublicTranslationProvider>,
+    );
+
+    // Search submits a real GET to /pencarian?q=…
+    const form = container.querySelector('form[role="search"]');
+    expect(form).not.toBeNull();
+    expect(form).toHaveAttribute("action", "/pencarian");
+    expect(form).toHaveAttribute("method", "get");
+
+    // Search sits before the translation card; the translator stays directly
+    // above the service hours card (existing invariant) even with extras on.
+    const titles = sidebarCardTitles(container);
+    const searchIndex = titles.indexOf("Pencarian");
+    const translatorIndex = titles.indexOf("Terjemahan Halaman");
+    const hoursIndex = titles.indexOf("Jam Layanan");
+    expect(searchIndex).toBeGreaterThanOrEqual(0);
+    expect(searchIndex).toBeLessThan(translatorIndex);
+    expect(translatorIndex).toBe(hoursIndex - 1);
+
+    expect(screen.getByText("Mahkamah Agung RI")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /youtube/i })).toBeInTheDocument();
+    expect(screen.getByText("Statistik Pengunjung")).toBeInTheDocument();
+  });
+
+  it("keeps a real zero visitor statistic visible and missing ones explicit", () => {
+    render(
+      <PublicTranslationProvider>
+        <HomeScreen
+          data={richHomeData}
+          supporting={{ visitorStats: { total: 150234, today: 0, week: 512, month: 4210, year: 38120 } }}
+        />
+      </PublicTranslationProvider>,
+    );
+
+    const todayRow = screen.getByText("Hari ini").closest("div");
+    expect(todayRow?.textContent).toContain("0");
+    expect(todayRow?.textContent).not.toContain("–");
+  });
+
+  it("omits supporting extras on preview routes but keeps the service hours card", () => {
+    nav.pathname = "/preview/posts/12";
+
+    const { container } = render(
+      <PublicTranslationProvider>
+        <HomeScreen
+          data={richHomeData}
+          supporting={{
+            officialLinks: [{ label: "Mahkamah Agung RI", href: "https://mahkamahagung.go.id" }],
+            socialLinks: [{ label: "YouTube", href: "https://youtube.test/@pn" }],
+            visitorStats: { total: 150234, today: 0, week: 512, month: 4210, year: 38120 },
+          }}
+        />
+      </PublicTranslationProvider>,
+    );
+
+    expect(screen.queryByText("Statistik Pengunjung")).not.toBeInTheDocument();
+    expect(screen.queryByText("Tautan Resmi")).not.toBeInTheDocument();
+    expect(container.querySelector('form[role="search"]')).toBeNull();
+    expect(container.querySelector('a[href="https://youtube.test/@pn"]')).toBeNull();
+    expect(sidebarCardTitles(container)).toEqual(["Jam Layanan", "Pengumuman MA & Badilum"]);
+  });
+});

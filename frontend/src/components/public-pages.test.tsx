@@ -97,13 +97,13 @@ describe("public page screens", () => {
     expect(screen.getByRole("img", { name: "Banner utama Pengadilan Negeri Tanah Grogot" })).toBeInTheDocument();
     expect(screen.getByText("PTSP Online")).toBeInTheDocument();
     expect(screen.getByText("Berita utama")).toBeInTheDocument();
-    expect(screen.getByRole("tab", { name: "Pengumuman" })).toBeInTheDocument();
+    expect(screen.getByText("Pengumuman utama")).toBeInTheDocument();
     expect(screen.getByTitle("Video")).toBeInTheDocument();
 
-    // AC-004: the Kegiatan tab sits right after Berita and, once selected,
-    // lists its own items inside the shared panel.
+    // SK-127: berita and pengumuman render as independent sections; only
+    // remaining topics (kegiatan) stay in the shared tabbed panel.
     const tabs = screen.getAllByRole("tab");
-    expect(tabs.map((tab) => tab.textContent)).toEqual(["Berita", "Kegiatan", "Pengumuman"]);
+    expect(tabs.map((tab) => tab.textContent)).toEqual(["Kegiatan"]);
     fireEvent.click(screen.getByRole("tab", { name: "Kegiatan" }));
     expect(screen.getByRole("tab", { name: "Kegiatan", selected: true })).toBeInTheDocument();
     expect(screen.getByText("Kegiatan utama")).toBeInTheDocument();

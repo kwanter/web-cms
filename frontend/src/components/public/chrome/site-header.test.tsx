@@ -1,0 +1,92 @@
+import { cleanup, render, screen } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+import { SiteHeader } from "@/components/public/chrome/site-header";
+
+import type { MenuItem } from "@/lib/cms-types";
+
+vi.mock("next/navigation", () => ({
+  usePathname: () => "/berita",
+}));
+
+Object.defineProperty(window, "matchMedia", {
+  writable: true,
+  value: vi.fn().mockImplementation((query: string) => ({
+    matches: false,
+    media: query,
+    onchange: null,
+    addEventListener: vi.fn(),
+    removeEventListener: vi.fn(),
+    addListener: vi.fn(),
+    removeListener: vi.fn(),
+    dispatchEvent: vi.fn(),
+  })),
+});
+
+const headerMenu: MenuItem[] = [
+  { label: "Berita", href: "/berita" },
+  { label: "Pengumuman", href: "/pengumuman" },
+];
+
+function renderHeader() {
+  return render(<SiteHeader headerMenu={headerMenu} />);
+}
+
+afterEach(cleanup);
+
+describe("site header identity and navigation split", () => {
+  it("renders the court identity as its own bar with the real logo link", () => {
+    const { container } = renderHeader();
+
+    const identity = container.querySelector(".site-header__identity");
+    expect(identity, "identity must be a distinct bar, not merged into the nav row").not.toBeNull();
+
+    const brand = identity?.querySelector("a.site-header__brand");
+    expect(brand).toHaveAttribute("href", "/");
+    expect(screen.getByText("PENGADILAN NEGERI TANAH GROGOT KELAS II")).toBeInTheDocument();
+    expect(screen.getByAltText("Logo Pengadilan Negeri Tanah Grogot")).toBeInTheDocument();
+  });
+
+  it("renders the primary navigation as a separate bar below the identity", () => {
+    const { container } = renderHeader();
+
+    const identity = container.querySelector(".site-header__identity");
+    const navBar = container.querySelector(".site-header__navbar");
+    expect(navBar, "the navigation bar must exist as its own region").not.toBeNull();
+    expect(identity?.contains(navBar ?? null)).toBe(false);
+
+    expect(screen.getByRole("link", { name: "Berita" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Pengumuman" })).toBeInTheDocument();
+  });
+
+  it("keeps the mobile menu disclosure available in the navigation bar", () => {
+    renderHeader();
+
+    const toggle = screen.getByRole("button", { name: "Buka menu" });
+    expect(toggle).toHaveAttribute("aria-expanded", "false");
+    expect(toggle).toHaveAttribute("aria-controls", "mobile-menu");
+  });
+
+  it("names the header actions when their mobile text labels are hidden", () => {
+    const { container } = renderHeader();
+    for (const label of container.querySelectorAll<HTMLElement>(".btn-label")) {
+      label.style.display = "none";
+    }
+
+    expect(container.querySelector('a[href="/pencarian"]')).toHaveAccessibleName("Cari");
+    expect(container.querySelector('a[href="/hubungi-kami"]')).toHaveAccessibleName("Hubungi Kami");
+  });
+
+  it("keeps a single navigation landmark level (no nested nav elements)", () => {
+    const { container } = renderHeader();
+
+    const navs = container.querySelectorAll("nav");
+    expect(navs.length).toBeGreaterThan(0);
+    for (const nav of navs) {
+      expect(
+        nav.querySelectorAll("nav").length,
+        "a nav landmark must never contain another nav landmark",
+      ).toBe(0);
+    }
+  });
+});

@@ -33,6 +33,8 @@ web-cms/
 │   ├── src/app/                 # App Router; /cms admin SPA (including personnel-profiles CRUD), public pages
 │   ├── src/components/
 │   │   ├── cms/wp-editor/      # TipTap editor blocks and attachment schema
+│   │   ├── public/public-frame.tsx # Shared public banner and visible Quick Links grid
+│   │   ├── public/supporting.tsx # Shared sidebar widgets; pure data helpers live in lib/public-supporting.ts
 │   │   └── public/personnel-profiles-widget.tsx # Active Role Model/Agen Perubahan sidebar widget
 │   ├── src/lib/                 # API clients, shared host-policy, CSP, staff route allowlist
 │   ├── src/hooks/               # use-object-url-pool owns temporary local image URLs
@@ -75,6 +77,8 @@ web-cms/
 | `frontend/src/components/cms/wp-editor/wp-attachment-node.test.ts`, `wp-block-canvas.test.tsx` | Editor attachment | Headless TipTap and actual canvas seams for attachment serialization, insertion ordering, published upgrade, round-trip, and deletion. |
 | `frontend/src/hooks/use-object-url-pool.test.ts` and upload component tests | Local image previews | Pins URL ownership, replacement/removal/unmount cleanup, StrictMode behavior, pending upload races, and server-only persisted URLs. CSP permits `blob:` in `img-src` only. |
 | `frontend/src/lib/cms-mappers/home-sections.test.ts`, personnel profile UI tests | Personnel profile frontend | Pins Sidebar mapping, admin editor/list, direct staff-route denial, and public carousel behavior. |
+| `frontend/src/components/public/{public-frame,home-screen,news-detail-screen}.test.tsx`, `public/chrome/site-header.test.tsx` | SK 127 public presentation | Pins visible configured Quick Links, independent news/announcement sections, shared detail frame, supporting-content DOM order, and separate identity/navigation. Public visual overrides live in `globals.css`; the CMS admin is outside their scope. |
+| `frontend/src/lib/public-supporting.test.ts`, `components/public/supporting.test.tsx`, `app/(public)/_shared/create-post-detail-page.test.tsx`, `app/globals-sk127.test.ts` | Public supporting information | Pins safe configured links, real-zero visitor counts, search destinations, preview omissions, server-callable neutral helpers, page-factory carry-through, contrast tokens and header touch targets. |
 | `frontend/src/**/*.test.ts(x)` | Co-located | Vitest 3; setup in `vitest.config.ts` + `vitest.setup.tsx`. |
 | `frontend/scripts/check-browser-base.test.mjs`, `check-browser-artifact.test.mjs` | Release origin/receipt guards | Vitest CLI tests exercise the shared release-only `release-origins.mjs` validator and version-2 receipt. Compiled admin/media resolvers are inspected with Acorn, never executed; four non-secret origins, serialized host-header hash, build ID, and static inventory are pinned. Expected targets come from caller configuration, not the receipt. |
 | `ops/scripts/cpanel-browser-base.test.mjs` | Release packaging | `node --test`. Runs monolith and split packagers in temporary trees with webpack-compiled auth/media clients. Rejects wrong-target or stale receipts, validation output, and missing resolvers; verifies receipt inclusion, dotenv exclusion, and no persisted Laravel file sessions. |
@@ -127,3 +131,11 @@ Everything else is synchronous or scheduled.
    rows captured under the SIPP synchronization lock (`SippDateSnapshot`), never
    a staging-table reread. It writes to production only with `--apply`, and the
    rolling-window and statistics push paths keep their existing behavior.
+8. News/announcement detail frames reuse the Homepage Payload already fetched by
+   `createPostDetailPage()`. `DetailPublicFrame` is a local presentation prop, not
+   an API wire-shape change. Missing institutional content must not be replaced
+   with the static mockup's example data, seals or inactive controls.
+9. `lib/public-supporting.ts` contains the pure supporting-data extraction functions.
+   Server pages call this neutral module, never functions exported by the
+   `"use client"` sidebar widget module. Preview routes do not receive the public
+   frame; widgets additionally omit public extras on preview paths.

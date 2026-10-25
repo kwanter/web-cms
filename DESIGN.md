@@ -246,6 +246,19 @@ A fixed 3px progress indicator at the top of article detail screens. Noble Court
 ### Accessibility Widget
 The system's most distinctive component. A floating trigger opens a 320px cream panel offering: contrast modes (default, high, yellow/black, dark), dyslexia font, user font-scale slider, focus mode, reading guide, skip-link toggle. 3px Verdict Amber focus outlines, 20px radius, strong editorial shadow. Panel background is 98% Bright Cream.
 
+## SK-127 Public Template Overlay
+
+The public shell (`(public)` route group, `.public-shell` scope only — the CMS admin at `/cms` is untouched) follows the approved `docs/design/mockup-sk-127.html` direction (Lampiran II):
+
+- **Outer template background** is exactly `#9a2109`; reading surfaces stay light — `main` renders as a centered paper sheet (`min(1500px, 100%)`, `var(--bg)`), so the judicial red shows as the frame stage around it on wide viewports. Contrast modes re-token `--bg`, so the sheet follows high-contrast/dark/yellow-black automatically.
+- **Header** uses solid Bar Maroon `#7a1e09` (no gradient) split into two bars: an identity bar (logo + institution text) and a separate navigation bar below it (the existing desktop `Menu utama` landmark sits inside a plain layout row — landmarks are never nested; mobile keeps the existing disclosure drawer).
+- **Restrained tokens** (mockup restraint overrides the legacy 24–30px radii within `.public-shell` only): surface radius 10px (compact 8px), tile radius 6px, one warm shadow (`0 10px 24px rgba(78,30,16,.08)`); banner keeps a deeper stage shadow.
+- **Component vocabulary:** `PublicBanner` (shared hero banner) + `ServiceGrid` (all configured quick links visible at once — never a single-item rotation; internal links via `next/link`, external via `target="_blank" rel="noopener noreferrer"`, explicit empty state) render on the home screen **and** on berita/pengumuman detail screens (frame continuity via local `DetailPublicFrame` props built from the already-fetched homepage payload — no wire-contract changes).
+- **Home order (Lampiran II):** banner → services → paired maklumat/greeting → berita grid (display capacity 6, 3×2 desktop) → dated announcements (date block parsed from mapper meta; unparseable dates are shown as plain meta, never invented) → grouped RSS (grouped by real configured source; explicit empty state) → jadwal sidang → gallery/video → contact (only configured phone/email/address; honest "belum tersedia" otherwise). Remaining topics (kegiatan, relaas) stay reachable through the tabbed panel.
+- **Sidebar reflow:** below 1024px the `.sidebar-column` stacks under the content on all public two-column pages — supporting information is reflowed, never hidden.
+- **Sidebar parity (SK-127):** the home sidebar and the berita/pengumuman detail sidebar share one supporting widget set (`components/public/supporting.tsx`): search (GET `/pencarian?q=…`), translation control, service hours (one extracted widget, identical fallbacks), configured official links (`sidebar_links`) and social links (`social_links` — safe schemes only, no invented sources), and visitor statistics from the existing `visitor_stats` payload (real zeros render as `0`, missing metrics as `–`, absent payloads render an honest empty note — never defaults). Extras are omitted on `/preview/*` routes; the hours card keeps its always-on behavior.
+- Data honesty rules apply: no prototype placeholders, synthetic seals, fabricated awards/statistics/dates, or invented RSS sources in production surfaces.
+
 ## Do's and Don'ts
 
 ### Do:

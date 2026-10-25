@@ -132,7 +132,39 @@ describe("mapHeroSection", () => {
   });
 });
 
+// ── SK-127: un-capped service links (view-only mapping mode) ────────────
+
+describe("mapHeroSection un-capped service links", () => {
+  const sevenLinks = emptyHomepage({
+    hero: {
+      title: "Judul",
+      tagline: "Tagline",
+      image: "/storage/hero.jpg",
+      quick_links: ["a", "b", "c", "d", "e", "f", "g"].map((n) => application(n)),
+    },
+  });
+
+  it("maps every configured quick link when the view opts out of the legacy cap", () => {
+    const hero = mapHeroSection(sevenLinks, { applicationSlideLimit: "all" });
+
+    expect(hero.applicationSlides).toHaveLength(7);
+    expect(hero.applicationSlides[6]?.title).toBe("g");
+  });
+
+  it("keeps the legacy six-item carousel cap by default", () => {
+    expect(mapHeroSection(sevenLinks).applicationSlides).toHaveLength(6);
+  });
+});
+
 describe("mapTopicTabsSection", () => {
+  it("passes every payload post through to a topic section without a frontend cap", () => {
+    const posts = Array.from({ length: 6 }, (_, i) => post(`b-${i + 1}`, "berita"));
+    const section = mapTopicTabsSection(emptyHomepage({ latest_topics: { berita: posts } }));
+
+    const berita = section.latestTopicTabs.find((tab) => tab.id === "berita");
+    expect(berita?.items).toHaveLength(6);
+  });
+
   it("keeps tabs only for categories with posts", () => {
     const section = mapTopicTabsSection(
       emptyHomepage({ latest_topics: { berita: [post("b-1", "berita")] } }),
@@ -435,5 +467,22 @@ describe("mapHomeScreenData composition", () => {
     expect(data.settings).toEqual({});
     expect(data.sidebarSlides.map((slide) => slide.id)).toEqual(["survei", "ucapan", "prestasi"]);
     expect(data.personnelProfiles).toEqual([]);
+  });
+
+  it("exposes every configured quick link to the home/detail production paths (SK-127)", () => {
+    const data = mapHomeScreenData(
+      emptyHomepage({
+        hero: {
+          title: "Judul",
+          tagline: "Tagline",
+          image: "/storage/hero.jpg",
+          quick_links: ["a", "b", "c", "d", "e", "f", "g"].map((n) => application(n)),
+        },
+      }),
+    );
+
+    // The home screen and the berita/pengumuman detail frame both consume
+    // mapHomeScreenData, so the legacy carousel cap must not clip here.
+    expect(data.applicationSlides).toHaveLength(7);
   });
 });
