@@ -343,6 +343,8 @@ export function mapApplicationSlide(application: ApiApplication, index: number):
   return {
     title: application.name,
     href: url ?? "/",
+    backgroundImage: resolvePublicMedia(safeRemoteUrl(application.banner_path?.trim(), { allowRelative: true }), ""),
+    icon: resolvePublicMedia(safeRemoteUrl(application.icon_path?.trim(), { allowRelative: true }), ""),
     image: resolvePublicMedia(
       application.banner_path ?? application.icon_path,
       quickLinkFallbackImages[index % quickLinkFallbackImages.length],

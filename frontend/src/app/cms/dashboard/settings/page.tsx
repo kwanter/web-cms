@@ -35,6 +35,10 @@ const isTruthySetting = (value: string | undefined): boolean =>
   value === "true" || value === "1";
 
 const FRIENDLY_LABELS: Record<string, string> = {
+  court_work_hours_mon_thu: "Jam Kerja Pengadilan Senin-Kamis",
+  court_break_hours_mon_thu: "Jam Istirahat Pengadilan Senin-Kamis",
+  court_work_hours_fri: "Jam Kerja Pengadilan Jumat",
+  court_break_hours_fri: "Jam Istirahat Pengadilan Jumat",
   hero_title: "Judul Hero",
   hero_image: "Gambar Hero",
   wbk_logo: "Logo WBK",
