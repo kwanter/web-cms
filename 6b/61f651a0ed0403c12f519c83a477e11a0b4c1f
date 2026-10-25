@@ -1,0 +1,55 @@
+frontend/src/components/public/chrome/site-header.tsx
+  s_4c784b373f8415::t_7dd0021fd183b5 31,51,61
+  s_4c784b373f8415::t_600cb4597c1246 32-50,52-53,55,57
+frontend/src/components/public/chrome/utility-bar.test.tsx
+  s_4c784b373f8415::t_fab1153cd03d02 1-51
+frontend/src/components/public/chrome/integrity-logo.tsx
+  s_4c784b373f8415::t_7dd0021fd183b5 1-22
+backend/database/migrations/2026_10_25_000001_add_optional_header_logo_settings.php
+  s_4c784b373f8415::t_7dd0021fd183b5 1-22
+backend/tests/Feature/HeaderLogoSettingsTest.php
+  s_4c784b373f8415::t_fab1153cd03d02 1-38
+frontend/src/components/public/chrome/utility-bar.tsx
+  s_4c784b373f8415::t_7dd0021fd183b5 3,44-46
+frontend/src/app/cms/dashboard/settings/page.test.tsx
+  s_4c784b373f8415::t_fab1153cd03d02 69-78
+frontend/src/components/public/chrome/mobile-nav.tsx
+  s_4c784b373f8415::t_811fef8f2c1b25 6,141
+frontend/src/app/globals.css
+  s_4c784b373f8415::t_811fef8f2c1b25 9271-9298
+  s_4c784b373f8415::t_f113735ce9d268 9145,9147
+  s_4c784b373f8415::t_654396da289d17 9155-9160,9163-9165,9168-9199,9202-9241,9243-9244,9247-9261,9264-9270,9299-9342
+frontend/src/lib/cms-types.ts
+  s_4c784b373f8415::t_7dd0021fd183b5 127
+docs/design/header-option-a-verification.md
+  s_4c784b373f8415::t_da1fba5ddfa70a 1-79
+frontend/src/lib/cms-mappers/chrome.ts
+  s_4c784b373f8415::t_811fef8f2c1b25 9,68-69
+  s_4c784b373f8415::t_7dd0021fd183b5 8,66-67,70-71
+frontend/src/app/globals-sk127.test.ts
+  s_4c784b373f8415::t_5b24ab84d7746a 68,72-75
+docs/ARCHITECTURE.md
+  s_4c784b373f8415::t_c31ade4d79b45a 80-81
+DESIGN.md
+  s_4c784b373f8415::t_f113735ce9d268 254
+frontend/src/app/cms/dashboard/settings/page.tsx
+  s_4c784b373f8415::t_7dd0021fd183b5 24-25,40-41
+frontend/src/components/public/chrome/site-header.test.tsx
+  s_4c784b373f8415::t_fab1153cd03d02 37-38,41-42,50,53-57
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "6b61f651a0ed0403c12f519c83a477e11a0b4c1f",
+  "prompts": {},
+  "sessions": {
+    "s_4c784b373f8415": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_e8e91a67bffeXhvm5uafF9xat2",
+        "model": "unknown"
+      },
+      "human_author": "ragrin <kwanterpepen@gmail.com>"
+    }
+  }
+}
