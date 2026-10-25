@@ -66,6 +66,16 @@ describe("SettingsPage", () => {
   });
   afterEach(cleanup);
 
+  it.each(["wbk_logo", "wbbm_logo"])("offers the media picker for optional %s", async (key) => {
+    vi.mocked(adminRequest).mockResolvedValue({
+      general: [{ group: "general", key, value: "", is_public: true }],
+    });
+    render(<SettingsPage />);
+    expect(await screen.findByLabelText(key === "wbk_logo" ? "Logo WBK" : "Logo WBBM")).toHaveValue("");
+    expect(screen.getByRole("button", { name: "Pilih dari Berkas" })).toBeInTheDocument();
+    expect(screen.queryByRole("img")).not.toBeInTheDocument();
+  });
+
   it("loads settings and renders a loaded value in its input", async () => {
     vi.mocked(adminRequest).mockResolvedValue(WIRE);
 

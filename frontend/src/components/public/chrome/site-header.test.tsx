@@ -34,12 +34,12 @@ function renderHeader() {
 
 afterEach(cleanup);
 
-describe("site header identity and navigation split", () => {
-  it("renders the court identity as its own bar with the real logo link", () => {
+describe("single-row site header", () => {
+  it("renders the court identity inside the shared header row with the real logo link", () => {
     const { container } = renderHeader();
 
-    const identity = container.querySelector(".site-header__identity");
-    expect(identity, "identity must be a distinct bar, not merged into the nav row").not.toBeNull();
+    const identity = container.querySelector(".site-header__inner");
+    expect(identity, "identity and navigation must share a row").not.toBeNull();
 
     const brand = identity?.querySelector("a.site-header__brand");
     expect(brand).toHaveAttribute("href", "/");
@@ -47,13 +47,14 @@ describe("site header identity and navigation split", () => {
     expect(screen.getByAltText("Logo Pengadilan Negeri Tanah Grogot")).toBeInTheDocument();
   });
 
-  it("renders the primary navigation as a separate bar below the identity", () => {
+  it("places the brand and primary navigation in the same row without separate tiers", () => {
     const { container } = renderHeader();
 
-    const identity = container.querySelector(".site-header__identity");
-    const navBar = container.querySelector(".site-header__navbar");
-    expect(navBar, "the navigation bar must exist as its own region").not.toBeNull();
-    expect(identity?.contains(navBar ?? null)).toBe(false);
+    const row = container.querySelector(".site-header__inner");
+    expect(row?.querySelector(".site-header__brand")).not.toBeNull();
+    expect(row?.querySelector('nav[aria-label="Menu utama"]')).not.toBeNull();
+    expect(container.querySelector(".site-header__identity")).toBeNull();
+    expect(container.querySelector(".site-header__navbar")).toBeNull();
 
     expect(screen.getByRole("link", { name: "Berita" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Pengumuman" })).toBeInTheDocument();
