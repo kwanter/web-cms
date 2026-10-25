@@ -1,0 +1,19 @@
+plan/homepage-slider.md
+  s_7585578ca9909a::t_e29b18deafbdc4 1-924
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "3b6114f394ea63cea48b1ce2f1d95e37fd90c0f1",
+  "prompts": {},
+  "sessions": {
+    "s_7585578ca9909a": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_e8c79a0d8ffep6l9tMjoHDeGZG",
+        "model": "unknown"
+      },
+      "human_author": "ragrin <kwanterpepen@gmail.com>"
+    }
+  }
+}
