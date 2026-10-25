@@ -99,8 +99,12 @@ class DatabaseSeeder extends Seeder
             'sidebar_links' => ['Jadwal Sidang' => '/jadwal-sidang', 'Survei' => '/survei'],
             'survey_form_url' => 'https://forms.gle/example-survey',
             'rss_sources' => [
-                'Mahkamah Agung' => 'https://rss.pt-yogyakarta.go.id/?maripengumuman',
-                'Badilum' => 'https://rss.pt-yogyakarta.go.id/?badilumpengumuman',
+                'Berita Mahkamah Agung RI' => 'https://rss.pt-yogyakarta.go.id/?mari',
+                'Berita Badilum' => 'https://badilum.mahkamahagung.go.id/berita/berita-kegiatan.html?format=feed&type=rss',
+                'Pengumuman Mahkamah Agung RI' => 'https://rss.pt-yogyakarta.go.id/?maripengumuman',
+                'Pengumuman Badilum' => 'https://rss.pt-yogyakarta.go.id/?badilumpengumuman',
+                'Berita PT Samarinda' => 'https://pt-samarinda.go.id/wp-json/wp/v2/posts?categories=3&per_page=5&_fields=id,link,title,excerpt,date_gmt',
+                'Pengumuman PT Samarinda' => 'https://pt-samarinda.go.id/wp-json/wp/v2/posts?categories=4&per_page=5&_fields=id,link,title,excerpt,date_gmt',
             ],
             'youtube_feed_url' => 'https://www.youtube.com/feeds/videos.xml?channel_id=UCxfoRjLZ1v7pFv5bL5arP8Q',
             'sipp_schedule_url' => 'https://sipp.pn-tanahgrogot.go.id/list_jadwal_sidang',
@@ -111,6 +115,16 @@ class DatabaseSeeder extends Seeder
         ];
 
         foreach ($settings as $key => $value) {
+            if ($key === 'rss_sources') {
+                // Feed names, URLs and ordering belong to the operator after initialization.
+                Setting::query()->firstOrCreate(['key' => $key], [
+                    'group' => 'integrations',
+                    'value' => json_encode($value, JSON_THROW_ON_ERROR),
+                    'is_public' => true,
+                ]);
+
+                continue;
+            }
             $group = match (true) {
                 str_starts_with($key, 'accessibility_') => 'accessibility',
                 str_starts_with($key, 'tts_') => 'text_to_speech',
