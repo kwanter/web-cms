@@ -94,6 +94,14 @@ describe("SK-127 header scoping", () => {
   });
 });
 
+describe("judicial feed layout", () => {
+  it("uses two source columns on wide screens and a single column on phones", () => {
+    const rules = [...sk127Block().matchAll(/\.home-rss-groups\s*\{([^}]*)\}/g)];
+    expect(rules.some((rule) => rule[1].includes("grid-template-columns: minmax(0, 1fr)"))).toBe(true);
+    expect(rules.some((rule) => rule[1].includes("grid-template-columns: repeat(2, minmax(0, 1fr))"))).toBe(true);
+  });
+});
+
 describe("homepage maklumat and greeting rows", () => {
   it("keeps the maklumat group above the greeting at every breakpoint", () => {
     const rules = [...sk127Block().matchAll(/\.home-pair\s*\{([^}]*)\}/g)];

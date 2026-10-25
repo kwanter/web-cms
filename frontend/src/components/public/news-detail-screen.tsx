@@ -17,7 +17,6 @@ import {
 } from "@/components/public/supporting";
 import { usePdfAttachmentViewers } from "@/components/public/use-pdf-attachment-viewers";
 import { ReadingProgress } from "@/components/reading-progress";
-import { RssSidebarWidget } from "@/components/rss-sidebar-widget";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { isEmbedHost } from "@/lib/cms-mappers/shared";
 import { sanitizeHtml } from "@/lib/sanitize-html";
@@ -213,9 +212,6 @@ export function NewsDetailScreen({
               <LinkList items={data.sidebarLatestItems} />
             </SurfaceCard>
           ) : null}
-          <SurfaceCard title="Pengumuman MA & Badilum" compact>
-            <RssSidebarWidget />
-          </SurfaceCard>
           {data.sidebarSurveyItems.length > 0 ? (
             <SurveySidebarWidget
               items={data.sidebarSurveyItems}

@@ -3,6 +3,7 @@
 import { Suspense, useState } from "react";
 
 import { Pagination } from "@/components/cms/pagination";
+import { RssSourceSettings } from "@/components/cms/rss-source-settings";
 import { SyncStatusCard } from "@/components/cms/sync-status-card";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -80,10 +81,12 @@ function RssFeedsContent() {
         <div>
           <h1 className="text-2xl font-bold tracking-tight">RSS Feed</h1>
           <p className="text-sm text-muted-foreground">
-            Feed dari MA dan Badilum
+            Berita dan pengumuman MA, Badilum, serta Pengadilan Tinggi
           </p>
         </div>
       </div>
+
+      <RssSourceSettings />
 
       <SyncStatusCard
         run={status}

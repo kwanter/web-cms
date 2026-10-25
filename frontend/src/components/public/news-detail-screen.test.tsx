@@ -69,7 +69,7 @@ describe("news detail shared public frame continuity (SK-127)", () => {
     const aside = container.querySelector("aside.sidebar-column") as Node;
     expect(aside).not.toBeNull();
     expect(article.compareDocumentPosition(aside) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(screen.getByText("Pengumuman MA & Badilum")).toBeInTheDocument();
+    expect(screen.queryByText("Pengumuman MA & Badilum")).not.toBeInTheDocument();
     expect(screen.getByText("Berita lain")).toBeInTheDocument();
   });
 
@@ -134,7 +134,7 @@ describe("news detail shared public frame continuity (SK-127)", () => {
 
     // Existing detail sidebar sections are retained.
     expect(screen.getByText(`${baseData.categoryLabel} terbaru`)).toBeInTheDocument();
-    expect(screen.getByText("Pengumuman MA & Badilum")).toBeInTheDocument();
+    expect(screen.queryByText("Pengumuman MA & Badilum")).not.toBeInTheDocument();
   });
 
   it("keeps frame-level supporting widgets but omits data-dependent extras without supporting data", () => {

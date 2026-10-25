@@ -24,9 +24,9 @@ import {
   SocialLinksWidget,
   VisitorStatsWidget,
 } from "@/components/public/supporting";
-import { RssSidebarWidget } from "@/components/rss-sidebar-widget";
 import { YoutubeCarousel } from "@/components/youtube-carousel";
 import { resolveBrowserMediaUrl } from "@/lib/api-config";
+import { getRecordSetting } from "@/lib/cms-mappers/shared";
 
 import type {
   GroupedStats,
@@ -161,10 +161,11 @@ function AnnouncementList({ items }: { items: ListItem[] }) {
 /** Groups the configured RSS feed items by their real source (the first meta
  * segment written by the mapper, "Source • date"). Items whose meta carries
  * no recognizable source fall into an explicit "Lainnya" group. */
-function groupRssBySource(items: ListItem[]): Array<{ source: string; items: ListItem[] }> {
-  const groups = new Map<string, ListItem[]>();
+function groupRssBySource(items: ListItem[], sources: string[]): Array<{ source: string; items: ListItem[] }> {
+  const groups = new Map<string, ListItem[]>(sources.map((source) => [source, []]));
   for (const item of items) {
     const source = item.meta?.split("•")[0].trim() || "Lainnya";
+    if (sources.length > 0 && !groups.has(source)) continue;
     const bucket = groups.get(source);
     if (bucket) bucket.push(item);
     else groups.set(source, [item]);
@@ -172,18 +173,18 @@ function groupRssBySource(items: ListItem[]): Array<{ source: string; items: Lis
   return Array.from(groups, ([source, groupItems]) => ({ source, items: groupItems }));
 }
 
-function RssFeedGroups({ items }: { items: ListItem[] }) {
-  if (items.length === 0) {
+function RssFeedGroups({ items, sources }: { items: ListItem[]; sources: string[] }) {
+  const groups = groupRssBySource(items, sources);
+  if (groups.length === 0) {
     return <p className="home-section-empty">Belum ada kabar RSS yang tersedia.</p>;
   }
 
   return (
     <div className="home-rss-groups">
-      {groupRssBySource(items).map((group) => (
+      {groups.map((group) => (
         <div key={group.source} className="home-rss-group">
-          <h3>
-            RSS <span className="home-rss-group__source">• {group.source}</span>
-          </h3>
+          <h3>{group.source}</h3>
+          {group.items.length === 0 ? <p className="home-section-empty">Belum ada kabar yang tersedia.</p> : null}
           <ul>
             {group.items.map((item, index) => (
               <li key={`${item.title}-${item.href ?? ""}-${index}`}>
@@ -492,7 +493,7 @@ export function HomeScreen({
           )}
 
           <SurfaceCard title="Kabar Peradilan (RSS)">
-            <RssFeedGroups items={data.rssItems} />
+            <RssFeedGroups items={data.rssItems} sources={Object.keys(getRecordSetting(data.settings, "rss_sources"))} />
           </SurfaceCard>
 
           <div className="home-schedule-section">
@@ -524,9 +525,6 @@ export function HomeScreen({
               service-hour card so it stays the first thing in the stack. */}
           <LanguageTranslator />
           <ServiceHoursWidget settings={data.settings} />
-          <SurfaceCard title="Pengumuman MA & Badilum" compact>
-            <RssSidebarWidget />
-          </SurfaceCard>
           <SurveySidebarWidget items={data.surveyItems} formUrl={data.surveyFormUrl} />
           <SurfaceCard compact>
             <UcapanWidget items={data.pengumumanItems} />
