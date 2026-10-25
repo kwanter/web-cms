@@ -91,7 +91,7 @@ describe("home screen sidebar translation widget", () => {
     const { container } = renderHome();
 
     expect(screen.queryByText("Terjemahan Halaman")).not.toBeInTheDocument();
-    expect(sidebarCardTitles(container)).toEqual(["Jam Layanan", "Pengumuman MA & Badilum"]);
+    expect(sidebarCardTitles(container)).toEqual(["Jam Layanan"]);
   });
 });
 
@@ -237,6 +237,20 @@ describe("home screen Lampiran II section order", () => {
     expect(dateblock?.textContent).toContain("Apr");
   });
 
+  it("renders six editable source headings in configured row order, including empty feeds", () => {
+    const names = ["Berita Mahkamah Agung RI", "Berita Badilum", "Pengumuman Mahkamah Agung RI", "Pengumuman Badilum", "Berita PT Nama Baru", "Pengumuman PT Nama Baru"];
+    const sources = Object.fromEntries(names.map((name, index) => [name, `https://court.example/feed/${index}`]));
+    const { container } = render(
+      <PublicTranslationProvider>
+        <HomeScreen data={{ ...homeData, settings: { rss_sources: sources }, rssItems: [{ title: "Old source fixture", meta: "Removed source", href: "https://court.example/old" }] }} />
+      </PublicTranslationProvider>,
+    );
+    expect(Array.from(container.querySelectorAll(".home-rss-group h3"), (heading) => heading.textContent)).toEqual(names);
+    expect(container.querySelectorAll(".home-rss-group .home-section-empty")).toHaveLength(6);
+    expect(container.querySelector("aside .sidebar-rss-widget")).toBeNull();
+    expect(screen.queryByText("Pengumuman MA & Badilum")).not.toBeInTheDocument();
+  });
+
   it("groups the configured RSS items by their real source", () => {
     renderRichHome();
 
@@ -345,7 +359,7 @@ describe("home screen Lampiran II section order", () => {
     expect(searchIndex).toBeLessThan(translatorIndex);
     expect(translatorIndex).toBe(hoursIndex - 1);
 
-    expect(screen.getByText("Mahkamah Agung RI")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /Mahkamah Agung RI/ })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: /youtube/i })).toBeInTheDocument();
     expect(screen.getByText("Statistik Pengunjung")).toBeInTheDocument();
   });
@@ -385,6 +399,6 @@ describe("home screen Lampiran II section order", () => {
     expect(screen.queryByText("Tautan Resmi")).not.toBeInTheDocument();
     expect(container.querySelector('form[role="search"]')).toBeNull();
     expect(container.querySelector('a[href="https://youtube.test/@pn"]')).toBeNull();
-    expect(sidebarCardTitles(container)).toEqual(["Jam Layanan", "Pengumuman MA & Badilum"]);
+    expect(sidebarCardTitles(container)).toEqual(["Jam Layanan"]);
   });
 });

@@ -1,7 +1,11 @@
 "use client";
 
+import { CalendarDays, ExternalLink, Link as LinkIcon, Users } from "lucide-react";
+import Image from "next/image";
 import { usePathname } from "next/navigation";
+import { useState } from "react";
 
+import { SocialIcon } from "@/components/public/chrome/social-icon";
 import { SurfaceCard } from "@/components/public/shared";
 
 import type {
@@ -123,6 +127,26 @@ export function SidebarSearchForm() {
 }
 
 /** ── Configured official links ──────────────────────────────────────── */
+function OfficialLinkIcon({ href }: { href: string }) {
+  const [failed, setFailed] = useState(false);
+  let src = "/assets/pn-tanah-grogot-logo.png";
+  try {
+    if (!href.startsWith("/") || href.startsWith("//")) {
+      const url = new URL(href);
+      src = url.protocol === "https:" && !url.username && !url.password ? `${url.origin}/favicon.ico` : "";
+    }
+  } catch {
+    src = "";
+  }
+  return (
+    <span className="supporting-offlinks__icon" aria-hidden="true">
+      {src && !failed ? (
+        <Image src={src} alt="" width={28} height={28} unoptimized referrerPolicy="no-referrer" onError={() => setFailed(true)} />
+      ) : <LinkIcon size={22} />}
+    </span>
+  );
+}
+
 export function OfficialLinksWidget({ links }: { links?: SidebarLinkItem[] }) {
   const visible = useSupportingExtrasVisible();
   if (!visible || !links || links.length === 0) return null;
@@ -133,7 +157,9 @@ export function OfficialLinksWidget({ links }: { links?: SidebarLinkItem[] }) {
         {links.map((link, index) => (
           <li key={`${link.label}-${link.href}-${index}`}>
             <a href={link.href} target="_blank" rel="noopener noreferrer">
-              {link.label}
+              <OfficialLinkIcon key={link.href} href={link.href} />
+              <span className="supporting-offlinks__label">{link.label}</span>
+              <ExternalLink className="supporting-offlinks__external" size={14} aria-hidden="true" />
               <span className="sr-only">(terbuka di tab baru)</span>
             </a>
           </li>
@@ -158,7 +184,8 @@ export function SocialLinksWidget({ links }: { links?: SidebarLinkItem[] }) {
           rel="noopener noreferrer"
           aria-label={link.label}
         >
-          {link.label}
+          <SocialIcon platform={`${link.label} ${link.href}`} />
+          <span>{link.label}</span>
           <span className="sr-only">(terbuka di tab baru)</span>
         </a>
       ))}
@@ -185,11 +212,11 @@ export function VisitorStatsWidget({ stats }: { stats?: PublicVisitorStats | nul
       {stats === null ? (
         <p className="home-section-empty">Statistik pengunjung belum tersedia.</p>
       ) : (
-        <dl className="supporting-stats">
+        <dl className="supporting-stats supporting-stats--summary">
           {VISITOR_ROWS.map(({ key, label }) => (
-            <div key={key}>
-              <dt>{label}</dt>
-              <dd>{stats[key] === null ? "–" : stats[key]}</dd>
+            <div key={key} className={key === "total" ? "supporting-stats__total" : "supporting-stats__period"}>
+              <dt>{key === "total" ? <Users size={19} aria-hidden="true" /> : <CalendarDays size={16} aria-hidden="true" />}{label}</dt>
+              <dd>{stats[key] === null ? "–" : new Intl.NumberFormat("id-ID").format(stats[key])}</dd>
             </div>
           ))}
         </dl>

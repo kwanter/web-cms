@@ -7,6 +7,7 @@ use App\Services\Cache\PublicCacheInvalidator;
 use App\Support\ExternalLink;
 use App\Support\Net\SafeOutboundUrl;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
 use Throwable;
@@ -51,6 +52,9 @@ class RssSyncService
         }
 
         $response->throw();
+        if (str_contains(strtolower($response->header('Content-Type')), 'json')) {
+            return $this->syncWordPressItems($label, $url, $response->json());
+        }
         $xml = simplexml_load_string($response->body(), options: LIBXML_NONET | LIBXML_NOCDATA);
 
         if (! $xml) {
@@ -86,6 +90,52 @@ class RssSyncService
         }
 
         return $count;
+    }
+
+    private function syncWordPressItems(string $label, string $url, mixed $posts): int
+    {
+        if (! is_array($posts) || ! array_is_list($posts)) {
+            throw new \RuntimeException('Expected a WordPress posts list.');
+        }
+
+        $rows = [];
+        foreach ($posts as $post) {
+            if (! is_array($post) || ! is_int($post['id'] ?? null) || $post['id'] <= 0
+                || ! is_string($post['title']['rendered'] ?? null)
+                || ! is_string($post['link'] ?? null)) {
+                throw new \RuntimeException('Invalid WordPress post in feed response.');
+            }
+            $title = trim(strip_tags(html_entity_decode($post['title']['rendered'], ENT_QUOTES | ENT_HTML5, 'UTF-8')));
+            if ($title === '') {
+                throw new \RuntimeException('Empty WordPress post title.');
+            }
+            $excerpt = $post['excerpt']['rendered'] ?? '';
+            if (! is_string($excerpt)) {
+                throw new \RuntimeException('Invalid WordPress post excerpt.');
+            }
+            $date = $post['date_gmt'] ?? $post['date'] ?? null;
+            if ($date !== null && ! is_string($date)) {
+                throw new \RuntimeException('Invalid WordPress post date.');
+            }
+            $rows[] = [
+                'guid' => 'wp:'.hash('sha256', $url).':'.$post['id'],
+                'source_name' => $label,
+                'source_url' => $url,
+                'title' => $title,
+                'link_url' => ExternalLink::normalizeHttpUrl($post['link'], $url),
+                'summary' => trim(strip_tags(html_entity_decode($excerpt, ENT_QUOTES | ENT_HTML5, 'UTF-8'))),
+                'published_at' => $this->normalizeDate($date !== null && isset($post['date_gmt']) ? $date.'Z' : $date),
+                'is_active' => true,
+            ];
+        }
+
+        DB::transaction(function () use ($rows): void {
+            foreach ($rows as $row) {
+                RssItem::query()->updateOrCreate(['guid' => $row['guid']], $row);
+            }
+        });
+
+        return count($rows);
     }
 
     protected function normalizeDate(?string $value): ?string

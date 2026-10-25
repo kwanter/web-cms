@@ -14,6 +14,7 @@ use App\Models\Setting;
 use App\Models\SippSchedule;
 use App\Models\Survey;
 use App\Models\YoutubeItem;
+use App\Services\Integrations\IntegrationSettings;
 use App\Services\Visitors\VisitorStatsService;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
@@ -157,8 +158,17 @@ class HomepageService
      */
     public function integrationsSection(): array
     {
+        $rssItems = collect();
+        foreach (IntegrationSettings::rssSources() as $label => $url) {
+            $items = RssItem::query()->public()->where('source_url', $url)->limit(5)->get();
+            foreach ($items as $item) {
+                $item->source_name = (string) $label;
+                $rssItems->push($item);
+            }
+        }
+
         return [
-            'rss_items' => RssItem::query()->public()->limit(5)->get(),
+            'rss_items' => $rssItems,
             'youtube_items' => YoutubeItem::query()->public()->limit(15)->get(),
             'sipp_items' => SippSchedule::query()->public()->limit(5)->get(),
             'health' => [

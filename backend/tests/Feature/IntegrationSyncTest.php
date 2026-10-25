@@ -19,6 +19,15 @@ class IntegrationSyncTest extends TestCase
 
     public function test_rss_sync_parses_and_persists_feed_items(): void
     {
+        Setting::query()->updateOrCreate(['key' => 'rss_sources'], [
+            'group' => 'integrations',
+            'value' => json_encode([
+                'Pengumuman Mahkamah Agung RI' => 'https://rss.pt-yogyakarta.go.id/?maripengumuman',
+                'Pengumuman Badilum' => 'https://rss.pt-yogyakarta.go.id/?badilumpengumuman',
+            ], JSON_THROW_ON_ERROR),
+            'is_public' => true,
+        ]);
+        Http::preventStrayRequests();
         Http::fake([
             'https://rss.pt-yogyakarta.go.id/?maripengumuman' => Http::response(<<<'XML'
                 <rss><channel><item><guid>ma-001</guid><title>Agenda MA</title><link>https://1.1.1.1/ma</link><description>Ringkasan MA</description><pubDate>Fri, 13 Mar 2026 10:00:00 +0800</pubDate></item></channel></rss>

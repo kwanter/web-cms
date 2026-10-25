@@ -1,4 +1,4 @@
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 
 import {
@@ -79,6 +79,34 @@ describe("visitor statistics widget", () => {
 });
 
 describe("official and social link widgets", () => {
+  it("places the website icon before its label and replaces a failed icon", () => {
+    const { container } = render(<OfficialLinksWidget links={[{ label: "MA", href: "https://mahkamahagung.go.id/news" }]} />);
+    const icon = container.querySelector("img");
+    expect(icon).toHaveAttribute("src", "https://mahkamahagung.go.id/favicon.ico");
+    expect(icon).toHaveAttribute("referrerpolicy", "no-referrer");
+    if (!icon) throw new Error("Missing website icon");
+    expect(icon.compareDocumentPosition(screen.getByText("MA")) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    fireEvent.error(icon);
+    expect(container.querySelector("img")).toBeNull();
+    expect(container.querySelector(".supporting-offlinks__icon svg")).not.toBeNull();
+  });
+
+  it("uses the court emblem for internal links", () => {
+    const { container } = render(<OfficialLinksWidget links={[{ label: "Survei", href: "/survei" }]} />);
+    expect(container.querySelector("img")).toHaveAttribute("src", "/assets/pn-tanah-grogot-logo.png");
+  });
+
+  it("includes distinct platform icons beside the social labels", () => {
+    const { container } = render(<SocialLinksWidget links={[
+      { label: "Facebook", href: "https://facebook.com/pn" },
+      { label: "Instagram", href: "https://instagram.com/pn" },
+      { label: "YouTube", href: "https://youtube.com/@pn" },
+    ]} />);
+    const paths = Array.from(container.querySelectorAll(".supporting-social a svg path"), (path) => path.getAttribute("d"));
+    expect(paths).toHaveLength(3);
+    expect(new Set(paths).size).toBe(3);
+  });
+
   it("renders configured official links as safe new-tab links", () => {
     render(
       <OfficialLinksWidget
