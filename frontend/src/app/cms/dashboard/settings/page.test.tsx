@@ -66,6 +66,24 @@ describe("SettingsPage", () => {
   });
   afterEach(cleanup);
 
+  it("edits court schedules independently without overwriting the PTSP schedule", async () => {
+    const keys = ["court_work_hours_mon_thu", "court_break_hours_mon_thu", "court_work_hours_fri", "court_break_hours_fri"];
+    vi.mocked(adminRequest).mockResolvedValue({ contact: [
+      ...keys.map((key) => ({ key, value: "", is_public: true })),
+      { key: "service_hours_fri", value: "08.00 - 16.00 WITA", is_public: true },
+    ] });
+    render(<SettingsPage />);
+    fireEvent.change(await screen.findByLabelText("Jam Kerja Pengadilan Senin-Kamis"), { target: { value: "07.30 - 16.00 WITA" } });
+    expect(screen.getByLabelText("Jam Istirahat Pengadilan Senin-Kamis")).toHaveValue("");
+    expect(screen.getByLabelText("Jam Kerja Pengadilan Jumat")).toHaveValue("");
+    expect(screen.getByLabelText("Jam Istirahat Pengadilan Jumat")).toHaveValue("");
+    fireEvent.click(screen.getByRole("button", { name: "Simpan Semua" }));
+    await waitFor(() => expect(adminUpdateSettings).toHaveBeenCalledWith(expect.objectContaining({
+      court_work_hours_mon_thu: "07.30 - 16.00 WITA",
+      service_hours_fri: "08.00 - 16.00 WITA",
+    })));
+  });
+
   it.each(["wbk_logo", "wbbm_logo"])("offers the media picker for optional %s", async (key) => {
     vi.mocked(adminRequest).mockResolvedValue({
       general: [{ group: "general", key, value: "", is_public: true }],

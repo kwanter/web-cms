@@ -9390,18 +9390,74 @@ body[data-contrast="yellow_black"] .pn-translator__select {
 }
 
 .public-services__tile {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 12px;
   align-items: flex-start;
-  min-height: 64px;
-  padding: 14px 14px;
+  justify-content: flex-end;
+  min-height: 140px;
+  padding: 20px;
   background: var(--surface, #f6f1eb);
   border: 1px solid rgba(115, 74, 45, 0.16);
-  border-radius: 6px;
+  border-radius: 10px;
   color: var(--text, #362722);
   text-decoration: none;
   transition: background-color 160ms ease, border-color 160ms ease;
+}
+
+.public-services__background {
+  object-fit: cover;
+  z-index: -2;
+}
+
+.public-services__tile--image::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(180deg, rgba(35, 15, 10, 0.12) 0%, rgba(35, 15, 10, 0.82) 65%, rgba(35, 15, 10, 0.96) 100%);
+}
+
+.public-services__icon {
+  object-fit: contain;
+  box-sizing: content-box;
+  padding: 8px;
+  border-radius: 8px;
+  background: #fff;
+}
+
+.public-services__tile--image .public-services__tile-name {
+  color: #fff;
+}
+
+body[data-contrast="high"] .public-shell .public-services__tile--image {
+  background-color: #fff;
+  background-image: none;
+  color: #000;
+}
+
+body[data-contrast="yellow_black"] .public-shell .public-services__tile--image {
+  background-color: #000;
+  background-image: none;
+  color: #fff200;
+}
+
+body[data-contrast="high"] .public-shell .public-services__tile--image::before,
+body[data-contrast="yellow_black"] .public-shell .public-services__tile--image::before,
+body[data-contrast="high"] .public-shell .public-services__background,
+body[data-contrast="yellow_black"] .public-shell .public-services__background {
+  display: none;
+}
+
+body[data-contrast="high"] .public-shell .public-services__tile--image .public-services__tile-name {
+  color: #000;
+}
+
+body[data-contrast="yellow_black"] .public-shell .public-services__tile--image .public-services__tile-name {
+  color: #fff200;
 }
 
 .public-services__tile:hover {
@@ -9413,6 +9469,7 @@ body[data-contrast="yellow_black"] .pn-translator__select {
   font-size: 0.9rem;
   font-weight: 600;
   line-height: 1.3;
+  overflow-wrap: anywhere;
 }
 
 .public-services__tile-note {
@@ -9437,7 +9494,7 @@ body[data-contrast="yellow_black"] .pn-translator__select {
   }
 
   .public-services__tile {
-    min-height: 76px;
+    min-height: 156px;
   }
 }
 
@@ -9804,6 +9861,29 @@ body[data-contrast="yellow_black"] .pn-translator__select {
   margin: 0;
   padding: 0;
   list-style: none;
+}
+
+.service-hours__heading {
+  margin: 0 0 12px;
+  font-size: 0.95rem;
+  font-weight: 700;
+  line-height: 1.4;
+  color: var(--display);
+}
+
+.service-hours__court {
+  margin-bottom: 22px;
+}
+
+.service-hours__court .jam-layanan__row + .jam-layanan__row {
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+}
+
+.service-hours__court :is(.jam-layanan__hours-row, .jam-layanan__break-row) span {
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .public-shell .supporting-offlinks li + li {

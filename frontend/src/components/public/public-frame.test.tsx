@@ -1,4 +1,4 @@
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { PublicBanner, ServiceGrid } from "@/components/public/public-frame";
@@ -30,6 +30,24 @@ describe("public frame banner", () => {
 });
 
 describe("public services grid", () => {
+  it("removes failed configured images without hiding the service link", () => {
+    const { container } = render(<ServiceGrid services={[{ title: "Service", href: "/service", image: "", backgroundImage: "/broken.jpg", icon: "/broken.png" }]} />);
+    for (const image of container.querySelectorAll("img")) fireEvent.error(image);
+    expect(container.querySelector("img")).toBeNull();
+    expect(screen.getByRole("link", { name: "Service" })).not.toHaveClass("public-services__tile--image");
+  });
+  it("renders only configured backgrounds and icons while keeping new-tab text screen-reader-only", () => {
+    const { container } = render(<ServiceGrid services={[
+      { title: "Configured", href: "https://court.example", image: "/legacy.jpg", backgroundImage: "/saved-banner.jpg", icon: "/saved-icon.png" },
+      { title: "Plain", href: "/plain", image: "/legacy-fallback.jpg" },
+    ]} />);
+    expect(container.querySelector(".public-services__background")).toHaveAttribute("src", "/saved-banner.jpg");
+    expect(container.querySelector(".public-services__icon")).toHaveAttribute("src", "/saved-icon.png");
+    expect(container.querySelectorAll(".public-services__background")).toHaveLength(1);
+    expect(container.querySelectorAll(".public-services__icon")).toHaveLength(1);
+    expect(screen.getByText("(terbuka di tab baru)")).toHaveClass("sr-only");
+  });
+
   const services: QuickLink[] = [
     { title: "PTSP Online", href: "/ptsp-online", image: "/assets/quick-survei.jpg" },
     { title: "Siakap", href: "https://sipp.pntanahgrogot.go.id", image: "/assets/quick-siakap.jpg" },

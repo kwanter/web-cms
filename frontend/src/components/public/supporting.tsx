@@ -1,6 +1,6 @@
 "use client";
 
-import { CalendarDays, ExternalLink, Link as LinkIcon, Users } from "lucide-react";
+import { CalendarDays, Clock, Coffee, ExternalLink, Link as LinkIcon, Users } from "lucide-react";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
@@ -39,8 +39,26 @@ export function useSupportingExtrasVisible(): boolean {
  * Extracted verbatim from the home sidebar so home and detail share one
  * widget. Fallback strings match the original inline block exactly. */
 export function ServiceHoursWidget({ settings }: { settings?: Record<string, unknown> }) {
+  const courtValue = (key: string) => {
+    const value = settings?.[key];
+    return typeof value === "string" && value.trim() ? value.trim() : "Belum dikonfigurasi";
+  };
   return (
     <SurfaceCard title="Jam Layanan">
+      <h3 className="service-hours__heading">Jam Kerja Pengadilan</h3>
+      <div className="jam-layanan service-hours__court">
+        {[
+          { suffix: "mon_thu", label: "Senin — Kamis" },
+          { suffix: "fri", label: "Jumat" },
+        ].map(({ suffix, label }) => (
+          <div className="jam-layanan__row" key={suffix}>
+            <span className="jam-layanan__day-label"><CalendarDays size={18} aria-hidden="true" />{label}</span>
+            <div className="jam-layanan__hours-row"><Clock size={18} aria-hidden="true" /><span className="sr-only">Jam kerja: </span><span>{courtValue(`court_work_hours_${suffix}`)}</span></div>
+            <div className="jam-layanan__break-row"><Coffee size={18} aria-hidden="true" /><span>Istirahat: <span>{courtValue(`court_break_hours_${suffix}`)}</span></span></div>
+          </div>
+        ))}
+      </div>
+      <h3 className="service-hours__heading">Jam Layanan PTSP</h3>
       <div className="jam-layanan">
         <div className="jam-layanan__row">
           <span className="jam-layanan__day-label">

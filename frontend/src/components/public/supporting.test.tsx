@@ -12,6 +12,27 @@ import {
 afterEach(cleanup);
 
 describe("service hours widget (extracted home sidebar block)", () => {
+  it("separates configurable court hours from existing PTSP hours without inventing court times", () => {
+    render(<ServiceHoursWidget settings={{ service_hours_mon_thu: "08.30 - 16.00 WITA" }} />);
+    expect(screen.getByRole("heading", { name: "Jam Kerja Pengadilan" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Jam Layanan PTSP" })).toBeInTheDocument();
+    expect(screen.getAllByText("Belum dikonfigurasi")).toHaveLength(4);
+    expect(screen.getByText("08.30 - 16.00 WITA")).toBeInTheDocument();
+  });
+
+  it("renders court work and break times independently for each day group", () => {
+    render(<ServiceHoursWidget settings={{
+      court_work_hours_mon_thu: "07.30 - 16.00 WITA",
+      court_break_hours_mon_thu: "12.00 - 13.00 WITA",
+      court_work_hours_fri: "07.30 - 16.30 WITA",
+      court_break_hours_fri: "11.30 - 13.00 WITA",
+    }} />);
+    expect(screen.getByText("07.30 - 16.00 WITA")).toBeInTheDocument();
+    expect(screen.getByText("07.30 - 16.30 WITA")).toBeInTheDocument();
+    expect(screen.getByText("12.00 - 13.00 WITA")).toBeInTheDocument();
+    expect(screen.getByText("11.30 - 13.00 WITA")).toBeInTheDocument();
+  });
+
   it("keeps the existing fallback hours when settings are empty", () => {
     render(<ServiceHoursWidget settings={{}} />);
 
@@ -19,8 +40,8 @@ describe("service hours widget (extracted home sidebar block)", () => {
     // "Istirahat <time>" inside a single span.
     expect(screen.getAllByText("08.00 — 16.00 WITA")).toHaveLength(2);
     expect(screen.getByText(/12\.00 — 13\.00/)).toBeInTheDocument();
-    expect(screen.getByText("Senin — Kamis")).toBeInTheDocument();
-    expect(screen.getByText("Jumat")).toBeInTheDocument();
+    expect(screen.getAllByText("Senin — Kamis")).toHaveLength(2);
+    expect(screen.getAllByText("Jumat")).toHaveLength(2);
   });
 
   it("renders configured hours exactly as stored", () => {

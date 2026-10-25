@@ -102,6 +102,15 @@ describe("judicial feed layout", () => {
   });
 });
 
+describe("service tile contrast themes", () => {
+  it("removes photo backgrounds in high and yellow-black contrast modes", () => {
+    const block = sk127Block();
+    expect(block).toContain('body[data-contrast="high"] .public-shell .public-services__tile--image');
+    expect(block).toContain('body[data-contrast="yellow_black"] .public-shell .public-services__tile--image');
+    expect(block).toContain("background-image: none");
+  });
+});
+
 describe("homepage maklumat and greeting rows", () => {
   it("keeps the maklumat group above the greeting at every breakpoint", () => {
     const rules = [...sk127Block().matchAll(/\.home-pair\s*\{([^}]*)\}/g)];

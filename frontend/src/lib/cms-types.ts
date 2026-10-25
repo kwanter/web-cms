@@ -9,6 +9,8 @@ export type QuickLink = {
   title: string;
   href: string;
   image: string;
+  backgroundImage?: string;
+  icon?: string;
   description?: string;
   badge?: string;
   meta?: string;

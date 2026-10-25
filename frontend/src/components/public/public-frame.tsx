@@ -1,7 +1,6 @@
 import Image from "next/image";
-import Link from "next/link";
 
-import { isExternalHref } from "@/components/public/shared";
+import { ServiceTile } from "@/components/public/service-tile";
 
 import type { QuickLink } from "@/lib/cms-types";
 
@@ -30,31 +29,6 @@ export function PublicBanner({ image, title }: { image: string; title?: string }
         {title ? <h1 className="sr-only">{title}</h1> : null}
       </div>
     </section>
-  );
-}
-
-function ServiceTile({ service }: { service: QuickLink }) {
-  const external = isExternalHref(service.href) || service.target === "_blank";
-  const className = "public-services__tile";
-  const body = (
-    <>
-      <span className="public-services__tile-name">{service.title}</span>
-      {external ? <span className="public-services__tile-note">(terbuka di tab baru)</span> : null}
-    </>
-  );
-
-  if (external) {
-    return (
-      <a href={service.href} target="_blank" rel="noopener noreferrer" className={className}>
-        {body}
-      </a>
-    );
-  }
-
-  return (
-    <Link href={service.href} className={className}>
-      {body}
-    </Link>
   );
 }
 

@@ -23,6 +23,23 @@ Social links reuse the platform SVGs already used by the header. Visitor totals
 are prominent above a two-by-two period grid; real zero remains zero and missing
 data remains explicitly unavailable. No fabricated trends are displayed.
 
+The Layanan & Informasi service grid removes the visible "open in new tab" note
+while retaining it for assistive technology. Each tile uses its configured CMS
+banner as a full-bleed background with a dark vertical gradient for readable
+labels. The configured CMS icon is shown separately when present. A missing
+asset creates no placeholder; a failed asset is hidden without disabling the
+service link. Per-tile error handling is isolated in the client-only
+`components/public/service-tile.tsx`; shared public-frame markup remains a
+Server Component.
+
+The sidebar `Jam Layanan` card separates **Jam Kerja Pengadilan** from **Jam
+Layanan PTSP**. Four settings (`court_work_hours_mon_thu`,
+`court_break_hours_mon_thu`, `court_work_hours_fri`,
+`court_break_hours_fri`) are editable under CMS Settings, Contact. A data-only
+migration initializes them as empty public values without touching existing
+PTSP values. Empty court schedules show `Belum dikonfigurasi`; no schedule is
+inferred from PTSP.
+
 ## Integration and initialization
 
 The existing ordered `rss_sources` setting remains the source of truth. The
@@ -50,12 +67,13 @@ homepage continues to expose one flat `integrations.rss_items` array.
 
 ## Verification
 
-- Frontend: 144 files, 1,425 tests passed; typecheck, ESLint and validation build
-  passed after the widget changes.
+- Frontend after all presentation changes: 145 files, 1,432 tests passed;
+  typecheck, ESLint and validation build passed.
 - Backend before the seeder fix: 1,511 tests and 8,196 assertions passed.
 - Seeder regression tests: three failures were observed before the fix, then
   all three passed with seven assertions. Pint and PHPStan passed.
-- Full backend suite after the seeder fix: 1,514 tests and 8,203 assertions passed.
+- Full backend suite after the seeder and court-hours changes: 1,516 tests and
+  8,209 assertions passed; Pint and PHPStan passed.
 - Feed layout browser checks: 1440, 1024, 768, 390 and 320 CSS pixels, paired
   desktop columns and stacked phone panels, no document overflow.
 - Supporting-widget browser checks: 1440, 768, 390 and 320 CSS pixels, three
@@ -64,6 +82,11 @@ homepage continues to expose one flat `integrations.rss_items` array.
 - Tests cover favicon failure, internal icons, distinct platform SVGs, zero and
   missing visitor metrics, source ordering and starvation, current labels,
   invalid JSON, unsafe item links, private hosts, redirects and repeated sync.
+- Service-tile tests cover configured and absent images/icons, screen-reader-only
+  new-tab notes, unsafe asset schemes and failed-image fallback. Browser checks
+  at 1440, 768, 390 and 320 CSS pixels found no horizontal overflow.
+- Court-hours tests cover separately editable court hours and breaks, PTSP-value
+  preservation and empty-setting migration.
 
 The original integration test implicitly relied on two default sources and
 allowed unmatched HTTP requests. It now explicitly configures its two fixture
