@@ -288,3 +288,45 @@
 <!-- checkpoint-tail: Date-scoped SIPP office push is implemented and fully verified on feature/sipp-date-push-reconciliation; user authorized checkpoint plus Git push only, while office setup and production reconciliation remain pending. -->
 
 ---
+
+## Session Checkpoint: 2026-10-25: SK 127 Public Redesign Verified
+
+- **Active Memory Path:** `instructions/memory.instructions.md`
+- **Current SDLC Phase:** Implementation, review and documentation complete; remote CI and release preparation pending.
+- **Active Artifacts:**
+  - `docs/design/mockup-sk-127.html`: approved visual reference, not production source.
+  - `docs/design/sk-127-implementation-contract.md`: approved scope and data-integrity constraints.
+  - `docs/design/sk-127-verification.md`: final verification evidence and content limitations.
+  - `plan-sk-127-public-redesign.md`: removed after completed verification.
+- **Achieved Milestones:**
+  - Integrated `feature/sk-127-public-redesign` into local `master` by fast-forward.
+  - Commits: `5811ccd0` (approved design evidence), `927648d3` (production frontend redesign).
+  - Added separate identity/navigation, visible configured services, independent news/announcements, grouped RSS and shared detail banner/sidebar information.
+  - Preserved PDF, preview, translation, signed clients and API wire contracts; no backend source changes.
+  - Final frontend verification: 142 files, 1,407 tests passed; typecheck, lint, validation build, client boundary, ISR inventory, budget status and secret scan passed.
+  - Browser checks covered five routes at 1440, 390 and 320 CSS pixels after schedule loading; no horizontal overflow. Menu, search, focus, contrast modes and PDF retrieval were exercised.
+- **Dead-Ends (Do NOT Repeat):**
+  - **Attempted:** Invoke supporting-data helpers from a client widget module in server pages.
+  - **Reason:** Next.js rejects server invocation of client exports despite passing jsdom tests and typecheck.
+  - **Note:** Pure helpers now live in neutral `frontend/src/lib/public-supporting.ts`; widgets import view types only.
+  - **Attempted:** Verify overflow before asynchronous schedule loading finished.
+  - **Reason:** The loaded empty-state action introduced delayed narrow-screen overflow.
+  - **Note:** Wait for loaded content; the action now wraps and has a regression guard.
+- **Updated Files:**
+  - Public frame/sidebar widgets, home/detail screens, header, scoped styles, view mapping and regression tests.
+  - `DESIGN.md`, `docs/ARCHITECTURE.md` and design/verification artifacts.
+- **Decisions Made:**
+  - Follow the approved Lampiran II direction with template red `#9a2109`; never copy prototype stubs or invent institutional data.
+  - Reuse the Homepage Payload already fetched by detail pages. Preserve the legacy mapper's six-link default while production explicitly requests all links.
+  - Browser verification used a disposable migrated SQLite copy and process-only environment overrides, not migrations on the original database. Verification servers were stopped afterward.
+- **Next Action / Pending:**
+  - Obtain explicit approval before `git push origin master`, then verify CI for the pushed commit.
+  - `VERSION` remains `1.22.3`; no release tag, replacement package, GitHub release or deployment was created.
+  - Validation output is not a release artifact. Release workflow requires backend/frontend CI, protected `production-release` approval and live-backend signed builds without `CI_ALLOW_EMPTY_CMS_PRERENDER`.
+  - Backend returns at most five news records per category; the UI supports six without inventing a sixth.
+  - WBK/WBBM, PT RSS, signed survey documents and accessible-video content remain institutional dependencies, not completed compliance claims.
+  - Keep unrelated `ops/sql/README.md` and `ops/sql/schema-v1.22.3-personnel-profiles-46f5a6b1.sql` excluded from checkpoint/release commits; their fingerprints remain unchanged.
+
+<!-- checkpoint-tail: SK 127 redesign is verified and integrated locally at 927648d3; Git push, remote CI, release packaging and production deployment remain separately gated. -->
+
+---
