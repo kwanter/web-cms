@@ -1,0 +1,78 @@
+frontend/src/components/public/home-screen.tsx
+  s_4c784b373f8415::t_ac6c305afbd4a6 168
+  s_4c784b373f8415::t_d21999ba7dfa1f 29,164-165,176-178,184,186-187,496
+backend/tests/Feature/IntegrationSyncTest.php
+  s_4c784b373f8415::t_3bc989d98ab428 22-30
+frontend/src/components/public/news-detail-screen.test.tsx
+  s_4c784b373f8415::t_4112602568cee1 72,137
+frontend/src/app/globals.css
+  s_4c784b373f8415::t_d21999ba7dfa1f 9600-9602,9605-9606,9611-9616,9619,9621,9647,9653
+  s_4c784b373f8415::t_e3dfe007392c2d 9810,9819,9829-9855,9859,9866-9867,9872,9874,9882-9891,9929-9974
+  s_4c784b373f8415::t_5b55a48cc54bd4 9975
+backend/app/Services/HomepageService.php
+  s_4c784b373f8415::t_a7a93b2fe584d6 17,161-169,171
+frontend/src/components/cms/rss-source-settings.test.tsx
+  s_4c784b373f8415::t_67291eccefcb31 1-66
+frontend/src/components/public/home-screen.test.tsx
+  s_4c784b373f8415::t_2fc0c71f8f8a4b 245
+  s_4c784b373f8415::t_4112602568cee1 94,240-244,246-253,402
+  s_4c784b373f8415::t_82af3908e2ed7a 362
+backend/app/Services/Integrations/RssSyncService.php
+  s_4c784b373f8415::t_06e458712ed4b4 10,132
+  s_4c784b373f8415::t_a7a93b2fe584d6 55-57,95-131,133-138
+  s_4c784b373f8415::t_87c097a150aa2b 139-140
+frontend/src/components/public/supporting.test.tsx
+  s_4c784b373f8415::t_860ab205629e81 88
+  s_4c784b373f8415::t_4009161ec716b1 1,82-87,89-109
+frontend/src/components/public/supporting.tsx
+  s_4c784b373f8415::t_860ab205629e81 3
+  s_4c784b373f8415::t_8e5115f2d5eb1e 4,6,8,130-149,160-162,187-188,215,217-219
+backend/tests/Feature/JudicialRssSettingsTest.php
+  s_4c784b373f8415::t_9101be8db3acd4 24-39
+  s_4c784b373f8415::t_f6ddf55a1130b1 1-23,40-59
+frontend/src/components/cms/rss-source-settings.tsx
+  s_4c784b373f8415::t_3d12ddbdcfdb40 1-101
+frontend/src/app/globals-sk127.test.ts
+  s_4c784b373f8415::t_4112602568cee1 97-104
+frontend/src/app/cms/dashboard/rss-feeds/page.tsx
+  s_4c784b373f8415::t_3d12ddbdcfdb40 6,84,89
+  s_4c784b373f8415::t_86e24511bffc67 90
+backend/database/migrations/2026_10_25_000002_expand_judicial_feed_sources.php
+  s_4c784b373f8415::t_3d12ddbdcfdb40 1-19,26-46
+  s_4c784b373f8415::t_1c9f4fa8e915db 20-25
+backend/tests/Feature/JudicialRssSyncTest.php
+  s_77dd2fe533e97b::t_6954cbc8c323fe 10,13,246,257
+  s_4c784b373f8415::t_8e9fbce6c546de 73-74,76-78
+  s_77dd2fe533e97b::t_5aba61033c3115 241-245,247-248,258
+  s_77dd2fe533e97b::t_3daa18cabc52d3 1-9,11-12,14-72,75,79-240,249-256,259-268
+backend/tests/Feature/JudicialRssHomepageTest.php
+  s_77dd2fe533e97b::t_3e583e7f597634 1-39,41,44,47-166,174-192
+  s_77dd2fe533e97b::t_852594c809f7af 40,42-43,45-46
+  s_77dd2fe533e97b::t_5370d631b67239 167-173
+plan/judicial-feed-grid.md
+  s_4c784b373f8415::t_26115bd3a91734 1-44
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "42446e38337f0fb7213862b1965c832bec51226c",
+  "prompts": {},
+  "sessions": {
+    "s_4c784b373f8415": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_e8e91a67bffeXhvm5uafF9xat2",
+        "model": "unknown"
+      },
+      "human_author": "ragrin <kwanterpepen@gmail.com>"
+    },
+    "s_77dd2fe533e97b": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_e8cb2f624ffeN0ISukuylb7QHd",
+        "model": "unknown"
+      },
+      "human_author": "ragrin <kwanterpepen@gmail.com>"
+    }
+  }
+}
