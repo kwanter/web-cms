@@ -1,0 +1,53 @@
+frontend/src/app/globals.css
+  s_4c784b373f8415::t_dea482dfebf99c 9393-9395,9398,9400-9402,9405,9411-9435,9472,9497
+  s_4c784b373f8415::t_62dd4483fd3c14 9866-9888
+  s_4c784b373f8415::t_04a37c82eac008 9436-9462
+frontend/src/lib/cms-mappers/application-assets.test.ts
+  s_4c784b373f8415::t_23bbe6f55912d5 1-27
+docs/design/judicial-feed-grid.md
+  s_4c784b373f8415::t_7b7c6ea85cec3b 26-42,70-71,75-76,85-89
+backend/database/migrations/2026_10_25_000003_add_court_hours_settings.php
+  s_4c784b373f8415::t_62dd4483fd3c14 1-23
+docs/ARCHITECTURE.md
+  s_4c784b373f8415::t_885cd130077f1c 37,81,84
+frontend/src/app/cms/dashboard/settings/page.tsx
+  s_4c784b373f8415::t_62dd4483fd3c14 38-41
+frontend/src/components/public/service-tile.tsx
+  s_4c784b373f8415::t_37317751ec5da6 1-59
+frontend/src/app/globals-sk127.test.ts
+  s_4c784b373f8415::t_8610a3524a09d2 105-113
+frontend/src/components/public/supporting.tsx
+  s_4c784b373f8415::t_62dd4483fd3c14 3,42-45,48-61
+frontend/src/components/public/supporting.test.tsx
+  s_4c784b373f8415::t_585fe6fd1f65f7 15-35,43-44
+backend/tests/Feature/CourtHoursSettingsTest.php
+  s_4c784b373f8415::t_585fe6fd1f65f7 1-22,24-29
+  s_4c784b373f8415::t_03518d91b73a35 23
+frontend/src/lib/cms-mappers/shared.ts
+  s_4c784b373f8415::t_dea482dfebf99c 346-347
+frontend/src/components/public/public-frame.tsx
+  s_4c784b373f8415::t_37317751ec5da6 3
+frontend/src/components/public/public-frame.test.tsx
+  s_4c784b373f8415::t_23bbe6f55912d5 39-50
+  s_4c784b373f8415::t_96a624d4e76fa2 1,33-38
+frontend/src/lib/cms-types.ts
+  s_4c784b373f8415::t_dea482dfebf99c 12-13
+frontend/src/app/cms/dashboard/settings/page.test.tsx
+  s_4c784b373f8415::t_28d4826cc0d001 69-86
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "8b502a2b1fafc00e73628ede1d49eedeca4da4f7",
+  "prompts": {},
+  "sessions": {
+    "s_4c784b373f8415": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_e8e91a67bffeXhvm5uafF9xat2",
+        "model": "unknown"
+      },
+      "human_author": "ragrin <kwanterpepen@gmail.com>"
+    }
+  }
+}
