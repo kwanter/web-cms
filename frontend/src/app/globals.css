@@ -9447,21 +9447,11 @@ body[data-contrast="yellow_black"] .pn-translator__select {
   }
 }
 
-/* ── Paired maklumat + greeting ─────────────────────────────────────── */
+/* Maklumat cards share their own row; the greeting follows underneath. */
 .home-pair {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 18px;
-}
-
-@media (min-width: 1025px) {
-  .home-pair {
-    grid-template-columns: 1fr 1fr;
-    align-items: stretch;
-  }
-
-  .home-pair .surface {
-    height: 100%;
-  }
 }
 
 /* ── News grid (independent berita section) ─────────────────────────── */

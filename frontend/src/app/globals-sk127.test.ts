@@ -93,3 +93,15 @@ describe("SK-127 header scoping", () => {
     }
   });
 });
+
+describe("homepage maklumat and greeting rows", () => {
+  it("keeps the maklumat group above the greeting at every breakpoint", () => {
+    const rules = [...sk127Block().matchAll(/\.home-pair\s*\{([^}]*)\}/g)];
+
+    expect(rules.length).toBeGreaterThan(0);
+    for (const rule of rules) {
+      expect(rule[1]).toContain("grid-template-columns: minmax(0, 1fr)");
+      expect(rule[1]).not.toContain("grid-template-columns: 1fr 1fr");
+    }
+  });
+});
