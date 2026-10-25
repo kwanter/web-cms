@@ -1,0 +1,24 @@
+backend/database/seeders/DatabaseSeeder.php
+  s_4c784b373f8415::t_cd2e8a8d08de3e 102-107,118-127
+docs/design/judicial-feed-grid.md
+  s_4c784b373f8415::t_d38df654baa0e7 1-57,59-75
+  s_4c784b373f8415::t_22904ae2d5ee7f 58,76
+backend/tests/Feature/JudicialRssSeederTest.php
+  s_4c784b373f8415::t_dcc7dccf4bc20f 1-57
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "b17af5d3fcb692a13a2a3bc4c109b23026e257d5",
+  "prompts": {},
+  "sessions": {
+    "s_4c784b373f8415": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_e8e91a67bffeXhvm5uafF9xat2",
+        "model": "unknown"
+      },
+      "human_author": "ragrin <kwanterpepen@gmail.com>"
+    }
+  }
+}
