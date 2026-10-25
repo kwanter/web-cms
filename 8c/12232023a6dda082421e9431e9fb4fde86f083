@@ -1,0 +1,29 @@
+ops/sql/README.md
+  s_d359b65ba03a8f::t_10de071b0bc81f 3-5,9-13,15-17,39,45-49,57-60,66-67,79,101,118-119
+ops/sql/schema-v1.22.3-personnel-profiles-46f5a6b1.sql
+  s_4779c4cda417f6::t_4e42bf26557e23 1-735
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "8c12232023a6dda082421e9431e9fb4fde86f083",
+  "prompts": {},
+  "sessions": {
+    "s_4779c4cda417f6": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_eb123a902ffe1LpXBio1O56Hcf",
+        "model": "unknown"
+      },
+      "human_author": "ragrin <kwanterpepen@gmail.com>"
+    },
+    "s_d359b65ba03a8f": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_e8cfb9118ffeqhnvQiMiBYONXz",
+        "model": "unknown"
+      },
+      "human_author": "ragrin <kwanterpepen@gmail.com>"
+    }
+  }
+}
