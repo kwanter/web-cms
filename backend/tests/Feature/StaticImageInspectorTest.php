@@ -28,11 +28,17 @@ class StaticImageInspectorTest extends TestCase
     public static function webpFixtures(): array
     {
         return [
-            'simple lossy webp' => [self::webp(['VP8 ' => "\x00\x00\x00\x00"]), StaticImageInspector::STATIC],
-            'simple lossless webp' => [self::webp(['VP8L' => "\x00\x00\x00\x00"]), StaticImageInspector::STATIC],
-            'extended static webp' => [self::webp(['VP8X' => "\x00\x00\x00\x00"]), StaticImageInspector::STATIC],
-            'extended animated webp flag' => [self::webp(['VP8X' => "\x02\x00\x00\x00"]), StaticImageInspector::ANIMATED],
-            'webp with anmf frames' => [self::webp(['VP8X' => "\x02\x00\x00\x00", 'ANMF' => "\x00\x00\x00\x00"]), StaticImageInspector::ANIMATED],
+            'simple lossy webp' => [self::webp(['VP8 ' => str_repeat("\x00", 10)]), StaticImageInspector::STATIC],
+            'simple lossless webp' => [self::webp(['VP8L' => str_repeat("\x00", 5)]), StaticImageInspector::STATIC],
+            'extended static webp' => [self::webp([
+                'VP8X' => "\x00".str_repeat("\x00", 9),
+                'VP8 ' => str_repeat("\x00", 10),
+            ]), StaticImageInspector::STATIC],
+            'extended animated webp flag' => [self::webp(['VP8X' => "\x02".str_repeat("\x00", 9)]), StaticImageInspector::ANIMATED],
+            'webp with anmf frames' => [self::webp([
+                'VP8X' => "\x02".str_repeat("\x00", 9),
+                'ANMF' => "\x00\x00\x00\x00",
+            ]), StaticImageInspector::ANIMATED],
         ];
     }
 
@@ -54,9 +60,12 @@ class StaticImageInspectorTest extends TestCase
             'truncated png header' => ['image/png', "\x89PNG\r\n\x1a\n\x00\x00"],
             'png truncated mid-chunk' => ['image/png', substr(self::png([]), 0, 30)],
             'png cut inside a chunk payload' => ['image/png', substr(self::png(['acTL' => random_bytes(16)]), 0, 40)],
+            'png missing iend crc' => ['image/png', substr(self::png([]), 0, -4)],
             'truncated webp riff' => ['image/webp', 'RIFF'],
             'webp missing riff magic' => ['image/webp', 'NOTRIFF WEBPDATA'],
             'webp cut inside a chunk' => ['image/webp', substr(self::webp(['VP8 ' => random_bytes(24)]), 0, 16)],
+            'webp has no image chunk' => ['image/webp', self::webp([])],
+            'webp declared riff size exceeds bytes' => ['image/webp', substr_replace(self::webp(['VP8 ' => "\x00\x00\x00\x00"]), pack('V', 100), 4, 4)],
             'foreign mime' => ['image/jpeg', self::png([])],
             'empty bytes' => ['image/png', ''],
         ];
