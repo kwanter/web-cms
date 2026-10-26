@@ -8,6 +8,7 @@ import {
   mapSurveySidebar,
   mapTopicTabsSection,
 } from "./home-sections";
+import { mapHomepageSliderSection } from "./homepage-slider";
 import { mapHomepageKetuaGreeting } from "./shared";
 
 
@@ -43,6 +44,7 @@ export function mapHomeScreenData(
     // the wire shape is unchanged). mapHeroSection's own default cap of 6
     // stays intact for the legacy carousel contract.
     ...mapHeroSection(homepage, { applicationSlideLimit: "all" }),
+    homepageSlider: mapHomepageSliderSection(homepage),
     ...sidebar,
     surveyFormUrl: surveys.formUrl,
     ...mapTopicTabsSection(homepage),

@@ -127,7 +127,7 @@ validation. This is below the 100-LOC scale and unit-testable with byte
 fixtures, but it is new inspection code beyond existing capabilities, so it
 needs the explicit scope decision the plan requires.
 
-## Current Status: Slice 1C Verified
+## Current Status: Packet 1D Verified
 
 The C-02 decision is resolved. Commit `07d941f9` added the approved bounded
 PNG/WebP inspector, and commit `c278d97a` hardened malformed-container
@@ -142,6 +142,12 @@ Slice 1C adds the signed public homepage section, audit/cache observer
 registration, and public/admin wire types. Its contract and snapshot tests pass;
 final read-only review found no blocking issues. No remote push, release, or
 deployment has occurred.
+
+Packet 1C is committed as `05a224ba`. The user-authorized checkpoint is saved in
+`instructions/memory.instructions.md` and committed separately as `2e92247`.
+Packet 1D now maps the section into the homepage view model with safe legacy
+URL handling and rollout defaults. Its code and evidence form the verified local
+commit; no push is authorized.
 
 ### Slice 1B Verification Evidence
 
@@ -210,6 +216,32 @@ Final review confirmed the nullable-relation guard covers a hard-delete race
 between slide selection and eager loading. Media-restore cache invalidation is
 explicitly deferred to Packet 4A, which already includes the restore scenario.
 
+### Packet 1D Verification Evidence
+
+| Check | Actual result | Gate |
+| --- | --- | --- |
+| RED | Missing mapper import first; minimal defaults-only seam then produced 37 expected failures / 3 passes | Confirmed missing item mapping and composition |
+| Dedicated `homepage-slider.test.ts` | 40 tests passed | PASS |
+| Mapper regression set | 4 files / 72 tests passed | PASS |
+| Full frontend suite | 150 files / 1,503 tests passed; 31.28s | PASS |
+| `npm run typecheck` | Passed | PASS |
+| Targeted ESLint and `npm run lint` | Passed | PASS |
+| `npm run build:validation` | Passed; validation-only prerender fixture gate | PASS, not a release artifact |
+| `npm run check:client-boundary` | 160 static files scanned; no transport/HMAC/secret markers | PASS |
+| `npm run check:isr-manifest` | Source classification and prerender inventory consistent | PASS |
+
+Tests exercise the real public-media resolver with distinct public and CMS API
+origins. They pin null/missing section defaults, empty configured sections,
+preserved alt/text/order/CTA, public-media URL shapes, unsafe legacy CTA removal,
+invalid image exclusion, and homepage composition without replacing the banner.
+Vitest emitted its existing native-config-loader advisory; no suppression or
+configuration change was added. No new coverage measurement or browser check
+was performed for this data-only packet. Later integrated gates remain required.
+Independent review found no scoped defects. A candidate restriction on `..`
+path segments was not adopted: the approved CTA contract permits same-site
+root-relative paths and does not require a `/storage/` boundary. Existing media
+resolver behavior was preserved; shared helper hardening is outside Packet 1D.
+
 ### Next Action
 
-1. Proceed to Slice 1D after the local commit. Do not push.
+1. Continue with the separate Packet 1E UI work. Do not push.
