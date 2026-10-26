@@ -127,7 +127,7 @@ validation. This is below the 100-LOC scale and unit-testable with byte
 fixtures, but it is new inspection code beyond existing capabilities, so it
 needs the explicit scope decision the plan requires.
 
-## Current Status: Packet 1D Verified
+## Current Status: Packet 1E Verified
 
 The C-02 decision is resolved. Commit `07d941f9` added the approved bounded
 PNG/WebP inspector, and commit `c278d97a` hardened malformed-container
@@ -148,6 +148,10 @@ Packet 1C is committed as `05a224ba`. The user-authorized checkpoint is saved in
 Packet 1D now maps the section into the homepage view model with safe legacy
 URL handling and rollout defaults. Its code and evidence form the verified local
 commit; no push is authorized.
+
+Packet 1D is committed as `be42d53d`. Packet 1E renders the first slide below
+the unchanged banner, ahead of services. Its TDD checks, browser verification,
+and independent review are complete and recorded in the local changeset.
 
 ### Slice 1B Verification Evidence
 
@@ -242,6 +246,69 @@ path segments was not adopted: the approved CTA contract permits same-site
 root-relative paths and does not require a `/storage/` boundary. Existing media
 resolver behavior was preserved; shared helper hardening is outside Packet 1D.
 
+### Packet 1E Verification Evidence
+
+| Check | Actual result | Gate |
+| --- | --- | --- |
+| RED | Missing component import; placement failed for absent slider region/heading, while existing services passed | Confirmed missing render and composition |
+| Component and placement tests | 9 tests passed | PASS |
+| Component/placement/frame/home regression set | 4 files / 33 tests passed | PASS |
+| Full frontend suite | 152 files / 1,512 tests passed; 24.08s | PASS |
+| `npm run typecheck` and `npm run lint` | Passed after fixes | PASS |
+| `npm run build:validation` | Passed on retry after a transient `ENOTEMPTY` in `.next/standalone`; no files manually removed | PASS, not a release artifact |
+| Client-boundary and ISR checks | 160 static files scanned; source classification and prerender inventory consistent | PASS |
+| Secret scanner with Next production-mode env loading | Two configured local signing values scanned across static/server/standalone output; no matches | PASS for this validation output |
+| Browser: 375px and 1440px | Four contrast modes, no horizontal overflow, one h1/banner, banner-slider-services order, no console/runtime errors | PASS |
+| Keyboard CTA | Enter navigated to `/hubungi-kami` in the same tab at both widths; target 195.53 by 44 CSS pixels | PASS |
+| Text and focus contrast | Minimum description 7.53:1, CTA 10.58:1, focus outline 8.65:1 | PASS |
+| Long-content browser stress | 180-character title and 1,000-character description at 200% text scale; 375/759/760/1440px | PASS after grid fix |
+| Independent reviewer verdict | SHIP at Packet 1E scope; all listed findings resolved or accepted with evidence | PASS |
+
+The first desktop implementation clipped long content because the text panel
+was absolutely positioned inside an overflow-hidden, image-sized frame. The
+browser regression reproduced a panel top of -1,132.875px against a slide top
+of 383px at 760px width. Grid stacking keeps the panel in normal flow and grows
+the image area with it. A light outline replaces amber on the red panel, whose
+initial adjacent contrast was only 1.79:1. Yellow-black mode deliberately keeps
+the inherited yellow-on-black CTA (17.95:1 text contrast). Controls, timers,
+autoplay, and image-error recovery remain with later packets.
+
+Browser checks used a disposable SQLite database, process-only environment
+overrides, existing local images, labeled fixture text, and real signed public
+reads. No production DB, `.env`, shared banner/service component, or API contract
+was modified. The temporary servers were stopped. The fixture harness initially
+inherited the cPanel public-disk root; its local process override corrected the
+503 without changing backend source. Screenshots and JSON evidence are under
+`/private/var/folders/23/hh55t78x5m9_gd3jqpq3wd040000gn/T/opencode/slider-1e-3JgiY2/`.
+
+Antislop was explicitly selected for implementation-time checks. The local
+Impeccable context launcher was not executable; existing `PRODUCT.md`,
+`DESIGN.md`, code, and the approved layout B supplied the fallback context.
+This was a narrow extension, not a redesign. Next dev regenerated one heading
+level in `frontend/AGENTS.md`; the generated block is retained, not hand-edited.
+No new coverage measurement was performed; later integrated gates remain open.
+The first bare-shell secret scan refused to run because its environment lacked
+signing values. Loading the same local environment used by Next via
+`@next/env.loadEnvConfig(process.cwd(), false)` and importing the existing
+scanner passed without changing the scanner or printing values. This is not
+release-package or production-secret verification.
+
+#### UI Delivery Gate: Packet 1E Only
+
+- Hard gate: PASS. Escaped configured content, optional empty omission, no
+  fabricated production assets, working same-tab CTA, keyboard focus, minimum
+  touch target, and AA text/non-text contrast are covered by tests and browser
+  evidence above. Fixture text is visibly labeled and confined to disposable DB.
+- Purpose gate: PASS. The solid red panel makes configured text readable over
+  arbitrary photos. Grid stacking preserves the approved overlay and long-text
+  resilience; the mobile stack preserves reading order.
+- Liveliness: PASS. ENERGY 1 / RHYTHM 1 / MOTION 1 inherits the established court
+  palette and typography; static presentation matches this packet's scope.
+- Craft and quality: PASS. Real signed reads, both viewport classes, all four
+  contrast variants, 200% text stress, focus, and actual CTA navigation were
+  exercised. The reviewer verified the listed fixes and returned SHIP at this
+  packet's scope, not a whole-site accessibility approval.
+
 ### Next Action
 
-1. Continue with the separate Packet 1E UI work. Do not push.
+1. Continue with Packet 1F CMS creation. Do not push.

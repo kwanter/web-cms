@@ -1,0 +1,122 @@
+/* Homepage information slider (Packet 1E): approved layout B — a readable
+ * solid dark-red text panel over the slide image on desktop, stacked beneath
+ * the image below 760px (spec §7). Court tokens only; SK-127 restraint keeps
+ * the 10px surface radius and one warm shadow. Static render: no transitions
+ * belong to this packet (MOTION 1 per slice). */
+
+.slider {
+  width: 100%;
+  padding: 0 16px;
+}
+
+/* Matches the banner frame: same max width and centered gutters. */
+.frame {
+  max-width: 1392px;
+  margin: 0 auto;
+}
+
+.slide {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  position: relative;
+  overflow: hidden;
+  margin: 0;
+  border: 1px solid rgba(115, 74, 45, 0.16);
+  border-radius: 10px;
+  background: var(--surface, #f6f1eb);
+  box-shadow: 0 10px 24px rgba(78, 30, 16, 0.08);
+}
+
+/* Explicit media frame dimensions reserve space before the image loads. */
+.media {
+  grid-area: 1 / 1;
+  align-self: stretch;
+  position: relative;
+  aspect-ratio: 1600 / 700;
+}
+
+.image {
+  object-fit: cover;
+  object-position: center;
+}
+
+.panel {
+  grid-area: 1 / 1;
+  align-self: end;
+  justify-self: start;
+  z-index: 1;
+  box-sizing: border-box;
+  max-width: min(560px, calc(100% - 48px));
+  min-width: 0;
+  margin: 24px;
+  padding: 20px 24px;
+  overflow-wrap: anywhere;
+  border-radius: 10px;
+  background: var(--brand-main, #8d1f16);
+  color: #fffaf5;
+  box-shadow: 0 10px 24px rgba(37, 8, 5, 0.24);
+}
+
+.title {
+  margin: 0 0 8px;
+  font-family: var(--font-display), Georgia, serif;
+  font-weight: 400;
+  font-size: clamp(1.3rem, 1.1rem + 0.8vw, 1.8rem);
+  line-height: 1.2;
+  text-wrap: balance;
+  color: #fffaf5;
+}
+
+.description {
+  margin: 0;
+  font-size: calc(1rem * var(--user-font-scale, 1));
+  line-height: 1.6;
+  color: rgba(255, 250, 245, 0.92);
+}
+
+.cta {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin-top: 12px;
+  padding: 0 22px;
+  border: 1.5px solid rgba(255, 250, 245, 0.55);
+  border-radius: 12px;
+  background: var(--brand-deep, #6b1111);
+  color: #fffaf5;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.cta:hover {
+  background: #4a0e0e;
+}
+
+.cta:focus-visible {
+  outline: 3px solid #fffaf5;
+  outline-offset: 2px;
+}
+
+/* Text below the image on phones; the panel flows under the media frame
+ * inside the rounded slide so long content grows without clipping. */
+@media (max-width: 759px) {
+  .media {
+    aspect-ratio: 16 / 9;
+  }
+
+  .panel {
+    grid-area: 2 / 1;
+    justify-self: stretch;
+    max-width: none;
+    margin: 0;
+    border-radius: 0;
+  }
+}
+
+/* High-contrast mode re-colors shell links to black; on the dark panel the
+ * CTA keeps its light-on-red pairing instead (readable, mode-safe). */
+:global(body[data-contrast="high"] .public-shell) .cta {
+  background: var(--brand-main, #7a110c);
+  color: #fffaf5;
+  text-decoration: none;
+}
