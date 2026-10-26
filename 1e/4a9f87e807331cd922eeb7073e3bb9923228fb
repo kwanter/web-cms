@@ -1,0 +1,67 @@
+docs/ARCHITECTURE.md
+  s_3b47aec2141b40::t_ffa39427717b99 76
+  s_3b47aec2141b40::t_78f652b0465497 75
+plan/homepage-slider.md
+  s_3b47aec2141b40::t_ffa39427717b99 825,828,835,838-842
+  s_3b47aec2141b40::t_369781d829d303 837
+frontend/src/components/cms/homepage-slide-editor.test.tsx
+  s_aafc91f833a75b::t_1c6029d97ca029 343-454,456-464,466-469,472-535
+  s_aafc91f833a75b::t_4a5ec7843183d1 26
+  s_aafc91f833a75b::t_587ce766ff755b 32-50
+  s_aafc91f833a75b::t_0c041969b01f44 134-136
+  s_aafc91f833a75b::t_733e8dc1be89c6 455,465,470-471
+  s_aafc91f833a75b::t_c761b7d02ef8c7 98-110,115-117
+  s_aafc91f833a75b::t_e1564b1a1bd360 5-13,15-18,23
+  s_aafc91f833a75b::t_ac9212d0e8a388 537-599
+  s_aafc91f833a75b::t_97b34e9a13a295 111-114
+  s_aafc91f833a75b::t_e2e72719ad41ae 137
+  s_aafc91f833a75b::t_bd79f262018c60 536
+frontend/src/app/cms/dashboard/homepage-slides/[id]/edit/page.tsx
+  s_aafc91f833a75b::t_babac2afacdf62 1-15
+plan/homepage-slider-verification.md
+  s_3b47aec2141b40::t_ffa39427717b99 624-627,630-677
+  s_3b47aec2141b40::t_369781d829d303 628-629
+frontend/src/components/cms/homepage-slide-editor.tsx
+  s_aafc91f833a75b::t_a9b22c6b3ea336 38,40-42
+  s_aafc91f833a75b::t_ad8eb215535aa6 80-81
+  s_aafc91f833a75b::t_e2172eea36636a 279,287-292
+  s_aafc91f833a75b::t_c5da6b26ed879c 107,112-119,124,126-151,163-165,178-180
+  s_aafc91f833a75b::t_9f38ebbca7c4ac 192-215,223,227-228,236-260,264-266
+  s_aafc91f833a75b::t_898b46dacb03db 14
+frontend/src/app/cms/dashboard/homepage-slides/page.test.tsx
+  s_aafc91f833a75b::t_88f28de3d28693 8-10,23-25
+  s_aafc91f833a75b::t_148e878429c2f7 126-131,135-185,187-188,190-258
+  s_aafc91f833a75b::t_445f173f98b630 186
+frontend/src/app/cms/dashboard/homepage-slides/page.tsx
+  s_aafc91f833a75b::t_0a03817908b3d2 4
+  s_aafc91f833a75b::t_7d3065e699767f 45-49,56,61-63,65-70
+  s_3b47aec2141b40::t_8eba9d380cee97 50-51,201,210
+  s_aafc91f833a75b::t_0e95b0eccdd0b3 52-55,57-60,64
+  s_aafc91f833a75b::t_448b67cce168cf 110,116,123
+  s_aafc91f833a75b::t_9e4d631e56c639 7,19
+  s_aafc91f833a75b::t_30d59c22bb3a92 157-178,196-200,202-209,211-215
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "1e4a9f87e807331cd922eeb7073e3bb9923228fb",
+  "prompts": {},
+  "sessions": {
+    "s_3b47aec2141b40": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_e8a44bbc7ffeOs487cleBghvzO",
+        "model": "unknown"
+      },
+      "human_author": "ragrin <kwanterpepen@gmail.com>"
+    },
+    "s_aafc91f833a75b": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_e87b30827ffetrGkzbW3NlLd38",
+        "model": "unknown"
+      },
+      "human_author": "ragrin <kwanterpepen@gmail.com>"
+    }
+  }
+}
