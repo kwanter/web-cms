@@ -5,6 +5,9 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 const mocks = vi.hoisted(() => ({
   searchQuery: "",
   replace: vi.fn(),
+  adminDelete: vi.fn(),
+  adminDuplicate: vi.fn(),
+  adminRestore: vi.fn(),
 }));
 
 vi.mock("next/navigation", () => ({
@@ -17,6 +20,9 @@ vi.mock("@/lib/cms-admin-client", () => ({
   adminList: vi.fn(),
   resolveAdminAssetUrl: (path: string | null) =>
     path ? `http://cms.test${path}` : null,
+  adminDelete: mocks.adminDelete,
+  adminDuplicate: mocks.adminDuplicate,
+  adminRestore: mocks.adminRestore,
 }));
 
 import { adminList } from "@/lib/cms-admin-client";
@@ -117,15 +123,139 @@ it("renders paginated rows with thumbnail, title, order, and active status", asy
   expect(screen.getByText(slideWithoutImage.title)).toHaveClass("break-words");
 });
 
-it("keeps an edit-free, delete-free list before Slice 2 ships actions", async () => {
+it("offers an accessible edit link and delete button on every row", async () => {
+  vi.mocked(adminList).mockResolvedValue({
+    data: [slideWithImage, slideWithoutImage],
+    meta: slideMeta(2, 1),
+  } as AdminPaginatedResponse<AdminHomepageSlide>);
+
   render(<HomepageSlidesPage />);
 
   expect(await screen.findByText("Slide Pembuka")).toBeInTheDocument();
-  expect(screen.queryByRole("button", { name: /hapus/i })).not.toBeInTheDocument();
-  expect(screen.queryByRole("link", { name: /edit/i })).not.toBeInTheDocument();
+
+  const editActive = screen.getByRole("link", { name: "Edit Slide Pembuka" });
+  expect(editActive).toHaveAttribute(
+    "href",
+    "/cms/dashboard/homepage-slides/7/edit",
+  );
   expect(
-    screen.queryByRole("link", { name: /homepage-slides\/7\/edit/ }),
-  ).not.toBeInTheDocument();
+    screen.getByRole("button", { name: "Hapus Slide Pembuka" }),
+  ).toBeInTheDocument();
+
+  const editInactive = screen.getByRole("link", {
+    name: new RegExp(`^Edit ${slideWithoutImage.title}$`),
+  });
+  expect(editInactive).toHaveAttribute(
+    "href",
+    "/cms/dashboard/homepage-slides/8/edit",
+  );
+  expect(
+    screen.getByRole("button", { name: `Hapus ${slideWithoutImage.title}` }),
+  ).toBeInTheDocument();
+});
+
+it("cancels deletion without any API call and explains that media stays saved", async () => {
+  render(<HomepageSlidesPage />);
+  const user = userEvent.setup();
+  await screen.findByText("Slide Pembuka");
+
+  await user.click(screen.getByRole("button", { name: "Hapus Slide Pembuka" }));
+
+  const dialog = screen.getByRole("dialog");
+  expect(within(dialog).getByText("Hapus Slide")).toBeInTheDocument();
+  expect(within(dialog).getByText(/tetap tersimpan/)).toBeInTheDocument();
+
+  await user.click(within(dialog).getByRole("button", { name: "Batal" }));
+
+  await waitFor(() =>
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
+  );
+  expect(mocks.adminDelete).not.toHaveBeenCalled();
+  expect(adminList).toHaveBeenCalledTimes(1);
+});
+
+it("keeps the dialog open with a visible retry error when deletion fails, then succeeds on retry", async () => {
+  mocks.adminDelete.mockRejectedValueOnce(new Error("Hapus gagal"));
+  render(<HomepageSlidesPage />);
+  const user = userEvent.setup();
+  await screen.findByText("Slide Pembuka");
+
+  await user.click(screen.getByRole("button", { name: "Hapus Slide Pembuka" }));
+  const dialog = screen.getByRole("dialog");
+  await user.click(
+    within(dialog).getByRole("button", { name: "Hapus" }),
+  );
+
+  expect(
+    await within(dialog).findByText("Gagal menghapus slide. Coba lagi."),
+  ).toBeInTheDocument();
+  expect(within(dialog).getByText("Hapus Slide")).toBeInTheDocument();
+  expect(mocks.adminDelete).toHaveBeenCalledTimes(1);
+  expect(adminList).toHaveBeenCalledTimes(1);
+
+  mocks.adminDelete.mockResolvedValueOnce(undefined);
+  await user.click(
+    within(screen.getByRole("dialog")).getByRole("button", {
+      name: "Hapus",
+    }),
+  );
+
+  await waitFor(() =>
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
+  );
+  expect(mocks.adminDelete).toHaveBeenCalledTimes(2);
+  await waitFor(() => expect(adminList).toHaveBeenCalledTimes(2));
+  expect(await screen.findByText("Slide Pembuka")).toBeInTheDocument();
+  expect(screen.queryByText("Gagal menghapus slide. Coba lagi.")).not.toBeInTheDocument();
+});
+
+it("refetches rows after deletion and clamps the page back into range", async () => {
+  mocks.searchQuery = "page=2";
+  vi.mocked(adminList)
+    .mockResolvedValueOnce({
+      data: [{ ...slideWithImage, id: 16, title: "Slide Terakhir" }],
+      meta: slideMeta(16, 2, 2),
+    } as AdminPaginatedResponse<AdminHomepageSlide>)
+    .mockResolvedValueOnce({
+      data: [],
+      meta: slideMeta(15, 1, 1),
+    } as AdminPaginatedResponse<AdminHomepageSlide>)
+    .mockResolvedValue({
+      data: [slideWithImage],
+      meta: slideMeta(15, 1, 1),
+    } as AdminPaginatedResponse<AdminHomepageSlide>);
+
+  const { rerender } = render(<HomepageSlidesPage />);
+  mocks.replace.mockImplementation((url: string) => {
+    mocks.searchQuery = url.split("?")[1] ?? "";
+    rerender(<HomepageSlidesPage />);
+  });
+
+  expect(await screen.findByText("Slide Terakhir")).toBeInTheDocument();
+
+  const user = userEvent.setup();
+  await user.click(screen.getByRole("button", { name: "Hapus Slide Terakhir" }));
+  await user.click(
+    within(screen.getByRole("dialog")).getByRole("button", {
+      name: "Hapus",
+    }),
+  );
+
+  await waitFor(() => {
+    expect(mocks.replace).toHaveBeenCalledWith(
+      "/cms/dashboard/homepage-slides",
+      { scroll: false },
+    );
+  });
+  expect(await screen.findByText("Slide Pembuka")).toBeInTheDocument();
+  expect(adminList).toHaveBeenLastCalledWith(
+    "admin/homepage-slides",
+    { page: 1 },
+    expect.any(AbortSignal),
+  );
+  await waitFor(() =>
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
+  );
 });
 
 it("shows a loading state before rows arrive without claiming an empty list", async () => {

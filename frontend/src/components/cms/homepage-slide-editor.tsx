@@ -11,7 +11,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { useResourceForm } from "@/hooks/use-resource-form";
-import { adminCreate, resolveAdminAssetUrl, ValidationError } from "@/lib/cms-admin-client";
+import { adminCreate, adminShow, adminUpdate, resolveAdminAssetUrl, ValidationError } from "@/lib/cms-admin-client";
 
 import type { AdminHomepageSlide, AdminMediaFile, AdminResourceResponse } from "@/lib/cms-admin-types";
 
@@ -35,9 +35,11 @@ type SlideFieldErrors = Partial<Record<keyof SlideForm, string>>;
 // on create/update remains the authoritative C-02 gate.
 const SLIDE_IMAGE_MIME = new Set(["image/jpeg", "image/png", "image/webp"]);
 
-function validateSlide(form: SlideForm): SlideFieldErrors {
+function validateSlide(form: SlideForm, requireMedia: boolean): SlideFieldErrors {
   const errors: SlideFieldErrors = {};
-  if (form.media_file_id === null) {
+  // Create always needs an image; an existing image-less record stays
+  // repairable and the server (not the browser) gates activation on media.
+  if (requireMedia && form.media_file_id === null) {
     errors.media_file_id = "Pilih gambar slide terlebih dahulu.";
   }
   if (!form.image_alt.trim()) {
@@ -75,6 +77,8 @@ function validateSlide(form: SlideForm): SlideFieldErrors {
   }
   if (!Number.isInteger(form.sort_order) || form.sort_order < 0) {
     errors.sort_order = "Urutan harus berupa bilangan bulat minimal 0.";
+  } else if (form.sort_order > 2147483647) {
+    errors.sort_order = "Urutan maksimal 2147483647.";
   }
   return errors;
 }
@@ -100,18 +104,51 @@ function FieldError({ id, message }: { id: string; message: string }) {
   );
 }
 
-export default function HomepageSlideEditor() {
+export default function HomepageSlideEditor({ slideId }: { slideId?: number }) {
   const [selectedMedia, setSelectedMedia] = useState<AdminMediaFile | null>(null);
   const [mediaError, setMediaError] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<SlideFieldErrors | null>(null);
   const [pickerOpen, setPickerOpen] = useState(false);
+  // The loaded record, kept separate from any newly picked media file so the
+  // persisted image preview never fabricates an AdminMediaFile object.
+  const [loadedSlide, setLoadedSlide] = useState<AdminHomepageSlide | null>(null);
+  // Tracks the load outcome: the dirty guard enables only on success, and a
+  // failed load must never leave an unsafe save button reachable.
+  const [loadState, setLoadState] = useState<"loading" | "ready" | "failed">(
+    slideId ? "loading" : "ready",
+  );
   // Once the admin edits the alternative text, later media replacements must
   // never overwrite it. Prefill only happens while the field is untouched.
   const [altTouched, setAltTouched] = useState(false);
 
-  const { form, setField, saving, error, setError, submit } = useResourceForm({
+  const { form, setField, loading, saving, error, setError, submit } = useResourceForm({
     initial: EMPTY,
-    loadErrorMessage: "Gagal memuat slide.",
+    loadKey: slideId,
+    load: slideId
+      ? async () => {
+          try {
+            const { data } = await adminShow<
+              AdminResourceResponse<AdminHomepageSlide>
+            >("admin/homepage-slides", slideId);
+            setLoadedSlide(data);
+            setLoadState("ready");
+            return {
+              media_file_id: data.media_file_id,
+              image_alt: data.image_alt,
+              title: data.title,
+              description: data.description,
+              button_label: data.button_label ?? "",
+              button_url: data.button_url ?? "",
+              sort_order: data.sort_order,
+              is_active: data.is_active,
+            };
+          } catch (err) {
+            setLoadState("failed");
+            throw err;
+          }
+        }
+      : undefined,
+    loadErrorMessage: "Gagal memuat slide. Kembali ke daftar dan coba lagi.",
     successPath: "/cms/dashboard/homepage-slides",
     mapSaveError: (err) => {
       if (err instanceof ValidationError) {
@@ -123,7 +160,9 @@ export default function HomepageSlideEditor() {
       return err instanceof Error ? err.message : "Gagal menyimpan";
     },
   });
-  useFormDirty({ ...form, media: selectedMedia?.id ?? null }, true);
+  // The dirty baseline is captured on the first render after the load
+  // succeeded, so a freshly loaded record is never reported as edited.
+  useFormDirty({ ...form, media: selectedMedia?.id ?? null }, loadState === "ready");
 
   function handleMediaSelect(file: AdminMediaFile) {
     const reason = rejectMediaReason(file);
@@ -136,7 +175,9 @@ export default function HomepageSlideEditor() {
     setError(null);
     setSelectedMedia(file);
     setField("media_file_id", file.id);
-    if (!altTouched) setField("image_alt", file.alt_text ?? "");
+    // Create mode prefills from the media file; edit mode keeps the loaded
+    // author alt even when the field was never touched.
+    if (!slideId && !altTouched) setField("image_alt", file.alt_text ?? "");
   }
 
   function clearCta() {
@@ -148,7 +189,30 @@ export default function HomepageSlideEditor() {
   }
 
   const localErrors = fieldErrors ?? {};
-  const previewSrc = resolveAdminAssetUrl(selectedMedia?.url);
+  // A newly picked file wins; otherwise show the persisted slide image.
+  const previewSrc = resolveAdminAssetUrl(
+    selectedMedia?.url ?? loadedSlide?.image_url,
+  );
+
+  if (loading) {
+    return <p role="status" className="text-muted-foreground">Memuat slide...</p>;
+  }
+
+  if (loadState === "failed") {
+    // No form on a failed load: unreachable controls cannot submit stale or
+    // empty values, and the dirty guard stayed disabled the whole time.
+    return (
+      <div className="max-w-2xl space-y-4">
+        <h1 className="text-2xl font-bold">Edit Slide</h1>
+        <p role="alert" className="text-[var(--brand-deep)]">
+          {error}
+        </p>
+        <Button type="button" variant="outline" className="min-h-11" asChild>
+          <Link href="/cms/dashboard/homepage-slides">Kembali ke daftar</Link>
+        </Button>
+      </div>
+    );
+  }
 
   return (
     <form
@@ -156,14 +220,12 @@ export default function HomepageSlideEditor() {
       className="max-w-2xl space-y-6"
       onSubmit={(event) => {
         event.preventDefault();
-        const errors = validateSlide(form);
+        const errors = validateSlide(form, !slideId);
         setFieldErrors(Object.keys(errors).length > 0 ? errors : null);
         if (Object.keys(errors).length > 0) return;
         void submit(async () => {
-          await adminCreate<AdminResourceResponse<AdminHomepageSlide>>(
-            "admin/homepage-slides",
-            {
-              media_file_id: form.media_file_id,
+          if (slideId) {
+            const payload: Record<string, unknown> = {
               image_alt: form.image_alt.trim(),
               title: form.title.trim(),
               description: form.description.trim(),
@@ -171,12 +233,37 @@ export default function HomepageSlideEditor() {
               button_url: form.button_url.trim() || null,
               sort_order: form.sort_order,
               is_active: form.is_active,
-            },
-          );
+            };
+            // Omit media_file_id unless a replacement was picked: resending
+            // the unchanged id would re-validate a trashed/missing media row
+            // and block permitted text repairs or deactivation.
+            if (selectedMedia) payload.media_file_id = form.media_file_id;
+            await adminUpdate<AdminResourceResponse<AdminHomepageSlide>>(
+              "admin/homepage-slides",
+              slideId,
+              payload,
+            );
+          } else {
+            await adminCreate<AdminResourceResponse<AdminHomepageSlide>>(
+              "admin/homepage-slides",
+              {
+                media_file_id: form.media_file_id,
+                image_alt: form.image_alt.trim(),
+                title: form.title.trim(),
+                description: form.description.trim(),
+                button_label: form.button_label.trim() || null,
+                button_url: form.button_url.trim() || null,
+                sort_order: form.sort_order,
+                is_active: form.is_active,
+              },
+            );
+          }
         });
       }}
     >
-      <h1 id="slide-form-title" className="text-2xl font-bold">Tambah Slide</h1>
+      <h1 id="slide-form-title" className="text-2xl font-bold">
+        {slideId ? "Edit Slide" : "Tambah Slide"}
+      </h1>
       {error && (
         <p role="alert" className="text-[var(--brand-deep)]">
           {error}
@@ -189,7 +276,7 @@ export default function HomepageSlideEditor() {
         <Label>Gambar slide</Label>
         <div className="flex items-center gap-3">
           <Button type="button" variant="outline" className="min-h-11" onClick={() => setPickerOpen(true)}>
-            {selectedMedia ? "Ganti gambar" : "Pilih gambar"}
+            {selectedMedia || (slideId && loadedSlide?.image_url) ? "Ganti gambar" : "Pilih gambar"}
           </Button>
           {selectedMedia && (
             <span className="min-w-0 break-all text-sm text-muted-foreground">
@@ -197,6 +284,12 @@ export default function HomepageSlideEditor() {
             </span>
           )}
         </div>
+        {!selectedMedia && slideId && !loadedSlide?.image_url && (
+          <p className="text-[var(--brand-deep)]">
+            Gambar tidak tersedia. Pilih gambar pengganti untuk memulihkan
+            slide ini.
+          </p>
+        )}
         {previewSrc && (
           <Image
             src={previewSrc}

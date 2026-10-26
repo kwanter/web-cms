@@ -822,19 +822,24 @@ Owner: designer. Blocked by 2A and 2A-doc. Size M, five files:
 - Modify the slide editor/test and slide list page/test.
 - Create `frontend/src/app/cms/dashboard/homepage-slides/[id]/edit/page.tsx`.
 
-- [ ] RED: edit link loads the selected ID, immutable omitted values survive,
+- [x] RED: edit link loads the selected ID, immutable omitted values survive,
   order/active inputs submit correctly, failed load disables unsafe save,
   delete confirmation/cancel/error/success work and pagination refetches.
-- [ ] GREEN: add edit mode with `adminShow`/`adminUpdate`, numeric order input,
+- [x] GREEN: add edit mode with `adminShow`/`adminUpdate`, numeric order input,
   and status. Reuse `useResourceActions` and `ResourceDeleteDialog`; explain
   that the image is retained. Mirror the existing personnel-profile edit route:
   a `'use client'` page reads `useParams<{ id: string }>()`, validates
   `Number(id)` as a positive safe integer, and passes it to the client editor.
   Invalid IDs render a labelled error without fetching or saving. Do not add
   dead controls or permissive staff navigation.
-- [ ] VERIFY: run editor/page tests and typecheck; browser-edit an active slide,
+- [x] VERIFY: run editor/page tests and typecheck; browser-edit an active slide,
   reorder two records, deactivate one, cancel then confirm deletion of another.
-- [ ] COMMIT: `feat(slider): edit and delete homepage slides in CMS`.
+- [x] COMMIT: `feat(slider): edit and delete homepage slides in CMS`.
+
+Verification passed on 2026-10-26: 26 focused tests, 1,539 frontend tests,
+typecheck, lint, production build, and real-API browser smoke. Independent
+review returned SHIP. See the Packet 2B evidence in
+`plan/homepage-slider-verification.md`. Packet 2C remains unstarted.
 
 #### Packet 2C: Navigate multiple published slides manually
 

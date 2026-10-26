@@ -1,9 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { Suspense } from "react";
+import { Suspense, useState } from "react";
 
 import { Pagination } from "@/components/cms/pagination";
+import { ResourceDeleteDialog } from "@/components/cms/resource-delete-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -15,6 +16,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { usePaginatedList } from "@/hooks/use-paginated-list";
+import { useResourceActions } from "@/hooks/use-resource-actions";
 import { adminList, resolveAdminAssetUrl } from "@/lib/cms-admin-client";
 
 import type { AdminHomepageSlide, AdminPaginatedResponse } from "@/lib/cms-admin-types";
@@ -39,6 +41,32 @@ function HomepageSlidesContent() {
           signal,
         ),
     });
+
+  const actions = useResourceActions<AdminHomepageSlide>({
+    basePath: "admin/homepage-slides",
+    refetch,
+  });
+
+  // confirmDelete deliberately swallows rejections, so failure is tracked
+  // from the hook's own signals: on
+  // success it clears deleteTarget before the delete flight ends, so a target
+  // that survives the ended flight means the deletion failed. Detecting the
+  // flight transition with previous-value state during render follows the
+  // documented "adjusting state on prop change" pattern.
+  const [deleteError, setDeleteError] = useState<string | null>(null);
+  const [prevDeleting, setPrevDeleting] = useState(false);
+  if (prevDeleting !== actions.deleting) {
+    setPrevDeleting(actions.deleting);
+    if (prevDeleting && !actions.deleting && actions.deleteTarget) {
+      setDeleteError("Gagal menghapus slide. Coba lagi.");
+    }
+    if (actions.deleting) setDeleteError(null);
+  }
+
+  function requestDelete(slide: AdminHomepageSlide) {
+    setDeleteError(null);
+    actions.requestDelete(slide);
+  }
 
   return (
     <div className="space-y-4">
@@ -79,19 +107,20 @@ function HomepageSlidesContent() {
               <TableHead>Judul</TableHead>
               <TableHead>Urutan</TableHead>
               <TableHead>Status</TableHead>
+              <TableHead className="w-36">Aksi</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
             {loading ? (
               <TableRow>
-                <TableCell colSpan={4} className="h-16 text-muted-foreground">
+                <TableCell colSpan={5} className="h-16 text-muted-foreground">
                   <span role="status">Memuat slide...</span>
                 </TableCell>
               </TableRow>
             ) : slides.length === 0 && !error ? (
               <TableRow>
                 <TableCell
-                  colSpan={4}
+                  colSpan={5}
                   className="h-24 text-center text-muted-foreground"
                 >
                   Tidak ada slide ditemukan.
@@ -125,6 +154,28 @@ function HomepageSlidesContent() {
                         {slide.is_active ? "Aktif" : "Nonaktif"}
                       </Badge>
                     </TableCell>
+                    <TableCell>
+                      <div className="flex items-center gap-2">
+                        <Button asChild variant="outline" size="sm" className="min-h-11">
+                          <Link
+                            href={`/cms/dashboard/homepage-slides/${slide.id}/edit`}
+                            aria-label={`Edit ${slide.title}`}
+                          >
+                            Edit
+                          </Link>
+                        </Button>
+                        <Button
+                          type="button"
+                          variant="destructive"
+                          size="sm"
+                          className="min-h-11"
+                          aria-label={`Hapus ${slide.title}`}
+                          onClick={() => requestDelete(slide)}
+                        >
+                          Hapus
+                        </Button>
+                      </div>
+                    </TableCell>
                   </TableRow>
                 );
               })
@@ -142,6 +193,26 @@ function HomepageSlidesContent() {
           onPageChange={setPage}
         />
       </div>
+
+      <ResourceDeleteDialog
+        open={!!actions.deleteTarget}
+        title="Hapus Slide"
+        description={
+          <span className="[[role=dialog]:has(&)_button]:min-h-11 [[role=dialog]:has(&)_button]:min-w-11">
+            Hapus slide &ldquo;{actions.deleteTarget?.title}&rdquo;? Slide
+            tidak akan tampil lagi di slider, tetapi gambar atau berkas
+            medianya tetap tersimpan di Media Library.
+            {deleteError && (
+              <span role="alert" className="mt-2 block text-[var(--brand-deep)]">
+                {deleteError}
+              </span>
+            )}
+          </span>
+        }
+        deleting={actions.deleting}
+        onCancel={actions.cancelDelete}
+        onConfirm={actions.confirmDelete}
+      />
     </div>
   );
 }

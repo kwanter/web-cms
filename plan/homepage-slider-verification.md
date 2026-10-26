@@ -621,3 +621,57 @@ key corrected the export without modifying runtime validation or hand-editing JS
 The export procedure reuses 1H's isolated environment and a separate disposable
 file-backed SQLite schema. Existing non-slider Gallery `VR002` and
 MediaFileStatsResource `JR001` warnings remain recorded and unsuppressed.
+
+### Packet 2B Verification Evidence (2026-10-26)
+
+Status: implementation and verification passed; independent review returned
+SHIP. This evidence accompanies the local Packet 2B commit. Packet 2C has not
+started. No push, release, or deployment occurred.
+
+The implementation changes exactly five source files: the editor and its test,
+the list page and its test, and the new `[id]/edit/page.tsx` route. Shared hooks,
+media picker, transport, and dialog components remain unchanged.
+
+- RED: 10 new behavior tests failed while 14 existing tests passed. The route
+  wrapper test separately failed because its module did not exist.
+- GREEN: 26 focused tests passed, including safe load failures, route validation
+  and remount, independent alt text, omitted unchanged media, replacement,
+  retained failed edits, delete cancellation/retry, and pagination clamp.
+- Full frontend suite: 154 files / 1,539 tests passed. Typecheck, full ESLint,
+  client-boundary check, ISR-manifest check, API-type check, and secret scan
+  passed. The production webpack build used the live signed fixture backend,
+  not the empty-CMS validation gate. No backend source changed.
+- Real production browser smoke: three creates returned 201, two updates
+  returned 200, cancellation sent no DELETE, and confirmed deletion returned
+  204. API requests were not mocked. Updated order and inactive state were
+  verified through the real API. Unchanged updates omitted `media_file_id`.
+- The invalid-ID route rendered an alert without fetching a slide. The mobile
+  editor measured 375px client width and 375px scroll width. Post-login console
+  and runtime errors were empty. Desktop list, mobile editor, and mobile delete
+  screenshots were opened for visual inspection.
+- Shared media survived deletion: the backend row remained untrashed and all
+  70,092 physical bytes retained the original SHA-256. HTTP image bytes also
+  remained unchanged.
+- Touch-target RED measured 36px footer buttons and a 16px close button. Scoped
+  list-page portal selectors raised all three to at least 44px without changing
+  the shared dialog. Production destructive-label contrast measured
+  4.7698900124065196:1, exceeding AA's 4.5:1 threshold.
+- Independent read-only review returned SHIP with no blockers. The pre-existing
+  shared hook comments incorrectly claim admin-client error handling; they were
+  not changed. The new list-page comment correctly explains local feedback.
+
+Browser evidence lives in the disposable `slider-1e-3JgiY2` fixture directory:
+`packet-2b-evidence.json`, `packet-2b-dialog-a11y.json`, and `packet-2b-*.png`.
+The optional screenshot-only harness adjustment to close the inherited sidebar
+after resizing was not rerun; it does not alter the recorded passing smoke.
+
+Antislop delivery gate for this bounded CMS addition:
+
+- Hard gate PASS: working edit/delete controls, real API responses, clean
+  console, no mobile overflow, measured AA contrast, and 44px dialog targets.
+- Purpose gate PASS: existing CMS colors, typography, table, and form layout
+  preserve operational consistency; destructive styling identifies deletion.
+- Liveliness PASS: ENERGY 1 / RHYTHM 1 / MOTION 1 suits the established court
+  administration UI. No new decorative assets, animations, or invented claims.
+- Craftsmanship PASS: automated loading/empty/error/retry coverage, guarded
+  failed loads, media-preservation evidence, and retained user edits.

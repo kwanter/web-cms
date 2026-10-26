@@ -2,26 +2,52 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/re
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-const { push, adminList, adminCreate } = vi.hoisted(() => ({
-  push: vi.fn(),
-  adminList: vi.fn(),
-  adminCreate: vi.fn(),
-}));
+const { push, adminList, adminCreate, adminShow, adminUpdate, routeParams } =
+  vi.hoisted(() => ({
+    push: vi.fn(),
+    adminList: vi.fn(),
+    adminCreate: vi.fn(),
+    adminShow: vi.fn(),
+    adminUpdate: vi.fn(),
+    routeParams: { id: "7" },
+  }));
 
-vi.mock("next/navigation", () => ({ useRouter: () => ({ push }) }));
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ push }),
+  useParams: () => routeParams,
+}));
 vi.mock("@/lib/cms-admin-client", async () => {
   const actual = await vi.importActual<typeof import("@/lib/cms-admin-client")>(
     "@/lib/cms-admin-client",
   );
-  return { ...actual, adminList, adminCreate };
+  return { ...actual, adminList, adminCreate, adminShow, adminUpdate };
 });
 
+import EditHomepageSlidePage from "@/app/cms/dashboard/homepage-slides/[id]/edit/page";
 import { EditorDirtyProvider, useEditorDirty } from "@/components/cms/editor-dirty";
 import { ValidationError } from "@/lib/cms-admin-client";
 
 import HomepageSlideEditor from "./homepage-slide-editor";
 
-import type { AdminMediaFile } from "@/lib/cms-admin-types";
+import type { AdminHomepageSlide, AdminMediaFile } from "@/lib/cms-admin-types";
+
+function makeSlide(overrides: Partial<AdminHomepageSlide> = {}): AdminHomepageSlide {
+  return {
+    id: 42,
+    media_file_id: 11,
+    image_alt: "Alt penulis",
+    title: "Judul Awal",
+    description: "Deskripsi awal",
+    button_label: "Selengkapnya",
+    button_url: "/tentang",
+    sort_order: 4,
+    is_active: true,
+    image_url: "/storage/existing.jpg",
+    created_at: "2026-10-26",
+    updated_at: "2026-10-26",
+    ...overrides,
+  };
+}
 
 function makeMedia(
   id: number,
@@ -69,6 +95,26 @@ function renderEditor() {
   );
 }
 
+function renderEditorWithId(slideId: number) {
+  return render(
+    <EditorDirtyProvider>
+      <HomepageSlideEditor slideId={slideId} />
+      <DirtyProbe />
+    </EditorDirtyProvider>,
+  );
+}
+
+async function loadExistingSlide(overrides: Partial<AdminHomepageSlide> = {}) {
+  const slide = makeSlide(overrides);
+  adminShow.mockResolvedValue({ data: slide });
+  renderEditorWithId(slide.id);
+  // The title lives in an input value, not a text node.
+  await waitFor(() =>
+    expect(screen.getByLabelText(/Judul/)).toHaveValue(slide.title),
+  );
+  return slide;
+}
+
 async function chooseMedia(file: AdminMediaFile) {
   vi.mocked(adminList).mockResolvedValue(paginated([file]));
   const user = userEvent.setup();
@@ -85,7 +131,10 @@ function submitForm() {
 }
 
 beforeEach(() => {
-  vi.clearAllMocks();
+  // resetAllMocks, not clearAllMocks: leftover Once-rejections from a test
+  // whose submit was blocked locally must not poison the next test.
+  vi.resetAllMocks();
+  routeParams.id = "7";
 });
 
 afterEach(cleanup);
@@ -290,5 +339,262 @@ describe("homepage slide editor", () => {
     await waitFor(() =>
       expect(screen.getByTestId("dirty-probe")).toHaveTextContent("true"),
     );
+  });
+
+  it("loads an existing slide without premature fetches and updates via PUT that omits unchanged media", async () => {
+    adminUpdate.mockResolvedValue({ data: makeSlide() });
+    const slide = await loadExistingSlide();
+
+    expect(adminShow).toHaveBeenCalledTimes(1);
+    expect(adminShow).toHaveBeenCalledWith("admin/homepage-slides", slide.id);
+    expect(adminList).not.toHaveBeenCalled();
+    expect(adminCreate).not.toHaveBeenCalled();
+    expect(adminUpdate).not.toHaveBeenCalled();
+    // The loaded record is not reported as edited before the admin types.
+    expect(screen.getByTestId("dirty-probe")).toHaveTextContent("false");
+    // The persisted image renders through its stored URL without faking a
+    // media file object.
+    expect(screen.getByRole("img")).toBeInTheDocument();
+    expect(screen.getByLabelText(/Teks alternatif/)).toHaveValue("Alt penulis");
+    expect(screen.getByLabelText(/Label tombol/)).toHaveValue("Selengkapnya");
+    expect(screen.getByLabelText(/URL tombol/)).toHaveValue("/tentang");
+    expect(screen.getByRole("checkbox", { name: /Aktifkan slide/ })).toBeChecked();
+
+    const user = userEvent.setup();
+    const title = screen.getByLabelText(/Judul/);
+    await user.clear(title);
+    await user.type(title, "Judul Diubah");
+    await user.click(screen.getByRole("button", { name: "Bersihkan tombol" }));
+    await user.type(screen.getByLabelText(/Label tombol/), "Layanan");
+    await user.type(screen.getByLabelText(/URL tombol/), "/layanan");
+    const order = screen.getByLabelText(/Urutan/);
+    await user.clear(order);
+    await user.type(order, "9");
+    await user.click(screen.getByRole("checkbox", { name: /Aktifkan slide/ }));
+
+    submitForm();
+    await waitFor(() => expect(adminUpdate).toHaveBeenCalledTimes(1));
+    expect(adminUpdate).toHaveBeenCalledWith(
+      "admin/homepage-slides",
+      slide.id,
+      {
+        image_alt: "Alt penulis",
+        title: "Judul Diubah",
+        description: "Deskripsi awal",
+        button_label: "Layanan",
+        button_url: "/layanan",
+        sort_order: 9,
+        is_active: false,
+      },
+    );
+    const payload = vi.mocked(adminUpdate).mock.calls[0][2] as Record<string, unknown>;
+    // The unchanged media id must be absent: resending it would re-validate a
+    // possibly trashed media row and block permitted text repairs.
+    expect(Object.keys(payload)).not.toContain("media_file_id");
+    await waitFor(() =>
+      expect(push).toHaveBeenCalledWith("/cms/dashboard/homepage-slides"),
+    );
+  });
+
+  it("keeps the loaded author alternative text when media is replaced before any edit", async () => {
+    adminUpdate.mockResolvedValue({ data: makeSlide() });
+    const slide = await loadExistingSlide();
+    const user = userEvent.setup();
+
+    await chooseMedia(makeMedia(12, "image/webp", { alt_text: "Alt pengganti" }));
+    expect(screen.getByLabelText(/Teks alternatif/)).toHaveValue("Alt penulis");
+
+    submitForm();
+    await waitFor(() => expect(adminUpdate).toHaveBeenCalledTimes(1));
+    expect(adminUpdate).toHaveBeenCalledWith(
+      "admin/homepage-slides",
+      slide.id,
+      expect.objectContaining({ media_file_id: 12, image_alt: "Alt penulis" }),
+    );
+  });
+
+  it("disables the form after a failed load so no stale or empty values are saved", async () => {
+    adminShow.mockRejectedValueOnce(new Error("offline"));
+    renderEditorWithId(42);
+
+    expect(
+      await screen.findByRole("alert"),
+    ).toHaveTextContent("Gagal memuat slide.");
+    expect(screen.queryByRole("form")).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Simpan" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Ganti gambar/ })).not.toBeInTheDocument();
+    expect(adminUpdate).not.toHaveBeenCalled();
+    expect(adminCreate).not.toHaveBeenCalled();
+    expect(screen.getByTestId("dirty-probe")).toHaveTextContent("false");
+  });
+
+  it("repairs a missing image: keeps text edits, retains the form on activation 422, then succeeds with a replacement", async () => {
+    adminUpdate
+      .mockRejectedValueOnce(
+        new ValidationError({
+          media_file_id: ["Slide aktif wajib memiliki gambar."],
+        }),
+      )
+      .mockResolvedValue({ data: makeSlide() });
+    const slide = await loadExistingSlide({
+      id: 43,
+      media_file_id: null,
+      image_url: null,
+      image_alt: "",
+      is_active: false,
+      button_label: null,
+      button_url: null,
+    });
+    const user = userEvent.setup();
+
+    // A missing image is stated honestly; no preview and no fabricated file.
+    expect(screen.getByText(/Gambar tidak tersedia/)).toBeInTheDocument();
+    expect(screen.queryByRole("img")).not.toBeInTheDocument();
+
+    await user.type(screen.getByLabelText(/Judul/), " Perbaikan");
+    await user.type(screen.getByLabelText(/Teks alternatif/), "Alt sementara");
+    await user.click(screen.getByRole("checkbox", { name: /Aktifkan slide/ }));
+    submitForm();
+
+    expect(
+      await screen.findByText("Slide aktif wajib memiliki gambar."),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("alert")).toHaveTextContent("Validasi gagal");
+    expect(push).not.toHaveBeenCalled();
+    expect(screen.getByLabelText(/Judul/)).toHaveValue("Judul Awal Perbaikan");
+    expect(screen.getByLabelText(/Teks alternatif/)).toHaveValue("Alt sementara");
+    expect(screen.getByRole("checkbox", { name: /Aktifkan slide/ })).toBeChecked();
+
+    await chooseMedia(makeMedia(21, "image/png", { alt_text: "Alt perbaikan" }));
+    // Edit mode never steals the author alt from the replacement media.
+    expect(screen.getByLabelText(/Teks alternatif/)).toHaveValue("Alt sementara");
+    await user.clear(screen.getByLabelText(/Teks alternatif/));
+    await user.type(screen.getByLabelText(/Teks alternatif/), "Alt perbaikan");
+
+    submitForm();
+    await waitFor(() => expect(adminUpdate).toHaveBeenCalledTimes(2));
+    expect(adminUpdate).toHaveBeenLastCalledWith(
+      "admin/homepage-slides",
+      slide.id,
+      expect.objectContaining({
+        media_file_id: 21,
+        image_alt: "Alt perbaikan",
+        title: "Judul Awal Perbaikan",
+        is_active: true,
+      }),
+    );
+    expect(screen.getByRole("img")).toBeInTheDocument();
+    await waitFor(() =>
+      expect(push).toHaveBeenCalledWith("/cms/dashboard/homepage-slides"),
+    );
+  });
+
+  it("retains every loaded and edited value after a transport failure and allows an immediate retry", async () => {
+    adminUpdate
+      .mockRejectedValueOnce(new Error("Koneksi terputus"))
+      .mockResolvedValue({ data: makeSlide() });
+    const slide = await loadExistingSlide({ id: 44 });
+    const user = userEvent.setup();
+    await user.type(
+      screen.getByLabelText(/Deskripsi/),
+      " Tambahan setelah muat.",
+    );
+
+    submitForm();
+    expect(await screen.findByRole("alert")).toHaveTextContent("Koneksi terputus");
+    expect(push).not.toHaveBeenCalled();
+    expect(screen.getByLabelText(/Judul/)).toHaveValue("Judul Awal");
+    expect(screen.getByLabelText(/Deskripsi/)).toHaveValue(
+      "Deskripsi awal Tambahan setelah muat.",
+    );
+
+    submitForm();
+    await waitFor(() => expect(adminUpdate).toHaveBeenCalledTimes(2));
+    await waitFor(() =>
+      expect(push).toHaveBeenCalledWith("/cms/dashboard/homepage-slides"),
+    );
+  });
+
+  it("rejects an order above the signed 32-bit integer limit without saving", async () => {
+    renderEditor();
+    const user = userEvent.setup();
+    await chooseMedia(makeMedia(14, "image/jpeg", { alt_text: "Alt urutan" }));
+    await user.type(screen.getByLabelText(/Judul/), "Urutan Batas");
+    await user.type(screen.getByLabelText(/Deskripsi/), "Uji batas urutan.");
+    const order = screen.getByLabelText(/Urutan/);
+    await user.clear(order);
+    await user.type(order, "2147483648");
+
+    submitForm();
+    expect(
+      await screen.findByText("Urutan maksimal 2147483647."),
+    ).toBeInTheDocument();
+    expect(adminCreate).not.toHaveBeenCalled();
+    expect(adminUpdate).not.toHaveBeenCalled();
+    expect(push).not.toHaveBeenCalled();
+  });
+});
+
+describe("homepage slide edit route", () => {
+  function renderEditPage() {
+    return render(
+      <EditorDirtyProvider>
+        <EditHomepageSlidePage />
+        <DirtyProbe />
+      </EditorDirtyProvider>,
+    );
+  }
+
+  afterEach(cleanup);
+
+  it("renders an accessible error for invalid route ids without loading or saving", async () => {
+    for (const invalid of ["abc", "0", "2.5"]) {
+      routeParams.id = invalid;
+      const { unmount } = renderEditPage();
+
+      expect(await screen.findByRole("alert")).toHaveTextContent(
+        "ID slide tidak valid.",
+      );
+      expect(screen.queryByRole("form")).not.toBeInTheDocument();
+      expect(adminShow).not.toHaveBeenCalled();
+      expect(adminUpdate).not.toHaveBeenCalled();
+      unmount();
+    }
+  });
+
+  it("loads the right slide when the route id changes between records", async () => {
+    adminShow.mockImplementation((_resource: string, id: number) =>
+      Promise.resolve({
+        data: makeSlide({
+          id,
+          title: `Slide ${id}`,
+          media_file_id: 11,
+        }),
+      }),
+    );
+
+    routeParams.id = "7";
+    const { rerender } = renderEditPage();
+    await waitFor(() =>
+      expect(screen.getByLabelText(/Judul/)).toHaveValue("Slide 7"),
+    );
+    expect(adminShow).toHaveBeenCalledWith("admin/homepage-slides", 7);
+    expect(screen.getByTestId("dirty-probe")).toHaveTextContent("false");
+
+    routeParams.id = "8";
+    rerender(
+      <EditorDirtyProvider>
+        <EditHomepageSlidePage />
+        <DirtyProbe />
+      </EditorDirtyProvider>,
+    );
+
+    await waitFor(() =>
+      expect(screen.getByLabelText(/Judul/)).toHaveValue("Slide 8"),
+    );
+    expect(adminShow).toHaveBeenCalledWith("admin/homepage-slides", 8);
+    // The guarded dirty state resets with the freshly loaded record.
+    expect(screen.getByTestId("dirty-probe")).toHaveTextContent("false");
+    expect(adminUpdate).not.toHaveBeenCalled();
   });
 });
