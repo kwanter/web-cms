@@ -56,31 +56,38 @@ export function useSettingsForm({
 }: UseSettingsFormOptions): UseSettingsFormResult {
   const [values, setValues] = useState<Record<string, string>>(defaults ?? {});
   const [raw, setRaw] = useState<WireSettings | null>(null);
-  const [loading, setLoading] = useState(enabled);
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
-  const [loadError, setLoadError] = useState<string | null>(null);
-  const [refreshKey, setRefreshKey] = useState(0);
+  const [requestError, setLoadError] = useState<string | null>(null);
+  const [request, setRequest] = useState({ enabled, errorMessage, loadErrorMessage, key: 0 });
+  const [settledKey, setSettledKey] = useState(-1);
+  let currentRequest = request;
+  if (request.enabled !== enabled || request.errorMessage !== errorMessage || request.loadErrorMessage !== loadErrorMessage) {
+    currentRequest = { enabled, errorMessage, loadErrorMessage, key: request.key + 1 };
+    setRequest(currentRequest);
+  }
+  const refreshKey = currentRequest.key;
+  const loading = enabled && settledKey !== refreshKey;
+  const loadError = loading ? null : requestError;
 
   const defaultsRef = useRef(defaults);
-  defaultsRef.current = defaults;
   const transformRef = useRef(transform);
-  transformRef.current = transform;
   const keysRef = useRef(keys);
-  keysRef.current = keys;
+  useEffect(() => {
+    defaultsRef.current = defaults;
+    transformRef.current = transform;
+    keysRef.current = keys;
+  });
 
   useEffect(() => {
     if (!enabled) {
       // Auth-gated pages must not fire the protected read at all.
-      setLoading(false);
       return;
     }
 
     let cancelled = false;
 
     (async () => {
-      setLoading(true);
-      setLoadError(null);
       try {
         const data = await adminRequest<WireSettings>("admin/settings");
         if (cancelled) return;
@@ -98,10 +105,11 @@ export function useSettingsForm({
 
         setRaw(data);
         setValues({ ...(defaultsRef.current ?? {}), ...flat });
+        setLoadError(null);
       } catch {
         if (!cancelled) setLoadError(loadErrorMessage ?? errorMessage);
       } finally {
-        if (!cancelled) setLoading(false);
+        if (!cancelled) setSettledKey(refreshKey);
       }
     })();
 
@@ -142,7 +150,7 @@ export function useSettingsForm({
     }
   }, [enabled, keys, values, defaults, validate, successMessage, errorMessage, loading, loadError]);
 
-  const refetch = useCallback(() => setRefreshKey((n) => n + 1), []);
+  const refetch = useCallback(() => setRequest((current) => ({ ...current, key: current.key + 1 })), []);
 
   return { values, setValue, loading, saving, message, loadError, save, refetch, raw };
 }

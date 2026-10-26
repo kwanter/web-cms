@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { JadwalSidangWidget } from "@/components/jadwal-sidang-widget";
@@ -53,5 +53,29 @@ describe("JadwalSidangWidget", () => {
       expect(getJadwalSidang).toHaveBeenLastCalledWith({ date: undefined, page: 1 });
     });
     expect(await screen.findByText(/14 hari ke depan/)).toBeInTheDocument();
+  });
+
+  it("clears an error while retrying the selected date", async () => {
+    let finishRetry!: (value: typeof emptyPage) => void;
+    vi.mocked(getJadwalSidang).mockRejectedValueOnce(new Error("offline"))
+      .mockImplementationOnce(() => new Promise((resolve) => { finishRetry = resolve; }));
+    render(<JadwalSidangWidget defaultDate="2026-09-14" />);
+    fireEvent.click(await screen.findByRole("button", { name: "Coba Lagi" }));
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    expect(getJadwalSidang).toHaveBeenLastCalledWith({ date: "2026-09-14", page: 1 });
+    await act(async () => finishRetry(emptyPage));
+    expect(await screen.findByText(/Tidak ada jadwal sidang hari ini/)).toBeInTheDocument();
+  });
+
+  it("ignores an old date response after the date changes", async () => {
+    let failOld!: (reason: Error) => void;
+    vi.mocked(getJadwalSidang).mockImplementationOnce(() => new Promise((_resolve, reject) => { failOld = reject; }))
+      .mockResolvedValueOnce(emptyPage);
+    render(<JadwalSidangWidget defaultDate="2026-09-14" />);
+    fireEvent.change(dateInput(), { target: { value: "2026-09-15" } });
+    await screen.findByText(/Tidak ada jadwal sidang pada tanggal ini/);
+    await act(async () => failOld(new Error("stale failure")));
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    expect(dateInput().value).toBe("2026-09-15");
   });
 });

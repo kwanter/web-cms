@@ -63,9 +63,16 @@ export function usePaginatedList<T>(
 
   const [data, setData] = useState<T[]>([]);
   const [meta, setMeta] = useState<AdminPaginationMeta>(EMPTY_META);
-  const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [refreshKey, setRefreshKey] = useState(0);
+  const [request, setRequest] = useState({ url: searchParamsString, key: 0 });
+  const [settledKey, setSettledKey] = useState(-1);
+  let currentRequest = request;
+  if (request.url !== searchParamsString) {
+    currentRequest = { url: searchParamsString, key: request.key + 1 };
+    setRequest(currentRequest);
+  }
+  const refreshKey = currentRequest.key;
+  const loading = settledKey !== refreshKey;
   // Immediate local echo of the search input; the URL (and therefore the
   // fetch) only updates after the debounce settles.
   const [searchInput, setSearchInput] = useState(urlSearch);
@@ -73,7 +80,9 @@ export function usePaginatedList<T>(
 
   // Latest fetcher without re-triggering the effect on identity changes.
   const fetcherRef = useRef(options.fetcher);
-  fetcherRef.current = options.fetcher;
+  useEffect(() => {
+    fetcherRef.current = options.fetcher;
+  });
 
   // Apply many param updates from ONE fresh URL snapshot. Reading
   // window.location.search directly (not the searchParamsString closure) is
@@ -118,8 +127,6 @@ export function usePaginatedList<T>(
 
   useEffect(() => {
     const controller = new AbortController();
-    setLoading(true);
-    setError(null);
     fetcherRef
       .current({ page, search: urlSearch, ...filters }, controller.signal)
       .then((result) => {
@@ -132,6 +139,7 @@ export function usePaginatedList<T>(
         }
         setData(result.data);
         setMeta(result.meta);
+        setError(null);
       })
       .catch((e) => {
         if (controller.signal.aborted) return;
@@ -140,13 +148,13 @@ export function usePaginatedList<T>(
         setError(e instanceof Error ? e.message : String(e));
       })
       .finally(() => {
-        if (!controller.signal.aborted) setLoading(false);
+        if (!controller.signal.aborted) setSettledKey(refreshKey);
       });
     return () => controller.abort();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [searchParamsString, refreshKey]);
 
-  const refetch = useCallback(() => setRefreshKey((k) => k + 1), []);
+  const refetch = useCallback(() => setRequest((current) => ({ ...current, key: current.key + 1 })), []);
 
   const setPage = useCallback(
     (next: number) => setParams({ page: next }),
@@ -175,7 +183,7 @@ export function usePaginatedList<T>(
     data,
     meta,
     loading,
-    error,
+    error: loading ? null : error,
     refetch,
     page,
     search: searchInput,
