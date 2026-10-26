@@ -494,3 +494,37 @@
 <!-- checkpoint-tail: Homepage slider 1A-1C are locally committed through 05a224ba and verified; user authorized checkpoint persistence and Packet 1D TDD mapping next, with no push. -->
 
 ---
+
+## Session Checkpoint: 2026-10-26: Homepage Slider Packet 1E Complete
+
+- **Active Memory Path:** `instructions/memory.instructions.md`
+- **Current SDLC Phase:** Implementation; Packets 1A through 1E complete.
+- **Active Artifacts:**
+  - `spec/spec-feature-homepage-slider.md`: approved feature contract.
+  - `plan/homepage-slider.md` and `plan/homepage-slider-verification.md`: packet status and measured evidence.
+  - Branch `feature/homepage-slider`: Packet 1D commit `be42d53d`, Packet 1E commit `3dc8fdc2`.
+- **Achieved Milestones:**
+  - Added rollout-safe mapping, public-media origin resolution, safe CTA pairing, and optional homepage composition.
+  - Added the static first slide between the unchanged banner and services. Desktop uses layout B; below 760px, text stacks below the image. Controls, timers, and image-error recovery remain later packets.
+  - Final frontend verification: 152 files / 1,512 tests passed; typecheck, lint, validation build, client-boundary, and ISR checks passed. Secret scan passed for the locally configured signing values after Next env loading; this is not production-release verification.
+  - Browser QA used a disposable SQLite backend with real signed reads and labeled fixture text. Checked 375/1440px, all four contrast modes, keyboard same-tab CTA navigation, one h1/banner, no overflow, and zero runtime/console errors. Stress checks passed at 375/759/760/1440px with maximum-length text at 200% scale.
+  - Independent reviewer returned SHIP at Packet 1E scope. Temporary servers stopped; code worktree was clean after commit. No push or deployment occurred.
+- **Dead-Ends (Do NOT Repeat):**
+  - Absolutely positioning the overlay inside an overflow-hidden image frame clips long text. Shared-cell grid stacking keeps the panel in-flow and lets the slide grow.
+  - Amber focus on the red panel measured only 1.79:1; the light outline now measures at least 8.65:1. Yellow-black mode retains its readable inherited CTA styling.
+  - Browser fixture processes must override the public-disk root as well as DB configuration; inheriting the cPanel path caused a temporary 503. No `.env` edit was needed.
+  - The secret scanner does not load env files itself. Load the same local production-mode env as Next before scanning; never claim an empty-environment scan passed.
+- **Updated Files:**
+  - Dedicated slider mapper/tests, public component/CSS/tests, and surgical home composition updates are committed.
+  - `DESIGN.md`, `docs/ARCHITECTURE.md`, plan evidence, and Next-generated frontend agent heading reflect the new optional section.
+- **Decisions Made:**
+  - The user chose antislop during implementation for this session. Preserve the established court design; no redesign or new assets.
+  - Packet 1F owns only the create editor, its test, and new-page wrapper. The list/navigation and integrated create-to-public browser proof remain Packet 1G.
+- **Next Action / Pending:**
+  - User authorized saving this checkpoint and continuing Packet 1F with RED tests for shared-media selection, editable alt, required fields, activation, inline failures, retained input, and duplicate-submit prevention.
+  - Reuse existing form/dirty hooks, JSON admin transport, and shared Media Library browser without altering those shared modules.
+  - Later full coverage, OpenAPI, collection controls, playback, reference protection, and release gates remain open. No remote push, release, production migration, or deployment is authorized.
+
+<!-- checkpoint-tail: Homepage slider 1A-1E are locally committed through 3dc8fdc2 and verified; user authorized checkpoint persistence and Packet 1F CMS-create TDD work next, with no push. -->
+
+---
