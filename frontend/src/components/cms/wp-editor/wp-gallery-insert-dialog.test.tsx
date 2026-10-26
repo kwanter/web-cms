@@ -98,6 +98,24 @@ describe("WpGalleryInsertDialog local preview lifetime", () => {
   });
   afterEach(cleanup);
 
+  it("releases previews on parent-driven close and ignores uploads from the closed session", async () => {
+    let resolveUpload!: (value: unknown) => void;
+    vi.mocked(adminUploadImage).mockImplementationOnce(
+      () => new Promise((resolve) => { resolveUpload = resolve; }) as never,
+    );
+    const props = { onOpenChange: vi.fn(), onInsert: vi.fn() };
+    const user = userEvent.setup();
+    const { rerender } = render(<WpGalleryInsertDialog {...props} open />);
+    await user.upload(uploadInput(), localImage("old.png"));
+
+    rerender(<WpGalleryInsertDialog {...props} open={false} />);
+    expect(revokeObjectURL).toHaveBeenCalledWith("blob:gallery-1");
+    rerender(<WpGalleryInsertDialog {...props} open />);
+    await act(async () => resolveUpload({ data: { url: "/storage/old.png" } }));
+    expect(screen.queryByAltText("old.png")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Insert gallery" })).toBeDisabled();
+  });
+
   it("previews every picked file immediately while the uploads are pending", async () => {
     vi.mocked(adminUploadImage).mockImplementation(
       () => new Promise(() => {}) as never,

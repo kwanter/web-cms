@@ -148,30 +148,34 @@ export function RssSidebarWidget() {
   // quickly while a request is still in flight.
   const requestSeq = useRef(0);
 
-  const fetchFeed = useCallback(async (page: number) => {
+  const fetchFeed = useCallback((page: number) => {
     const seq = ++requestSeq.current;
-    setLoading(true);
-    setError(false);
-    try {
-      const res = await getRssFeed({ page, per_page: SIDEBAR_PER_PAGE });
+    return getRssFeed({ page, per_page: SIDEBAR_PER_PAGE }).then((res) => {
       if (seq !== requestSeq.current) return;
       setFeed(res);
-    } catch {
+    }).catch(() => {
       if (seq !== requestSeq.current) return;
       setFeed(null);
       setError(true);
-    } finally {
+    }).finally(() => {
       if (seq === requestSeq.current) setLoading(false);
-    }
+    });
   }, []);
 
   useEffect(() => {
     void fetchFeed(1);
+    return () => { requestSeq.current += 1; };
   }, [fetchFeed]);
+
+  function retryFeed(page: number) {
+    setLoading(true);
+    setError(false);
+    void fetchFeed(page);
+  }
 
   function handlePageChange(page: number) {
     setCurrentPage(page);
-    void fetchFeed(page);
+    retryFeed(page);
   }
 
   return (
@@ -181,7 +185,7 @@ export function RssSidebarWidget() {
       ) : error ? (
         <div className="sidebar-rss-error" role="alert">
           <p>Berita eksternal tidak dapat dimuat.</p>
-          <button type="button" className="sidebar-rss-error__retry" onClick={() => fetchFeed(currentPage)}>
+          <button type="button" className="sidebar-rss-error__retry" onClick={() => retryFeed(currentPage)}>
             Coba Lagi
           </button>
         </div>

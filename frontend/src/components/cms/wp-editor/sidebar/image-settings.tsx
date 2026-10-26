@@ -1,7 +1,7 @@
 "use client";
 
 import { ArrowDown, ArrowUp, ImageIcon, Link2, RotateCcw, Trash2, UploadCloud } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 
 import { IMAGE_ALIGNMENTS, IMAGE_ASPECT_RATIOS, IMAGE_OBJECT_POSITIONS, IMAGE_RADIUS_PRESETS, IMAGE_SIZE_PRESETS, resetImageAttrs } from "@/components/cms/wp-editor/image-attrs";
 import { Button } from "@/components/ui/button";
@@ -74,15 +74,20 @@ function PresetButton({ active, children, onClick }: { active: boolean; children
 
 export function ImageSettings({ block, canvasRef, onReplaceImage }: { block: WpSelectedBlock; canvasRef: RefObject<WpBlockCanvasHandle | null>; onReplaceImage: () => void }) {
   const [form, setForm] = useState<ImageForm>(() => formFromBlock(block));
+  const source = useMemo(
+    () => JSON.stringify([block.id, block.attrs?.src, formFromBlock(block)]),
+    [block],
+  );
+  const [previousSource, setPreviousSource] = useState(source);
+  if (previousSource !== source) {
+    setPreviousSource(source);
+    setForm(formFromBlock(block));
+  }
   const src = typeof block.attrs?.src === "string" ? block.attrs.src : "";
   const selectedSize = useMemo(() => {
     if (!form.width && !form.height) return "full";
     return Object.entries(IMAGE_SIZE_PRESETS).find(([, preset]) => preset.width === form.width)?.[0] ?? "custom";
   }, [form.height, form.width]);
-
-  useEffect(() => {
-    setForm(formFromBlock(block));
-  }, [block]);
 
   const update = (patch: Partial<ImageForm>, attrs?: WpImageAttrs) => {
     const next = { ...form, ...patch };
