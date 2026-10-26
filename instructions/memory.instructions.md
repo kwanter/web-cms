@@ -462,3 +462,35 @@
 <!-- checkpoint-tail: Slider implementation stopped before Slice 1: coverage floors pass (backend 87.4%, frontend 77.37%) but audits fail and confirmed-static PNG/WebP inspection is not established; evidence saved in plan/homepage-slider-verification.md, no application changes. -->
 
 ---
+
+## Session Checkpoint: 2026-10-26: Homepage Slider Packet 1C Complete
+
+- **Active Memory Path:** `instructions/memory.instructions.md`
+- **Current SDLC Phase:** Implementation; Packets 1A through 1C complete.
+- **Active Artifacts:**
+  - `spec/spec-feature-homepage-slider.md`: approved contract.
+  - `plan/homepage-slider.md`: approved sequential execution on `feature/homepage-slider`.
+  - `plan/homepage-slider-verification.md`: measured verification evidence.
+- **Achieved Milestones:**
+  - Dependency remediation and C-02 scope approval resolved the earlier Step 0 blockers. The bounded pure-PHP inspector rejects animated or indeterminate PNG/WebP containers.
+  - Packet 1B committed as `e7519cf1`; Packet 1A rollback/reapply and persistence follow-up committed as `9e716dcb`.
+  - Packet 1C committed locally as `05a224ba`: signed homepage slider section, eligible active media filtering, stable ordering, audit/cache observer registration, and public/admin wire types.
+  - Latest backend suite: 1,557 tests / 8,450 assertions passed. Contract and snapshot checks: 22 tests / 472 assertions passed. Pint, PHPStan with `--memory-limit=1G`, frontend typecheck, and whitespace checks passed. Graphify refreshed; code worktree was clean after commit.
+- **Dead-Ends (Do NOT Repeat):**
+  - Public storage has `throw=false`; a failed `get()` can return `null`, not throw. Validation now guards this and returns 422 instead of 500.
+  - New model instances need matching model defaults to serialize omitted database-default fields correctly before reload.
+- **Updated Files:**
+  - Homepage slider model, admin request/controller/resource/routes/tests, public homepage service/provider/contracts, and frontend public/admin types are committed.
+  - Plan and verification evidence track completed packets and remaining integration gates.
+- **Decisions Made:**
+  - Public wire uses `image_url`; client boundary keeps `homepage_slider` and mapped `homepageSlider` optional for rolling deployment.
+  - Defaults before settings rows exist: autoplay false, interval 6,000 ms. Do not change global cache policy.
+  - Media restoration invalidation and reference protection remain Packet 4A; UI and autoplay behavior remain later packets.
+- **Next Action / Pending:**
+  - User authorized saving this checkpoint and continuing Packet 1D with tests first: null/missing section defaults, media-origin resolution, preserved alt/CTA, and unsafe legacy URL rejection.
+  - Packet 1D edits only the dedicated mapper/test and homepage composition, plus required evidence/architecture documentation.
+  - Later coverage, OpenAPI, build, browser, and integrated gates remain required. No remote push, release, deployment, or production migration is authorized.
+
+<!-- checkpoint-tail: Homepage slider 1A-1C are locally committed through 05a224ba and verified; user authorized checkpoint persistence and Packet 1D TDD mapping next, with no push. -->
+
+---
