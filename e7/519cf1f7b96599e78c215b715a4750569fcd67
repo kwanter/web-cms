@@ -1,0 +1,48 @@
+backend/routes/api.php
+  s_3b47aec2141b40::t_469f6ca87d36a1 10,127-130
+  s_3b47aec2141b40::t_17cef554f0dff3 131-132
+backend/tests/Feature/Api/V1/Admin/HomepageSlideCrudTest.php
+  s_3b47aec2141b40::t_003db0c8128534 238
+  s_3b47aec2141b40::t_9cfcf00fb22cf6 1-7,9-172,189-237,239-310,312-316,318-335
+  s_3b47aec2141b40::t_d60731ccd42897 8,173-188,317
+  s_3b47aec2141b40::t_d8cb335b5b2749 311
+backend/app/Http/Resources/Api/V1/Admin/HomepageSlideResource.php
+  s_3b47aec2141b40::t_b0df721ab4e381 1-30
+backend/app/Models/HomepageSlide.php
+  s_3b47aec2141b40::t_87c0c079aa309b 27-31
+  s_3b47aec2141b40::t_7647755592ed60 5,13,49
+plan/homepage-slider.md
+  s_3b47aec2141b40::t_1a34c4dafbf252 521,524-530
+  s_3b47aec2141b40::t_aca9af6aac4b5f 522,532-533
+  s_3b47aec2141b40::t_55275b05d63be9 495,499,531
+  s_3b47aec2141b40::t_99a4d09bdf7a97 489-491,520
+  s_3b47aec2141b40::t_1b749fa0bda9e6 445,473,475,483,486-487,502,510,523
+  s_3b47aec2141b40::t_e674437740263a 488
+backend/app/Http/Requests/Api/V1/Admin/UpsertHomepageSlideRequest.php
+  s_3b47aec2141b40::t_9bec8fbd5107b8 142-147
+  s_3b47aec2141b40::t_cca293cf2238ad 1-56,58-141,148-188,190-202
+  s_3b47aec2141b40::t_70ba68899237a0 57,189
+plan/homepage-slider-verification.md
+  s_3b47aec2141b40::t_61f9df548f4add 130,135-137,173,175
+  s_3b47aec2141b40::t_d399b8a2e83036 5-8,20-21,36,132-133,138-142,146-154,170-172
+  s_3b47aec2141b40::t_b3ef9c5236e259 174,176
+  s_3b47aec2141b40::t_7ca31d27addb7a 134,143-145,155-169
+backend/app/Http/Controllers/Api/V1/Admin/HomepageSlideController.php
+  s_3b47aec2141b40::t_fbba858bcb3940 1-35
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "e7519cf1f7b96599e78c215b715a4750569fcd67",
+  "prompts": {},
+  "sessions": {
+    "s_3b47aec2141b40": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_e8a44bbc7ffeOs487cleBghvzO",
+        "model": "unknown"
+      },
+      "human_author": "ragrin <kwanterpepen@gmail.com>"
+    }
+  }
+}
