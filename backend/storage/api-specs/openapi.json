@@ -5402,7 +5402,328 @@
                 {
                     "url": "https://api.admin.pn-tanahgrogot.go.id/api/v1"
                 }
-            ]
+            ],
+            "put": {
+                "operationId": "v1.admin.homepageSlide.update_48",
+                "description": "Both PUT and PATCH preserve omitted fields. Send both CTA fields as null\nto clear the destination; a half-cleared pair or unsafe URL returns 422\nwithout writes. Replacing an image or activating an inactive slide requires\neligible public media, including confirmed static PNG or WebP; animated or\nindeterminate images return 422. Existing image-less records permit text\nrepair and deactivation without selecting media. Explicit null media IDs\nare not accepted. Use the CMS Origin, session cookie, and CSRF header.",
+                "summary": "Update a slide using merged-state validation",
+                "tags": [
+                    "HomepageSlide"
+                ],
+                "parameters": [
+                    {
+                        "name": "homepageSlide",
+                        "in": "path",
+                        "required": true,
+                        "description": "The homepage slide ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "Origin",
+                        "in": "header",
+                        "required": true,
+                        "description": "Exact CMS frontend origin configured by CMS_FRONTEND_URL.",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "X-XSRF-TOKEN",
+                        "in": "header",
+                        "required": true,
+                        "description": "Decoded XSRF-TOKEN cookie from /sanctum/csrf-cookie.",
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/UpdateHomepageSlideRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "`HomepageSlideResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/HomepageSlideResource"
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "403": {
+                        "description": "The user is not Admin IT, or the CMS Origin is invalid.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "419": {
+                        "description": "Cookie-session CSRF token mismatch.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "homepageSlideSession": []
+                    }
+                ]
+            },
+            "patch": {
+                "operationId": "v1.admin.homepageSlide.update_49",
+                "description": "Both PUT and PATCH preserve omitted fields. Send both CTA fields as null\nto clear the destination; a half-cleared pair or unsafe URL returns 422\nwithout writes. Replacing an image or activating an inactive slide requires\neligible public media, including confirmed static PNG or WebP; animated or\nindeterminate images return 422. Existing image-less records permit text\nrepair and deactivation without selecting media. Explicit null media IDs\nare not accepted. Use the CMS Origin, session cookie, and CSRF header.",
+                "summary": "Update a slide using merged-state validation",
+                "tags": [
+                    "HomepageSlide"
+                ],
+                "parameters": [
+                    {
+                        "name": "homepageSlide",
+                        "in": "path",
+                        "required": true,
+                        "description": "The homepage slide ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "Origin",
+                        "in": "header",
+                        "required": true,
+                        "description": "Exact CMS frontend origin configured by CMS_FRONTEND_URL.",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "X-XSRF-TOKEN",
+                        "in": "header",
+                        "required": true,
+                        "description": "Decoded XSRF-TOKEN cookie from /sanctum/csrf-cookie.",
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/UpdateHomepageSlideRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "`HomepageSlideResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/HomepageSlideResource"
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "403": {
+                        "description": "The user is not Admin IT, or the CMS Origin is invalid.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "419": {
+                        "description": "Cookie-session CSRF token mismatch.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "homepageSlideSession": []
+                    }
+                ]
+            },
+            "delete": {
+                "operationId": "homepage-slides.destroy",
+                "description": "Requires Admin IT, the CMS Origin, session cookie, and CSRF header.\nOnly the slide record is deleted; shared media rows and bytes remain.",
+                "summary": "Delete the slide while retaining shared media",
+                "tags": [
+                    "HomepageSlide"
+                ],
+                "parameters": [
+                    {
+                        "name": "homepageSlide",
+                        "in": "path",
+                        "required": true,
+                        "description": "The homepage slide ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "Origin",
+                        "in": "header",
+                        "required": true,
+                        "description": "Exact CMS frontend origin configured by CMS_FRONTEND_URL.",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "X-XSRF-TOKEN",
+                        "in": "header",
+                        "required": true,
+                        "description": "Decoded XSRF-TOKEN cookie from /sanctum/csrf-cookie.",
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "No content"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "403": {
+                        "description": "The user is not Admin IT, or the CMS Origin is invalid.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "419": {
+                        "description": "Cookie-session CSRF token mismatch.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "homepageSlideSession": []
+                    }
+                ]
+            }
         },
         "/public/jadwal-sidang": {
             "get": {
@@ -15843,6 +16164,54 @@
                     }
                 },
                 "title": "UpdateCollectionRequest"
+            },
+            "UpdateHomepageSlideRequest": {
+                "type": "object",
+                "properties": {
+                    "media_file_id": {
+                        "type": "integer",
+                        "minimum": 1
+                    },
+                    "image_alt": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 255
+                    },
+                    "title": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 180
+                    },
+                    "description": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 1000
+                    },
+                    "button_label": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "minLength": 1,
+                        "maxLength": 80
+                    },
+                    "button_url": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 2048
+                    },
+                    "sort_order": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 2147483647
+                    },
+                    "is_active": {
+                        "type": "boolean"
+                    }
+                },
+                "title": "UpdateHomepageSlideRequest"
             },
             "UpdateMediaFileRequest": {
                 "type": "object",

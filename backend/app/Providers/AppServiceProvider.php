@@ -3,6 +3,7 @@
 namespace App\Providers;
 
 use App\Http\Controllers\Api\V1\Admin\HomepageSlideController;
+use App\Http\Requests\Api\V1\Admin\UpsertHomepageSlideRequest;
 use App\Models\Application;
 use App\Models\CaseStatistic;
 use App\Models\Category;
@@ -35,14 +36,17 @@ use App\Support\UpdaterConfig;
 use Dedoc\Scramble\Scramble;
 use Dedoc\Scramble\Support\Generator\OpenApi;
 use Dedoc\Scramble\Support\Generator\Operation;
+use Dedoc\Scramble\Support\Generator\Schema;
 use Dedoc\Scramble\Support\Generator\SecurityRequirement;
 use Dedoc\Scramble\Support\Generator\SecurityScheme;
 use Dedoc\Scramble\Support\Generator\Server;
+use Dedoc\Scramble\Support\Generator\Types\ObjectType;
 use Dedoc\Scramble\Support\RouteInfo;
 use Illuminate\Auth\Events\Login;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Queue\Events\JobFailed;
+use Illuminate\Routing\Route;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Queue;
@@ -141,13 +145,36 @@ class AppServiceProvider extends ServiceProvider
     private function documentHomepageSlideTransport(): void
     {
         Scramble::configure()
+            ->resolveOperationMethodsUsing(function (Route $route): array|string {
+                return $route->getActionName() === HomepageSlideController::class.'@update'
+                    ? ['put', 'patch']
+                    : strtolower($route->methods()[0]);
+            })
             ->withDocumentTransformers(function (OpenApi $document): void {
                 $document->components->addSecurityScheme('homepageSlideSession', SecurityScheme::apiKey('cookie', 'web-cms-admin-session')
                     ->setDescription('Sanctum CMS session. SESSION_COOKIE may override the deployment cookie name. Mutations also require X-XSRF-TOKEN; all requests require the exact CMS Origin.'));
+
+                $create = $document->components->hasSchema(UpsertHomepageSlideRequest::class)
+                    ? $document->components->getSchema(UpsertHomepageSlideRequest::class)->type
+                    : null;
+                if ($create instanceof ObjectType) {
+                    // One runtime FormRequest serves create and partial update;
+                    // Scramble evaluates its reusable schema in create mode.
+                    $update = $create->clone()->setRequired([]);
+                    $reference = $document->components->addSchema('UpdateHomepageSlideRequest', Schema::fromType($update));
+                    foreach ($document->paths as $path) {
+                        foreach ($path->operations as $operation) {
+                            if (in_array($operation->method, ['put', 'patch'], true)
+                                && $path->path === 'admin/homepage-slides/{homepageSlide}') {
+                                $operation->requestBodyObject?->setContent('application/json', $reference)->required(false);
+                            }
+                        }
+                    }
+                }
             })
             ->withOperationTransformers(function (Operation $operation, RouteInfo $route): void {
                 if ($route->className() !== HomepageSlideController::class
-                    || ! in_array($route->methodName(), ['index', 'store', 'show'], true)) {
+                    || ! in_array($route->methodName(), ['index', 'store', 'show', 'update', 'destroy'], true)) {
                     return;
                 }
 

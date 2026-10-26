@@ -127,7 +127,7 @@ validation. This is below the 100-LOC scale and unit-testable with byte
 fixtures, but it is new inspection code beyond existing capabilities, so it
 needs the explicit scope decision the plan requires.
 
-## Current Status: Packet 2A Verified; Packet 2A-doc Required Before 2B
+## Current Status: Packet 2A-doc GREEN; Final Review and Drift Gate Pending
 
 The C-02 decision is resolved. Commit `07d941f9` added the approved bounded
 PNG/WebP inspector, and commit `c278d97a` hardened malformed-container
@@ -577,3 +577,47 @@ SHIP. The code and this evidence form the local Packet 2A commit. The dependent
 No new UI controls, schema export, provider documentation-policy changes, or
 frontend wire changes belong to this packet. 2A-doc owns the export assertions,
 new operation documentation, provider method allowlist, and clean-schema drift.
+
+### Packet 2A-doc Verification Evidence (2026-10-26)
+
+Status: GREEN; independent review returned SHIP. The code and evidence form the
+local documentation commit; post-commit drift verification remains pending.
+No 2B UI changes have started.
+
+Implementation impact is four files: the existing slider contract test,
+generated `backend/storage/api-specs/openapi.json`, and documentation-only
+changes in `AppServiceProvider.php` and `HomepageSlideController.php`. There
+are no runtime CRUD, validation, middleware, or frontend wire changes.
+
+| Check | Result |
+| --- | --- |
+| RED | Two export tests failed against the committed artifact; twelve existing tests passed |
+| Contract/snapshot tests | 31 passed / 702 assertions |
+| Full backend suite | 1,580 passed / 8,871 assertions; 128.86s |
+| Full frontend suite | 154 files / 1,528 tests; 27.69s |
+| Full Pint and canonical Larastan | Passed, no errors |
+| Frontend typecheck/lint | Passed |
+| Existing frontend API-type check | Passed without input mutation |
+| Pre-commit export repeat | Same SHA-256 after recreating the disposable SQLite schema |
+| Semantic export diff | Only `/admin/homepage-slides/{homepageSlide}` changed; global servers/security unchanged |
+| Independent review | SHIP; vendor APIs, clone safety, scoped method resolution, and effective transport policy verified |
+
+The provider explicitly documents both PUT and PATCH for the existing update
+route, and includes update/destroy in the slider-only CMS server/session policy.
+Update and delete descriptions pin merged-state CTA validation, static-image
+eligibility, safe repair/deactivation, 422 failures, and shared-media retention.
+Origin/CSRF parameters and applicable 200/204/401/403/404/419/422 responses are
+documented; the 204 response has no body.
+
+Scramble initially reused the create schema's required fields for update. The
+documentation transform clones that schema, preserves all field types/limits,
+and removes only the update schema's required list. Create remains unchanged
+and separately tested. Two unsuccessful schema-lookup attempts triggered the
+mandatory loop-breaker (`is_stuck.noul=0.82`, action `fresh-approach`). Runtime
+generator inspection showed that the internal registry uses the fully qualified
+FormRequest class name, not the serialized short name. Using the verified class
+key corrected the export without modifying runtime validation or hand-editing JSON.
+
+The export procedure reuses 1H's isolated environment and a separate disposable
+file-backed SQLite schema. Existing non-slider Gallery `VR002` and
+MediaFileStatsResource `JR001` warnings remain recorded and unsuppressed.

@@ -75,6 +75,21 @@ class HomepageSlideController extends Controller
         return HomepageSlideResource::make($homepageSlide->load('mediaFile'));
     }
 
+    /**
+     * Update a slide using merged-state validation.
+     *
+     * Both PUT and PATCH preserve omitted fields. Send both CTA fields as null
+     * to clear the destination; a half-cleared pair or unsafe URL returns 422
+     * without writes. Replacing an image or activating an inactive slide requires
+     * eligible public media, including confirmed static PNG or WebP; animated or
+     * indeterminate images return 422. Existing image-less records permit text
+     * repair and deactivation without selecting media. Explicit null media IDs
+     * are not accepted. Use the CMS Origin, session cookie, and CSRF header.
+     */
+    #[HeaderParameter('Origin', description: 'Exact CMS frontend origin configured by CMS_FRONTEND_URL.', required: true, type: 'string')]
+    #[HeaderParameter('X-XSRF-TOKEN', description: 'Decoded XSRF-TOKEN cookie from /sanctum/csrf-cookie.', required: true, type: 'string')]
+    #[ApiResponse(status: 403, description: 'The user is not Admin IT, or the CMS Origin is invalid.', type: 'array{message: string}')]
+    #[ApiResponse(status: 419, description: 'Cookie-session CSRF token mismatch.', type: 'array{message: string}')]
     public function update(UpsertHomepageSlideRequest $request, HomepageSlide $homepageSlide): HomepageSlideResource
     {
         $homepageSlide->update($request->slideData());
@@ -82,6 +97,16 @@ class HomepageSlideController extends Controller
         return HomepageSlideResource::make($homepageSlide->load('mediaFile'));
     }
 
+    /**
+     * Delete the slide while retaining shared media.
+     *
+     * Requires Admin IT, the CMS Origin, session cookie, and CSRF header.
+     * Only the slide record is deleted; shared media rows and bytes remain.
+     */
+    #[HeaderParameter('Origin', description: 'Exact CMS frontend origin configured by CMS_FRONTEND_URL.', required: true, type: 'string')]
+    #[HeaderParameter('X-XSRF-TOKEN', description: 'Decoded XSRF-TOKEN cookie from /sanctum/csrf-cookie.', required: true, type: 'string')]
+    #[ApiResponse(status: 403, description: 'The user is not Admin IT, or the CMS Origin is invalid.', type: 'array{message: string}')]
+    #[ApiResponse(status: 419, description: 'Cookie-session CSRF token mismatch.', type: 'array{message: string}')]
     public function destroy(HomepageSlide $homepageSlide): Response
     {
         $homepageSlide->delete();
