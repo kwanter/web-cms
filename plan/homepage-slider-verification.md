@@ -127,7 +127,7 @@ validation. This is below the 100-LOC scale and unit-testable with byte
 fixtures, but it is new inspection code beyond existing capabilities, so it
 needs the explicit scope decision the plan requires.
 
-## Current Status: Packet 2A-doc GREEN; Final Review and Drift Gate Pending
+## Current Status: Packet 2A-doc Verified; Packet 2B Ready
 
 The C-02 decision is resolved. Commit `07d941f9` added the approved bounded
 PNG/WebP inspector, and commit `c278d97a` hardened malformed-container
@@ -387,9 +387,8 @@ later integrated gates remain required.
 
 ### Next Action
 
-1. Complete Packet 2A-doc before 2B. Packet 2A is verified and committed locally;
-   its generated API document is intentionally refreshed in the dependent
-   documentation packet. Slice 1 was approved on 2026-10-26. Do not push.
+1. Continue with Packet 2B CMS edit/delete controls. Packet 2A-doc is committed
+   and its post-commit export/type gates passed. Do not push.
 
 ### Packet 1G Verification Evidence (2026-10-26)
 
@@ -580,9 +579,8 @@ new operation documentation, provider method allowlist, and clean-schema drift.
 
 ### Packet 2A-doc Verification Evidence (2026-10-26)
 
-Status: GREEN; independent review returned SHIP. The code and evidence form the
-local documentation commit; post-commit drift verification remains pending.
-No 2B UI changes have started.
+Status: committed as `fd6f9a9a`, independently reviewed SHIP, and verified with
+zero post-commit export drift. No 2B UI changes have started.
 
 Implementation impact is four files: the existing slider contract test,
 generated `backend/storage/api-specs/openapi.json`, and documentation-only
@@ -601,6 +599,8 @@ are no runtime CRUD, validation, middleware, or frontend wire changes.
 | Pre-commit export repeat | Same SHA-256 after recreating the disposable SQLite schema |
 | Semantic export diff | Only `/admin/homepage-slides/{homepageSlide}` changed; global servers/security unchanged |
 | Independent review | SHIP; vendor APIs, clone safety, scoped method resolution, and effective transport policy verified |
+| Post-commit export drift | Recreated SQLite schema, canonical export, root `git diff --exit-code -- backend/storage/api-specs/openapi.json` returned 0 |
+| Post-commit frontend API-type check | Passed again without input mutation |
 
 The provider explicitly documents both PUT and PATCH for the existing update
 route, and includes update/destroy in the slider-only CMS server/session policy.

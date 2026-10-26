@@ -807,9 +807,13 @@ global public-server/bearer defaults. Count the provider change in this packet.
 - [x] VERIFY: run `HomepageSliderContractTest` and
   `PublicWireShapeSnapshotTest`; inspect the generated diff before commit.
 - [x] COMMIT: `docs(slider): document collection-management API changes`.
-- [ ] VERIFY DRIFT: after commit, repeat 1H clean-schema export and require
+- [x] VERIFY DRIFT: after commit, repeat 1H clean-schema export and require
   zero backend artifact diff plus the existing frontend API-type check. Stop
   before 2B if either required check fails or policy resolution is needed.
+
+Commit `fd6f9a9a`: post-commit export from a recreated disposable schema returned
+zero artifact diff; the unchanged-input frontend API-type check passed again.
+Independent review returned SHIP. Packet 2B may now proceed.
 
 #### Packet 2B: Expose complete collection management in CMS
 
