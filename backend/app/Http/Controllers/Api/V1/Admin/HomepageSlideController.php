@@ -74,4 +74,18 @@ class HomepageSlideController extends Controller
     {
         return HomepageSlideResource::make($homepageSlide->load('mediaFile'));
     }
+
+    public function update(UpsertHomepageSlideRequest $request, HomepageSlide $homepageSlide): HomepageSlideResource
+    {
+        $homepageSlide->update($request->slideData());
+
+        return HomepageSlideResource::make($homepageSlide->load('mediaFile'));
+    }
+
+    public function destroy(HomepageSlide $homepageSlide): Response
+    {
+        $homepageSlide->delete();
+
+        return response()->noContent();
+    }
 }

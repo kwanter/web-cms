@@ -127,7 +127,7 @@ validation. This is below the 100-LOC scale and unit-testable with byte
 fixtures, but it is new inspection code beyond existing capabilities, so it
 needs the explicit scope decision the plan requires.
 
-## Current Status: Packets 1H and 1H-auth Verified; Slice 1 Approval Pending
+## Current Status: Packet 2A Verified; Packet 2A-doc Required Before 2B
 
 The C-02 decision is resolved. Commit `07d941f9` added the approved bounded
 PNG/WebP inspector, and commit `c278d97a` hardened malformed-container
@@ -387,8 +387,9 @@ later integrated gates remain required.
 
 ### Next Action
 
-1. Obtain explicit Slice 1 confirmation before starting Slice 2. The first-slide
-   demo and both post-commit export drift checks passed. Do not push.
+1. Complete Packet 2A-doc before 2B. Packet 2A is verified and committed locally;
+   its generated API document is intentionally refreshed in the dependent
+   documentation packet. Slice 1 was approved on 2026-10-26. Do not push.
 
 ### Packet 1G Verification Evidence (2026-10-26)
 
@@ -533,4 +534,46 @@ real browser proof and unchanged banner/services. Editing/deleting collection
 records and interactive playback remain later slices. Their implementation has
 not started. The 2A-doc handoff records that its new methods must be added to
 the scoped documentation transform. Explicit operator approval is still required
-before Slice 2; no remote push, release, or deployment has occurred.
+before Slice 2; the operator subsequently provided that approval ("setuju") on
+2026-10-26. No remote push, release, or deployment has occurred.
+
+### Packet 2A Verification Evidence (2026-10-26)
+
+Status: implementation and final verification passed; independent review returned
+SHIP. The code and this evidence form the local Packet 2A commit. The dependent
+2A-doc export remains required before 2B or any Slice 2 delivery gate.
+
+- RED: 14 new CRUD tests returned 405 while all 12 old CRUD tests passed.
+  Two new warmed-cache/audit tests returned 405 while all 11 old contract tests
+  passed. Routes and controller methods were not implemented at that point.
+- GREEN: add `update` and `destroy`, enable the API resource routes, and reuse
+  `slideData()` for whitelisted merged state. Deletion touches the slide model
+  only. Response serialization and shared media storage are unchanged.
+- First implementation exposed the staged validation defect:
+  `Validator::validateSometimes|required does not exist`. Split the compound
+  rule into separate array entries. A successful activation fixture also needed
+  real image bytes, rather than a factory-created media row alone. No media
+  eligibility condition was relaxed.
+- Focused suite: 39 tests / 492 assertions passed before the final two extra
+  single-field-null CTA probes; those probes also passed. Coverage includes
+  omitted fields, CTA pairing, order/publication, role/host rejection, missing
+  IDs, static-image validation, repair/deactivation with unavailable media,
+  shared-byte preservation, warmed-cache invalidation, and audit logs.
+- Full backend suite: 1,579 tests / 8,781 assertions passed in 134.21s before
+  the extra CTA assertions. Frontend: 154 files / 1,528 tests passed; typecheck
+  and lint passed. Full Pint and canonical Larastan passed.
+- Final serial backend rerun including single-field-null CTA probes: 1,579
+  tests / 8,791 assertions passed in 121.27s. An intervening run failed two
+  WordPress importer file-existence assertions. The importer-only suite then
+  passed (10 tests / 43 assertions), and the serial full rerun passed without
+  source changes. Filesystem-test interference is suspected, not proven; no
+  importer changes or assertion suppressions were made.
+- Final focused rerun: 39 tests / 502 assertions passed. Full Pint and canonical
+  Larastan were rerun clean. Independent review found no Packet 2A defects and
+  confirmed the required 2A-doc follow-up. All backend commands used
+  `APP_URL=http://localhost`; the pre-existing PHPUnit host override gap was not
+  mixed into this packet.
+
+No new UI controls, schema export, provider documentation-policy changes, or
+frontend wire changes belong to this packet. 2A-doc owns the export assertions,
+new operation documentation, provider method allowlist, and clean-schema drift.
