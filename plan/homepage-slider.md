@@ -601,16 +601,28 @@ Owner: designer. Size M, five files:
 - Modify `frontend/src/components/public/home-screen.tsx`.
 - Create `frontend/src/components/public/home-slider-placement.test.tsx`.
 
-- [ ] RED: no data renders no Section; one slide displays escaped text, alt,
+- [x] RED: no data renders no Section; one slide displays escaped text, alt,
   optional same-tab CTA, and no controls. Integration test asserts DOM order
   banner, slider, services, with one existing homepage h1 and no extra banner.
-- [ ] GREEN: add `HomepageSlider` immediately after `PublicBanner`. Initially
+- [x] GREEN: add `HomepageSlider` immediately after `PublicBanner`. Initially
   render the first eligible item statically. Implement layout B and mobile
   stacking with CSS module tokens. Preserve existing banner and service props.
   Keep JSX default rendering escaped; do not add `dangerouslySetInnerHTML`.
-- [ ] VERIFY: run both new tests and `public-frame.test.tsx`; inspect 375px and
-  1440px in browser for overflow, readable panel, and real CTA navigation.
-- [ ] COMMIT: `feat(slider): render homepage overlay below court banner`.
+- [x] VERIFY: new tests (9 passed), component/placement/frame/home regression set
+  (33 passed), full frontend suite (152 files / 1,512 tests), typecheck, lint,
+  validation build. Browser checks at 375/1440px cover all four contrast modes,
+  same-tab keyboard CTA navigation, no overflow, and text/focus contrast.
+  Stress checks at 375/759/760/1440px cover maximum text lengths at 200% scale.
+- [x] COMMIT: `feat(slider): render homepage overlay below court banner`.
+
+Browser stress exposed a clipped absolute-positioned panel; grid stacking now
+keeps it in-flow and allows growth without losing the overlay layout. A light
+focus outline replaces the low-contrast amber-on-red ring. Independent review
+returned SHIP for Packet 1E after the fixes. Controls, timers, and image-error
+recovery remain deferred to their approved packets. Documentation changes record
+the new test seam and optional homepage-only visual section; Next dev also
+regenerated `frontend/AGENTS.md` with its expected heading-level adjustment.
+Packet 1E is verified and committed locally. No push.
 
 #### Packet 1F: Create the first published slide from CMS
 

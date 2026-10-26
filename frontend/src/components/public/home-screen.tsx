@@ -13,6 +13,7 @@ import {
   SurveySidebarWidget,
   UcapanWidget,
 } from "@/components/public/home-widgets";
+import { HomepageSlider } from "@/components/public/homepage-slider";
 import { LanguageTranslator } from "@/components/public/language-translator";
 import { PersonnelProfilesWidget } from "@/components/public/personnel-profiles-widget";
 import { PublicBanner, ServiceGrid } from "@/components/public/public-frame";
@@ -453,6 +454,9 @@ export function HomeScreen({
     <div className="page-stack">
       {/* ── 1. Banner (Lampiran II) ─────────────────────────────── */}
       <PublicBanner image={data.heroImage} title="Pengadilan Negeri Tanah Grogot" />
+
+      {/* ── 1b. Homepage information slider (Packet 1E) ─────────── */}
+      <HomepageSlider section={data.homepageSlider} />
 
       {/* ── 2. Configured services, all visible at once ─────────── */}
       <ServiceGrid services={data.applicationSlides} />
