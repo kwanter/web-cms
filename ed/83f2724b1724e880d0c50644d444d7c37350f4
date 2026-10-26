@@ -1,0 +1,22 @@
+plan/homepage-slider.md
+  s_3b47aec2141b40::t_674a32ef70044e 810,814-816
+  s_3b47aec2141b40::t_4a8b847dc70df8 817
+plan/homepage-slider-verification.md
+  s_3b47aec2141b40::t_674a32ef70044e 130,390-391,582-583,602-603
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "ed83f2724b1724e880d0c50644d444d7c37350f4",
+  "prompts": {},
+  "sessions": {
+    "s_3b47aec2141b40": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_e8a44bbc7ffeOs487cleBghvzO",
+        "model": "unknown"
+      },
+      "human_author": "ragrin <kwanterpepen@gmail.com>"
+    }
+  }
+}
