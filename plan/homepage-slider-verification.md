@@ -381,8 +381,8 @@ later integrated gates remain required.
 
 ### Next Action
 
-1. Packet 1G is verified below. Finalize Packet 1H OpenAPI documentation next.
-   Do not push.
+1. Finish Packet 1H review and post-commit export drift verification below.
+   Obtain Slice 1 confirmation before starting Slice 2. Do not push.
 
 ### Packet 1G Verification Evidence (2026-10-26)
 
@@ -415,3 +415,73 @@ Notes:
 - A 64-hex runtime signing key was generated for the disposable fixture only;
   the short `testapikey` remains valid exclusively in non-production. Fixture
   servers were stopped after verification; no production configuration changed.
+
+### Packet 1H Verification Evidence (2026-10-26)
+
+Status: schema tests and quality gates passed; independent review returned SHIP.
+The post-commit clean-schema drift gate remains pending. The operator approved
+a separate Packet 1H-auth before Slice 1 approval, rather than exceeding 1H's
+five-file implementation cap.
+
+#### Impact Record
+
+The five packet files are the generated backend OpenAPI artifact, the existing
+`HomepageSliderContractTest`, and exactly three documentation-only source seams:
+
+- `backend/app/Services/HomepageService.php`: an explicit `@scramble-return`
+  shape preserves nullable public CTA fields that ordinary inference lost.
+- `backend/app/Http/Controllers/Api/V1/Public/HomepageController.php`: required
+  signing headers, optional build-key ID, canonical-signing description, and 401.
+- `backend/app/Http/Controllers/Api/V1/Admin/HomepageSlideController.php`:
+  session/Origin/CSRF descriptions and parameters, plus 403 and 419 responses.
+
+No executable request, response, authorization, or persistence logic changed.
+The public/controller runtime remains covered by existing HTTP tests. The
+hand-maintained frontend wire types, frontend OpenAPI input, and generated
+frontend types were not changed or synchronized.
+
+#### Measured Checks
+
+| Check | Actual result | Gate |
+| --- | --- | --- |
+| RED against the stale export | Four new document tests failed; all five existing HTTP tests passed with `APP_URL=http://localhost` | Confirmed missing contract |
+| First generated export | Admin fields, envelopes, and limits passed; public CTA nullability and signing-header documentation still failed | Inference gaps identified |
+| Contract and wire snapshot tests | 26 passed / 578 assertions | PASS |
+| Full backend suite | 1,561 passed / 8,556 assertions; 134.51s | PASS |
+| Full frontend suite | 154 files / 1,528 tests; 25.08s | PASS |
+| Full Pint | Passed | PASS |
+| Larastan via `composer analyse -- --no-progress` | No errors using the canonical 1 GB process budget | PASS |
+| Frontend lint and strict typecheck | Passed | PASS |
+| Existing `check:api-types` | Passed without changing its inputs | PASS for frontend-spec/type consistency only |
+| Client-boundary and ISR checks | 163 static files scanned; source/prerender classifications consistent | PASS |
+| Bundle ledger | 25 / 200 total attempts, 0 / 240 in the rolling minute | PASS |
+| Secret scan | Two locally configured signing values checked across static/server/standalone output, no leakage | PASS for local build output |
+| Unit-only SLA, PCOV disabled | 186 tests / 570 assertions; 3.54s real wall time | PASS, under the 10s target |
+| Pre-commit clean-schema regeneration | Identical SHA-256 after recreating the disposable SQLite schema | PASS, post-commit git drift gate still required |
+| Independent review | SHIP at 1H scope, with the stale-export catch-up and loopback test environment recorded | PASS |
+
+Export used `composer scramble:export -- --no-interaction` with `APP_ENV=testing`,
+file-backed SQLite, empty `DB_URL`, array caches/sessions, and Updater/import
+execution disabled. Only cached config was cleared. The original and recreated
+SQLite files live in the approved OpenCode temporary directory, not dev storage.
+
+Scramble reports two pre-existing, non-slider diagnostics: `VR002` on the gallery
+update rule's null media-type inference and `JR001` on `MediaFileStatsResource`'s
+unknown model. Neither warning was suppressed. The regenerated artifact also
+catches up previously stale personnel-profile/password routes and existing
+collection/post/SIPP documentation. No hand edits or unrelated source fixes were
+made to force a smaller generated diff.
+
+The API-type check compares the frontend's own committed spec to its generated
+types. Its success does not assert equality with the newly exported backend
+spec, and does not supersede the hand-maintained-wire-types ADR.
+
+All backend test commands above used `APP_URL=http://localhost`: the local
+developer APP_URL points to the public API host, which returns 404 for admin
+routes. The existing PHPUnit configuration does not force a loopback APP_URL.
+No PHPUnit configuration or host gate was weakened to obtain these results.
+
+The inherited bearer security strategy is an existing documentation limitation.
+GETs can use a bearer token with the exact CMS Origin, but bearer-only POSTs
+still fail CSRF. The SPA's cookie-session flow and CMS host will be pinned in
+the separately approved Packet 1H-auth, without altering runtime authentication.

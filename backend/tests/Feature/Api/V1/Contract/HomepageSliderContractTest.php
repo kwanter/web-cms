@@ -204,6 +204,149 @@ class HomepageSliderContractTest extends TestCase
         $this->signedGetJson(self::HOMEPAGE_ENDPOINT)->assertOk();
     }
 
+    public function test_export_documents_the_signed_public_slider_shape(): void
+    {
+        $document = $this->openApiDocument();
+        $homepage = $this->responseSchema($document, '/public/homepage', 'get', '200');
+        $this->assertContains('homepage_slider', $homepage['required']);
+        $slider = $this->resolveSchema($document, $homepage['properties']['homepage_slider']);
+        $this->assertSame('object', $slider['type']);
+        $this->assertEqualsCanonicalizing(['autoplay', 'interval_ms', 'items'], $slider['required']);
+        $this->assertSame('boolean', $slider['properties']['autoplay']['type']);
+        $this->assertSame('integer', $slider['properties']['interval_ms']['type']);
+        $this->assertSame('array', $slider['properties']['items']['type']);
+        $item = $this->resolveSchema($document, $slider['properties']['items']['items']);
+        $fields = [
+            'id' => 'integer', 'image_url' => 'string', 'image_alt' => 'string',
+            'title' => 'string', 'description' => 'string',
+            'button_label' => ['string', 'null'], 'button_url' => ['string', 'null'],
+        ];
+        $this->assertEqualsCanonicalizing(array_keys($fields), array_keys($item['properties']));
+        $this->assertEqualsCanonicalizing(array_keys($fields), $item['required']);
+        foreach ($fields as $field => $type) {
+            $this->assertSame($type, $this->resolveSchema($document, $item['properties'][$field])['type'], $field);
+        }
+    }
+
+    public function test_export_documents_admin_list_create_and_show_envelopes(): void
+    {
+        $document = $this->openApiDocument();
+        $list = $this->responseSchema($document, '/admin/homepage-slides', 'get', '200');
+        $this->assertEqualsCanonicalizing(['data', 'links', 'meta'], array_keys($list['properties']));
+        $this->assertSame('array', $list['properties']['data']['type']);
+        $meta = $this->resolveSchema($document, $list['properties']['meta']);
+        foreach (['current_page', 'last_page', 'per_page', 'total'] as $field) {
+            $this->assertSame('integer', $meta['properties'][$field]['type'], $field);
+        }
+        $links = $this->resolveSchema($document, $list['properties']['links']);
+        $this->assertEqualsCanonicalizing(['first', 'last', 'prev', 'next'], array_keys($links['properties']));
+        $resource = $this->resolveSchema($document, $list['properties']['data']['items']);
+        foreach ([
+            ['/admin/homepage-slides', 'post', '201'],
+            ['/admin/homepage-slides/{homepageSlide}', 'get', '200'],
+        ] as [$path, $method, $status]) {
+            $envelope = $this->responseSchema($document, $path, $method, $status);
+            $this->assertSame($resource, $this->resolveSchema($document, $envelope['properties']['data']));
+        }
+        $fields = [
+            'id' => 'integer', 'media_file_id' => ['integer', 'null'],
+            'image_alt' => 'string', 'title' => 'string', 'description' => 'string',
+            'button_label' => ['string', 'null'], 'button_url' => ['string', 'null'],
+            'sort_order' => 'integer', 'is_active' => 'boolean',
+            'image_url' => ['string', 'null'],
+            'created_at' => ['string', 'null'], 'updated_at' => ['string', 'null'],
+        ];
+        $this->assertEqualsCanonicalizing(array_keys($fields), array_keys($resource['properties']));
+        $this->assertEqualsCanonicalizing(array_keys($fields), $resource['required']);
+        foreach ($fields as $field => $type) {
+            $this->assertSame($type, $resource['properties'][$field]['type'], $field);
+        }
+        $this->assertArrayNotHasKey('put', $document['paths']['/admin/homepage-slides/{homepageSlide}']);
+        $this->assertArrayNotHasKey('delete', $document['paths']['/admin/homepage-slides/{homepageSlide}']);
+    }
+
+    public function test_export_documents_create_limits_and_validation_errors(): void
+    {
+        $document = $this->openApiDocument();
+        $operation = $document['paths']['/admin/homepage-slides']['post'] ?? [];
+        $this->assertArrayHasKey('requestBody', $operation);
+        $schema = $this->resolveSchema($document, $operation['requestBody']['content']['application/json']['schema']);
+        $this->assertEqualsCanonicalizing(['media_file_id', 'image_alt', 'title', 'description'], $schema['required']);
+        foreach (['image_alt' => 255, 'title' => 180, 'description' => 1000, 'button_label' => 80, 'button_url' => 2048] as $field => $limit) {
+            $this->assertSame($limit, $schema['properties'][$field]['maxLength'], $field);
+        }
+        $this->assertSame('integer', $schema['properties']['media_file_id']['type']);
+        $this->assertSame(1, $schema['properties']['media_file_id']['minimum']);
+        $this->assertSame('integer', $schema['properties']['sort_order']['type']);
+        $this->assertSame(0, $schema['properties']['sort_order']['minimum']);
+        $this->assertSame(2147483647, $schema['properties']['sort_order']['maximum']);
+        $this->assertSame('boolean', $schema['properties']['is_active']['type']);
+        foreach (['button_label', 'button_url'] as $field) {
+            $this->assertSame(['string', 'null'], $schema['properties'][$field]['type']);
+        }
+        $errors = $this->responseSchema($document, '/admin/homepage-slides', 'post', '422');
+        $this->assertSame('string', $errors['properties']['message']['type']);
+        $this->assertSame('object', $errors['properties']['errors']['type']);
+        $this->assertSame('array', $errors['properties']['errors']['additionalProperties']['type']);
+        $this->assertSame('string', $errors['properties']['errors']['additionalProperties']['items']['type']);
+    }
+
+    public function test_export_documents_signing_and_admin_access_failures(): void
+    {
+        $document = $this->openApiDocument();
+        $public = $document['paths']['/public/homepage']['get'];
+        $this->assertSame([], $public['security']);
+        $parameters = array_column($public['parameters'] ?? [], null, 'name');
+        foreach (['X-API-Timestamp', 'X-API-Signature'] as $name) {
+            $this->assertArrayHasKey($name, $parameters);
+            $this->assertSame('header', $parameters[$name]['in']);
+            $this->assertTrue($parameters[$name]['required']);
+        }
+        $this->assertArrayHasKey('401', $public['responses']);
+        foreach ([['/admin/homepage-slides', 'get'], ['/admin/homepage-slides', 'post'], ['/admin/homepage-slides/{homepageSlide}', 'get']] as [$path, $method]) {
+            $operation = $document['paths'][$path][$method];
+            foreach (['401', '403'] as $status) {
+                $this->assertArrayHasKey($status, $operation['responses'], "{$method} {$path}");
+            }
+            $this->assertNotEmpty($operation['description'] ?? '', 'Document Admin IT session, CMS Origin, and CSRF requirements.');
+        }
+        $this->assertArrayHasKey('404', $document['paths']['/admin/homepage-slides/{homepageSlide}']['get']['responses']);
+    }
+
+    private function openApiDocument(): array
+    {
+        $document = json_decode(file_get_contents(storage_path('api-specs/openapi.json')), true, 512, JSON_THROW_ON_ERROR);
+        $this->assertIsArray($document);
+
+        return $document;
+    }
+
+    private function responseSchema(array $document, string $path, string $method, string $status): array
+    {
+        $responses = $document['paths'][$path][$method]['responses'] ?? [];
+        $this->assertArrayHasKey($status, $responses, "{$method} {$path}");
+        $response = $this->resolveSchema($document, $responses[$status]);
+
+        return $this->resolveSchema($document, $response['content']['application/json']['schema']);
+    }
+
+    private function resolveSchema(array $document, array $schema): array
+    {
+        while (isset($schema['$ref'])) {
+            $this->assertStringStartsWith('#/', $schema['$ref']);
+            $resolved = $document;
+            foreach (explode('/', substr($schema['$ref'], 2)) as $part) {
+                $part = str_replace(['~1', '~0'], ['/', '~'], $part);
+                $this->assertArrayHasKey($part, $resolved);
+                $resolved = $resolved[$part];
+            }
+            unset($schema['$ref']);
+            $schema = array_replace($resolved, $schema);
+        }
+
+        return $schema;
+    }
+
     /** @return list<string> */
     private function sortedKeys(array $payload): array
     {
