@@ -313,6 +313,41 @@ class HomepageSliderContractTest extends TestCase
         $this->assertArrayHasKey('404', $document['paths']['/admin/homepage-slides/{homepageSlide}']['get']['responses']);
     }
 
+    public function test_export_uses_the_cms_host_and_session_security_for_slider_admin_operations(): void
+    {
+        $document = $this->openApiDocument();
+        $session = ['homepageSlideSession' => []];
+        foreach ([['/admin/homepage-slides', 'get'], ['/admin/homepage-slides', 'post'], ['/admin/homepage-slides/{homepageSlide}', 'get']] as [$path, $method]) {
+            $operation = $document['paths'][$path][$method];
+            $servers = $operation['servers'] ?? $document['paths'][$path]['servers'] ?? $document['servers'];
+            $this->assertSame([['url' => 'https://api.admin.pn-tanahgrogot.go.id/api/v1']], $servers);
+            $expectedSecurity = $method === 'get' ? [$session, ['http' => []]] : [$session];
+            $this->assertSame($expectedSecurity, $operation['security'] ?? null, "{$method} {$path}");
+            $parameters = array_column($operation['parameters'], null, 'name');
+            $this->assertTrue($parameters['Origin']['required']);
+            if ($method === 'post') {
+                $this->assertTrue($parameters['X-XSRF-TOKEN']['required']);
+                $this->assertArrayHasKey('419', $operation['responses']);
+            }
+        }
+        $scheme = $document['components']['securitySchemes']['homepageSlideSession'];
+        $this->assertSame('apiKey', $scheme['type']);
+        $this->assertSame('cookie', $scheme['in']);
+        $this->assertSame('web-cms-admin-session', $scheme['name']);
+    }
+
+    public function test_slider_documentation_overrides_leave_unrelated_transport_policy_unchanged(): void
+    {
+        $document = $this->openApiDocument();
+        $this->assertSame([['http' => []]], $document['security']);
+        $this->assertSame([['url' => 'https://api.pn-tanahgrogot.go.id/api/v1']], $document['servers']);
+        $other = $document['paths']['/admin/applications']['get'];
+        $this->assertArrayNotHasKey('servers', $document['paths']['/admin/applications']);
+        $this->assertArrayNotHasKey('servers', $other);
+        $this->assertArrayNotHasKey('security', $other);
+        $this->assertSame([], $document['paths']['/public/homepage']['get']['security']);
+    }
+
     private function openApiDocument(): array
     {
         $document = json_decode(file_get_contents(storage_path('api-specs/openapi.json')), true, 512, JSON_THROW_ON_ERROR);

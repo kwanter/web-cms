@@ -127,7 +127,7 @@ validation. This is below the 100-LOC scale and unit-testable with byte
 fixtures, but it is new inspection code beyond existing capabilities, so it
 needs the explicit scope decision the plan requires.
 
-## Current Status: Packet 1F Verified
+## Current Status: Packet 1H Committed; Packet 1H-auth Final Gates Pending
 
 The C-02 decision is resolved. Commit `07d941f9` added the approved bounded
 PNG/WebP inspector, and commit `c278d97a` hardened malformed-container
@@ -157,6 +157,12 @@ Packet 1E is committed as `3dc8fdc2`. The user-authorized checkpoint is committe
 as `6ee877be`. Packet 1F adds the create-only CMS editor, its test, and new-page
 wrapper. Form verification and final review are complete and recorded in the
 local changeset. The list/navigation and integrated create-to-public proof remain 1G.
+
+Packet 1F is committed as `ae1fa305`. Packet 1G is committed as `d24876c1`, with
+the real create-to-public smoke recorded below. Packet 1H is committed as
+`16501506`; its post-commit clean-schema export returned zero artifact diff.
+The operator approved a separate documentation-only 1H-auth packet before
+Slice 1 approval. No Slice 2 implementation is authorized yet.
 
 ### Slice 1B Verification Evidence
 
@@ -418,9 +424,9 @@ Notes:
 
 ### Packet 1H Verification Evidence (2026-10-26)
 
-Status: schema tests and quality gates passed; independent review returned SHIP.
-The post-commit clean-schema drift gate remains pending. The operator approved
-a separate Packet 1H-auth before Slice 1 approval, rather than exceeding 1H's
+Status: committed as `16501506`. Schema tests, quality gates, independent review,
+and the post-commit clean-schema zero-diff gate passed. The operator approved a
+separate Packet 1H-auth before Slice 1 approval, rather than exceeding 1H's
 five-file implementation cap.
 
 #### Impact Record
@@ -459,6 +465,7 @@ frontend types were not changed or synchronized.
 | Unit-only SLA, PCOV disabled | 186 tests / 570 assertions; 3.54s real wall time | PASS, under the 10s target |
 | Pre-commit clean-schema regeneration | Identical SHA-256 after recreating the disposable SQLite schema | PASS, post-commit git drift gate still required |
 | Independent review | SHIP at 1H scope, with the stale-export catch-up and loopback test environment recorded | PASS |
+| Post-commit export drift | Fresh SQLite schema, canonical export, `git diff --exit-code -- backend/storage/api-specs/openapi.json` returned 0 | PASS |
 
 Export used `composer scramble:export -- --no-interaction` with `APP_ENV=testing`,
 file-backed SQLite, empty `DB_URL`, array caches/sessions, and Updater/import
@@ -485,3 +492,35 @@ The inherited bearer security strategy is an existing documentation limitation.
 GETs can use a bearer token with the exact CMS Origin, but bearer-only POSTs
 still fail CSRF. The SPA's cookie-session flow and CMS host will be pinned in
 the separately approved Packet 1H-auth, without altering runtime authentication.
+
+### Packet 1H-auth Verification Evidence (2026-10-26)
+
+Status: implementation, measured gates, and independent review pass (SHIP).
+The post-commit clean-schema drift check remains pending.
+
+The operator explicitly approved this follow-up through the scope-split question.
+It changes exactly three implementation files: `AppServiceProvider.php`, the
+existing slider contract test, and the generated backend OpenAPI document.
+Scramble transforms are restricted to `HomepageSlideController::index`, `store`,
+and `show`. They publish the pinned CMS API server and a cookie security scheme.
+GET permits either session cookie or the existing bearer scheme; POST requires
+the cookie session and the separately documented CSRF header. Runtime middleware,
+routes, controllers, global documentation policy, and frontend inputs are unchanged.
+
+| Check | Actual result | Gate |
+| --- | --- | --- |
+| RED | New effective-server/session-security test failed against the committed 1H artifact; ten existing tests passed | Confirmed missing documentation |
+| GREEN, focused | CRUD, slider contract, public wire snapshots, and existing in-process OpenAPI shape suite: 46 tests / 763 assertions | PASS |
+| Final contract/snapshot rerun | 28 tests / 600 assertions; 2.20s | PASS |
+| Full backend suite | 1,563 tests / 8,578 assertions; 131.93s | PASS |
+| Full frontend suite | 154 files / 1,528 tests; 27.37s | PASS |
+| Full Pint and Larastan | Passed, no errors | PASS |
+| Frontend lint/typecheck and unchanged-input API-type check | Passed | PASS |
+| Semantic export diff | Only `/admin/homepage-slides` and its show path changed; global servers/security unchanged | PASS |
+| Independent review | SHIP; vendor APIs, effective server inheritance, and security alternatives verified | PASS |
+
+The generator lifts a server shared by operations to the path level. The test
+therefore resolves effective operation/path/document server inheritance, rather
+than insisting on one serialization layout. It still rejects the public server
+and pins unchanged policy on an unrelated admin operation. The session scheme
+uses the standard `web-cms-admin-session` name and documents deployment overrides.
