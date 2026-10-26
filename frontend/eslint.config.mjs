@@ -4,7 +4,9 @@ import nextVitals from "eslint-config-next/core-web-vitals";
 const config = [
   // Generated output — never lint (coverage; the openapi-typescript schema is
   // generated and drift-checked by check:api-types, not hand-edited).
-  { ignores: ["coverage/**", "src/lib/generated/api-schema.ts"] },
+  // Playwright E2E specs are not React code: the react-hooks plugin
+  // misreads Playwright's fixture `use` callback as a hook call.
+  { ignores: ["coverage/**", "src/lib/generated/api-schema.ts", "e2e/**"] },
   ...nextVitals,
   {
     rules: {
