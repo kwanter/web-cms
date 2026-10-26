@@ -1,10 +1,37 @@
 # Homepage Slider Verification
 
-## Step 0 Baseline: 2026-10-26
+## Step 0 Baseline: 2026-10-26 (refreshed after remediation integration)
 
-Status: **BLOCKED before Slice 1**. No homepage slider application code or
-feature tests have been written. Coverage start gate C-01 passes, but C-02
-inspection capability is not established and dependency audits are not green.
+Status: **BLOCKED on C-02 scope decision only**. No homepage slider application
+code or feature tests have been written. C-01 passes on refreshed evidence and
+the dependency-audit gates are now green after integrating the approved
+remediation workstream. C-02 requires an explicit feasibility/scope decision.
+
+### Integration, 2026-10-26
+
+- `feature/dependency-security-remediation` (commits `d4113f4d`, `ec64c955`)
+  was merged into `feature/homepage-slider` at merge commit `f9b32ecf`.
+- The checkout carried parallel uncommitted slider E2E scaffolding
+  (Playwright/Browserbase, plan v1.4 edits). It was preserved by first
+  committing it as `da793667`, then merging.
+- Post-merge tooling separation: `eslint.config.mjs` ignores `e2e/**` (the
+  react-hooks plugin misreads Playwright's fixture `use`), and
+  `vitest.config.ts` excludes `e2e/*.spec.ts` (commit `a1d212b8`).
+- Backend dependencies were reinstalled from the merged lockfile. No slider
+  application code was written.
+
+### Refreshed Baseline Evidence (post-merge, this checkout)
+
+| Check | Actual result | Gate |
+| --- | --- | --- |
+| Frontend full suite with V8 coverage | 149 files, 1,463 tests passed | PASS |
+| Frontend line coverage | 77.72% (5,081/6,537) | PASS 75% floor; misses 80% target |
+| Frontend branch coverage | 68.85% (4,216/6,123) | Misses 75% target; no branch hard floor |
+| Backend full suite with PCOV coverage | 1,516 tests, 8,209 assertions passed; duration 147.13s; `--min=75` gate enforced | PASS |
+| Backend Unit suite, coverage disabled | 186 tests passed; wall time 2.97s | PASS |
+| npm full and production audits | 0 vulnerabilities, both exit 0 | PASS |
+| Composer installed and locked audits | No advisories, both exit 0 | PASS |
+| Frontend lint and typecheck | PASS after e2e tooling separation | PASS |
 
 ### Checkout and Environment
 
@@ -83,10 +110,30 @@ exploitability assessment. No automatic dependency fixes were run.
 - Searching `backend/app` for animation markers, frame-count inspection, Imagick, and common image inspection calls found no matching inspection seam. The PHP CLI does not load Imagick.
 - This evidence does not prove that every possible vendor capability is absent. It establishes that no reusable authoritative application seam has been verified. C-02 remains BLOCKED, not silently satisfied by MIME validation or library presence.
 - Stop before application edits. Obtain an explicit feasibility/scope decision for a bounded inspection seam and its tests, or provide evidence of an existing suitable seam. Do not reject all PNG/WebP as a substitute for implementing the approved supported formats.
+- Refreshed search after the remediation merge: the only content-sniffing seam
+  in `backend/app` remains `finfo` MIME detection inside the gated WordPress
+  importer. GD (`gd`) and `exif` are loaded, Imagick is not. Neither GD nor
+  `getimagesize` exposes APNG/animated-WebP frame information, so no existing
+  capability can confirm static status. C-02 stays BLOCKED pending decision.
+
+### C-02 Feasibility Note (advisory, awaiting decision)
+
+A pure-PHP chunk-header inspector (application code, no new package) can
+establish the required evidence deterministically: PNG static = signature plus
+chunks with no `acTL`; WebP static = `RIFF/WEBP` with no `ANMF` chunk and, when
+`VP8X` is present, its animation flag clear; truncated or malformed structure =
+indeterminate = reject with the existing 422 envelope. JPEG keeps ordinary
+validation. This is below the 100-LOC scale and unit-testable with byte
+fixtures, but it is new inspection code beyond existing capabilities, so it
+needs the explicit scope decision the plan requires.
 
 ## Next Action
 
-1. Obtain separate approval for dependency-security remediation and resolve the failed audit gates through that bounded workstream.
-2. Resolve C-02 capability and reflect any additional inspection implementation/test files in the plan before editing application code.
-3. Commit approved planning artifacts only with explicit authorization; the current planning base does not yet contain plan v1.3 or the clarification report.
-4. Recheck relevant baselines after remediation, then resume the approved TDD packets. No code, migration, package update, release, deployment, or remote push was performed by Step 0.
+1. C-02 decision from the operator: approve the bounded pure-PHP inspector, or
+   select an alternative (Imagick availability is unproven on the cPanel target
+   and would still require a dependency decision; MIME-only validation is
+   forbidden by the spec).
+2. On approval, reflect the inspector files/tests in the plan, then resume the
+   approved TDD packets from Slice 1.
+3. Dependency-audit prerequisite is resolved (merged and green). No release,
+   deployment, or remote push has occurred.

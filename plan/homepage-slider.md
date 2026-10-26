@@ -1,9 +1,9 @@
 ---
 goal: Publish an administrator-managed homepage information slider below the existing banner
-version: 1.3
+version: 1.4
 date_created: 2026-10-26
 last_updated: 2026-10-26
-status: Planned, awaiting pre-execution review
+status: In execution; Step 0 closed, Slice 1 in progress
 upstream_spec: spec/spec-feature-homepage-slider.md
 target_executor: builder, using /tdd-write-code
 implementation_branch: feature/homepage-slider
@@ -72,6 +72,20 @@ Slice 1 on a below-floor coverage baseline, and require confirmed-static
 PNG/WebP selection. It also corrects packet impact without removing tasks.
 These decisions clarify the specification's coverage and no-animation rules;
 the specification itself remains unchanged. No runtime capability is assumed.
+
+Revision 1.4 records two operator decisions that unblock Step 0:
+
+- Dependency audits: resolved through the approved
+  `feature/dependency-security-remediation` workstream, merged into this branch
+  at `f9b32ecf`. Both audits now pass; see
+  `docs/audit/dependency-security-remediation-2026-10-26.md`.
+- C-02: the operator approved a bounded pure-PHP chunk-header inspector
+  (application code, no new package) that confirms static PNG (no `acTL`) and
+  static WebP (no `ANMF`; `VP8X` animation flag clear), rejecting truncated or
+  malformed files as indeterminate through the existing 422 envelope. JPEG
+  keeps ordinary validation. New files:
+  `backend/app/Support/Media/StaticImageInspector.php` and
+  `backend/tests/Feature/StaticImageInspectorTest.php`.
 
 - `CONSTRAINTS.md` requires backend line coverage >=75%, with >=85% as the
   target. `.github/workflows/backend.yml` currently uses `--min=71`. A green
@@ -288,7 +302,9 @@ New backend areas:
 - `backend/app/Http/Requests/Api/V1/Admin/UpsertHomepageSlideRequest.php`
 - `backend/app/Http/Controllers/Api/V1/Admin/HomepageSlideController.php`
 - `backend/app/Http/Resources/Api/V1/Admin/HomepageSlideResource.php`
-- Tests named in the packets below.
+- `backend/app/Support/Media/StaticImageInspector.php`
+- Tests named in the packets below, including
+  `backend/tests/Feature/StaticImageInspectorTest.php`.
 
 Existing backend seams:
 
@@ -405,14 +421,14 @@ Owner: builder. Dependencies: approved plan and pre-execution checkpoint.
 
 - [x] Record `git status --short`, current HEAD, and any pre-existing changes.
   Do not stash, reset, clean, or stage unrelated work.
-- [ ] Start `feature/homepage-slider` from the committed planning base described
+- [x] Start `feature/homepage-slider` from the committed planning base described
   in Git below. Confirm both spec and plan exist in that base.
-- [ ] Check migration filename collisions before adding the two planned files.
+- [x] Check migration filename collisions before adding the two planned files.
   If another migration now owns a filename, select the next available timestamp
   without renaming any existing migration.
-- [ ] Read installed Next.js guides and the current test setup. Record the
+- [x] Read installed Next.js guides and the current test setup. Record the
   current full-suite result before changes; distinguish pre-existing failures.
-- [ ] Record baseline full coverage, timed backend Unit-suite wall time,
+- [x] Record baseline full coverage, timed backend Unit-suite wall time,
   dependency audits, and existing API drift checks using the commands below.
   Missing coverage drivers or audit registry access are BLOCKED, not PASS.
   Record the observed 71%/20% CI coverage settings and ADR-002/codegen mismatch;
@@ -432,17 +448,16 @@ Owner: builder. Dependencies: approved plan and pre-execution checkpoint.
   required capability is unavailable, stop for an explicit feasibility/scope
   decision rather than adding a dependency, weakening validation, or claiming
   unknown metadata proves static content. No decoder availability is asserted
-  by this plan revision.
+  by this plan revision. RESOLVED 2026-10-26: existing capabilities (GD, exif,
+  `finfo`) cannot establish static status and Imagick is unavailable; the
+  operator approved the bounded pure-PHP inspector (Revision 1.4).
 
-Step 0 execution status, 2026-10-26: **BLOCKED before Slice 1**. Evidence is
-recorded in `plan/homepage-slider-verification.md`. Backend line coverage is
-87.4%; frontend line coverage is 77.37%, so C-01 passes. Unit wall time is
-4.40s. However, dependency audits fail, including a production Next.js critical
-finding, and no authoritative C-02 inspection seam has been established.
-Do not begin application edits or update dependencies under slider scope.
-The current committed planning base still predates v1.3; its artifact commit
-prerequisite also remains pending explicit authorization. Other Step 0 tasks
-remain unchecked where evidence is incomplete.
+Step 0 execution status, 2026-10-26 (refreshed): **CLOSED**. Evidence is
+recorded in `plan/homepage-slider-verification.md`. The dependency-security
+remediation merged at `f9b32ecf`; both audits pass. Post-merge baseline:
+backend 1,516 tests / 87.4% lines (`--min=75` enforced), frontend 1,463 tests /
+77.72% lines, Unit wall time 2.97s. C-01 and C-02 gates are satisfied. Slice 1
+implementation may begin.
 
 ### Slice 1: Publish the first slide
 
