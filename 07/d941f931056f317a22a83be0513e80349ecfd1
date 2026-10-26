@@ -1,0 +1,25 @@
+backend/app/Support/Media/StaticImageInspector.php
+  s_3b47aec2141b40::t_ac6030229c4ca9 1-90
+backend/tests/Feature/StaticImageInspectorTest.php
+  s_3b47aec2141b40::t_93a9513aca18fb 1-22,24-54,56-71,89-90,92-107,109-122
+  s_3b47aec2141b40::t_d8313ad7be660f 72-88
+  s_3b47aec2141b40::t_93dec191c60946 23
+  s_3b47aec2141b40::t_d7f05090b95317 55
+  s_3b47aec2141b40::t_e74ace81083456 91,108
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "07d941f931056f317a22a83be0513e80349ecfd1",
+  "prompts": {},
+  "sessions": {
+    "s_3b47aec2141b40": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_e8a44bbc7ffeOs487cleBghvzO",
+        "model": "unknown"
+      },
+      "human_author": "ragrin <kwanterpepen@gmail.com>"
+    }
+  }
+}
