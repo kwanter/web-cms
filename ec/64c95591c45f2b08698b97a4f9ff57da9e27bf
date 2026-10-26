@@ -1,0 +1,110 @@
+frontend/src/app/cms/dashboard/collections/[id]/edit/page.test.tsx
+  s_8d9ea778b02f7a::t_6c37203c464849 75-80,85,92,99,102,110,114
+  s_8d9ea778b02f7a::t_7a7bc16d58bd98 1-74,81-84,86-91,93-98,100-101,103-109,111-113,115-124
+frontend/src/components/cms/wp-editor/wp-gallery-insert-dialog.tsx
+  s_3b47aec2141b40::t_2e9c9615078663 74-81,83-91,135-142
+  s_3b47aec2141b40::t_589491731509af 73,82,92-94,97-100,104,195,197-198
+  s_3b47aec2141b40::t_f8a95a3f1d434e 31-33
+  s_3b47aec2141b40::t_7919ed32ed79a9 214,252,260
+frontend/src/components/cms/wp-editor/sidebar/image-settings.tsx
+  s_3b47aec2141b40::t_f8a95a3f1d434e 77-80
+  s_3b47aec2141b40::t_309dd8cb4d2da2 4,81-85
+frontend/src/hooks/use-settings-form.test.ts
+  s_3b47aec2141b40::t_72dd4bd1757f1c 229
+  s_3b47aec2141b40::t_07f01a1236be52 228,230-236
+  s_3b47aec2141b40::t_03d53123cc8156 156-184,237
+  s_3b47aec2141b40::t_ecf56842eed07a 238
+frontend/src/components/cms/media-library-browser.test.tsx
+  s_3b47aec2141b40::t_c2241cafdef5d0 5-6
+  s_3b47aec2141b40::t_612e995f7d3ef3 1-4,7-58
+frontend/src/components/rss-sidebar-widget.tsx
+  s_3b47aec2141b40::t_e1e6a98714212c 151,153,156,160,162
+  s_3b47aec2141b40::t_a818fdca097a90 167,170-175,178,188
+frontend/src/app/cms/dashboard/menus/page.tsx
+  s_3b47aec2141b40::t_a818fdca097a90 37,59,76-84
+frontend/src/hooks/use-settings-form.ts
+  s_3b47aec2141b40::t_f8cd16e7f67476 61-71,76-80,108,112,153
+frontend/src/hooks/use-admin-resource.ts
+  s_3b47aec2141b40::t_53b7aeaecf801f 42-43,47-53,68,80,87,89
+  s_3b47aec2141b40::t_a97794c6723fe1 45-46
+  s_3b47aec2141b40::t_8424c2d449728d 44
+frontend/src/app/cms/dashboard/collections/[id]/edit/page.tsx
+  s_3b47aec2141b40::t_c4f1565c9acd48 6,41-43,46
+frontend/src/components/cms/wp-editor/wp-gallery-insert-dialog.test.tsx
+  s_3b47aec2141b40::t_a91a1ebf47ae24 101-118
+frontend/src/components/cms/wp-editor/sidebar/image-settings.test.tsx
+  s_8d9ea778b02f7a::t_ecdebbd38285eb 1-165
+frontend/src/components/jadwal-sidang-widget.tsx
+  s_3b47aec2141b40::t_e1e6a98714212c 94,96,104,108,110
+  s_3b47aec2141b40::t_a818fdca097a90 84-85,116-127,129-130,134,139,152
+frontend/src/components/jadwal-sidang-widget.test.tsx
+  s_3b47aec2141b40::t_4f3611a5b3c2e0 1,57-80
+frontend/src/components/cms/media-library-browser.tsx
+  s_3b47aec2141b40::t_c820b1da804297 4,49-52,72-74,82,87-88,100,108,113-118,126,142-155,177,308,317,335
+  s_3b47aec2141b40::t_3d4501567a57bd 53-71,127-132,136,141,165
+frontend/src/hooks/use-paginated-list.ts
+  s_3b47aec2141b40::t_fbcc95ce1672b8 67-75,83-85,142,151,157,186
+frontend/src/hooks/use-admin-resource.test.ts
+  s_3b47aec2141b40::t_0be8bd3a2be6f3 21-62,97
+  s_3b47aec2141b40::t_ab23e2abaac487 7-12,14-20
+  s_3b47aec2141b40::t_95a794bc8de702 13
+  s_3b47aec2141b40::t_994fdde37335fe 86-96
+  s_3b47aec2141b40::t_8aeee042315019 98
+frontend/src/components/public/translation/public-translation.tsx
+  s_3b47aec2141b40::t_f3fe6d4ed63925 158,162-163,184
+  s_3b47aec2141b40::t_1475c804e8ddae 86-90
+  s_3b47aec2141b40::t_f8a95a3f1d434e 206-208,210
+  s_3b47aec2141b40::t_fc40664bbd8c9a 12,91-100,126-133,138-140,168,190,195,212,220-221
+frontend/src/hooks/use-paginated-list.test.ts
+  s_3b47aec2141b40::t_568f6eb5b29e15 266-268,270-284
+  s_3b47aec2141b40::t_5e5d9146f21fb2 222-243,285
+  s_3b47aec2141b40::t_9590dbe37c6909 269
+  s_3b47aec2141b40::t_42992b394d0baa 286
+docs/audit/dependency-security-remediation-2026-10-26.md
+  s_3b47aec2141b40::t_0ac7e0c3c42863 1-9,11,17-38,40-64,66-67,70-73,75-107
+  s_3b47aec2141b40::t_9655650aab014c 39,65,68-69,74,108-115,118-122
+  s_3b47aec2141b40::t_7925930df37dd7 10,12-16,116-117,123-156
+  s_3b47aec2141b40::t_d1fb6f2f6a985f 157-188,203-205
+  s_3b47aec2141b40::t_80c6ccbf1952a8 189-202
+frontend/src/contexts/auth-context.tsx
+  s_3b47aec2141b40::t_35fe3391968add 45-47
+frontend/src/components/public/translation/public-translation.test.tsx
+  s_3b47aec2141b40::t_1afebda47feb58 149-163,302
+  s_3b47aec2141b40::t_db7447fa2b96e0 291-300
+  s_1c2e3dfa38a450::t_5757ad98e7f74a 301
+frontend/src/components/rss-sidebar-widget.test.tsx
+  s_3b47aec2141b40::t_c2241cafdef5d0 5-6
+  s_3b47aec2141b40::t_1053698dbbe0e1 1-4,7-42
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "ec64c95591c45f2b08698b97a4f9ff57da9e27bf",
+  "prompts": {},
+  "sessions": {
+    "s_1c2e3dfa38a450": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_e89ce546cffeU1tXID9exprok2",
+        "model": "unknown"
+      },
+      "human_author": "ragrin <kwanterpepen@gmail.com>"
+    },
+    "s_3b47aec2141b40": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_e8a44bbc7ffeOs487cleBghvzO",
+        "model": "unknown"
+      },
+      "human_author": "ragrin <kwanterpepen@gmail.com>"
+    },
+    "s_8d9ea778b02f7a": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_e89d99edefferub1ffDn5UthEG",
+        "model": "unknown"
+      },
+      "human_author": "ragrin <kwanterpepen@gmail.com>"
+    }
+  }
+}
