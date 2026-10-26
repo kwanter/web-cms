@@ -1,6 +1,6 @@
 ---
 goal: Publish an administrator-managed homepage information slider below the existing banner
-version: 1.1
+version: 1.2
 date_created: 2026-10-26
 last_updated: 2026-10-26
 status: Planned, awaiting pre-execution review
@@ -57,6 +57,38 @@ design, deployment configuration, package manifests, or lockfiles.
 - Existing `useRotatingIndex` lacks persistent pause and motion preferences.
   Keep it unchanged; implement narrowly scoped playback logic for this slider.
 - No prefactoring is necessary. Do not split unrelated large files.
+
+### Audit remediation scope and observed policy drift
+
+This revision addresses the user's three audit findings: missing OpenAPI export
+and drift verification, explicit backend coverage enforcement, and incomplete
+security/SLA evidence. No separate slider audit report was supplied or found
+under `docs/`; this record does not mark an unseen report as resolved.
+Preserve every existing unchecked task and the five sequential vertical slices.
+
+- `CONSTRAINTS.md` requires backend line coverage >=75%, with >=85% as the
+  target. `.github/workflows/backend.yml` currently uses `--min=71`. A green
+  existing CI run is insufficient: run the stricter feature delivery command
+  with `--min=75`. Do not lower the contract or silently change CI in this task.
+- The existing frontend coverage configuration enforces only 20% lines.
+  `CONSTRAINTS.md` still requires a 75% line floor; compare the full coverage
+  report against that floor, not just the command's exit code.
+- Backend OpenAPI remains documentation and a drift canary under ADR-002.
+  Update `backend/storage/api-specs/openapi.json` alongside API changes and
+  retain hand-maintained frontend wire types plus HTTP contract tests.
+- Actual frontend CI also runs `check:api-types`, and tracked files include
+  `frontend/openapi.json` and `frontend/src/lib/generated/api-schema.ts`.
+  `frontend/package.json` also includes `openapi-typescript` and generation
+  scripts, including `frontend/scripts/sync-api-spec.mjs`. These conflict with
+  ADR-002. Run the existing check and record its result,
+  but do not introduce generated imports, regenerate frontend code, remove
+  that gate, or amend the ADR under this slider plan. If generated-artifact
+  changes become necessary for CI, stop for an explicit policy decision before
+  those edits. This is not permission to skip a failing gate.
+- Minimal option selected: add contract-documentation work to Slice 1 and
+  refresh it with later API changes. A separate API workstream would share
+  routes/contracts and increase integration risk. A CI/codegen redesign would
+  exceed the approved feature and is not selected.
 
 ### Self-contained feature contract
 
@@ -179,6 +211,13 @@ behavior unchanged. New defaults must not overwrite operator values.
 
 ### Analysis evidence
 
+- Revision evidence: `graphify query "OpenAPI drift check coverage security SLA"
+  --budget 1000` returned a truncated, weakly matched graph result. Direct
+  inspection, not graph inference, verified the Composer export script,
+  backend/frontend CI gates, frontend generation scripts, and coverage config.
+  Scramble export syntax was cross-checked against Context7 `/dedoc/scramble`;
+  use the repository's installed-version Composer script, not newer optional
+  flags from upstream documentation.
 - `graphify explain "HomepageService"` identifies `make()` and public
   controllers as the composition seam. Source confirms one `homepage:payload`
   cache with a 55-second backend TTL.
@@ -239,6 +278,8 @@ New backend areas:
 
 Existing backend seams:
 
+- `backend/storage/api-specs/openapi.json`: committed generated documentation;
+  regenerate with the canonical Composer script, never patch JSON by hand.
 - `backend/routes/api.php`
 - `backend/app/Providers/AppServiceProvider.php`
 - `backend/app/Services/HomepageService.php`
@@ -304,6 +345,7 @@ backend layers for all features before delivering the first homepage slice.
 | 1E | designer | - | Overlay component, responsive design, accessibility |
 | 1F | designer | - | Create form reuses existing CMS UI patterns |
 | 1G | designer | - | List, navigation, role visibility |
+| 1H | builder | - | Inline: API documentation/export, same contract context |
 | 2A | builder | - | Inline: partial update and shared-media safety |
 | 2B | designer | - | Edit/delete/list workflow |
 | 2C | designer | - | Public manual carousel interaction |
@@ -316,6 +358,13 @@ backend layers for all features before delivering the first homepage slice.
 | 5B | reviewer | A | Read-only security/spec review, disjoint from tests |
 | 5C | documenter | - | Update glossary and architecture after green review |
 | 5D | builder | - | Inline: fixes, final checks, commit/integration |
+
+1H depends on 1B/1C and completes before the Slice 1 phase gate. Packets 2A and
+3A repeat its export/reproducibility steps after their contract changes. All
+OpenAPI regeneration is mechanical work owned by builder inline using the
+canonical script, never a mutating specialist or a separate parallel branch.
+5A also owns coverage, dependency audit, drift, and timed Unit-suite evidence;
+5B independently reviews security boundaries and any unresolved policy drift.
 
 Batch A means builder dispatches 5A and 5B in one message after Slice 4 is green.
 5A may write only a new verification report under `plan/`; 5B is read-only.
@@ -346,6 +395,11 @@ Owner: builder. Dependencies: approved plan and pre-execution checkpoint.
   without renaming any existing migration.
 - [ ] Read installed Next.js guides and the current test setup. Record the
   current full-suite result before changes; distinguish pre-existing failures.
+- [ ] Record baseline full coverage, timed backend Unit-suite wall time,
+  dependency audits, and existing API drift checks using the commands below.
+  Missing coverage drivers or audit registry access are BLOCKED, not PASS.
+  Record the observed 71%/20% CI coverage settings and ADR-002/codegen mismatch;
+  existing weak gates never replace the stricter delivery requirements.
 - [ ] Stop local backend requests before `composer test`, whose preflight clears
   `bootstrap/cache/*.php`. Never use `php artisan optimize:clear`.
 
@@ -412,6 +466,8 @@ Owner: builder. Size M, five files:
 - [ ] RED: signed HTTP tests pin exact item keys/types, empty/default settings,
   active/eligible filtering, order ties, and no internal metadata. Warm caches,
   create through admin HTTP, then assert refreshed signed output and audit log.
+  Include unsigned/tampered signature denial with signing enforcement enabled;
+  keep a valid signature as the positive control.
 - [ ] GREEN: add `homepageSliderSection()` and compose it in `make()`. Read
   playback settings with defaults even before their rows exist. Register
   `HomepageSlide` with `AuditObserver`. Add `ApiHomepageSlide`,
@@ -495,8 +551,39 @@ Owner: designer. Size M, four files:
   confirm actual title/image/button and unchanged banner/services. Do not mock
   the admin API in this integrated smoke scenario.
 - [ ] COMMIT: `feat(slider): expose Admin IT homepage slider list`.
+
+#### Packet 1H: Publish reproducible API documentation for the first slide
+
+Owner: builder. Blocked by 1B/1C; complete after 1G before Slice 1 approval.
+Size S, two files:
+
+- Update `backend/storage/api-specs/openapi.json` through generation only.
+- Extend `backend/tests/Feature/Api/V1/Contract/HomepageSliderContractTest.php`.
+
+- [ ] RED: add assertions against the exported document at the contract-test
+  seam, resolving schema references rather than matching raw JSON text. Pin
+  the signed homepage `homepage_slider` object/item fields, types and
+  nullability, plus the implemented admin list/create/show paths, pagination,
+  resources, request limits, documented security, and 200/201/401/403/404/422
+  responses where applicable under the existing transport contract.
+  Record failure against the stale export; the document check complements,
+  never replaces, real signed/admin HTTP assertions.
+- [ ] GREEN: export with `composer scramble:export -- --no-interaction` in the
+  isolated export environment described below. Inspect the document for the
+  actual schemas and envelopes, not just new route names. If inference omits
+  required detail, fix narrowly scoped, installed-version-supported Scramble
+  documentation at the existing response/request seam before re-exporting.
+  Add such a source file explicitly to this packet's impact record; never
+  hand-edit generated JSON or replace hand-maintained frontend wire types.
+- [ ] VERIFY: run `HomepageSliderContractTest` and `PublicWireShapeSnapshotTest`.
+  Commit the intended export, regenerate from the same clean disposable schema,
+  then require `git diff --exit-code -- backend/storage/api-specs/openapi.json`
+  from root. Also run the existing frontend `check:api-types` without mutating
+  its inputs; escalate ADR conflicts rather than claiming the gate is absent.
+- [ ] COMMIT: `docs(slider): keep first-slide OpenAPI contract reproducible`.
 - [ ] PHASE GATE: run backend/frontend suites and lint/typecheck, present the
-  first-slide demo, and obtain confirmation before Slice 2.
+  first-slide demo with passing export drift evidence, and obtain confirmation
+  before Slice 2.
 
 ### Slice 2: Manage and navigate the slide collection
 
@@ -519,6 +606,10 @@ Owner: builder. Size S/M, four existing files:
   No direct storage deletion, bulk reorder endpoint, or soft-delete feature.
 - [ ] VERIFY: run `HomepageSlideCrudTest` and `HomepageSliderContractTest`,
   including warmed-cache update/delete assertions added before the new code.
+- [ ] RED/GREEN/VERIFY for documentation: extend 1H document assertions for
+  PUT/PATCH/DELETE, merged-state validation, nullable CTA/image repair, and
+  200/204/404/422 outcomes before exporting. Regenerate/commit the OpenAPI file
+  with this packet and repeat the clean-tree export drift check from 1H.
 - [ ] COMMIT: `feat(slider): manage slide publication without deleting media`.
 
 #### Packet 2B: Expose complete collection management in CMS
@@ -582,12 +673,18 @@ Owner: builder. Size M, four files:
   Use separate fixtures for preserving pre-existing feature values on up and
   removing feature-created rows on down; preserve unrelated sentinel settings
   in both cases.
+  Assert guest, wrong-role, and wrong-host settings writes are rejected without
+  changing either feature key; do not rely solely on CRUD authorization tests.
 - [ ] GREEN: register public defaults using insert-if-absent behavior. Add
   key-specific validation before the existing permissive normalizer. Persist
   canonical strings and let `Setting::publicMap()` decode them. Existing
   `AuditObserver` on Setting handles cache invalidation.
 - [ ] VERIFY: run new settings tests, contract tests, and existing settings
   tests. Confirm `false` is boolean false and interval is an integer publicly.
+- [ ] RED/GREEN/VERIFY for documentation: pin both new settings keys, accepted
+  string/JSON transport, defaults, inclusive interval bounds, and 422 atomic
+  rejection in OpenAPI contract assertions. Refresh the generated backend
+  document and repeat 1H export drift verification in this packet's commit.
 - [ ] COMMIT: `feat(slider): persist validated homepage playback settings`.
 
 #### Packet 3B: Control playback from the slider admin page
@@ -704,9 +801,17 @@ Owners: tester and reviewer, parallel batch A. No application edits allowed.
   and exercises the browser matrix below against the real local backend.
   Use `plan/homepage-slider-verification.md` only if a persistent report is
   needed; do not copy tokens, cookies, secrets, or real personal data into it.
+- [ ] Tester records backend/frontend full-suite coverage percentages and
+  driver, backend >=75% hard-floor result, Unit-suite wall seconds without
+  coverage overhead, dependency advisory severities, and OpenAPI regeneration
+  diff/exit status. Report target misses separately from floor failures.
 - [ ] Reviewer checks changed code against the spec, role/host/CSRF boundaries,
   relative/absolute URL safety, migrations, shared-media lifetime, escaping,
   listener cleanup, pause semantics, and unchanged existing carousel behavior.
+- [ ] Reviewer verifies the Security verification matrix below, including
+  middleware-enabled CSRF proof, unsigned/tampered HMAC denial, secret-free
+  browser artifacts, no server-side CTA fetch, and no leaked admin fields.
+  `actingAs` feature tests alone do not establish browser CSRF enforcement.
 - [ ] Builder resolves actionable findings inline, using a failing regression
   test for every behavioral fix, and reruns all affected checks.
 - [ ] Do not treat a review service verdict, DOM snapshot, or mockup smoke test
@@ -724,6 +829,9 @@ Owner: documenter. Size S/M, three existing files:
   defaults, roles, errors, and existing cache freshness rather than instant
   publication promises. Do not generate new API types or widen other APIs.
 
+The backend OpenAPI artifact is already owned by 1H/2A/3A, not this prose-only
+packet. Verify its documented fields and error envelopes agree with these notes.
+
 - [ ] VERIFY documentation links and markdown, then builder reviews this diff.
 - [ ] COMMIT: `docs(slider): document publishing contract and test seams`.
 
@@ -735,6 +843,9 @@ Owner: builder. Inline, no delegated merge.
 - [ ] Check changed files for added suppressions, skipped tests, assertion
   deletion, unrelated refactors, secret leakage, and package/lockfile churn.
 - [ ] Run all final quality commands again after review fixes and docs changes.
+- [ ] Enforce backend >=75% lines and frontend >=75% lines, Unit SLA <30.0s,
+  zero High/Critical advisories, and no OpenAPI drift. No completion while any
+  floor fails or required evidence is BLOCKED, even if existing CI is green.
 - [ ] Run `graphify update .` once after completed application changes; do not
   rebuild graphs during planning or after every commit.
 - [ ] Commit only named feature files. Follow Integration Notes, then remove
@@ -757,8 +868,18 @@ Owner: builder. Inline, no delegated merge.
 | HS-10 | 1F, 1G, 2B, 3B, 4B | Loading/error/retry, retained values, one save |
 | HS-11 | 1E, 5A | Overlay desktop, stacked phone, zoom and targets |
 | HS-12 | 4A, 4B | Missing/restored/replaced images handled safely |
-| HS-13 | 1C, 1D, 3A | Backend contract and hand types agree |
+| HS-13 | 1C, 1D, 1H, 2A, 3A, 5A | HTTP, hand types, OpenAPI agree; no drift |
 | HS-14 | 1E, 3C, 5A, 5B | Existing banner/services/carousels unchanged |
+
+Quality acceptance also requires full backend line coverage >=75% (target
+>=85%), frontend line coverage >=75% (targets >=80% lines / >=75% branches),
+backend Unit-suite wall time <30.0s (target <10.0s), zero High/Critical dependency
+advisories, and passing security/drift evidence. These are delivery gates from
+`CONSTRAINTS.md`, not new product behavior or an HTTP response-time SLA.
+If a baseline already misses a floor, record BLOCKED and seek separate approved
+remediation before completion; this plan does not authorize broad coverage work
+or exempt existing deficits. The frontend config's historical ~26% comment is
+not a current measurement; Step 0 establishes the actual baseline.
 
 ## Verification / Tests
 
@@ -794,9 +915,16 @@ Stop active backend requests before the preflight in `composer test`.
 
 ```bash
 (cd backend && composer test)
+(cd backend && php artisan test --coverage --min=75)
+(cd backend && /usr/bin/time -p env XDEBUG_MODE=off php artisan test --testsuite=Unit)
+(cd backend && composer audit --no-interaction)
 (cd backend && ./vendor/bin/pint --test)
 (cd backend && ./vendor/bin/phpstan analyse)
 (cd frontend && npm run test)
+(cd frontend && npm run test -- --coverage)
+(cd frontend && npm audit --audit-level=high)
+(cd frontend && npm audit --omit=dev --audit-level=high)
+(cd frontend && npm run check:api-types)
 (cd frontend && npm run typecheck)
 (cd frontend && npm run lint)
 (cd frontend && npm run check:client-boundary)
@@ -812,10 +940,93 @@ build is not release/deployment approval. If secret scanning or budget inspectio
 requires a particular build artifact, use its documented build prerequisite;
 never reinterpret missing output as PASS.
 
-Coverage targets: backend >=85% line (hard floor 75%); frontend >=80% line,
->=75% branch (hard line floor 75%). Use existing CI coverage invocations and
-drivers, including SQLite/MySQL migration coverage. Do not install alternate
-coverage tooling or lower thresholds. Lint/typecheck/Larastan: zero errors.
+### Coverage and Unit-suite SLA enforcement
+
+Backend line coverage has a **hard floor of 75%**, with an 85% target. The
+full-suite `php artisan test --coverage --min=75` command must exit zero with
+an available coverage driver; missing coverage is not success. Do not substitute
+the existing CI `--min=71`, changed-files-only coverage, or slider-only tests.
+Require the 75% full-suite result on SQLite; separately require all existing
+SQLite/MySQL CI tests and migration/FK checks to pass. The existing MySQL CI
+coverage gate remains 71% and is not claimed as 75% evidence. Record each leg's
+actual coverage and DB/driver/PHP versions. The local command above uses the
+SQLite test configuration; do not edit shared test config to simulate a MySQL
+pass or pretend SQLite-only evidence proves MySQL behavior.
+
+Frontend targets remain >=80% lines and >=75% branches, with a 75% line floor.
+Record the full report and explicitly compare against the contract because the
+existing Vitest threshold is only 20%. Do not narrow includes/excludes, lower
+thresholds, or introduce alternate coverage tooling. Below-floor baselines must
+be escalated for a separately approved remediation scope; they cannot be
+grandfathered as feature PASS. Target misses above the floor are recorded as
+target misses, not represented as target compliance.
+
+Measure only the backend Unit suite, with coverage disabled, using the timed
+command above. Record `/usr/bin/time`'s `real` wall seconds, command exit code,
+PHP version, runner/CPU, loaded coverage driver, and comparison to the Step 0
+baseline on the same environment. Disable PCOV for timing too if it is loaded.
+Require tests to pass and **real <30.0s**, with **real <10.0s** as the target.
+Exactly 30.0s fails. Do not use full-suite or coverage-enabled runtime as the
+Unit SLA measurement. A slower runner may explain a result but does not waive
+the gate. Lint/typecheck/Larastan still require zero errors.
+
+### OpenAPI update and drift verification
+
+Builder runs this at 1H, after 2A/3A API changes, and again at 5D. Prepare a
+disposable, file-backed SQLite DB in the approved temporary directory with
+`APP_ENV=testing`, `DB_CONNECTION=sqlite`, `DB_DATABASE` pointing to that file,
+`DB_URL` empty, and Updater/import execution disabled. Never use `:memory:`:
+migrate and export run in separate processes. Stop active backend requests;
+clear only cached config with `php artisan config:clear`, as the existing
+backend drift job does. Apply migrations to that disposable DB, never to dev or
+production. Keep the same environment overrides for every artisan/Composer call.
+
+From backend, export using the committed canonical script:
+
+```bash
+composer scramble:export -- --no-interaction
+```
+
+Review and commit the intended artifact changes together with their API packet.
+After committing, recreate the disposable schema and export again with the same
+environment. From repository root require:
+
+```bash
+git diff --exit-code -- backend/storage/api-specs/openapi.json
+```
+
+Any diff is FAIL, not a reason to discard the output. Record export exit status,
+schema assertions, and zero-diff evidence; export success alone does not prove
+schema completeness. Restore cleared local config only through the normal dev
+workflow after verification. Do not run `optimize:clear` or a broad rollback.
+
+Run `npm run check:api-types` from frontend as existing CI requires. It checks
+the frontend's own committed spec against generated types, not backend-to-
+frontend spec equality. Preserve that distinction and the ADR conflict recorded
+in Context. Do not invoke `sync:api-spec` or change generated artifacts without
+the separate explicit policy decision; do not delete the check to make CI pass.
+
+### Security verification matrix
+
+| Boundary | Required evidence | Owner / packet |
+| --- | --- | --- |
+| Admin role and host | Guest/wrong-role/public-host rejection on CRUD and settings; no row or settings changes | builder, 1B/2A/3A; reviewer, 5B |
+| Stateful CSRF | Real local cookie-session mutation without valid CSRF fails through enabled middleware; valid CSRF succeeds; record status/no-write proof without cookies | tester, 5A; reviewer, 5B |
+| Signed public reads | Valid signed homepage succeeds; unsigned/tampered signatures fail under enforced signing configuration | builder, 1C; tester, 5A |
+| Input and output safety | Attack URL variants rejected; plain text escaped in browser; no server-side destination fetch; public keys exclude admin metadata | builder/designer, 1B/1C/1D/1E/2A; reviewer, 5B |
+| Media ownership | Invalid/private/trashed media rejected; slide deletion retains bytes; all reference guards and exceptional delete/restore scenarios pass | builder, 1B/2A/4A; reviewer, 5B |
+| Dependency and secret exposure | Composer plus npm full/production audit reports contain zero High/Critical; browser boundary and artifact secret scans pass after build | tester, 5A; reviewer, 5B |
+
+Use a middleware-enabled local HTTP/browser session for CSRF, not only a test
+runner that disables CSRF automatically. Do not disable host, signature, or
+CSRF gates for positive tests. Registry/network failure is BLOCKED, never zero
+advisories. Record advisory IDs, affected packages, severity, command exit codes,
+and source/date without credentials. Composer may return nonzero for lower
+severities: record those findings and the existing blocking CI outcome honestly;
+zero High/Critical does not authorize bypassing a red Composer gate. Conversely,
+PR CI's advisory-only audit behavior cannot waive the contract. Do not run
+`npm audit fix`, package updates, or lockfile changes under this plan. Escalate
+dependency remediation outside the bounded slider scope before declaring green.
 
 ### Browser matrix and evidence
 
@@ -897,6 +1108,10 @@ Other implementation risks:
 
 ## Git (branch: feature/homepage-slider)
 
+- Revision 1.2 baseline: local `main` at `7de31c64`, clean working tree; the
+  approved spec and existing plan are already tracked. Commit only this plan
+  revision on `main`; the original branch-creation notes below are historical,
+  not instructions to recreate `main` or restage the unchanged specification.
 - Planning baseline observed: `master` at `8b502a2b`; no tracked local changes.
   The approved `spec/spec-feature-homepage-slider.md` was untracked. Other
   earlier session edits have already been committed by their owning work.
@@ -922,6 +1137,11 @@ Other implementation risks:
 - Likely overlap with other work: `HomepageService.php`, `AppServiceProvider.php`,
   `routes/api.php`, both TS wire-type files, `home.ts`, `home-screen.tsx`, admin
   navigation, media resolver/observer, and architecture/glossary/API docs.
+- The generated backend OpenAPI document also overlaps every API workstream.
+  Regenerate it after integrating route/schema changes; do not resolve JSON
+  conflicts manually. Coverage-policy or ADR/codegen reconciliation is outside
+  this branch; if separately approved, integrate that decision before any
+  affected artifact edits and rerun the complete drift/coverage gates.
 - Recheck those files against the latest real mainline before execution. If
   another task modified them, integrate deliberately, retain unrelated changes,
   and rerun the existing regression tests. Do not overwrite with old snapshots.
@@ -951,10 +1171,41 @@ tests or permission to run production migrations.
 | Landing-page dependency | 1F: navigation intent; 1G: live landing |
 | Single Upsert request | 1B: bounded merged-validation rationale |
 
+### Revision 1.2: User-supplied audit findings
+
+Planning remediation only; implementation checks below remain unchecked.
+No standalone audit report was available to update, and no unseen audit score
+or independent approval is claimed.
+
+| Finding | Planned resolution | Required delivery evidence |
+| --- | --- | --- |
+| Missing OpenAPI update/drift check | 1H plus refresh in 2A/3A and final 5D | Schema assertions, canonical export, committed artifact, reproducible zero diff |
+| Backend coverage floor ambiguous | Step 0, 5A, 5D and explicit `--min=75` | Full-suite coverage report >=75%, driver/DB and command exit recorded |
+| Security verification incomplete | Security matrix, 5A/5B dependency/secret/boundary checks | Negative/positive HTTP evidence, audit severities, scan exit codes |
+| Unit SLA verification absent | Baseline/final timed Unit command without coverage | Passing Unit suite, recorded wall time <30.0s; <10.0s target tracked |
+
+Self-assessment, review iteration 1 for this revision: completeness 38/40,
+clarity 28/30, alignment 27/30, projected readiness **93/100**. This rates the
+plan's explicit tasks and gates, not passing implementation or resolved
+repository policy. The existing ADR/codegen conflict is isolated behind a human
+decision before any affected edits; a required unresolved policy change or
+below-floor delivery result blocks execution completion regardless of this score.
+
 ## Final Floor-Guard Gate
 
 - [ ] All focused and full unit, feature, contract, and frontend suites pass.
 - [ ] SQLite and MySQL migration/FK behavior are verified; coverage floors hold.
+- [ ] Full backend line coverage >=75% (target >=85%) is recorded with passing
+  `--min=75`; frontend line coverage >=75% and target results are recorded.
+  A below-floor baseline leaves this gate BLOCKED pending separately approved
+  remediation, not waived or silently expanded into repo-wide coverage work.
+- [ ] Backend Unit suite passes without coverage overhead and real wall time
+  is <30.0s; <10.0s target and baseline comparison are recorded.
+- [ ] Backend OpenAPI contains the implemented contracts and re-export produces
+  no diff; existing frontend API-type drift check passes or remains BLOCKED
+  pending explicit policy resolution, never reported as feature completion.
+- [ ] Composer/npm audits show zero High/Critical, existing blocking audit gates
+  pass, security matrix evidence is complete, and secrets scans pass.
 - [ ] Typecheck, Pint, Larastan, lint, build, ISR, boundary, budget, and secret
   gates pass with recorded evidence, not absent-artifact assumptions.
 - [ ] No suppressions, skipped tests, removed assertions, weakened gates, or
