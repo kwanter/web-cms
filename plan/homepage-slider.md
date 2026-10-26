@@ -799,14 +799,14 @@ global public-server/bearer defaults. Count the provider change in this packet.
   request/response source paths before editing them; split before exceeding
   five total files. Do not change behavior in this documentation packet.
 
-- [ ] RED: execute the documentation task retained in 2A against the stale
+- [x] RED: execute the documentation task retained in 2A against the stale
   export. Pin PUT/PATCH/DELETE, merged-state rules, nullable CTA/image repair,
   C-02 rejection, and applicable 200/204/404/422 responses.
-- [ ] GREEN: add only necessary existing-seam documentation annotations and
+- [x] GREEN: add only necessary existing-seam documentation annotations and
   regenerate through the canonical isolated export procedure from 1H.
-- [ ] VERIFY: run `HomepageSliderContractTest` and
+- [x] VERIFY: run `HomepageSliderContractTest` and
   `PublicWireShapeSnapshotTest`; inspect the generated diff before commit.
-- [ ] COMMIT: `docs(slider): document collection-management API changes`.
+- [x] COMMIT: `docs(slider): document collection-management API changes`.
 - [ ] VERIFY DRIFT: after commit, repeat 1H clean-schema export and require
   zero backend artifact diff plus the existing frontend API-type check. Stop
   before 2B if either required check fails or policy resolution is needed.

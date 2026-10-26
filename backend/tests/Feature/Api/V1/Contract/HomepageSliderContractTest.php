@@ -315,8 +315,50 @@ class HomepageSliderContractTest extends TestCase
         foreach ($fields as $field => $type) {
             $this->assertSame($type, $resource['properties'][$field]['type'], $field);
         }
-        $this->assertArrayNotHasKey('put', $document['paths']['/admin/homepage-slides/{homepageSlide}']);
-        $this->assertArrayNotHasKey('delete', $document['paths']['/admin/homepage-slides/{homepageSlide}']);
+        foreach (['put', 'patch', 'delete'] as $method) {
+            $this->assertArrayHasKey($method, $document['paths']['/admin/homepage-slides/{homepageSlide}']);
+        }
+    }
+
+    public function test_export_documents_partial_updates_and_media_preserving_deletion(): void
+    {
+        $document = $this->openApiDocument();
+        $path = '/admin/homepage-slides/{homepageSlide}';
+        foreach (['put', 'patch', 'delete'] as $method) {
+            $this->assertArrayHasKey($method, $document['paths'][$path]);
+            $operation = $document['paths'][$path][$method];
+            $this->assertSame([['homepageSlideSession' => []]], $operation['security']);
+            $servers = $operation['servers'] ?? $document['paths'][$path]['servers'] ?? $document['servers'];
+            $this->assertSame([['url' => 'https://api.admin.pn-tanahgrogot.go.id/api/v1']], $servers);
+            $parameters = array_column($operation['parameters'], null, 'name');
+            $this->assertTrue($parameters['Origin']['required']);
+            $this->assertTrue($parameters['X-XSRF-TOKEN']['required']);
+            foreach (['401', '403', '404', '419'] as $status) {
+                $this->assertArrayHasKey($status, $operation['responses']);
+            }
+            if ($method === 'delete') {
+                $this->assertArrayHasKey('204', $operation['responses']);
+                $this->assertArrayNotHasKey('content', $operation['responses']['204']);
+                $this->assertStringContainsString('shared media', $operation['description']);
+
+                continue;
+            }
+            $request = $this->resolveSchema($document, $operation['requestBody']['content']['application/json']['schema']);
+            $this->assertSame([], $request['required'] ?? []);
+            foreach (['image_alt' => 255, 'title' => 180, 'description' => 1000, 'button_label' => 80, 'button_url' => 2048] as $field => $limit) {
+                $this->assertSame($limit, $request['properties'][$field]['maxLength']);
+            }
+            $this->assertSame(['string', 'null'], $request['properties']['button_label']['type']);
+            $this->assertSame(['string', 'null'], $request['properties']['button_url']['type']);
+            $this->assertSame('integer', $request['properties']['media_file_id']['type']);
+            $this->assertStringContainsString('omitted', $operation['description']);
+            $this->assertStringContainsString('static PNG', $operation['description']);
+            $this->assertStringContainsString('422', $operation['description']);
+            $updated = $this->responseSchema($document, $path, $method, '200');
+            $shown = $this->responseSchema($document, $path, 'get', '200');
+            $this->assertSame($shown, $updated);
+            $this->responseSchema($document, $path, $method, '422');
+        }
     }
 
     public function test_export_documents_create_limits_and_validation_errors(): void
