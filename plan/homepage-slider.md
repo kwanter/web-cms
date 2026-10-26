@@ -901,11 +901,15 @@ Owner: builder. Size M, five files:
   `AuditObserver` on Setting handles cache invalidation.
 - [x] VERIFY: run new settings tests, contract tests, and existing settings
   tests. Confirm `false` is boolean false and interval is an integer publicly.
-- [ ] RED/GREEN/VERIFY for documentation: pin both new settings keys, accepted
+- [x] RED/GREEN/VERIFY for documentation: pin both new settings keys, accepted
   string/JSON transport, defaults, inclusive interval bounds, and 422 atomic
   rejection in OpenAPI contract assertions. Refresh the generated backend
   document and repeat 1H export drift verification in this packet's commit.
 - [x] COMMIT: `feat(slider): persist validated homepage playback settings`.
+
+Commit `49c7dced` passed post-commit clean-schema export with zero backend
+artifact drift and the unchanged-input frontend API-type check. Independent
+review returned SHIP. Packet 3B may now proceed.
 
 #### Packet 3B: Control playback from the slider admin page
 
