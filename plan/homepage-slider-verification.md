@@ -771,3 +771,71 @@ Antislop delivery gate:
   presentation. No decorative assets, invented claims, or new animation.
 - Craftsmanship PASS: stable-ID selection, zero/one-item transitions, escaped
   content, long-text resilience, and unchanged banner/service composition.
+
+### Packet 3A Verification Evidence (2026-10-26)
+
+The operator approved Slice 3 with "lanjut" after the Slice 2 demonstration.
+Packet 3A implements persistence/validation only. Settings controls and public
+playback remain in Packets 3B and 3C. No push, release, or deployment occurred.
+
+The implementation changes exactly five files: the additive settings migration,
+`SettingController.php`, the new `HomepageSliderSettingsTest.php`, the existing
+slider contract test, and the generated backend OpenAPI artifact. No provider,
+shared transport, frontend wire types, or authorization policy changed.
+
+- RED: 28 settings cases failed while four passed. Missing defaults/migration,
+  permissive invalid values, and noncanonical JSON persistence caused failures.
+  A separate export test failed against the committed artifact's missing
+  playback documentation before annotations or export changes were made.
+- GREEN: 32 settings tests passed, including canonical JSON/string transport,
+  inclusive bounds, rejected fractions and invalid booleans, missing values,
+  whole-batch rejection, typed public output, warmed-cache invalidation, audit,
+  guest/staff denial, and public-host rejection.
+- Migration tests invoke only this specific migration on an isolated disposable
+  connection. Separate fixtures verify preservation of pre-existing operator
+  values on repeated up and removal/recreation of feature keys on down/up.
+  Unrelated sentinel rows remain unchanged. No batch rollback runs.
+- Strict validation precedes the existing normalizer's permissive branches and
+  all database writes. Autoplay stores `true`/`false`; interval stores a decimal
+  integer string. Existing `Setting::publicMap()` produces boolean/integer
+  values. Other setting keys retain their existing behavior.
+- Float rejection tests use `JSON_PRESERVE_ZERO_FRACTION`, ensuring `5000.0`
+  reaches the HTTP seam as a JSON float instead of silently becoming `5000`.
+
+| Check | Result |
+| --- | --- |
+| Focused settings/contract/snapshot suite | 70 tests / 896 assertions passed |
+| Full backend | 1,613 tests / 9,043 assertions; 142.81s |
+| Full frontend | 154 files / 1,551 tests passed |
+| Backend quality | Full Pint and canonical Larastan passed |
+| Frontend quality | Typecheck, full ESLint, boundary, API types passed |
+| Validation build | Passed; no live browser claim for this backend packet |
+| ISR manifest and secret scan | Passed |
+| Pre-commit clean-schema export | Identical SHA-256 on a fresh disposable DB |
+| Independent review | SHIP, no bugs or security findings |
+
+Contract tests retain rolling-deployment fallback coverage by explicitly
+removing the new keys before asserting absence and fallback values. The public
+setting-value fixture now updates the migrated defaults rather than attempting
+duplicate inserts. Existing wire assertions remain intact.
+
+OpenAPI changes only `/admin/settings`; root servers, security, components, and
+all other paths remain unchanged. The controller description pins both keys,
+defaults, accepted string/JSON values, interval bounds, and whole-batch 422
+rejection. The key-dependent value schema is now unconstrained instead of
+incorrectly string-only: existing structured setting values and new JSON
+booleans/integers share this generic transport. Runtime validation still enforces
+the actual per-key contract.
+
+Exports use the canonical Composer script against fresh file-backed SQLite in
+the approved temporary directory, with testing environment, empty `DB_URL`,
+array cache/session stores, and Updater/import execution disabled. No dev or
+production database is migrated. Pre-commit SHA-256:
+
+```text
+56f0a7f83591137ac1b2a908f01cd3b4cc10d26543eb13e1c95fd283bd37e610
+```
+
+The two existing non-slider Scramble warnings remain unsuppressed. Independent
+review returned SHIP. Post-commit drift verification remains required before
+Packet 3B. The new evidence section passes Markdown lint with zero issues.

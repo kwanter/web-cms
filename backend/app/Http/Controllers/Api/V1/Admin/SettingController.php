@@ -6,6 +6,7 @@ namespace App\Http\Controllers\Api\V1\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Setting;
+use Dedoc\Scramble\Attributes\BodyParameter;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -61,6 +62,20 @@ class SettingController extends Controller
         return response()->json($settings);
     }
 
+    /**
+     * Update existing settings atomically.
+     *
+     * Homepage playback keys are public settings in group homepage_slider.
+     * homepage_slider_autoplay defaults to false and accepts JSON booleans or
+     * canonical strings "true"/"false" only. homepage_slider_interval_ms defaults
+     * to 6000 and accepts JSON integers or decimal integer strings in the
+     * inclusive range 5000 through 30000. Fractions, invalid booleans, missing
+     * values, and out-of-range values return 422 and reject the entire batch
+     * without saving any setting. Other keys retain their existing normalization.
+     *
+     * @throws ValidationException
+     */
+    #[BodyParameter('settings.*.value', type: 'mixed', infer: false)]
     public function update(Request $request): JsonResponse
     {
         $validated = $request->validate([
@@ -101,6 +116,23 @@ class SettingController extends Controller
 
     private function normalizeValue(string $key, mixed $value): mixed
     {
+        if ($key === 'homepage_slider_autoplay') {
+            if (! in_array($value, [true, false, 'true', 'false'], true)) {
+                throw ValidationException::withMessages([$key => 'Setting must be true or false.']);
+            }
+
+            return is_bool($value) ? json_encode($value) : $value;
+        }
+
+        if ($key === 'homepage_slider_interval_ms') {
+            if ((! is_int($value) && (! is_string($value) || ! preg_match('/^[0-9]+$/D', $value)))
+                || (int) $value < 5000 || (int) $value > 30000) {
+                throw ValidationException::withMessages([$key => 'Setting must be an integer between 5000 and 30000.']);
+            }
+
+            return (string) (int) $value;
+        }
+
         if (isset(self::ENUMS[$key])) {
             if (! is_string($value) || ! in_array($value, self::ENUMS[$key], true)) {
                 throw ValidationException::withMessages([$key => 'Invalid setting value.']);

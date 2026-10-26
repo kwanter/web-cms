@@ -854,7 +854,7 @@ Owner: designer. Size S/M, public component, CSS module, and component test.
 - [x] VERIFY: run slider/placement tests; tab through controls and follow each
   valid CTA with keyboard in browser.
 - [x] COMMIT: `feat(slider): navigate published homepage information slides`.
-- [ ] PHASE GATE: run full suites and demonstrate CMS reorder/deactivation
+- [x] PHASE GATE: run full suites and demonstrate CMS reorder/deactivation
   reflected publicly, then obtain confirmation before Slice 3.
 
 Packet 2C verification passed on 2026-10-26: 18 slider tests, 27 placement/frame
@@ -862,8 +862,8 @@ tests, 1,551 frontend tests, and the serial backend rerun (1,580 tests / 8,871
 assertions). Independent review returned SHIP. Real-API production browser
 verification demonstrated keyboard navigation, both CTA destinations, and CMS
 reorder/deactivation reflected through normal ISR. See the verification ledger
-for stress, contrast, and the initial unrelated RSS timeouts. Slice 3 remains
-blocked on operator confirmation after this Slice 2 demonstration.
+for stress, contrast, and the initial unrelated RSS timeouts. The operator
+approved Slice 3 with "lanjut" after this demonstration on 2026-10-26.
 
 ### Slice 3: Configure accessible autoplay from CMS
 
@@ -884,7 +884,7 @@ Owner: builder. Size M, five files:
   Any additional annotation source file requires splitting a dependent
   documentation packet before edits, not silently exceeding the packet cap.
 
-- [ ] RED: default rows appear on an existing-schema installation, pre-existing
+- [x] RED: default rows appear on an existing-schema installation, pre-existing
   values survive migration up, only new rows are removed by down, canonical
   string/JSON values round-trip, boundaries 5000/30000 pass, 4999/30001/fractions
   and invalid booleans fail 422, and a mixed valid/invalid batch saves nothing.
@@ -895,17 +895,17 @@ Owner: builder. Size M, five files:
   in both cases.
   Assert guest, wrong-role, and wrong-host settings writes are rejected without
   changing either feature key; do not rely solely on CRUD authorization tests.
-- [ ] GREEN: register public defaults using insert-if-absent behavior. Add
+- [x] GREEN: register public defaults using insert-if-absent behavior. Add
   key-specific validation before the existing permissive normalizer. Persist
   canonical strings and let `Setting::publicMap()` decode them. Existing
   `AuditObserver` on Setting handles cache invalidation.
-- [ ] VERIFY: run new settings tests, contract tests, and existing settings
+- [x] VERIFY: run new settings tests, contract tests, and existing settings
   tests. Confirm `false` is boolean false and interval is an integer publicly.
 - [ ] RED/GREEN/VERIFY for documentation: pin both new settings keys, accepted
   string/JSON transport, defaults, inclusive interval bounds, and 422 atomic
   rejection in OpenAPI contract assertions. Refresh the generated backend
   document and repeat 1H export drift verification in this packet's commit.
-- [ ] COMMIT: `feat(slider): persist validated homepage playback settings`.
+- [x] COMMIT: `feat(slider): persist validated homepage playback settings`.
 
 #### Packet 3B: Control playback from the slider admin page
 
