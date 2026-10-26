@@ -5,7 +5,9 @@ import { defineConfig } from "vitest/config";
 export default defineConfig({
   test: {
     environment: "jsdom",
-    exclude: ["**/node_modules/**", "**/.next/**"],
+    // Playwright owns e2e/*.spec.ts (npm run test:e2e); Vitest must not
+    // collect them — they crash outside the Playwright runner.
+    exclude: ["**/node_modules/**", "**/.next/**", "e2e/**"],
     setupFiles: ["./vitest.setup.tsx"],
     testTimeout: 10_000,
     hookTimeout: 10_000,
