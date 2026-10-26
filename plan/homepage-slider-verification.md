@@ -127,7 +127,7 @@ validation. This is below the 100-LOC scale and unit-testable with byte
 fixtures, but it is new inspection code beyond existing capabilities, so it
 needs the explicit scope decision the plan requires.
 
-## Current Status: Packet 1E Verified
+## Current Status: Packet 1F Verified
 
 The C-02 decision is resolved. Commit `07d941f9` added the approved bounded
 PNG/WebP inspector, and commit `c278d97a` hardened malformed-container
@@ -152,6 +152,11 @@ commit; no push is authorized.
 Packet 1D is committed as `be42d53d`. Packet 1E renders the first slide below
 the unchanged banner, ahead of services. Its TDD checks, browser verification,
 and independent review are complete and recorded in the local changeset.
+
+Packet 1E is committed as `3dc8fdc2`. The user-authorized checkpoint is committed
+as `6ee877be`. Packet 1F adds the create-only CMS editor, its test, and new-page
+wrapper. Form verification and final review are complete and recorded in the
+local changeset. The list/navigation and integrated create-to-public proof remain 1G.
 
 ### Slice 1B Verification Evidence
 
@@ -309,6 +314,71 @@ release-package or production-secret verification.
   exercised. The reviewer verified the listed fixes and returned SHIP at this
   packet's scope, not a whole-site accessibility approval.
 
+### Packet 1F Verification Evidence
+
+| Check | Actual result | Gate |
+| --- | --- | --- |
+| Initial RED | Editor test failed to resolve the missing editor module | Confirmed missing feature |
+| Review regression RED | Two failures reproduced concatenated 422 messages and stale media rejection after replacement | Confirmed defects |
+| CTA-clear regression RED | Stale pairing error remained after clearing both optional fields | Confirmed defect |
+| Editor tests | 9 tests passed | PASS |
+| Full frontend suite | 153 files / 1,521 tests passed; 25.66s | PASS |
+| Typecheck and full ESLint | Passed after fixes | PASS |
+| `npm run build:validation` | Passed | PASS, not a release artifact |
+| Client-boundary and ISR checks | 162 static files scanned; classification and prerender inventory consistent | PASS |
+| Secret scan with Next env loading | Two local signing values scanned across static/server/standalone output; no matches | PASS for this validation output |
+| Backend `HomepageSlideCrudTest` | 12 tests / 138 assertions passed | PASS |
+| Browser form checks | 375/1440px, real fixture login and media API, no runtime/console errors | PASS at editor scope |
+| Browser stress | 250-character filename wraps; form scroll width equals 295px client width | PASS after fix |
+| Inline error contrast and touch targets | 9.97:1 error contrast; all editor buttons 44px tall | PASS after fixes |
+| Independent verdict pass | SHIP at Packet 1F scope; listed fixes resolved or accepted | PASS |
+
+The editor reuses `useResourceForm`, `useFormDirty`, JSON `adminCreate`, the real
+Media Library browser, and the admin asset resolver. Local MIME/disk/trash
+eligibility does not replace server PNG/WebP inspection. Tests cover required
+fields, numeric media ID/order, inactive default and activation, editable alt,
+retained input after transport or 422 failure, replacement and retry, paired CTA
+clearing, dirty-state propagation, duplicate submission, and requested success
+navigation. Multiple server messages are joined for display rather than rendered
+as an array. Replacing media clears its stale field error and summary.
+The reviewer accepted the lighter local URL syntax check because server-side
+destination validation remains authoritative and rejects unsafe writes. No
+shared validator, transport, picker, or API contract was changed.
+
+Browser checks exercised required inline errors without a POST, unsupported SVG
+rejection, decoded JPEG preview, independently edited alt, activation, local
+unsafe-CTA rejection, clearing both CTA fields/errors, and closing the real
+picker with Escape. No valid create or cancel/list landing was attempted: those
+destinations are deliberately staged for Packet 1G. This is not the integrated
+create-to-public smoke test. The first browser pass exposed a long filename
+expanding a 295px form to a 2,910px scroll width, 32-36px buttons, and 3.88:1
+error text. Local wrapping, minimum heights, and the existing dark-red token
+fixed those findings without changing shared UI components or global CSS.
+
+The disposable fixture initially served relative asset paths on the backend,
+then cross-origin HTTP assets blocked by the unchanged CSP. The mandatory Jev
+loop-breaker returned `is_stuck.noul=0.37`, action `fresh-approach`; the fixture
+was moved to same-origin local assets through a process-only disk URL override.
+No CSP relaxation or production configuration change was made. Final screenshots
+and JSON evidence are `cms-editor-{1440,375}.png`, `cms-editor-evidence.json`, and
+`cms-stress-evidence.json` in the temporary Packet 1E evidence directory above.
+The fixture servers were stopped after verification.
+
+#### UI Delivery Gate: Staged Packet 1F
+
+- Editor behavior: PASS. Existing CMS conventions, accessible labels and inline
+  feedback, real picker and preview, preserved input, keyboard dialog dismissal,
+  44px controls, and measured AA error contrast are verified.
+- Purpose and restraint: PASS. No new assets, libraries, shared-component edits,
+  API changes, or list/navigation features. ENERGY 1 / RHYTHM 1 / MOTION 1 follows
+  the existing operational CMS rather than changing its design.
+- Integration boundary: PENDING 1G by the approved plan. Successful navigation
+  and the cancel destination are not yet live; only the unit-requested success
+  path is asserted. Full feature delivery is not claimed.
+
+No new coverage measurement or production release verification was performed;
+later integrated gates remain required.
+
 ### Next Action
 
-1. Continue with Packet 1F CMS creation. Do not push.
+1. Implement Packet 1G list, navigation, and the integrated smoke test. Do not push.

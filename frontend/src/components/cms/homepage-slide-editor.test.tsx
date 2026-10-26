@@ -1,0 +1,294 @@
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+const { push, adminList, adminCreate } = vi.hoisted(() => ({
+  push: vi.fn(),
+  adminList: vi.fn(),
+  adminCreate: vi.fn(),
+}));
+
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push }) }));
+vi.mock("@/lib/cms-admin-client", async () => {
+  const actual = await vi.importActual<typeof import("@/lib/cms-admin-client")>(
+    "@/lib/cms-admin-client",
+  );
+  return { ...actual, adminList, adminCreate };
+});
+
+import { EditorDirtyProvider, useEditorDirty } from "@/components/cms/editor-dirty";
+import { ValidationError } from "@/lib/cms-admin-client";
+
+import HomepageSlideEditor from "./homepage-slide-editor";
+
+import type { AdminMediaFile } from "@/lib/cms-admin-types";
+
+function makeMedia(
+  id: number,
+  mime: string,
+  overrides: Partial<AdminMediaFile> = {},
+): AdminMediaFile {
+  return {
+    id,
+    filename: `file-${id}`,
+    original_name: `file-${id}.img`,
+    mime_type: mime,
+    size: 1000,
+    disk: "public",
+    path: `file-${id}`,
+    url: `/storage/file-${id}`,
+    alt_text: "",
+    is_favorite: false,
+    deleted_at: null,
+    uploaded_by: null,
+    created_at: "2026-10-26",
+    updated_at: "2026-10-26",
+    is_image: true,
+    ...overrides,
+  };
+}
+
+function paginated(files: AdminMediaFile[]) {
+  return {
+    data: files,
+    meta: { current_page: 1, last_page: 1, per_page: 24, total: files.length },
+  };
+}
+
+function DirtyProbe() {
+  const { isDirty } = useEditorDirty();
+  return <p data-testid="dirty-probe">{String(isDirty)}</p>;
+}
+
+function renderEditor() {
+  return render(
+    <EditorDirtyProvider>
+      <HomepageSlideEditor />
+      <DirtyProbe />
+    </EditorDirtyProvider>,
+  );
+}
+
+async function chooseMedia(file: AdminMediaFile) {
+  vi.mocked(adminList).mockResolvedValue(paginated([file]));
+  const user = userEvent.setup();
+  await user.click(
+    screen.getByRole("button", { name: /Pilih gambar|Ganti gambar/ }),
+  );
+  await screen.findByText(file.original_name);
+  await user.click(screen.getByTitle(file.original_name));
+  await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+}
+
+function submitForm() {
+  fireEvent.submit(screen.getByRole("form"));
+}
+
+beforeEach(() => {
+  vi.clearAllMocks();
+});
+
+afterEach(cleanup);
+
+describe("homepage slide editor", () => {
+  it("shows inline errors for required fields and pairing without sending a request", async () => {
+    renderEditor();
+    const user = userEvent.setup();
+    await user.type(screen.getByLabelText(/Label tombol/), "Layanan");
+    submitForm();
+    expect(
+      await screen.findByText("Pilih gambar slide terlebih dahulu."),
+    ).toBeInTheDocument();
+    expect(screen.getByText("Teks alternatif wajib diisi.")).toBeInTheDocument();
+    expect(screen.getByText("Judul wajib diisi.")).toBeInTheDocument();
+    expect(screen.getByText("Deskripsi wajib diisi.")).toBeInTheDocument();
+    expect(
+      screen.getByText("URL tombol wajib diisi ketika label tombol diisi."),
+    ).toBeInTheDocument();
+    expect(adminCreate).not.toHaveBeenCalled();
+    expect(push).not.toHaveBeenCalled();
+    await user.click(screen.getByRole("button", { name: "Bersihkan tombol" }));
+    expect(screen.queryByText(
+      "URL tombol wajib diisi ketika label tombol diisi.",
+    )).not.toBeInTheDocument();
+  });
+
+  it("sends the full JSON payload with numeric media id and order, then navigates", async () => {
+    adminCreate.mockResolvedValue({ data: { id: 1 } });
+    renderEditor();
+    const user = userEvent.setup();
+    await chooseMedia(makeMedia(11, "image/jpeg", { alt_text: "Foto gedung pengadilan" }));
+    expect(screen.getByLabelText(/Teks alternatif/)).toHaveValue(
+      "Foto gedung pengadilan",
+    );
+    await user.type(screen.getByLabelText(/Teks alternatif/), " Gedung PN");
+    await user.type(screen.getByLabelText(/Judul/), "Layanan Informasi");
+    await user.type(screen.getByLabelText(/Deskripsi/), "Pusat informasi pengadilan.");
+    await user.type(screen.getByLabelText(/Label tombol/), "Selengkapnya");
+    await user.type(screen.getByLabelText(/URL tombol/), "/layanan-informasi");
+    const order = screen.getByLabelText(/Urutan/);
+    await user.clear(order);
+    await user.type(order, "3");
+    const active = screen.getByRole("checkbox", { name: /Aktifkan slide/ });
+    expect(active).not.toBeChecked();
+    await user.click(active);
+
+    // The optional CTA must clear as a pair.
+    await user.click(screen.getByRole("button", { name: "Bersihkan tombol" }));
+    expect(screen.getByLabelText(/Label tombol/)).toHaveValue("");
+    expect(screen.getByLabelText(/URL tombol/)).toHaveValue("");
+    await user.type(screen.getByLabelText(/Label tombol/), "Layanan");
+    await user.type(screen.getByLabelText(/URL tombol/), "/layanan-informasi");
+
+    submitForm();
+    await waitFor(() => expect(adminCreate).toHaveBeenCalledTimes(1));
+    expect(adminCreate).toHaveBeenCalledWith("admin/homepage-slides", {
+      media_file_id: 11,
+      image_alt: "Foto gedung pengadilan Gedung PN",
+      title: "Layanan Informasi",
+      description: "Pusat informasi pengadilan.",
+      button_label: "Layanan",
+      button_url: "/layanan-informasi",
+      sort_order: 3,
+      is_active: true,
+    });
+    await waitFor(() =>
+      expect(push).toHaveBeenCalledWith("/cms/dashboard/homepage-slides"),
+    );
+  });
+
+  it("prefills alternative text from media but keeps later edits independent of replacement", async () => {
+    renderEditor();
+    const user = userEvent.setup();
+    await chooseMedia(makeMedia(1, "image/jpeg", { alt_text: "Alt pertama" }));
+    expect(screen.getByLabelText(/Teks alternatif/)).toHaveValue("Alt pertama");
+    await user.clear(screen.getByLabelText(/Teks alternatif/));
+    await user.type(screen.getByLabelText(/Teks alternatif/), "Alt kustom admin");
+    await chooseMedia(makeMedia(2, "image/webp", { alt_text: "Alt pengganti" }));
+    expect(screen.getByLabelText(/Teks alternatif/)).toHaveValue("Alt kustom admin");
+  });
+
+  it("rejects non-raster, trashed, and non-public media locally with an inline media error", async () => {
+    renderEditor();
+    await chooseMedia(makeMedia(3, "image/gif"));
+    expect(
+      await screen.findByText("Format gambar harus JPEG, PNG, atau WebP."),
+    ).toBeInTheDocument();
+    await chooseMedia(makeMedia(12, "image/svg+xml"));
+    expect(screen.getByText("Format gambar harus JPEG, PNG, atau WebP.")).toBeInTheDocument();
+    await chooseMedia(makeMedia(4, "image/png", { deleted_at: "2026-10-20" }));
+    expect(
+      await screen.findByText("Berkas berada di tempat sampah dan tidak dapat dipakai."),
+    ).toBeInTheDocument();
+    await chooseMedia(makeMedia(5, "image/png", { disk: "local" }));
+    expect(
+      await screen.findByText("Berkas harus berada di penyimpanan publik."),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("img")).not.toBeInTheDocument();
+    expect(adminCreate).not.toHaveBeenCalled();
+  });
+
+  it("keeps every entered value after a transport failure and allows an immediate retry", async () => {
+    adminCreate.mockRejectedValueOnce(new Error("Koneksi terputus"));
+    adminCreate.mockResolvedValue({ data: { id: 2 } });
+    renderEditor();
+    const user = userEvent.setup();
+    await chooseMedia(makeMedia(6, "image/png", { alt_text: "Alt peta" }));
+    await user.type(screen.getByLabelText(/Judul/), "Peta Layanan");
+    await user.type(screen.getByLabelText(/Deskripsi/), "Denah lokasi pengadilan.");
+    await user.clear(screen.getByLabelText(/Teks alternatif/));
+    await user.type(screen.getByLabelText(/Teks alternatif/), "Alt peta lain");
+    submitForm();
+    expect(await screen.findByRole("alert")).toHaveTextContent("Koneksi terputus");
+    expect(screen.getByLabelText(/Judul/)).toHaveValue("Peta Layanan");
+    expect(screen.getByLabelText(/Deskripsi/)).toHaveValue("Denah lokasi pengadilan.");
+    expect(screen.getByLabelText(/Teks alternatif/)).toHaveValue("Alt peta lain");
+    expect(push).not.toHaveBeenCalled();
+    submitForm();
+    await waitFor(() => expect(adminCreate).toHaveBeenCalledTimes(2));
+    await waitFor(() =>
+      expect(push).toHaveBeenCalledWith("/cms/dashboard/homepage-slides"),
+    );
+  });
+
+  it("surfaces a server media rejection inline, keeps the form, and succeeds after replacing media", async () => {
+    adminCreate.mockRejectedValueOnce(
+      new ValidationError({
+        media_file_id: [
+          "Gambar animasi atau tidak dapat dipastikan statis tidak didukung.",
+        ],
+      }),
+    );
+    adminCreate.mockResolvedValue({ data: { id: 3 } });
+    renderEditor();
+    const user = userEvent.setup();
+    await chooseMedia(makeMedia(7, "image/png", { alt_text: "Alt banner" }));
+    await user.type(screen.getByLabelText(/Judul/), "Banner Pengumuman");
+    await user.type(screen.getByLabelText(/Deskripsi/), "Pengumuman libur layanan.");
+    submitForm();
+    expect(
+      await screen.findByText(
+        "Gambar animasi atau tidak dapat dipastikan statis tidak didukung.",
+      ),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("alert")).toHaveTextContent("Validasi gagal");
+    expect(push).not.toHaveBeenCalled();
+    expect(screen.getByLabelText(/Judul/)).toHaveValue("Banner Pengumuman");
+    await chooseMedia(makeMedia(8, "image/webp", { alt_text: "Alt webp statis" }));
+    expect(screen.queryByText(
+      "Gambar animasi atau tidak dapat dipastikan statis tidak didukung.",
+    )).not.toBeInTheDocument();
+    submitForm();
+    await waitFor(() => expect(adminCreate).toHaveBeenCalledTimes(2));
+    expect(adminCreate).toHaveBeenLastCalledWith(
+      "admin/homepage-slides",
+      expect.objectContaining({ media_file_id: 8 }),
+    );
+    await waitFor(() =>
+      expect(push).toHaveBeenCalledWith("/cms/dashboard/homepage-slides"),
+    );
+  });
+
+  it("collapses duplicate submits into a single in-flight request", async () => {
+    adminCreate.mockImplementation(() => new Promise(() => {}));
+    renderEditor();
+    const user = userEvent.setup();
+    await chooseMedia(makeMedia(9, "image/jpeg", { alt_text: "Alt tunggal" }));
+    await user.type(screen.getByLabelText(/Judul/), "Satu Permintaan");
+    await user.type(screen.getByLabelText(/Deskripsi/), "Hanya satu permintaan terkirim.");
+    submitForm();
+    submitForm();
+    await user.click(
+      await screen.findByRole("button", { name: "Menyimpan..." }),
+    );
+    expect(screen.getByRole("button", { name: "Menyimpan..." })).toBeDisabled();
+    expect(adminCreate).toHaveBeenCalledTimes(1);
+    expect(push).not.toHaveBeenCalled();
+  });
+
+  it("separates multiple server messages for the same field", async () => {
+    adminCreate.mockRejectedValueOnce(new ValidationError({
+      media_file_id: ["Gambar tidak dapat diperiksa.", "Pilih gambar statis lain."],
+    }));
+    renderEditor();
+    await chooseMedia(makeMedia(13, "image/png", { alt_text: "Fixture alt" }));
+    const user = userEvent.setup();
+    await user.type(screen.getByLabelText(/Judul/), "Fixture notice");
+    await user.type(screen.getByLabelText(/Deskripsi/), "Fixture description.");
+    submitForm();
+
+    expect(await screen.findByText(
+      "Gambar tidak dapat diperiksa. Pilih gambar statis lain.",
+    )).toBeInTheDocument();
+    expect(push).not.toHaveBeenCalled();
+  });
+
+  it("marks the dashboard dirty guard once the form is edited", async () => {
+    renderEditor();
+    expect(screen.getByTestId("dirty-probe")).toHaveTextContent("false");
+    await userEvent.setup().type(screen.getByLabelText(/Judul/), "Judul baru");
+    await waitFor(() =>
+      expect(screen.getByTestId("dirty-probe")).toHaveTextContent("true"),
+    );
+  });
+});
