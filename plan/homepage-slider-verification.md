@@ -381,4 +381,37 @@ later integrated gates remain required.
 
 ### Next Action
 
-1. Implement Packet 1G list, navigation, and the integrated smoke test. Do not push.
+1. Packet 1G is verified below. Finalize Packet 1H OpenAPI documentation next.
+   Do not push.
+
+### Packet 1G Verification Evidence (2026-10-26)
+
+Status at capture: **Packet 1G verified; commit follows in the same changeset.**
+
+| Check | Actual result | Gate |
+| --- | --- | --- |
+| Initial RED | New list test could not resolve the module; layout test failed on the missing `Slider Beranda` entry | Confirmed missing feature |
+| List/navigation tests | 13 passed (6 page + 7 layout) | PASS |
+| Full frontend suite | 154 files / 1,528 tests passed | PASS |
+| Typecheck and full ESLint | Passed | PASS |
+| `check:client-boundary` | 162 static files scanned, clean | PASS |
+| Independent review | SHIP at Packet 1G scope; no bug/risk/security findings | PASS |
+| Dev-mode integrated smoke | Create → HTTP 201, CMS landing, public title/image/button, unchanged banner/services, screenshots, keyboard CTA; final console assertion recorded 4 `AbortError` log entries | Functional steps PASS; console gate FAILED in dev |
+| AbortError root cause | Browser instrumentation: `usePaginatedList` effect cleanup aborts the superseded first fetch (React StrictMode dev double-mount); replacement fetch returned 200 with rendered rows; the shared transport logs every dev-mode error | Explained, not a defect; shared logging intentionally untouched in 1G |
+| Production-runtime rerun | `next build --webpack` (real signed prerender reads, no validation fixture) + standalone `next start` behind the loopback proxy; create → 201, ISR-refreshed public homepage within the 60 s revalidation policy, single POST, all admin slide responses 2xx | PASS, console and real-request gates clean |
+| Console/failed-request gates (production) | 0 console errors; 0 real failed requests; 129 `net::ERR_ABORTED` RSC prefetch cancellations recorded separately as benign | PASS |
+| Screenshots | `integrated-list-{1440,375}.png`, `integrated-public-{1440,375}.png`; no document overflow at either width | PASS |
+
+Notes:
+
+- The dev-only console entries originate in the shared `cms-admin/core.ts`
+  error log, which is disabled in production by design. Fixing the log filter is
+  a shared-transport change outside Packet 1G; existing list error/retry
+  behavior is covered by page tests and still surfaces real failures.
+- The local validation build (`build:validation`) bakes validation-fixture
+  prerenders by design and is not a release artifact. The production-runtime
+  rerun therefore used a webpack build without the validation fixture, matching
+  the release-build requirement to reach a live backend.
+- A 64-hex runtime signing key was generated for the disposable fixture only;
+  the short `testapikey` remains valid exclusively in non-production. Fixture
+  servers were stopped after verification; no production configuration changed.
