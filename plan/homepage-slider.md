@@ -483,12 +483,14 @@ Owner: builder. Size M, four files:
 - [x] GREEN: create only the new table, model casts/fillable fields, relationship,
   and factory. The factory uses existing `MediaFile` fixtures with public raster
   media metadata. Do not seed real slides or alter `media_files` columns.
-- [x] VERIFY: `cd backend && php artisan test --filter=HomepageSlideSchemaTest`.
+- [x] VERIFY: `cd backend && php artisan test --filter=HomepageSlideSchemaTest` (6 tests / 23 assertions).
 - [x] COMMIT: `18bce2db feat(slider): close Step 0 and add homepage_slides storage`.
+- [x] COMMIT: `test(slider): guard migration rollback isolation`.
 
-The schema/model/factory implementation is committed. Keep the RED checklist
-open: `HomepageSlideSchemaTest` does not yet exercise migration rollback and
-reapply isolation on a disposable test connection as required above.
+Supplemental assertions now verify persisted slide content and invoke the
+anonymous migration directly against a disposable SQLite connection. Rollback
+and reapply preserve both the referenced `media_files` table and an unrelated
+row. These test-only additions are included in the follow-up commit above.
 
 #### Packet 1B: Create and inspect a slide through authorized HTTP
 
@@ -519,7 +521,7 @@ Owner: builder. Size M, six files:
   checks or client assertions. If this needs additional implementation files,
    stop to split this six-file packet before expanding its impact.
 - [x] VERIFY: `cd backend && php artisan test --filter=HomepageSlideCrudTest` (12 tests / 138 assertions); `php artisan test --filter=HomepageSlide` (16 / 150); full backend suite (1,550 / 8,398; 107.54s); Pint; PHPStan with `--memory-limit=1G`.
-- [x] COMMIT: `feat(slider): create homepage slides through Admin IT API`.
+- [x] COMMIT: `e7519cf1 feat(slider): expose authorized slide management`.
 
 Packet 1B implementation, focused/full backend verification, and read-only
 security/spec review are green. Review found that the public disk adapter can
@@ -530,7 +532,7 @@ test also exposed that database defaults do not populate Eloquent's newly
 created in-memory model, so `HomepageSlide` declares matching model defaults.
 This required one targeted model change beyond the original five-file impact
 estimate; no additional feature surface was added. Final diff review is clean;
-this changeset completes Packet 1B. Do not push.
+commit `e7519cf1` completes Packet 1B. Do not push.
 
 #### Packet 1C: Publish the additive signed homepage contract
 
