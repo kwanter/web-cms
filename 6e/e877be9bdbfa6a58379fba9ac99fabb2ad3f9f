@@ -1,0 +1,19 @@
+instructions/memory.instructions.md
+  s_3b47aec2141b40::t_4a9ea30bbdf67b 497-530
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "6ee877be9bdbfa6a58379fba9ac99fabb2ad3f9f",
+  "prompts": {},
+  "sessions": {
+    "s_3b47aec2141b40": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_e8a44bbc7ffeOs487cleBghvzO",
+        "model": "unknown"
+      },
+      "human_author": "ragrin <kwanterpepen@gmail.com>"
+    }
+  }
+}
