@@ -536,27 +536,35 @@ commit `e7519cf1` completes Packet 1B. Do not push.
 
 #### Packet 1C: Publish the additive signed homepage contract
 
-Owner: builder. Size M, five files:
+Owner: builder. Size M, six files:
 
 - Modify `backend/app/Services/HomepageService.php` and
   `backend/app/Providers/AppServiceProvider.php`.
 - Create `backend/tests/Feature/Api/V1/Contract/HomepageSliderContractTest.php`.
-- Modify `frontend/src/lib/cms-types.ts` and `cms-admin-types.ts`.
+- Modify `backend/tests/Feature/Api/V1/Contract/PublicWireShapeSnapshotTest.php`,
+  `frontend/src/lib/cms-types.ts`, and `cms-admin-types.ts`.
 
-- [ ] RED: signed HTTP tests pin exact item keys/types, empty/default settings,
+- [x] RED: signed HTTP tests pin exact item keys/types, empty/default settings,
   active/eligible filtering, order ties, and no internal metadata. Warm caches,
   create through admin HTTP, then assert refreshed signed output and audit log.
   Include unsigned/tampered signature denial with signing enforcement enabled;
   keep a valid signature as the positive control.
-- [ ] GREEN: add `homepageSliderSection()` and compose it in `make()`. Read
+- [x] GREEN: add `homepageSliderSection()` and compose it in `make()`. Read
   playback settings with defaults even before their rows exist. Register
   `HomepageSlide` with `AuditObserver`. Add `ApiHomepageSlide`,
   `ApiHomepageSliderSection`, and `AdminHomepageSlide` matching resource output.
   Use `image_url`, not `image`, on the wire; expose optional
   `ApiHomepageResponse.homepage_slider` and `HomeScreenData.homepageSlider`.
-- [ ] VERIFY: run the new contract class and existing
-  `PublicWireShapeSnapshotTest`, then `cd frontend && npm run typecheck`.
-- [ ] COMMIT: `feat(slider): publish signed homepage slider contract`.
+- [x] VERIFY: contract class + `PublicWireShapeSnapshotTest` (22 tests / 472
+  assertions); frontend typecheck; full backend suite (1,557 tests / 8,450
+  assertions); Pint; PHPStan with `--memory-limit=1G`; `git diff --check`.
+- [x] COMMIT: `feat(slider): publish signed homepage slider contract`.
+
+The public query eager-loads eligible, non-trashed `public` JPEG/PNG/WebP media
+and retains the model's stable display ordering. Public items contain only the
+seven approved fields. The new homepage section is additive and defaults to
+autoplay off and a 6,000 ms interval when public setting rows are absent.
+Packet 1C is verified and committed locally. No push.
 
 #### Packet 1D: Map old and new homepage responses safely
 

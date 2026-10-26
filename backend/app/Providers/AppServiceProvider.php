@@ -7,6 +7,7 @@ use App\Models\CaseStatistic;
 use App\Models\Category;
 use App\Models\Collection;
 use App\Models\GalleryItem;
+use App\Models\HomepageSlide;
 use App\Models\MediaFile;
 use App\Models\Menu;
 use App\Models\PersonnelProfile;
@@ -68,6 +69,7 @@ class AppServiceProvider extends ServiceProvider
         Menu::observe(AuditObserver::class);
         PersonnelProfile::observe(AuditObserver::class);
         GalleryItem::observe(AuditObserver::class);
+        HomepageSlide::observe(AuditObserver::class);
         CaseStatistic::observe(AuditObserver::class);
         Survey::observe(AuditObserver::class);
         User::observe(AuditObserver::class);

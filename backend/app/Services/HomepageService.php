@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\Application;
 use App\Models\CaseStatistic;
 use App\Models\GalleryItem;
+use App\Models\HomepageSlide;
 use App\Models\IntegrationRun;
 use App\Models\Menu;
 use App\Models\PersonnelProfile;
@@ -16,6 +17,7 @@ use App\Models\Survey;
 use App\Models\YoutubeItem;
 use App\Services\Integrations\IntegrationSettings;
 use App\Services\Visitors\VisitorStatsService;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
 
@@ -38,6 +40,7 @@ class HomepageService
                 'settings' => $settings,
                 'navigation' => $this->navigation('header'),
                 'hero' => $this->heroSection($settings),
+                'homepage_slider' => $this->homepageSliderSection($settings),
                 'latest_topics' => $this->latestTopicsSection(),
                 'sidebar' => $this->sidebarSection($settings),
                 'statistics' => $this->statisticsSection($settings),
@@ -73,6 +76,47 @@ class HomepageService
                 ->where('location', 'homepage')
                 ->limit(8)
                 ->get(),
+        ];
+    }
+
+    /**
+     * @param  Collection<string, mixed>  $settings
+     * @return array{autoplay: bool, interval_ms: int, items: list<array{id: int, image_url: string, image_alt: string, title: string, description: string, button_label: ?string, button_url: ?string}>}
+     */
+    public function homepageSliderSection(Collection $settings): array
+    {
+        $slides = HomepageSlide::query()
+            ->where('is_active', true)
+            ->whereHas('mediaFile', function (Builder $query): void {
+                $query->where('disk', 'public')
+                    ->whereIn('mime_type', ['image/jpeg', 'image/png', 'image/webp']);
+            })
+            ->with('mediaFile')
+            ->get();
+
+        $items = [];
+        foreach ($slides as $slide) {
+            $mediaFile = $slide->mediaFile;
+            if ($mediaFile === null) {
+                // The media row can be hard-deleted between slide selection and eager loading.
+                continue;
+            }
+
+            $items[] = [
+                'id' => (int) $slide->id,
+                'image_url' => $mediaFile->url,
+                'image_alt' => $slide->image_alt,
+                'title' => $slide->title,
+                'description' => $slide->description,
+                'button_label' => $slide->button_label,
+                'button_url' => $slide->button_url,
+            ];
+        }
+
+        return [
+            'autoplay' => (bool) $settings->get('homepage_slider_autoplay', false),
+            'interval_ms' => (int) $settings->get('homepage_slider_interval_ms', 6000),
+            'items' => $items,
         ];
     }
 
