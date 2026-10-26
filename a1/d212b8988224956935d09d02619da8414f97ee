@@ -1,0 +1,21 @@
+frontend/eslint.config.mjs
+  s_3b47aec2141b40::t_8e691cde7a1b07 7-9
+frontend/vitest.config.ts
+  s_3b47aec2141b40::t_f1673624581f22 8-10
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "a1d212b8988224956935d09d02619da8414f97ee",
+  "prompts": {},
+  "sessions": {
+    "s_3b47aec2141b40": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_e8a44bbc7ffeOs487cleBghvzO",
+        "model": "unknown"
+      },
+      "human_author": "ragrin <kwanterpepen@gmail.com>"
+    }
+  }
+}
