@@ -676,7 +676,7 @@ Owner: designer. Size M, four files:
   dev-mode abort log (StrictMode cancellation, instrumented and explained);
   the strict rerun on `next build --webpack` + standalone `next start` passed
   with zero console errors, real signed reads, and unchanged banner/services.
-- [x] COMMIT: `feat(slider): expose Admin IT homepage slider list` (b3fb793f).
+- [x] COMMIT: `feat(slider): expose Admin IT homepage slider list` (d24876c1).
 
 #### Packet 1H: Publish reproducible API documentation for the first slide
 
@@ -687,7 +687,7 @@ annotations are needed at the existing request/response seams:
 - Update `backend/storage/api-specs/openapi.json` through generation only.
 - Extend `backend/tests/Feature/Api/V1/Contract/HomepageSliderContractTest.php`.
 
-- [ ] RED: add assertions against the exported document at the contract-test
+- [x] RED: add assertions against the exported document at the contract-test
   seam, resolving schema references rather than matching raw JSON text. Pin
   the signed homepage `homepage_slider` object/item fields, types and
   nullability, plus the implemented admin list/create/show paths, pagination,
@@ -695,7 +695,7 @@ annotations are needed at the existing request/response seams:
   responses where applicable under the existing transport contract.
   Record failure against the stale export; the document check complements,
   never replaces, real signed/admin HTTP assertions.
-- [ ] GREEN: export with `composer scramble:export -- --no-interaction` in the
+- [x] GREEN: export with `composer scramble:export -- --no-interaction` in the
   isolated export environment described below. Inspect the document for the
   actual schemas and envelopes, not just new route names. If inference omits
   required detail, fix narrowly scoped, installed-version-supported Scramble
@@ -714,6 +714,30 @@ annotations are needed at the existing request/response seams:
 - [ ] PHASE GATE: run backend/frontend suites and lint/typecheck, present the
   first-slide demo with passing export drift evidence, and obtain confirmation
   before Slice 2.
+
+#### Packet 1H-auth: Pin the slider admin documentation host and session flow
+
+Operator-approved scope split on 2026-10-26. Blocked by the initial 1H commit and
+clean-schema export drift check; blocks Slice 1 approval and Slice 2.
+Size S/M, three files:
+
+- `backend/app/Providers/AppServiceProvider.php`: scoped Scramble operation and
+  document transforms only. Do not change runtime auth or unrelated operations.
+- `backend/tests/Feature/Api/V1/Contract/HomepageSliderContractTest.php`.
+- `backend/storage/api-specs/openapi.json`, generated only.
+
+- [ ] RED: pin the CMS API server for slide operations, session-cookie security
+  instead of mandatory bearer for the SPA flow, Origin and mutation CSRF
+  parameters, and unchanged security/server policies for an unrelated operation.
+- [ ] GREEN: use installed Scramble generator transforms to document the three
+  implemented slide operations only. Keep runtime middleware, routes, frontend
+  types, and frontend API-codegen inputs unchanged.
+- [ ] VERIFY: contract/snapshot tests, full suites, Pint, Larastan, frontend
+  lint/typecheck and unchanged-input API-type check. Commit, recreate the clean
+  disposable schema, re-export, and require zero backend artifact diff.
+- [ ] COMMIT: `docs(slider): scope OpenAPI auth and server to CMS operations`.
+- [ ] PHASE GATE: present Slice 1 evidence and wait for explicit confirmation
+  before starting Slice 2. No push, release, or deployment.
 
 ### Slice 2: Manage and navigate the slide collection
 

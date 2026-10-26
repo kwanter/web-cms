@@ -82,6 +82,8 @@ class HomepageService
     /**
      * @param  Collection<string, mixed>  $settings
      * @return array{autoplay: bool, interval_ms: int, items: list<array{id: int, image_url: string, image_alt: string, title: string, description: string, button_label: ?string, button_url: ?string}>}
+     *
+     * @scramble-return array{autoplay: bool, interval_ms: int, items: list<array{id: int, image_url: string, image_alt: string, title: string, description: string, button_label: string|null, button_url: string|null}>}
      */
     public function homepageSliderSection(Collection $settings): array
     {
