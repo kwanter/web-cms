@@ -1,0 +1,42 @@
+frontend/src/lib/cms-admin-types.ts
+  s_3b47aec2141b40::t_314319b00d18fc 728-742
+backend/tests/Feature/Api/V1/Contract/HomepageSliderContractTest.php
+  s_3b47aec2141b40::t_3b18dc143aefe1 1-88,93-121,132-146,154-158,161-229
+  s_3b47aec2141b40::t_3eb5a12bc25e90 147-153
+  s_3b47aec2141b40::t_75d5d5ad935dec 89-92,122-131,159-160
+plan/homepage-slider-verification.md
+  s_3b47aec2141b40::t_262fe23aa6b282 130,143-144,202,215
+  s_3b47aec2141b40::t_1bdc57e039a5bc 141-142,145,193-201,203-208,212-213
+  s_3b47aec2141b40::t_ad529aa2e7687e 209-211
+backend/app/Providers/AppServiceProvider.php
+  s_3b47aec2141b40::t_a1249dab35a55b 10,72
+frontend/src/lib/cms-types.ts
+  s_3b47aec2141b40::t_5124f5dff05f64 177-192,195,572-587,597
+backend/app/Services/HomepageService.php
+  s_3b47aec2141b40::t_0949949c6e05e7 120-122
+  s_3b47aec2141b40::t_8e51dea547258a 8,43,82-89,91-100,102-119
+  s_3b47aec2141b40::t_75bb0879eeec82 20,90
+  s_3b47aec2141b40::t_2a2aefbce1b489 101
+plan/homepage-slider.md
+  s_3b47aec2141b40::t_e7d5a192660765 561
+  s_3b47aec2141b40::t_b24205b1201680 539,544-545,547,552,558-560,562-566
+  s_3b47aec2141b40::t_b796752174f3ec 567
+backend/tests/Feature/Api/V1/Contract/PublicWireShapeSnapshotTest.php
+  s_3b47aec2141b40::t_4b672244d3c0f0 339
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "05a224bafdc06eb0a53be1ddfb5bf8e5b9c3d780",
+  "prompts": {},
+  "sessions": {
+    "s_3b47aec2141b40": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_e8a44bbc7ffeOs487cleBghvzO",
+        "model": "unknown"
+      },
+      "human_author": null
+    }
+  }
+}
