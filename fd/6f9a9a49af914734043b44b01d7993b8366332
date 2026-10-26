@@ -1,0 +1,37 @@
+backend/tests/Feature/Api/V1/Contract/HomepageSliderContractTest.php
+  s_3b47aec2141b40::t_0b2488c3ec8f33 318-342,344-361
+  s_3b47aec2141b40::t_6f22d67c9324ec 343
+backend/app/Http/Controllers/Api/V1/Admin/HomepageSlideController.php
+  s_3b47aec2141b40::t_8d88f22da5c3cd 78-92,100-109
+backend/app/Providers/AppServiceProvider.php
+  s_3b47aec2141b40::t_cd6e8226c65450 159
+  s_3b47aec2141b40::t_013611caf89c39 39,43,156,160-167,169-173
+  s_3b47aec2141b40::t_604dd160e352b6 6,157-158
+  s_3b47aec2141b40::t_e1ef016b0417b0 168
+  s_3b47aec2141b40::t_8d88f22da5c3cd 49,148-152,177
+backend/storage/api-specs/openapi.json
+  s_3b47aec2141b40::t_9d681930df8b4f 5446,5562,16168-16214
+  s_3b47aec2141b40::t_1ffb62f7d1799e 5405-5445,5447-5561,5563-5726,16215
+plan/homepage-slider.md
+  s_3b47aec2141b40::t_4d4a559312d982 802,805,807
+  s_3b47aec2141b40::t_ab37dbf77620a9 809
+plan/homepage-slider-verification.md
+  s_3b47aec2141b40::t_ab37dbf77620a9 583-585,603
+  s_3b47aec2141b40::t_4d4a559312d982 130,580-582,586-602,604-623
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "fd6f9a9a49af914734043b44b01d7993b8366332",
+  "prompts": {},
+  "sessions": {
+    "s_3b47aec2141b40": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_e8a44bbc7ffeOs487cleBghvzO",
+        "model": "unknown"
+      },
+      "human_author": "ragrin <kwanterpepen@gmail.com>"
+    }
+  }
+}
