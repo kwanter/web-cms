@@ -631,12 +631,12 @@ Owner: designer. Size S/M, three files:
 - Create `frontend/src/components/cms/homepage-slide-editor.tsx` and its test.
 - Create `frontend/src/app/cms/dashboard/homepage-slides/new/page.tsx`.
 
-- [ ] RED: picker selection submits `media_file_id`, alt remains independently
+- [x] RED: picker selection submits `media_file_id`, alt remains independently
   editable, required fields show inline errors, default inactive can be changed,
   request failure retains values, and double submit produces one request.
   A server rejection for animated or indeterminate PNG/WebP shows an inline
   media error, retains unsaved text, and permits choosing another image.
-- [ ] GREEN: reuse `useResourceForm`, `useFormDirty`, JSON `adminCreate`, and
+- [x] GREEN: reuse `useResourceForm`, `useFormDirty`, JSON `adminCreate`, and
   `MediaLibraryBrowser filterType="image"`. Restrict selectable MIME types in
   the editor as well as the API; do not change the shared picker. Use
   `resolveAdminAssetUrl` for previews. The editor test asserts a successful save
@@ -644,8 +644,19 @@ Owner: designer. Size S/M, three files:
   created in 1G. Do not claim a live landing-page check before 1G is complete.
   State that PNG/WebP must be confirmed static. Do not treat browser MIME
   filtering as animation verification; server validation remains authoritative.
-- [ ] VERIFY: run the editor test and frontend typecheck.
-- [ ] COMMIT: `feat(slider): create image-linked slides from CMS`.
+- [x] VERIFY: editor tests (9 passed), full frontend suite (153 files / 1,521
+  tests), typecheck, full lint, validation build, and browser form checks at
+  375/1440px. Browser checks cover local validation, real picker/preview, alt
+  preservation, CTA clearing, and 44px targets; successful list landing remains
+  deferred to 1G as approved.
+- [x] COMMIT: `feat(slider): create image-linked slides from CMS`.
+
+Review regressions pin readable multi-message 422 fields and clearing a stale
+media rejection after replacement. Browser stress also corrected long-filename
+overflow, undersized controls, and low-contrast error text within this editor
+only. Shared hooks, picker, transport, API types, and global styles are unchanged.
+Independent review returned SHIP at Packet 1F scope. The packet is verified and
+committed locally; the live list and integrated smoke test remain Packet 1G.
 
 #### Packet 1G: Reach the new CMS resource and prove the first full path
 
