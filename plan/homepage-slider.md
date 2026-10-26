@@ -573,15 +573,24 @@ Owner: builder. Size S/M, three files:
 - Create `frontend/src/lib/cms-mappers/homepage-slider.ts` and its `.test.ts`.
 - Modify `frontend/src/lib/cms-mappers/home.ts`.
 
-- [ ] RED: null homepage, missing Section, empty collection, valid items,
+- [x] RED: null homepage, missing Section, empty collection, valid items,
   public-media URL resolution, preserved alt text/CTA, and invalid legacy URLs.
-- [ ] GREEN: add `mapHomepageSliderSection()` and compose `homepageSlider`.
+- [x] GREEN: add `mapHomepageSliderSection()` and compose `homepageSlider`.
   Use `resolveBrowserMediaUrl` from `api-config.ts`. Recheck single-leading-slash
   and HTTP(S) CTA restrictions locally before using existing URL helpers;
   `safeRemoteUrl` alone currently accepts protocol-relative URLs and is not
   sufficient. Drop an unsafe CTA rather than dropping valid slide text.
-- [ ] VERIFY: `cd frontend && npm run test -- src/lib/cms-mappers/homepage-slider.test.ts`.
-- [ ] COMMIT: `feat(slider): map homepage slider with rollout-safe defaults`.
+- [x] VERIFY: dedicated mapper tests (40 passed), related mapper checks (72
+  passed across four files), full frontend suite (150 files / 1,503 tests),
+  typecheck, full lint, validation build, client-boundary/ISR checks, and
+  whitespace checks.
+- [x] COMMIT: `feat(slider): map homepage slider with rollout-safe defaults`.
+
+The mapper preserves slide order and text while resolving images against the
+public media origin, not the CMS API origin. It rejects unsafe or unpaired CTA
+fields independently from valid slide content. `docs/ARCHITECTURE.md` records
+the new test seam. Packet 1E remains separate UI work.
+Packet 1D is verified and committed locally. No push.
 
 #### Packet 1E: Render the selected layout below the unchanged banner
 
