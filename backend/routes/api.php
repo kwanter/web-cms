@@ -7,6 +7,7 @@ use App\Http\Controllers\Api\V1\Admin\AdminYoutubeFeedController;
 use App\Http\Controllers\Api\V1\Admin\AuditLogController;
 use App\Http\Controllers\Api\V1\Admin\CollectionController;
 use App\Http\Controllers\Api\V1\Admin\DashboardController;
+use App\Http\Controllers\Api\V1\Admin\HomepageSlideController;
 use App\Http\Controllers\Api\V1\Admin\MediaFileController;
 use App\Http\Controllers\Api\V1\Admin\MenuController;
 use App\Http\Controllers\Api\V1\Admin\PersonnelProfileController;
@@ -121,6 +122,12 @@ Route::prefix('v1/admin')->middleware([EnsureApiHost::class.':cms', 'web', 'auth
     // Personnel profiles — organizational appointments are managed by Admin IT.
     Route::apiResource('personnel-profiles', PersonnelProfileController::class)
         ->parameters(['personnel-profiles' => 'personnelProfile'])
+        ->middleware('admin.role:admin_it');
+
+    // Homepage slides are managed by Admin IT and reference shared media.
+    Route::apiResource('homepage-slides', HomepageSlideController::class)
+        ->only(['index', 'store', 'show'])
+        ->parameters(['homepage-slides' => 'homepageSlide'])
         ->middleware('admin.role:admin_it');
 
     // Applications CRUD — admin_it only

@@ -2,10 +2,10 @@
 
 ## Step 0 Baseline: 2026-10-26 (refreshed after remediation integration)
 
-Status: **BLOCKED on C-02 scope decision only**. No homepage slider application
-code or feature tests have been written. C-01 passes on refreshed evidence and
-the dependency-audit gates are now green after integrating the approved
-remediation workstream. C-02 requires an explicit feasibility/scope decision.
+Status at baseline capture: **C-02 approval pending**. C-01 passed on refreshed
+evidence, and dependency-audit gates were green after remediation integration.
+The operator later approved the bounded inspector under plan revision 1.4;
+current implementation and verification status appears below.
 
 ### Integration, 2026-10-26
 
@@ -17,8 +17,8 @@ remediation workstream. C-02 requires an explicit feasibility/scope decision.
 - Post-merge tooling separation: `eslint.config.mjs` ignores `e2e/**` (the
   react-hooks plugin misreads Playwright's fixture `use`), and
   `vitest.config.ts` excludes `e2e/*.spec.ts` (commit `a1d212b8`).
-- Backend dependencies were reinstalled from the merged lockfile. No slider
-  application code was written.
+- Backend dependencies were reinstalled from the merged lockfile. At this
+  integration checkpoint, no slider application code had been written.
 
 ### Refreshed Baseline Evidence (post-merge, this checkout)
 
@@ -33,7 +33,7 @@ remediation workstream. C-02 requires an explicit feasibility/scope decision.
 | Composer installed and locked audits | No advisories, both exit 0 | PASS |
 | Frontend lint and typecheck | PASS after e2e tooling separation | PASS |
 
-### Checkout and Environment
+### Checkout and Environment at Baseline Snapshot
 
 - Branch: `feature/homepage-slider`.
 - HEAD: `505d5a64da78fd09045cdc706e143dd22dccc296`.
@@ -127,13 +127,50 @@ validation. This is below the 100-LOC scale and unit-testable with byte
 fixtures, but it is new inspection code beyond existing capabilities, so it
 needs the explicit scope decision the plan requires.
 
-## Next Action
+## Current Status: Slice 1B Complete
 
-1. C-02 decision from the operator: approve the bounded pure-PHP inspector, or
-   select an alternative (Imagick availability is unproven on the cPanel target
-   and would still require a dependency decision; MIME-only validation is
-   forbidden by the spec).
-2. On approval, reflect the inspector files/tests in the plan, then resume the
-   approved TDD packets from Slice 1.
-3. Dependency-audit prerequisite is resolved (merged and green). No release,
-   deployment, or remote push has occurred.
+The C-02 decision is resolved. Commit `07d941f9` added the approved bounded
+PNG/WebP inspector, and commit `c278d97a` hardened malformed-container
+rejection. Slice 1A storage is committed as `18bce2db`. Slice 1B API code, tests,
+and refreshed plan evidence are committed on `feature/homepage-slider` after
+final review. Read-only security/spec review found no gaps and one low-severity
+disk-read failure bug, now fixed and regression-tested.
+
+### Slice 1B Verification Evidence
+
+| Check | Actual result | Gate |
+| --- | --- | --- |
+| `php artisan test --filter=HomepageSlideCrudTest` | 12 tests / 138 assertions passed | PASS |
+| `php artisan test --filter=HomepageSlide` | 16 tests / 150 assertions passed | PASS |
+| Full backend suite, coverage disabled | 1,550 tests / 8,398 assertions passed; 107.54s | PASS |
+| Pint, dirty files | Passed | PASS |
+| PHPStan, default memory | Crashed at configured 128 MB limit | Environment limit; rerun with explicit memory |
+| PHPStan, `--memory-limit=1G` | No errors | PASS |
+| `php artisan route:list --path=homepage-slides` | Exactly index, store, and show routes | PASS |
+| `git diff --check` | No whitespace errors | PASS |
+
+No coverage run was performed for the changed code. The full-suite result above
+does not replace the later plan-required coverage gate. No remote push, release,
+or deployment has occurred.
+
+### Review Finding and Regression
+
+The reviewer verified Slice 1B against plan packet 1B and spec Sections 4-5.
+The public storage disk has `throw=false`, so `get()` may return `null` after
+`exists()` succeeds; the old code passed that value to the inspector and
+returned HTTP 500. A new HTTP test reproduced 500 before the fix. The request
+now returns a `media_file_id` validation error with HTTP 422, and the test passes.
+The animated-WebP API fixture now contains a valid 10-byte `VP8X` chunk, so it
+proves animation rejection instead of only malformed-container rejection.
+
+The reviewer also noted timestamp formatting differs from one neighboring
+resource and an empty CTA URL may use a less-specific error message. Neither
+changes endpoint behavior or the agreed wire type; timestamp output will be
+pinned by the later OpenAPI contract packet.
+
+### Remaining Slice 1B Actions
+
+1. Before declaring Slice 1 complete or starting Slice 1C, add the missing
+   disposable-connection migration rollback/reapply test from Packet 1A.
+2. Continue with Slice 1C after Slice 1B is finalized and the remaining Packet
+   1A RED acceptance case is resolved.

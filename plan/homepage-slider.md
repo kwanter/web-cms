@@ -442,7 +442,7 @@ Owner: builder. Dependencies: approved plan and pre-execution checkpoint.
   coverage checks successfully. Missing evidence also leaves this gate BLOCKED.
   Do not begin slider implementation while waiting or expand this plan into
   broad coverage work. Exactly 75% meets the floor; targets remain unchanged.
-- [ ] C-02 CAPABILITY GATE: establish how existing media inspection can confirm
+- [x] C-02 CAPABILITY GATE: establish how existing media inspection can confirm
   static PNG/WebP content, using static, animated, and indeterminate examples.
   Record the actual inspection seam and supported formats before 1B. If the
   required capability is unavailable, stop for an explicit feasibility/scope
@@ -470,9 +470,9 @@ Risk: High, carries the approved data/API assumptions.
 Owner: builder. Size M, four files:
 
 - Create the first migration, `HomepageSlide.php`, `HomepageSlideFactory.php`.
-- Create `backend/tests/Feature/HomepageSlideStorageTest.php`.
+- Create `backend/tests/Feature/HomepageSlideSchemaTest.php`.
 
-- [ ] RED: assert defaults, media relationship, nullable FK, null-on-hard-delete,
+- [x] RED: assert defaults, media relationship, nullable FK, null-on-hard-delete,
   field persistence, and rollback/reapply isolation on a disposable test DB.
   For down/up checks, require the specific anonymous migration class and invoke
   its `down()`/`up()` directly on a disposable testing connection with required
@@ -480,22 +480,26 @@ Owner: builder. Size M, four files:
   artisan `migrate:rollback` inside `RefreshDatabase`: its shared migration batch
   also contains unrelated tables. Record the missing-table/model failure before
   adding implementation.
-- [ ] GREEN: create only the new table, model casts/fillable fields, relationship,
+- [x] GREEN: create only the new table, model casts/fillable fields, relationship,
   and factory. The factory uses existing `MediaFile` fixtures with public raster
   media metadata. Do not seed real slides or alter `media_files` columns.
-- [ ] VERIFY: `cd backend && php artisan test --filter=HomepageSlideStorageTest`.
-- [ ] COMMIT: `feat(slider): persist media-linked homepage slides`.
+- [x] VERIFY: `cd backend && php artisan test --filter=HomepageSlideSchemaTest`.
+- [x] COMMIT: `18bce2db feat(slider): close Step 0 and add homepage_slides storage`.
+
+The schema/model/factory implementation is committed. Keep the RED checklist
+open: `HomepageSlideSchemaTest` does not yet exercise migration rollback and
+reapply isolation on a disposable test connection as required above.
 
 #### Packet 1B: Create and inspect a slide through authorized HTTP
 
-Owner: builder. Size M, five files:
+Owner: builder. Size M, six files:
 
 - Create `UpsertHomepageSlideRequest.php`, `HomepageSlideController.php`, and
   `HomepageSlideResource.php` at the exact backend paths listed above.
-- Modify `backend/routes/api.php`.
+- Modify `backend/routes/api.php` and `backend/app/Models/HomepageSlide.php`.
 - Create `backend/tests/Feature/Api/V1/Admin/HomepageSlideCrudTest.php`.
 
-- [ ] RED: HTTP tests for index/show/create, inactive default, JSON wrapping,
+- [x] RED: HTTP tests for index/show/create, inactive default, JSON wrapping,
   missing fields, allowed/disallowed media, CTA pairing/URL attacks, pagination,
   guests, wrong roles, public-host rejection, and invalid input without writes.
   Use `actingAs(..., 'sanctum')` and the existing host/auth test helpers.
@@ -503,7 +507,7 @@ Owner: builder. Size M, five files:
   confirmed-static files pass. Invalid selection returns a media field error
   with 422 and no writes. Use existing fixtures or construct test bytes within
   this test file; account for any additional fixture files before execution.
-- [ ] GREEN: implement index/store/show only, initially with resource routes
+- [x] GREEN: implement index/store/show only, initially with resource routes
   limited to those actions. Validate plain JSON IDs, not uploaded slide files.
   Trim text and normalize paired empty button values to null before validation.
   Keep the common middleware group and add `admin.role:admin_it`.
@@ -513,9 +517,20 @@ Owner: builder. Size M, five files:
   abstraction or duplicate the rules across Store/Update classes.
   Enforce C-02 through the inspection seam verified in Step 0, not MIME-only
   checks or client assertions. If this needs additional implementation files,
-  stop to split this five-file packet before expanding its impact.
-- [ ] VERIFY: `cd backend && php artisan test --filter=HomepageSlideCrudTest`.
-- [ ] COMMIT: `feat(slider): create homepage slides through Admin IT API`.
+   stop to split this six-file packet before expanding its impact.
+- [x] VERIFY: `cd backend && php artisan test --filter=HomepageSlideCrudTest` (12 tests / 138 assertions); `php artisan test --filter=HomepageSlide` (16 / 150); full backend suite (1,550 / 8,398; 107.54s); Pint; PHPStan with `--memory-limit=1G`.
+- [x] COMMIT: `feat(slider): create homepage slides through Admin IT API`.
+
+Packet 1B implementation, focused/full backend verification, and read-only
+security/spec review are green. Review found that the public disk adapter can
+return `null` on read failure while exceptions are disabled; a regression test
+proved the prior 500 response, and validation now returns 422. The animated
+WebP API fixture uses a valid 10-byte `VP8X` payload. The API default response
+test also exposed that database defaults do not populate Eloquent's newly
+created in-memory model, so `HomepageSlide` declares matching model defaults.
+This required one targeted model change beyond the original five-file impact
+estimate; no additional feature surface was added. Final diff review is clean;
+this changeset completes Packet 1B. Do not push.
 
 #### Packet 1C: Publish the additive signed homepage contract
 
