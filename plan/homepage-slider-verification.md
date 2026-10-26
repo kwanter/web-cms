@@ -127,14 +127,16 @@ validation. This is below the 100-LOC scale and unit-testable with byte
 fixtures, but it is new inspection code beyond existing capabilities, so it
 needs the explicit scope decision the plan requires.
 
-## Current Status: Slice 1B Complete
+## Current Status: Slice 1B and Packet 1A Complete
 
 The C-02 decision is resolved. Commit `07d941f9` added the approved bounded
 PNG/WebP inspector, and commit `c278d97a` hardened malformed-container
 rejection. Slice 1A storage is committed as `18bce2db`. Slice 1B API code, tests,
 and refreshed plan evidence are committed on `feature/homepage-slider` after
-final review. Read-only security/spec review found no gaps and one low-severity
-disk-read failure bug, now fixed and regression-tested.
+final review (`e7519cf1`). Supplemental Packet 1A regression tests and evidence
+are committed in the test-only follow-up changeset. Read-only security/spec
+review found no gaps and one low-severity disk-read failure bug, now fixed and
+regression-tested.
 
 ### Slice 1B Verification Evidence
 
@@ -168,9 +170,21 @@ resource and an empty CTA URL may use a less-specific error message. Neither
 changes endpoint behavior or the agreed wire type; timestamp output will be
 pinned by the later OpenAPI contract packet.
 
-### Remaining Slice 1B Actions
+### Packet 1A Acceptance Follow-Up
 
-1. Before declaring Slice 1 complete or starting Slice 1C, add the missing
-   disposable-connection migration rollback/reapply test from Packet 1A.
-2. Continue with Slice 1C after Slice 1B is finalized and the remaining Packet
-   1A RED acceptance case is resolved.
+| Check | Actual result | Gate |
+| --- | --- | --- |
+| `php artisan test --filter=HomepageSlideSchemaTest` | 6 tests / 23 assertions passed | PASS |
+| Full backend suite, coverage disabled | 1,552 tests / 8,409 assertions passed; 117.69s | PASS |
+| Pint, dirty files | Passed | PASS |
+| PHPStan, `--memory-limit=1G` | No errors | PASS |
+
+The test directly requires the anonymous migration and calls `up()` / `down()`
+on a disposable SQLite connection. It proves rollback and reapply preserve the
+referenced media table and an unrelated row, then restores the original default
+connection in `finally`. A separate persisted-field test reloads the slide
+from the database and checks all content fields.
+
+### Remaining Actions Before Slice 1C
+
+1. Continue with Slice 1C. Do not push.
