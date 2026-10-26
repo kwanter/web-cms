@@ -1,0 +1,23 @@
+plan/homepage-slider.md
+  s_7585578ca9909a::t_d99f6cb7933513 940-947,953
+  s_7585578ca9909a::t_771148c1b66024 3,5,196-199,247,641,645,653-654,663-666
+  s_7585578ca9909a::t_0e4fdbc39c9be2 396-399,475-477,536-540
+  s_7585578ca9909a::t_bd17307ac3cf7b 948-952
+  s_7585578ca9909a::t_3297d046c0fcba 367-372,580-584
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "7de31c640e4120ea2768e643eba99c7351304d97",
+  "prompts": {},
+  "sessions": {
+    "s_7585578ca9909a": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_e8c79a0d8ffep6l9tMjoHDeGZG",
+        "model": "unknown"
+      },
+      "human_author": "ragrin <kwanterpepen@gmail.com>"
+    }
+  }
+}
