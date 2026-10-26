@@ -837,5 +837,11 @@ production database is migrated. Pre-commit SHA-256:
 ```
 
 The two existing non-slider Scramble warnings remain unsuppressed. Independent
-review returned SHIP. Post-commit drift verification remains required before
-Packet 3B. The new evidence section passes Markdown lint with zero issues.
+review returned SHIP. The new evidence section passes Markdown lint with zero
+issues.
+
+Implementation commit `49c7dced` passed the post-commit gate: the canonical
+export against another fresh disposable SQLite schema retained the SHA-256
+above, and root `git diff --exit-code -- backend/storage/api-specs/openapi.json`
+returned zero. The frontend API-type check passed again with unchanged inputs.
+Packet 3B may now proceed. No settings UI or autoplay timer is part of 3A.
