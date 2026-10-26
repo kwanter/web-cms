@@ -845,17 +845,25 @@ review returned SHIP. See the Packet 2B evidence in
 
 Owner: designer. Size S/M, public component, CSS module, and component test.
 
-- [ ] RED: next/previous wrap, each indicator selects the correct stable ID,
+- [x] RED: next/previous wrap, each indicator selects the correct stable ID,
   current state is announced only appropriately, hidden links cannot receive
   focus, and one/zero-item transitions remove redundant controls.
-- [ ] GREEN: add manual navigation without a timer. Reset/clamp active identity
+- [x] GREEN: add manual navigation without a timer. Reset/clamp active identity
   when props change. Keep text visible for arbitrary valid lengths. Use
   labelled native buttons and >=44px targets; no global keyboard handlers.
-- [ ] VERIFY: run slider/placement tests; tab through controls and follow each
+- [x] VERIFY: run slider/placement tests; tab through controls and follow each
   valid CTA with keyboard in browser.
-- [ ] COMMIT: `feat(slider): navigate published homepage information slides`.
+- [x] COMMIT: `feat(slider): navigate published homepage information slides`.
 - [ ] PHASE GATE: run full suites and demonstrate CMS reorder/deactivation
   reflected publicly, then obtain confirmation before Slice 3.
+
+Packet 2C verification passed on 2026-10-26: 18 slider tests, 27 placement/frame
+tests, 1,551 frontend tests, and the serial backend rerun (1,580 tests / 8,871
+assertions). Independent review returned SHIP. Real-API production browser
+verification demonstrated keyboard navigation, both CTA destinations, and CMS
+reorder/deactivation reflected through normal ISR. See the verification ledger
+for stress, contrast, and the initial unrelated RSS timeouts. Slice 3 remains
+blocked on operator confirmation after this Slice 2 demonstration.
 
 ### Slice 3: Configure accessible autoplay from CMS
 
