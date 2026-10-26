@@ -39,6 +39,9 @@ class HomepageSliderContractTest extends TestCase
 
     public function test_signed_homepage_returns_empty_slider_and_default_playback_settings(): void
     {
+        // Rolling deployments still need the fallback before the additive
+        // settings migration has run.
+        Setting::query()->whereIn('key', ['homepage_slider_autoplay', 'homepage_slider_interval_ms'])->delete();
         $this->assertDatabaseMissing('settings', ['key' => 'homepage_slider_autoplay']);
         $this->assertDatabaseMissing('settings', ['key' => 'homepage_slider_interval_ms']);
 
@@ -55,13 +58,13 @@ class HomepageSliderContractTest extends TestCase
 
     public function test_signed_homepage_uses_public_playback_setting_values(): void
     {
-        Setting::query()->create([
+        Setting::query()->updateOrCreate(['key' => 'homepage_slider_autoplay'], [
             'group' => 'homepage_slider',
             'key' => 'homepage_slider_autoplay',
             'value' => json_encode(true),
             'is_public' => true,
         ]);
-        Setting::query()->create([
+        Setting::query()->updateOrCreate(['key' => 'homepage_slider_interval_ms'], [
             'group' => 'homepage_slider',
             'key' => 'homepage_slider_interval_ms',
             'value' => json_encode(8500),
@@ -442,6 +445,25 @@ class HomepageSliderContractTest extends TestCase
         $this->assertArrayNotHasKey('servers', $other);
         $this->assertArrayNotHasKey('security', $other);
         $this->assertSame([], $document['paths']['/public/homepage']['get']['security']);
+    }
+
+    public function test_export_documents_strict_playback_settings_in_the_existing_batch_transport(): void
+    {
+        $document = $this->openApiDocument();
+        $operation = $document['paths']['/admin/settings']['put'];
+        $description = $operation['description'] ?? '';
+        foreach (['homepage_slider_autoplay', 'homepage_slider_interval_ms', 'false', '6000', '5000', '30000', 'JSON', 'strings', '422', 'entire batch'] as $term) {
+            $this->assertStringContainsString($term, $description);
+        }
+        $request = $this->resolveSchema($document, $operation['requestBody']['content']['application/json']['schema']);
+        $items = $request['properties']['settings']['items'];
+        $this->assertSame('string', $items['properties']['key']['type']);
+        // Values are key-dependent: generic settings still accept structured
+        // values, and playback adds JSON booleans/integers, not strings only.
+        $this->assertArrayHasKey('value', $items['properties']);
+        $this->assertArrayNotHasKey('type', $items['properties']['value']);
+        $this->responseSchema($document, '/admin/settings', 'put', '422');
+        $this->responseSchema($document, '/admin/settings', 'put', '200');
     }
 
     private function openApiDocument(): array

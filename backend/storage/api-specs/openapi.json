@@ -10946,6 +10946,8 @@
             },
             "put": {
                 "operationId": "setting.update",
+                "description": "Homepage playback keys are public settings in group homepage_slider.\nhomepage_slider_autoplay defaults to false and accepts JSON booleans or\ncanonical strings \"true\"/\"false\" only. homepage_slider_interval_ms defaults\nto 6000 and accepts JSON integers or decimal integer strings in the\ninclusive range 5000 through 30000. Fractions, invalid booleans, missing\nvalues, and out-of-range values return 422 and reject the entire batch\nwithout saving any setting. Other keys retain their existing normalization.",
+                "summary": "Update existing settings atomically",
                 "tags": [
                     "Setting"
                 ],
@@ -10965,12 +10967,7 @@
                                                     "type": "string",
                                                     "maxLength": 255
                                                 },
-                                                "value": {
-                                                    "type": [
-                                                        "string",
-                                                        "null"
-                                                    ]
-                                                }
+                                                "value": {}
                                             },
                                             "required": [
                                                 "key"
