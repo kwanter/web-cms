@@ -1,7 +1,8 @@
 ---
 goal: Publish an administrator-managed homepage information slider below the existing banner
-version: 1.0
+version: 1.1
 date_created: 2026-10-26
+last_updated: 2026-10-26
 status: Planned, awaiting pre-execution review
 upstream_spec: spec/spec-feature-homepage-slider.md
 target_executor: builder, using /tdd-write-code
@@ -192,9 +193,10 @@ behavior unchanged. New defaults must not overwrite operator values.
   `PublicCacheObserver` currently has create/update/delete but no restore event.
 - `MediaUsageResolver` currently counts posts and collections. Both its scalar
   counts and batched used-ID query feed delete/trash/purge protection.
-- `MediaFileService::usageData()` currently exposes post/page/collection lists.
-  Updating counts and guards is required; exposing a new list key is not needed
-  for this spec and would unnecessarily widen another public wire contract.
+- `MediaFileService::usageData()` exposes post/page/collection lists and computes
+  `total_references` locally from posts plus collections. Updating the resolver
+  alone does not fix this API total. Delegate the total to the resolver in 4A;
+  no new usage-list key is required by this spec.
 - Next.js guides to read before implementation:
   `frontend/node_modules/next/dist/docs/01-app/03-api-reference/02-components/image.md`
   and `link.md` in the same directory. Check installed cache guidance before
@@ -242,6 +244,7 @@ Existing backend seams:
 - `backend/app/Services/HomepageService.php`
 - `backend/app/Http/Controllers/Api/V1/Admin/SettingController.php`
 - `backend/app/Support/Media/MediaUsageResolver.php`
+- `backend/app/Services/Media/MediaFileService.php`
 - `backend/app/Observers/PublicCacheObserver.php`
 - Existing wire and media protection tests, extended without deleting assertions.
 
@@ -361,7 +364,12 @@ Owner: builder. Size M, four files:
 
 - [ ] RED: assert defaults, media relationship, nullable FK, null-on-hard-delete,
   field persistence, and rollback/reapply isolation on a disposable test DB.
-  Record the missing-table/model failure before adding implementation.
+  For down/up checks, require the specific anonymous migration class and invoke
+  its `down()`/`up()` directly on a disposable testing connection with required
+  base tables. Restore the original default connection in `finally`. Do not run
+  artisan `migrate:rollback` inside `RefreshDatabase`: its shared migration batch
+  also contains unrelated tables. Record the missing-table/model failure before
+  adding implementation.
 - [ ] GREEN: create only the new table, model casts/fillable fields, relationship,
   and factory. The factory uses existing `MediaFile` fixtures with public raster
   media metadata. Do not seed real slides or alter `media_files` columns.
@@ -385,6 +393,10 @@ Owner: builder. Size M, five files:
   limited to those actions. Validate plain JSON IDs, not uploaded slide files.
   Trim text and normalize paired empty button values to null before validation.
   Keep the common middleware group and add `admin.role:admin_it`.
+  A single request class is intentional: creation and partial updates share
+  field rules and must validate one merged final state. Branch only the
+  creation/image-replacement/activation conditions; do not add a generic request
+  abstraction or duplicate the rules across Store/Update classes.
 - [ ] VERIFY: `cd backend && php artisan test --filter=HomepageSlideCrudTest`.
 - [ ] COMMIT: `feat(slider): create homepage slides through Admin IT API`.
 
@@ -460,7 +472,9 @@ Owner: designer. Size S/M, three files:
 - [ ] GREEN: reuse `useResourceForm`, `useFormDirty`, JSON `adminCreate`, and
   `MediaLibraryBrowser filterType="image"`. Restrict selectable MIME types in
   the editor as well as the API; do not change the shared picker. Use
-  `resolveAdminAssetUrl` for previews. Save returns to the list page.
+  `resolveAdminAssetUrl` for previews. The editor test asserts a successful save
+  requests navigation to `/cms/dashboard/homepage-slides`; that destination is
+  created in 1G. Do not claim a live landing-page check before 1G is complete.
 - [ ] VERIFY: run the editor test and frontend typecheck.
 - [ ] COMMIT: `feat(slider): create image-linked slides from CMS`.
 
@@ -519,8 +533,11 @@ Owner: designer. Size M, five files:
   delete confirmation/cancel/error/success work and pagination refetches.
 - [ ] GREEN: add edit mode with `adminShow`/`adminUpdate`, numeric order input,
   and status. Reuse `useResourceActions` and `ResourceDeleteDialog`; explain
-  that the image is retained. Read async route params using installed Next.js
-  conventions. Do not add dead controls or permissive staff navigation.
+  that the image is retained. Mirror the existing personnel-profile edit route:
+  a `'use client'` page reads `useParams<{ id: string }>()`, validates
+  `Number(id)` as a positive safe integer, and passes it to the client editor.
+  Invalid IDs render a labelled error without fetching or saving. Do not add
+  dead controls or permissive staff navigation.
 - [ ] VERIFY: run editor/page tests and typecheck; browser-edit an active slide,
   reorder two records, deactivate one, cancel then confirm deletion of another.
 - [ ] COMMIT: `feat(slider): edit and delete homepage slides in CMS`.
@@ -560,6 +577,11 @@ Owner: builder. Size M, four files:
   values survive migration up, only new rows are removed by down, canonical
   string/JSON values round-trip, boundaries 5000/30000 pass, 4999/30001/fractions
   and invalid booleans fail 422, and a mixed valid/invalid batch saves nothing.
+  Test settings migration down/up through direct invocation of that specific
+  migration on a disposable connection, as in 1A, not artisan batch rollback.
+  Use separate fixtures for preserving pre-existing feature values on up and
+  removing feature-created rows on down; preserve unrelated sentinel settings
+  in both cases.
 - [ ] GREEN: register public defaults using insert-if-absent behavior. Add
   key-specific validation before the existing permissive normalizer. Persist
   canonical strings and let `Setting::publicMap()` decode them. Existing
@@ -616,10 +638,11 @@ Risk: High for media ownership and cache lifecycle.
 
 #### Packet 4A: Protect referenced media through all existing delete paths
 
-Owner: builder. Size M, four files:
+Owner: builder. Size M, five files:
 
 - Modify `backend/app/Support/Media/MediaUsageResolver.php` and
   `backend/app/Observers/PublicCacheObserver.php`.
+- Modify `backend/app/Services/Media/MediaFileService.php`.
 - Create `backend/tests/Feature/HomepageSlideMediaLifecycleTest.php`.
 - Extend `backend/tests/Feature/Api/V1/Admin/MediaFileDeleteProtectionTest.php`.
 
@@ -627,6 +650,8 @@ Owner: builder. Size M, four files:
   `usage_count`, makes `is_used=true` and `safe_to_delete=false`, protects
   trash/delete/bulk-delete/expired-trash purge, and includes inactive slide
   references. Existing post/collection counts must not change.
+  Assert the actual admin `GET /api/v1/admin/media-files/{id}/usage` response
+  reports the slide-inclusive total, not merely a direct resolver result.
 - [ ] RED: simulate exceptional model-level soft deletion/hard deletion outside
   protected admin routes. Warm signed homepage cache, delete media, assert
   exclusion; restore it and assert inclusion; hard delete nulls the slide FK
@@ -635,8 +660,10 @@ Owner: builder. Size M, four files:
 - [ ] GREEN: count slide references in both scalar totals and batched
   `usedMediaFileIds()` with one batched query, not one query per media item.
   Add restore invalidation through the existing cache invalidator. Keep
-  public eligibility tied to non-trashed supported media. Existing usage API
-  totals update naturally through the resolver; no new usage-list key is needed.
+  public eligibility tied to non-trashed supported media. In
+  `MediaFileService::usageData()`, delegate `total_references` to
+  `MediaUsageResolver::totalReferences()` so the displayed total agrees with
+  `safe_to_delete`. Keep existing usage-list keys; no new list key is needed.
 - [ ] VERIFY: run lifecycle and all existing media delete/usage/query-scope
   tests plus the homepage contract class. Prove null-on-delete on SQLite and
   the existing MySQL CI matrix before merge.
@@ -909,6 +936,20 @@ Other implementation risks:
 - If execution is later split into parallel branches, they must not self-merge.
   The user runs `/integrate` in the agreed integration checkout after all are
   green, and integration removes completed plan/report artifacts.
+
+## Planning Review Record
+
+Read-only reviewer follow-up verified all five initial findings resolved in
+version 1.1 on 2026-10-26. This is a planning review, not passing implementation
+tests or permission to run production migrations.
+
+| Finding | Resolution |
+| --- | --- |
+| Missing slide usage count | 4A: service delegation and HTTP assertion |
+| Whole-batch test rollback | 1A/3A: specific migrations, disposable DB |
+| Edit route convention | 2B: client `useParams`, validated numeric ID |
+| Landing-page dependency | 1F: navigation intent; 1G: live landing |
+| Single Upsert request | 1B: bounded merged-validation rationale |
 
 ## Final Floor-Guard Gate
 
