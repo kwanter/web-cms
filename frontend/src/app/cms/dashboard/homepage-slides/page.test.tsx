@@ -18,6 +18,8 @@ vi.mock("next/navigation", () => ({
 
 vi.mock("@/lib/cms-admin-client", () => ({
   adminList: vi.fn(),
+  adminRequest: vi.fn(),
+  adminUpdateSettings: vi.fn(),
   resolveAdminAssetUrl: (path: string | null) =>
     path ? `http://cms.test${path}` : null,
   adminDelete: mocks.adminDelete,
@@ -25,7 +27,7 @@ vi.mock("@/lib/cms-admin-client", () => ({
   adminRestore: mocks.adminRestore,
 }));
 
-import { adminList } from "@/lib/cms-admin-client";
+import { adminList, adminRequest } from "@/lib/cms-admin-client";
 
 import HomepageSlidesPage from "./page";
 
@@ -76,6 +78,12 @@ beforeEach(() => {
   vi.clearAllMocks();
   mocks.searchQuery = "";
   mocks.replace.mockReset();
+  vi.mocked(adminRequest).mockResolvedValue({
+    homepage_slider: [
+      { key: "homepage_slider_autoplay", value: "false", is_public: true },
+      { key: "homepage_slider_interval_ms", value: "6000", is_public: true },
+    ],
+  });
   vi.mocked(adminList).mockResolvedValue({
     data: [slideWithImage],
     meta: slideMeta(1, 1),
@@ -263,6 +271,7 @@ it("shows a loading state before rows arrive without claiming an empty list", as
 
   render(<HomepageSlidesPage />);
 
+  await waitFor(() => expect(screen.getByRole("switch")).toBeEnabled());
   expect(screen.getByRole("status")).toHaveTextContent("Memuat slide...");
   expect(screen.queryByText("Tidak ada slide ditemukan.")).not.toBeInTheDocument();
 });

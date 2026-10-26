@@ -845,3 +845,83 @@ export against another fresh disposable SQLite schema retained the SHA-256
 above, and root `git diff --exit-code -- backend/storage/api-specs/openapi.json`
 returned zero. The frontend API-type check passed again with unchanged inputs.
 Packet 3B may now proceed. No settings UI or autoplay timer is part of 3A.
+
+### Packet 3B Verification Evidence (2026-10-26)
+
+Status: implementation, frontend gates, independent review, and real-API browser
+verification passed. This packet adds CMS configuration only, not public timers
+or pause controls. No push, release, or deployment occurred.
+
+The operator explicitly approved expanding the original three-file packet to
+four source files: the new settings component and test, the list-page insertion,
+and its existing test fixture. Shared hooks, clients, switch/dialog components,
+generic Settings page, backend code, and public playback remain unchanged.
+
+- RED: all 15 new tests failed before the settings module existed. GREEN caught
+  controls remaining enabled during a save; the component now disables the
+  whole fieldset while loading, on failed load, and during a pending save.
+- Existing list tests exposed missing settings transport mocks. The operator
+  approved adding `adminRequest`/`adminUpdateSettings` mocks and a grouped default
+  response. One list-loading test now waits for that independent settings mock
+  to settle before its original status assertion. All old assertions remain.
+- The component reuses `useSettingsForm`, compares autoplay against the literal
+  string `true`, validates integer milliseconds within 5000..30000, and submits
+  only the two feature keys. A local ref prevents same-tick duplicate saves;
+  the unchanged hook guards failed or incomplete loads.
+- Tests cover failed load/retry, failed save/retry with edits retained, canonical
+  false, both interval boundaries, rejected fractions/range errors, only-two-key
+  payloads, pending controls, duplicate submission, and independent list CRUD.
+
+| Check | Result |
+| --- | --- |
+| New settings tests | 15 passed |
+| Focused settings/list/editor/generic-settings | 53 passed |
+| Full frontend | 155 files / 1,566 tests passed |
+| Typecheck and full ESLint | Passed |
+| Client boundary, ISR manifest, API types | Passed |
+| Live-backend webpack production build | Passed |
+| Secret scan | Passed across static/server/standalone outputs |
+| Independent review | SHIP, no bugs, security findings, or spec gaps |
+
+No backend suite was rerun for this frontend-only packet. The immediately
+preceding Packet 3A full backend evidence remains 1,613 tests / 9,043 assertions.
+
+Production browser verification used actual API calls and signed public reads:
+
+- Initial canonical false loaded unchecked with interval 6000. Keyboard Enter
+  saved true/8500, then false/6000. Both PUTs returned 200 and carried exactly
+  `homepage_slider_autoplay` and `homepage_slider_interval_ms` as strings.
+- Fresh signed homepage responses returned corresponding JSON booleans and
+  integers immediately after each save. Reload retained both configurations.
+- Unrelated site-name, TTS, and accessibility settings stayed unchanged.
+- Fresh browser contexts at 375px and 1440px had equal document/scroll widths.
+  Screenshots were opened to inspect the new settings card. Post-login console
+  and runtime errors were empty. No API response was mocked.
+- Clicking the switch label toggled it; Space toggled it back. Tab reached the
+  interval field and save button. The clickable label measured 245x44px, input
+  128x44px, and save button approximately 204x44px.
+- A fractional interval stayed visible after validation failure and sent no PUT.
+  Correcting it allowed a successful real save. Error-text contrast measured
+  4.6349805213254625:1; success-text contrast measured 4.805582249378938:1.
+
+Two initial harness runs timed out trying to close the inherited sidebar during
+viewport resizing. The mandatory loop-breaker chose `fresh-approach` with
+`is_stuck.noul=0.69`. Independent contexts per viewport removed that unrelated
+transition race; the full smoke then passed without production-source changes.
+A separate accessibility probe was scoped to the component alert rather than
+Next.js's route announcer before its passing rerun.
+
+Evidence in the disposable `slider-1e-3JgiY2` directory includes
+`packet-3b-evidence.json`, `packet-3b-a11y.json`, desktop/mobile screenshots, and
+the production build log. Fixture credentials and signing values are not logged.
+
+Antislop delivery gate:
+
+- Hard gate PASS: actual saves and reloads, keyboard toggle/save, measured AA
+  feedback contrast, 44px click targets, clean console, and no card overflow.
+- Purpose gate PASS: existing operational CMS card, labels, switch, and colors
+  group the two playback settings without changing generic settings behavior.
+- Liveliness PASS: ENERGY 1 / RHYTHM 1 / MOTION 1 preserves the court workspace
+  presentation, with no new assets, decoration, or invented claims.
+- Craftsmanship PASS: loading/error/retry states, guarded saves, retained edits,
+  duplicate protection, independent list behavior, and real public-wire evidence.

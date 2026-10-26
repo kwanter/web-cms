@@ -913,21 +913,29 @@ review returned SHIP. Packet 3B may now proceed.
 
 #### Packet 3B: Control playback from the slider admin page
 
-Owner: designer. Size S/M, three files:
+Owner: designer. Size S/M, four files, operator-approved expansion on 2026-10-26:
 
 - Create `frontend/src/components/cms/homepage-slider-settings.tsx` and test.
 - Modify the homepage-slides list page to render the component.
+- Extend the existing list-page test transport mocks with grouped settings.
+  Wait for that independent mock load before asserting the list-only loading
+  status; retain every existing assertion. No shared helpers change.
 
-- [ ] RED: grouped settings load, canonical false is unchecked, interval inputs
+- [x] RED: grouped settings load, canonical false is unchecked, interval inputs
   use correct milliseconds, save sends only the two feature keys, error/retry
   retains edits, load failure blocks save, and duplicate submits are disabled.
-- [ ] GREEN: reuse existing settings read/client and `adminUpdateSettings`;
+- [x] GREEN: reuse existing settings read/client and `adminUpdateSettings`;
   offer labelled autoplay switch and bounded interval field. Keep list loading
   independent of settings load errors. Do not alter the generic Settings page
   or accidentally resubmit unrelated settings.
-- [ ] VERIFY: run settings component and list-page tests; enable/disable and
+- [x] VERIFY: run settings component and list-page tests; enable/disable and
   change interval in a running CMS, then inspect the signed public payload.
-- [ ] COMMIT: `feat(slider): configure autoplay from the slider dashboard`.
+- [x] COMMIT: `feat(slider): configure autoplay from the slider dashboard`.
+
+Verification passed: 53 focused tests, 1,566 frontend tests, typecheck, lint,
+live-backend production build, and real-API browser smoke. Signed public reads
+confirmed boolean autoplay and integer intervals after both saves. Independent
+review returned SHIP. Playback timers remain Packet 3C.
 
 #### Packet 3C: Apply timing without overriding accessibility choices
 

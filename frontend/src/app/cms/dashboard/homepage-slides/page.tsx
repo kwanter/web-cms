@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { Suspense, useState } from "react";
 
+import HomepageSliderSettings from "@/components/cms/homepage-slider-settings";
 import { Pagination } from "@/components/cms/pagination";
 import { ResourceDeleteDialog } from "@/components/cms/resource-delete-dialog";
 import { Badge } from "@/components/ui/badge";
@@ -81,6 +82,8 @@ function HomepageSlidesContent() {
           <Link href="/cms/dashboard/homepage-slides/new">Tambah Slide</Link>
         </Button>
       </div>
+
+      <HomepageSliderSettings />
 
       {error && (
         <div
