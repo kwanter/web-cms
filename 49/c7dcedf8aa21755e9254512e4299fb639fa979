@@ -1,0 +1,37 @@
+backend/tests/Feature/HomepageSliderSettingsTest.php
+  s_3b47aec2141b40::t_13fcc635deb059 105,109,160,163
+  s_3b47aec2141b40::t_1d7ef87db15b88 1-104,106-108,110-159,161-162,164-199
+backend/storage/api-specs/openapi.json
+  s_3b47aec2141b40::t_a4a9b437fa5e37 10949-10950,10970
+docs/ARCHITECTURE.md
+  s_3b47aec2141b40::t_b2997f0ccc1029 74
+backend/tests/Feature/Api/V1/Contract/HomepageSliderContractTest.php
+  s_3b47aec2141b40::t_c5b3793be5018b 42-44,61,67,450-466
+  s_3b47aec2141b40::t_51414cad30a148 467-468
+plan/homepage-slider.md
+  s_3b47aec2141b40::t_352f2943bd35a4 908
+  s_3b47aec2141b40::t_b2997f0ccc1029 857,865-866,887,898,902
+backend/database/migrations/2026_10_26_000002_add_homepage_slider_settings.php
+  s_3b47aec2141b40::t_097ec69b521066 1-28
+plan/homepage-slider-verification.md
+  s_3b47aec2141b40::t_352f2943bd35a4 815,840-841
+  s_3b47aec2141b40::t_88a0912031d450 774-814,816-839
+backend/app/Http/Controllers/Api/V1/Admin/SettingController.php
+  s_3b47aec2141b40::t_097ec69b521066 9,65-78,119-135
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "49c7dcedf8aa21755e9254512e4299fb639fa979",
+  "prompts": {},
+  "sessions": {
+    "s_3b47aec2141b40": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_e8a44bbc7ffeOs487cleBghvzO",
+        "model": "unknown"
+      },
+      "human_author": "ragrin <kwanterpepen@gmail.com>"
+    }
+  }
+}
