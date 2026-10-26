@@ -675,3 +675,99 @@ Antislop delivery gate for this bounded CMS addition:
   administration UI. No new decorative assets, animations, or invented claims.
 - Craftsmanship PASS: automated loading/empty/error/retry coverage, guarded
   failed loads, media-preservation evidence, and retained user edits.
+
+### Packet 2C and Slice 2 Verification Evidence (2026-10-26)
+
+Status: implementation, quality gates, real-API browser verification, and
+independent review passed. This evidence accompanies the local Packet 2C
+commit. Slice 3 still requires explicit operator confirmation. No push, release,
+or deployment occurred.
+
+Implementation remains three source files: `homepage-slider.tsx`, its CSS
+module, and its existing test file. No dependencies, assets, timers, global
+keyboard handlers, or shared-component changes were added.
+
+| Check | Result |
+| --- | --- |
+| RED | 12 new slider behavior tests failed; six prior tests passed |
+| Focused GREEN | 18 slider tests and 27 placement/frame tests passed |
+| Full frontend | 154 files / 1,551 tests passed |
+| Frontend quality | All checks listed below passed |
+| Production build | Live-backend webpack build passed |
+| Backend full rerun | 1,580 tests / 8,871 assertions passed in 126.18s |
+| Backend quality | Full Pint and canonical Larastan passed |
+| Independent review | SHIP, no blocking findings |
+
+Frontend checks included typecheck, full ESLint, client-boundary, ISR manifest,
+API-type check, and secret scan. The production webpack build used the live
+signed fixture backend, without the empty-CMS validation gate.
+
+The new evidence section passes markdownlint with zero issues. Whole-document
+lint retains 114 existing findings across the historical plan and ledger,
+matching the committed baseline. No suppressions or unrelated cleanup were
+added; the existing architecture-file lint directive remains unchanged.
+
+The first full backend run passed 1,578 tests but two existing
+`IntegrationSyncHeartbeatTest` tests timed out fetching the unmocked Badilum
+RSS URL. Their HTTP fake covers only `rss.pt-yogyakarta.go.id`, whereas the
+expanded defaults include Badilum and PT Samarinda. The focused heartbeat suite
+then passed (five tests / 11 assertions) without edits, and the serial full
+rerun passed unchanged. Why the source set differed between runs was not
+established. No assertions, mocks, migrations, or RSS production code were
+changed or suppressed to obtain the passing rerun.
+
+Manual navigation retains the selected ID across reorder and clamps a missing
+ID to the first visible item. The remembered ID is cleared on an empty
+collection. A nonempty removal followed by reintroduction of the same ID can
+restore the earlier choice; independent review accepted this identity-based
+behavior. Once manual navigation begins, a changed current position/title can
+produce one concise polite status update, including a content-changing refetch;
+identical refetches and focus moves do not change the status. No whole-content
+live region or hidden focusable CTA exists.
+
+Browser verification used the copied production runtime and the real signed
+backend, with no API mocks or cache bypass:
+
+- Previous/next activated with Space/Enter and wrapped at both ends. Focus
+  remained on the persistent navigation control after a slide change.
+- Both fixture CTAs opened their configured destinations in the same tab using
+  Enter: `/hubungi-kami` and `/kebijakan-privasi`. Only the active CTA existed.
+- Tab/Enter visited all ten stress indicators in native DOM order. Each selected
+  its matching content and `aria-current` state. Computed keyboard focus outlines
+  measured 3px; final Next wrapped from slide ten to slide one.
+- All controls measured at least 44px in both dimensions. Document width equaled
+  scroll width at 375px and 1440px. Opened desktop/mobile screenshots confirmed
+  the approved desktop overlay and mobile stacked layout.
+- Two CMS edits returned 200. Changing A's order made B the first public slide;
+  deactivating B then left A alone and removed navigation controls. Both changes
+  appeared through normal requests under the existing 60-second ISR policy.
+- Banner image and service link destinations stayed unchanged. Post-login CMS
+  and public console/runtime errors were empty.
+
+Stress verification used ten real disposable fixture rows, a 250-character
+title, and a 2,000-character description. At widths 375, 760, and 1440px, both
+100% and 150% text scale retained all content inside the slide without document
+overflow or clipped text. The ten indicators wrapped and remained operable.
+Computed navigation-label contrast passed AA in every supported mode:
+
+| Mode | Ratio |
+| --- | --- |
+| Default | 7.295896191258713:1 |
+| Dark | 17.761578821081777:1 |
+| High contrast | 10.977502629025384:1 |
+| Yellow/black | 17.952852278183645:1 |
+
+Temporary evidence in `slider-1e-3JgiY2` includes `packet-2c-evidence.json`,
+`packet-2c-stress-evidence.json`, `packet-2c-tab-evidence.json`, screenshots, and
+the production build log. No temporary fixture data is repository content.
+
+Antislop delivery gate:
+
+- Hard gate PASS: real manual controls/CTA navigation, visible keyboard focus,
+  measured AA contrast, 44px targets, clean console, and responsive stress checks.
+- Purpose gate PASS: judicial-red ghost controls on court paper separate actions
+  from content; filled versus outlined indicators identify selection beyond color.
+- Liveliness PASS: ENERGY 1 / RHYTHM 1 / MOTION 1 preserves the established court
+  presentation. No decorative assets, invented claims, or new animation.
+- Craftsmanship PASS: stable-ID selection, zero/one-item transitions, escaped
+  content, long-text resilience, and unchanged banner/service composition.
