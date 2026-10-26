@@ -733,10 +733,11 @@ Size S/M, three files:
 - [x] GREEN: use installed Scramble generator transforms to document the three
   implemented slide operations only. Keep runtime middleware, routes, frontend
   types, and frontend API-codegen inputs unchanged.
-- [ ] VERIFY: contract/snapshot tests, full suites, Pint, Larastan, frontend
+- [x] VERIFY: contract/snapshot tests, full suites, Pint, Larastan, frontend
   lint/typecheck and unchanged-input API-type check. Commit, recreate the clean
   disposable schema, re-export, and require zero backend artifact diff.
 - [x] COMMIT: `docs(slider): scope OpenAPI auth and server to CMS operations`.
+  Commit `7b97c345`; fresh-schema post-commit export returned zero artifact diff.
 - [ ] PHASE GATE: present Slice 1 evidence and wait for explicit confirmation
   before starting Slice 2. No push, release, or deployment.
 

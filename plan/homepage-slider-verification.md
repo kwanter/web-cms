@@ -127,7 +127,7 @@ validation. This is below the 100-LOC scale and unit-testable with byte
 fixtures, but it is new inspection code beyond existing capabilities, so it
 needs the explicit scope decision the plan requires.
 
-## Current Status: Packet 1H Committed; Packet 1H-auth Final Gates Pending
+## Current Status: Packets 1H and 1H-auth Verified; Slice 1 Approval Pending
 
 The C-02 decision is resolved. Commit `07d941f9` added the approved bounded
 PNG/WebP inspector, and commit `c278d97a` hardened malformed-container
@@ -387,8 +387,8 @@ later integrated gates remain required.
 
 ### Next Action
 
-1. Finish Packet 1H review and post-commit export drift verification below.
-   Obtain Slice 1 confirmation before starting Slice 2. Do not push.
+1. Obtain explicit Slice 1 confirmation before starting Slice 2. The first-slide
+   demo and both post-commit export drift checks passed. Do not push.
 
 ### Packet 1G Verification Evidence (2026-10-26)
 
@@ -495,8 +495,8 @@ the separately approved Packet 1H-auth, without altering runtime authentication.
 
 ### Packet 1H-auth Verification Evidence (2026-10-26)
 
-Status: implementation, measured gates, and independent review pass (SHIP).
-The post-commit clean-schema drift check remains pending.
+Status: committed as `7b97c345`. Implementation, measured gates, independent
+review (SHIP), and the post-commit clean-schema zero-diff check passed.
 
 The operator explicitly approved this follow-up through the scope-split question.
 It changes exactly three implementation files: `AppServiceProvider.php`, the
@@ -518,9 +518,19 @@ routes, controllers, global documentation policy, and frontend inputs are unchan
 | Frontend lint/typecheck and unchanged-input API-type check | Passed | PASS |
 | Semantic export diff | Only `/admin/homepage-slides` and its show path changed; global servers/security unchanged | PASS |
 | Independent review | SHIP; vendor APIs, effective server inheritance, and security alternatives verified | PASS |
+| Post-commit export drift | Fresh disposable SQLite schema and canonical Composer export; root `git diff --exit-code -- backend/storage/api-specs/openapi.json` returned 0 | PASS |
 
 The generator lifts a server shared by operations to the path level. The test
 therefore resolves effective operation/path/document server inheritance, rather
 than insisting on one serialization layout. It still rejects the public server
 and pins unchanged policy on an unrelated admin operation. The session scheme
 uses the standard `web-cms-admin-session` name and documents deployment overrides.
+
+Slice 1 now supports the first complete path: Admin IT selects existing media,
+creates an active slide, returns to the CMS list, and sees its actual content
+on the public homepage after ordinary cache freshness. Packet 1G records the
+real browser proof and unchanged banner/services. Editing/deleting collection
+records and interactive playback remain later slices. Their implementation has
+not started. The 2A-doc handoff records that its new methods must be added to
+the scoped documentation transform. Explicit operator approval is still required
+before Slice 2; no remote push, release, or deployment has occurred.
