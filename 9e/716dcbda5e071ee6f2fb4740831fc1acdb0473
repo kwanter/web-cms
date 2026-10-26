@@ -1,0 +1,30 @@
+backend/tests/Feature/HomepageSlideSchemaTest.php
+  s_3b47aec2141b40::t_b63adac0a70355 7-8,10,36-82
+  s_3b47aec2141b40::t_f2512bc78dc824 83,85-103
+  s_3b47aec2141b40::t_2515283832a421 84
+plan/homepage-slider.md
+  s_3b47aec2141b40::t_a834989871d96d 486,490-492,524,535
+  s_3b47aec2141b40::t_0478af5b6f3b13 488
+  s_3b47aec2141b40::t_3f89086d71d007 493
+plan/homepage-slider-verification.md
+  s_3b47aec2141b40::t_ba207e5ca083b3 188
+  s_3b47aec2141b40::t_ffebd1e680c928 130,136-139,190
+  s_3b47aec2141b40::t_bc1e2eaecade93 173,175-187
+  s_3b47aec2141b40::t_f2a4652ee0b1bb 189
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "9e716dcbda5e071ee6f2fb4740831fc1acdb0473",
+  "prompts": {},
+  "sessions": {
+    "s_3b47aec2141b40": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_e8a44bbc7ffeOs487cleBghvzO",
+        "model": "unknown"
+      },
+      "human_author": "ragrin <kwanterpepen@gmail.com>"
+    }
+  }
+}
