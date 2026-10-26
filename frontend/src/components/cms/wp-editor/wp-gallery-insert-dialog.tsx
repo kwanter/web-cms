@@ -28,7 +28,9 @@ export type WpGalleryDialogProps = {
   /**
    * Edit mode: present when the dialog is opened for an existing gallery.
    * Receives the surviving image list and columns so the canvas can rebuild
-   * the node while preserving per-image captions.
+   * the node while preserving per-image captions. Identity-stable per edit
+   * session; the session key tracks content (image srcs + columns), so
+   * identity-only recreation does not reset dialog state.
    */
   onSave?: (update: { images: WpGalleryImage[]; columns: string }) => void;
   initial?: GalleryEditInitial | null;
@@ -68,15 +70,38 @@ export function buildGalleryHtml(images: WpGalleryImage[], columns: string): str
   return `<figure class="wp-block-gallery columns-${safeColumns}">${items}</figure><p></p>`;
 }
 
-export function WpGalleryInsertDialog({ open, onOpenChange, onInsert, onSave, initial }: WpGalleryDialogProps) {
+export function WpGalleryInsertDialog(props: WpGalleryDialogProps) {
+  // The Dialog stays mounted while closing so Radix can play its exit
+  // animation; the session remounts on the next open (episode bump) or when
+  // the edit-session content actually changes, not on object identity alone.
+  const [episodeState, setEpisodeState] = useState({ open: props.open, episode: 0 });
+  let current = episodeState;
+  if (episodeState.open !== props.open) {
+    current = { open: props.open, episode: props.open ? episodeState.episode + 1 : episodeState.episode };
+    setEpisodeState(current);
+  }
+  const contentKey = JSON.stringify([
+    props.initial?.images.map((image) => image.src),
+    props.initial?.columns,
+  ]);
+  return (
+    <Dialog open={props.open} onOpenChange={props.onOpenChange}>
+      <GalleryDialogSession key={`${current.episode}-${contentKey}`} {...props} />
+    </Dialog>
+  );
+}
+
+function GalleryDialogSession({ open, onOpenChange, onInsert, onSave, initial }: WpGalleryDialogProps) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [libraryOpen, setLibraryOpen] = useState(false);
-  const [images, setImages] = useState<GalleryEntry[]>([]);
-  const [columns, setColumns] = useState("3");
+  const [images, setImages] = useState<GalleryEntry[]>(() => initial?.images.map((image, index) => ({
+    id: index + 1, alt: image.alt ?? "", src: image.src, localUrl: null,
+  })) ?? []);
+  const [columns, setColumns] = useState(initial?.columns ?? "3");
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const uploadRequestId = useRef(0);
-  const entryId = useRef(0);
+  const entryId = useRef(initial?.images.length ?? 0);
   const { create: createObjectUrl, revoke: revokeObjectUrl } = useObjectUrlPool();
 
   const nextEntryId = () => {
@@ -107,10 +132,14 @@ export function WpGalleryInsertDialog({ open, onOpenChange, onInsert, onSave, in
     onOpenChange(false);
   };
 
-  const handleOpenChange = (next: boolean) => {
-    if (!next) closeAndReset();
-    else onOpenChange(next);
-  };
+  // Parent-driven close (or Escape): drop pending uploads and release local
+  // previews even though the session stays mounted during the exit animation.
+  // State itself resets through the episode remount on the next open.
+  useEffect(() => {
+    if (open) return;
+    uploadRequestId.current += 1;
+    images.forEach((entry) => revokeObjectUrl(entry.localUrl));
+  }, [open, images, revokeObjectUrl]);
 
   const handleUploads = async (files?: FileList | null) => {
     if (!files?.length) return;
@@ -163,19 +192,10 @@ export function WpGalleryInsertDialog({ open, onOpenChange, onInsert, onSave, in
   // (Re)seed the dialog state whenever it opens. Edit mode starts from the
   // existing gallery; insert mode always starts empty. `initial` is a stable
   // object the canvas creates for one edit session.
+  // The keyed session owns its state and object URLs; closing unmounts it.
   useEffect(() => {
-    if (!open) return;
-    entryId.current = 0;
-    if (isEdit && initial) {
-      setImages(initial.images.map((image) => ({ id: nextEntryId(), alt: image.alt ?? "", src: image.src, localUrl: null })));
-      setColumns(initial.columns);
-    } else {
-      setImages([]);
-      setColumns("3");
-    }
-    setError(null);
-    setUploading(false);
-  }, [isEdit, open, initial]);
+    return () => { uploadRequestId.current += 1; };
+  }, []);
 
   const insert = () => {
     if (!allUploaded) return;
@@ -191,7 +211,7 @@ export function WpGalleryInsertDialog({ open, onOpenChange, onInsert, onSave, in
 
   return (
     <>
-      <Dialog open={open} onOpenChange={handleOpenChange}>
+      <>
         <DialogContent className="sm:max-w-3xl">
           <DialogHeader>
             <DialogTitle>{isEdit ? "Edit gallery" : "Insert gallery"}</DialogTitle>
@@ -229,7 +249,7 @@ export function WpGalleryInsertDialog({ open, onOpenChange, onInsert, onSave, in
           </div>
           {error ? <p className="text-sm text-red-600">{error}</p> : null}
           <DialogFooter>
-            <Button type="button" variant="outline" onClick={() => handleOpenChange(false)}>Cancel</Button>
+            <Button type="button" variant="outline" onClick={closeAndReset}>Cancel</Button>
             {isEdit ? (
               <Button disabled={uploading || !allUploaded} type="button" onClick={save}>Simpan perubahan</Button>
             ) : (
@@ -237,7 +257,7 @@ export function WpGalleryInsertDialog({ open, onOpenChange, onInsert, onSave, in
             )}
           </DialogFooter>
         </DialogContent>
-      </Dialog>
+      </>
       <MediaLibraryBrowser
         filterType="image"
         open={libraryOpen}

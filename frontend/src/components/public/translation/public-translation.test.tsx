@@ -146,6 +146,21 @@ describe("public translation runtime", () => {
     expect(screen.getByTestId("selection")).toHaveTextContent("en");
   });
 
+  it("shows a remembered choice as pending until confirmed and retries neither on rerender nor a failed attempt", async () => {
+    storage.getItem.mockReturnValue("en");
+    let finish!: (confirmed: boolean) => void;
+    runtime.translateDocument.mockImplementationOnce(() => new Promise((resolve) => { finish = resolve; }));
+    const { rerender } = renderRuntime();
+    expect(screen.getByTestId("status")).toHaveTextContent("loading");
+    expect(screen.getByTestId("selection")).toHaveTextContent("en");
+    await act(async () => finish(false));
+    expect(screen.getByTestId("status")).toHaveTextContent("idle");
+    expect(screen.getByTestId("selection")).toHaveTextContent("id");
+    rerender(<PublicTranslationProvider><Control /></PublicTranslationProvider>);
+    expect(runtime.translateDocument).toHaveBeenCalledTimes(1);
+    expect(storage.removeItem).not.toHaveBeenCalled();
+  });
+
   it("records the choice and translates when English is selected", async () => {
     renderRuntime();
 
@@ -271,6 +286,18 @@ describe("public translation runtime", () => {
     render(<Control />);
 
     expect(screen.getByText("no runtime")).toBeInTheDocument();
+    expect(runtime.translateDocument).not.toHaveBeenCalled();
+  });
+
+  it("ignores cross-tab storage changes instead of stranding the control on loading", async () => {
+    renderRuntime();
+
+    storage.getItem.mockReturnValue("en");
+    window.dispatchEvent(new StorageEvent("storage", { key: LANGUAGE_PREFERENCE_STORAGE_KEY }));
+    await act(async () => {});
+
+    expect(screen.getByTestId("status")).toHaveTextContent("idle");
+    expect(screen.getByTestId("selection")).toHaveTextContent("id");
     expect(runtime.translateDocument).not.toHaveBeenCalled();
   });
 });

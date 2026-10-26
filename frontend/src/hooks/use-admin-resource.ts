@@ -38,9 +38,19 @@ export function useAdminResource<T>(
 ): AdminResourceState<T> {
   const [data, setData] = useState<T | null>(null);
   const [meta, setMeta] = useState<AdminPaginationMeta | null>(null);
-  const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [refreshKey, setRefreshKey] = useState(0);
+  const [request, setRequest] = useState(() => ({ deps: [...deps], key: 0 }));
+  const [settledKey, setSettledKey] = useState(-1);
+
+  // Track caller dependency changes before commit so loading belongs to the
+  // new request immediately, without a second effect that triggers a refetch.
+  let currentRequest = request;
+  if (deps.length !== request.deps.length || deps.some((dep, index) => !Object.is(dep, request.deps[index]))) {
+    currentRequest = { deps: [...deps], key: request.key + 1 };
+    setRequest(currentRequest);
+  }
+  const refreshKey = currentRequest.key;
+  const loading = settledKey !== refreshKey;
 
   // Latest fetcher without capturing it in the refetch identity — a refetch
   // must call the CURRENT fetcher, not the one from the first render. The
@@ -50,25 +60,12 @@ export function useAdminResource<T>(
     fetcherRef.current = fetcher;
   });
 
-  // Re-fire when the caller's deps change (previous useCallback-deps
-  // semantics), skipping the mount run so it never double-fetches.
-  const skipFirstDepsRun = useRef(true);
-  useEffect(() => {
-    if (skipFirstDepsRun.current) {
-      skipFirstDepsRun.current = false;
-      return;
-    }
-    setRefreshKey((key) => key + 1);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, deps);
-
   useEffect(() => {
     let cancelled = false;
-    setLoading(true);
-    setError(null);
     fetcherRef.current()
       .then((result) => {
         if (cancelled) return;
+        setError(null);
         if (isEnvelope(result)) {
           setData(result.data);
           setMeta(result.meta);
@@ -80,14 +77,14 @@ export function useAdminResource<T>(
         if (!cancelled) setError(e instanceof Error ? e.message : String(e));
       })
       .finally(() => {
-        if (!cancelled) setLoading(false);
+        if (!cancelled) setSettledKey(refreshKey);
       });
     return () => {
       cancelled = true;
     };
   }, [refreshKey]);
 
-  const refetch = useCallback(() => setRefreshKey((key) => key + 1), []);
+  const refetch = useCallback(() => setRequest((current) => ({ ...current, key: current.key + 1 })), []);
 
-  return { data, meta, loading, error, refetch, refresh: refetch };
+  return { data, meta, loading, error: loading ? null : error, refetch, refresh: refetch };
 }

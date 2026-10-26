@@ -153,6 +153,35 @@ describe("useSettingsForm", () => {
     expect(adminRequest).toHaveBeenCalledTimes(1);
   });
 
+  it("exposes loading immediately when authentication enables the protected read", () => {
+    vi.mocked(adminRequest).mockImplementation(() => new Promise(() => {}));
+    const renders: { enabled: boolean; loading: boolean }[] = [];
+    const { result, rerender } = renderHook(({ enabled }) => {
+      const form = useSettingsForm({ enabled, successMessage: "ok", errorMessage: "failed" });
+      renders.push({ enabled, loading: form.loading });
+      return form;
+    }, { initialProps: { enabled: false } });
+
+    rerender({ enabled: true });
+    expect(renders.filter(({ enabled }) => enabled).every(({ loading }) => loading)).toBe(true);
+    expect(result.current.loading).toBe(true);
+  });
+
+  it("uses the latest committed options when a pending load resolves without refetching", async () => {
+    let resolveLoad!: (wire: typeof WIRE) => void;
+    vi.mocked(adminRequest).mockImplementationOnce(() => new Promise((resolve) => { resolveLoad = resolve; }));
+    const { result, rerender } = renderHook(({ suffix }) => useSettingsForm({
+      keys: suffix ? ["site_name"] : ["unrelated_key"],
+      defaults: { fallback: suffix },
+      transform: (_key, value) => `${value}${suffix}`,
+      successMessage: "ok", errorMessage: "failed",
+    }), { initialProps: { suffix: "" } });
+    rerender({ suffix: "!" });
+    await act(async () => resolveLoad(WIRE));
+    expect(result.current.values).toEqual({ fallback: "!", site_name: "PN Grogot!" });
+    expect(adminRequest).toHaveBeenCalledTimes(1);
+  });
+
   it("normalizes null wire values to empty strings", async () => {
     vi.mocked(adminRequest).mockResolvedValue({
       general: [{ key: "site_name", value: null }],
@@ -194,6 +223,17 @@ describe("useSettingsForm", () => {
     });
 
     expect(adminUpdateSettings).not.toHaveBeenCalled();
+  });
+
+  it.each([false, true])("blocks saving before a reliable snapshot exists with enabled=%s", async (enabled) => {
+    vi.mocked(adminRequest).mockImplementation(() => new Promise(() => {}));
+    const { result } = renderHook(() => useSettingsForm({
+      enabled, defaults: { site_name: "Default" }, successMessage: "ok", errorMessage: "failed",
+    }));
+    await act(async () => result.current.save());
+    expect(adminUpdateSettings).not.toHaveBeenCalled();
+    expect(result.current.loading).toBe(enabled);
+    expect(adminRequest).toHaveBeenCalledTimes(enabled ? 1 : 0);
   });
 
   it("clears the previous message while a save is pending", async () => {

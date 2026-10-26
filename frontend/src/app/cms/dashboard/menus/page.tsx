@@ -34,7 +34,7 @@ export default function MenusPage() {
 
   // Halaman picker state (warmed on mount; retryable after a failure)
   const [linkedPages, setLinkedPages] = useState<AdminPost[]>([]);
-  const [pagesLoading, setPagesLoading] = useState(false);
+  const [pagesLoading, setPagesLoading] = useState(true);
   const [pagesError, setPagesError] = useState(false);
 
   // Location filter
@@ -56,10 +56,8 @@ export default function MenusPage() {
   // loaded before the admin opens the dialog. Seq guard drops stale
   // responses when a retry supersedes an in-flight request.
   const fetchSeq = useRef(0);
-  const fetchLinkedPages = useCallback(() => {
+  const loadLinkedPages = useCallback(() => {
     const seq = ++fetchSeq.current;
-    setPagesLoading(true);
-    setPagesError(false);
     adminList<AdminPaginatedResponse<AdminPost>>("admin/pages", {
       per_page: 100,
     })
@@ -75,8 +73,15 @@ export default function MenusPage() {
   }, []);
 
   useEffect(() => {
-    fetchLinkedPages();
-  }, [fetchLinkedPages]);
+    loadLinkedPages();
+    return () => { fetchSeq.current += 1; };
+  }, [loadLinkedPages]);
+
+  function fetchLinkedPages() {
+    setPagesLoading(true);
+    setPagesError(false);
+    loadLinkedPages();
+  }
 
   const pagePickerOptions = useMemo(() => {
     const options = buildPagePickerOptions(linkedPages);

@@ -219,6 +219,28 @@ describe("usePaginatedList — error resilience (D2)", () => {
     window.history.replaceState({}, "", "/");
   });
 
+  it("shows pending state on every render of a new URL and uses the latest fetcher", async () => {
+    const firstFetcher = vi.fn().mockRejectedValue(new Error("previous failure"));
+    const nextFetcher = vi.fn(() => new Promise<AdminPaginatedResponse<unknown>>(() => {}));
+    const renders: { page: number; loading: boolean; error: string | null }[] = [];
+    const { result, rerender } = renderHook(({ load }) => {
+      const list = usePaginatedList({ fetcher: load });
+      renders.push({ page: list.page, loading: list.loading, error: list.error });
+      return list;
+    }, { initialProps: { load: firstFetcher } });
+    await vi.waitFor(() => expect(result.current.error).toBe("previous failure"));
+
+    window.history.replaceState({}, "", "/cms/dashboard/audit-logs?page=2");
+    rerender({ load: nextFetcher });
+    const nextRenders = renders.filter(({ page }) => page === 2);
+    expect(nextRenders.length).toBeGreaterThan(0);
+    expect(nextRenders.every(({ loading, error }) => loading && error === null)).toBe(true);
+    expect(nextFetcher).toHaveBeenCalledWith(
+      { page: 2, search: "" }, expect.any(AbortSignal),
+    );
+    expect(firstFetcher).toHaveBeenCalledTimes(1);
+  });
+
   it("keeps stale data when a refetch fails", async () => {
     fetcher.mockResolvedValueOnce({
       data: [{ id: 1 }] as unknown[],
@@ -239,6 +261,27 @@ describe("usePaginatedList — error resilience (D2)", () => {
       expect(result.current.error).toBe("Network down");
     });
     expect(result.current.data).toEqual([{ id: 1 }]);
+  });
+
+  it("aborts a superseded URL request and ignores its late response", async () => {
+    let finishOld!: (value: AdminPaginatedResponse<unknown>) => void;
+    let oldSignal!: AbortSignal;
+    const load = vi.fn((_params: Record<string, string | number | undefined>, signal: AbortSignal): Promise<AdminPaginatedResponse<unknown>> => {
+      oldSignal = signal;
+      return new Promise((resolve) => { finishOld = resolve; });
+    }).mockImplementationOnce((_params, signal) => {
+      oldSignal = signal;
+      return new Promise((resolve) => { finishOld = resolve; });
+    }).mockResolvedValueOnce({ data: ["current"], meta: { ...PAGE, current_page: 2, last_page: 2 } });
+    const { result, rerender } = renderHook(() => usePaginatedList({ fetcher: load }));
+    const supersededSignal = oldSignal;
+    window.history.replaceState({}, "", "/cms/dashboard/audit-logs?page=2");
+    rerender();
+    await vi.waitFor(() => expect(result.current.data).toEqual(["current"]));
+    expect(supersededSignal.aborted).toBe(true);
+    await act(async () => finishOld({ data: ["stale"], meta: PAGE }));
+    expect(result.current.data).toEqual(["current"]);
+    expect(result.current.loading).toBe(false);
   });
 
   it("clamps the URL to last_page when the page overflows", async () => {
