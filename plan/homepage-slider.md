@@ -712,7 +712,7 @@ annotations are needed at the existing request/response seams:
   its inputs; escalate ADR conflicts rather than claiming the gate is absent.
 - [x] COMMIT: `docs(slider): keep first-slide OpenAPI contract reproducible`
   (`16501506`). Post-commit clean-schema regeneration returned zero diff.
-- [ ] PHASE GATE: run backend/frontend suites and lint/typecheck, present the
+- [x] PHASE GATE: run backend/frontend suites and lint/typecheck, present the
   first-slide demo with passing export drift evidence, and obtain confirmation
   before Slice 2.
 
@@ -738,8 +738,11 @@ Size S/M, three files:
   disposable schema, re-export, and require zero backend artifact diff.
 - [x] COMMIT: `docs(slider): scope OpenAPI auth and server to CMS operations`.
   Commit `7b97c345`; fresh-schema post-commit export returned zero artifact diff.
-- [ ] PHASE GATE: present Slice 1 evidence and wait for explicit confirmation
+- [x] PHASE GATE: present Slice 1 evidence and wait for explicit confirmation
   before starting Slice 2. No push, release, or deployment.
+
+The operator explicitly approved Slice 1 ("setuju") on 2026-10-26 after the
+final 1H-auth verification summary. Packet 2A may proceed; 2A-doc still blocks 2B.
 
 ### Slice 2: Manage and navigate the slide collection
 
@@ -756,16 +759,16 @@ Owner: builder. Size M, five existing files:
 - `backend/tests/Feature/Api/V1/Contract/HomepageSliderContractTest.php`
   for warmed-cache update/delete HTTP assertions, not OpenAPI refresh.
 
-- [ ] RED: PUT/PATCH preserve omitted fields, paired null CTA clears, merged
+- [x] RED: PUT/PATCH preserve omitted fields, paired null CTA clears, merged
   validation rejects half-clears, active/order changes persist, missing IDs 404,
   wrong roles cannot mutate, and deleting a slide preserves shared media bytes.
   Image replacement and activation enforce C-02: animated or indeterminate
   PNG/WebP fails 422 without writes; confirmed-static images pass. Safe text
   repair/deactivation of existing image-less records remains possible.
-- [ ] GREEN: implement update/destroy and enable resource actions. Validate
+- [x] GREEN: implement update/destroy and enable resource actions. Validate
   final state before a single write. Resource serialization remains identical.
   No direct storage deletion, bulk reorder endpoint, or soft-delete feature.
-- [ ] VERIFY: run `HomepageSlideCrudTest` and `HomepageSliderContractTest`,
+- [x] VERIFY: run `HomepageSlideCrudTest` and `HomepageSliderContractTest`,
   including warmed-cache update/delete assertions added before the new code.
 - [ ] RED/GREEN/VERIFY for documentation: extend 1H document assertions for
   PUT/PATCH/DELETE, merged-state validation, nullable CTA/image repair, and
@@ -773,7 +776,12 @@ Owner: builder. Size M, five existing files:
   in dependent packet 2A-doc and repeat the clean-tree export drift check from
   1H. This retained task is executed in 2A-doc, not a sixth file in 2A; neither
   packet is a standalone release and both must pass before 2B or phase approval.
-- [ ] COMMIT: `feat(slider): manage slide publication without deleting media`.
+- [x] COMMIT: `feat(slider): manage slide publication without deleting media`.
+
+Independent review returned SHIP. Final focused result: 39 tests / 502 assertions.
+Full backend: 1,579 tests / 8,791 assertions; frontend: 1,528 tests. Pint,
+Larastan, frontend typecheck, and lint passed. This code packet is not a release;
+2A-doc remains required before 2B.
 
 #### Packet 2A-doc: Refresh the collection-management API document
 

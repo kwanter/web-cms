@@ -58,13 +58,13 @@ class UpsertHomepageSlideRequest extends FormRequest
     public function rules(): array
     {
         $updating = $this->homepageSlide() !== null;
-        $required = $updating ? 'sometimes|required' : 'required';
+        $required = $updating ? ['sometimes', 'required'] : ['required'];
 
         return [
             'media_file_id' => [$updating ? 'sometimes' : 'required', 'integer', 'min:1'],
-            'image_alt' => [$required, 'string', 'min:1', 'max:255'],
-            'title' => [$required, 'string', 'min:1', 'max:180'],
-            'description' => [$required, 'string', 'min:1', 'max:1000'],
+            'image_alt' => [...$required, 'string', 'min:1', 'max:255'],
+            'title' => [...$required, 'string', 'min:1', 'max:180'],
+            'description' => [...$required, 'string', 'min:1', 'max:1000'],
             'button_label' => ['nullable', 'string', 'min:1', 'max:80'],
             'button_url' => ['nullable', 'string', 'max:2048'],
             'sort_order' => ['sometimes', 'required', 'integer', 'min:0', 'max:2147483647'],

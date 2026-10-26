@@ -126,7 +126,6 @@ Route::prefix('v1/admin')->middleware([EnsureApiHost::class.':cms', 'web', 'auth
 
     // Homepage slides are managed by Admin IT and reference shared media.
     Route::apiResource('homepage-slides', HomepageSlideController::class)
-        ->only(['index', 'store', 'show'])
         ->parameters(['homepage-slides' => 'homepageSlide'])
         ->middleware('admin.role:admin_it');
 

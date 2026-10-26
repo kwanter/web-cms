@@ -204,6 +204,60 @@ class HomepageSliderContractTest extends TestCase
         $this->signedGetJson(self::HOMEPAGE_ENDPOINT)->assertOk();
     }
 
+    public function test_updates_invalidate_warmed_homepage_order_and_content_and_write_audit(): void
+    {
+        $first = HomepageSlide::factory()->create([
+            'media_file_id' => $this->publicImage('first-cache.jpg')->id,
+            'title' => 'Original first notice', 'sort_order' => 1, 'is_active' => true,
+            'button_label' => 'Read notice', 'button_url' => '/notice',
+        ]);
+        $second = HomepageSlide::factory()->create([
+            'media_file_id' => $this->publicImage('second-cache.jpg')->id,
+            'sort_order' => 2, 'is_active' => true,
+        ]);
+        $this->signedGetJson(self::HOMEPAGE_ENDPOINT)->assertOk()
+            ->assertJsonPath('homepage_slider.items.0.id', $first->id);
+
+        $this->actingAs($this->admin, 'sanctum')->patchJson(self::ADMIN_ENDPOINT.'/'.$first->id, [
+            'title' => 'Updated first notice', 'sort_order' => 3,
+            'button_label' => null, 'button_url' => null,
+        ])->assertOk();
+        $this->signedGetJson(self::HOMEPAGE_ENDPOINT)->assertOk()
+            ->assertJsonPath('homepage_slider.items.0.id', $second->id)
+            ->assertJsonPath('homepage_slider.items.1.title', 'Updated first notice')
+            ->assertJsonPath('homepage_slider.items.1.button_label', null)
+            ->assertJsonPath('homepage_slider.items.1.button_url', null);
+
+        $this->patchJson(self::ADMIN_ENDPOINT.'/'.$first->id, ['is_active' => false])->assertOk();
+        $this->signedGetJson(self::HOMEPAGE_ENDPOINT)->assertOk()
+            ->assertJsonCount(1, 'homepage_slider.items')
+            ->assertJsonPath('homepage_slider.items.0.id', $second->id);
+        $this->assertDatabaseHas('audit_logs', [
+            'user_id' => $this->admin->id, 'action_type' => 'update',
+            'module' => 'homepage_slides', 'record_type' => HomepageSlide::class,
+            'record_id' => $first->id,
+        ]);
+    }
+
+    public function test_deletion_invalidates_warmed_homepage_and_preserves_shared_media_with_audit(): void
+    {
+        $media = $this->publicImage('shared-cache.jpg');
+        $slide = HomepageSlide::factory()->create(['media_file_id' => $media->id, 'is_active' => true]);
+        $this->signedGetJson(self::HOMEPAGE_ENDPOINT)->assertOk()
+            ->assertJsonPath('homepage_slider.items.0.id', $slide->id);
+
+        $this->actingAs($this->admin, 'sanctum')->deleteJson(self::ADMIN_ENDPOINT.'/'.$slide->id)->assertNoContent();
+
+        $this->signedGetJson(self::HOMEPAGE_ENDPOINT)->assertOk()->assertJsonPath('homepage_slider.items', []);
+        $this->assertDatabaseHas('media_files', ['id' => $media->id, 'deleted_at' => null]);
+        Storage::disk('public')->assertExists($media->path);
+        $this->assertDatabaseHas('audit_logs', [
+            'user_id' => $this->admin->id, 'action_type' => 'delete',
+            'module' => 'homepage_slides', 'record_type' => HomepageSlide::class,
+            'record_id' => $slide->id,
+        ]);
+    }
+
     public function test_export_documents_the_signed_public_slider_shape(): void
     {
         $document = $this->openApiDocument();
