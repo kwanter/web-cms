@@ -1,6 +1,6 @@
 ---
 goal: Publish an administrator-managed homepage information slider below the existing banner
-version: 1.2
+version: 1.3
 date_created: 2026-10-26
 last_updated: 2026-10-26
 status: Planned, awaiting pre-execution review
@@ -60,11 +60,18 @@ design, deployment configuration, package manifests, or lockfiles.
 
 ### Audit remediation scope and observed policy drift
 
-This revision addresses the user's three audit findings: missing OpenAPI export
+Revision 1.2 addressed the user's three audit findings: missing OpenAPI export
 and drift verification, explicit backend coverage enforcement, and incomplete
 security/SLA evidence. No separate slider audit report was supplied or found
 under `docs/`; this record does not mark an unseen report as resolved.
 Preserve every existing unchecked task and the five sequential vertical slices.
+
+Revision 1.3 incorporates the user's C-01/C-02 decisions from
+`docs/audit/clarification-report-homepage-slider-2026-10-26.md`: stop before
+Slice 1 on a below-floor coverage baseline, and require confirmed-static
+PNG/WebP selection. It also corrects packet impact without removing tasks.
+These decisions clarify the specification's coverage and no-animation rules;
+the specification itself remains unchanged. No runtime capability is assumed.
 
 - `CONSTRAINTS.md` requires backend line coverage >=75%, with >=85% as the
   target. `.github/workflows/backend.yml` currently uses `--min=71`. A green
@@ -115,8 +122,15 @@ Validate the merged state before saving anything.
 
 Allow JPEG, PNG, and WebP on the public disk, not trashed, not SVG/GIF/video/PDF.
 Use the existing upload limits and picker. Do not introduce animated-image
-support. Reject known animated inputs; use existing media metadata/inspection
-where available rather than adding a decoder dependency.
+support. PNG/WebP selection requires inspection confirming a static image;
+reject animated or indeterminate status through the existing 422 field-error
+envelope without partial persistence. JPEG retains ordinary image validation.
+Verify existing inspection capabilities in Step 0 before implementation. Do
+not infer static status from MIME type, extension, or absent animation metadata.
+If existing capabilities cannot establish static status, stop and escalate;
+do not silently allow unknown inputs or add a decoder dependency. Apply this
+rule on creation, image replacement, and activation; preserve safe text-only
+repair and deactivation of existing image-less records.
 
 CTA fields must both be present or both null. Allow single-leading-slash
 same-site paths and absolute HTTP(S) URLs with a host. Reject `//`, backslashes,
@@ -347,6 +361,7 @@ backend layers for all features before delivering the first homepage slice.
 | 1G | designer | - | List, navigation, role visibility |
 | 1H | builder | - | Inline: API documentation/export, same contract context |
 | 2A | builder | - | Inline: partial update and shared-media safety |
+| 2A-doc | builder | - | Inline: update/delete API documentation after 2A |
 | 2B | designer | - | Edit/delete/list workflow |
 | 2C | designer | - | Public manual carousel interaction |
 | 3A | builder | - | Inline: settings validation and atomicity |
@@ -359,8 +374,10 @@ backend layers for all features before delivering the first homepage slice.
 | 5C | documenter | - | Update glossary and architecture after green review |
 | 5D | builder | - | Inline: fixes, final checks, commit/integration |
 
-1H depends on 1B/1C and completes before the Slice 1 phase gate. Packets 2A and
-3A repeat its export/reproducibility steps after their contract changes. All
+1H depends on 1B/1C and completes before the Slice 1 phase gate. Packet 2A-doc
+depends on 2A and completes before 2B; it carries the documentation work split
+from 2A. Packet 3A includes its generated artifact as its fifth file. Both repeat
+1H export/reproducibility steps after their contract changes. All
 OpenAPI regeneration is mechanical work owned by builder inline using the
 canonical script, never a mutating specialist or a separate parallel branch.
 5A also owns coverage, dependency audit, drift, and timed Unit-suite evidence;
@@ -386,7 +403,7 @@ one bounded script, not multiple subagents.
 
 Owner: builder. Dependencies: approved plan and pre-execution checkpoint.
 
-- [ ] Record `git status --short`, current HEAD, and any pre-existing changes.
+- [x] Record `git status --short`, current HEAD, and any pre-existing changes.
   Do not stash, reset, clean, or stage unrelated work.
 - [ ] Start `feature/homepage-slider` from the committed planning base described
   in Git below. Confirm both spec and plan exist in that base.
@@ -402,6 +419,30 @@ Owner: builder. Dependencies: approved plan and pre-execution checkpoint.
   existing weak gates never replace the stricter delivery requirements.
 - [ ] Stop local backend requests before `composer test`, whose preflight clears
   `bootstrap/cache/*.php`. Never use `php artisan optimize:clear`.
+- [x] C-01 START GATE: require measured full-suite backend and frontend line
+  coverage >=75% before Slice 1. If either is below 75%, stop before 1A and
+  obtain separately approved remediation. Resume only after integrating that
+  remediation through the approved workflow and rerunning both baseline
+  coverage checks successfully. Missing evidence also leaves this gate BLOCKED.
+  Do not begin slider implementation while waiting or expand this plan into
+  broad coverage work. Exactly 75% meets the floor; targets remain unchanged.
+- [ ] C-02 CAPABILITY GATE: establish how existing media inspection can confirm
+  static PNG/WebP content, using static, animated, and indeterminate examples.
+  Record the actual inspection seam and supported formats before 1B. If the
+  required capability is unavailable, stop for an explicit feasibility/scope
+  decision rather than adding a dependency, weakening validation, or claiming
+  unknown metadata proves static content. No decoder availability is asserted
+  by this plan revision.
+
+Step 0 execution status, 2026-10-26: **BLOCKED before Slice 1**. Evidence is
+recorded in `plan/homepage-slider-verification.md`. Backend line coverage is
+87.4%; frontend line coverage is 77.37%, so C-01 passes. Unit wall time is
+4.40s. However, dependency audits fail, including a production Next.js critical
+finding, and no authoritative C-02 inspection seam has been established.
+Do not begin application edits or update dependencies under slider scope.
+The current committed planning base still predates v1.3; its artifact commit
+prerequisite also remains pending explicit authorization. Other Step 0 tasks
+remain unchecked where evidence is incomplete.
 
 ### Slice 1: Publish the first slide
 
@@ -443,6 +484,10 @@ Owner: builder. Size M, five files:
   missing fields, allowed/disallowed media, CTA pairing/URL attacks, pagination,
   guests, wrong roles, public-host rejection, and invalid input without writes.
   Use `actingAs(..., 'sanctum')` and the existing host/auth test helpers.
+  Include confirmed-static, animated, and indeterminate PNG/WebP cases; only
+  confirmed-static files pass. Invalid selection returns a media field error
+  with 422 and no writes. Use existing fixtures or construct test bytes within
+  this test file; account for any additional fixture files before execution.
 - [ ] GREEN: implement index/store/show only, initially with resource routes
   limited to those actions. Validate plain JSON IDs, not uploaded slide files.
   Trim text and normalize paired empty button values to null before validation.
@@ -451,6 +496,9 @@ Owner: builder. Size M, five files:
   field rules and must validate one merged final state. Branch only the
   creation/image-replacement/activation conditions; do not add a generic request
   abstraction or duplicate the rules across Store/Update classes.
+  Enforce C-02 through the inspection seam verified in Step 0, not MIME-only
+  checks or client assertions. If this needs additional implementation files,
+  stop to split this five-file packet before expanding its impact.
 - [ ] VERIFY: `cd backend && php artisan test --filter=HomepageSlideCrudTest`.
 - [ ] COMMIT: `feat(slider): create homepage slides through Admin IT API`.
 
@@ -525,12 +573,16 @@ Owner: designer. Size S/M, three files:
 - [ ] RED: picker selection submits `media_file_id`, alt remains independently
   editable, required fields show inline errors, default inactive can be changed,
   request failure retains values, and double submit produces one request.
+  A server rejection for animated or indeterminate PNG/WebP shows an inline
+  media error, retains unsaved text, and permits choosing another image.
 - [ ] GREEN: reuse `useResourceForm`, `useFormDirty`, JSON `adminCreate`, and
   `MediaLibraryBrowser filterType="image"`. Restrict selectable MIME types in
   the editor as well as the API; do not change the shared picker. Use
   `resolveAdminAssetUrl` for previews. The editor test asserts a successful save
   requests navigation to `/cms/dashboard/homepage-slides`; that destination is
   created in 1G. Do not claim a live landing-page check before 1G is complete.
+  State that PNG/WebP must be confirmed static. Do not treat browser MIME
+  filtering as animation verification; server validation remains authoritative.
 - [ ] VERIFY: run the editor test and frontend typecheck.
 - [ ] COMMIT: `feat(slider): create image-linked slides from CMS`.
 
@@ -555,7 +607,8 @@ Owner: designer. Size M, four files:
 #### Packet 1H: Publish reproducible API documentation for the first slide
 
 Owner: builder. Blocked by 1B/1C; complete after 1G before Slice 1 approval.
-Size S, two files:
+Size S, two required files; at most Size M, five files if documentation
+annotations are needed at the existing request/response seams:
 
 - Update `backend/storage/api-specs/openapi.json` through generation only.
 - Extend `backend/tests/Feature/Api/V1/Contract/HomepageSliderContractTest.php`.
@@ -575,6 +628,9 @@ Size S, two files:
   documentation at the existing response/request seam before re-exporting.
   Add such a source file explicitly to this packet's impact record; never
   hand-edit generated JSON or replace hand-maintained frontend wire types.
+  Count every annotation file toward the five-file cap. If more than three
+  annotation files are required in addition to the two listed files, stop and
+  split the packet before editing additional files.
 - [ ] VERIFY: run `HomepageSliderContractTest` and `PublicWireShapeSnapshotTest`.
   Commit the intended export, regenerate from the same clean disposable schema,
   then require `git diff --exit-code -- backend/storage/api-specs/openapi.json`
@@ -593,14 +649,19 @@ Risk: High for merged validation and allowed destination assumptions.
 
 #### Packet 2A: Edit, reorder, deactivate, or remove a record safely
 
-Owner: builder. Size S/M, four existing files:
+Owner: builder. Size M, five existing files:
 
 - `UpsertHomepageSlideRequest.php`, `HomepageSlideController.php`,
   `backend/routes/api.php`, and `HomepageSlideCrudTest.php` from Slice 1.
+- `backend/tests/Feature/Api/V1/Contract/HomepageSliderContractTest.php`
+  for warmed-cache update/delete HTTP assertions, not OpenAPI refresh.
 
 - [ ] RED: PUT/PATCH preserve omitted fields, paired null CTA clears, merged
   validation rejects half-clears, active/order changes persist, missing IDs 404,
   wrong roles cannot mutate, and deleting a slide preserves shared media bytes.
+  Image replacement and activation enforce C-02: animated or indeterminate
+  PNG/WebP fails 422 without writes; confirmed-static images pass. Safe text
+  repair/deactivation of existing image-less records remains possible.
 - [ ] GREEN: implement update/destroy and enable resource actions. Validate
   final state before a single write. Resource serialization remains identical.
   No direct storage deletion, bulk reorder endpoint, or soft-delete feature.
@@ -609,12 +670,37 @@ Owner: builder. Size S/M, four existing files:
 - [ ] RED/GREEN/VERIFY for documentation: extend 1H document assertions for
   PUT/PATCH/DELETE, merged-state validation, nullable CTA/image repair, and
   200/204/404/422 outcomes before exporting. Regenerate/commit the OpenAPI file
-  with this packet and repeat the clean-tree export drift check from 1H.
+  in dependent packet 2A-doc and repeat the clean-tree export drift check from
+  1H. This retained task is executed in 2A-doc, not a sixth file in 2A; neither
+  packet is a standalone release and both must pass before 2B or phase approval.
 - [ ] COMMIT: `feat(slider): manage slide publication without deleting media`.
+
+#### Packet 2A-doc: Refresh the collection-management API document
+
+Owner: builder. Blocked by 2A; blocks 2B and the Slice 2 phase gate.
+Size S, two required files; at most Size M, five files with annotations:
+
+- `backend/tests/Feature/Api/V1/Contract/HomepageSliderContractTest.php`.
+- `backend/storage/api-specs/openapi.json`, generated only.
+- If inference needs annotations, list at most three exact existing
+  request/response source paths before editing them; split before exceeding
+  five total files. Do not change behavior in this documentation packet.
+
+- [ ] RED: execute the documentation task retained in 2A against the stale
+  export. Pin PUT/PATCH/DELETE, merged-state rules, nullable CTA/image repair,
+  C-02 rejection, and applicable 200/204/404/422 responses.
+- [ ] GREEN: add only necessary existing-seam documentation annotations and
+  regenerate through the canonical isolated export procedure from 1H.
+- [ ] VERIFY: run `HomepageSliderContractTest` and
+  `PublicWireShapeSnapshotTest`; inspect the generated diff before commit.
+- [ ] COMMIT: `docs(slider): document collection-management API changes`.
+- [ ] VERIFY DRIFT: after commit, repeat 1H clean-schema export and require
+  zero backend artifact diff plus the existing frontend API-type check. Stop
+  before 2B if either required check fails or policy resolution is needed.
 
 #### Packet 2B: Expose complete collection management in CMS
 
-Owner: designer. Size M, five files:
+Owner: designer. Blocked by 2A and 2A-doc. Size M, five files:
 
 - Modify the slide editor/test and slide list page/test.
 - Create `frontend/src/app/cms/dashboard/homepage-slides/[id]/edit/page.tsx`.
@@ -657,12 +743,16 @@ Risk: High for settings validation/default assumptions and timing semantics.
 
 #### Packet 3A: Persist strict playback settings through existing transport
 
-Owner: builder. Size M, four files:
+Owner: builder. Size M, five files:
 
 - Create the second migration listed above.
 - Modify `backend/app/Http/Controllers/Api/V1/Admin/SettingController.php`.
 - Create `backend/tests/Feature/HomepageSliderSettingsTest.php`.
 - Extend `HomepageSliderContractTest.php`.
+- Regenerate `backend/storage/api-specs/openapi.json` for the documentation
+  task below. These five files include both behavior and documentation tests.
+  Any additional annotation source file requires splitting a dependent
+  documentation packet before edits, not silently exceeding the packet cap.
 
 - [ ] RED: default rows appear on an existing-schema installation, pre-existing
   values survive migration up, only new rows are removed by down, canonical
@@ -829,7 +919,7 @@ Owner: documenter. Size S/M, three existing files:
   defaults, roles, errors, and existing cache freshness rather than instant
   publication promises. Do not generate new API types or widen other APIs.
 
-The backend OpenAPI artifact is already owned by 1H/2A/3A, not this prose-only
+The backend OpenAPI artifact is already owned by 1H/2A-doc/3A, not this prose-only
 packet. Verify its documented fields and error envelopes agree with these notes.
 
 - [ ] VERIFY documentation links and markdown, then builder reviews this diff.
@@ -868,7 +958,7 @@ Owner: builder. Inline, no delegated merge.
 | HS-10 | 1F, 1G, 2B, 3B, 4B | Loading/error/retry, retained values, one save |
 | HS-11 | 1E, 5A | Overlay desktop, stacked phone, zoom and targets |
 | HS-12 | 4A, 4B | Missing/restored/replaced images handled safely |
-| HS-13 | 1C, 1D, 1H, 2A, 3A, 5A | HTTP, hand types, OpenAPI agree; no drift |
+| HS-13 | 1C, 1D, 1H, 2A, 2A-doc, 3A, 5A | HTTP, hand types, OpenAPI agree; no drift |
 | HS-14 | 1E, 3C, 5A, 5B | Existing banner/services/carousels unchanged |
 
 Quality acceptance also requires full backend line coverage >=75% (target
@@ -877,8 +967,9 @@ backend Unit-suite wall time <30.0s (target <10.0s), zero High/Critical dependen
 advisories, and passing security/drift evidence. These are delivery gates from
 `CONSTRAINTS.md`, not new product behavior or an HTTP response-time SLA.
 If a baseline already misses a floor, record BLOCKED and seek separate approved
-remediation before completion; this plan does not authorize broad coverage work
-or exempt existing deficits. The frontend config's historical ~26% comment is
+remediation. For backend/frontend line coverage below 75%, C-01 stops work
+before Slice 1, not merely before completion. This plan does not authorize
+broad coverage work or exempt existing deficits. The frontend config's historical ~26% comment is
 not a current measurement; Step 0 establishes the actual baseline.
 
 ## Verification / Tests
@@ -958,7 +1049,10 @@ Record the full report and explicitly compare against the contract because the
 existing Vitest threshold is only 20%. Do not narrow includes/excludes, lower
 thresholds, or introduce alternate coverage tooling. Below-floor baselines must
 be escalated for a separately approved remediation scope; they cannot be
-grandfathered as feature PASS. Target misses above the floor are recorded as
+grandfathered as feature PASS. Under C-01, stop before Slice 1 if either
+backend or frontend baseline is below 75%; resume only after separately approved
+remediation and successful remeasurement of both. Missing measurements cannot
+satisfy the start gate. Target misses above the floor are recorded as
 target misses, not represented as target compliance.
 
 Measure only the backend Unit suite, with coverage disabled, using the timed
@@ -972,7 +1066,7 @@ the gate. Lint/typecheck/Larastan still require zero errors.
 
 ### OpenAPI update and drift verification
 
-Builder runs this at 1H, after 2A/3A API changes, and again at 5D. Prepare a
+Builder runs this at 1H, in 2A-doc after 2A, within 3A, and again at 5D. Prepare a
 disposable, file-backed SQLite DB in the approved temporary directory with
 `APP_ENV=testing`, `DB_CONNECTION=sqlite`, `DB_DATABASE` pointing to that file,
 `DB_URL` empty, and Updater/import execution disabled. Never use `:memory:`:
@@ -987,7 +1081,8 @@ From backend, export using the committed canonical script:
 composer scramble:export -- --no-interaction
 ```
 
-Review and commit the intended artifact changes together with their API packet.
+Review and commit the intended artifact changes with their owning packet.
+The 2A/2A-doc pair must both pass before 2B or any Slice 2 delivery gate.
 After committing, recreate the disposable schema and export again with the same
 environment. From repository root require:
 
@@ -1014,7 +1109,7 @@ the separate explicit policy decision; do not delete the check to make CI pass.
 | Stateful CSRF | Real local cookie-session mutation without valid CSRF fails through enabled middleware; valid CSRF succeeds; record status/no-write proof without cookies | tester, 5A; reviewer, 5B |
 | Signed public reads | Valid signed homepage succeeds; unsigned/tampered signatures fail under enforced signing configuration | builder, 1C; tester, 5A |
 | Input and output safety | Attack URL variants rejected; plain text escaped in browser; no server-side destination fetch; public keys exclude admin metadata | builder/designer, 1B/1C/1D/1E/2A; reviewer, 5B |
-| Media ownership | Invalid/private/trashed media rejected; slide deletion retains bytes; all reference guards and exceptional delete/restore scenarios pass | builder, 1B/2A/4A; reviewer, 5B |
+| Media ownership | Invalid/private/trashed media rejected; PNG/WebP must be confirmed static, with animated/unknown status rejected; slide deletion retains bytes; reference guards and exceptional delete/restore scenarios pass | builder, 1B/2A/4A; reviewer, 5B |
 | Dependency and secret exposure | Composer plus npm full/production audit reports contain zero High/Critical; browser boundary and artifact secret scans pass after build | tester, 5A; reviewer, 5B |
 
 Use a middleware-enabled local HTTP/browser session for CSRF, not only a test
@@ -1060,7 +1155,7 @@ allows planning; it does not justify silently widening their meaning.
 | Assumption | Risk | Verified in |
 | --- | --- | --- |
 | Dedicated slide field limits and defaults | High | 1A, 1B, 1C |
-| Public-disk JPEG/PNG/WebP selection, no animation | High | 1B, 1F, 4A |
+| Public-disk JPEG/PNG/WebP selection, confirmed-static PNG/WebP required by C-02 | High | Step 0, 1B, 1F, 2A, 4A |
 | Paired CTA with safe root-relative/HTTP(S) URL | High | 1B, 1D, 2A |
 | Autoplay false; integer 6000; range 5000..30000 | High | 1C, 3A, 3B |
 | Conventional admin CRUD at `homepage-slides` | High | 1B, 2A |
@@ -1073,9 +1168,15 @@ Other implementation risks:
 
 - A complete first vertical slice necessarily spans more than five files.
   This plan does not disguise it as an S/M ticket: it is a milestone containing
-  1A through 1G, each limited to at most five implementation/test files. The
-  user approved the milestone granularity; intermediate packets are not
+  1A through 1H, each limited to at most five implementation/test/artifact files.
+  The user approved the milestone granularity; intermediate packets are not
   independently claimed releases.
+- C-01 is a start gate, not only a completion gate: a below-75% backend or
+  frontend baseline stops Slice 1 pending separately approved remediation.
+- C-02 inspection capability is unverified. Unknown animation status must not
+  be accepted because a library, metadata field, or browser check is absent.
+  Escalate feasibility gaps before implementation; this plan does not authorize
+  a new dependency or broad media-pipeline changes.
 - Media guards prevent normal admin deletion of referenced files. Exceptional
   deletion tests must use model-level setup without changing that protection.
 - Existing global settings rendering also exposes registered public keys.
@@ -1108,6 +1209,11 @@ Other implementation risks:
 
 ## Git (branch: feature/homepage-slider)
 
+- Revision 1.3 work is on `feature/homepage-slider`, created from the existing
+  local planning base. If already on this branch, reuse it rather than recreate
+  it. The clarification report and memory checkpoint were already uncommitted;
+  preserve them and stage only explicitly approved paths. No commit or push is
+  authorized by this documentation revision alone.
 - Revision 1.2 baseline: local `main` at `7de31c64`, clean working tree; the
   approved spec and existing plan are already tracked. Commit only this plan
   revision on `main`; the original branch-creation notes below are historical,
@@ -1191,6 +1297,26 @@ repository policy. The existing ADR/codegen conflict is isolated behind a human
 decision before any affected edits; a required unresolved policy change or
 below-floor delivery result blocks execution completion regardless of this score.
 
+### Revision 1.3: Clarification decisions and packet impact
+
+Source: `docs/audit/clarification-report-homepage-slider-2026-10-26.md`,
+review iteration 1. The user selected A for both C-01 and C-02, then PROCEED
+to finalize clarification and subsequently authorized this plan revision.
+No application tests or runtime inspection capability were verified here.
+
+| Finding | Resolution in this plan | Remaining execution evidence |
+| --- | --- | --- |
+| C-01 baseline stop timing | Step 0 start gate and coverage/final gates stop before Slice 1 when either baseline is below 75% | Full-suite reports and successful remeasurement after separately approved remediation |
+| C-02 animation uncertainty | Contract, Step 0 capability gate, 1B/1F/2A and security matrix require confirmed-static PNG/WebP; reject animated/unknown with 422 and no writes | Verified inspection seam, real static/animated/indeterminate fixtures, API and editor outcomes |
+| 2A understated impact | Five-file behavior packet plus dependent 2A-doc, two required files with a five-file cap; both block 2B | Named file list and passing HTTP/document/drift checks |
+| 3A understated impact | Five files including generated backend OpenAPI; split before adding annotation files beyond cap | Named file list and passing settings/document/drift checks |
+
+Projected readiness after document remediation: completeness 38/40, clarity
+29/30, alignment 28/30, total **95/100**. This is an author self-assessment,
+not independent audit approval, measured coverage, or proof of static-image
+inspection. All implementation tasks remain unchecked. Preserve the five
+vertical milestones and verify this revised artifact before implementation.
+
 ## Final Floor-Guard Gate
 
 - [ ] All focused and full unit, feature, contract, and frontend suites pass.
@@ -1199,6 +1325,11 @@ below-floor delivery result blocks execution completion regardless of this score
   `--min=75`; frontend line coverage >=75% and target results are recorded.
   A below-floor baseline leaves this gate BLOCKED pending separately approved
   remediation, not waived or silently expanded into repo-wide coverage work.
+  C-01 also requires stopping before Slice 1 and successful remeasurement of
+  both baseline coverage reports before implementation resumes.
+- [ ] C-02 inspection capability is evidenced; animated/indeterminate PNG/WebP
+  selection fails 422 without writes on creation/replacement/activation, static
+  fixtures succeed, and the editor retains inputs and shows media errors.
 - [ ] Backend Unit suite passes without coverage overhead and real wall time
   is <30.0s; <10.0s target and baseline comparison are recorded.
 - [ ] Backend OpenAPI contains the implemented contracts and re-export produces
