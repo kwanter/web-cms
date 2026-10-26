@@ -705,12 +705,13 @@ annotations are needed at the existing request/response seams:
   Count every annotation file toward the five-file cap. If more than three
   annotation files are required in addition to the two listed files, stop and
   split the packet before editing additional files.
-- [ ] VERIFY: run `HomepageSliderContractTest` and `PublicWireShapeSnapshotTest`.
+- [x] VERIFY: run `HomepageSliderContractTest` and `PublicWireShapeSnapshotTest`.
   Commit the intended export, regenerate from the same clean disposable schema,
   then require `git diff --exit-code -- backend/storage/api-specs/openapi.json`
   from root. Also run the existing frontend `check:api-types` without mutating
   its inputs; escalate ADR conflicts rather than claiming the gate is absent.
-- [ ] COMMIT: `docs(slider): keep first-slide OpenAPI contract reproducible`.
+- [x] COMMIT: `docs(slider): keep first-slide OpenAPI contract reproducible`
+  (`16501506`). Post-commit clean-schema regeneration returned zero diff.
 - [ ] PHASE GATE: run backend/frontend suites and lint/typecheck, present the
   first-slide demo with passing export drift evidence, and obtain confirmation
   before Slice 2.
@@ -726,16 +727,16 @@ Size S/M, three files:
 - `backend/tests/Feature/Api/V1/Contract/HomepageSliderContractTest.php`.
 - `backend/storage/api-specs/openapi.json`, generated only.
 
-- [ ] RED: pin the CMS API server for slide operations, session-cookie security
+- [x] RED: pin the CMS API server for slide operations, session-cookie security
   instead of mandatory bearer for the SPA flow, Origin and mutation CSRF
   parameters, and unchanged security/server policies for an unrelated operation.
-- [ ] GREEN: use installed Scramble generator transforms to document the three
+- [x] GREEN: use installed Scramble generator transforms to document the three
   implemented slide operations only. Keep runtime middleware, routes, frontend
   types, and frontend API-codegen inputs unchanged.
 - [ ] VERIFY: contract/snapshot tests, full suites, Pint, Larastan, frontend
   lint/typecheck and unchanged-input API-type check. Commit, recreate the clean
   disposable schema, re-export, and require zero backend artifact diff.
-- [ ] COMMIT: `docs(slider): scope OpenAPI auth and server to CMS operations`.
+- [x] COMMIT: `docs(slider): scope OpenAPI auth and server to CMS operations`.
 - [ ] PHASE GATE: present Slice 1 evidence and wait for explicit confirmation
   before starting Slice 2. No push, release, or deployment.
 
@@ -777,6 +778,11 @@ Owner: builder. Size M, five existing files:
 
 Owner: builder. Blocked by 2A; blocks 2B and the Slice 2 phase gate.
 Size S, two required files; at most Size M, five files with annotations:
+
+The 1H-auth generator transform currently permits only `index`, `store`, and
+`show`. Explicitly include `update` and `destroy` when documenting their new
+operations so they inherit the CMS host and session-security policy, not the
+global public-server/bearer defaults. Count the provider change in this packet.
 
 - `backend/tests/Feature/Api/V1/Contract/HomepageSliderContractTest.php`.
 - `backend/storage/api-specs/openapi.json`, generated only.

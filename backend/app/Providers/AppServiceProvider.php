@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use App\Http\Controllers\Api\V1\Admin\HomepageSlideController;
 use App\Models\Application;
 use App\Models\CaseStatistic;
 use App\Models\Category;
@@ -31,6 +32,13 @@ use App\Support\QueueFailureHeartbeat;
 use App\Support\Updater\AppRequestSigner;
 use App\Support\Updater\UserOperatorResolver;
 use App\Support\UpdaterConfig;
+use Dedoc\Scramble\Scramble;
+use Dedoc\Scramble\Support\Generator\OpenApi;
+use Dedoc\Scramble\Support\Generator\Operation;
+use Dedoc\Scramble\Support\Generator\SecurityRequirement;
+use Dedoc\Scramble\Support\Generator\SecurityScheme;
+use Dedoc\Scramble\Support\Generator\Server;
+use Dedoc\Scramble\Support\RouteInfo;
 use Illuminate\Auth\Events\Login;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
@@ -126,6 +134,31 @@ class AppServiceProvider extends ServiceProvider
         // Filament pages since route middleware cannot guard panel pages.
         Gate::define('manage-system', fn (?User $user): bool => AdminRole::isAdminIt($user));
         Gate::define('manage-content', fn (?User $user): bool => AdminRole::isContentRole($user));
+
+        $this->documentHomepageSlideTransport();
+    }
+
+    private function documentHomepageSlideTransport(): void
+    {
+        Scramble::configure()
+            ->withDocumentTransformers(function (OpenApi $document): void {
+                $document->components->addSecurityScheme('homepageSlideSession', SecurityScheme::apiKey('cookie', 'web-cms-admin-session')
+                    ->setDescription('Sanctum CMS session. SESSION_COOKIE may override the deployment cookie name. Mutations also require X-XSRF-TOKEN; all requests require the exact CMS Origin.'));
+            })
+            ->withOperationTransformers(function (Operation $operation, RouteInfo $route): void {
+                if ($route->className() !== HomepageSlideController::class
+                    || ! in_array($route->methodName(), ['index', 'store', 'show'], true)) {
+                    return;
+                }
+
+                // Like scramble.servers, published documentation uses pinned
+                // production origins rather than the export machine's APP_URL.
+                $operation->servers([Server::make('https://api.admin.pn-tanahgrogot.go.id/api/v1')]);
+                $operation->security = [new SecurityRequirement(['homepageSlideSession' => []])];
+                if ($operation->method === 'get') {
+                    $operation->addSecurity(new SecurityRequirement(['http' => []]));
+                }
+            });
     }
 
     /**

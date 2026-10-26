@@ -5180,8 +5180,21 @@
                             }
                         }
                     }
-                }
+                },
+                "security": [
+                    {
+                        "homepageSlideSession": []
+                    },
+                    {
+                        "http": []
+                    }
+                ]
             },
+            "servers": [
+                {
+                    "url": "https://api.admin.pn-tanahgrogot.go.id/api/v1"
+                }
+            ],
             "post": {
                 "operationId": "homepage-slides.store",
                 "description": "Use a Sanctum cookie session on the CMS API host with the exact CMS Origin.\nFirst obtain /sanctum/csrf-cookie, then echo the decoded XSRF-TOKEN cookie\nin X-XSRF-TOKEN. An invalid CSRF token returns 419 without a write.\nSelect an existing non-trashed public JPEG, PNG, or WebP; animated or\nindeterminate PNG/WebP returns 422. Media is referenced, not uploaded here.\nSupply both CTA fields or clear both. Destinations must be a safe same-site\nroot-relative path or an HTTP(S) URL without credentials. New slides default\nto inactive with sort_order 0. Validation failures retain the usual field\nerror envelope and do not persist a partial record.",
@@ -5288,7 +5301,12 @@
                             }
                         }
                     }
-                }
+                },
+                "security": [
+                    {
+                        "homepageSlideSession": []
+                    }
+                ]
             }
         },
         "/admin/homepage-slides/{homepageSlide}": {
@@ -5370,8 +5388,21 @@
                             }
                         }
                     }
+                },
+                "security": [
+                    {
+                        "homepageSlideSession": []
+                    },
+                    {
+                        "http": []
+                    }
+                ]
+            },
+            "servers": [
+                {
+                    "url": "https://api.admin.pn-tanahgrogot.go.id/api/v1"
                 }
-            }
+            ]
         },
         "/public/jadwal-sidang": {
             "get": {
@@ -12899,6 +12930,12 @@
     },
     "components": {
         "securitySchemes": {
+            "homepageSlideSession": {
+                "type": "apiKey",
+                "description": "Sanctum CMS session. SESSION_COOKIE may override the deployment cookie name. Mutations also require X-XSRF-TOKEN; all requests require the exact CMS Origin.",
+                "in": "cookie",
+                "name": "web-cms-admin-session"
+            },
             "http": {
                 "type": "http",
                 "scheme": "bearer"
