@@ -81,7 +81,8 @@ export function JadwalSidangWidget({
   // Default view is today's hearings only. The court-local date comes from
   // the server (WITA) so SSR and hydration agree. Clearing the input switches
   // to the backend's default upcoming window (today..+14d) for browsing.
-  const [dateFilter, setDateFilter] = useState(defaultDate ?? "");
+  const [initialDate] = useState(defaultDate ?? "");
+  const [dateFilter, setDateFilter] = useState(initialDate);
   const [currentPage, setCurrentPage] = useState(1);
   const [lastPage, setLastPage] = useState(1);
   const widgetRef = useRef<HTMLDivElement>(null);
@@ -90,12 +91,9 @@ export function JadwalSidangWidget({
   const requestSeq = useRef(0);
 
   const fetchSchedules = useCallback(
-    async (date: string | undefined, page: number) => {
+    (date: string | undefined, page: number) => {
       const seq = ++requestSeq.current;
-      setLoading(true);
-      setError(false);
-      try {
-        const res = await getJadwalSidang({ date: date || undefined, page });
+      return getJadwalSidang({ date: date || undefined, page }).then((res) => {
         if (seq !== requestSeq.current) return;
         const pagination = "current_page" in res
           ? { currentPage: res.current_page, lastPage: res.last_page, perPage: res.per_page, total: res.total }
@@ -103,30 +101,42 @@ export function JadwalSidangWidget({
         const mapped = mapScheduleScreenData(res.data, { date: date || undefined }, pagination);
         setItems(mapped);
         setLastPage(res.last_page);
-      } catch {
+      }).catch(() => {
         if (seq !== requestSeq.current) return;
         setItems(null);
         setError(true);
-      } finally {
+      }).finally(() => {
         if (seq === requestSeq.current) setLoading(false);
-      }
+      });
     },
     []
   );
 
   useEffect(() => {
+    void fetchSchedules(initialDate || undefined, 1);
+    return () => { requestSeq.current += 1; };
+  }, [initialDate, fetchSchedules]);
+
+  function requestSchedules(date: string, page: number) {
+    setLoading(true);
+    setError(false);
+    void fetchSchedules(date || undefined, page);
+  }
+
+  function handleDateChange(date: string) {
+    setDateFilter(date);
     setCurrentPage(1);
-    void fetchSchedules(dateFilter || undefined, 1);
-  }, [dateFilter, fetchSchedules]);
+    requestSchedules(date, 1);
+  }
 
   function handlePageChange(page: number) {
     setCurrentPage(page);
-    void fetchSchedules(dateFilter || undefined, page);
+    requestSchedules(dateFilter, page);
     widgetRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
   }
 
   function handleRetry() {
-    void fetchSchedules(dateFilter || undefined, currentPage);
+    requestSchedules(dateFilter, currentPage);
   }
 
   return (
@@ -139,7 +149,7 @@ export function JadwalSidangWidget({
           id="jadwal-date-filter"
           type="date"
           value={dateFilter}
-          onChange={(e) => setDateFilter(e.target.value)}
+          onChange={(e) => handleDateChange(e.target.value)}
           className="jadwal-widget__date-input"
         />
       </div>

@@ -1,7 +1,7 @@
 "use client";
 
 import { Search, FileText, Image as ImageIcon, Video, File, ChevronLeft, ChevronRight } from "lucide-react";
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -47,17 +47,45 @@ function FileTypeIcon({
 
 export function MediaLibraryBrowser({
   open,
+  filterType = "all",
+  ...props
+}: MediaLibraryBrowserProps) {
+  // The Dialog stays mounted while closing so Radix can play its exit
+  // animation; the session only remounts on the next open (episode bump) or
+  // when the filter type changes, which resets state and drops stale reads.
+  const [episodeState, setEpisodeState] = useState({ open, episode: 0 });
+  let current = episodeState;
+  if (episodeState.open !== open) {
+    current = { open, episode: open ? episodeState.episode + 1 : episodeState.episode };
+    setEpisodeState(current);
+  }
+  return (
+    <Dialog open={open} onOpenChange={props.onOpenChange}>
+      <MediaLibrarySession
+        key={`${current.episode}-${filterType}`}
+        open={open}
+        filterType={filterType}
+        {...props}
+      />
+    </Dialog>
+  );
+}
+
+function MediaLibrarySession({
+  open,
   onOpenChange,
   onSelect,
   filterType = "all",
   title = "Pilih Berkas",
 }: MediaLibraryBrowserProps) {
   const [files, setFiles] = useState<AdminMediaFile[]>([]);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
   const [lastPage, setLastPage] = useState(1);
+  const [searchRevision, setSearchRevision] = useState(0);
+  const requestSeq = useRef(0);
 
   const isImageMode = filterType === "image";
   const isListMode = filterType === "video" || filterType === "document";
@@ -69,8 +97,7 @@ export function MediaLibraryBrowser({
   };
 
   const fetchFiles = useCallback((pageNum: number, searchVal?: string) => {
-    setLoading(true);
-    setError("");
+    const seq = ++requestSeq.current;
     adminList<AdminPaginatedResponse<AdminMediaFile>>("admin/media-files", {
       type: resolveApiType(),
       per_page: 24,
@@ -78,31 +105,54 @@ export function MediaLibraryBrowser({
       ...(searchVal ? { search: searchVal } : {}),
     })
       .then((res) => {
+        if (seq !== requestSeq.current) return;
         setFiles(res.data);
         setLastPage(res.meta.last_page);
         setPage(pageNum);
       })
-      .catch(() => setError("Gagal memuat daftar berkas."))
-      .finally(() => setLoading(false));
+      .catch(() => {
+        if (seq === requestSeq.current) setError("Gagal memuat daftar berkas.");
+      })
+      .finally(() => {
+        if (seq === requestSeq.current) setLoading(false);
+      });
     // resolveApiType closes over filterType only.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [filterType]);
 
   useEffect(() => {
     if (!open) return;
-    setSearch("");
     fetchFiles(1);
-  }, [open, filterType, fetchFiles]);
+    return () => { requestSeq.current += 1; };
+  }, [open, fetchFiles]);
+
+  // Closing invalidates in-flight reads while the exit animation plays.
+  useEffect(() => {
+    if (!open) requestSeq.current += 1;
+  }, [open]);
 
   // Debounced search
   useEffect(() => {
-    if (!open) return;
+    if (searchRevision === 0 || !open) return;
     const timer = setTimeout(() => {
       fetchFiles(1, search);
     }, 300);
     return () => clearTimeout(timer);
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [search, open]);
+  }, [search, searchRevision, fetchFiles, open]);
+
+  function requestPage(pageNum: number) {
+    setLoading(true);
+    setError("");
+    fetchFiles(pageNum, search);
+  }
+
+  function handleSearch(value: string) {
+    requestSeq.current += 1;
+    setSearch(value);
+    setSearchRevision((revision) => revision + 1);
+    setLoading(true);
+    setError("");
+  }
 
   const handleSelect = (file: AdminMediaFile) => {
     onSelect(file);
@@ -112,8 +162,7 @@ export function MediaLibraryBrowser({
   const filtered = files;
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-4xl max-h-[90vh] flex flex-col">
+    <DialogContent className="sm:max-w-4xl max-h-[90vh] flex flex-col">
         <DialogHeader>
           <DialogTitle>{title}</DialogTitle>
         </DialogHeader>
@@ -125,7 +174,7 @@ export function MediaLibraryBrowser({
             className="pl-9"
             placeholder="Cari berkas..."
             value={search}
-            onChange={(e) => setSearch(e.target.value)}
+            onChange={(e) => handleSearch(e.target.value)}
           />
         </div>
 
@@ -256,7 +305,7 @@ export function MediaLibraryBrowser({
               <Button
                 variant="outline"
                 size="sm"
-                onClick={() => fetchFiles(page - 1, search)}
+                onClick={() => requestPage(page - 1)}
                 disabled={page <= 1}
               >
                 <ChevronLeft className="h-4 w-4 mr-1" />
@@ -265,7 +314,7 @@ export function MediaLibraryBrowser({
               <Button
                 variant="outline"
                 size="sm"
-                onClick={() => fetchFiles(page + 1, search)}
+                onClick={() => requestPage(page + 1)}
                 disabled={page >= lastPage}
               >
                 Selanjutnya
@@ -282,6 +331,5 @@ export function MediaLibraryBrowser({
           </Button>
         </div>
       </DialogContent>
-    </Dialog>
   );
 }

@@ -9,6 +9,7 @@ import {
   useMemo,
   useRef,
   useState,
+  useSyncExternalStore,
   type ReactNode,
 } from "react";
 
@@ -82,6 +83,21 @@ function runtimeContext(): TranslationRuntimeContext {
   return { document, window };
 }
 
+// The remembered choice is read once per document load: the original runtime
+// had no cross-tab storage reaction, and reacting to one without re-running
+// the resume attempt would strand the control on a permanent loading state.
+function subscribeToLanguagePreference() {
+  return () => {};
+}
+
+function rememberedLanguage() {
+  return readStoredLanguage(window.localStorage);
+}
+
+function serverLanguage(): TranslationLanguage {
+  return "id";
+}
+
 /**
  * The provider's DOM is confined to this element, which is rendered by the
  * shell so it exists before the provider script runs. It is deliberately not
@@ -107,11 +123,21 @@ export function PublicTranslationProvider({ children }: { children: ReactNode })
 
   const [language, setLanguage] = useState<TranslationLanguage>("id");
   const [pending, setPending] = useState<TranslationLanguage | null>(null);
+  const preference = useSyncExternalStore(subscribeToLanguagePreference, rememberedLanguage, serverLanguage);
+  const [resume, setResume] = useState({ available, completed: false });
+  let resumeCompleted = resume.completed;
+  if (resume.available !== available) {
+    setResume({ available, completed: false });
+    resumeCompleted = false;
+  }
+  const pendingLanguage = pending ?? (available && preference === "en" && !resumeCompleted ? "en" : null);
 
   const mountedRef = useRef(true);
   const busyRef = useRef(false);
   const availableRef = useRef(available);
-  availableRef.current = available;
+  useEffect(() => {
+    availableRef.current = available;
+  }, [available]);
 
   useEffect(() => {
     mountedRef.current = true;
@@ -129,23 +155,17 @@ export function PublicTranslationProvider({ children }: { children: ReactNode })
     });
   }, []);
 
-  const apply = useCallback(async (next: TranslationLanguage) => {
+  const apply = useCallback((next: TranslationLanguage) => {
     if (!availableRef.current) return;
     if (busyRef.current) return;
     busyRef.current = true;
-    setPending(next);
 
-    let confirmed = false;
-    try {
-      confirmed = await translateDocument(runtimeContext(), next);
-    } catch {
-      confirmed = false;
-    } finally {
+    return translateDocument(runtimeContext(), next).catch(() => false).then((confirmed) => {
       busyRef.current = false;
-    }
 
     if (!mountedRef.current) return;
     setPending(null);
+    setResume((current) => ({ ...current, completed: true }));
 
     if (confirmed) {
       setLanguage(next);
@@ -161,15 +181,18 @@ export function PublicTranslationProvider({ children }: { children: ReactNode })
     // English was not proven, so the document is still Indonesian — and the
     // control must say exactly that instead of the language that was asked for.
     setLanguage("id");
+    });
   }, []);
 
   const selectLanguage = useCallback(
     (next: TranslationLanguage) => {
       if (!availableRef.current) return;
+      if (busyRef.current) return;
 
       if (next === "en") storeLanguage(window.localStorage, "en");
       else clearStoredLanguage(window.localStorage);
 
+      setPending(next);
       void apply(next);
     },
     [apply],
@@ -180,12 +203,13 @@ export function PublicTranslationProvider({ children }: { children: ReactNode })
   // on an inner page still reads the site in the language they chose. Exactly
   // one attempt per document, and only where the provider may run.
   useEffect(() => {
-    if (!available) return;
-    if (readStoredLanguage(window.localStorage) !== "en") return;
+    // Gate on the same render-time snapshot the pending state derives from,
+    // so the effect and the control can never disagree about the preference.
+    if (!available || preference !== "en" || resumeCompleted) return;
     void apply("en");
-  }, [available, apply]);
+  }, [available, apply, preference, resumeCompleted]);
 
-  const status: PublicTranslationStatus = pending ? "loading" : language === "en" ? "active" : "idle";
+  const status: PublicTranslationStatus = pendingLanguage ? "loading" : language === "en" ? "active" : "idle";
 
   useEffect(() => {
     if (status !== "active") return;
@@ -193,8 +217,8 @@ export function PublicTranslationProvider({ children }: { children: ReactNode })
   }, [status]);
 
   const value = useMemo<PublicTranslationValue>(
-    () => ({ status, selection: pending ?? language, available, selectLanguage }),
-    [status, pending, language, available, selectLanguage],
+    () => ({ status, selection: pendingLanguage ?? language, available, selectLanguage }),
+    [status, pendingLanguage, language, available, selectLanguage],
   );
 
   return (

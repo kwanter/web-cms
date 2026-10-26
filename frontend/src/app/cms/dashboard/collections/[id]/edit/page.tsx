@@ -3,7 +3,7 @@
 import { ArrowLeft, Loader2 } from "lucide-react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -38,11 +38,12 @@ export default function CollectionEditPage() {
   );
 
   // Sync loaded collection into the editable form state.
-  useEffect(() => {
-    if (!collection) return;
+  const [formSource, setFormSource] = useState<AdminCollection | null>(null);
+  if (collection && (formSource?.id !== collection.id || formSource?.name !== collection.name || formSource?.description !== collection.description)) {
+    setFormSource(collection);
     setName(collection.name);
     setDescription(collection.description || "");
-  }, [collection]);
+  }
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
