@@ -55,7 +55,7 @@ describe("DashboardLayout role access", () => {
       expect(within(navigation).getByRole("link", { name: label })).toBeInTheDocument();
     }
     expect(within(navigation).getByRole("link", { name: "Ubah Password" })).toBeInTheDocument();
-    for (const label of ["Dashboard", "Halaman", "Menu", "Survei", "Pengaturan", "Role Model & Agen Perubahan"]) {
+    for (const label of ["Dashboard", "Halaman", "Menu", "Survei", "Pengaturan", "Role Model & Agen Perubahan", "Slider Beranda"]) {
       expect(within(navigation).queryByRole("link", { name: label })).not.toBeInTheDocument();
     }
   });
@@ -70,6 +70,21 @@ describe("DashboardLayout role access", () => {
     );
 
     expect(screen.queryByText("Protected page content")).not.toBeInTheDocument();
+    await waitFor(() => {
+      expect(mocks.replace).toHaveBeenCalledWith("/cms/dashboard/posts");
+    });
+  });
+
+  it("blocks staff from opening the homepage slider list directly", async () => {
+    mocks.pathname = "/cms/dashboard/homepage-slides";
+
+    render(
+      <DashboardLayout>
+        <p>Protected homepage slider content</p>
+      </DashboardLayout>,
+    );
+
+    expect(screen.queryByText("Protected homepage slider content")).not.toBeInTheDocument();
     await waitFor(() => {
       expect(mocks.replace).toHaveBeenCalledWith("/cms/dashboard/posts");
     });
@@ -134,6 +149,10 @@ describe("DashboardLayout role access", () => {
     expect(within(navigation).getByRole("link", { name: "Halaman" })).toBeInTheDocument();
     expect(within(navigation).getByRole("link", { name: "Pengaturan" })).toBeInTheDocument();
     expect(within(navigation).getByRole("link", { name: "Ubah Password" })).toBeInTheDocument();
+    expect(within(navigation).getByRole("link", { name: "Slider Beranda" })).toHaveAttribute(
+      "href",
+      "/cms/dashboard/homepage-slides",
+    );
   });
 
   it("only labels staff_humas on nav items inside the staff allowlist", () => {

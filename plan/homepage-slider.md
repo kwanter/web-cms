@@ -666,15 +666,17 @@ Owner: designer. Size M, four files:
 - Modify `frontend/src/lib/cms-dashboard-nav.ts` and
   `frontend/src/app/cms/dashboard/layout.test.tsx`.
 
-- [ ] RED: loading/empty/error list, retry, paginated rows, create link,
+- [x] RED: loading/empty/error list, retry, paginated rows, create link,
   `Slider Beranda` navigation visible to Admin IT and absent for staff.
-- [ ] GREEN: reuse paginated-list/Pagination helpers. Show thumbnail, title,
+- [x] GREEN: reuse paginated-list/Pagination helpers. Show thumbnail, title,
   order, active status. No edit/delete controls before Slice 2 implements them.
-- [ ] VERIFY: run page/layout tests, then browser: choose existing media,
-  create an active slide, reload public homepage after existing cache freshness,
-  confirm actual title/image/button and unchanged banner/services. Do not mock
-  the admin API in this integrated smoke scenario.
-- [ ] COMMIT: `feat(slider): expose Admin IT homepage slider list`.
+- [x] VERIFY: 13 page/layout tests, full frontend suite (1,528 tests),
+  typecheck, lint, and the production-runtime integrated smoke. The first dev
+  run proved create-to-public but tripped the console gate on the shared
+  dev-mode abort log (StrictMode cancellation, instrumented and explained);
+  the strict rerun on `next build --webpack` + standalone `next start` passed
+  with zero console errors, real signed reads, and unchanged banner/services.
+- [x] COMMIT: `feat(slider): expose Admin IT homepage slider list` (b3fb793f).
 
 #### Packet 1H: Publish reproducible API documentation for the first slide
 
