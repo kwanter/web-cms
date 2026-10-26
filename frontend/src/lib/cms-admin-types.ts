@@ -725,3 +725,18 @@ export type AdminPersonnelProfile = {
   created_at: string;
   updated_at: string;
 };
+
+export type AdminHomepageSlide = {
+  id: number;
+  media_file_id: number | null;
+  image_alt: string;
+  title: string;
+  description: string;
+  button_label: string | null;
+  button_url: string | null;
+  sort_order: number;
+  is_active: boolean;
+  image_url: string | null;
+  created_at: string;
+  updated_at: string;
+};

@@ -127,7 +127,7 @@ validation. This is below the 100-LOC scale and unit-testable with byte
 fixtures, but it is new inspection code beyond existing capabilities, so it
 needs the explicit scope decision the plan requires.
 
-## Current Status: Slice 1B and Packet 1A Complete
+## Current Status: Slice 1C Verified
 
 The C-02 decision is resolved. Commit `07d941f9` added the approved bounded
 PNG/WebP inspector, and commit `c278d97a` hardened malformed-container
@@ -137,6 +137,11 @@ final review (`e7519cf1`). Supplemental Packet 1A regression tests and evidence
 are committed in the test-only follow-up changeset. Read-only security/spec
 review found no gaps and one low-severity disk-read failure bug, now fixed and
 regression-tested.
+
+Slice 1C adds the signed public homepage section, audit/cache observer
+registration, and public/admin wire types. Its contract and snapshot tests pass;
+final read-only review found no blocking issues. No remote push, release, or
+deployment has occurred.
 
 ### Slice 1B Verification Evidence
 
@@ -185,6 +190,26 @@ referenced media table and an unrelated row, then restores the original default
 connection in `finally`. A separate persisted-field test reloads the slide
 from the database and checks all content fields.
 
-### Remaining Actions Before Slice 1C
+### Slice 1C Verification Evidence
 
-1. Continue with Slice 1C. Do not push.
+| Check | Actual result | Gate |
+| --- | --- | --- |
+| `HomepageSliderContractTest` + `PublicWireShapeSnapshotTest` | 22 tests / 472 assertions passed | PASS |
+| Full backend suite, coverage disabled | 1,557 tests / 8,450 assertions passed; 119.96s | PASS |
+| Pint, dirty files | Passed | PASS |
+| PHPStan, `--memory-limit=1G` | No errors | PASS |
+| `cd frontend && npm run typecheck` | Passed | PASS |
+| `git diff --check` | No whitespace errors after final review | PASS |
+
+The contract pins default and configured playback settings, exact public item
+keys and types, public raster eligibility, soft-deleted media exclusion, stable
+ordering, cache refresh after an Admin IT write, audit logging, and required
+signature enforcement. No coverage run was performed for changed code; the
+plan-required coverage gate remains for the later integrated verification.
+Final review confirmed the nullable-relation guard covers a hard-delete race
+between slide selection and eager loading. Media-restore cache invalidation is
+explicitly deferred to Packet 4A, which already includes the restore scenario.
+
+### Next Action
+
+1. Proceed to Slice 1D after the local commit. Do not push.

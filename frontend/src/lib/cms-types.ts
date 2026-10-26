@@ -174,8 +174,25 @@ export type PersonnelProfile = {
   href: string;
 };
 
+export type HomepageSliderItem = {
+  id: number;
+  imageUrl: string;
+  imageAlt: string;
+  title: string;
+  description: string;
+  buttonLabel: string | null;
+  buttonUrl: string | null;
+};
+
+export type HomepageSliderSection = {
+  autoplay: boolean;
+  intervalMs: number;
+  items: HomepageSliderItem[];
+};
+
 export type HomeScreenData = {
   personnelProfiles?: PersonnelProfile[];
+  homepageSlider?: HomepageSliderSection;
   heroTitle: string;
   heroTagline: string;
   heroImage: string;
@@ -552,6 +569,22 @@ export type ApiPaginatedResponse<T> = {
   total: number;
 };
 
+export type ApiHomepageSlide = {
+  id: number;
+  image_url: string;
+  image_alt: string;
+  title: string;
+  description: string;
+  button_label: string | null;
+  button_url: string | null;
+};
+
+export type ApiHomepageSliderSection = {
+  autoplay: boolean;
+  interval_ms: number;
+  items: ApiHomepageSlide[];
+};
+
 export type ApiHomepageResponse = {
   settings: Record<string, unknown>;
   navigation: ApiMenu[];
@@ -561,6 +594,7 @@ export type ApiHomepageResponse = {
     image: string | null;
     quick_links: ApiApplication[];
   };
+  homepage_slider?: ApiHomepageSliderSection;
   latest_topics: Record<string, ApiPost[]>;
   sidebar: {
     office_panels: Array<{

@@ -336,6 +336,7 @@ class PublicWireShapeSnapshotTest extends TestCase
                 '*' => ['label', 'url', 'target', 'children'],
             ],
             'hero' => ['title', 'tagline', 'image', 'quick_links'],
+            'homepage_slider' => ['autoplay', 'interval_ms', 'items'],
             'latest_topics' => ['berita', 'kegiatan', 'pengumuman', 'relaas'],
             'sidebar' => [
                 'office_panels' => ['*' => ['title', 'description', 'meta']],
