@@ -330,3 +330,135 @@
 <!-- checkpoint-tail: SK 127 redesign is verified and integrated locally at 927648d3; Git push, remote CI, release packaging and production deployment remain separately gated. -->
 
 ---
+
+## Session Checkpoint: 2026-10-26: Homepage Slider Plan Audit Remediation
+
+- **Active Memory Path:** `instructions/memory.instructions.md`
+- **Current SDLC Phase:** Planning revision complete; pre-execution checkpoint pending.
+- **Active Artifacts:**
+  - `spec/spec-feature-homepage-slider.md`: approved upstream feature contract, unchanged in this session.
+  - `plan/homepage-slider.md`: version 1.2, committed on local `main` as `505d5a64` (`docs(slider): close OpenAPI and quality verification gaps`).
+- **Achieved Milestones:**
+  - Added packet 1H for generated backend OpenAPI documentation, schema assertions and reproducible export drift checks; packets 2A/3A refresh documentation with subsequent API changes.
+  - Made backend full-suite line coverage >=75% explicit through `php artisan test --coverage --min=75`, with an 85% target.
+  - Added dependency audits, security boundary evidence, and timed backend Unit-suite verification: wall time <30.0s, target <10.0s, without coverage overhead.
+  - Preserved all 89 previous unchecked task headers and the five sequential vertical slices; added verification tasks without application implementation.
+  - Read-only reviewer follow-up found no remaining concrete blockers. Structural checks and `git diff --check` passed; no application tests were run for this documentation-only revision.
+- **Dead-Ends (Do NOT Repeat):**
+  - Markdownlint is unavailable in this environment. Structural and whitespace checks are not a markdownlint PASS.
+  - Graphify query returned weak, truncated matches for quality gates; direct CI/manifests/script inspection established the recorded facts.
+- **Updated Files:**
+  - `plan/homepage-slider.md`: OpenAPI, coverage, security/SLA, delegation and integration verification requirements.
+  - `instructions/memory.instructions.md`: this user-authorized append-only checkpoint.
+- **Decisions Made:**
+  - Existing backend CI uses `--min=71`; it cannot substitute for the plan's stricter 75% SQLite full-suite delivery evidence. Existing MySQL CI and migration/FK checks remain required, without claiming that their 71% gate proves 75% coverage.
+  - Existing frontend coverage configuration uses a 20% line threshold; the contractual 75% line floor still applies. Actual baseline coverage was not measured in this session. Below-floor results remain BLOCKED pending separately approved remediation, never waived or expanded into unrelated coverage work.
+  - ADR-002 rejects frontend codegen, but current frontend CI checks tracked generated types and the frontend manifest includes generation tooling. Run the existing check, record results, and obtain an explicit policy decision before affected generated-artifact edits. Do not remove gates, adopt generated imports, or amend the ADR under this feature plan.
+  - OpenAPI regeneration belongs to builder inline using the canonical Composer script and a disposable file-backed SQLite export environment. No manual generated-JSON conflict resolution or production migration is authorized.
+  - No separate slider audit report was supplied or found under `docs/`; no unseen report was marked resolved. Projected plan readiness is a self-assessment of 93/100, not implementation verification or independent approval.
+- **Next Action / Pending:**
+  - Open a new session and run `/tdd-clarify` against `plan/homepage-slider.md`, referencing `spec/spec-feature-homepage-slider.md`.
+  - After approval, switch to builder and use `/tdd-write-code` on `feature/homepage-slider` from the committed planning base.
+  - Establish actual coverage, SLA, dependency audit and drift baselines before application changes. Resolve any required policy decision before affected edits; do not declare completion with failed or blocked delivery gates.
+  - No source changes, push, release, deployment or production data changes occurred. Checkpoint persistence does not authorize those actions.
+
+<!-- checkpoint-tail: Homepage slider plan v1.2 is committed on local main at 505d5a64 with OpenAPI drift, 75% backend coverage, security and Unit SLA gates; pre-execution clarification and actual implementation verification remain pending. -->
+
+---
+
+## Session Checkpoint: 2026-10-26: Homepage Slider Clarification
+
+- **Active Memory Path:** `instructions/memory.instructions.md`
+- **Current SDLC Phase:** Clarification finalized; plan revision pending before implementation.
+- **Active Artifacts:**
+  - `spec/spec-feature-homepage-slider.md`: upstream specification, unchanged by clarification.
+  - `plan/homepage-slider.md`: version 1.2; session decisions not yet incorporated.
+  - `docs/audit/clarification-report-homepage-slider-2026-10-26.md`: iteration 1, readiness 90/100, finalized after explicit user PROCEED.
+- **Achieved Milestones:**
+  - Resolved the baseline coverage stop condition and fail-closed PNG/WebP animation eligibility through explicit user choices.
+  - Saved the clarification report and this append-only checkpoint with user authorization.
+  - No application code, specification, or implementation plan was changed; no tests or terminal commands were executed.
+- **Dead-Ends (Do NOT Repeat):**
+  - None newly established. Inspection feasibility and actual coverage remain unverified.
+- **Updated Files:**
+  - `docs/audit/clarification-report-homepage-slider-2026-10-26.md`: decisions, test seams, auto-resolved details, and handoff.
+  - `instructions/memory.instructions.md`: appended this checkpoint without changing earlier entries.
+- **Decisions Made:**
+  - C-01, user option A: if either backend or frontend baseline line coverage is below 75%, stop before Slice 1. Resume only after separately approved remediation meets the gate.
+  - C-02, user option A: accept PNG/WebP selection only when inspection confirms a static image. Reject animation or indeterminate status. JPEG retains ordinary image validation.
+  - After PROCEED, auto-resolved minor details: use existing 422 field errors without partial writes; escalate missing inspection capability rather than adding unauthorized dependencies; correct 2A/3A packet impact for OpenAPI work; preserve ADR-002 escalation boundaries.
+  - Readiness 90/100 assesses clarified requirements, not passing implementation or authorization to waive delivery gates.
+- **Next Action / Pending:**
+  - Use `/tdd-plan-tasks` with the plan, specification, and saved clarification report to incorporate C-01/C-02 and packet-impact corrections without discarding unchecked tasks.
+  - Verify the revised artifact before `/tdd-write-code`; establish actual baselines and inspection capability before claiming execution readiness.
+  - No commit, push, release, deployment, production migration, or code implementation is authorized by checkpoint persistence.
+
+<!-- checkpoint-tail: Homepage slider clarification finalized at 90/100; stop before Slice 1 on baseline coverage below 75% and reject PNG/WebP without confirmed static status; plan incorporation and implementation verification remain pending. -->
+
+---
+
+## Session Checkpoint: 2026-10-26: Homepage Slider Plan v1.3
+
+- **Active Memory Path:** `instructions/memory.instructions.md`
+- **Current SDLC Phase:** Planning remediation complete; user requested implementation, starting with Step 0 gates.
+- **Active Artifacts:**
+  - `spec/spec-feature-homepage-slider.md`: unchanged upstream contract.
+  - `plan/homepage-slider.md`: version 1.3, uncommitted on `feature/homepage-slider`.
+  - `docs/audit/clarification-report-homepage-slider-2026-10-26.md`: document-level remediation marked resolved; original assessment retained.
+- **Achieved Milestones:**
+  - Incorporated C-01 start gate and C-02 confirmed-static PNG/WebP rule, with capability escalation and 422/no-write tests planned.
+  - Split 2A documentation into dependent 2A-doc; corrected 3A to five files and bounded optional documentation annotations.
+  - Retained all 103 original unchecked task headers and five vertical slices; the revised plan has 111 unchecked tasks.
+  - `git diff --check` and structural checks passed. Markdownlint was unavailable. No application tests or coverage measurements were run during plan revision.
+- **Dead-Ends (Do NOT Repeat):**
+  - Do not confuse author readiness scores or structural documentation checks with passing implementation gates.
+- **Updated Files:**
+  - `plan/homepage-slider.md`: version 1.3 remediation.
+  - `docs/audit/clarification-report-homepage-slider-2026-10-26.md`: remediation status with author self-assessment.
+  - `instructions/memory.instructions.md`: this user-authorized append-only checkpoint.
+- **Decisions Made:**
+  - Projected author readiness is 95/100 (38/40 completeness, 29/30 clarity, 28/30 alignment), not independent approval or runtime evidence.
+  - The user requested saving memory before proceeding to implementation. Begin with Step 0, not application code.
+  - C-01 remains binding: if either full-suite baseline line coverage is below 75%, stop before Slice 1 for separately approved remediation. Missing measurements are BLOCKED.
+  - C-02 capability remains unverified. Do not assume metadata, decoder availability, or MIME checks establish static PNG/WebP content.
+- **Next Action / Pending:**
+  - Preserve existing uncommitted documentation and record baseline HEAD/status. Follow the implementation plan's planning-artifact commit prerequisite before application edits.
+  - Establish full backend/frontend coverage and other Step 0 baselines safely. Stop on a failed start gate rather than expanding scope or weakening thresholds.
+  - No application code, commit, push, deployment, production migration, or release occurred during plan revision.
+
+<!-- checkpoint-tail: Plan v1.3 incorporates C-01/C-02 and packet sizing on feature/homepage-slider; user requested memory first then implementation, which must start with actual Step 0 gates before any application changes. -->
+
+---
+
+## Session Checkpoint: 2026-10-26: Homepage Slider Step 0 Blocked
+
+- **Active Memory Path:** `instructions/memory.instructions.md`
+- **Current SDLC Phase:** Implementation preflight; stopped before Slice 1.
+- **Active Artifacts:**
+  - `plan/homepage-slider.md`: v1.3 with baseline HEAD/status and C-01 checked; remaining incomplete gates unchecked.
+  - `plan/homepage-slider-verification.md`: measured baseline results, audit findings, tooling recovery, and C-02 evidence.
+  - Branch `feature/homepage-slider`, HEAD `505d5a64da78fd09045cdc706e143dd22dccc296`; documentation remains uncommitted.
+- **Achieved Milestones:**
+  - Frontend: 145 test files, 1,433 tests passed; V8 line coverage 77.37%, branch coverage 68.08%; exit 0. The 75% line floor passes; 80% line and 75% branch targets are missed.
+  - Backend: 1,516 tests, 8,209 assertions passed with PCOV; line coverage 87.4%, exit 0. Both the 75% floor and 85% target pass.
+  - Backend Unit suite with PCOV disabled: 186 tests, 570 assertions passed; wall time 4.40s, meeting the <10s target and <30s floor.
+  - Existing frontend API-type check passed. Backend export drift, MySQL, build, browser, lint and typecheck were not verified during this preflight.
+- **Dead-Ends (Do NOT Repeat):**
+  - Backend coverage exceeded the initial 120s timeout, then completed tests but exhausted Artisan's default 128 MB memory while loading the coverage report. After the mandatory loop-breaker, source inspection established the report-load cause. A full rerun with parent `php -d memory_limit=1G -d pcov.enabled=1 artisan test --coverage --min=75` passed without editing configuration or thresholds.
+- **Updated Files:**
+  - `plan/homepage-slider-verification.md`: new preflight evidence report.
+  - `plan/homepage-slider.md`: recorded partial Step 0 completion and blockers.
+  - `instructions/memory.instructions.md`: saved this execution checkpoint following the user's memory-and-implementation request.
+- **Decisions Made:**
+  - C-01 passes on measured baseline coverage; it is not the current blocker.
+  - npm audit fails: full dependency tree has five moderate, four high, one critical; production tree has one critical affecting Next.js 16.3.8. Composer audit exits 1 with three advisories, two with unknown severity. These are registry-reported findings, not an independent exploitability assessment.
+  - C-02 remains BLOCKED: the inspected MediaFile/upload seams only establish MIME/storage metadata, and no authoritative static PNG/WebP inspection seam was found in backend application code. Imagick is not loaded. Do not equate these observations with proof that all vendor capabilities are absent.
+  - No application code, feature tests, package/lockfile changes, commit, push, release, deployment, or production migration was performed.
+- **Next Action / Pending:**
+  - Obtain separately approved dependency-security remediation; do not run automatic fixes or expand slider scope silently.
+  - Obtain an explicit feasibility/scope decision for a bounded PNG/WebP inspection seam and its test/file impact, or verify a suitable existing seam before application edits.
+  - Obtain explicit permission before committing the pending planning artifacts; then recheck relevant baselines and resume TDD only after required gates are satisfied.
+
+<!-- checkpoint-tail: Slider implementation stopped before Slice 1: coverage floors pass (backend 87.4%, frontend 77.37%) but audits fail and confirmed-static PNG/WebP inspection is not established; evidence saved in plan/homepage-slider-verification.md, no application changes. -->
+
+---
