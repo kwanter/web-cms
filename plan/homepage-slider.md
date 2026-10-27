@@ -1015,21 +1015,27 @@ Owner: designer. Size M, four files:
 
 - Modify public slider/test and admin editor/test.
 
-- [ ] RED: active/inactive image errors remove only the failed item, last-image
+- [x] RED: active/inactive image errors remove only the failed item, last-image
   failure hides the Section, one remaining item becomes static, replacing a
   failed URL under the same ID recovers, and unrelated images/CTAs remain.
-- [ ] RED: editing an image-less slide loads text, reports missing media,
+- [x] RED: editing an image-less slide loads text, reports missing media,
   permits safe text edits/deactivation, rejects activation without replacement,
   and succeeds after picking a valid replacement. Test network errors and retry.
-- [ ] GREEN: track failure identity by slide ID plus URL, normalize the active
+- [x] GREEN: track failure identity by slide ID plus URL, normalize the active
   item after removal, and let the playback predicate cancel timers when count
   falls below two. Keep public API failures under existing homepage error
   policy. Do not invent fallback slides or images.
-- [ ] VERIFY: component/editor tests and browser interception of one failing
+- [x] VERIFY: component/editor tests and browser interception of one failing
   image request, followed by real CMS image replacement and recovery.
-- [ ] COMMIT: `fix(slider): recover from failed images without losing slide content`.
+- [x] COMMIT: `fix(slider): recover from failed images without losing slide content`.
 - [ ] PHASE GATE: run full suites and demonstrate media guard/repair behavior,
   then confirm final verification.
+
+Local gates and demonstration passed on 2026-10-27: 127 focused tests, 1,591
+frontend tests, and 1,623 backend tests / 9,102 assertions. Review returned SHIP.
+Real image interception, media-delete protection, CMS replacement, and normal
+ISR recovery passed. MySQL CI from 4A remains required before merge. Slice 5
+still requires operator confirmation; push timing is separately unresolved.
 
 ### Slice 5: Verify the integrated publishing experience
 

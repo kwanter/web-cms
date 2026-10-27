@@ -10,6 +10,14 @@ import styles from "./homepage-slider.module.css";
 
 import type { HomepageSliderSection } from "@/lib/cms-types";
 
+type SliderItem = HomepageSliderSection["items"][number];
+
+/** Failure identity is the slide ID plus its exact URL, so a replacement
+ * image under the same ID recovers instead of inheriting the old failure. */
+function imageIdentity(item: SliderItem): string {
+  return `${item.id}:${item.imageUrl}`;
+}
+
 /**
  * Public homepage information slider. Packet 3C adds governed autoplay: the
  * playback hook owns timers, hover/focus/visibility blockers, and both
@@ -21,45 +29,80 @@ import type { HomepageSliderSection } from "@/lib/cms-types";
  * without controls or timers; two or more render wrapping previous/next
  * buttons plus per-slide indicators. Titles and descriptions render through
  * JSX default escaping — never injected HTML.
+ *
+ * Packet 4B: a failing active image excludes exactly its own ID+URL identity
+ * from the usable collection, and the empty/single rules recompute from the
+ * survivors (section hidden, controls and timers dropped below two items).
+ * No hidden image is ever preloaded: the error handler exists only on the
+ * mounted active slide, and the media element is keyed by identity so a
+ * replaced URL remounts fresh instead of replaying the old failure.
  */
 export function HomepageSlider({ section }: { section?: HomepageSliderSection | null }) {
   const items = useMemo(() => section?.items ?? [], [section]);
   const [activeId, setActiveId] = useState<number | null>(items[0]?.id ?? null);
   const [announcing, setAnnouncing] = useState(false);
+  const [failedIdentities, setFailedIdentities] = useState<ReadonlySet<string>>(
+    () => new Set<string>(),
+  );
 
-  // Drop the remembered identity while the collection is empty so a later
+  const usableItems = useMemo(
+    () => items.filter((item) => !failedIdentities.has(imageIdentity(item))),
+    [items, failedIdentities],
+  );
+
+  // Drop the remembered identity while no usable slide remains so a later
   // refetch starts from the first slide instead of resurrecting a stale one.
-  if (items.length === 0 && (activeId !== null || announcing)) {
+  if (usableItems.length === 0 && (activeId !== null || announcing)) {
     setActiveId(null);
     setAnnouncing(false);
   }
 
+  // Failed identities never seen in the current collection cannot matter:
+  // prune them so the failure state stays bounded by the live props.
+  if (failedIdentities.size > 0) {
+    const present = new Set(items.map(imageIdentity));
+    const pruned = [...failedIdentities].filter((identity) => present.has(identity));
+    if (pruned.length !== failedIdentities.size) {
+      setFailedIdentities(new Set(pruned));
+    }
+  }
+
+  const markImageFailed = useCallback((item: SliderItem) => {
+    const identity = imageIdentity(item);
+    setFailedIdentities((previous) => {
+      if (previous.has(identity)) return previous;
+      const next = new Set(previous);
+      next.add(identity);
+      return next;
+    });
+  }, []);
+
   // Automatic advance: resolves the next surviving identity against the
-  // current collection and stays silent — rotations never announce and never
-  // pause explicitly (the playback governor keeps its own state).
+  // current usable collection and stays silent — rotations never announce and
+  // never pause explicitly (the playback governor keeps its own state).
   const advance = useCallback(() => {
     setActiveId((current) => {
-      const matched = items.findIndex((item) => item.id === current);
+      const matched = usableItems.findIndex((item) => item.id === current);
       const index = matched >= 0 ? matched : 0;
-      const next = items[(index + 1) % items.length];
+      const next = usableItems[(index + 1) % usableItems.length];
       return next ? next.id : current;
     });
     setAnnouncing(false);
-  }, [items]);
+  }, [usableItems]);
 
   const playback = useHomepageSliderPlayback({
     enabled: section?.autoplay ?? false,
     intervalMs: section?.intervalMs ?? 0,
-    count: items.length,
+    count: usableItems.length,
     onAdvance: advance,
   });
 
-  if (items.length === 0) return null;
+  if (usableItems.length === 0) return null;
 
-  const matchedIndex = items.findIndex((item) => item.id === activeId);
+  const matchedIndex = usableItems.findIndex((item) => item.id === activeId);
   const activeIndex = matchedIndex >= 0 ? matchedIndex : 0;
-  const active = items[activeIndex]!;
-  const total = items.length;
+  const active = usableItems[activeIndex]!;
+  const total = usableItems.length;
   const position = activeIndex + 1;
 
   const select = (id: number) => {
@@ -69,7 +112,7 @@ export function HomepageSlider({ section }: { section?: HomepageSliderSection | 
   };
 
   const step = (offset: number) => {
-    const target = items[(activeIndex + offset + total) % total];
+    const target = usableItems[(activeIndex + offset + total) % total];
     if (target) select(target.id);
   };
 
@@ -85,12 +128,14 @@ export function HomepageSlider({ section }: { section?: HomepageSliderSection | 
         <figure className={styles.slide}>
           <div className={styles.media}>
             <Image
+              key={imageIdentity(active)}
               src={active.imageUrl}
               alt={active.imageAlt}
               fill
               loading="lazy"
               sizes="(max-width: 1424px) calc(100vw - 32px), 1392px"
               className={styles.image}
+              onError={() => markImageFailed(active)}
             />
           </div>
           <div className={styles.panel}>
@@ -109,7 +154,7 @@ export function HomepageSlider({ section }: { section?: HomepageSliderSection | 
               Sebelumnya
             </button>
             <div className={styles.indicators}>
-              {items.map((item, index) => (
+              {usableItems.map((item, index) => (
                 <button
                   key={item.id}
                   type="button"
