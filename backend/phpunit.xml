@@ -21,6 +21,10 @@
         <ini name="memory_limit" value="1G"/>
         <env name="APP_KEY" value="base64:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="/>
         <env name="APP_ENV" value="testing"/>
+        <!-- Pin the app origin to loopback so EnsureApiHost's testing exemption
+             applies; a dev .env APP_URL pointing at a production host would
+             otherwise 404 every API request under test. -->
+        <env name="APP_URL" value="http://localhost" force="true"/>
         <env name="APP_MAINTENANCE_DRIVER" value="file"/>
         <env name="BCRYPT_ROUNDS" value="4"/>
         <env name="BROADCAST_CONNECTION" value="null"/>
