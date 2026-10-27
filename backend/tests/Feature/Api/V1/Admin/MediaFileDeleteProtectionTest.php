@@ -2,12 +2,14 @@
 
 namespace Tests\Feature\Api\V1\Admin;
 
+use App\Models\HomepageSlide;
 use App\Models\MediaFile;
 use App\Models\Post;
 use App\Models\User;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Storage;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
 /**
@@ -35,6 +37,56 @@ class MediaFileDeleteProtectionTest extends TestCase
     private function admin(): User
     {
         return User::factory()->create(['role' => 'admin_it']);
+    }
+
+    public function test_usage_reports_an_inactive_slide_only_reference_without_new_usage_list_keys(): void
+    {
+        $admin = $this->admin();
+        $file = MediaFile::factory()->create(['uploaded_by' => $admin->id]);
+        HomepageSlide::factory()->create(['media_file_id' => $file->id, 'is_active' => false]);
+        $response = $this->actingAs($admin, 'sanctum')->getJson("/api/v1/admin/media-files/{$file->id}/usage")
+            ->assertOk()->assertJsonPath('total_references', 1)->assertJsonPath('safe_to_delete', false);
+        $this->assertEqualsCanonicalizing(['posts', 'pages', 'collections'], array_keys($response->json('usage')));
+        $this->assertSame([], $response->json('usage.posts'));
+        $this->assertSame([], $response->json('usage.collections'));
+        $this->assertTrue($file->is_used);
+        $this->assertSame(1, $file->usage_count);
+    }
+
+    #[DataProvider('slideProtectedDeletePaths')]
+    public function test_slide_references_protect_each_admin_delete_path(string $path): void
+    {
+        $admin = $this->admin();
+        $file = MediaFile::factory()->create(['uploaded_by' => $admin->id, 'disk' => 'public']);
+        Storage::disk('public')->put($file->path, 'shared slide bytes');
+        HomepageSlide::factory()->create(['media_file_id' => $file->id, 'is_active' => false]);
+        $this->actingAs($admin, 'sanctum');
+        if (in_array($path, ['empty-trash', 'purge-expired'], true)) {
+            $file->delete();
+            $file->forceFill(['deleted_at' => now()->subDays(31), 'trash_expires_at' => now()->subDay()])->save();
+        }
+        if ($path === 'destroy') {
+            $this->deleteJson("/api/v1/admin/media-files/{$file->id}")->assertUnprocessable()->assertJsonPath('safe_to_delete', false);
+        } elseif ($path === 'trash') {
+            $this->postJson("/api/v1/admin/media-files/{$file->id}/trash")->assertUnprocessable()->assertJsonPath('safe_to_delete', false);
+        } elseif ($path === 'purge-expired') {
+            $this->artisan('media:purge-expired-trash')->assertSuccessful();
+        } else {
+            $this->postJson('/api/v1/admin/media-files/'.$path, ['ids' => [$file->id]])->assertOk()
+                ->assertJsonPath($path === 'bulk-trash' ? 'trashed' : 'deleted', 0)
+                ->assertJsonPath('protected.0', $file->id);
+        }
+        $persisted = MediaFile::withTrashed()->find($file->id);
+        $this->assertNotNull($persisted);
+        $this->assertSame(in_array($path, ['empty-trash', 'purge-expired'], true), $persisted->trashed());
+        $this->assertSame('shared slide bytes', Storage::disk('public')->get($file->path));
+    }
+
+    public static function slideProtectedDeletePaths(): array
+    {
+        return array_map(fn (string $path): array => [$path], [
+            'destroy', 'trash', 'bulk-delete', 'bulk-trash', 'empty-trash', 'purge-expired',
+        ]);
     }
 
     private function referencedFile(User $uploader): MediaFile

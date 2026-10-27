@@ -429,7 +429,7 @@ class MediaFileService
                 'pages' => $pages->values(),
                 'collections' => $collections,
             ],
-            'total_references' => $posts->count() + $collections->count(),
+            'total_references' => $this->usageResolver->totalReferences($mediaFile),
             'safe_to_delete' => $this->usageResolver->isSafeToDelete($mediaFile),
         ];
     }

@@ -26,4 +26,9 @@ class PublicCacheObserver
     {
         app(PublicCacheInvalidator::class)->invalidate();
     }
+
+    public function restored(Model $model): void
+    {
+        app(PublicCacheInvalidator::class)->invalidate();
+    }
 }
