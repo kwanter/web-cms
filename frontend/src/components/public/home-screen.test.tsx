@@ -165,7 +165,7 @@ describe("home screen Lampiran II section order", () => {
   });
   afterEach(cleanup);
 
-  it("orders banner before services before maklumat before news before announcements before RSS before schedule before gallery before contact", () => {
+  it("orders banner before services, maklumat, news, announcements, RSS, schedule and gallery", () => {
     const { container } = renderRichHome();
 
     const order = [
@@ -176,7 +176,6 @@ describe("home screen Lampiran II section order", () => {
       ["rss", ".home-rss-groups"],
       ["jadwal", ".home-schedule-section"],
       ["galeri", ".media-grid"],
-      ["kontak", ".home-contact"],
     ].map(([name, selector]) => {
       const node = container.querySelector(selector);
       if (!node) throw new Error(`home section "${name}" (${selector}) is missing`);
@@ -260,18 +259,10 @@ describe("home screen Lampiran II section order", () => {
     expect(group?.closest(".home-rss-groups")).not.toBeNull();
   });
 
-  it("shows configured contact data and an honest empty state when nothing is configured", () => {
-    renderRichHome();
-    expect(screen.getByText("(0543) 21012")).toBeInTheDocument();
-    expect(screen.getByText("pn.tanahgrogot@example.test")).toBeInTheDocument();
-
-    cleanup();
-    render(
-      <PublicTranslationProvider>
-        <HomeScreen data={{ ...richHomeData, settings: {} }} />
-      </PublicTranslationProvider>,
-    );
-    expect(screen.getByText(/belum tersedia/i)).toBeInTheDocument();
+  it("does not render the duplicate contact widget on the homepage", () => {
+    const { container } = renderRichHome();
+    expect(container.querySelector(".home-contact")).toBeNull();
+    expect(screen.queryByRole("heading", { name: "Kontak" })).not.toBeInTheDocument();
   });
 
   it("keeps missing news and announcements honest instead of fabricating entries", () => {

@@ -23,6 +23,8 @@ export interface UseSettingsFormOptions {
   transform?: (key: string, value: string) => string;
   /** Pre-save validation; return an error message to abort the save. */
   validate?: (values: Record<string, string>) => string | null;
+  /** Select or transform values before saving, without changing form state. */
+  preparePayload?: (values: Record<string, string>) => Record<string, string>;
   /** Skip the protected load until true (auth-gated pages). Defaults to true. */
   enabled?: boolean;
   successMessage: string;
@@ -49,6 +51,7 @@ export function useSettingsForm({
   defaults,
   transform,
   validate,
+  preparePayload,
   enabled = true,
   successMessage,
   errorMessage,
@@ -127,9 +130,10 @@ export function useSettingsForm({
     // auth-disabled) load there is no reliable snapshot to PUT.
     if (!enabled || loading || loadError) return;
 
-    const payload = keys
+    const selected = keys
       ? Object.fromEntries(keys.map((key) => [key, values[key] ?? defaults?.[key] ?? ""]))
       : values;
+    const payload = preparePayload ? preparePayload(selected) : selected;
 
     const validationError = validate?.(payload) ?? null;
     if (validationError) {
@@ -148,7 +152,7 @@ export function useSettingsForm({
     } finally {
       setSaving(false);
     }
-  }, [enabled, keys, values, defaults, validate, successMessage, errorMessage, loading, loadError]);
+  }, [enabled, keys, values, defaults, validate, preparePayload, successMessage, errorMessage, loading, loadError]);
 
   const refetch = useCallback(() => setRequest((current) => ({ ...current, key: current.key + 1 })), []);
 

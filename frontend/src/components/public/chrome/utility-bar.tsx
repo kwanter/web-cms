@@ -41,9 +41,6 @@ export function UtilityBar({ settings }: { settings: SiteSettingsView }) {
 
         {/* Social links right */}
         <div className="utility-bar__social">
-          {Object.entries(settings.integrityLogos ?? {}).map(([label, src]) => (
-            src ? <IntegrityLogo key={`${label}:${src}`} src={src} label={label} /> : null
-          ))}
           {Object.entries(settings.socialLinks).map(([label, href]) => (
             <a
               key={label}
@@ -55,6 +52,9 @@ export function UtilityBar({ settings }: { settings: SiteSettingsView }) {
             >
               <SocialIcon platform={label} />
             </a>
+          ))}
+          {Object.entries(settings.integrityLogos ?? {}).map(([label, src]) => (
+            src ? <IntegrityLogo key={`${label}:${src}`} src={src} label={label} /> : null
           ))}
         </div>
       </div>

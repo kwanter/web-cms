@@ -1,5 +1,6 @@
 "use client";
 
+import { ImagePlus } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { useState } from "react";
@@ -40,9 +41,9 @@ export default function PersonnelProfileEditor({ profileId }: { profileId?: numb
   });
   useFormDirty({ ...form, photo: photo?.name ?? null }, !loading);
 
-  if (loading) return <p role="status">Memuat profil...</p>;
+  if (loading) return <p role="status" className="text-muted-foreground">Memuat profil...</p>;
   return (
-    <form className="max-w-2xl space-y-6" onSubmit={event => {
+    <form aria-labelledby="personnel-profile-title" className="max-w-2xl space-y-6 lg:max-w-4xl" onSubmit={event => {
       event.preventDefault();
       void submit(async () => {
         const data = new FormData();
@@ -51,27 +52,61 @@ export default function PersonnelProfileEditor({ profileId }: { profileId?: numb
         await adminFormRequest(`admin/personnel-profiles${profileId ? `/${profileId}` : ""}`, { method: profileId ? "PUT" : "POST", formData: data });
       });
     }}>
-      <h1 className="text-2xl font-bold">{profileId ? "Edit Profil" : "Tambah Profil"}</h1>
-      <p className="text-sm text-muted-foreground">Hanya satu Role Model boleh aktif. Agen Perubahan dapat memiliki beberapa profil aktif.</p>
-      {error && <p role="alert" className="text-destructive">{error}</p>}
-      <div className="space-y-2"><Label htmlFor="category">Kategori</Label>
-        <select id="category" className="min-h-11 w-full rounded-md border bg-background px-3" value={form.category} onChange={e => setField("category", e.target.value === "role_model" ? "role_model" : "change_agent")}>
-          <option value="role_model">Role Model</option><option value="change_agent">Agen Perubahan</option>
-        </select>
+      <div className="space-y-1">
+        <h1 id="personnel-profile-title" className="text-2xl font-bold">{profileId ? "Edit Profil" : "Tambah Profil"}</h1>
+        <p className="text-sm text-muted-foreground">Hanya satu Role Model boleh aktif. Agen Perubahan dapat memiliki beberapa profil aktif.</p>
       </div>
-      <div className="space-y-2"><Label htmlFor="name">Nama</Label><Input id="name" required maxLength={255} value={form.name} onChange={e => setField("name", e.target.value)} /></div>
-      <div className="space-y-2"><Label htmlFor="position">Jabatan</Label><Input id="position" required maxLength={255} value={form.position} onChange={e => setField("position", e.target.value)} /></div>
-      <div className="space-y-2"><Label htmlFor="period">Periode</Label><Input id="period" required maxLength={100} value={form.period} onChange={e => setField("period", e.target.value)} placeholder="Contoh: Semester II 2026" /></div>
-      <div className="space-y-2"><Label htmlFor="photo">Foto</Label><Input id="photo" type="file" accept="image/jpeg,image/png,image/webp" required={!profileId} onChange={e => {
-        const file = e.target.files?.[0] ?? null;
-        if (preview.startsWith("blob:")) revoke(preview);
-        setPhoto(file);
-        setPreview(file ? (create(file) ?? "") : "");
-      }} /><p className="text-sm text-muted-foreground">JPEG, PNG atau WebP, maksimal 5 MB.</p>
-      {preview && <Image src={preview} alt="Pratinjau foto profil" width={160} height={200} unoptimized className="h-48 w-40 rounded-md object-contain" />}</div>
-      <div className="space-y-2"><Label htmlFor="sort_order">Urutan</Label><Input id="sort_order" type="number" min={0} max={2147483647} required value={form.sort_order} onChange={e => setField("sort_order", Number(e.target.value))} /></div>
-      <div className="flex min-h-11 items-center gap-3"><input id="is_active" type="checkbox" checked={form.is_active} onChange={e => setField("is_active", e.target.checked)} /><Label htmlFor="is_active">Tampilkan di sidebar</Label></div>
-      <div className="flex gap-3"><Button type="submit" disabled={saving}>{saving ? "Menyimpan..." : "Simpan"}</Button><Button type="button" variant="outline" asChild><Link href="/cms/dashboard/personnel-profiles">Batal</Link></Button></div>
+      {error && <p role="alert" className="text-destructive">{error}</p>}
+
+      <div className="grid gap-6 lg:grid-cols-2 lg:items-start">
+        <section aria-labelledby="profile-details-title" className="space-y-4">
+          <h2 id="profile-details-title" className="text-lg font-semibold">Data profil</h2>
+          <div className="space-y-2"><Label htmlFor="category">Kategori</Label>
+            <select id="category" className="min-h-11 w-full rounded-md border bg-background px-3" value={form.category} onChange={e => setField("category", e.target.value === "role_model" ? "role_model" : "change_agent")}>
+              <option value="role_model">Role Model</option>
+              <option value="change_agent">Agen Perubahan</option>
+            </select>
+          </div>
+          <div className="space-y-2"><Label htmlFor="name">Nama</Label><Input id="name" className="min-h-11" required maxLength={255} value={form.name} onChange={e => setField("name", e.target.value)} /></div>
+          <div className="space-y-2"><Label htmlFor="position">Jabatan</Label><Input id="position" className="min-h-11" required maxLength={255} value={form.position} onChange={e => setField("position", e.target.value)} /></div>
+          <div className="space-y-2"><Label htmlFor="period">Periode</Label><Input id="period" className="min-h-11" required maxLength={100} value={form.period} onChange={e => setField("period", e.target.value)} placeholder="Contoh: Semester II 2026" /></div>
+        </section>
+
+        <div className="space-y-6">
+          <section aria-labelledby="profile-photo-title" className="space-y-2">
+            <h2 id="profile-photo-title" className="text-lg font-semibold">Foto profil</h2>
+            <div className="space-y-2"><Label htmlFor="photo">Foto</Label><Input id="photo" type="file" accept="image/jpeg,image/png,image/webp" required={!profileId} onChange={e => {
+              const file = e.target.files?.[0] ?? null;
+              if (preview.startsWith("blob:")) revoke(preview);
+              setPhoto(file);
+              setPreview(file ? (create(file) ?? "") : "");
+            }} /><p className="text-sm text-muted-foreground">JPEG, PNG atau WebP, maksimal 5 MB.</p>
+              <div className="flex justify-center pt-2">
+                {preview ? (
+                  <Image src={preview} alt="Pratinjau foto profil" width={240} height={320} unoptimized className="aspect-[3/4] w-56 rounded-md border object-cover object-center" />
+                ) : (
+                  <div className="flex aspect-[3/4] w-56 flex-col items-center justify-center gap-2 rounded-md border border-dashed p-4 text-center">
+                    <ImagePlus className="h-8 w-8 text-muted-foreground" aria-hidden="true" />
+                    <p className="text-sm font-medium text-muted-foreground">Belum ada foto</p>
+                    <p className="text-xs text-muted-foreground">Rasio 3:4, dipotong otomatis di tengah.</p>
+                  </div>
+                )}
+              </div>
+            </div>
+          </section>
+
+          <section aria-labelledby="profile-display-title" className="space-y-4">
+            <h2 id="profile-display-title" className="text-lg font-semibold">Pengaturan tampilan</h2>
+            <div className="space-y-2"><Label htmlFor="sort_order">Urutan</Label><Input id="sort_order" className="min-h-11" type="number" min={0} max={2147483647} required value={form.sort_order} onChange={e => setField("sort_order", Number(e.target.value))} /></div>
+            <div className="flex min-h-11 items-center gap-3"><input id="is_active" type="checkbox" checked={form.is_active} onChange={e => setField("is_active", e.target.checked)} /><Label htmlFor="is_active">Tampilkan di sidebar</Label></div>
+          </section>
+        </div>
+      </div>
+
+      <div className="flex gap-3">
+        <Button type="submit" className="min-h-11" disabled={saving}>{saving ? "Menyimpan..." : "Simpan"}</Button>
+        <Button type="button" variant="outline" className="min-h-11" asChild><Link href="/cms/dashboard/personnel-profiles">Batal</Link></Button>
+      </div>
     </form>
   );
 }

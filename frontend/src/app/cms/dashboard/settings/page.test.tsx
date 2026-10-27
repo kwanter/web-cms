@@ -66,6 +66,50 @@ describe("SettingsPage", () => {
   });
   afterEach(cleanup);
 
+  it("edits six named RSS feeds without dropping additional sources", async () => {
+    const sources = {
+      "Berita Mahkamah Agung RI": "https://court.example/ma-news",
+      "Berita Badilum": "https://court.example/badilum-news",
+      "Pengumuman Mahkamah Agung RI": "https://court.example/ma-announcements",
+      "Pengumuman Badilum": "https://court.example/badilum-announcements",
+      "Berita PT Samarinda": "https://court.example/pt-news",
+      "Pengumuman PT Samarinda": "https://court.example/pt-announcements",
+      "Sumber tambahan": "https://court.example/extra",
+    };
+    vi.mocked(adminRequest).mockResolvedValue({ integrations: [
+      { group: "integrations", key: "rss_sources", value: JSON.stringify(sources), is_public: true },
+    ] });
+    render(<SettingsPage />);
+
+    expect(await screen.findByLabelText("Berita Mahkamah Agung")).toHaveValue(sources["Berita Mahkamah Agung RI"]);
+    expect(screen.getByLabelText("Berita Badilum")).toHaveValue(sources["Berita Badilum"]);
+    expect(screen.getByLabelText("Pengumuman Mahkamah Agung")).toHaveValue(sources["Pengumuman Mahkamah Agung RI"]);
+    expect(screen.getByLabelText("Pengumuman Badilum")).toHaveValue(sources["Pengumuman Badilum"]);
+    expect(screen.getByLabelText("Berita PT")).toHaveValue(sources["Berita PT Samarinda"]);
+    expect(screen.getByLabelText("Pengumuman PT")).toHaveValue(sources["Pengumuman PT Samarinda"]);
+    fireEvent.change(screen.getByLabelText("Berita PT"), { target: { value: "https://court.example/updated" } });
+    fireEvent.click(screen.getByRole("button", { name: "Simpan Semua" }));
+
+    await waitFor(() => expect(adminUpdateSettings).toHaveBeenCalledTimes(1));
+    const saved = JSON.parse(vi.mocked(adminUpdateSettings).mock.calls[0][0].rss_sources);
+    expect(saved).toEqual({ ...sources, "Berita PT Samarinda": "https://court.example/updated" });
+  });
+
+  it("saves unrelated settings without replacing unrecognized RSS sources", async () => {
+    const sources = { "Custom source": "https://court.example/custom" };
+    vi.mocked(adminRequest).mockResolvedValue({ integrations: [
+      { group: "integrations", key: "rss_sources", value: JSON.stringify(sources), is_public: true },
+      { group: "integrations", key: "site_name", value: "Original", is_public: true },
+    ] });
+    render(<SettingsPage />);
+
+    expect(await screen.findByText(/sumber RSS.*tidak dapat dikenali/i)).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText("Site Name"), { target: { value: "Updated" } });
+    fireEvent.click(screen.getByRole("button", { name: "Simpan Semua" }));
+    await waitFor(() => expect(adminUpdateSettings).toHaveBeenCalledTimes(1));
+    expect(vi.mocked(adminUpdateSettings).mock.calls[0][0]).toEqual({ site_name: "Updated" });
+  });
+
   it("edits court schedules independently without overwriting the PTSP schedule", async () => {
     const keys = ["court_work_hours_mon_thu", "court_break_hours_mon_thu", "court_work_hours_fri", "court_break_hours_fri"];
     vi.mocked(adminRequest).mockResolvedValue({ contact: [

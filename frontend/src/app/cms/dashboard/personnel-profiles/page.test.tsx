@@ -35,6 +35,16 @@ it("offers create/edit and confirms before deleting an archived profile", async 
   await waitFor(() => expect(adminDelete).toHaveBeenCalledWith("admin/personnel-profiles", 7));
 });
 
+it("shows a visible edit action beside delete for each profile", async () => {
+  render(<PersonnelProfilesPage />);
+
+  const row = (await screen.findByRole("button", { name: "Hapus Siti" })).closest("tr");
+  expect(row).not.toBeNull();
+  const edit = within(row!).getByRole("link", { name: "Edit profil Siti" });
+  expect(edit).toHaveTextContent("Edit");
+  expect(edit).toHaveAttribute("href", "/cms/dashboard/personnel-profiles/7/edit");
+});
+
 it("shows backend list errors with a retry action", async () => {
   vi.mocked(adminList).mockRejectedValue(new Error("Server unavailable"));
   render(<PersonnelProfilesPage />);
