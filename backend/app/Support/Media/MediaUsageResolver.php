@@ -157,7 +157,7 @@ class MediaUsageResolver
             $used[(int) $id] = true;
         }
 
-        $slideIds = HomepageSlide::query()->whereIn('media_file_id', $ids)
+        $slideIds = HomepageSlide::query()->withoutGlobalScope('display-order')->whereIn('media_file_id', $ids)
             ->distinct()->pluck('media_file_id');
         foreach ($slideIds as $id) {
             $used[(int) $id] = true;
