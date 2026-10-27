@@ -1,0 +1,21 @@
+frontend/src/components/youtube-carousel.tsx
+  s_3b47aec2141b40::t_cfac0117898e44 37
+frontend/src/components/youtube-carousel.test.tsx
+  s_3b47aec2141b40::t_e8e1294017299e 1-24
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "42db8ea8a543e7e9cf23c508c76a2293f375e5f2",
+  "prompts": {},
+  "sessions": {
+    "s_3b47aec2141b40": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_e8a44bbc7ffeOs487cleBghvzO",
+        "model": "unknown"
+      },
+      "human_author": "ragrin <kwanterpepen@gmail.com>"
+    }
+  }
+}
