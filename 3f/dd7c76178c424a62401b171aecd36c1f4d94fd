@@ -1,0 +1,75 @@
+frontend/src/components/public/chrome/utility-bar.tsx
+  s_3b47aec2141b40::t_9e42efed12e539 56-57
+  s_3b47aec2141b40::t_7a438b92ea8319 58
+frontend/src/hooks/use-settings-form.ts
+  s_3b47aec2141b40::t_326d139cf7c600 26-27,54,133,136,155
+frontend/src/components/cms/personnel-profile-editor.tsx
+  s_3bdf080cb5e6e4::t_46b8a331331f6b 3
+  s_3bdf080cb5e6e4::t_bd78e9a821415d 44,46,55-58,60-108
+frontend/src/lib/cms-dashboard-nav-order.test.ts
+  s_3b47aec2141b40::t_bb48b84358a7fe 1-12
+frontend/src/components/cms/personnel-profile-editor.test.tsx
+  s_3b47aec2141b40::t_a842f664f40943 41-49
+  s_3b47aec2141b40::t_5a4ca555595468 1,27-40
+frontend/src/components/public/home-screen.test.tsx
+  s_3b47aec2141b40::t_c8943a99761c84 168,262-265
+frontend/src/components/cms/homepage-slide-editor.test.tsx
+  s_3b47aec2141b40::t_9b3ca4c60082bf 1,143-156
+frontend/src/components/cms/homepage-slide-editor.tsx
+  s_04b7e29c376af3::t_d119045bfad1eb 280-296,298-311,313-357,359-405,407-424,426-447,449-459
+  s_04b7e29c376af3::t_247cc651e1027f 227
+frontend/src/lib/cms-dashboard-nav.ts
+  s_3b47aec2141b40::t_006dbfa82df61a 25
+spec/slider-editor-profile-presentation.md
+  s_3b47aec2141b40::t_7742ed3056fb0b 1-20,25-33,36-42
+  s_3b47aec2141b40::t_e955fd7cd63430 21-24,34-35
+frontend/src/app/cms/dashboard/settings/page.tsx
+  s_3b47aec2141b40::t_ba204c883d22a4 59-77,87,112,117-118,154,159-160,201-203,217-218,221
+  s_3b47aec2141b40::t_862e5a5ef3eea4 15,38-58,116,119-121,198-200,204-216,219-220,222-229
+  s_3b47aec2141b40::t_73820934d0c77a 161
+frontend/src/app/cms/dashboard/personnel-profiles/page.tsx
+  s_3b47aec2141b40::t_a9c17bd274671f 181-188
+frontend/src/app/cms/dashboard/settings/page.test.tsx
+  s_3b47aec2141b40::t_428888e40f1ca1 69-97,99-101,103-106,111-112
+  s_3b47aec2141b40::t_66b72ccc8ee3ea 98,102,107-110
+frontend/src/app/cms/dashboard/personnel-profiles/page.test.tsx
+  s_3b47aec2141b40::t_c99425567a804f 38-47
+frontend/src/components/public/chrome/utility-bar-order.test.tsx
+  s_3b47aec2141b40::t_def00f7627f5c0 1-22
+frontend/src/app/globals.css
+  s_3b47aec2141b40::t_42d3f98c15dee1 2865-2867
+frontend/src/components/public/personnel-photo-frame.test.tsx
+  s_3b47aec2141b40::t_d7da856216a523 1-22
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "3fdd7c76178c424a62401b171aecd36c1f4d94fd",
+  "prompts": {},
+  "sessions": {
+    "s_04b7e29c376af3": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_e843242feffe5eDLo8eReKY7KO",
+        "model": "unknown"
+      },
+      "human_author": "ragrin <kwanterpepen@gmail.com>"
+    },
+    "s_3b47aec2141b40": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_e8a44bbc7ffeOs487cleBghvzO",
+        "model": "unknown"
+      },
+      "human_author": "ragrin <kwanterpepen@gmail.com>"
+    },
+    "s_3bdf080cb5e6e4": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_e8404fd50ffezDePOY6hhzcB4U",
+        "model": "unknown"
+      },
+      "human_author": "ragrin <kwanterpepen@gmail.com>"
+    }
+  }
+}
