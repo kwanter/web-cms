@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { HomepageSlider } from "@/components/public/homepage-slider";
@@ -42,6 +42,31 @@ function multiSection(count: number, autoplay = false): HomepageSliderSection {
     items: Array.from({ length: count }, (_, index) =>
       slide(index + 1, `Judul slide ${index + 1}`),
     ),
+  };
+}
+
+function stubMotionPreference(reduced: boolean) {
+  const listeners = new Set<(event: MediaQueryListEvent) => void>();
+  const queryList = {
+    matches: reduced,
+    addEventListener: (_type: string, listener: (event: MediaQueryListEvent) => void) => {
+      listeners.add(listener);
+    },
+    removeEventListener: (_type: string, listener: (event: MediaQueryListEvent) => void) => {
+      listeners.delete(listener);
+    },
+  };
+  vi.stubGlobal(
+    "matchMedia",
+    vi.fn(() => queryList),
+  );
+  return {
+    setReduced(next: boolean) {
+      queryList.matches = next;
+      for (const listener of listeners) {
+        listener({ matches: next } as MediaQueryListEvent);
+      }
+    },
   };
 }
 
@@ -137,7 +162,8 @@ describe("homepage slider (Packet 1E static first slide)", () => {
 });
 
 describe("homepage slider (Packet 2C manual navigation)", () => {
-  it("renders labelled manual controls for multiple items without starting any timer", () => {
+  it("renders labelled manual controls and starts autoplay when preferences allow it", () => {
+    stubMotionPreference(false);
     const intervalSpy = vi.spyOn(window, "setInterval");
     try {
       const { container } = render(<HomepageSlider section={multiSection(2, true)} />);
@@ -155,8 +181,10 @@ describe("homepage slider (Packet 2C manual navigation)", () => {
       expect(screen.getAllByRole("img")).toHaveLength(1);
       expect(screen.queryByText("Judul slide 2")).not.toBeInTheDocument();
 
-      // Autoplay belongs to Slice 3: no timer starts even when enabled.
-      expect(intervalSpy).not.toHaveBeenCalled();
+      // Packet 3C: autoplay with allowed motion preferences starts one timer
+      // and exposes the explicit pause control immediately after mount.
+      expect(intervalSpy).toHaveBeenCalledTimes(1);
+      expect(screen.getByRole("button", { name: "Jeda putar otomatis" })).toBeInTheDocument();
     } finally {
       intervalSpy.mockRestore();
     }
@@ -374,5 +402,396 @@ describe("homepage slider (Packet 2C manual navigation)", () => {
     expect(screen.getByRole("button", { name: "Slide 1 dari 10" })).not.toHaveAttribute(
       "aria-current",
     );
+  });
+});
+
+describe("homepage slider (Packet 3C autoplay playback)", () => {
+  function enabledSection(count: number, intervalMs = 5000): HomepageSliderSection {
+    return {
+      autoplay: true,
+      intervalMs,
+      items: Array.from({ length: count }, (_, index) =>
+        slide(index + 1, `Judul slide ${index + 1}`),
+      ),
+    };
+  }
+
+  function stubDocumentVisibility(state: "visible" | "hidden") {
+    Object.defineProperty(document, "visibilityState", { value: state, configurable: true });
+    fireEvent(document, new Event("visibilitychange"));
+  }
+
+  function tick(ms: number) {
+    act(() => {
+      vi.advanceTimersByTime(ms);
+    });
+  }
+
+  function flushSiteMotionObserver() {
+    return act(async () => {});
+  }
+
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+    delete document.body.dataset.motion;
+    Reflect.deleteProperty(document, "visibilityState");
+  });
+
+  it("advances after exactly the configured interval and restarts on interval change", () => {
+    stubMotionPreference(false);
+    vi.useFakeTimers();
+    const { rerender } = render(<HomepageSlider section={enabledSection(2, 5000)} />);
+
+    tick(4999);
+    expect(screen.getByRole("heading", { level: 2, name: "Judul slide 1" })).toBeInTheDocument();
+    tick(1);
+    expect(screen.getByRole("heading", { level: 2, name: "Judul slide 2" })).toBeInTheDocument();
+
+    // A new interval value restarts with the full configured duration.
+    rerender(<HomepageSlider section={enabledSection(2, 8500)} />);
+    tick(1);
+    expect(screen.getByRole("heading", { level: 2, name: "Judul slide 2" })).toBeInTheDocument();
+    tick(8498);
+    expect(screen.getByRole("heading", { level: 2, name: "Judul slide 2" })).toBeInTheDocument();
+    tick(1);
+    expect(screen.getByRole("heading", { level: 2, name: "Judul slide 1" })).toBeInTheDocument();
+  });
+
+  it("never starts autoplay or pause controls when the section disables autoplay", () => {
+    stubMotionPreference(false);
+    vi.useFakeTimers();
+    render(
+      <HomepageSlider
+        section={{ autoplay: false, intervalMs: 5000, items: [slide(1, "Judul slide 1"), slide(2, "Judul slide 2")] }}
+      />,
+    );
+
+    tick(60_000);
+    expect(screen.getByRole("heading", { level: 2, name: "Judul slide 1" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Jeda putar otomatis" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Lanjut putar otomatis" })).not.toBeInTheDocument();
+    // Manual navigation stays available without autoplay.
+    expect(screen.getByRole("button", { name: "Berikutnya" })).toBeInTheDocument();
+  });
+
+  it("never starts autoplay or any controls with a single usable item", () => {
+    stubMotionPreference(false);
+    vi.useFakeTimers();
+    const { container } = render(<HomepageSlider section={enabledSection(1, 5000)} />);
+
+    tick(60_000);
+    expect(screen.getByRole("heading", { level: 2, name: "Judul slide 1" })).toBeInTheDocument();
+    expect(container.querySelectorAll("button")).toHaveLength(0);
+  });
+
+  it("pauses while hovered and resumes with a full interval after the hover ends", () => {
+    stubMotionPreference(false);
+    vi.useFakeTimers();
+    render(<HomepageSlider section={enabledSection(2, 5000)} />);
+
+    const region = screen.getByRole("region", { name: "Informasi beranda" });
+    fireEvent.mouseEnter(region);
+    tick(20_000);
+    expect(screen.getByRole("heading", { level: 2, name: "Judul slide 1" })).toBeInTheDocument();
+
+    fireEvent.mouseLeave(region);
+    tick(4999);
+    expect(screen.getByRole("heading", { level: 2, name: "Judul slide 1" })).toBeInTheDocument();
+    tick(1);
+    expect(screen.getByRole("heading", { level: 2, name: "Judul slide 2" })).toBeInTheDocument();
+  });
+
+  it("pauses while focus is inside and never restarts from focus moving between controls", () => {
+    stubMotionPreference(false);
+    vi.useFakeTimers();
+    render(<HomepageSlider section={enabledSection(2, 5000)} />);
+
+    const previous = screen.getByRole("button", { name: "Sebelumnya" });
+    const next = screen.getByRole("button", { name: "Berikutnya" });
+
+    fireEvent.focus(previous);
+    tick(20_000);
+    expect(screen.getByRole("heading", { level: 2, name: "Judul slide 1" })).toBeInTheDocument();
+
+    // Moving focus between internal controls keeps the slider paused: the
+    // related target stays contained so no transient timer may fire.
+    fireEvent.blur(previous, { relatedTarget: next });
+    fireEvent.focus(next, { relatedTarget: previous });
+    tick(20_000);
+    expect(screen.getByRole("heading", { level: 2, name: "Judul slide 1" })).toBeInTheDocument();
+
+    fireEvent.blur(next);
+    tick(4999);
+    expect(screen.getByRole("heading", { level: 2, name: "Judul slide 1" })).toBeInTheDocument();
+    tick(1);
+    expect(screen.getByRole("heading", { level: 2, name: "Judul slide 2" })).toBeInTheDocument();
+  });
+
+  it("pauses while the document is hidden and resumes when it becomes visible", () => {
+    stubMotionPreference(false);
+    vi.useFakeTimers();
+    render(<HomepageSlider section={enabledSection(2, 5000)} />);
+
+    stubDocumentVisibility("hidden");
+    tick(20_000);
+    expect(screen.getByRole("heading", { level: 2, name: "Judul slide 1" })).toBeInTheDocument();
+
+    stubDocumentVisibility("visible");
+    tick(4999);
+    expect(screen.getByRole("heading", { level: 2, name: "Judul slide 1" })).toBeInTheDocument();
+    tick(1);
+    expect(screen.getByRole("heading", { level: 2, name: "Judul slide 2" })).toBeInTheDocument();
+  });
+
+  it("keeps explicit pause through hover, focus, and visibility cycles until Resume", () => {
+    stubMotionPreference(false);
+    vi.useFakeTimers();
+    render(<HomepageSlider section={enabledSection(2, 5000)} />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Jeda putar otomatis" }));
+    expect(
+      screen.getByRole("button", { name: "Lanjut putar otomatis" }),
+    ).toBeInTheDocument();
+
+    const region = screen.getByRole("region", { name: "Informasi beranda" });
+    const previous = screen.getByRole("button", { name: "Sebelumnya" });
+    fireEvent.mouseEnter(region);
+    fireEvent.mouseLeave(region);
+    stubDocumentVisibility("hidden");
+    stubDocumentVisibility("visible");
+    fireEvent.focus(previous);
+    fireEvent.blur(previous);
+    tick(20_000);
+    expect(screen.getByRole("heading", { level: 2, name: "Judul slide 1" })).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Lanjut putar otomatis" }));
+    tick(4999);
+    expect(screen.getByRole("heading", { level: 2, name: "Judul slide 1" })).toBeInTheDocument();
+    tick(1);
+    expect(screen.getByRole("heading", { level: 2, name: "Judul slide 2" })).toBeInTheDocument();
+  });
+
+  it("pauses autoplay from next, previous, and indicator navigation until Resume", () => {
+    stubMotionPreference(false);
+    vi.useFakeTimers();
+
+    // Path 1: next.
+    const nextRender = render(<HomepageSlider section={enabledSection(3, 5000)} />);
+    fireEvent.click(screen.getByRole("button", { name: "Berikutnya" }));
+    tick(20_000);
+    expect(screen.getByRole("heading", { level: 2, name: "Judul slide 2" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Lanjut putar otomatis" }));
+    tick(5000);
+    expect(screen.getByRole("heading", { level: 2, name: "Judul slide 3" })).toBeInTheDocument();
+    nextRender.unmount();
+
+    // Path 2: previous.
+    const previousRender = render(<HomepageSlider section={enabledSection(3, 5000)} />);
+    fireEvent.click(screen.getByRole("button", { name: "Sebelumnya" }));
+    tick(20_000);
+    expect(screen.getByRole("heading", { level: 2, name: "Judul slide 3" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Lanjut putar otomatis" }));
+    tick(5000);
+    expect(screen.getByRole("heading", { level: 2, name: "Judul slide 1" })).toBeInTheDocument();
+    previousRender.unmount();
+
+    // Path 3: indicator.
+    render(<HomepageSlider section={enabledSection(3, 5000)} />);
+    fireEvent.click(screen.getByRole("button", { name: "Slide 2 dari 3" }));
+    tick(20_000);
+    expect(screen.getByRole("heading", { level: 2, name: "Judul slide 2" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Lanjut putar otomatis" }));
+    tick(5000);
+    expect(screen.getByRole("heading", { level: 2, name: "Judul slide 3" })).toBeInTheDocument();
+  });
+
+  it("starts the timer after Resume only once focus has left the slider", () => {
+    stubMotionPreference(false);
+    vi.useFakeTimers();
+    render(<HomepageSlider section={enabledSection(3, 5000)} />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Berikutnya" }));
+    const resume = screen.getByRole("button", { name: "Lanjut putar otomatis" });
+    fireEvent.focus(resume);
+    fireEvent.click(resume);
+    tick(20_000);
+    expect(screen.getByRole("heading", { level: 2, name: "Judul slide 2" })).toBeInTheDocument();
+
+    fireEvent.blur(resume);
+    tick(4999);
+    expect(screen.getByRole("heading", { level: 2, name: "Judul slide 2" })).toBeInTheDocument();
+    tick(1);
+    expect(screen.getByRole("heading", { level: 2, name: "Judul slide 3" })).toBeInTheDocument();
+  });
+
+  it("disables autoplay for the system reduced-motion preference initially and live", () => {
+    const motion = stubMotionPreference(true);
+    vi.useFakeTimers();
+    render(<HomepageSlider section={enabledSection(2, 5000)} />);
+
+    tick(20_000);
+    expect(screen.getByRole("heading", { level: 2, name: "Judul slide 1" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Jeda putar otomatis" })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Berikutnya" })).toBeInTheDocument();
+
+    act(() => {
+      motion.setReduced(false);
+    });
+    tick(5000);
+    expect(screen.getByRole("heading", { level: 2, name: "Judul slide 2" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Jeda putar otomatis" })).toBeInTheDocument();
+
+    act(() => {
+      motion.setReduced(true);
+    });
+    tick(20_000);
+    expect(screen.getByRole("heading", { level: 2, name: "Judul slide 2" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Jeda putar otomatis" })).not.toBeInTheDocument();
+  });
+
+  it("respects the site data-motion preference initially and on live changes", async () => {
+    document.body.dataset.motion = "reduce";
+    stubMotionPreference(false);
+    vi.useFakeTimers();
+    render(<HomepageSlider section={enabledSection(2, 5000)} />);
+
+    tick(20_000);
+    expect(screen.getByRole("heading", { level: 2, name: "Judul slide 1" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Jeda putar otomatis" })).not.toBeInTheDocument();
+
+    delete document.body.dataset.motion;
+    await flushSiteMotionObserver();
+    tick(5000);
+    expect(screen.getByRole("heading", { level: 2, name: "Judul slide 2" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Jeda putar otomatis" })).toBeInTheDocument();
+
+    document.body.dataset.motion = "reduce";
+    await flushSiteMotionObserver();
+    tick(20_000);
+    expect(screen.getByRole("heading", { level: 2, name: "Judul slide 2" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Jeda putar otomatis" })).not.toBeInTheDocument();
+  });
+
+  it("clears the interval on unmount so no callback survives", () => {
+    stubMotionPreference(false);
+    vi.useFakeTimers();
+    const clearIntervalSpy = vi.spyOn(window, "clearInterval");
+    const { unmount } = render(<HomepageSlider section={enabledSection(2, 5000)} />);
+
+    const callsBefore = clearIntervalSpy.mock.calls.length;
+    unmount();
+    expect(clearIntervalSpy.mock.calls.length).toBeGreaterThan(callsBefore);
+
+    tick(20_000);
+    expect(
+      screen.queryByRole("region", { name: "Informasi beranda" }),
+    ).not.toBeInTheDocument();
+    clearIntervalSpy.mockRestore();
+  });
+
+  it("advances without moving focus while the indicator state follows", () => {
+    stubMotionPreference(false);
+    vi.useFakeTimers();
+    render(<HomepageSlider section={enabledSection(3, 5000)} />);
+
+    const next = screen.getByRole("button", { name: "Berikutnya" });
+    next.focus();
+    expect(document.activeElement).toBe(next);
+
+    tick(5000);
+    expect(screen.getByRole("heading", { level: 2, name: "Judul slide 2" })).toBeInTheDocument();
+    expect(document.activeElement).toBe(next);
+    expect(screen.getByRole("button", { name: "Slide 2 dari 3" })).toHaveAttribute(
+      "aria-current",
+      "true",
+    );
+    expect(screen.getByRole("button", { name: "Slide 1 dari 3" })).not.toHaveAttribute(
+      "aria-current",
+    );
+  });
+
+  it("never announces automatic rotations, including after manual navigation and Resume", () => {
+    stubMotionPreference(false);
+    vi.useFakeTimers();
+    render(<HomepageSlider section={enabledSection(2, 5000)} />);
+
+    tick(5000);
+    expect(screen.getByRole("heading", { level: 2, name: "Judul slide 2" })).toBeInTheDocument();
+    expect(screen.getByRole("status")).toHaveTextContent("");
+
+    // A prior manual change may announce, but later automatic rotations must
+    // stay silent after the user resumes.
+    fireEvent.click(screen.getByRole("button", { name: "Berikutnya" }));
+    expect(screen.getByRole("status")).toHaveTextContent("Slide 1 dari 2: Judul slide 1");
+    fireEvent.click(screen.getByRole("button", { name: "Lanjut putar otomatis" }));
+    tick(5000);
+    expect(screen.getByRole("heading", { level: 2, name: "Judul slide 2" })).toBeInTheDocument();
+    expect(screen.getByRole("status")).toHaveTextContent("");
+  });
+
+  it("restarts on item count changes and drops timers below two items", () => {
+    stubMotionPreference(false);
+    vi.useFakeTimers();
+    const { rerender } = render(<HomepageSlider section={enabledSection(3, 5000)} />);
+
+    tick(4999);
+    expect(screen.getByRole("heading", { level: 2, name: "Judul slide 1" })).toBeInTheDocument();
+
+    // Count change restarts the full interval.
+    rerender(<HomepageSlider section={enabledSection(2, 5000)} />);
+    tick(1);
+    tick(4998);
+    expect(screen.getByRole("heading", { level: 2, name: "Judul slide 1" })).toBeInTheDocument();
+    tick(1);
+    expect(screen.getByRole("heading", { level: 2, name: "Judul slide 2" })).toBeInTheDocument();
+
+    // Shrinking to one item stops the timer and removes pause controls.
+    rerender(<HomepageSlider section={enabledSection(1, 5000)} />);
+    tick(20_000);
+    expect(screen.getByRole("heading", { level: 2, name: "Judul slide 1" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Jeda putar otomatis" })).not.toBeInTheDocument();
+  });
+
+  it("keeps stable identity across reorders and never selects a removed slide", () => {
+    stubMotionPreference(false);
+    vi.useFakeTimers();
+    const { rerender } = render(<HomepageSlider section={enabledSection(3, 5000)} />);
+
+    tick(5000);
+    expect(screen.getByRole("heading", { level: 2, name: "Judul slide 2" })).toBeInTheDocument();
+
+    rerender(
+      <HomepageSlider
+        section={{
+          autoplay: true,
+          intervalMs: 5000,
+          items: [slide(3, "Judul slide 3"), slide(1, "Judul slide 1"), slide(2, "Judul slide 2")],
+        }}
+      />,
+    );
+    expect(screen.getByRole("heading", { level: 2, name: "Judul slide 2" })).toBeInTheDocument();
+    tick(5000);
+    expect(screen.getByRole("heading", { level: 2, name: "Judul slide 3" })).toBeInTheDocument();
+
+    // Removing the active slide falls back to the first item and later ticks
+    // only select surviving identities.
+    rerender(
+      <HomepageSlider
+        section={{
+          autoplay: true,
+          intervalMs: 5000,
+          items: [slide(1, "Judul slide 1"), slide(2, "Judul slide 2")],
+        }}
+      />,
+    );
+    expect(screen.getByRole("heading", { level: 2, name: "Judul slide 1" })).toBeInTheDocument();
+    tick(5000);
+    expect(screen.getByRole("heading", { level: 2, name: "Judul slide 2" })).toBeInTheDocument();
+    tick(5000);
+    expect(screen.getByRole("heading", { level: 2, name: "Judul slide 1" })).toBeInTheDocument();
+    expect(
+      screen.queryByRole("heading", { level: 2, name: "Judul slide 3" }),
+    ).not.toBeInTheDocument();
   });
 });

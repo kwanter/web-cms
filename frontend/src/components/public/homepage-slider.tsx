@@ -2,24 +2,28 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useState } from "react";
+import { useCallback, useMemo, useState } from "react";
+
+import { useHomepageSliderPlayback } from "@/components/public/use-homepage-slider-playback";
 
 import styles from "./homepage-slider.module.css";
 
 import type { HomepageSliderSection } from "@/lib/cms-types";
 
 /**
- * Public homepage information slider (Packet 2C): manual navigation only.
- * Autoplay, timers, and pause controls stay in Slice 3 and must not appear
- * here. Only the active slide exists in the DOM, so hidden links can never
- * receive focus and screen readers never see repeated inactive content.
- * Zero slides render nothing; one slide renders without controls; two or
- * more render wrapping previous/next buttons plus per-slide indicators.
- * Titles and descriptions render through JSX default escaping — never
- * injected HTML.
+ * Public homepage information slider. Packet 3C adds governed autoplay: the
+ * playback hook owns timers, hover/focus/visibility blockers, and both
+ * reduced-motion preferences, so automatic rotation never moves focus and
+ * never announces itself. Manual navigation pauses autoplay until the
+ * explicit Resume control is used. Only the active slide exists in the DOM,
+ * so hidden links can never receive focus and screen readers never see
+ * repeated inactive content. Zero slides render nothing; one slide renders
+ * without controls or timers; two or more render wrapping previous/next
+ * buttons plus per-slide indicators. Titles and descriptions render through
+ * JSX default escaping — never injected HTML.
  */
 export function HomepageSlider({ section }: { section?: HomepageSliderSection | null }) {
-  const items = section?.items ?? [];
+  const items = useMemo(() => section?.items ?? [], [section]);
   const [activeId, setActiveId] = useState<number | null>(items[0]?.id ?? null);
   const [announcing, setAnnouncing] = useState(false);
 
@@ -29,6 +33,26 @@ export function HomepageSlider({ section }: { section?: HomepageSliderSection | 
     setActiveId(null);
     setAnnouncing(false);
   }
+
+  // Automatic advance: resolves the next surviving identity against the
+  // current collection and stays silent — rotations never announce and never
+  // pause explicitly (the playback governor keeps its own state).
+  const advance = useCallback(() => {
+    setActiveId((current) => {
+      const matched = items.findIndex((item) => item.id === current);
+      const index = matched >= 0 ? matched : 0;
+      const next = items[(index + 1) % items.length];
+      return next ? next.id : current;
+    });
+    setAnnouncing(false);
+  }, [items]);
+
+  const playback = useHomepageSliderPlayback({
+    enabled: section?.autoplay ?? false,
+    intervalMs: section?.intervalMs ?? 0,
+    count: items.length,
+    onAdvance: advance,
+  });
 
   if (items.length === 0) return null;
 
@@ -41,6 +65,7 @@ export function HomepageSlider({ section }: { section?: HomepageSliderSection | 
   const select = (id: number) => {
     setActiveId(id);
     setAnnouncing(true);
+    playback.markManualNavigation();
   };
 
   const step = (offset: number) => {
@@ -54,6 +79,7 @@ export function HomepageSlider({ section }: { section?: HomepageSliderSection | 
       role="region"
       aria-roledescription="karosel"
       aria-label="Informasi beranda"
+      {...playback.sectionHandlers}
     >
       <div className={styles.frame}>
         <figure className={styles.slide}>
@@ -97,6 +123,18 @@ export function HomepageSlider({ section }: { section?: HomepageSliderSection | 
             <button type="button" className={styles.step} onClick={() => step(1)}>
               Berikutnya
             </button>
+            {playback.canPauseResume ? (
+              <button
+                type="button"
+                className={styles.step}
+                aria-label={
+                  playback.explicitlyPaused ? "Lanjut putar otomatis" : "Jeda putar otomatis"
+                }
+                onClick={playback.explicitlyPaused ? playback.resume : playback.pause}
+              >
+                {playback.explicitlyPaused ? "Lanjut" : "Jeda"}
+              </button>
+            ) : null}
           </div>
         ) : null}
         <p className={styles.status} role="status">

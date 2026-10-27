@@ -1,8 +1,32 @@
 /* Homepage information slider (Packet 1E): approved layout B — a readable
  * solid dark-red text panel over the slide image on desktop, stacked beneath
  * the image below 760px (spec §7). Court tokens only; SK-127 restraint keeps
- * the 10px surface radius and one warm shadow. Packet 2C adds manual
- * navigation only: no transitions (MOTION 1); timers stay in Slice 3. */
+ * the 10px surface radius and one warm shadow. Packet 2C added manual
+ * navigation; Packet 3C adds governed autoplay through the playback hook
+ * (no transitions, MOTION 1). */
+
+/* Reduced motion is enforced in JS for autoplay; these explicit selectors
+ * keep any future motion disabled under either reduced-motion source
+ * (spec §7): the system setting and the site data-motion attribute. */
+@media (prefers-reduced-motion: reduce) {
+  .slide,
+  .panel,
+  .image,
+  .step,
+  .dot::before,
+  .cta {
+    transition: none;
+  }
+}
+
+:global(body[data-motion="reduce"]) .slide,
+:global(body[data-motion="reduce"]) .panel,
+:global(body[data-motion="reduce"]) .image,
+:global(body[data-motion="reduce"]) .step,
+:global(body[data-motion="reduce"]) .dot::before,
+:global(body[data-motion="reduce"]) .cta {
+  transition: none;
+}
 
 .slider {
   width: 100%;
