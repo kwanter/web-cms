@@ -69,7 +69,7 @@ describe("SettingsPage", () => {
 
   it.each(["wbk_logo", "wbbm_logo"])("uploads %s to Berkas and saves its URL", async (key) => {
     vi.mocked(adminRequest).mockResolvedValue({ general: [{ group: "general", key, value: "/storage/old.png", is_public: true }] });
-    vi.mocked(uploadMediaFile).mockResolvedValue({ url: "/storage/new.png" } as Awaited<ReturnType<typeof uploadMediaFile>>);
+    vi.mocked(uploadMediaFile).mockResolvedValue({ url: "/storage/new.png", mime_type: "image/png" } as Awaited<ReturnType<typeof uploadMediaFile>>);
     const label = key === "wbk_logo" ? "Logo WBK" : "Logo WBBM";
     const user = userEvent.setup();
     render(<SettingsPage />);
@@ -91,6 +91,29 @@ describe("SettingsPage", () => {
     expect(screen.getByLabelText("Logo WBK")).toHaveValue("/storage/old.png");
   });
 
+  it("rejects a non-image logo without uploading or changing the existing value", async () => {
+    vi.mocked(adminRequest).mockResolvedValue({ general: [{ group: "general", key: "wbk_logo", value: "/storage/old.png", is_public: true }] });
+    render(<SettingsPage />);
+    await screen.findByLabelText("Logo WBK");
+    fireEvent.change(screen.getByLabelText("Unggah Logo WBK"), {
+      target: { files: [new File(["document"], "document.pdf", { type: "application/pdf" })] },
+    });
+    expect(await screen.findByRole("alert")).toHaveTextContent(/JPEG, PNG atau WebP/i);
+    expect(uploadMediaFile).not.toHaveBeenCalled();
+    expect(screen.getByLabelText("Logo WBK")).toHaveValue("/storage/old.png");
+  });
+
+  it("rejects a logo when the server detects a different non-image type", async () => {
+    vi.mocked(adminRequest).mockResolvedValue({ general: [{ group: "general", key: "wbk_logo", value: "/storage/old.png", is_public: true }] });
+    vi.mocked(uploadMediaFile).mockResolvedValue({ url: "/storage/file.pdf", mime_type: "application/pdf" } as Awaited<ReturnType<typeof uploadMediaFile>>);
+    const user = userEvent.setup();
+    render(<SettingsPage />);
+    await screen.findByLabelText("Logo WBK");
+    await user.upload(screen.getByLabelText("Unggah Logo WBK"), new File(["document"], "fake.png", { type: "image/png" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent(/JPEG, PNG atau WebP/i);
+    expect(screen.getByLabelText("Logo WBK")).toHaveValue("/storage/old.png");
+  });
+
   it("does not overwrite a newer logo choice when an earlier upload finishes", async () => {
     vi.mocked(adminRequest).mockResolvedValue({ general: [{ group: "general", key: "wbk_logo", value: "/storage/old.png", is_public: true }] });
     let finish!: (file: Awaited<ReturnType<typeof uploadMediaFile>>) => void;
@@ -100,7 +123,7 @@ describe("SettingsPage", () => {
     await screen.findByLabelText("Logo WBK");
     await user.upload(screen.getByLabelText("Unggah Logo WBK"), new File(["image"], "logo.png", { type: "image/png" }));
     fireEvent.change(screen.getByLabelText("Logo WBK"), { target: { value: "/storage/newer.png" } });
-    await act(async () => finish({ url: "/storage/old-upload.png" } as Awaited<ReturnType<typeof uploadMediaFile>>));
+    await act(async () => finish({ url: "/storage/old-upload.png", mime_type: "image/png" } as Awaited<ReturnType<typeof uploadMediaFile>>));
     await waitFor(() => expect(screen.getByLabelText("Logo WBK")).toHaveValue("/storage/newer.png"));
   });
 
@@ -117,9 +140,9 @@ describe("SettingsPage", () => {
     await user.upload(screen.getByLabelText("Unggah Logo WBK"), new File(["one"], "one.png", { type: "image/png" }));
     await user.upload(screen.getByLabelText("Unggah Logo WBK"), new File(["two"], "two.png", { type: "image/png" }));
     expect(screen.getByRole("button", { name: "Simpan Semua" })).toBeDisabled();
-    finishSecond({ url: "/storage/two.png" } as Awaited<ReturnType<typeof uploadMediaFile>>);
+    finishSecond({ url: "/storage/two.png", mime_type: "image/png" } as Awaited<ReturnType<typeof uploadMediaFile>>);
     await waitFor(() => expect(screen.getByLabelText("Logo WBK")).toHaveValue("/storage/two.png"));
-    await act(async () => finishFirst({ url: "/storage/one.png" } as Awaited<ReturnType<typeof uploadMediaFile>>));
+    await act(async () => finishFirst({ url: "/storage/one.png", mime_type: "image/png" } as Awaited<ReturnType<typeof uploadMediaFile>>));
     expect(screen.getByLabelText("Logo WBK")).toHaveValue("/storage/two.png");
   });
 
