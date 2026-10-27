@@ -12,6 +12,7 @@ import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useSettingsForm } from "@/hooks/use-settings-form";
 import { resolveAdminAssetUrl } from "@/lib/cms-admin-client";
+import { safeRemoteUrl } from "@/lib/cms-mappers/shared";
 
 import type { AdminSettingGroup } from "@/lib/cms-admin-types";
 
@@ -34,6 +35,46 @@ const BOOLEAN_SETTING_KEYS = new Set([
 const isTruthySetting = (value: string | undefined): boolean =>
   value === "true" || value === "1";
 
+const RSS_FEEDS = [
+  { label: "Pengumuman Mahkamah Agung", pattern: /^pengumuman (?:mahkamah agung(?: ri)?|ma)$/i },
+  { label: "Pengumuman Badilum", pattern: /^pengumuman badilum$/i },
+  { label: "Berita Mahkamah Agung", pattern: /^berita (?:mahkamah agung(?: ri)?|ma)$/i },
+  { label: "Berita Badilum", pattern: /^berita badilum$/i },
+  { label: "Pengumuman PT", pattern: /^pengumuman pt(?:\s+.+)?$/i },
+  { label: "Berita PT", pattern: /^berita pt(?:\s+.+)?$/i },
+] as const;
+
+function parseRssSources(value: string | undefined): Record<string, string> | null {
+  if (value === undefined) return null;
+  try {
+    const parsed: unknown = JSON.parse(value);
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return null;
+    if (Object.values(parsed).some((entry) => typeof entry !== "string")) return null;
+    return parsed as Record<string, string>;
+  } catch {
+    return null;
+  }
+}
+
+function rssMatches(sources: Record<string, string> | null): string[][] {
+  return RSS_FEEDS.map(({ pattern }) =>
+    Object.keys(sources ?? {}).filter((key) => pattern.test(key.trim())),
+  );
+}
+
+function prepareSettingsPayload(values: Record<string, string>): Record<string, string> {
+  if (values.rss_sources === undefined) return values;
+  const sources = parseRssSources(values.rss_sources);
+  const matches = rssMatches(sources);
+  if (!sources || matches.some((keys) => keys.length !== 1)) {
+    const { rss_sources: _rssSources, ...remaining } = values;
+    return remaining;
+  }
+  const trimmed = { ...sources };
+  for (const [key] of matches) trimmed[key] = trimmed[key].trim();
+  return { ...values, rss_sources: JSON.stringify(trimmed) };
+}
+
 const FRIENDLY_LABELS: Record<string, string> = {
   court_work_hours_mon_thu: "Jam Kerja Pengadilan Senin-Kamis",
   court_break_hours_mon_thu: "Jam Istirahat Pengadilan Senin-Kamis",
@@ -43,6 +84,7 @@ const FRIENDLY_LABELS: Record<string, string> = {
   hero_image: "Gambar Hero",
   wbk_logo: "Logo WBK",
   wbbm_logo: "Logo WBBM",
+  rss_sources: "Sumber RSS",
   tagline: "Site Tagline",
   youtube_api_key: "YouTube API Key",
   sipp_api_url: "SIPP API URL",
@@ -67,9 +109,16 @@ export default function SettingsPage() {
     successMessage: "Pengaturan berhasil disimpan.",
     errorMessage: "Gagal menyimpan pengaturan.",
     loadErrorMessage: "Gagal memuat pengaturan.",
+    preparePayload: prepareSettingsPayload,
   });
 
   const [pickerKey, setPickerKey] = useState<string | null>(null);
+  const rssSources = useMemo(() => parseRssSources(values.rss_sources), [values.rss_sources]);
+  const matches = rssMatches(rssSources);
+  const rssKeys = matches.map((keys) => keys.length === 1 ? keys[0] : null);
+  const rssUnrecognized = values.rss_sources !== undefined && (!rssSources || rssKeys.some((key) => !key));
+  const rssInvalid = !rssUnrecognized && rssSources !== null
+    && rssKeys.some((key) => key !== null && !safeRemoteUrl(rssSources[key]?.trim() ?? ""));
 
   // Fresh action feedback wins; otherwise a failed load is surfaced here too.
   const displayMessage = message ?? loadError;
@@ -102,10 +151,13 @@ export default function SettingsPage() {
           <h1 className="text-2xl font-bold tracking-tight">Pengaturan</h1>
           <p className="text-sm text-muted-foreground">Kelola pengaturan situs.</p>
         </div>
-        <Button onClick={save} disabled={saving || !!loadError}>
+        <Button onClick={save} disabled={saving || !!loadError || rssInvalid}>
           {saving ? "Menyimpan..." : "Simpan Semua"}
         </Button>
       </div>
+
+      {rssUnrecognized && <p role="status" className="text-sm text-muted-foreground">Pengaturan lain dapat disimpan; sumber RSS yang tidak dikenali tidak akan diubah.</p>}
+      {rssInvalid && <p role="status" className="text-sm text-destructive">Perbaiki URL RSS pada tab Integrations sebelum menyimpan.</p>}
 
       {displayMessage && (
         <Card className={displayMessage.includes("berhasil") ? "border-green-500" : "border-destructive"}>
@@ -143,7 +195,38 @@ export default function SettingsPage() {
                     <div key={s.key}>
                       <div className="space-y-2">
                         <Label htmlFor={s.key}>{FRIENDLY_LABELS[s.key] ?? s.key.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase())}</Label>
-                        {BOOLEAN_SETTING_KEYS.has(s.key) ? (
+                        {s.key === "rss_sources" ? (
+                          rssUnrecognized ? (
+                            <p role="alert" className="text-sm text-destructive">
+                              Sumber RSS tidak dapat dikenali dengan aman. {rssSources
+                                ? matches.map((keys, index) => keys.length === 1 ? null : `${RSS_FEEDS[index].label}: ${keys.length ? keys.join(", ") : "tidak ditemukan"}`).filter(Boolean).join("; ")
+                                : "Data sumber tidak valid."} Periksa nama sumber pada menu RSS Feed.
+                            </p>
+                          ) : rssSources ? (
+                            <div className="space-y-4">
+                              {RSS_FEEDS.map(({ label }, index) => {
+                                const key = rssKeys[index];
+                                if (!key) return null;
+                                return (
+                                  <div key={key} className="space-y-2">
+                                    <Label htmlFor={`rss-feed-${index}`}>{label}</Label>
+                                    <Input
+                                      id={`rss-feed-${index}`}
+                                      type="url"
+                                      value={rssSources[key]}
+                                      aria-invalid={!safeRemoteUrl(rssSources[key].trim())}
+                                      aria-describedby={!safeRemoteUrl(rssSources[key].trim()) ? `rss-error-${index}` : undefined}
+                                      onChange={(event) => setValue("rss_sources", JSON.stringify({ ...rssSources, [key]: event.target.value }))}
+                                    />
+                                    {!safeRemoteUrl(rssSources[key].trim()) && <p id={`rss-error-${index}`} className="text-sm text-destructive">Masukkan URL HTTP atau HTTPS yang valid.</p>}
+                                  </div>
+                                );
+                              })}
+                              {rssInvalid && <p role="alert" className="text-sm text-destructive">Setiap URL RSS harus berupa alamat HTTP atau HTTPS yang valid.</p>}
+                              <p className="text-sm text-muted-foreground">Sumber tambahan tetap disimpan. Jalankan sinkronisasi RSS setelah mengubah URL.</p>
+                            </div>
+                          ) : null
+                        ) : BOOLEAN_SETTING_KEYS.has(s.key) ? (
                           <div className="flex items-center gap-3">
                             <Switch
                               id={s.key}

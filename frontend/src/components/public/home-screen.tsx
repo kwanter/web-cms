@@ -56,13 +56,6 @@ function categoryLabel(category: string | null | undefined) {
 
 // ── SK-127 home sections (Lampiran II order) ────────────────────────────
 
-/** Settings passthrough reader kept local so client code does not import the
- * server mapper barrel. Unknown/blank values stay blank (honest empty). */
-function settingString(settings: HomeScreenData["settings"], key: string): string {
-  const value = settings?.[key];
-  return typeof value === "string" ? value.trim() : "";
-}
-
 function pickTopicItems(tabs: TopicTab[], id: string): ListItem[] {
   return tabs.find((tab) => tab.id === id)?.items ?? [];
 }
@@ -201,51 +194,6 @@ function RssFeedGroups({ items, sources }: { items: ListItem[]; sources: string[
         </div>
       ))}
     </div>
-  );
-}
-
-function ContactSection({ settings }: { settings: HomeScreenData["settings"] }) {
-  const phone = settingString(settings, "phone");
-  const email = settingString(settings, "email");
-  const address = settingString(settings, "address");
-
-  if (!phone && !email && !address) {
-    return (
-      <SurfaceCard title="Kontak">
-        <p className="home-section-empty">Kontak resmi belum tersedia.</p>
-      </SurfaceCard>
-    );
-  }
-
-  return (
-    <SurfaceCard title="Kontak">
-      <ul className="home-contact">
-        {address ? (
-          <li>
-            <span className="home-contact__label">Alamat</span>
-            <span>{address}</span>
-          </li>
-        ) : null}
-        {phone ? (
-          <li>
-            <span className="home-contact__label">Telepon</span>
-            <a href={`tel:${phone.replace(/[^+\d]/g, "")}`}>{phone}</a>
-          </li>
-        ) : null}
-        {email ? (
-          <li>
-            <span className="home-contact__label">Surel</span>
-            <a href={`mailto:${email}`}>{email}</a>
-          </li>
-        ) : null}
-        {!address || !phone || !email ? (
-          <li>
-            <span className="home-contact__label">Lainnya</span>
-            <span className="home-contact__missing">Data kontak lain belum tersedia.</span>
-          </li>
-        ) : null}
-      </ul>
-    </SurfaceCard>
   );
 }
 
@@ -517,7 +465,6 @@ export function HomeScreen({
             <YoutubeCarousel items={data.youtubeItems} />
           </SurfaceCard>
 
-          <ContactSection settings={data.settings} />
         </div>
 
         <aside className="sidebar-column">

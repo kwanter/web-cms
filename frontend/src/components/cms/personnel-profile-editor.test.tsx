@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -24,6 +24,29 @@ beforeEach(() => {
 });
 
 describe("personnel profile editor", () => {
+  it("groups profile details, photo and display settings in labeled sections", () => {
+    render(<PersonnelProfileEditor />);
+
+    const details = screen.getByRole("region", { name: "Data profil" });
+    const photo = screen.getByRole("region", { name: "Foto profil" });
+    const display = screen.getByRole("region", { name: "Pengaturan tampilan" });
+    for (const name of ["Kategori", "Nama", "Jabatan", "Periode"]) {
+      expect(within(details).getByLabelText(name)).toBeInTheDocument();
+    }
+    expect(within(photo).getByLabelText("Foto")).toBeInTheDocument();
+    expect(within(display).getByLabelText("Urutan")).toBeInTheDocument();
+    expect(within(display).getByLabelText("Tampilkan di sidebar")).toBeInTheDocument();
+  });
+
+  it("previews an uploaded photo in a centered 3:4 cover frame", async () => {
+    const user = userEvent.setup();
+    render(<PersonnelProfileEditor />);
+
+    await user.upload(screen.getByLabelText("Foto"), new File(["photo"], "photo.jpg", { type: "image/jpeg" }));
+    const preview = screen.getByRole("img", { name: "Pratinjau foto profil" });
+    expect(preview).toHaveClass("aspect-[3/4]", "object-cover", "object-center");
+  });
+
   it("creates an inactive profile with its photo and explicit inactive flag", async () => {
     adminFormRequest.mockResolvedValue({});
     const user = userEvent.setup();

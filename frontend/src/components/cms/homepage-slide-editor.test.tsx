@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -140,6 +140,20 @@ beforeEach(() => {
 afterEach(cleanup);
 
 describe("homepage slide editor", () => {
+  it("groups slide content, media and publishing controls into labeled sections", () => {
+    renderEditor();
+
+    const content = screen.getByRole("region", { name: "Konten slide" });
+    const media = screen.getByRole("region", { name: "Media slide" });
+    const publishing = screen.getByRole("region", { name: "Pengaturan tampilan" });
+    expect(within(content).getByLabelText("Judul")).toBeInTheDocument();
+    expect(within(content).getByLabelText("Deskripsi")).toBeInTheDocument();
+    expect(within(media).getByRole("button", { name: "Pilih gambar" })).toBeInTheDocument();
+    expect(within(media).getByLabelText("Teks alternatif gambar")).toBeInTheDocument();
+    expect(within(publishing).getByLabelText("Urutan")).toBeInTheDocument();
+    expect(within(publishing).getByLabelText("Aktifkan slide")).toBeInTheDocument();
+  });
+
   it("shows inline errors for required fields and pairing without sending a request", async () => {
     renderEditor();
     const user = userEvent.setup();

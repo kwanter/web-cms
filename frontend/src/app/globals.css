@@ -2862,9 +2862,9 @@ body[data-motion="reduce"] .accessibility-reading-guide {
 }
 .personnel-profile-card__photo {
   width: 100%;
-  height: auto;
-  max-height: 350px;
-  object-fit: contain;
+  aspect-ratio: 3 / 4;
+  object-fit: cover;
+  object-position: center;
   border-radius: var(--radius-sm);
 }
 .personnel-profile-card__category {
@@ -9726,46 +9726,6 @@ body[data-contrast="yellow_black"] .public-shell .public-services__tile--image .
   white-space: normal;
   overflow-wrap: anywhere;
   text-align: center;
-}
-
-.home-contact {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.home-contact li {
-  display: flex;
-  gap: 10px;
-  align-items: baseline;
-  padding: 8px 0;
-  border-bottom: 1px dashed rgba(115, 74, 45, 0.12);
-  font-size: 0.9rem;
-}
-
-.home-contact li:last-child {
-  border-bottom: 0;
-}
-
-.home-contact__label {
-  flex: 0 0 72px;
-  font-size: 0.72rem;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--display, #5a120e);
-}
-
-.home-contact__missing {
-  color: var(--muted, #765947);
-}
-
-.home-contact a {
-  color: var(--brand-main, #8d1f16);
-}
-
-.home-contact a:hover {
-  color: var(--brand-deep, #6b1111);
 }
 
 .home-section-empty {

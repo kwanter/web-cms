@@ -178,6 +178,14 @@ function PersonnelProfilesContent() {
                   </TableCell>
                   <TableCell>{profile.sort_order}</TableCell>
                   <TableCell>
+                    <Button variant="outline" size="sm" className="mr-2" asChild>
+                      <Link
+                        href={`/cms/dashboard/personnel-profiles/${profile.id}/edit`}
+                        aria-label={`Edit profil ${profile.name}`}
+                      >
+                        Edit
+                      </Link>
+                    </Button>
                     <Button
                       type="button"
                       variant="destructive"

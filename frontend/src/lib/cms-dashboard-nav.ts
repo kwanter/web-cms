@@ -17,12 +17,12 @@ export type NavItem = {
  * `isStaffDashboardPathAllowed(item.href)` — locked by layout.test.tsx.
  */
 export const NAV_ITEMS: NavItem[] = [
-  { href: "/cms/dashboard/personnel-profiles", label: "Role Model & Agen Perubahan", icon: "M16 21v-2a4 4 0 00-4-4H6a4 4 0 00-4 4v2M9 11a4 4 0 100-8 4 4 0 000 8M22 21v-2a4 4 0 00-3-3.87", roles: ["admin_it"] },
   { href: "/cms/dashboard", label: "Dashboard", icon: "M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6", roles: ["admin_it"] },
   { href: "/cms/dashboard/posts", label: "Berita", icon: "M19 20H5a2 2 0 01-2-2V6a2 2 0 012-2h10a2 2 0 012 2v1m2 13a2 2 0 01-2-2V7m2 13a2 2 0 002-2V9a2 2 0 00-2-2h-2m-4-3H9M7 16h6M7 8h6v4H7V8z", roles: ["admin_it", "staff_humas"] },
   { href: "/cms/dashboard/pages", label: "Halaman", icon: "M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z", roles: ["admin_it"] },
   { href: "/cms/dashboard/gallery", label: "Galeri", icon: "M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z", roles: ["admin_it", "staff_humas"] },
   { href: "/cms/dashboard/homepage-slides", label: "Slider Beranda", icon: "M2 3v18M22 3v18M6 5a2 2 0 012-2h8a2 2 0 012 2v14a2 2 0 01-2 2H8a2 2 0 01-2-2z", roles: ["admin_it"] },
+  { href: "/cms/dashboard/personnel-profiles", label: "Role Model & Agen Perubahan", icon: "M16 21v-2a4 4 0 00-4-4H6a4 4 0 00-4 4v2M9 11a4 4 0 100-8 4 4 0 000 8M22 21v-2a4 4 0 00-3-3.87", roles: ["admin_it"] },
   { href: "/cms/dashboard/files", label: "Berkas", icon: "M5 19a2 2 0 01-2-2V7a2 2 0 012-2h4l2 2h4a2 2 0 012 2v1M5 19h14a2 2 0 002-2v-5a2 2 0 00-2-2H9a2 2 0 00-2 2v5a2 2 0 01-2 2z", roles: ["admin_it", "staff_humas"] },
   { href: "/cms/dashboard/files/trash", label: "Sampah", icon: "M19 7l-.867 14.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6a1 1 0 001 1h6a1 1 0 001-1v-6m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10", roles: ["admin_it", "staff_humas"] },
   { href: "/cms/dashboard/collections", label: "Koleksi", icon: "M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10", roles: ["admin_it", "staff_humas"] },

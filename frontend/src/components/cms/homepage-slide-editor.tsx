@@ -224,7 +224,7 @@ export default function HomepageSlideEditor({ slideId }: { slideId?: number }) {
   return (
     <form
       aria-labelledby="slide-form-title"
-      className="max-w-2xl space-y-6"
+      className="max-w-2xl space-y-6 lg:max-w-5xl"
       onSubmit={(event) => {
         event.preventDefault();
         const errors = validateSlide(form, !slideId);
@@ -277,167 +277,186 @@ export default function HomepageSlideEditor({ slideId }: { slideId?: number }) {
         </p>
       )}
 
-      <div className="space-y-2">
-        {/* A picker button is not a labeled form control; an associated Label
-            would override its accessible name, so render a plain heading. */}
-        <Label>Gambar slide</Label>
-        <div className="flex items-center gap-3">
-          <Button type="button" variant="outline" className="min-h-11" onClick={() => setPickerOpen(true)}>
-            {selectedMedia || (slideId && loadedSlide?.image_url) ? "Ganti gambar" : "Pilih gambar"}
-          </Button>
-          {selectedMedia && (
-            <span className="min-w-0 break-all text-sm text-muted-foreground">
-              {selectedMedia.original_name}
-            </span>
-          )}
+      <div className="grid gap-6 lg:grid-cols-2 lg:items-start">
+        <section aria-labelledby="slide-content-title" className="space-y-2">
+          <h2 id="slide-content-title" className="text-lg font-semibold">
+            Konten slide
+          </h2>
+          <div className="space-y-2">
+            <Label htmlFor="title">Judul</Label>
+            <Input
+              id="title"
+              className="min-h-11"
+              maxLength={180}
+              value={form.title}
+              aria-describedby={localErrors.title ? "title-error" : undefined}
+              onChange={(e) => setField("title", e.target.value)}
+            />
+            {localErrors.title && <FieldError id="title-error" message={localErrors.title} />}
+          </div>
+
+          <div className="space-y-2">
+            <Label htmlFor="description">Deskripsi</Label>
+            <Textarea
+              id="description"
+              rows={4}
+              maxLength={1000}
+              value={form.description}
+              aria-describedby={localErrors.description ? "description-error" : undefined}
+              onChange={(e) => setField("description", e.target.value)}
+            />
+            {localErrors.description && (
+              <FieldError id="description-error" message={localErrors.description} />
+            )}
+          </div>
+
+          <fieldset className="space-y-2">
+            <legend className="text-sm font-medium">Tombol tautan (opsional)</legend>
+            <div className="space-y-2">
+              <Label htmlFor="button_label">Label tombol</Label>
+              <Input
+                id="button_label"
+                className="min-h-11"
+                maxLength={80}
+                value={form.button_label}
+                aria-describedby={
+                  localErrors.button_label ? "button_label-error" : undefined
+                }
+                onChange={(e) => setField("button_label", e.target.value)}
+              />
+              {localErrors.button_label && (
+                <FieldError id="button_label-error" message={localErrors.button_label} />
+              )}
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="button_url">URL tombol</Label>
+              <Input
+                id="button_url"
+                className="min-h-11"
+                type="text"
+                inputMode="url"
+                spellCheck={false}
+                maxLength={2048}
+                value={form.button_url}
+                aria-describedby={
+                  localErrors.button_url ? "button_url-error" : undefined
+                }
+                onChange={(e) => setField("button_url", e.target.value)}
+              />
+              {localErrors.button_url && (
+                <FieldError id="button_url-error" message={localErrors.button_url} />
+              )}
+              <p className="text-sm text-muted-foreground">
+                Path relatif situs (contoh: /layanan) atau URL lengkap http(s)://.
+              </p>
+            </div>
+            <Button type="button" variant="ghost" size="sm" className="min-h-11" onClick={clearCta}>
+              Bersihkan tombol
+            </Button>
+          </fieldset>
+        </section>
+
+        <div className="space-y-6">
+          <section aria-labelledby="slide-media-title" className="space-y-2">
+            <h2 id="slide-media-title" className="text-lg font-semibold">
+              Media slide
+            </h2>
+            <div className="space-y-2">
+              {/* A picker button is not a labeled form control; an associated Label
+                  would override its accessible name, so render a plain heading. */}
+              <Label>Gambar slide</Label>
+              <div className="flex items-center gap-3">
+                <Button type="button" variant="outline" className="min-h-11" onClick={() => setPickerOpen(true)}>
+                  {selectedMedia || (slideId && loadedSlide?.image_url) ? "Ganti gambar" : "Pilih gambar"}
+                </Button>
+                {selectedMedia && (
+                  <span className="min-w-0 break-all text-sm text-muted-foreground">
+                    {selectedMedia.original_name}
+                  </span>
+                )}
+              </div>
+              {!selectedMedia && slideId && (!loadedSlide?.image_url || previewFailed) && (
+                <p className="text-[var(--brand-deep)]">
+                  Gambar tidak tersedia. Pilih gambar pengganti untuk memulihkan
+                  slide ini.
+                </p>
+              )}
+              {previewSrc && (
+                <Image
+                  key={previewSrc}
+                  src={previewSrc}
+                  alt={form.image_alt || selectedMedia?.original_name || "Pratinjau slide"}
+                  width={320}
+                  height={140}
+                  unoptimized
+                  className="h-36 w-80 rounded-md border object-cover"
+                  onError={() => setPreviewFailed(true)}
+                />
+              )}
+              {mediaError && <FieldError id="media-selection-error" message={mediaError} />}
+              {localErrors.media_file_id && (
+                <FieldError id="media_file_id-error" message={localErrors.media_file_id} />
+              )}
+              <p className="text-sm text-muted-foreground">
+                JPEG, PNG, atau WebP dari Media Library (tanpa unggah di sini). Gambar
+                disarankan 1600x700 piksel. PNG/WebP wajib dipastikan gambar statis;
+                pemilihan berkas hanya filter tampilan, validasi server bersifat final.
+              </p>
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="image_alt">Teks alternatif gambar</Label>
+              <Input
+                id="image_alt"
+                className="min-h-11"
+                maxLength={255}
+                value={form.image_alt}
+                aria-describedby={localErrors.image_alt ? "image_alt-error" : undefined}
+                onChange={(e) => {
+                  setAltTouched(true);
+                  setField("image_alt", e.target.value);
+                }}
+              />
+              {localErrors.image_alt && (
+                <FieldError id="image_alt-error" message={localErrors.image_alt} />
+              )}
+            </div>
+          </section>
+
+          <section aria-labelledby="slide-display-title" className="space-y-2">
+            <h2 id="slide-display-title" className="text-lg font-semibold">
+              Pengaturan tampilan
+            </h2>
+            <div className="space-y-2">
+              <Label htmlFor="sort_order">Urutan</Label>
+              <Input
+                id="sort_order"
+                className="min-h-11"
+                type="number"
+                min={0}
+                step={1}
+                value={form.sort_order}
+                aria-describedby={localErrors.sort_order ? "sort_order-error" : undefined}
+                onChange={(e) =>
+                  setField("sort_order", e.target.value === "" ? 0 : Number(e.target.value))
+                }
+              />
+              {localErrors.sort_order && (
+                <FieldError id="sort_order-error" message={localErrors.sort_order} />
+              )}
+            </div>
+
+            <div className="flex min-h-11 items-center gap-3">
+              <input
+                id="is_active"
+                type="checkbox"
+                checked={form.is_active}
+                onChange={(e) => setField("is_active", e.target.checked)}
+              />
+              <Label htmlFor="is_active" className="min-h-11">Aktifkan slide</Label>
+            </div>
+          </section>
         </div>
-        {!selectedMedia && slideId && (!loadedSlide?.image_url || previewFailed) && (
-          <p className="text-[var(--brand-deep)]">
-            Gambar tidak tersedia. Pilih gambar pengganti untuk memulihkan
-            slide ini.
-          </p>
-        )}
-        {previewSrc && (
-          <Image
-            key={previewSrc}
-            src={previewSrc}
-            alt={form.image_alt || selectedMedia?.original_name || "Pratinjau slide"}
-            width={320}
-            height={140}
-            unoptimized
-            className="h-36 w-80 rounded-md border object-cover"
-            onError={() => setPreviewFailed(true)}
-          />
-        )}
-        {mediaError && <FieldError id="media-selection-error" message={mediaError} />}
-        {localErrors.media_file_id && (
-          <FieldError id="media_file_id-error" message={localErrors.media_file_id} />
-        )}
-        <p className="text-sm text-muted-foreground">
-          JPEG, PNG, atau WebP dari Media Library (tanpa unggah di sini). Gambar
-          disarankan 1600x700 piksel. PNG/WebP wajib dipastikan gambar statis;
-          pemilihan berkas hanya filter tampilan, validasi server bersifat final.
-        </p>
-      </div>
-
-      <div className="space-y-2">
-        <Label htmlFor="image_alt">Teks alternatif gambar</Label>
-        <Input
-          id="image_alt"
-          className="min-h-11"
-          maxLength={255}
-          value={form.image_alt}
-          aria-describedby={localErrors.image_alt ? "image_alt-error" : undefined}
-          onChange={(e) => {
-            setAltTouched(true);
-            setField("image_alt", e.target.value);
-          }}
-        />
-        {localErrors.image_alt && (
-          <FieldError id="image_alt-error" message={localErrors.image_alt} />
-        )}
-      </div>
-
-      <div className="space-y-2">
-        <Label htmlFor="title">Judul</Label>
-        <Input
-          id="title"
-          className="min-h-11"
-          maxLength={180}
-          value={form.title}
-          aria-describedby={localErrors.title ? "title-error" : undefined}
-          onChange={(e) => setField("title", e.target.value)}
-        />
-        {localErrors.title && <FieldError id="title-error" message={localErrors.title} />}
-      </div>
-
-      <div className="space-y-2">
-        <Label htmlFor="description">Deskripsi</Label>
-        <Textarea
-          id="description"
-          rows={4}
-          maxLength={1000}
-          value={form.description}
-          aria-describedby={localErrors.description ? "description-error" : undefined}
-          onChange={(e) => setField("description", e.target.value)}
-        />
-        {localErrors.description && (
-          <FieldError id="description-error" message={localErrors.description} />
-        )}
-      </div>
-
-      <fieldset className="space-y-2">
-        <legend className="text-sm font-medium">Tombol tautan (opsional)</legend>
-        <div className="space-y-2">
-          <Label htmlFor="button_label">Label tombol</Label>
-          <Input
-            id="button_label"
-            className="min-h-11"
-            maxLength={80}
-            value={form.button_label}
-            aria-describedby={
-              localErrors.button_label ? "button_label-error" : undefined
-            }
-            onChange={(e) => setField("button_label", e.target.value)}
-          />
-          {localErrors.button_label && (
-            <FieldError id="button_label-error" message={localErrors.button_label} />
-          )}
-        </div>
-        <div className="space-y-2">
-          <Label htmlFor="button_url">URL tombol</Label>
-          <Input
-            id="button_url"
-            className="min-h-11"
-            type="text"
-            inputMode="url"
-            spellCheck={false}
-            maxLength={2048}
-            value={form.button_url}
-            aria-describedby={
-              localErrors.button_url ? "button_url-error" : undefined
-            }
-            onChange={(e) => setField("button_url", e.target.value)}
-          />
-          {localErrors.button_url && (
-            <FieldError id="button_url-error" message={localErrors.button_url} />
-          )}
-          <p className="text-sm text-muted-foreground">
-            Path relatif situs (contoh: /layanan) atau URL lengkap http(s)://.
-          </p>
-        </div>
-        <Button type="button" variant="ghost" size="sm" className="min-h-11" onClick={clearCta}>
-          Bersihkan tombol
-        </Button>
-      </fieldset>
-
-      <div className="space-y-2">
-        <Label htmlFor="sort_order">Urutan</Label>
-        <Input
-          id="sort_order"
-          className="min-h-11"
-          type="number"
-          min={0}
-          step={1}
-          value={form.sort_order}
-          aria-describedby={localErrors.sort_order ? "sort_order-error" : undefined}
-          onChange={(e) =>
-            setField("sort_order", e.target.value === "" ? 0 : Number(e.target.value))
-          }
-        />
-        {localErrors.sort_order && (
-          <FieldError id="sort_order-error" message={localErrors.sort_order} />
-        )}
-      </div>
-
-      <div className="flex min-h-11 items-center gap-3">
-        <input
-          id="is_active"
-          type="checkbox"
-          checked={form.is_active}
-          onChange={(e) => setField("is_active", e.target.checked)}
-        />
-        <Label htmlFor="is_active" className="min-h-11">Aktifkan slide</Label>
       </div>
 
       <div className="flex gap-3">
