@@ -795,3 +795,203 @@ describe("homepage slider (Packet 3C autoplay playback)", () => {
     ).not.toBeInTheDocument();
   });
 });
+
+describe("homepage slider (Packet 4B image-error recovery)", () => {
+  function sectionFromItems(items: HomepageSliderSection["items"], autoplay = false) {
+    return { autoplay, intervalMs: 6000, items };
+  }
+
+  function failCurrentImage() {
+    fireEvent.error(screen.getByRole("img"));
+  }
+
+  function displayedImageSrc() {
+    return decodeURIComponent(screen.getByRole("img").getAttribute("src") ?? "");
+  }
+
+  function tick(ms: number) {
+    act(() => {
+      vi.advanceTimersByTime(ms);
+    });
+  }
+
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+    delete document.body.dataset.motion;
+    Reflect.deleteProperty(document, "visibilityState");
+  });
+
+  it("removes only the failed identity and keeps the other slide's image and CTA intact", () => {
+    const { container } = render(
+      <HomepageSlider
+        section={sectionFromItems([
+          slide(1, "Judul slide 1"),
+          slide(2, "Judul slide 2", true),
+        ])}
+      />,
+    );
+
+    failCurrentImage();
+
+    expect(screen.getByRole("heading", { level: 2, name: "Judul slide 2" })).toBeInTheDocument();
+    expect(screen.getAllByRole("img")).toHaveLength(1);
+    expect(screen.getByRole("img", { name: "Foto slide 2" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Buka slide 2" })).toHaveAttribute(
+      "href",
+      "/pengumuman/slide-2",
+    );
+    // One usable slide: every control disappears.
+    expect(container.querySelectorAll("button")).toHaveLength(0);
+  });
+
+  it("hides the whole section after the last usable image fails", () => {
+    const { container, rerender } = render(
+      <HomepageSlider
+        section={sectionFromItems([slide(1, "Judul slide 1"), slide(2, "Judul slide 2")])}
+      />,
+    );
+
+    failCurrentImage();
+    expect(screen.getByRole("heading", { level: 2, name: "Judul slide 2" })).toBeInTheDocument();
+
+    failCurrentImage();
+    expect(container.firstElementChild).toBeNull();
+  });
+
+  it("stops autoplay and drops all controls when errors reduce the count below two", () => {
+    stubMotionPreference(false);
+    vi.useFakeTimers();
+    const { container } = render(
+      <HomepageSlider
+        section={sectionFromItems([slide(1, "Judul slide 1"), slide(2, "Judul slide 2")], true)}
+      />,
+    );
+    expect(screen.getByRole("button", { name: "Jeda putar otomatis" })).toBeInTheDocument();
+
+    failCurrentImage();
+
+    tick(20_000);
+    expect(screen.getByRole("heading", { level: 2, name: "Judul slide 2" })).toBeInTheDocument();
+    expect(container.querySelectorAll("button")).toHaveLength(0);
+    expect(screen.queryByRole("button", { name: "Jeda putar otomatis" })).not.toBeInTheDocument();
+  });
+
+  it("recovers when the same slide id returns with a replacement URL", () => {
+    const { rerender } = render(
+      <HomepageSlider
+        section={sectionFromItems([slide(1, "Judul slide 1"), slide(2, "Judul slide 2")])}
+      />,
+    );
+
+    failCurrentImage();
+    expect(screen.queryByRole("button", { name: "Slide 1 dari 2" })).not.toBeInTheDocument();
+
+    rerender(
+      <HomepageSlider
+        section={sectionFromItems([
+          { ...slide(1, "Judul slide 1"), imageUrl: "/storage/slides/slide-1-perbaikan.jpg" },
+          slide(2, "Judul slide 2"),
+        ])}
+      />,
+    );
+
+    expect(screen.getByRole("button", { name: "Slide 1 dari 2" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Slide 1 dari 2" }));
+    expect(screen.getByRole("heading", { level: 2, name: "Judul slide 1" })).toBeInTheDocument();
+    expect(displayedImageSrc()).toContain("slide-1-perbaikan.jpg");
+  });
+
+  it("never blacklists a replaced URL when the stale element reports a late error", () => {
+    const { rerender } = render(
+      <HomepageSlider
+        section={sectionFromItems([slide(1, "Judul slide 1"), slide(2, "Judul slide 2")])}
+      />,
+    );
+    const staleImage = screen.getByRole("img");
+
+    rerender(
+      <HomepageSlider
+        section={sectionFromItems([
+          { ...slide(1, "Judul slide 1"), imageUrl: "/storage/slides/slide-1-perbaikan.jpg" },
+          slide(2, "Judul slide 2"),
+        ])}
+      />,
+    );
+
+    // Identity-keyed media remounts on a URL change, so the stale element of
+    // the old URL cannot poison the replacement.
+    const current = screen.getByRole("img");
+    expect(current).not.toBe(staleImage);
+
+    fireEvent.error(staleImage);
+    expect(screen.getByRole("heading", { level: 2, name: "Judul slide 1" })).toBeInTheDocument();
+    expect(displayedImageSrc()).toContain("slide-1-perbaikan.jpg");
+
+    // The current element failing under its own identity is still honored.
+    failCurrentImage();
+    expect(screen.getByRole("heading", { level: 2, name: "Judul slide 2" })).toBeInTheDocument();
+  });
+
+  it("removes each slide in turn through manual navigation until none remain", () => {
+    const { container } = render(
+      <HomepageSlider
+        section={sectionFromItems([
+          slide(1, "Judul slide 1"),
+          slide(2, "Judul slide 2"),
+          slide(3, "Judul slide 3"),
+        ])}
+      />,
+    );
+
+    failCurrentImage();
+    expect(screen.getByRole("heading", { level: 2, name: "Judul slide 2" })).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Berikutnya" }));
+    expect(screen.getByRole("heading", { level: 2, name: "Judul slide 3" })).toBeInTheDocument();
+    failCurrentImage();
+    expect(screen.getByRole("heading", { level: 2, name: "Judul slide 2" })).toBeInTheDocument();
+    expect(container.querySelectorAll("button")).toHaveLength(0);
+
+    failCurrentImage();
+    expect(container.firstElementChild).toBeNull();
+  });
+
+  it("keeps a failed identity excluded across prop reorders and removals", () => {
+    const { rerender } = render(
+      <HomepageSlider
+        section={sectionFromItems([
+          slide(1, "Judul slide 1"),
+          slide(2, "Judul slide 2"),
+          slide(3, "Judul slide 3"),
+        ])}
+      />,
+    );
+
+    failCurrentImage();
+    expect(screen.getByRole("heading", { level: 2, name: "Judul slide 2" })).toBeInTheDocument();
+
+    rerender(
+      <HomepageSlider
+        section={sectionFromItems([
+          slide(3, "Judul slide 3"),
+          slide(2, "Judul slide 2"),
+          slide(1, "Judul slide 1"),
+        ])}
+      />,
+    );
+    expect(screen.getByRole("button", { name: "Slide 1 dari 2" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Slide 2 dari 2" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /dari 3/ })).not.toBeInTheDocument();
+    // The removed active identity normalizes onto the first survivor.
+    expect(screen.getByRole("heading", { level: 2, name: "Judul slide 3" })).toBeInTheDocument();
+
+    rerender(
+      <HomepageSlider
+        section={sectionFromItems([slide(3, "Judul slide 3"), slide(1, "Judul slide 1")])}
+      />,
+    );
+    expect(screen.getByRole("heading", { level: 2, name: "Judul slide 3" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Berikutnya/ })).not.toBeInTheDocument();
+  });
+});

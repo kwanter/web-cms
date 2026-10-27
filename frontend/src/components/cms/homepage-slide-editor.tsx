@@ -109,6 +109,10 @@ export default function HomepageSlideEditor({ slideId }: { slideId?: number }) {
   const [mediaError, setMediaError] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<SlideFieldErrors | null>(null);
   const [pickerOpen, setPickerOpen] = useState(false);
+  // Packet 4B: a persisted preview whose bytes fail to load hides the frame
+  // and surfaces the honest missing-image notice; any later preview (load or
+  // replacement) clears the failed state again.
+  const [previewFailed, setPreviewFailed] = useState(false);
   // The loaded record, kept separate from any newly picked media file so the
   // persisted image preview never fabricates an AdminMediaFile object.
   const [loadedSlide, setLoadedSlide] = useState<AdminHomepageSlide | null>(null);
@@ -132,6 +136,7 @@ export default function HomepageSlideEditor({ slideId }: { slideId?: number }) {
             >("admin/homepage-slides", slideId);
             setLoadedSlide(data);
             setLoadState("ready");
+            setPreviewFailed(false);
             return {
               media_file_id: data.media_file_id,
               image_alt: data.image_alt,
@@ -173,6 +178,7 @@ export default function HomepageSlideEditor({ slideId }: { slideId?: number }) {
     setMediaError(null);
     setFieldErrors((previous) => previous ? { ...previous, media_file_id: undefined } : null);
     setError(null);
+    setPreviewFailed(false);
     setSelectedMedia(file);
     setField("media_file_id", file.id);
     // Create mode prefills from the media file; edit mode keeps the loaded
@@ -189,10 +195,11 @@ export default function HomepageSlideEditor({ slideId }: { slideId?: number }) {
   }
 
   const localErrors = fieldErrors ?? {};
-  // A newly picked file wins; otherwise show the persisted slide image.
-  const previewSrc = resolveAdminAssetUrl(
-    selectedMedia?.url ?? loadedSlide?.image_url,
-  );
+  // A newly picked file wins; otherwise show the persisted slide image. A
+  // failed preview renders nothing instead of a broken frame.
+  const previewSrc = previewFailed
+    ? null
+    : resolveAdminAssetUrl(selectedMedia?.url ?? loadedSlide?.image_url);
 
   if (loading) {
     return <p role="status" className="text-muted-foreground">Memuat slide...</p>;
@@ -284,7 +291,7 @@ export default function HomepageSlideEditor({ slideId }: { slideId?: number }) {
             </span>
           )}
         </div>
-        {!selectedMedia && slideId && !loadedSlide?.image_url && (
+        {!selectedMedia && slideId && (!loadedSlide?.image_url || previewFailed) && (
           <p className="text-[var(--brand-deep)]">
             Gambar tidak tersedia. Pilih gambar pengganti untuk memulihkan
             slide ini.
@@ -292,12 +299,14 @@ export default function HomepageSlideEditor({ slideId }: { slideId?: number }) {
         )}
         {previewSrc && (
           <Image
+            key={previewSrc}
             src={previewSrc}
             alt={form.image_alt || selectedMedia?.original_name || "Pratinjau slide"}
             width={320}
             height={140}
             unoptimized
             className="h-36 w-80 rounded-md border object-cover"
+            onError={() => setPreviewFailed(true)}
           />
         )}
         {mediaError && <FieldError id="media-selection-error" message={mediaError} />}

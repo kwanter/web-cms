@@ -489,6 +489,53 @@ describe("homepage slide editor", () => {
     );
   });
 
+  it("reports a broken persisted preview honestly and keeps text edits and deactivation possible", async () => {
+    adminUpdate.mockResolvedValue({ data: makeSlide() });
+    await loadExistingSlide({ image_url: "/storage/bergerak-rusak.jpg" });
+
+    // The persisted URL exists but its bytes fail: the preview must report
+    // the missing image honestly instead of showing a broken frame.
+    fireEvent.error(screen.getByRole("img"));
+    expect(await screen.findByText(/Gambar tidak tersedia/)).toBeInTheDocument();
+    expect(screen.queryByRole("img")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Ganti gambar/ })).toBeInTheDocument();
+
+    // Text repair and deactivation stay possible without a replacement.
+    const user = userEvent.setup();
+    await user.type(screen.getByLabelText(/Judul/), " Teks tetap");
+    await user.click(screen.getByRole("checkbox", { name: /Aktifkan slide/ }));
+    submitForm();
+    await waitFor(() => expect(adminUpdate).toHaveBeenCalledTimes(1));
+    const payload = vi.mocked(adminUpdate).mock.calls[0][2] as Record<string, unknown>;
+    expect(Object.keys(payload)).not.toContain("media_file_id");
+    expect(payload).toMatchObject({
+      title: "Judul Awal Teks tetap",
+      is_active: false,
+    });
+  });
+
+  it("recovers a failed preview when the same media id returns repaired, saving with its id", async () => {
+    adminUpdate.mockResolvedValue({ data: makeSlide() });
+    await loadExistingSlide({ media_file_id: 11, image_url: "/storage/file-11.jpg" });
+
+    fireEvent.error(screen.getByRole("img"));
+    expect(await screen.findByText(/Gambar tidak tersedia/)).toBeInTheDocument();
+    expect(screen.queryByRole("img")).not.toBeInTheDocument();
+
+    // Real picker object only: the repaired bytes keep the same media id.
+    await chooseMedia(makeMedia(11, "image/jpeg", { url: "/storage/file-11.jpg" }));
+    expect(screen.queryByText(/Gambar tidak tersedia/)).not.toBeInTheDocument();
+    expect(screen.getByRole("img")).toBeInTheDocument();
+
+    submitForm();
+    await waitFor(() => expect(adminUpdate).toHaveBeenCalledTimes(1));
+    expect(adminUpdate).toHaveBeenLastCalledWith(
+      "admin/homepage-slides",
+      42,
+      expect.objectContaining({ media_file_id: 11, title: "Judul Awal" }),
+    );
+  });
+
   it("retains every loaded and edited value after a transport failure and allows an immediate retry", async () => {
     adminUpdate
       .mockRejectedValueOnce(new Error("Koneksi terputus"))

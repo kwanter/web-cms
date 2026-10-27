@@ -1078,3 +1078,84 @@ slider contracts exercise create/update/delete against warmed responses. No
 provider change was made. A stray closing parenthesis introduced in the edited
 resolver comment was removed. Pre-existing deletion-message wording and per-file
 purge query behavior remain outside this bounded packet.
+
+### Packet 4B Verification Evidence (2026-10-27)
+
+Implementation, quality gates, browser demonstration, and independent review
+passed. This evidence accompanies the local commit. Slice 5 still requires
+operator confirmation. The operator requested commit/push during implementation;
+push timing was queried and remains unanswered. No remote push, release, or
+deployment occurred. The MySQL CI gate from 4A remains open before merge.
+
+Exactly four source files changed: public slider/test and CMS editor/test.
+Shared playback hook, CSS, API clients, backend, and media picker remain intact.
+
+- Public RED: seven failed / 34 passed; editor RED: two failed / 17 passed.
+  Missing image-error handling caused the expected failures. Final GREEN:
+  41 public tests, 19 editor tests, and 127 combined focused tests passed.
+- Failure keys combine stable slide ID and URL. Current props prune old keys,
+  and keyed images prevent a stale element from blacklisting a replacement URL.
+  Only active images mount; no hidden preload/probe architecture was introduced.
+- Usable items drive navigation and playback count. One survivor has no controls
+  or timer; final failure removes the section. Tests cover stale callbacks,
+  replacement under the same ID, reorder/removal, and surviving CTA content.
+- Editor preview errors remove the broken frame and show a replacement prompt
+  in edit mode. Text edits/deactivation remain possible without replacement;
+  updates omit unchanged media IDs. Real picker selection resets preview failure
+  while retaining independent alt text. Existing missing-media/422/load-failure
+  and network-save retry coverage remains.
+
+| Check | Result |
+| --- | --- |
+| Focused public/editor/list/settings/mapper | 127 passed |
+| Full frontend | 155 files / 1,591 tests passed |
+| Full backend | 1,623 tests / 9,102 assertions; 122.93s |
+| Full Pint and canonical Larastan | Passed |
+| Frontend typecheck/full lint/boundary | Passed |
+| Live-backend webpack production build | Passed |
+| ISR manifest, API types, secret scan | Passed |
+| Independent review | SHIP, no blockers |
+
+Production browser smoke used distinct failure/replacement fixture URLs and
+actual API requests:
+
+- Aborting only A's image left B and its CTA visible. Navigation and playback
+  controls disappeared; B remained unchanged across a 5600ms observation.
+- Admin usage reported one reference and `safe_to_delete=false`; an authenticated
+  CSRF-protected DELETE returned 422 without removing the media.
+- Selecting a real replacement through the CMS picker preserved A's independent
+  alt text. PUT returned 200 and contained the replacement media ID.
+- Normal public reloads under the existing ISR policy eventually served the new
+  replacement URL for the same slide. Image decoding succeeded and navigation
+  returned. Screenshots of the survivor and recovered states were opened.
+- The successful run intentionally aborted 19 image requests across normal ISR
+  reloads; all 19 browser resource errors matched those requests. Unexpected
+  network failures and other console/runtime errors were empty. API responses
+  were not mocked.
+
+Harness corrections did not change application source. A title-only poll first
+matched stale SSR before the failed image was removed; recovery now requires
+the replacement URL. Console classification originally compared `/storage/`
+against the actual public `/assets/` mapping. Read-only request/console evidence
+identified that mismatch, and exact failure-filename correlation corrected it.
+Mandatory loop-breakers ran during failed harness iterations; no application
+behavior or assertion was suppressed to claim success.
+
+Review noted two generated fixture images under `frontend/public/assets/`, not
+source. They must not be staged and are moved back to temporary evidence storage
+before commit. The create-mode failed-preview notice remains a nonblocking polish
+item outside the edit-mode repair scope; no speculative UI work was added.
+
+Temporary evidence in `slider-1e-3JgiY2` includes `packet-4b-evidence.json`,
+survivor/recovery screenshots, and suite/build logs. No credentials are recorded.
+
+Antislop delivery gate:
+
+- Hard gate PASS: real image-failure recovery, protected deletion, working CMS
+  replacement, retained CTA, and no unexpected browser errors.
+- Purpose gate PASS: hide failed imagery and provide an honest edit prompt;
+  preserve established layout, controls, and existing AA/touch-target styles.
+- Liveliness PASS: ENERGY 1 / RHYTHM 1 / MOTION 1 remains unchanged, with no new
+  assets or animation introduced as application content.
+- Craftsmanship PASS: stable failure identity, zero/one-item rules, timer cleanup,
+  retained form values, and real replacement recovery through existing transport.
