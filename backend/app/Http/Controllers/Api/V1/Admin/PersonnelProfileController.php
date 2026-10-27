@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api\V1\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Http\Resources\Api\V1\Admin\PersonnelProfileResource;
+use App\Models\MediaFile;
 use App\Models\PersonnelProfile;
 use App\Support\AllowedUploads;
 use App\Support\LikePattern;
@@ -11,8 +12,10 @@ use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Throwable;
@@ -59,16 +62,31 @@ class PersonnelProfileController extends Controller
             'name' => [$required, 'required', 'string', 'max:255'],
             'position' => [$required, 'required', 'string', 'max:255'],
             'period' => [$required, 'required', 'string', 'max:100'],
-            'photo' => [$required, 'required', 'image', ...AllowedUploads::rules('personnel_profile'), 'max:5120'],
+            'photo' => [$profile->exists ? 'sometimes' : 'required_without:media_file_id', $profile->exists ? 'required' : 'filled', 'prohibits:media_file_id', 'image', ...AllowedUploads::rules('personnel_profile'), 'max:5120'],
+            'media_file_id' => ['sometimes', 'required', 'integer', 'prohibits:photo'],
             'sort_order' => ['sometimes', 'required', 'integer', 'min:0', 'max:2147483647'],
             'is_active' => ['sometimes', 'required', 'boolean'],
         ]);
-        unset($data['photo']);
+        unset($data['photo'], $data['media_file_id']);
         $oldPath = $profile->photo_path;
         $newPath = null;
         try {
             if ($request->hasFile('photo')) {
                 $newPath = $request->file('photo')->store('personnel-profiles', 'public');
+                if ($newPath === false) {
+                    throw new \RuntimeException('Unable to store personnel profile photo.');
+                }
+            } elseif ($request->filled('media_file_id')) {
+                $media = MediaFile::query()->find($request->integer('media_file_id'));
+                if (! $media || $media->disk !== 'public' || ! Storage::disk('public')->exists($media->path)) {
+                    throw ValidationException::withMessages(['media_file_id' => 'Berkas gambar tidak tersedia.']);
+                }
+                $file = new UploadedFile(Storage::disk('public')->path($media->path), $media->original_name, null, null, true);
+                $validator = Validator::make(['media_file_id' => $file], [
+                    'media_file_id' => ['required', 'image', ...AllowedUploads::rules('personnel_profile'), 'max:5120'],
+                ]);
+                $validator->validate();
+                $newPath = $file->store('personnel-profiles', 'public');
                 if ($newPath === false) {
                     throw new \RuntimeException('Unable to store personnel profile photo.');
                 }

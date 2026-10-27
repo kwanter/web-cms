@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 
 import { MediaLibraryBrowser } from "@/components/cms/media-library-browser";
 import { Button } from "@/components/ui/button";
@@ -11,7 +11,7 @@ import { Separator } from "@/components/ui/separator";
 import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useSettingsForm } from "@/hooks/use-settings-form";
-import { resolveAdminAssetUrl } from "@/lib/cms-admin-client";
+import { resolveAdminAssetUrl, uploadMediaFile } from "@/lib/cms-admin-client";
 import { safeRemoteUrl } from "@/lib/cms-mappers/shared";
 
 import type { AdminSettingGroup } from "@/lib/cms-admin-types";
@@ -113,6 +113,34 @@ export default function SettingsPage() {
   });
 
   const [pickerKey, setPickerKey] = useState<string | null>(null);
+  const [logoUploads, setLogoUploads] = useState<Record<string, boolean>>({});
+  const [logoErrors, setLogoErrors] = useState<Record<string, string>>({});
+  const logoSequences = useRef<Record<string, number>>({});
+
+  function cancelLogoUpload(key: string) {
+    logoSequences.current[key] = (logoSequences.current[key] ?? 0) + 1;
+    setLogoUploads((current) => ({ ...current, [key]: false }));
+    setLogoErrors((current) => ({ ...current, [key]: "" }));
+  }
+
+  async function uploadLogo(key: string, file: File) {
+    const sequence = (logoSequences.current[key] ?? 0) + 1;
+    logoSequences.current[key] = sequence;
+    setLogoUploads((current) => ({ ...current, [key]: true }));
+    setLogoErrors((current) => ({ ...current, [key]: "" }));
+    try {
+      const uploaded = await uploadMediaFile(file);
+      if (logoSequences.current[key] === sequence) setValue(key, uploaded.url);
+    } catch {
+      if (logoSequences.current[key] === sequence) {
+        setLogoErrors((current) => ({ ...current, [key]: "Gagal mengunggah gambar. Coba lagi." }));
+      }
+    } finally {
+      if (logoSequences.current[key] === sequence) {
+        setLogoUploads((current) => ({ ...current, [key]: false }));
+      }
+    }
+  }
   const rssSources = useMemo(() => parseRssSources(values.rss_sources), [values.rss_sources]);
   const matches = rssMatches(rssSources);
   const rssKeys = matches.map((keys) => keys.length === 1 ? keys[0] : null);
@@ -151,7 +179,7 @@ export default function SettingsPage() {
           <h1 className="text-2xl font-bold tracking-tight">Pengaturan</h1>
           <p className="text-sm text-muted-foreground">Kelola pengaturan situs.</p>
         </div>
-        <Button onClick={save} disabled={saving || !!loadError || rssInvalid}>
+        <Button onClick={save} disabled={saving || !!loadError || rssInvalid || Object.values(logoUploads).some(Boolean)}>
           {saving ? "Menyimpan..." : "Simpan Semua"}
         </Button>
       </div>
@@ -242,7 +270,10 @@ export default function SettingsPage() {
                             <Input
                               id={s.key}
                               value={values[s.key] ?? ""}
-                              onChange={(e) => setValue(s.key, e.target.value)}
+                              onChange={(e) => {
+                                if (s.key === "wbk_logo" || s.key === "wbbm_logo") cancelLogoUpload(s.key);
+                                setValue(s.key, e.target.value);
+                              }}
                               className="min-w-0 flex-1"
                             />
                             <Button
@@ -252,6 +283,23 @@ export default function SettingsPage() {
                             >
                               Pilih dari Berkas
                             </Button>
+                            {(s.key === "wbk_logo" || s.key === "wbbm_logo") && (
+                              <div className="space-y-2">
+                                <Label htmlFor={`upload-${s.key}`}>Unggah {FRIENDLY_LABELS[s.key]}</Label>
+                                <Input
+                                  id={`upload-${s.key}`}
+                                  type="file"
+                                  accept="image/jpeg,image/png,image/webp"
+                                  onChange={(event) => {
+                                    const file = event.target.files?.[0];
+                                    event.target.value = "";
+                                    if (file) void uploadLogo(s.key, file);
+                                  }}
+                                />
+                                {logoUploads[s.key] && <p role="status" className="text-sm text-muted-foreground">Mengunggah gambar...</p>}
+                                {logoErrors[s.key] && <p role="alert" className="text-sm text-destructive">{logoErrors[s.key]}</p>}
+                              </div>
+                            )}
                             {resolveAdminAssetUrl(values[s.key] ?? "") ? (
                               <img
                                 src={resolveAdminAssetUrl(values[s.key] ?? "") ?? undefined}
@@ -287,6 +335,7 @@ export default function SettingsPage() {
             if (!open) setPickerKey(null);
           }}
           onSelect={(file) => {
+            if (pickerKey === "wbk_logo" || pickerKey === "wbbm_logo") cancelLogoUpload(pickerKey);
             setValue(pickerKey, file.url);
             setPickerKey(null);
           }}

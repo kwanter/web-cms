@@ -3,9 +3,10 @@
 import { ImagePlus } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
-import { useState } from "react";
+import { useRef, useState } from "react";
 
 import { useFormDirty } from "@/components/cms/editor-dirty";
+import { MediaLibraryBrowser } from "@/components/cms/media-library-browser";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -13,12 +14,15 @@ import { useObjectUrlPool } from "@/hooks/use-object-url-pool";
 import { useResourceForm } from "@/hooks/use-resource-form";
 import { adminFormRequest, adminShow, ValidationError } from "@/lib/cms-admin-client";
 
-import type { AdminPersonnelProfile, AdminResourceResponse } from "@/lib/cms-admin-types";
+import type { AdminMediaFile, AdminPersonnelProfile, AdminResourceResponse } from "@/lib/cms-admin-types";
 
 const EMPTY = { name: "", category: "role_model" as AdminPersonnelProfile["category"], position: "", period: "", sort_order: 0, is_active: false };
 
 export default function PersonnelProfileEditor({ profileId }: { profileId?: number }) {
   const [photo, setPhoto] = useState<File | null>(null);
+  const [selectedMedia, setSelectedMedia] = useState<AdminMediaFile | null>(null);
+  const [pickerOpen, setPickerOpen] = useState(false);
+  const photoInput = useRef<HTMLInputElement>(null);
   const [preview, setPreview] = useState("");
   const { create, revoke } = useObjectUrlPool();
   const { form, setField, loading, saving, error, submit } = useResourceForm({
@@ -39,7 +43,7 @@ export default function PersonnelProfileEditor({ profileId }: { profileId?: numb
       return err instanceof Error ? err.message : "Gagal menyimpan";
     },
   });
-  useFormDirty({ ...form, photo: photo?.name ?? null }, !loading);
+  useFormDirty({ ...form, photo: photo?.name ?? null, media_file_id: selectedMedia?.id ?? null }, !loading);
 
   if (loading) return <p role="status" className="text-muted-foreground">Memuat profil...</p>;
   return (
@@ -49,6 +53,7 @@ export default function PersonnelProfileEditor({ profileId }: { profileId?: numb
         const data = new FormData();
         for (const [key, value] of Object.entries(form)) data.append(key, typeof value === "boolean" ? (value ? "1" : "0") : String(value));
         if (photo) data.append("photo", photo);
+        if (selectedMedia) data.append("media_file_id", String(selectedMedia.id));
         await adminFormRequest(`admin/personnel-profiles${profileId ? `/${profileId}` : ""}`, { method: profileId ? "PUT" : "POST", formData: data });
       });
     }}>
@@ -75,12 +80,15 @@ export default function PersonnelProfileEditor({ profileId }: { profileId?: numb
         <div className="space-y-6">
           <section aria-labelledby="profile-photo-title" className="space-y-2">
             <h2 id="profile-photo-title" className="text-lg font-semibold">Foto profil</h2>
-            <div className="space-y-2"><Label htmlFor="photo">Foto</Label><Input id="photo" type="file" accept="image/jpeg,image/png,image/webp" required={!profileId} onChange={e => {
+            <div className="space-y-2"><Label htmlFor="photo">Foto</Label><Input ref={photoInput} id="photo" type="file" accept="image/jpeg,image/png,image/webp" required={!profileId && !selectedMedia} onChange={e => {
               const file = e.target.files?.[0] ?? null;
               if (preview.startsWith("blob:")) revoke(preview);
               setPhoto(file);
+              if (file) setSelectedMedia(null);
               setPreview(file ? (create(file) ?? "") : "");
-            }} /><p className="text-sm text-muted-foreground">JPEG, PNG atau WebP, maksimal 5 MB.</p>
+            }} />
+              <Button type="button" variant="outline" className="min-h-11" onClick={() => setPickerOpen(true)}>Pilih dari Berkas</Button>
+              <p className="text-sm text-muted-foreground">JPEG, PNG atau WebP, maksimal 5 MB.</p>
               <div className="flex justify-center pt-2">
                 {preview ? (
                   <Image src={preview} alt="Pratinjau foto profil" width={240} height={320} unoptimized className="aspect-[3/4] w-56 rounded-md border object-cover object-center" />
@@ -107,6 +115,20 @@ export default function PersonnelProfileEditor({ profileId }: { profileId?: numb
         <Button type="submit" className="min-h-11" disabled={saving}>{saving ? "Menyimpan..." : "Simpan"}</Button>
         <Button type="button" variant="outline" className="min-h-11" asChild><Link href="/cms/dashboard/personnel-profiles">Batal</Link></Button>
       </div>
+      <MediaLibraryBrowser
+        open={pickerOpen}
+        onOpenChange={setPickerOpen}
+        filterType="image"
+        title="Pilih Foto Profil"
+        onSelect={(file) => {
+          if (preview.startsWith("blob:")) revoke(preview);
+          if (photoInput.current) photoInput.current.value = "";
+          setPhoto(null);
+          setSelectedMedia(file);
+          setPreview(file.url);
+          setPickerOpen(false);
+        }}
+      />
     </form>
   );
 }
