@@ -7,6 +7,10 @@ const createObjectURL = vi.fn((source: Blob) => `blob:${(source as File).name}`)
 const revokeObjectURL = vi.fn();
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push }) }));
 vi.mock("@/components/cms/editor-dirty", () => ({ useFormDirty: vi.fn() }));
+vi.mock("@/components/cms/media-library-browser", () => ({
+  MediaLibraryBrowser: ({ open, onSelect }: { open: boolean; onSelect: (file: { id: number; url: string; original_name: string }) => void }) =>
+    open ? <button type="button" onClick={() => onSelect({ id: 42, url: "/storage/media/portrait.jpg", original_name: "portrait.jpg" })}>Pilih contoh</button> : null,
+}));
 vi.mock("@/lib/cms-admin-client", async () => {
   const actual = await vi.importActual<typeof import("@/lib/cms-admin-client")>("@/lib/cms-admin-client");
   return { ...actual, adminFormRequest, adminShow };
@@ -24,6 +28,41 @@ beforeEach(() => {
 });
 
 describe("personnel profile editor", () => {
+  it("submits a selected library image instead of a previously uploaded file", async () => {
+    adminFormRequest.mockResolvedValue({});
+    const user = userEvent.setup();
+    render(<PersonnelProfileEditor />);
+    await user.type(screen.getByLabelText("Nama"), "Siti");
+    await user.type(screen.getByLabelText("Jabatan"), "Panitera");
+    await user.type(screen.getByLabelText("Periode"), "2026");
+    await user.upload(screen.getByLabelText("Foto"), new File(["photo"], "photo.jpg", { type: "image/jpeg" }));
+    await user.click(screen.getByRole("button", { name: "Pilih dari Berkas" }));
+    await user.click(screen.getByRole("button", { name: "Pilih contoh" }));
+    expect(screen.getByRole("img", { name: "Pratinjau foto profil" })).toHaveAttribute("src", "/storage/media/portrait.jpg");
+    expect(screen.getByLabelText("Foto")).not.toBeRequired();
+    await user.click(screen.getByRole("button", { name: "Simpan" }));
+    await waitFor(() => expect(adminFormRequest).toHaveBeenCalledTimes(1));
+    const [, options] = adminFormRequest.mock.calls[0];
+    expect(options.formData.get("media_file_id")).toBe("42");
+    expect(options.formData.has("photo")).toBe(false);
+  });
+
+  it("replaces a library selection with a newly uploaded photo", async () => {
+    adminShow.mockResolvedValue({ data: { id: 7, name: "Siti", category: "change_agent", position: "Panitera", period: "2026", sort_order: 2, is_active: true, photo_url: "/storage/old.jpg" } });
+    adminFormRequest.mockResolvedValue({});
+    const user = userEvent.setup();
+    render(<PersonnelProfileEditor profileId={7} />);
+    await screen.findByDisplayValue("Siti");
+    await user.click(screen.getByRole("button", { name: "Pilih dari Berkas" }));
+    await user.click(screen.getByRole("button", { name: "Pilih contoh" }));
+    await user.upload(screen.getByLabelText("Foto"), new File(["photo"], "replacement.jpg", { type: "image/jpeg" }));
+    await user.click(screen.getByRole("button", { name: "Simpan" }));
+    await waitFor(() => expect(adminFormRequest).toHaveBeenCalledTimes(1));
+    const [, options] = adminFormRequest.mock.calls[0];
+    expect(options.formData.get("photo").name).toBe("replacement.jpg");
+    expect(options.formData.has("media_file_id")).toBe(false);
+  });
+
   it("groups profile details, photo and display settings in labeled sections", () => {
     render(<PersonnelProfileEditor />);
 

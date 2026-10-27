@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -13,7 +13,7 @@ vi.mock("@/hooks/use-auth", () => ({
 
 vi.mock("@/lib/cms-admin-client", async () => {
   const { cmsAdminClientMock } = await import("@/test-utils/cms-page-mocks");
-  return cmsAdminClientMock();
+  return { ...(await cmsAdminClientMock()), uploadMediaFile: vi.fn() };
 });
 
 vi.mock("@/components/cms/media-library-browser", () => ({
@@ -28,7 +28,7 @@ vi.mock("@/components/cms/media-library-browser", () => ({
   ),
 }));
 
-import { adminRequest, adminUpdateSettings } from "@/lib/cms-admin-client";
+import { adminRequest, adminUpdateSettings, uploadMediaFile } from "@/lib/cms-admin-client";
 
 import SettingsPage from "./page";
 
@@ -62,9 +62,66 @@ describe("SettingsPage", () => {
   beforeEach(() => {
     vi.mocked(adminRequest).mockReset();
     vi.mocked(adminUpdateSettings).mockReset();
+    vi.mocked(uploadMediaFile).mockReset();
     vi.mocked(adminUpdateSettings).mockResolvedValue({ message: "ok" });
   });
   afterEach(cleanup);
+
+  it.each(["wbk_logo", "wbbm_logo"])("uploads %s to Berkas and saves its URL", async (key) => {
+    vi.mocked(adminRequest).mockResolvedValue({ general: [{ group: "general", key, value: "/storage/old.png", is_public: true }] });
+    vi.mocked(uploadMediaFile).mockResolvedValue({ url: "/storage/new.png" } as Awaited<ReturnType<typeof uploadMediaFile>>);
+    const label = key === "wbk_logo" ? "Logo WBK" : "Logo WBBM";
+    const user = userEvent.setup();
+    render(<SettingsPage />);
+    await screen.findByLabelText(label);
+    await user.upload(screen.getByLabelText(`Unggah ${label}`), new File(["image"], "logo.png", { type: "image/png" }));
+    await waitFor(() => expect(screen.getByLabelText(label)).toHaveValue("/storage/new.png"));
+    await user.click(screen.getByRole("button", { name: "Simpan Semua" }));
+    await waitFor(() => expect(adminUpdateSettings).toHaveBeenCalledWith(expect.objectContaining({ [key]: "/storage/new.png" })));
+  });
+
+  it("retains the previous logo when upload fails", async () => {
+    vi.mocked(adminRequest).mockResolvedValue({ general: [{ group: "general", key: "wbk_logo", value: "/storage/old.png", is_public: true }] });
+    vi.mocked(uploadMediaFile).mockRejectedValue(new Error("upload failed"));
+    const user = userEvent.setup();
+    render(<SettingsPage />);
+    await screen.findByLabelText("Logo WBK");
+    await user.upload(screen.getByLabelText("Unggah Logo WBK"), new File(["image"], "logo.png", { type: "image/png" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent(/gagal mengunggah/i);
+    expect(screen.getByLabelText("Logo WBK")).toHaveValue("/storage/old.png");
+  });
+
+  it("does not overwrite a newer logo choice when an earlier upload finishes", async () => {
+    vi.mocked(adminRequest).mockResolvedValue({ general: [{ group: "general", key: "wbk_logo", value: "/storage/old.png", is_public: true }] });
+    let finish!: (file: Awaited<ReturnType<typeof uploadMediaFile>>) => void;
+    vi.mocked(uploadMediaFile).mockReturnValue(new Promise((resolve) => { finish = resolve; }));
+    const user = userEvent.setup();
+    render(<SettingsPage />);
+    await screen.findByLabelText("Logo WBK");
+    await user.upload(screen.getByLabelText("Unggah Logo WBK"), new File(["image"], "logo.png", { type: "image/png" }));
+    fireEvent.change(screen.getByLabelText("Logo WBK"), { target: { value: "/storage/newer.png" } });
+    await act(async () => finish({ url: "/storage/old-upload.png" } as Awaited<ReturnType<typeof uploadMediaFile>>));
+    await waitFor(() => expect(screen.getByLabelText("Logo WBK")).toHaveValue("/storage/newer.png"));
+  });
+
+  it("keeps the newest upload when uploads finish out of order", async () => {
+    vi.mocked(adminRequest).mockResolvedValue({ general: [{ group: "general", key: "wbk_logo", value: "/storage/old.png", is_public: true }] });
+    let finishFirst!: (file: Awaited<ReturnType<typeof uploadMediaFile>>) => void;
+    let finishSecond!: (file: Awaited<ReturnType<typeof uploadMediaFile>>) => void;
+    vi.mocked(uploadMediaFile)
+      .mockReturnValueOnce(new Promise((resolve) => { finishFirst = resolve; }))
+      .mockReturnValueOnce(new Promise((resolve) => { finishSecond = resolve; }));
+    const user = userEvent.setup();
+    render(<SettingsPage />);
+    await screen.findByLabelText("Logo WBK");
+    await user.upload(screen.getByLabelText("Unggah Logo WBK"), new File(["one"], "one.png", { type: "image/png" }));
+    await user.upload(screen.getByLabelText("Unggah Logo WBK"), new File(["two"], "two.png", { type: "image/png" }));
+    expect(screen.getByRole("button", { name: "Simpan Semua" })).toBeDisabled();
+    finishSecond({ url: "/storage/two.png" } as Awaited<ReturnType<typeof uploadMediaFile>>);
+    await waitFor(() => expect(screen.getByLabelText("Logo WBK")).toHaveValue("/storage/two.png"));
+    await act(async () => finishFirst({ url: "/storage/one.png" } as Awaited<ReturnType<typeof uploadMediaFile>>));
+    expect(screen.getByLabelText("Logo WBK")).toHaveValue("/storage/two.png");
+  });
 
   it("edits six named RSS feeds without dropping additional sources", async () => {
     const sources = {
