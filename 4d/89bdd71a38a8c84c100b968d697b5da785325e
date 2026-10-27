@@ -1,0 +1,40 @@
+spec/profile-logo-image-sources.md
+  s_3b47aec2141b40::t_6fbea5d81e13b4 1-38
+backend/tests/Feature/Api/V1/Admin/PersonnelProfileMediaSelectionTest.php
+  s_3b47aec2141b40::t_591677c8c55e93 76-116
+  s_3b47aec2141b40::t_6e98640bf580c2 41-75
+  s_3b47aec2141b40::t_89b96dd1241024 1-40,117
+backend/app/Http/Controllers/Api/V1/Admin/PersonnelProfileController.php
+  s_3b47aec2141b40::t_1139d3cfe7bd99 65
+  s_3b47aec2141b40::t_3a462e7dd8e307 15
+  s_3b47aec2141b40::t_cbeb7dc39a607b 7,18,66,70,79-89,92
+  s_3b47aec2141b40::t_82201c0f93194b 90-91
+frontend/src/app/cms/dashboard/settings/page.test.tsx
+  s_3b47aec2141b40::t_2a840e63f52102 1,103,122
+  s_3b47aec2141b40::t_88c616cc72fae9 105-121,123
+  s_3b47aec2141b40::t_01add55f51cac7 16,31,65,70-102,104,124
+  s_3b47aec2141b40::t_477063b7940c73 125
+frontend/src/components/cms/personnel-profile-editor.tsx
+  s_3b47aec2141b40::t_5553fc6a126df8 6,9,17,23-25,46,56,83,87,89-91,118-131
+frontend/src/components/cms/personnel-profile-editor.test.tsx
+  s_3b47aec2141b40::t_71dc80468023ff 10-13,31-49
+  s_3b47aec2141b40::t_3d233d54672e91 50-65
+frontend/src/app/cms/dashboard/settings/page.tsx
+  s_3b47aec2141b40::t_9824b64140149c 3,14,116-143,182,273-276,286-302,338
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "4d89bdd71a38a8c84c100b968d697b5da785325e",
+  "prompts": {},
+  "sessions": {
+    "s_3b47aec2141b40": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_e8a44bbc7ffeOs487cleBghvzO",
+        "model": "unknown"
+      },
+      "human_author": "ragrin <kwanterpepen@gmail.com>"
+    }
+  }
+}
