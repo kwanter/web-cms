@@ -74,6 +74,21 @@ class PersonnelProfileMediaSelectionTest extends TestCase
         $this->assertDatabaseCount('personnel_profiles', 0);
     }
 
+    public function test_rejects_a_media_path_that_escapes_public_storage(): void
+    {
+        Storage::fake('public');
+        $this->actingAs(User::factory()->create(['role' => 'admin_it']), 'sanctum');
+        $media = MediaFile::factory()->create([
+            'disk' => 'public', 'path' => '../outside.png', 'mime_type' => 'image/png',
+        ]);
+
+        $this->postJson('/api/v1/admin/personnel-profiles', [
+            'name' => 'Example', 'category' => 'change_agent', 'position' => 'Clerk', 'period' => '2026',
+            'media_file_id' => $media->id,
+        ])->assertUnprocessable()->assertJsonValidationErrors('media_file_id');
+        $this->assertDatabaseCount('personnel_profiles', 0);
+    }
+
     public function test_replacing_a_profile_photo_preserves_the_library_original(): void
     {
         Storage::fake('public');

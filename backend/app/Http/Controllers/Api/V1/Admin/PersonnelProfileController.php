@@ -78,10 +78,15 @@ class PersonnelProfileController extends Controller
                 }
             } elseif ($request->filled('media_file_id')) {
                 $media = MediaFile::query()->find($request->integer('media_file_id'));
-                if (! $media || $media->disk !== 'public' || ! Storage::disk('public')->exists($media->path)) {
+                if (! $media || $media->disk !== 'public') {
                     throw ValidationException::withMessages(['media_file_id' => 'Berkas gambar tidak tersedia.']);
                 }
-                $file = new UploadedFile(Storage::disk('public')->path($media->path), $media->original_name, null, null, true);
+                $root = realpath(Storage::disk('public')->path(''));
+                $path = realpath(Storage::disk('public')->path($media->path));
+                if ($root === false || $path === false || ! str_starts_with($path, $root.DIRECTORY_SEPARATOR) || ! is_file($path)) {
+                    throw ValidationException::withMessages(['media_file_id' => 'Berkas gambar tidak tersedia.']);
+                }
+                $file = new UploadedFile($path, $media->original_name, null, null, true);
                 $validator = Validator::make(['media_file_id' => $file], [
                     'media_file_id' => ['required', 'image', ...AllowedUploads::rules('personnel_profile'), 'max:5120'],
                 ]);

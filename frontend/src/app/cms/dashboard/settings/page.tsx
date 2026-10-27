@@ -124,13 +124,25 @@ export default function SettingsPage() {
   }
 
   async function uploadLogo(key: string, file: File) {
+    const allowedTypes = ["image/jpeg", "image/png", "image/webp"];
+    if (!allowedTypes.includes(file.type)) {
+      cancelLogoUpload(key);
+      setLogoErrors((current) => ({ ...current, [key]: "Pilih gambar JPEG, PNG atau WebP." }));
+      return;
+    }
     const sequence = (logoSequences.current[key] ?? 0) + 1;
     logoSequences.current[key] = sequence;
     setLogoUploads((current) => ({ ...current, [key]: true }));
     setLogoErrors((current) => ({ ...current, [key]: "" }));
     try {
       const uploaded = await uploadMediaFile(file);
-      if (logoSequences.current[key] === sequence) setValue(key, uploaded.url);
+      if (logoSequences.current[key] === sequence) {
+        if (!allowedTypes.includes(uploaded.mime_type)) {
+          setLogoErrors((current) => ({ ...current, [key]: "Pilih gambar JPEG, PNG atau WebP." }));
+        } else {
+          setValue(key, uploaded.url);
+        }
+      }
     } catch {
       if (logoSequences.current[key] === sequence) {
         setLogoErrors((current) => ({ ...current, [key]: "Gagal mengunggah gambar. Coba lagi." }));
