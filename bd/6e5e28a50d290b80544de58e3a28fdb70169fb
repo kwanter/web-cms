@@ -1,0 +1,27 @@
+backend/app/Http/Controllers/Api/V1/Admin/PersonnelProfileController.php
+  s_3b47aec2141b40::t_ef457ab62273ab 81,84-89
+frontend/src/app/cms/dashboard/settings/page.test.tsx
+  s_3b47aec2141b40::t_aea10910eb707d 94-105
+  s_3b47aec2141b40::t_206c63916fbe2b 72,126,143,145
+  s_3b47aec2141b40::t_f5783c6455dccc 106-116
+frontend/src/app/cms/dashboard/settings/page.tsx
+  s_3b47aec2141b40::t_6fbf7b2a8d8232 127-132,139-145
+backend/tests/Feature/Api/V1/Admin/PersonnelProfileMediaSelectionTest.php
+  s_3b47aec2141b40::t_012ea19f3d58b7 77-91
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "bd6e5e28a50d290b80544de58e3a28fdb70169fb",
+  "prompts": {},
+  "sessions": {
+    "s_3b47aec2141b40": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_e8a44bbc7ffeOs487cleBghvzO",
+        "model": "unknown"
+      },
+      "human_author": "ragrin <kwanterpepen@gmail.com>"
+    }
+  }
+}
