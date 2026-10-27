@@ -1,0 +1,19 @@
+backend/phpunit.xml
+  s_23a10e139c70b9::t_61d1cf7ce8020a 24-27
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "c1a3b7b0a5b7ad499935d0e6b1a6a29f4b9f179c",
+  "prompts": {},
+  "sessions": {
+    "s_23a10e139c70b9": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_e84d493e9ffe53h06YJAF7QxXF",
+        "model": "unknown"
+      },
+      "human_author": "ragrin <kwanterpepen@gmail.com>"
+    }
+  }
+}
