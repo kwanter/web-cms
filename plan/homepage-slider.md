@@ -956,13 +956,13 @@ Owner: designer. Size M, four files:
 - [x] VERIFY: run component/placement tests with fake timers restored after
   each test; browser-check real timers, keyboard focus, and motion toggles.
 - [x] COMMIT: `feat(slider): respect pause and motion preferences during autoplay`.
-- [ ] PHASE GATE: run full suites and demo configured autoplay with persistent
+- [x] PHASE GATE: run full suites and demo configured autoplay with persistent
   pause and reduced-motion suppression, then confirm Slice 4.
 
 Implementation and demonstration passed on 2026-10-27: 61 focused tests, 1,582
 frontend tests, 1,613 backend tests / 9,043 assertions, full quality gates, and
 real production timer/motion/focus verification. Independent review returned
-SHIP. The phase gate remains open only for operator confirmation of Slice 4.
+SHIP. The operator approved Slice 4 with "lanjut" on 2026-10-27.
 
 ### Slice 4: Recover safely through media and transport failures
 
@@ -980,18 +980,18 @@ Owner: builder. Size M, five files:
 - Create `backend/tests/Feature/HomepageSlideMediaLifecycleTest.php`.
 - Extend `backend/tests/Feature/Api/V1/Admin/MediaFileDeleteProtectionTest.php`.
 
-- [ ] RED: a slide-only media reference increases `total_references` and
+- [x] RED: a slide-only media reference increases `total_references` and
   `usage_count`, makes `is_used=true` and `safe_to_delete=false`, protects
   trash/delete/bulk-delete/expired-trash purge, and includes inactive slide
   references. Existing post/collection counts must not change.
   Assert the actual admin `GET /api/v1/admin/media-files/{id}/usage` response
   reports the slide-inclusive total, not merely a direct resolver result.
-- [ ] RED: simulate exceptional model-level soft deletion/hard deletion outside
+- [x] RED: simulate exceptional model-level soft deletion/hard deletion outside
   protected admin routes. Warm signed homepage cache, delete media, assert
   exclusion; restore it and assert inclusion; hard delete nulls the slide FK
   while preserving the repairable slide row. Do not weaken route guards to
   manufacture these scenarios.
-- [ ] GREEN: count slide references in both scalar totals and batched
+- [x] GREEN: count slide references in both scalar totals and batched
   `usedMediaFileIds()` with one batched query, not one query per media item.
   Add restore invalidation through the existing cache invalidator. Keep
   public eligibility tied to non-trashed supported media. In
@@ -1001,7 +1001,13 @@ Owner: builder. Size M, five files:
 - [ ] VERIFY: run lifecycle and all existing media delete/usage/query-scope
   tests plus the homepage contract class. Prove null-on-delete on SQLite and
   the existing MySQL CI matrix before merge.
-- [ ] COMMIT: `fix(slider): protect shared images and invalidate restored slides`.
+- [x] COMMIT: `fix(slider): protect shared images and invalidate restored slides`.
+
+Local verification passed on 2026-10-27: 48 focused tests / 460 assertions,
+1,623 backend tests / 9,102 assertions, 1,582 frontend tests, full static/style
+gates, and validation build. Review returned SHIP conditional on MySQL CI before
+merge. The VERIFY checkbox remains open for that CI result; no push or merge
+was performed. Packet 4B may proceed locally without claiming MySQL parity.
 
 #### Packet 4B: Keep public and admin surfaces repairable
 

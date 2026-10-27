@@ -1013,3 +1013,68 @@ Antislop delivery gate:
   presentation; no animation was introduced or required to communicate state.
 - Craftsmanship PASS: independent blockers, persistent explicit pause, silent
   automatic changes, preference updates, cleanup, and retained manual behavior.
+
+### Packet 4A Verification Evidence (2026-10-27)
+
+The operator approved Slice 4 after the Slice 3 demonstration. Implementation
+and local quality gates passed; independent review returned SHIP, conditional
+on MySQL CI before merge. This evidence accompanies the local commit. No push,
+or deployment occurred.
+
+Exactly five implementation files changed: `MediaUsageResolver.php`,
+`PublicCacheObserver.php`, `MediaFileService.php`, the new lifecycle test, and
+the existing media-delete-protection test. No routes, authorization guards,
+schemas, frontend source, wire keys, or generated API documents changed.
+
+- Initial RED: nine failed / one passed. Eight failures exposed missing slide
+  usage/protection. One fixture mistakenly used the collection-side relation,
+  which attempts timestamp columns absent from the pivot. The fixture now uses
+  the same media-side relation as existing usage tests. With the scalar addition
+  temporarily removed, the corrected mixed-reference test failed on 2 versus 4;
+  restoring the addition passed. No existing assertions were weakened.
+- The model delete/restore/hard-delete regression already passed before changes:
+  restore currently also fires an update event. The explicit restored observer
+  callback adds the named lifecycle invalidation path without claiming a prior
+  user-visible restore failure.
+- Scalar counts now include active and inactive slides alongside existing post
+  and collection references. Batched usage adds exactly one slide query for all
+  requested IDs, not a per-file query.
+- The actual admin usage endpoint reports slide-inclusive totals and safety
+  without introducing new usage-list keys. Tests retain the existing post and
+  collection count semantics and assert media accessors agree with the totals.
+- Slide-only references prevent destroy, trash, bulk delete, bulk trash,
+  empty-trash, and scheduled expired-trash purge. Inactive slides remain protected.
+  Tests verify the media row and shared bytes survive every path.
+- Exceptional model-level soft deletion excludes the slide from a warmed signed
+  homepage; restoration includes it again. Hard deletion nulls its FK while
+  retaining the repairable slide row. These tests do not bypass route guards by
+  changing production authorization or deletion policy.
+
+| Check | Result |
+| --- | --- |
+| Focused lifecycle/media/usage/purge/contracts | 48 tests, 460 assertions |
+| Full backend on SQLite | 1,623 tests / 9,102 assertions; 163.81s |
+| Full Pint and canonical Larastan | Passed |
+| Full frontend | 155 files / 1,582 tests passed |
+| Frontend typecheck/full lint/boundary/API types | Passed |
+| Frontend validation build | Passed |
+| ISR manifest and secret scan | Passed |
+| MySQL local execution | Not run; Docker daemon unavailable |
+| Independent review | SHIP, conditional on MySQL CI before merge |
+
+The existing backend CI matrix covers SQLite and MySQL 8.0. Local SQLite proves
+the null-on-delete behavior, but does not substitute for the MySQL matrix result.
+No remote workflow was triggered and no merge is authorized by local evidence.
+The verification checklist stays open for that pre-merge gate.
+
+Full-suite logs live in the disposable `slider-1e-3JgiY2` directory under the
+`packet-4a-` prefix. This backend-only packet makes no new browser-interaction
+claim. Runtime failed-image recovery remains Packet 4B.
+
+Review reconciliation: a suggested missing slider cache observer was a false
+positive. `AppServiceProvider` already registers `HomepageSlide` with
+`AuditObserver`, whose mutation callbacks invalidate public caches; the existing
+slider contracts exercise create/update/delete against warmed responses. No
+provider change was made. A stray closing parenthesis introduced in the edited
+resolver comment was removed. Pre-existing deletion-message wording and per-file
+purge query behavior remain outside this bounded packet.

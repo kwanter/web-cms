@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Support\Media;
 
+use App\Models\HomepageSlide;
 use App\Models\MediaFile;
 use App\Models\Post;
 use Illuminate\Support\Collection;
@@ -66,12 +67,13 @@ class MediaUsageResolver
     }
 
     /**
-     * Total number of references across posts + collections.
+     * Total number of references across posts, collections, and homepage slides.
      */
     public function totalReferences(MediaFile $mediaFile): int
     {
         return $this->referencingPosts($mediaFile->id)->count()
-            + $this->referencingCollections($mediaFile)->count();
+            + $this->referencingCollections($mediaFile)->count()
+            + HomepageSlide::query()->where('media_file_id', $mediaFile->id)->count();
     }
 
     /**
@@ -83,7 +85,7 @@ class MediaUsageResolver
     }
 
     /**
-     * Determine whether the file is referenced by at least one post or collection.
+     * Determine whether posts, collections, or homepage slides reference the file.
      */
     public function isUsed(MediaFile $mediaFile): bool
     {
@@ -92,8 +94,8 @@ class MediaUsageResolver
 
     /**
      * Batch form of isUsed() for callers iterating many files: one query for
-     * posts plus one for collections, instead of two per file (audit follow-up:
-     * eager-loading the relation does not remove the N+1 hidden in isUsed()).
+     * posts, one for collections, and one for slides, rather than per-file queries:
+     * eager-loading the relation does not remove the N+1 hidden in isUsed().
      *
      * @param  list<int>  $mediaFileIds
      * @return array<int, true> set keyed by the ids that carry at least one reference
@@ -152,6 +154,12 @@ class MediaUsageResolver
             ->pluck('media_file_id');
 
         foreach ($collectionIds as $id) {
+            $used[(int) $id] = true;
+        }
+
+        $slideIds = HomepageSlide::query()->whereIn('media_file_id', $ids)
+            ->distinct()->pluck('media_file_id');
+        foreach ($slideIds as $id) {
             $used[(int) $id] = true;
         }
 
