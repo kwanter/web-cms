@@ -1,0 +1,23 @@
+backend/database/migrations/2026_10_26_000001_create_homepage_slides_table.php
+  s_3b47aec2141b40::t_cdd18d2b6a3c5e 5,12-23,27-29
+backend/app/Support/Media/MediaUsageResolver.php
+  s_3b47aec2141b40::t_a37b6b4b01284a 160
+backend/tests/Feature/HomepageSlideMysqlForeignKeyTest.php
+  s_3b47aec2141b40::t_69e022009edf21 1-56
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "65990383b74ff65c3c67add4f8878415d62d2235",
+  "prompts": {},
+  "sessions": {
+    "s_3b47aec2141b40": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_e8a44bbc7ffeOs487cleBghvzO",
+        "model": "unknown"
+      },
+      "human_author": "ragrin <kwanterpepen@gmail.com>"
+    }
+  }
+}
