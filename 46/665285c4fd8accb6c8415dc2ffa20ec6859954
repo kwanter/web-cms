@@ -1,0 +1,42 @@
+docs/ARCHITECTURE.md
+  s_3b47aec2141b40::t_440173b2077733 75
+backend/tests/Feature/Api/V1/Admin/MediaFileDeleteProtectionTest.php
+  s_3b47aec2141b40::t_e12ee4de706c02 5,42-55,57-90
+  s_3b47aec2141b40::t_b736c4cc95558e 12,56
+  s_3b47aec2141b40::t_1e0532a283640c 91
+backend/app/Observers/PublicCacheObserver.php
+  s_3b47aec2141b40::t_b1565539925a79 29-33
+backend/app/Services/Media/MediaFileService.php
+  s_3b47aec2141b40::t_b1565539925a79 432
+plan/homepage-slider.md
+  s_3b47aec2141b40::t_d2e11c53ea3d99 1004-1010
+  s_3b47aec2141b40::t_440173b2077733 959,965,983,989,994
+backend/app/Support/Media/MediaUsageResolver.php
+  s_3b47aec2141b40::t_b1565539925a79 7,70,88,97,160-162
+  s_3b47aec2141b40::t_d2e11c53ea3d99 98
+  s_3b47aec2141b40::t_805244f111fd76 75-76
+  s_3b47aec2141b40::t_04a7a0ca23a92d 163-165
+plan/homepage-slider-verification.md
+  s_3b47aec2141b40::t_4f5707f2f65b5f 1055
+  s_3b47aec2141b40::t_f992401be1d917 1016-1019,1022-1054,1056-1062,1064-1072
+  s_3b47aec2141b40::t_d2e11c53ea3d99 1020-1021,1063,1073-1080
+backend/tests/Feature/HomepageSlideMediaLifecycleTest.php
+  s_3b47aec2141b40::t_c427351b1d24ad 1-33,35-89
+  s_3b47aec2141b40::t_0862886dde1336 34
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "46665285c4fd8accb6c8415dc2ffa20ec6859954",
+  "prompts": {},
+  "sessions": {
+    "s_3b47aec2141b40": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_e8a44bbc7ffeOs487cleBghvzO",
+        "model": "unknown"
+      },
+      "human_author": "ragrin <kwanterpepen@gmail.com>"
+    }
+  }
+}
