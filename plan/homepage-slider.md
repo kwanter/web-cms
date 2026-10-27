@@ -944,20 +944,25 @@ Owner: designer. Size M, four files:
 - Create `frontend/src/components/public/use-homepage-slider-playback.ts`.
 - Modify public slider, its CSS module, and component test.
 
-- [ ] RED: fake-timer tests assert no movement while disabled or single-item,
+- [x] RED: fake-timer tests assert no movement while disabled or single-item,
   movement after exactly the configured interval, independent hover/focus/
   visibility blockers, explicit pause persistence, manual-navigation pause,
   Resume while focused, both motion preferences and live preference changes,
   timer cleanup after unmount, and no focus changes on autoplay.
-- [ ] GREEN: implement the playback predicate from Context. Keep explicit pause
+- [x] GREEN: implement the playback predicate from Context. Keep explicit pause
   separate from temporary blockers. Initialize motion eligibility conservatively
   until mount. Register and clean up matchMedia, visibility, and local body
   attribute observation. No changes to `useRotatingIndex` or accessibility UI.
-- [ ] VERIFY: run component/placement tests with fake timers restored after
+- [x] VERIFY: run component/placement tests with fake timers restored after
   each test; browser-check real timers, keyboard focus, and motion toggles.
-- [ ] COMMIT: `feat(slider): respect pause and motion preferences during autoplay`.
+- [x] COMMIT: `feat(slider): respect pause and motion preferences during autoplay`.
 - [ ] PHASE GATE: run full suites and demo configured autoplay with persistent
   pause and reduced-motion suppression, then confirm Slice 4.
+
+Implementation and demonstration passed on 2026-10-27: 61 focused tests, 1,582
+frontend tests, 1,613 backend tests / 9,043 assertions, full quality gates, and
+real production timer/motion/focus verification. Independent review returned
+SHIP. The phase gate remains open only for operator confirmation of Slice 4.
 
 ### Slice 4: Recover safely through media and transport failures
 

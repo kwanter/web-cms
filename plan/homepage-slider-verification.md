@@ -925,3 +925,91 @@ Antislop delivery gate:
   presentation, with no new assets, decoration, or invented claims.
 - Craftsmanship PASS: loading/error/retry states, guarded saves, retained edits,
   duplicate protection, independent list behavior, and real public-wire evidence.
+
+### Packet 3C Verification Evidence (2026-10-27)
+
+Implementation, parent quality/browser gates, and independent review passed.
+This evidence accompanies the local commit. Slice 4 requires confirmation
+after the Slice 3 demonstration. No push, release, or deployment occurred.
+
+Exactly four source files implement this packet: the new playback hook and the
+existing public slider, CSS module, and component test. No settings UI, backend,
+shared rotating hook, accessibility UI, dependency, or asset changed. Runtime
+image-failure filtering remains Packet 4B.
+
+- RED: 15 failed / 19 passed across 34 slider tests. Failures proved missing
+  advance, pause controls, and motion gating. Existing disabled/single-item
+  guards already passed and remain regression checks.
+- GREEN: all 34 slider tests and 27 placement/home-screen/frame tests passed.
+  The prior no-autoplay assertion was updated for this approved packet; all
+  other manual navigation coverage remains. Fake timers and globals restore
+  after each test. No tests were skipped or assertions suppressed.
+- A single playback predicate combines configuration, two-or-more items,
+  hydrated preferences, both motion sources, visibility, hover, focus, and
+  explicit pause. Temporary blockers remain independent. Resume clears only
+  explicit intent, so focus/hover still block until they leave.
+- `useSyncExternalStore` integrates media-query, body-attribute, and visibility
+  subscriptions with conservative server motion/visibility snapshots. Listeners,
+  observers, and intervals clean up on unmount. The tick callback reads current
+  item identity through a ref rather than closing over stale collections.
+- Automatic changes clear manual status output and never move keyboard focus.
+  Pause/resume labels reflect explicit state, not temporary blockers. Reduced
+  motion hides playback controls while preserving manual navigation. CSS
+  explicitly disables transitions under either reduced-motion source.
+
+| Check | Result |
+| --- | --- |
+| Focused slider/placement/frame | 61 passed |
+| Full frontend | 155 files / 1,582 tests passed |
+| Full backend | 1,613 tests / 9,043 assertions; 139.92s |
+| Backend quality | Full Pint and canonical Larastan passed |
+| Frontend quality | Typecheck, full ESLint, boundary, ISR, API types passed |
+| Live-backend webpack build | Passed |
+| Secret scan | Passed across static/server/standalone output |
+| Independent review | SHIP, no blocking defects |
+
+Real production browser smoke used two disposable slides and a 5000ms interval:
+
+- Automatic advance occurred with ordinary motion preferences; focus stayed on
+  the external service link and the status region remained empty.
+- Hover blocked advance. After focus entered the slide and hover left, focus
+  independently continued blocking. Internal focused controls remained usable.
+- Explicit Pause survived leaving focus and cycling hover. Resume activated by
+  Enter retained focus, recorded intent, and did not advance during a 5600ms
+  observation. After focus left, the next interval advanced silently.
+- Keyboard Next selected another slide and set explicit pause. Clearing focus
+  did not resume; activating Resume did.
+- Live system reduced motion removed pause controls and prevented advance.
+  Changing the actual body `data-motion` preference to `reduce` did the same.
+  Clearing both preferences restored autoplay. These were real browser preference
+  inputs, not mocked API responses or simulated interval callbacks.
+- A fresh 375px browser with initial system reduced motion kept manual Next
+  working without playback controls or document overflow. Desktop and mobile
+  screenshots were opened for visual inspection. Every measured control had a
+  44px minimum target; pause measured approximately 79x44px.
+- Console/runtime errors were empty. No API responses were mocked. Visibility
+  transitions, interval boundaries, prop changes, and subscription cleanup are
+  covered by the automated fake-timer tests, not claimed as real-tab tests.
+
+Temporary evidence lives in `slider-1e-3JgiY2`: `packet-3c-evidence.json`,
+`packet-3c-public-*.png`, and build/backend-suite logs. Timer waits observe real
+elapsed time; no production timer or accessibility mechanism was bypassed.
+
+Review accepted the guarded server rendering and independent playback gates.
+Nonblocking observations remain unchanged: the mounted snapshot is redundant
+under the other conservative gates; a null document body does not match the
+hook comment's conservative fallback but is unreachable during normal mounted
+browser rendering; synthetic mouse hover after touch can remain blocked until
+the pointer leaves. No speculative hardening was mixed into this packet.
+
+Antislop delivery gate:
+
+- Hard gate PASS: working keyboard Pause/Resume/manual navigation, real timer
+  evidence, focus protection, reduced-motion suppression, 44px targets, and clean
+  console. Controls reuse the previously measured AA court color pairing.
+- Purpose gate PASS: one playback button next to existing navigation expresses
+  explicit user intent, without extra decoration or unrelated controls.
+- Liveliness PASS: ENERGY 1 / RHYTHM 1 / MOTION 1 preserves the established court
+  presentation; no animation was introduced or required to communicate state.
+- Craftsmanship PASS: independent blockers, persistent explicit pause, silent
+  automatic changes, preference updates, cleanup, and retained manual behavior.
