@@ -14,6 +14,8 @@ import { useObjectUrlPool } from "@/hooks/use-object-url-pool";
 import { useResourceForm } from "@/hooks/use-resource-form";
 import { adminFormRequest, adminShow, ValidationError } from "@/lib/cms-admin-client";
 
+import styles from "./personnel-profile-editor.module.css";
+
 import type { AdminMediaFile, AdminPersonnelProfile, AdminResourceResponse } from "@/lib/cms-admin-types";
 
 const EMPTY = { name: "", category: "role_model" as AdminPersonnelProfile["category"], position: "", period: "", sort_order: 0, is_active: false };
@@ -23,9 +25,10 @@ export default function PersonnelProfileEditor({ profileId }: { profileId?: numb
   const [selectedMedia, setSelectedMedia] = useState<AdminMediaFile | null>(null);
   const [pickerOpen, setPickerOpen] = useState(false);
   const photoInput = useRef<HTMLInputElement>(null);
+  const uploadButton = useRef<HTMLButtonElement>(null);
   const [preview, setPreview] = useState("");
   const { create, revoke } = useObjectUrlPool();
-  const { form, setField, loading, saving, error, submit } = useResourceForm({
+  const { form, setField, loading, saving, error, setError, submit } = useResourceForm({
     initial: EMPTY,
     loadKey: profileId,
     load: profileId ? async () => {
@@ -45,9 +48,23 @@ export default function PersonnelProfileEditor({ profileId }: { profileId?: numb
   });
   useFormDirty({ ...form, photo: photo?.name ?? null, media_file_id: selectedMedia?.id ?? null }, !loading);
 
+  const statusBadge = (
+    <span className={`${styles.badge} ${form.is_active ? styles.badgeActive : styles.badgeInactive}`}>
+      <span aria-hidden="true" className={styles.badgeDot} />
+      {form.is_active ? "Aktif" : "Tidak aktif"}
+    </span>
+  );
+  const photoLabel = photo
+    ? photo.name
+    : selectedMedia
+      ? selectedMedia.original_name
+      : profileId && preview
+        ? `Foto saat ini: ${preview.split("/").pop()}`
+        : null;
+
   if (loading) return <p role="status" className="text-muted-foreground">Memuat profil...</p>;
   return (
-    <form aria-labelledby="personnel-profile-title" className="max-w-2xl space-y-6 lg:max-w-4xl" onSubmit={event => {
+    <form aria-labelledby="personnel-profile-title" className={styles.editor} onSubmit={event => {
       event.preventDefault();
       void submit(async () => {
         const data = new FormData();
@@ -57,64 +74,132 @@ export default function PersonnelProfileEditor({ profileId }: { profileId?: numb
         await adminFormRequest(`admin/personnel-profiles${profileId ? `/${profileId}` : ""}`, { method: profileId ? "PUT" : "POST", formData: data });
       });
     }}>
-      <div className="space-y-1">
-        <h1 id="personnel-profile-title" className="text-2xl font-bold">{profileId ? "Edit Profil" : "Tambah Profil"}</h1>
-        <p className="text-sm text-muted-foreground">Hanya satu Role Model boleh aktif. Agen Perubahan dapat memiliki beberapa profil aktif.</p>
-      </div>
-      {error && <p role="alert" className="text-destructive">{error}</p>}
+      <header className={styles.header}>
+        <div className={styles.heading}>
+          <h1 id="personnel-profile-title" className={styles.title}>{profileId ? "Edit Profil" : "Tambah Profil"}</h1>
+          {form.name && <p className={styles.subtitle}>{form.name}</p>}
+          <p className={styles.note}>Hanya satu Role Model boleh aktif. Agen Perubahan dapat memiliki beberapa profil aktif.</p>
+        </div>
+        {statusBadge}
+      </header>
+      {error && <p id="personnel-profile-error" role="alert" className={styles.error}>{error}</p>}
 
-      <div className="grid gap-6 lg:grid-cols-2 lg:items-start">
-        <section aria-labelledby="profile-details-title" className="space-y-4">
-          <h2 id="profile-details-title" className="text-lg font-semibold">Data profil</h2>
-          <div className="space-y-2"><Label htmlFor="category">Kategori</Label>
-            <select id="category" className="min-h-11 w-full rounded-md border bg-background px-3" value={form.category} onChange={e => setField("category", e.target.value === "role_model" ? "role_model" : "change_agent")}>
-              <option value="role_model">Role Model</option>
-              <option value="change_agent">Agen Perubahan</option>
-            </select>
-          </div>
-          <div className="space-y-2"><Label htmlFor="name">Nama</Label><Input id="name" className="min-h-11" required maxLength={255} value={form.name} onChange={e => setField("name", e.target.value)} /></div>
-          <div className="space-y-2"><Label htmlFor="position">Jabatan</Label><Input id="position" className="min-h-11" required maxLength={255} value={form.position} onChange={e => setField("position", e.target.value)} /></div>
-          <div className="space-y-2"><Label htmlFor="period">Periode</Label><Input id="period" className="min-h-11" required maxLength={100} value={form.period} onChange={e => setField("period", e.target.value)} placeholder="Contoh: Semester II 2026" /></div>
-        </section>
+      <div className={styles.layout}>
+        <div className={styles.identity}>
+          <section aria-labelledby="profile-photo-title" className={styles.photoSection}>
+            <h2 id="profile-photo-title" className={styles.identityTitle}>Foto profil</h2>
+            <div className={styles.portraitFrame}>
+              {preview ? (
+                <Image src={preview} alt="Pratinjau foto profil" width={240} height={320} unoptimized className={`${styles.portrait} aspect-[3/4] w-full object-cover object-center`} />
+              ) : (
+                <div className={styles.placeholder}>
+                  <ImagePlus className={styles.placeholderIcon} aria-hidden="true" />
+                  <p className={styles.placeholderTitle}>Belum ada foto</p>
+                  <p className={styles.placeholderText}>Rasio 3:4, dipotong otomatis di tengah.</p>
+                </div>
+              )}
+            </div>
+            <div className={styles.photoActions}>
+              <button ref={uploadButton} type="button" className={styles.uploadButton} aria-describedby={error ? "personnel-profile-error" : undefined} onClick={() => photoInput.current?.click()}>Unggah Foto</button>
+              <button type="button" className={styles.pickButton} onClick={() => setPickerOpen(true)}>Pilih dari Berkas</button>
+            </div>
+            <div>
+              <Label htmlFor="photo" className="sr-only">Foto</Label>
+              {/* Native input, no Tailwind Input: its w-full utility beat the
+                  sr-only 1px width and stretched the box to the viewport. */}
+              <input ref={photoInput} id="photo" type="file" tabIndex={-1} accept="image/jpeg,image/png,image/webp" required={!profileId && !selectedMedia} className={styles.fileInput} onInvalid={event => {
+                event.preventDefault();
+                setError("Pilih foto profil melalui Unggah Foto atau Pilih dari Berkas.");
+                uploadButton.current?.focus();
+              }} onChange={e => {
+                const file = e.target.files?.[0] ?? null;
+                if (preview.startsWith("blob:")) revoke(preview);
+                setPhoto(file);
+                if (file) {
+                  setSelectedMedia(null);
+                  setError(null);
+                }
+                setPreview(file ? (create(file) ?? "") : "");
+              }} />
+            </div>
+            {photoLabel && <p className={styles.photoLabel}>{photoLabel}</p>}
+            <p className={styles.photoHelper}>JPEG, PNG atau WebP, maksimal 5&nbsp;MB.</p>
+          </section>
 
-        <div className="space-y-6">
-          <section aria-labelledby="profile-photo-title" className="space-y-2">
-            <h2 id="profile-photo-title" className="text-lg font-semibold">Foto profil</h2>
-            <div className="space-y-2"><Label htmlFor="photo">Foto</Label><Input ref={photoInput} id="photo" type="file" accept="image/jpeg,image/png,image/webp" required={!profileId && !selectedMedia} onChange={e => {
-              const file = e.target.files?.[0] ?? null;
-              if (preview.startsWith("blob:")) revoke(preview);
-              setPhoto(file);
-              if (file) setSelectedMedia(null);
-              setPreview(file ? (create(file) ?? "") : "");
-            }} />
-              <Button type="button" variant="outline" className="min-h-11" onClick={() => setPickerOpen(true)}>Pilih dari Berkas</Button>
-              <p className="text-sm text-muted-foreground">JPEG, PNG atau WebP, maksimal 5 MB.</p>
-              <div className="flex justify-center pt-2">
-                {preview ? (
-                  <Image src={preview} alt="Pratinjau foto profil" width={240} height={320} unoptimized className="aspect-[3/4] w-56 rounded-md border object-cover object-center" />
-                ) : (
-                  <div className="flex aspect-[3/4] w-56 flex-col items-center justify-center gap-2 rounded-md border border-dashed p-4 text-center">
-                    <ImagePlus className="h-8 w-8 text-muted-foreground" aria-hidden="true" />
-                    <p className="text-sm font-medium text-muted-foreground">Belum ada foto</p>
-                    <p className="text-xs text-muted-foreground">Rasio 3:4, dipotong otomatis di tengah.</p>
-                  </div>
-                )}
+          <section aria-labelledby="profile-identity-title" className={styles.identityMeta}>
+            <h2 id="profile-identity-title" className={styles.identityTitle}>Identitas profil</h2>
+            <p className={form.name ? styles.identityName : `${styles.identityName} ${styles.identityNameEmpty}`}>{form.name || "Nama belum diisi"}</p>
+            {form.position && <p className={styles.identityPosition}>{form.position}</p>}
+            {form.period && <p className={styles.identityPeriod}>Periode: {form.period}</p>}
+            <div className={styles.identityBadge}>{statusBadge}</div>
+            <p className={styles.identityNote}>Profil aktif tampil di sidebar publik mengikuti urutan tampil.</p>
+          </section>
+        </div>
+
+        <div className={styles.fields}>
+          <section aria-labelledby="profile-details-title" className={styles.section}>
+            <h2 id="profile-details-title" className={styles.sectionTitle}>Data profil</h2>
+            <p className={styles.sectionNote}>Data dasar identitas profil pengurus. Kategori menentukan aturan status aktifnya.</p>
+            <fieldset className={styles.category}>
+              <legend className={styles.legend}>Kategori</legend>
+              <div className={styles.choices}>
+                <label className={styles.choice}>
+                  <input type="radio" name="category" value="role_model" className={styles.radio} checked={form.category === "role_model"} onChange={() => setField("category", "role_model")} aria-labelledby="category-role-title" />
+                  <span className={styles.choiceBody}>
+                    <span id="category-role-title" className={styles.choiceTitle}>Role Model</span>
+                    <span className={styles.choiceDesc}>Satu profil aktif</span>
+                  </span>
+                </label>
+                <label className={styles.choice}>
+                  <input type="radio" name="category" value="change_agent" className={styles.radio} checked={form.category === "change_agent"} onChange={() => setField("category", "change_agent")} aria-labelledby="category-agent-title" />
+                  <span className={styles.choiceBody}>
+                    <span id="category-agent-title" className={styles.choiceTitle}>Agen Perubahan</span>
+                    <span className={styles.choiceDesc}>Beberapa profil aktif</span>
+                  </span>
+                </label>
+              </div>
+            </fieldset>
+            <div className={styles.field}>
+              <Label htmlFor="name">Nama</Label>
+              <Input id="name" className="min-h-11" required maxLength={255} value={form.name} onChange={e => setField("name", e.target.value)} />
+            </div>
+            <div className={styles.pair}>
+              <div className={styles.field}>
+                <Label htmlFor="position">Jabatan</Label>
+                <Input id="position" className="min-h-11" required maxLength={255} value={form.position} onChange={e => setField("position", e.target.value)} />
+              </div>
+              <div className={styles.field}>
+                <Label htmlFor="period">Periode</Label>
+                <Input id="period" className="min-h-11" required maxLength={100} value={form.period} onChange={e => setField("period", e.target.value)} placeholder="Contoh: Semester II 2026" />
               </div>
             </div>
           </section>
 
-          <section aria-labelledby="profile-display-title" className="space-y-4">
-            <h2 id="profile-display-title" className="text-lg font-semibold">Pengaturan tampilan</h2>
-            <div className="space-y-2"><Label htmlFor="sort_order">Urutan</Label><Input id="sort_order" className="min-h-11" type="number" min={0} max={2147483647} required value={form.sort_order} onChange={e => setField("sort_order", Number(e.target.value))} /></div>
-            <div className="flex min-h-11 items-center gap-3"><input id="is_active" type="checkbox" checked={form.is_active} onChange={e => setField("is_active", e.target.checked)} /><Label htmlFor="is_active">Tampilkan di sidebar</Label></div>
+          <section aria-labelledby="profile-display-title" className={styles.section}>
+            <h2 id="profile-display-title" className={styles.sectionTitle}>Pengaturan tampilan</h2>
+            <div className={styles.pair}>
+              <div className={styles.field}>
+                <Label htmlFor="sort_order">Urutan</Label>
+                <Input id="sort_order" className="min-h-11" type="number" min={0} max={2147483647} required value={form.sort_order} onChange={e => setField("sort_order", Number(e.target.value))} />
+              </div>
+              <div className={styles.field}>
+                <span className={styles.miniLabel}>Status</span>
+                <div className={styles.checkRow}>
+                  <input id="is_active" type="checkbox" className={styles.checkbox} checked={form.is_active} onChange={e => setField("is_active", e.target.checked)} />
+                  <Label htmlFor="is_active">Tampilkan di sidebar</Label>
+                </div>
+              </div>
+            </div>
+            <p className={styles.sectionNote}>{form.category === "role_model" ? "Hanya satu Role Model yang boleh aktif." : "Agen Perubahan dapat memiliki beberapa profil aktif."}</p>
           </section>
+
+          <div className={styles.actions}>
+            <Button type="submit" className="min-h-11" disabled={saving}>{saving ? "Menyimpan..." : "Simpan"}</Button>
+            <Button type="button" variant="outline" className="min-h-11" asChild><Link href="/cms/dashboard/personnel-profiles">Batal</Link></Button>
+          </div>
         </div>
       </div>
 
-      <div className="flex gap-3">
-        <Button type="submit" className="min-h-11" disabled={saving}>{saving ? "Menyimpan..." : "Simpan"}</Button>
-        <Button type="button" variant="outline" className="min-h-11" asChild><Link href="/cms/dashboard/personnel-profiles">Batal</Link></Button>
-      </div>
       <MediaLibraryBrowser
         open={pickerOpen}
         onOpenChange={setPickerOpen}
@@ -125,6 +210,7 @@ export default function PersonnelProfileEditor({ profileId }: { profileId?: numb
           if (photoInput.current) photoInput.current.value = "";
           setPhoto(null);
           setSelectedMedia(file);
+          setError(null);
           setPreview(file.url);
           setPickerOpen(false);
         }}
