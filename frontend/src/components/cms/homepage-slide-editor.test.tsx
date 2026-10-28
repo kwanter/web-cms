@@ -2,13 +2,14 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-li
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-const { push, adminList, adminCreate, adminShow, adminUpdate, routeParams } =
+const { push, adminList, adminCreate, adminShow, adminUpdate, adminUploadImage, routeParams } =
   vi.hoisted(() => ({
     push: vi.fn(),
     adminList: vi.fn(),
     adminCreate: vi.fn(),
     adminShow: vi.fn(),
     adminUpdate: vi.fn(),
+    adminUploadImage: vi.fn(),
     routeParams: { id: "7" },
   }));
 
@@ -20,7 +21,7 @@ vi.mock("@/lib/cms-admin-client", async () => {
   const actual = await vi.importActual<typeof import("@/lib/cms-admin-client")>(
     "@/lib/cms-admin-client",
   );
-  return { ...actual, adminList, adminCreate, adminShow, adminUpdate };
+  return { ...actual, adminList, adminCreate, adminShow, adminUpdate, adminUploadImage };
 });
 
 import EditHomepageSlidePage from "@/app/cms/dashboard/homepage-slides/[id]/edit/page";
@@ -657,5 +658,61 @@ describe("homepage slide edit route", () => {
     // The guarded dirty state resets with the freshly loaded record.
     expect(screen.getByTestId("dirty-probe")).toHaveTextContent("false");
     expect(adminUpdate).not.toHaveBeenCalled();
+  });
+
+  it("uploads a picked image file and selects it for the slide", async () => {
+    const uploaded = makeMedia(99, "image/jpeg", { original_name: "slide-upload.jpg" });
+    adminUploadImage.mockResolvedValue({ data: uploaded });
+    adminCreate.mockResolvedValue({ data: { id: 1 } });
+    renderEditor();
+    const user = userEvent.setup();
+    await user.upload(
+      screen.getByLabelText("Foto unggahan"),
+      new File(["slide"], "slide-upload.jpg", { type: "image/jpeg" }),
+    );
+    await waitFor(() => expect(adminUploadImage).toHaveBeenCalledTimes(1));
+    expect(adminUploadImage.mock.calls[0][0].name).toBe("slide-upload.jpg");
+    await screen.findByText("slide-upload.jpg");
+    await user.type(screen.getByLabelText(/Teks alternatif/), "Alt slide unggahan");
+    await user.type(screen.getByLabelText(/Judul/), "Layanan");
+    await user.type(screen.getByLabelText(/Deskripsi/), "Deskripsi slide.");
+    submitForm();
+    await waitFor(() => expect(adminCreate).toHaveBeenCalledTimes(1));
+    expect(adminCreate.mock.calls[0][1].media_file_id).toBe(99);
+  });
+
+  it("rejects a non-image upload locally without calling the API", async () => {
+    renderEditor();
+    const input = screen.getByLabelText("Foto unggahan");
+    // user-event honours the accept filter, so a programmatic change (drop
+    // path, paste-to-file) is how a wrong MIME can still reach the handler.
+    Object.defineProperty(input, "files", {
+      value: [new File(["gif"], "anim.gif", { type: "image/gif" })],
+      configurable: true,
+    });
+    fireEvent.change(input);
+    expect(
+      await screen.findByText("Format gambar harus JPEG, PNG, atau WebP."),
+    ).toBeInTheDocument();
+    expect(adminUploadImage).not.toHaveBeenCalled();
+  });
+
+  it("surfaces an upload failure and recovers on retry", async () => {
+    const uploaded = makeMedia(99, "image/jpeg", { original_name: "slide-upload.jpg" });
+    adminUploadImage
+      .mockRejectedValueOnce(new Error("boom"))
+      .mockResolvedValueOnce({ data: uploaded });
+    renderEditor();
+    const user = userEvent.setup();
+    const input = screen.getByLabelText("Foto unggahan");
+    await user.upload(input, new File(["a"], "first.jpg", { type: "image/jpeg" }));
+    expect(
+      await screen.findByText("Gagal mengunggah gambar. Pastikan berkas gambar valid."),
+    ).toBeInTheDocument();
+    await user.upload(input, new File(["b"], "slide-upload.jpg", { type: "image/jpeg" }));
+    await screen.findByText("slide-upload.jpg");
+    expect(
+      screen.queryByText("Gagal mengunggah gambar. Pastikan berkas gambar valid."),
+    ).not.toBeInTheDocument();
   });
 });

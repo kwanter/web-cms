@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useState } from "react";
+import { useRef, useState } from "react";
 
 import { useFormDirty } from "@/components/cms/editor-dirty";
 import { MediaLibraryBrowser } from "@/components/cms/media-library-browser";
@@ -11,7 +11,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { useResourceForm } from "@/hooks/use-resource-form";
-import { adminCreate, adminShow, adminUpdate, resolveAdminAssetUrl, ValidationError } from "@/lib/cms-admin-client";
+import { adminCreate, adminShow, adminUpdate, adminUploadImage, resolveAdminAssetUrl, ValidationError } from "@/lib/cms-admin-client";
 
 import type { AdminHomepageSlide, AdminMediaFile, AdminResourceResponse } from "@/lib/cms-admin-types";
 
@@ -109,6 +109,10 @@ export default function HomepageSlideEditor({ slideId }: { slideId?: number }) {
   const [mediaError, setMediaError] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<SlideFieldErrors | null>(null);
   const [pickerOpen, setPickerOpen] = useState(false);
+  // Direct upload runs the server upload endpoint first; the resulting media
+  // row then flows through the same selection rules as a library pick.
+  const [uploading, setUploading] = useState(false);
+  const uploadInput = useRef<HTMLInputElement>(null);
   // Packet 4B: a persisted preview whose bytes fail to load hides the frame
   // and surfaces the honest missing-image notice; any later preview (load or
   // replacement) clears the failed state again.
@@ -184,6 +188,26 @@ export default function HomepageSlideEditor({ slideId }: { slideId?: number }) {
     // Create mode prefills from the media file; edit mode keeps the loaded
     // author alt even when the field was never touched.
     if (!slideId && !altTouched) setField("image_alt", file.alt_text ?? "");
+  }
+
+  // UX-level MIME gate only; the server stays the final validator for both the
+  // upload endpoint and the slide save.
+  async function handleUploadSlide(file: File | undefined) {
+    if (!file || uploading) return;
+    if (!SLIDE_IMAGE_MIME.has(file.type)) {
+      setMediaError("Format gambar harus JPEG, PNG, atau WebP.");
+      return;
+    }
+    setUploading(true);
+    setMediaError(null);
+    try {
+      const { data } = await adminUploadImage(file);
+      handleMediaSelect(data);
+    } catch {
+      setMediaError("Gagal mengunggah gambar. Pastikan berkas gambar valid.");
+    } finally {
+      setUploading(false);
+    }
   }
 
   function clearCta() {
@@ -365,8 +389,11 @@ export default function HomepageSlideEditor({ slideId }: { slideId?: number }) {
               {/* A picker button is not a labeled form control; an associated Label
                   would override its accessible name, so render a plain heading. */}
               <Label>Gambar slide</Label>
-              <div className="flex items-center gap-3">
-                <Button type="button" variant="outline" className="min-h-11" onClick={() => setPickerOpen(true)}>
+              <div className="flex flex-wrap items-center gap-3">
+                <Button type="button" variant="outline" className="min-h-11" disabled={uploading || saving} onClick={() => uploadInput.current?.click()}>
+                  Unggah gambar
+                </Button>
+                <Button type="button" variant="outline" className="min-h-11" disabled={uploading} onClick={() => setPickerOpen(true)}>
                   {selectedMedia || (slideId && loadedSlide?.image_url) ? "Ganti gambar" : "Pilih gambar"}
                 </Button>
                 {selectedMedia && (
@@ -374,6 +401,22 @@ export default function HomepageSlideEditor({ slideId }: { slideId?: number }) {
                     {selectedMedia.original_name}
                   </span>
                 )}
+              </div>
+              <div>
+                <Label htmlFor="slide_upload" className="sr-only">Foto unggahan</Label>
+                <input
+                  ref={uploadInput}
+                  id="slide_upload"
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp"
+                  tabIndex={-1}
+                  disabled={uploading}
+                  className="sr-only"
+                  onChange={(e) => {
+                    void handleUploadSlide(e.target.files?.[0]);
+                    e.target.value = "";
+                  }}
+                />
               </div>
               {!selectedMedia && slideId && (!loadedSlide?.image_url || previewFailed) && (
                 <p className="text-[var(--brand-deep)]">
@@ -394,13 +437,14 @@ export default function HomepageSlideEditor({ slideId }: { slideId?: number }) {
                 />
               )}
               {mediaError && <FieldError id="media-selection-error" message={mediaError} />}
+              {uploading && <p role="status" className="text-sm text-muted-foreground">Mengunggah gambar...</p>}
               {localErrors.media_file_id && (
                 <FieldError id="media_file_id-error" message={localErrors.media_file_id} />
               )}
               <p className="text-sm text-muted-foreground">
-                JPEG, PNG, atau WebP dari Media Library (tanpa unggah di sini). Gambar
-                disarankan 1600x700 piksel. PNG/WebP wajib dipastikan gambar statis;
-                pemilihan berkas hanya filter tampilan, validasi server bersifat final.
+                JPEG, PNG, atau WebP. Unggahan baru otomatis tersimpan di Media Library;
+                gambar disarankan 1600x700 piksel. PNG/WebP wajib dipastikan gambar statis;
+                validasi server bersifat final.
               </p>
             </div>
 
@@ -460,8 +504,8 @@ export default function HomepageSlideEditor({ slideId }: { slideId?: number }) {
       </div>
 
       <div className="flex gap-3">
-        <Button type="submit" className="min-h-11" disabled={saving}>
-          {saving ? "Menyimpan..." : "Simpan"}
+        <Button type="submit" className="min-h-11" disabled={saving || uploading}>
+          {saving ? "Menyimpan..." : uploading ? "Mengunggah..." : "Simpan"}
         </Button>
         <Button type="button" variant="outline" className="min-h-11" asChild>
           <Link href="/cms/dashboard/homepage-slides">Batal</Link>
