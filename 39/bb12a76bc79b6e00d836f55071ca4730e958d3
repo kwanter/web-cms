@@ -1,0 +1,32 @@
+frontend/src/components/cms/homepage-slide-editor.test.tsx
+  s_3abf9d92659977::t_873206fb5a9613 676
+  s_3abf9d92659977::t_7a1fde098b66af 662-675,677-685,694-717
+  s_3abf9d92659977::t_0012416a80efc7 686-693
+  s_3abf9d92659977::t_ef07adc2d4d9a2 5,12
+  s_3abf9d92659977::t_bf4c70f1001587 24
+frontend/src/components/cms/homepage-slide-editor.tsx
+  s_3abf9d92659977::t_ee27fb052fffa6 112-115
+  s_3abf9d92659977::t_4355ba52bde2c2 206
+  s_3abf9d92659977::t_bad9d448182adb 193-205,207-212
+  s_3abf9d92659977::t_7dbf50d1d94433 392-396,405-419
+  s_3abf9d92659977::t_35909b20e29412 5,14
+  s_3abf9d92659977::t_60496489cb35d6 440,445-447
+  s_3abf9d92659977::t_2fbf7672904f89 507-508
+  s_3abf9d92659977::t_d013ee9b465ba5 420
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "39bb12a76bc79b6e00d836f55071ca4730e958d3",
+  "prompts": {},
+  "sessions": {
+    "s_3abf9d92659977": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_e7f7edeadffe6GdlBy1tmP7NfA",
+        "model": "unknown"
+      },
+      "human_author": "ragrin <kwanterpepen@gmail.com>"
+    }
+  }
+}
