@@ -528,3 +528,52 @@
 <!-- checkpoint-tail: Homepage slider 1A-1E are locally committed through 3dc8fdc2 and verified; user authorized checkpoint persistence and Packet 1F CMS-create TDD work next, with no push. -->
 
 ---
+
+## Session Checkpoint: 2026-10-28: Personnel Profile Dossier Redesign Shipped and Packaged
+
+- **Active Memory Path:** `instructions/memory.instructions.md`
+- **Current SDLC Phase:** Implementation, verification, and packaging complete; deployment pending operator approval.
+- **Active Artifacts:**
+  - Branch `feature/personnel-profile-dossier`, commit `2c7a5616` — pushed to origin, local and remote identical.
+  - `web-cms-backend-cpanel.zip` + `.sha256` (22.2 MiB, sha256 `6aad3393...678bf9`) at repo root.
+  - `web-cms-frontend-cpanel.zip` + `.sha256` (62.4 MiB, sha256 `0e033458...59a0eca`) at repo root.
+  - `VERSION` remains `1.22.3`; no version bump, tag, or release workflow run for this feature.
+- **Achieved Milestones:**
+  - Applied the user-approved screenshot "Design B" (Profil dossier) to personnel-profile create/edit: maroon identity panel left, data/settings/actions right, live identity preview and status badge, radio-card Kategori.
+  - Verified via TDD: focused suite 20 tests; full frontend 1,623 tests, coverage 78.75% lines; typecheck, lint, client-boundary, ISR, budget checks passed.
+  - Browser QA at 320–1440px: zero overflow (fixed shadcn Input `w-full` on sr-only file input), native radio keyboard, required-photo validation message on visible alert with focus moved to Unggah Foto, 3:4 cover crop of landscape sources confirmed.
+  - Reviewer audit findings closed: long-name wrapping (`overflow-wrap: anywhere`), visible required-photo error that clears on photo selection, contrast-mode-stable intrinsic panel tokens, error text contrast raised above 4.5:1.
+  - Backend Unit 186 passed pre-push; full backend suite 1,631 passed / 9,145 assertions during packaging.
+  - Built release ZIPs: backend via `composer install --no-dev` in isolated staging; frontend via **Linux amd64 Docker build** (`node:22-bookworm-slim`, commit-archived tree) after the first macOS build was rejected for shipping a darwin sharp binary.
+  - Verified packages: checksums match sidecars, forbidden-file guard clean, root closure backend/frontend only, backend vendor production-only, no `public/storage` fixture files, no SQLite, no `.env`/secrets (scan-secrets clean on both archives), browser receipt pinned to production origins (`api.admin…/api/v1`, media `api.pn-tanahgrogot.go.id`).
+  - Linux standalone boot smoke in container: `/cms/login` 200 with a 200 static chunk.
+- **Dead-Ends (Do NOT Repeat):**
+  - **Attempted:** Package the frontend ZIP from a macOS `build:release` output.
+  - **Reason:** Standalone shipped `sharp-darwin-arm64/*.node`, unusable on cPanel Linux.
+  - **Note:** Release frontend builds for packaging must run on linux/amd64 (Docker `--platform linux/amd64`) with `npm ci` + `npm run build:release` inside the container; verify `*.node` natives are `linux-x64` only before upload.
+  - **Attempted:** Rely on the split-packager script's default frontend source.
+  - **Reason:** `cpanel-split-packages.py` reads `frontend/.next` from the working tree, not an external build root.
+  - **Note:** For a Docker-built tree, replicate the script's staging steps pointing at the container build root, then verify the receipt with the guard script plus the five release-origin env exports.
+  - **Attempted:** Boot-smoke the validation artifact from `build:validation`.
+  - **Reason:** Its baked CSP does not allow the loopback API and it is not releasable.
+  - **Note:** Runtime smoke must use the production release build with explicit origin env vars.
+  - **Attempted:** Native `<Input type="file" className="sr-only">` for the hidden required file input.
+  - **Reason:** The `w-full` utility beat the sr-only width and stretched the box to viewport width (scrollWidth 1828 at 1440).
+  - **Note:** Use a native input with a 1px absolute sr-only recipe in the CSS module and never add width utilities to it.
+- **Updated Files:**
+  - `frontend/src/components/cms/personnel-profile-editor.tsx`, `.module.css` (new), `.test.tsx` — committed in `2c7a5616`.
+  - Root-level `web-cms-backend-cpanel.zip(.sha256)` and `web-cms-frontend-cpanel.zip(.sha256)` — generated, untracked, not committed.
+  - `instructions/memory.instructions.md` — this checkpoint.
+- **Decisions Made:**
+  - User chose antislop "during" mode for the design session; screenshot is visual authority; mockup-only chrome (comparison toolbar, simulation copy, fixture names) was deliberately excluded from production UI.
+  - Keep API/FormData/upload/media-picker contracts byte-identical; redesign is presentation-only.
+  - JSdom cannot satisfy a required file input via `user.upload`; submit-path tests use `fireEvent.submit` / library-pick patterns consistent with existing suites.
+  - Packaging guard: refuse overwriting existing ZIP targets; the first (rejected) frontend ZIP was explicitly rebuilt and overwritten after the darwin-binary defect was found and reported.
+- **Next Action / Pending:**
+  - Operator decision on uploading the ZIPs to cPanel; extraction, `.env`, and migration remain separate approved steps (see ops/CPANEL_DEPLOYMENT.md).
+  - Version bump/tag/release-workflow run remains open if this feature should ride a formal release.
+  - Unrelated leftovers preserved untouched: untracked `database-updated.sql`, `plan/` (slider/profile-presentation plans), and the pre-existing homepage-slider work.
+
+<!-- checkpoint-tail: Design B dossier redesign committed (2c7a5616) and pushed; cPanel backend+frontend ZIPs built (frontend from Linux amd64 Docker build) and fully verified; deployment, migration, and release/tag remain operator-gated. -->
+
+---
