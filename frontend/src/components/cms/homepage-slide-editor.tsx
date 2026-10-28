@@ -248,7 +248,7 @@ export default function HomepageSlideEditor({ slideId }: { slideId?: number }) {
   return (
     <form
       aria-labelledby="slide-form-title"
-      className="max-w-2xl space-y-6 lg:max-w-5xl"
+      className="mx-auto w-full max-w-6xl space-y-6"
       onSubmit={(event) => {
         event.preventDefault();
         const errors = validateSlide(form, !slideId);
@@ -292,20 +292,27 @@ export default function HomepageSlideEditor({ slideId }: { slideId?: number }) {
         });
       }}
     >
-      <h1 id="slide-form-title" className="text-2xl font-bold">
-        {slideId ? "Edit Slide" : "Tambah Slide"}
-      </h1>
+      <header className="space-y-2 border-b pb-6">
+        <Link href="/cms/dashboard/homepage-slides" className="inline-flex min-h-11 items-center text-sm font-medium text-muted-foreground hover:text-foreground">
+          Kembali ke daftar slide
+        </Link>
+        <h1 id="slide-form-title" className="text-2xl font-bold tracking-tight">
+          {slideId ? "Edit Slide" : "Tambah Slide"}
+        </h1>
+        <p className="text-sm text-muted-foreground">Atur gambar dan informasi yang ditampilkan pada slider beranda.</p>
+      </header>
       {error && (
         <p role="alert" className="text-[var(--brand-deep)]">
           {error}
         </p>
       )}
 
-      <div className="grid gap-6 lg:grid-cols-2 lg:items-start">
-        <section aria-labelledby="slide-content-title" className="space-y-2">
-          <h2 id="slide-content-title" className="text-lg font-semibold">
-            Konten slide
-          </h2>
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)] lg:items-start">
+        <section aria-labelledby="slide-content-title" className="space-y-5 rounded-xl border bg-card p-5 text-card-foreground sm:p-6">
+          <div className="space-y-1">
+            <h2 id="slide-content-title" className="text-lg font-semibold">Konten slide</h2>
+            <p className="text-sm text-muted-foreground">Tulis informasi yang akan dibaca pengunjung di beranda.</p>
+          </div>
           <div className="space-y-2">
             <Label htmlFor="title">Judul</Label>
             <Input
@@ -334,8 +341,8 @@ export default function HomepageSlideEditor({ slideId }: { slideId?: number }) {
             )}
           </div>
 
-          <fieldset className="space-y-2">
-            <legend className="text-sm font-medium">Tombol tautan (opsional)</legend>
+          <fieldset className="space-y-4 border-t pt-5">
+            <legend className="text-sm font-semibold">Tombol tautan (opsional)</legend>
             <div className="space-y-2">
               <Label htmlFor="button_label">Label tombol</Label>
               <Input
@@ -380,11 +387,12 @@ export default function HomepageSlideEditor({ slideId }: { slideId?: number }) {
           </fieldset>
         </section>
 
-        <div className="space-y-6">
-          <section aria-labelledby="slide-media-title" className="space-y-2">
-            <h2 id="slide-media-title" className="text-lg font-semibold">
-              Media slide
-            </h2>
+        <div className="min-w-0 space-y-6">
+          <section aria-labelledby="slide-media-title" className="space-y-5 rounded-xl border bg-card p-5 text-card-foreground sm:p-6">
+            <div className="space-y-1">
+              <h2 id="slide-media-title" className="text-lg font-semibold">Media slide</h2>
+              <p className="text-sm text-muted-foreground">Pilih gambar yang mendukung informasi slide.</p>
+            </div>
             <div className="space-y-2">
               {/* A picker button is not a labeled form control; an associated Label
                   would override its accessible name, so render a plain heading. */}
@@ -424,17 +432,21 @@ export default function HomepageSlideEditor({ slideId }: { slideId?: number }) {
                   slide ini.
                 </p>
               )}
-              {previewSrc && (
+              {previewSrc ? (
                 <Image
                   key={previewSrc}
                   src={previewSrc}
                   alt={form.image_alt || selectedMedia?.original_name || "Pratinjau slide"}
-                  width={320}
-                  height={140}
+                  width={1600}
+                  height={700}
                   unoptimized
-                  className="h-36 w-80 rounded-md border object-cover"
+                  className="aspect-[16/7] w-full rounded-lg border object-cover"
                   onError={() => setPreviewFailed(true)}
                 />
+              ) : !slideId && (
+                <div className="flex aspect-[16/7] items-center justify-center rounded-lg border border-dashed bg-muted/40 p-4 text-center text-sm text-muted-foreground">
+                  Pratinjau gambar akan muncul setelah gambar dipilih.
+                </div>
               )}
               {mediaError && <FieldError id="media-selection-error" message={mediaError} />}
               {uploading && <p role="status" className="text-sm text-muted-foreground">Mengunggah gambar...</p>}
@@ -467,10 +479,11 @@ export default function HomepageSlideEditor({ slideId }: { slideId?: number }) {
             </div>
           </section>
 
-          <section aria-labelledby="slide-display-title" className="space-y-2">
-            <h2 id="slide-display-title" className="text-lg font-semibold">
-              Pengaturan tampilan
-            </h2>
+          <section aria-labelledby="slide-display-title" className="space-y-5 rounded-xl border bg-card p-5 text-card-foreground sm:p-6">
+            <div className="space-y-1">
+              <h2 id="slide-display-title" className="text-lg font-semibold">Pengaturan tampilan</h2>
+              <p className="text-sm text-muted-foreground">Tentukan urutan dan status slide di beranda.</p>
+            </div>
             <div className="space-y-2">
               <Label htmlFor="sort_order">Urutan</Label>
               <Input
@@ -490,7 +503,7 @@ export default function HomepageSlideEditor({ slideId }: { slideId?: number }) {
               )}
             </div>
 
-            <div className="flex min-h-11 items-center gap-3">
+            <div className="flex min-h-11 items-center gap-3 rounded-lg bg-muted/50 px-4 py-2">
               <input
                 id="is_active"
                 type="checkbox"
@@ -503,7 +516,7 @@ export default function HomepageSlideEditor({ slideId }: { slideId?: number }) {
         </div>
       </div>
 
-      <div className="flex gap-3">
+      <div className="flex flex-wrap gap-3 border-t pt-5">
         <Button type="submit" className="min-h-11" disabled={saving || uploading}>
           {saving ? "Menyimpan..." : uploading ? "Mengunggah..." : "Simpan"}
         </Button>

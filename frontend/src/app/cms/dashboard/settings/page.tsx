@@ -283,7 +283,7 @@ export default function SettingsPage() {
                               id={s.key}
                               value={values[s.key] ?? ""}
                               onChange={(e) => {
-                                if (s.key === "wbk_logo" || s.key === "wbbm_logo") cancelLogoUpload(s.key);
+                                cancelLogoUpload(s.key);
                                 setValue(s.key, e.target.value);
                               }}
                               className="min-w-0 flex-1"
@@ -295,9 +295,9 @@ export default function SettingsPage() {
                             >
                               Pilih dari Berkas
                             </Button>
-                            {(s.key === "wbk_logo" || s.key === "wbbm_logo") && (
+                            {(
                               <div className="space-y-2">
-                                <Label htmlFor={`upload-${s.key}`}>Unggah {FRIENDLY_LABELS[s.key]}</Label>
+                                <Label htmlFor={`upload-${s.key}`}>Unggah {FRIENDLY_LABELS[s.key] ?? s.key.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase())}</Label>
                                 <Input
                                   id={`upload-${s.key}`}
                                   type="file"
@@ -347,7 +347,7 @@ export default function SettingsPage() {
             if (!open) setPickerKey(null);
           }}
           onSelect={(file) => {
-            if (pickerKey === "wbk_logo" || pickerKey === "wbbm_logo") cancelLogoUpload(pickerKey);
+            cancelLogoUpload(pickerKey);
             setValue(pickerKey, file.url);
             setPickerKey(null);
           }}
