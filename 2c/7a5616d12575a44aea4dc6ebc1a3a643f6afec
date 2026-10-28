@@ -1,0 +1,61 @@
+frontend/src/components/cms/personnel-profile-editor.module.css
+  s_a436c95e5d3e46::t_e26949584bf481 1-7,9-51,53-92,95-102,104-123,126,131-134,137-154,156-160,162-195,197-224,227-229,231-234,237-256,258-262,264-270,272-277,279-284,286-291,293-303,319-419,421-422,440-482,489-504,509-517
+  s_a436c95e5d3e46::t_e0ba31147301ae 420,423-426,428-430,432-434,436-438
+  s_3abf9d92659977::t_6499b716143589 103
+  s_a436c95e5d3e46::t_f6875cc33d91a7 225-226,230,235-236
+  s_a436c95e5d3e46::t_859216d03fe02c 8
+  s_a436c95e5d3e46::t_93b6e654a6ab78 93-94
+  s_3abf9d92659977::t_d326c498061c88 52
+  s_a436c95e5d3e46::t_6f39c6e6cc53de 505-508
+  s_a436c95e5d3e46::t_2b5b7247dee990 124-125,127-130,135-136
+  s_a436c95e5d3e46::t_f6accb179083f1 257
+  s_a436c95e5d3e46::t_8b6af2bc635f47 263,271,278,285,292
+  s_a436c95e5d3e46::t_dce4afa2584d85 427,431,435,439
+  s_a436c95e5d3e46::t_070c818501ee9c 304-318
+  s_a436c95e5d3e46::t_4692ca66b86118 155,161
+  s_a436c95e5d3e46::t_165d5d8af970ef 196
+  s_a436c95e5d3e46::t_9c68ae477a778e 483-488
+frontend/src/components/cms/personnel-profile-editor.test.tsx
+  s_3abf9d92659977::t_314b8b019787b4 289-296
+  s_a436c95e5d3e46::t_cde2b266b21b05 255-256
+  s_a436c95e5d3e46::t_b0d79ed46102c3 236-247
+  s_3abf9d92659977::t_ff631e05963d30 274-288
+  s_3abf9d92659977::t_68f2a63248b634 262-273
+  s_a436c95e5d3e46::t_aeb91676b2942c 172
+  s_a436c95e5d3e46::t_eafd8dcbf2f9f5 148-171,173-235,248-254,257-261
+  s_a436c95e5d3e46::t_267f1a4d0ee435 72,75-79
+frontend/src/components/cms/personnel-profile-editor.tsx
+  s_a436c95e5d3e46::t_3a955c09b56f1b 67
+  s_3abf9d92659977::t_97a93cb9134ce4 110,213
+  s_a436c95e5d3e46::t_1326015a52c58e 17-18
+  s_a436c95e5d3e46::t_cdd0a06bc55836 180-191
+  s_a436c95e5d3e46::t_07749312a554f3 77-84,87-102,104-107,115-117,122-137,139-173,178-179,192-193,195-199
+  s_3abf9d92659977::t_e28b3d3dabc98d 118-121
+  s_a436c95e5d3e46::t_ee1d561759a6ab 51-64
+  s_3abf9d92659977::t_051bfc6d87df47 28,31,85,103,111-114
+  s_a436c95e5d3e46::t_fb03fe8fec66b0 108-109
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "2c7a5616d12575a44aea4dc6ebc1a3a643f6afec",
+  "prompts": {},
+  "sessions": {
+    "s_3abf9d92659977": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_e7f7edeadffe6GdlBy1tmP7NfA",
+        "model": "unknown"
+      },
+      "human_author": "ragrin <kwanterpepen@gmail.com>"
+    },
+    "s_a436c95e5d3e46": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_e7f7c84ceffe6BlsA9QOTxsDe3",
+        "model": "unknown"
+      },
+      "human_author": "ragrin <kwanterpepen@gmail.com>"
+    }
+  }
+}
