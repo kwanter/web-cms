@@ -67,6 +67,23 @@ describe("SettingsPage", () => {
   });
   afterEach(cleanup);
 
+  it.each([
+    ["hero_image", "Gambar Hero"],
+    ["ketua_greeting_image", "Ketua Greeting Image"],
+    ["maklumat_publik_image", "Maklumat Publik Image"],
+    ["maklumat_informasi_image", "Maklumat Informasi Image"],
+  ])("uploads %s and saves the selected image", async (key, label) => {
+    vi.mocked(adminRequest).mockResolvedValue({ general: [{ group: "general", key, value: "/storage/old.png", is_public: true }] });
+    vi.mocked(uploadMediaFile).mockResolvedValue({ url: "/storage/new.png", mime_type: "image/png" } as Awaited<ReturnType<typeof uploadMediaFile>>);
+    const user = userEvent.setup();
+    render(<SettingsPage />);
+    await screen.findByLabelText(label);
+    await user.upload(screen.getByLabelText(`Unggah ${label}`), new File(["image"], "image.png", { type: "image/png" }));
+    await waitFor(() => expect(screen.getByLabelText(label)).toHaveValue("/storage/new.png"));
+    await user.click(screen.getByRole("button", { name: "Simpan Semua" }));
+    await waitFor(() => expect(adminUpdateSettings).toHaveBeenCalledWith(expect.objectContaining({ [key]: "/storage/new.png" })));
+  });
+
   it.each(["wbk_logo", "wbbm_logo"])("uploads %s to Berkas and saves its URL", async (key) => {
     vi.mocked(adminRequest).mockResolvedValue({ general: [{ group: "general", key, value: "/storage/old.png", is_public: true }] });
     vi.mocked(uploadMediaFile).mockResolvedValue({ url: "/storage/new.png", mime_type: "image/png" } as Awaited<ReturnType<typeof uploadMediaFile>>);

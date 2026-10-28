@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- Redesign the homepage slide create and edit form with clearer content, image preview, and display settings sections.
+- Allow direct image uploads for hero, greeting, and maklumat settings alongside media-library selection.
+
 ### Security
 
 - Upgrade Next.js and its ESLint configuration to 16.3.8 to resolve the
