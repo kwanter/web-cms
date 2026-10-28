@@ -1,0 +1,517 @@
+/* Personnel profile editor — approved screenshot "Design B".
+   Warm paper shell, oxblood identity panel, cream field cards.
+   Every color reads a design token so contrast modes re-token it;
+   the identity panel is intrinsic dark chrome (cream on maroon). */
+
+.editor {
+  width: 100%;
+  max-width: 68rem;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  padding: clamp(16px, 2.5vw, 28px);
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-soft);
+  color: var(--text);
+}
+
+/* ── Header ─────────────────────────────────────────── */
+
+.header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px 16px;
+}
+
+.heading {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: clamp(1.5rem, 1.2rem + 1.2vw, 2.1rem);
+  line-height: 1.15;
+  color: var(--display);
+  text-wrap: balance;
+}
+
+.subtitle {
+  margin: 0;
+  font-family: var(--font-reading);
+  font-size: 1rem;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+
+.note {
+  margin: 2px 0 0;
+  font-size: 0.875rem;
+  color: var(--muted);
+  max-width: 52ch;
+}
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  align-self: flex-start;
+  padding: 5px 12px;
+  border-radius: 999px;
+  border: 1px solid transparent;
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+}
+
+.badgeDot {
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: currentColor;
+}
+
+.badgeActive {
+  background: var(--accent-green-soft);
+  border-color: color-mix(in srgb, var(--accent-green) 35%, transparent);
+  /* Darkened green keeps >=4.5:1 on the soft green tint. */
+  color: color-mix(in srgb, var(--accent-green) 78%, var(--text));
+}
+
+.badgeInactive {
+  background: var(--surface-muted);
+  border-color: var(--line);
+  /* --surface-muted never flips dark, so pair it with a stable dark ink. */
+  color: var(--brand-deep);
+}
+
+.error {
+  margin: 0;
+  padding: 10px 14px;
+  border: 1px solid color-mix(in srgb, var(--destructive) 35%, transparent);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--destructive) 7%, var(--surface-strong));
+  color: var(--text);
+  font-size: 0.9rem;
+}
+
+/* ── Two-column dossier layout (identity 36% / fields 64%) ── */
+
+.layout {
+  display: grid;
+  gap: 18px;
+  min-width: 0;
+}
+
+@media (min-width: 1024px) {
+  .layout {
+    grid-template-columns: minmax(0, 36fr) minmax(0, 64fr);
+    align-items: start;
+  }
+}
+
+/* ── Identity panel (maroon) ────────────────────────── */
+
+/* Intrinsic brand chrome: fixed maroon/cream pair, immune to the body-level
+   contrast-mode re-tokening of --display/--surface-strong (they flip white/dark). */
+.identity {
+  --pp-panel: #5a120e;
+  --pp-panel-ink: #fffaf5;
+  --pp-panel-ink-muted: rgba(255, 250, 245, 0.82);
+  --pp-panel-line: rgba(255, 250, 245, 0.35);
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  padding: 22px 20px;
+  background: var(--pp-panel);
+  color: var(--pp-panel-ink);
+  border-radius: var(--radius-md);
+  min-width: 0;
+}
+
+.photoSection,
+.identityMeta {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+.identityTitle {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: 1.1rem;
+  line-height: 1.2;
+  color: var(--pp-panel-ink);
+}
+
+.portraitFrame {
+  width: min(15rem, 100%);
+  margin-inline: auto;
+  border: 1px solid var(--pp-panel-line);
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+  background: rgba(255, 250, 245, 0.06);
+}
+
+.portrait {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.placeholder {
+  aspect-ratio: 3 / 4;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 16px;
+  text-align: center;
+  border: 1.5px dashed rgba(255, 250, 245, 0.45);
+  border-radius: var(--radius-sm);
+}
+
+.placeholderIcon {
+  width: 28px;
+  height: 28px;
+  color: rgba(255, 250, 245, 0.68);
+}
+
+.placeholderTitle {
+  margin: 0;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--pp-panel-ink-muted);
+}
+
+.placeholderText {
+  margin: 0;
+  font-size: 0.75rem;
+  color: rgba(255, 250, 245, 0.68);
+}
+
+.photoActions {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.uploadButton,
+.pickButton {
+  min-height: 44px;
+  padding: 0 18px;
+  border-radius: 12px;
+  border: 1.5px solid transparent;
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease;
+}
+
+.uploadButton {
+  background: var(--pp-panel-ink);
+  color: var(--pp-panel);
+}
+
+.uploadButton:hover {
+  background: #f6f1eb;
+}
+
+.pickButton {
+  background: transparent;
+  color: var(--pp-panel-ink);
+  border-color: var(--pp-panel-line);
+}
+
+.pickButton:hover {
+  background: rgba(255, 250, 245, 0.12);
+}
+
+/* Gavel Amber is the chrome-only focus accent; on maroon it is >=3:1. */
+.uploadButton:focus-visible,
+.pickButton:focus-visible {
+  outline: 3px solid #fca311;
+  outline-offset: 2px;
+}
+
+.photoLabel {
+  margin: 0;
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: rgba(255, 250, 245, 0.08);
+  font-size: 0.8rem;
+  overflow-wrap: anywhere;
+  color: var(--pp-panel-ink-muted);
+}
+
+.photoHelper {
+  margin: 0;
+  font-size: 0.75rem;
+  color: var(--pp-panel-ink-muted);
+}
+
+.identityName {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.5rem;
+  line-height: 1.2;
+  color: var(--pp-panel-ink);
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+
+.identityNameEmpty {
+  font-style: italic;
+  color: var(--pp-panel-ink-muted);
+}
+
+.identityPosition {
+  margin: 0;
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: var(--pp-panel-ink);
+  overflow-wrap: anywhere;
+}
+
+.identityPeriod {
+  margin: 0;
+  font-size: 0.85rem;
+  color: var(--pp-panel-ink-muted);
+}
+
+.identityBadge {
+  margin-top: 2px;
+}
+
+.identityNote {
+  margin: 2px 0 0;
+  padding-top: 10px;
+  border-top: 1px solid rgba(255, 250, 245, 0.2);
+  font-size: 0.78rem;
+  color: var(--pp-panel-ink-muted);
+}
+
+/* Visually hidden file input: focusable (native required validation can focus
+   it) but sized to 1px. Never add width utilities here. */
+.fileInput {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* ── Right column (fields, settings, actions) ───────── */
+
+.fields {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  min-width: 0;
+}
+
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 20px;
+  background: var(--surface-strong);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  min-width: 0;
+}
+
+.sectionTitle {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: 1.2rem;
+  line-height: 1.2;
+  color: var(--display);
+}
+
+.sectionNote {
+  margin: 0;
+  font-size: 0.875rem;
+  color: var(--muted);
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+/* Jabatan and Periode share a row only on roomy desktop. */
+.pair {
+  display: grid;
+  gap: 16px;
+}
+
+@media (min-width: 1024px) {
+  .pair {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+/* ── Category radio cards ───────────────────────────── */
+
+.category {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-inline-size: auto;
+}
+
+.legend {
+  padding: 0;
+  margin-bottom: 10px;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.choices {
+  display: grid;
+  gap: 10px;
+}
+
+@media (min-width: 640px) {
+  .choices {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+.choice {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  min-height: 44px;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  cursor: pointer;
+  transition: border-color 160ms ease, background-color 160ms ease;
+}
+
+.choice:hover {
+  border-color: color-mix(in srgb, var(--brand-main) 40%, var(--line));
+}
+
+/* Approved screenshot: the chosen card is solid judicial red with cream ink. */
+.choice:has(.radio:checked) {
+  border-color: var(--brand-main);
+  background: var(--brand-main);
+}
+
+.choice:has(.radio:checked) .choiceTitle {
+  color: #fffaf5;
+}
+
+.choice:has(.radio:checked) .choiceDesc {
+  color: rgba(255, 250, 245, 0.82);
+}
+
+.choice:has(.radio:checked) .radio {
+  accent-color: #fffaf5;
+}
+
+.choice:has(.radio:checked) .radio:focus-visible {
+  outline-color: #fffaf5;
+}
+
+.radio {
+  width: 1.125rem;
+  height: 1.125rem;
+  margin: 2px 0 0;
+  flex-shrink: 0;
+  accent-color: var(--brand-main);
+  cursor: pointer;
+}
+
+.radio:focus-visible {
+  outline: 3px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+.choiceBody {
+  display: block;
+  min-width: 0;
+}
+
+.choiceTitle {
+  display: block;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.choiceDesc {
+  display: block;
+  margin-top: 2px;
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+/* ── Settings + actions ─────────────────────────────── */
+
+.checkRow {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+}
+
+.miniLabel {
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--text);
+}
+
+.checkbox {
+  width: 1.125rem;
+  height: 1.125rem;
+  accent-color: var(--brand-main);
+  cursor: pointer;
+}
+
+.checkbox:focus-visible {
+  outline: 3px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 16px 20px;
+  background: var(--surface-strong);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .choice,
+  .uploadButton,
+  .pickButton {
+    transition: none;
+  }
+}
