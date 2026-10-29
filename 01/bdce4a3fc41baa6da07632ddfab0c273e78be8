@@ -1,0 +1,20 @@
+CHANGELOG.md
+  h_00672522f4dbdd 10-14
+frontend/src/app/cms/dashboard/settings/page.test.tsx
+  h_00672522f4dbdd 70-86
+frontend/src/app/cms/dashboard/settings/page.tsx
+  h_00672522f4dbdd 286,298,300,350
+frontend/src/components/cms/homepage-slide-editor.tsx
+  h_00672522f4dbdd 251,295-303,310-315,344-345,390-395,435,440-441,443,446-449,482-486,506,519
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "01bdce4a3fc41baa6da07632ddfab0c273e78be8",
+  "prompts": {},
+  "humans": {
+    "h_00672522f4dbdd": {
+      "author": "ragrin <kwanterpepen@gmail.com>"
+    }
+  }
+}
