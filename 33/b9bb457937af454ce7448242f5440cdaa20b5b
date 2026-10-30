@@ -1,0 +1,26 @@
+CHANGELOG.md
+  h_00672522f4dbdd 12-17,36-38
+backend/app/Console/Commands/IssueSippPushToken.php
+  h_00672522f4dbdd 9,48
+backend/app/Http/Controllers/Api/V1/Admin/AdminSippScheduleController.php
+  h_00672522f4dbdd 21,230
+backend/app/Providers/AppServiceProvider.php
+  h_00672522f4dbdd 33,56,144-151
+backend/app/Support/SippPushToken.php
+  h_00672522f4dbdd 1-65
+backend/tests/Feature/SippPushTokenTest.php
+  h_00672522f4dbdd 9,125-222
+ops/SIPP-PUSH.md
+  h_00672522f4dbdd 134-189
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "33b9bb457937af454ce7448242f5440cdaa20b5b",
+  "prompts": {},
+  "humans": {
+    "h_00672522f4dbdd": {
+      "author": "ragrin <kwanterpepen@gmail.com>"
+    }
+  }
+}
