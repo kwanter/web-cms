@@ -49,4 +49,42 @@ describe("homepage Sidebar labels", () => {
     expect(screen.getByText(/50 responden/)).toBeInTheDocument();
     expect(screen.queryByText(/50 mengisi/)).not.toBeInTheDocument();
   });
+
+  it("gives the score its own labelled block instead of the name row", () => {
+    const items: ListItem[] = [{
+      title: "SKM 3.90",
+      scoreMax: 4,
+      respondents: { total: 50, male: 21, female: 29, education: {} },
+    }];
+
+    const { container } = render(<SurveySidebarWidget items={items} />);
+
+    const score = container.querySelector('[aria-label="Nilai 3.90 dari 4"]');
+    expect(score).not.toBeNull();
+    expect(score).toHaveTextContent("3.90");
+    expect(score).toHaveTextContent("/4");
+    expect(score?.closest(".survey-widget__head")).toBeNull();
+  });
+
+  it("collapses the education breakdown outside the card link", () => {
+    const items: ListItem[] = [{
+      title: "SKM 3.90",
+      scoreMax: 4,
+      respondents: {
+        total: 50,
+        male: 21,
+        female: 29,
+        education: { tidak_sekolah: 5, sd: 5, smp: 10 },
+      },
+    }];
+
+    const { container } = render(<SurveySidebarWidget items={items} />);
+
+    const details = container.querySelector("details");
+    expect(details).not.toBeNull();
+    expect(details).not.toHaveAttribute("open");
+    expect(screen.getByText("Rincian responden")).toBeInTheDocument();
+    expect(container.querySelector("a details")).toBeNull();
+    expect(screen.getByText("Tidak Sekolah")).toBeInTheDocument();
+  });
 });
