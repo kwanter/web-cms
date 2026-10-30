@@ -1,0 +1,18 @@
+CHANGELOG.md
+  h_00672522f4dbdd 17
+backend/app/Http/Controllers/Api/V1/Admin/GalleryController.php
+  h_00672522f4dbdd 153,178,193-195
+backend/tests/Feature/Api/V1/Admin/GalleryUpdateMediaRetentionTest.php
+  h_00672522f4dbdd 1-94
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "93eba65108590b7c126f66c465e0d589ace7f931",
+  "prompts": {},
+  "humans": {
+    "h_00672522f4dbdd": {
+      "author": "ragrin <kwanterpepen@gmail.com>"
+    }
+  }
+}
