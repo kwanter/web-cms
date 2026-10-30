@@ -187,6 +187,15 @@ process list while the command runs — see the token warning below.
 > SELECT id, name, abilities, created_at FROM personal_access_tokens
 > WHERE name = 'office-sync' ORDER BY id DESC LIMIT 3;
 > ```
+>
+> **Verified on production 2026-10-30**, both halves independently. Issuance:
+> token id 3 carries `["sipp:push:long-lived"]`. Enforcement: with that row's
+> `created_at` moved back 20 days — past the 14-day window — the runner's
+> read-only `GET /api/v1/admin/sipp-schedules` still answered `200`, while the
+> expired pre-patch token (plain `*` abilities) answered `401`. So the exemption
+> is live and it is scoped, not a global expiry switch. A push run immediately
+> after the reissue was accepted: `66 baris untuk 15 tanggal` and
+> `35 baris periode 2026-10`.
 
 Redeploying the runner after a code change is a `tar` of `backend/` (excluding
 `.env`, `storage/`, `bootstrap/cache`, `graphify-out`, `tests` optional), then
