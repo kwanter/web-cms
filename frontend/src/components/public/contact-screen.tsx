@@ -9,6 +9,13 @@ import { sanitizeHtml } from "@/lib/sanitize-html";
 import type { ContactScreenData } from "@/lib/cms-types";
 
 export function ContactScreen({ data }: { data: ContactScreenData }) {
+  const sanitizedMap = sanitizeHtml(data.mapEmbed);
+  const hasEmbeddedMap = sanitizedMap.includes("<iframe");
+  const address = data.details.find((detail) => detail.label === "Alamat")?.value.trim();
+  const mapUrl = address
+    ? `https://www.google.com/maps?q=${encodeURIComponent(`Pengadilan Negeri Tanah Grogot, ${address}`)}&output=embed`
+    : null;
+
   return (
     <div className="page-stack">
       <ScreenIntro
@@ -17,34 +24,46 @@ export function ContactScreen({ data }: { data: ContactScreenData }) {
         description={data.description}
       />
 
-      <section className="contact-hero shell-inner">
-        <h2>Informasi Kantor</h2>
-        <dl className="contact-details">
-          {data.details.map((d) => (
-            <div key={d.label}>
-              <dt>{d.label}</dt>
-              <dd>{d.value}</dd>
-            </div>
-          ))}
-        </dl>
-      </section>
+      <div className="contact-location shell-inner">
+        <section className="contact-hero">
+          <h2>Informasi Kantor</h2>
+          <dl className="contact-details">
+            {data.details.map((d) => (
+              <div key={d.label}>
+                <dt>{d.label}</dt>
+                <dd>{d.value}</dd>
+              </div>
+            ))}
+          </dl>
+        </section>
 
-      <section className="contact-map shell-inner">
-        {data.mapEmbed ? (
-          <div
-            className="contact-map__embed"
-            dangerouslySetInnerHTML={{ __html: sanitizeHtml(data.mapEmbed) }}
-          />
-        ) : (
-          <div className="contact-map__placeholder">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
-              <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z" />
-              <circle cx="12" cy="10" r="3" />
-            </svg>
-            <p>Peta lokasi belum tersedia. Alamat kantor tercantum pada informasi kontak di atas.</p>
-          </div>
-        )}
-      </section>
+        <section className="contact-map" aria-labelledby="contact-map-title">
+          <h2 id="contact-map-title">Lokasi Kantor</h2>
+          {hasEmbeddedMap ? (
+            <div
+              className="contact-map__embed"
+              dangerouslySetInnerHTML={{ __html: sanitizedMap }}
+            />
+          ) : mapUrl ? (
+            <div className="contact-map__embed">
+              <iframe
+                src={mapUrl}
+                title="Peta lokasi kantor Pengadilan Negeri Tanah Grogot"
+                loading="lazy"
+                referrerPolicy="no-referrer"
+              />
+            </div>
+          ) : (
+            <div className="contact-map__placeholder">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
+                <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z" />
+                <circle cx="12" cy="10" r="3" />
+              </svg>
+              <p>Peta lokasi belum tersedia. Alamat kantor tercantum pada informasi kontak di atas.</p>
+            </div>
+          )}
+        </section>
+      </div>
 
       {data.socialItems.length > 0 && (
         <section className="contact-social shell-inner">

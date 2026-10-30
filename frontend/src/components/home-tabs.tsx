@@ -57,7 +57,7 @@ export function HomeTabs({ tabs }: { tabs: TopicTab[] }) {
   }
 
   if (!activeTab) {
-    return <p className="plain-text">Belum ada topik terkini yang dipublikasikan.</p>;
+    return <p className="plain-text">Belum ada kegiatan atau relaas yang dipublikasikan.</p>;
   }
 
   const totalPages = Math.max(1, Math.ceil(activeTab.items.length / ITEMS_PER_PAGE));
@@ -70,7 +70,7 @@ export function HomeTabs({ tabs }: { tabs: TopicTab[] }) {
 
   return (
     <div className="tabbed-module">
-      <div className="tabbed-module__tabs" role="tablist" aria-label="Topik terkini" onKeyDown={handleTablistKeyDown}>
+      <div className="tabbed-module__tabs" role="tablist" aria-label="Kegiatan dan Relaas" onKeyDown={handleTablistKeyDown}>
         {tabs.map((tab, i) => (
           <button
             key={tab.id}
@@ -102,7 +102,7 @@ export function HomeTabs({ tabs }: { tabs: TopicTab[] }) {
       </div>
 
       {hasPagination ? (
-        <nav className="home-topic-pagination" aria-label="Navigasi topik terkini">
+        <nav className="home-topic-pagination" aria-label="Navigasi kegiatan dan relaas">
           <button
             type="button"
             className="home-topic-pagination__button"

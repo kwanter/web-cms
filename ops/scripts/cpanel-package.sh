@@ -118,6 +118,9 @@ rsync -a \
   --exclude='storage/app/updates/' \
   --exclude='storage/app/backups/' \
   --exclude='storage/app/testing/' \
+  --exclude='storage/app/temp/' \
+  --exclude='public/storage' \
+  --exclude='public/hot*' \
   --exclude='storage/app/public/' \
   --exclude='storage/app/public/*' \
   --exclude='storage/app/private/' \

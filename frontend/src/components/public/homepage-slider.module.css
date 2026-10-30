@@ -1,32 +1,4 @@
-/* Homepage information slider (Packet 1E): approved layout B — a readable
- * solid dark-red text panel over the slide image on desktop, stacked beneath
- * the image below 760px (spec §7). Court tokens only; SK-127 restraint keeps
- * the 10px surface radius and one warm shadow. Packet 2C added manual
- * navigation; Packet 3C adds governed autoplay through the playback hook
- * (no transitions, MOTION 1). */
-
-/* Reduced motion is enforced in JS for autoplay; these explicit selectors
- * keep any future motion disabled under either reduced-motion source
- * (spec §7): the system setting and the site data-motion attribute. */
-@media (prefers-reduced-motion: reduce) {
-  .slide,
-  .panel,
-  .image,
-  .step,
-  .dot::before,
-  .cta {
-    transition: none;
-  }
-}
-
-:global(body[data-motion="reduce"]) .slide,
-:global(body[data-motion="reduce"]) .panel,
-:global(body[data-motion="reduce"]) .image,
-:global(body[data-motion="reduce"]) .step,
-:global(body[data-motion="reduce"]) .dot::before,
-:global(body[data-motion="reduce"]) .cta {
-  transition: none;
-}
+/* The image and content share the frame; controls remain inside it. */
 
 .slider {
   width: 100%;
@@ -62,6 +34,17 @@
 .image {
   object-fit: cover;
   object-position: center;
+  animation: imageReveal 700ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@keyframes imageReveal {
+  from { opacity: 0.65; transform: scale(1.035); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+@keyframes panelReveal {
+  from { opacity: 0.75; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
 }
 
 .panel {
@@ -79,6 +62,15 @@
   background: var(--brand-main, #8d1f16);
   color: #fffaf5;
   box-shadow: 0 10px 24px rgba(37, 8, 5, 0.24);
+}
+
+.slide:has(.controls) .panel {
+  max-width: min(560px, calc(50% - 36px));
+  margin-bottom: 76px;
+}
+
+.panel {
+  animation: panelReveal 500ms cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
 .title {
@@ -128,13 +120,15 @@
     aspect-ratio: 16 / 9;
   }
 
-  .panel {
+  .panel,
+  .slide:has(.controls) .panel {
     grid-area: 2 / 1;
     justify-self: stretch;
     max-width: none;
     margin: 0;
     border-radius: 0;
   }
+
 }
 
 /* High-contrast mode re-colors shell links to black; on the dark panel the
@@ -145,16 +139,11 @@
   text-decoration: none;
 }
 
-/* Manual navigation row (Packet 2C): quiet ghost controls under the slide.
-   Judicial red text on the warm paper passes AA (about 7.3:1); the Verdict
-   Amber focus ring is the DESIGN.md token for light surfaces. */
 .controls {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  margin-top: 16px;
+  grid-area: 1 / 1;
+  position: relative;
+  z-index: 2;
+  pointer-events: none;
 }
 
 .step {
@@ -162,23 +151,42 @@
   align-items: center;
   justify-content: center;
   box-sizing: border-box;
+  min-width: 44px;
   min-height: 44px;
-  padding: 0 22px;
-  border: 1.5px solid rgba(141, 31, 22, 0.45);
-  border-radius: 12px;
-  background: transparent;
-  color: var(--brand-main, #8d1f16);
+  padding: 0 10px;
+  border: 1.5px solid rgba(255, 250, 245, 0.65);
+  border-radius: 10px;
+  background: #5a120e;
+  color: #fffaf5;
   font-weight: 600;
   cursor: pointer;
 }
 
+.previous,
+.next {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  pointer-events: auto;
+}
+
+.previous { left: 12px; }
+.next { right: 12px; }
+
+.pause {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  pointer-events: auto;
+}
+
 .step:hover {
-  background: rgba(141, 31, 22, 0.08);
-  color: var(--brand-deep, #6b1111);
+  background: #8d1f16;
+  color: #fffaf5;
 }
 
 .step:focus-visible {
-  outline: 3px solid var(--focus-ring, #b45309);
+  outline: 3px solid #fffaf5;
   outline-offset: 2px;
 }
 
@@ -186,10 +194,19 @@
    inside a 375px viewport instead of overflowing. Fill versus outline marks
    the current slide without relying on color alone. */
 .indicators {
+  position: absolute;
+  bottom: 8px;
+  left: 50%;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: center;
+  width: max-content;
+  max-width: calc(100% - 112px);
+  border-radius: 10px;
+  background: #5a120e;
+  transform: translateX(-50%);
+  pointer-events: auto;
 }
 
 .dot {
@@ -210,21 +227,21 @@
   width: 12px;
   height: 12px;
   border-radius: 50%;
-  border: 2px solid var(--brand-main, #8d1f16);
+  border: 2px solid #fffaf5;
   background: transparent;
 }
 
 .dot:hover::before {
-  background: rgba(141, 31, 22, 0.35);
+  background: rgba(255, 250, 245, 0.45);
 }
 
 .dot:focus-visible {
-  outline: 3px solid var(--focus-ring, #b45309);
+  outline: 3px solid #fffaf5;
   outline-offset: 2px;
 }
 
 .dotActive::before {
-  background: var(--brand-main, #8d1f16);
+  background: #fffaf5;
 }
 
 /* Concise polite status after manual changes; never a whole-content live
@@ -255,6 +272,11 @@
 }
 
 :global(body[data-contrast="yellow_black"]) .step,
+:global(body[data-contrast="yellow_black"]) .indicators {
+  background: #000;
+}
+
+:global(body[data-contrast="yellow_black"]) .step,
 :global(body[data-contrast="yellow_black"]) .dot::before {
   border-color: rgba(255, 242, 0, 0.6);
   color: #fff200;
@@ -266,4 +288,25 @@
 
 :global(body[data-contrast="yellow_black"]) .dotActive::before {
   background: #fff200;
+}
+@media (prefers-reduced-motion: reduce) {
+  .slide,
+  .panel,
+  .image,
+  .step,
+  .dot::before,
+  .cta {
+    transition: none;
+    animation: none;
+  }
+}
+
+:global(body[data-motion="reduce"]) .slide,
+:global(body[data-motion="reduce"]) .panel,
+:global(body[data-motion="reduce"]) .image,
+:global(body[data-motion="reduce"]) .step,
+:global(body[data-motion="reduce"]) .dot::before,
+:global(body[data-motion="reduce"]) .cta {
+  transition: none;
+  animation: none;
 }

@@ -138,7 +138,7 @@ export function HomepageSlider({ section }: { section?: HomepageSliderSection | 
               onError={() => markImageFailed(active)}
             />
           </div>
-          <div className={styles.panel}>
+          <div key={imageIdentity(active)} className={styles.panel}>
             <h2 className={styles.title}>{active.title}</h2>
             <p className={styles.description}>{active.description}</p>
             {active.buttonLabel && active.buttonUrl ? (
@@ -147,41 +147,45 @@ export function HomepageSlider({ section }: { section?: HomepageSliderSection | 
               </Link>
             ) : null}
           </div>
-        </figure>
-        {total >= 2 ? (
-          <div className={styles.controls}>
-            <button type="button" className={styles.step} onClick={() => step(-1)}>
-              Sebelumnya
-            </button>
-            <div className={styles.indicators}>
-              {usableItems.map((item, index) => (
-                <button
-                  key={item.id}
-                  type="button"
-                  className={index === activeIndex ? `${styles.dot} ${styles.dotActive}` : styles.dot}
-                  aria-label={`Slide ${index + 1} dari ${total}`}
-                  aria-current={index === activeIndex ? true : undefined}
-                  onClick={() => select(item.id)}
-                />
-              ))}
-            </div>
-            <button type="button" className={styles.step} onClick={() => step(1)}>
-              Berikutnya
-            </button>
-            {playback.canPauseResume ? (
-              <button
-                type="button"
-                className={styles.step}
-                aria-label={
-                  playback.explicitlyPaused ? "Lanjut putar otomatis" : "Jeda putar otomatis"
-                }
-                onClick={playback.explicitlyPaused ? playback.resume : playback.pause}
-              >
-                {playback.explicitlyPaused ? "Lanjut" : "Jeda"}
+          {total >= 2 ? (
+            <div className={styles.controls}>
+              <button type="button" className={`${styles.step} ${styles.previous}`} aria-label="Sebelumnya" onClick={() => step(-1)}>
+                <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="m15 18-6-6 6-6" />
+                </svg>
               </button>
-            ) : null}
-          </div>
-        ) : null}
+              <div className={styles.indicators}>
+                {usableItems.map((item, index) => (
+                  <button
+                    key={item.id}
+                    type="button"
+                    className={index === activeIndex ? `${styles.dot} ${styles.dotActive}` : styles.dot}
+                    aria-label={`Slide ${index + 1} dari ${total}`}
+                    aria-current={index === activeIndex ? true : undefined}
+                    onClick={() => select(item.id)}
+                  />
+                ))}
+              </div>
+              <button type="button" className={`${styles.step} ${styles.next}`} aria-label="Berikutnya" onClick={() => step(1)}>
+                <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="m9 18 6-6-6-6" />
+                </svg>
+              </button>
+              {playback.canPauseResume ? (
+                <button
+                  type="button"
+                  className={`${styles.step} ${styles.pause}`}
+                  aria-label={
+                    playback.explicitlyPaused ? "Lanjut putar otomatis" : "Jeda putar otomatis"
+                  }
+                  onClick={playback.explicitlyPaused ? playback.resume : playback.pause}
+                >
+                  {playback.explicitlyPaused ? "Lanjut" : "Jeda"}
+                </button>
+              ) : null}
+            </div>
+          ) : null}
+        </figure>
         <p className={styles.status} role="status">
           {announcing ? `Slide ${position} dari ${total}: ${active.title}` : ""}
         </p>

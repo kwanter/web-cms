@@ -109,8 +109,9 @@ export function contentSecurityPolicy(
   const frameSrc = ["'self'", ...[...EMBED_HOSTS].map((host) => `https://${host}`).sort()];
   // Direct public PDF iframe previews load from the public media origin; the
   // CMS additionally frames admin-API media for its own previews.
-  if (scope === "public" && media && !frameSrc.includes(media)) {
-    frameSrc.push(media);
+  if (scope === "public") {
+    frameSrc.push("https://www.google.com/maps");
+    if (media && !frameSrc.includes(media)) frameSrc.push(media);
   }
   if (scope === "cms") {
     if (media && !frameSrc.includes(media)) frameSrc.push(media);

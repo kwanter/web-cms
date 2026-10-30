@@ -32,6 +32,7 @@ def package_backend():
         "storage/framework/sessions", "storage/framework/views",
         "bootstrap/cache", "storage/app/updates", "storage/app/backups",
         "storage/app/testing", "storage/app/public", "storage/app/private",
+        "storage/app/temp", "public/storage", "public/hot*",
         "node_modules", "vendor", "check_schema.php", "vite.config.js",
         "bun.lock", "/web-cms", ".DS_Store", ".phpunit.result.cache",
         # Local-only tool artifacts (parity with cpanel-package.sh's rsync

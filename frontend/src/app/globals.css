@@ -5242,6 +5242,46 @@ body[data-contrast="yellow_black"] .ketua-page__profile-copy p:not(.ketua-page__
 }
 
 /* -- Contact page: editorial -- */
+.contact-location {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: stretch;
+  gap: 20px;
+}
+
+.contact-location .contact-hero,
+.contact-location .contact-map {
+  min-width: 0;
+  margin: 0;
+  padding: clamp(20px, 3vw, 32px);
+  border-radius: 10px;
+  background: var(--surface, #f6f1eb);
+  animation: none;
+}
+
+.contact-location .contact-map h2 {
+  margin: 0 0 20px;
+  color: var(--display);
+  font-family: var(--font-display), Georgia, serif;
+  font-size: clamp(1.4rem, 2.5vw, 2rem);
+  font-weight: 400;
+}
+
+.contact-location .contact-map__embed {
+  border-radius: 8px;
+}
+
+.contact-location .contact-map__placeholder {
+  padding: 20px;
+  text-align: center;
+}
+
+@media (max-width: 900px) {
+  .contact-location {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
 .contact-hero {
   background: linear-gradient(135deg, rgba(141, 31, 22, 0.04), rgba(214, 118, 16, 0.06), rgba(255, 255, 255, 0));
   border-radius: 22px;
@@ -5644,6 +5684,10 @@ body[data-contrast="yellow_black"] .ketua-page__profile-copy p:not(.ketua-page__
 .search-hero__input::placeholder {
   color: var(--muted);
 }
+.search-results {
+  display: block;
+}
+
 .search-results-count {
   font-family: var(--font-meta);
   font-size: 0.85rem;
@@ -9405,7 +9449,7 @@ body[data-contrast="yellow_black"] .pn-translator__select {
   border-radius: 10px;
   color: var(--text, #362722);
   text-decoration: none;
-  transition: background-color 160ms ease, border-color 160ms ease;
+  transition: background-color 160ms ease, border-color 160ms ease, transform 180ms ease, box-shadow 180ms ease;
 }
 
 .public-services__background {
@@ -9463,6 +9507,30 @@ body[data-contrast="yellow_black"] .public-shell .public-services__tile--image .
 .public-services__tile:hover {
   background: var(--surface-strong, #fffaf5);
   border-color: rgba(141, 31, 22, 0.45);
+}
+
+@media (hover: hover) {
+  .public-services__tile:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 10px 24px rgba(78, 30, 16, 0.2);
+  }
+}
+
+.public-services__tile:focus-visible {
+  transform: translateY(-4px);
+  box-shadow: 0 10px 24px rgba(78, 30, 16, 0.2);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .public-services__tile:hover,
+  .public-services__tile:focus-visible {
+    transform: none;
+  }
+}
+
+body[data-motion="reduce"] .public-services__tile:hover,
+body[data-motion="reduce"] .public-services__tile:focus-visible {
+  transform: none;
 }
 
 .public-services__tile-name {

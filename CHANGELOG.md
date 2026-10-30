@@ -9,6 +9,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Redesign the contact page and show a Google Maps search for the office address when no supported map embed is configured.
+- Remove the RSS suffix from the Kabar Peradilan heading.
+- Rename the homepage topic section to Kegiatan dan Relaas.
+- Add a raised hover and keyboard-focus effect to service application cards, respecting reduced motion.
+- Place homepage slider arrows at the image edges and center slide indicators along the bottom; animate slide changes with reduced-motion support.
 - Redesign the homepage slide create and edit form with clearer content, image preview, and display settings sections.
 - Allow direct image uploads for hero, greeting, and maklumat settings alongside media-library selection.
 
@@ -22,6 +27,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Exclude development Vite markers, runtime downloads, sessions, and public media from cPanel release packages.
+
+- Place the search result count above the results instead of beside them.
 - Synchronize backend and frontend OpenAPI documents with the existing PDF
   resolver, homepage activities, and `pdf_viewer_enabled` contracts; regenerate
   API types to restore the drift checks.

@@ -431,7 +431,7 @@ export function HomeScreen({
           </SurfaceCard>
 
           {remainingTopics(data.latestTopicTabs).length > 0 && (
-            <SurfaceCard title="Topik Terkini" emphasis>
+            <SurfaceCard title="Kegiatan dan Relaas" emphasis>
               <HomeTabs tabs={remainingTopics(data.latestTopicTabs)} />
             </SurfaceCard>
           )}
@@ -444,7 +444,7 @@ export function HomeScreen({
             </div>
           )}
 
-          <SurfaceCard title="Kabar Peradilan (RSS)">
+          <SurfaceCard title="Kabar Peradilan">
             <RssFeedGroups items={data.rssItems} sources={Object.keys(getRecordSetting(data.settings, "rss_sources"))} />
           </SurfaceCard>
 
