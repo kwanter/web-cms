@@ -147,11 +147,10 @@ class GalleryController extends Controller
             ],
         ]);
 
-        $oldMediaFile = null;
         $oldThumbnailPath = $gallery_item->thumbnail_path;
         $storedThumbnailPath = null;
         try {
-            DB::transaction(function () use ($request, $gallery_item, $validated, &$data, &$oldMediaFile, &$storedThumbnailPath): void {
+            DB::transaction(function () use ($request, $gallery_item, $validated, &$data, &$storedThumbnailPath): void {
                 $data = [
                     'title' => $validated['title'] ?? $gallery_item->title,
                     'media_type' => $validated['media_type'] ?? $gallery_item->media_type,
@@ -175,13 +174,8 @@ class GalleryController extends Controller
                     $mediaFile = $this->uploadAction->execute($request->file('file'), [], $request->user()->id);
 
                     $data['media_file_id'] = $mediaFile->id;
-                    $oldMediaFile = $gallery_item->mediaFile;
                 } elseif (array_key_exists('media_file_id', $validated)) {
-                    $selectedMediaFileId = $validated['media_file_id'];
-                    if ($selectedMediaFileId !== $gallery_item->media_file_id) {
-                        $oldMediaFile = $gallery_item->mediaFile;
-                    }
-                    $data['media_file_id'] = $selectedMediaFileId;
+                    $data['media_file_id'] = $validated['media_file_id'];
                 }
 
                 $gallery_item->update($data);
@@ -196,16 +190,9 @@ class GalleryController extends Controller
             DB::afterCommit(fn () => $this->thumbnailStorage->deleteManaged($oldThumbnailPath));
         }
 
-        // Destroy the old file only after the DB writes committed. Rollback can
-        // never resurrect a disk file, so failing here orphans a file (acceptable)
-        // instead of leaving a live record pointing at a deleted file (data loss).
-        if (
-            $oldMediaFile !== null &&
-            ! $this->usageResolver->isUsed($oldMediaFile) &&
-            ! $this->hasLiveGalleryReference((int) $oldMediaFile->id)
-        ) {
-            $this->mediaFileService->destroy($oldMediaFile);
-        }
+        // A displaced media row and its bytes are deliberately kept: a gallery
+        // item references shared library media, and only the media endpoints may
+        // destroy it, after their update/delete policy passes.
 
         return response()->json(GalleryItemResource::make($gallery_item->fresh('mediaFile')));
     }
