@@ -1,0 +1,18 @@
+frontend/src/app/globals.css
+  h_00672522f4dbdd 2380-2385,2392,2394-2395,2443-2444,2448-2449,2451-2457,2462,2469,2472,2530-2573,2579
+frontend/src/components/public/home-widgets.test.tsx
+  h_00672522f4dbdd 52-89
+frontend/src/components/public/home-widgets.tsx
+  h_00672522f4dbdd 69,73-78,80-84,87-88,90-114,116-124,126-128,130
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "35aaf20e8c42b3d4942fbca165c90f6db4432637",
+  "prompts": {},
+  "humans": {
+    "h_00672522f4dbdd": {
+      "author": "ragrin <kwanterpepen@gmail.com>"
+    }
+  }
+}
