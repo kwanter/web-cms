@@ -14,6 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Security
 
+- Gallery updates now only change a media reference; detaching or replacing that reference no longer destroys the shared media record or its bytes. Permanent media removal stays on the media endpoints, which enforce the delete/update policy first.
 - Upgrade Next.js and its ESLint configuration to 16.3.8 to resolve the
   production dependency audit failure.
 - Upgrade league/commonmark to 2.10.3 to resolve the raw HTML filtering and
