@@ -9,6 +9,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Office-LAN SIPP push tokens no longer expire: `sipp:push-token` and the
+  dashboard button issue them with a dedicated `sipp:push:long-lived` ability
+  that `AppServiceProvider` exempts from `SANCTUM_EXPIRATION`, so the runner
+  stops dying on the 14-day cycle. The exemption is scoped to an active
+  `admin_it` account with an unexpired explicit `expires_at`; every other
+  token still expires on schedule.
 - Redesign the contact page and show a Google Maps search for the office address when no supported map embed is configured.
 - Remove the RSS suffix from the Kabar Peradilan heading.
 - Rename the homepage topic section to Kegiatan dan Relaas.
@@ -27,6 +33,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Update the office-LAN SIPP push runner runbook: the `419 CSRF` blocker is
+  resolved, and the current `401 Unauthenticated` rejection comes from the
+  14-day `SANCTUM_EXPIRATION` limit on the push token.
 - Exclude development Vite markers, runtime downloads, sessions, and public media from cPanel release packages.
 
 - Place the search result count above the results instead of beside them.

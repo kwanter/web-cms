@@ -6,6 +6,7 @@ namespace App\Console\Commands;
 
 use App\Models\User;
 use App\Support\AuthOriginConfig;
+use App\Support\SippPushToken;
 use Illuminate\Console\Command;
 
 /**
@@ -44,7 +45,7 @@ class IssueSippPushToken extends Command
             return self::FAILURE;
         }
 
-        $token = $user->createToken((string) $this->option('name'));
+        $token = $user->createToken((string) $this->option('name'), SippPushToken::abilities());
 
         $this->info('Token dibuat. Salin sekarang — tidak dapat ditampilkan lagi:');
         $this->line($token->plainTextToken);

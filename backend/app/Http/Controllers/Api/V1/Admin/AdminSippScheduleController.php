@@ -18,6 +18,7 @@ use App\Support\AuthOriginConfig;
 use App\Support\LikePattern;
 use App\Support\Net\HostDiagnostics;
 use App\Support\Net\SafeOutboundUrl;
+use App\Support\SippPushToken;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
@@ -226,7 +227,7 @@ class AdminSippScheduleController extends Controller
         } catch (\InvalidArgumentException $exception) {
             abort(503, $exception->getMessage());
         }
-        $token = $request->user()->createToken('office-sync');
+        $token = $request->user()->createToken('office-sync', SippPushToken::abilities());
 
         return response()->json([
             'token' => $token->plainTextToken,

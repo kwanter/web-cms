@@ -30,6 +30,7 @@ use App\Support\AdminRole;
 use App\Support\AuditLogger;
 use App\Support\AuthOriginConfig;
 use App\Support\QueueFailureHeartbeat;
+use App\Support\SippPushToken;
 use App\Support\Updater\AppRequestSigner;
 use App\Support\Updater\UserOperatorResolver;
 use App\Support\UpdaterConfig;
@@ -52,6 +53,7 @@ use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
+use Laravel\Sanctum\Sanctum;
 use WebCms\Updater\Contracts\OperatorResolver;
 use WebCms\Updater\Contracts\RequestSigner;
 use WebCms\Updater\Contracts\SystemUpdateRepository;
@@ -138,6 +140,14 @@ class AppServiceProvider extends ServiceProvider
         // Filament pages since route middleware cannot guard panel pages.
         Gate::define('manage-system', fn (?User $user): bool => AdminRole::isAdminIt($user));
         Gate::define('manage-content', fn (?User $user): bool => AdminRole::isContentRole($user));
+
+        // The office-LAN push runner has no terminal to renew a credential on,
+        // so its token opts out of the global `sanctum.expiration` window by
+        // carrying a dedicated ability. Ordinary tokens keep expiring on
+        // schedule; see SippPushToken.
+        Sanctum::authenticateAccessTokensUsing(
+            static fn (mixed $accessToken, bool $isValid): bool => $isValid || SippPushToken::outlivesExpiration($accessToken)
+        );
 
         $this->documentHomepageSlideTransport();
     }

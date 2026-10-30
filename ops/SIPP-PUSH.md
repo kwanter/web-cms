@@ -131,12 +131,62 @@ still handed to the command as a `--token` option, so it is visible in the
 process list while the command runs — see the token warning below.
 
 > [!IMPORTANT]
-> As of 2026-10-15 the cron line is **enabled** and the runner's env file holds
-> the token and the SIPP API key. The push still fails with `419 CSRF token
-> mismatch` until the release that moves the two `/import` endpoints out of the
-> `web` middleware group reaches production (commit `05c696df`, in 1.21.6) —
-> the local fetch succeeds either way, so the log shows a fetch followed by a
-> rejected push.
+> **Status 2026-10-30: pushes are rejected with `401 Unauthenticated` because
+> the push token expired.** The `419 CSRF mismatch` blocker is gone — the
+> stateless `/import` routes are live on production and pushes succeeded from
+> 2026-10-25 22:00 UTC through 2026-10-29 10:00 UTC.
+>
+> `sanctum.expiration` is `SANCTUM_EXPIRATION=20160` (14 days, see
+> `ops/cpanel.env.template`), and `sipp:push-token` calls `createToken()`
+> without a per-token `expires_at`, so **every push token dies 14 days after it
+> is issued**. Sanctum's guard rejects it in `isValidAccessToken()` before any
+> ability or role check runs, so the log shows a successful local fetch
+> followed by `Produksi menolak payload (401): {"message":"Unauthenticated."}`
+> — and the same 401 comes back from a plain `GET /api/v1/admin/sipp-schedules`,
+> which is how to tell an auth failure from a payload failure.
+>
+> Observed on the deployed runner: token issued 2026-10-15 ≈22:00 WITA
+> (14:00 UTC) → expired 2026-10-29 14:00 UTC → the 22:00 UTC cron run failed
+> while the 10:00 UTC run that day still passed. The token string itself was
+> intact (`webcms_` + 40 random + 8 crc32b, checksum verified), so a 401 here
+> never means corruption or a truncated paste.
+>
+> Recovery — reissue on production, then run once by hand:
+>
+> 1. `/cms/dashboard/sipp-schedules` → **Terbitkan Token Push**, or
+>    `php artisan sipp:push-token <NIP>` on the production backend.
+> 2. Replace `SIPP_PUSH_TOKEN` in `/opt/web-cms-runner/sipp-push.env`
+>    (keep mode `600`, owner `sipprunner`) and leave the target, SIPP key and
+>    CA bundle untouched.
+> 3. `sudo -u sipprunner /opt/web-cms-runner/sipp-push.sh` and confirm the log
+>    line `Jadwal: N baris ... dikirim ke https://api.admin.pn-tanahgrogot.go.id.`
+>
+> **Store the token without its `id|` prefix.** `sipp-push.env` is *sourced* by
+> `sipp-push.sh`, not parsed, so `SIPP_PUSH_TOKEN=3|webcms_…` reads the tail as
+> a command and the wrapper dies with `webcms_…: command not found` (exit 127) —
+> observed on the deployed runner on 2026-10-30. Sanctum hashes the whole string
+> when no `|` is present, so the bare plaintext (55 chars, `webcms_` + 40 + 8)
+> authenticates fine. Quoting the value also works for the shell, but the two
+> PHP helpers in the runner directory parse the file with a plain `trim()`, so
+> the bare form is the only one all three readers understand. A manual run
+> prints to stdout; only cron appends to `sipp-push.log`.
+>
+> This used to recur on a 14-day cycle. `sipp:push-token` and the dashboard
+> button now issue the token with the `sipp:push:long-lived` ability
+> (`App\Support\SippPushToken`), and `AppServiceProvider` exempts exactly that
+> ability from `sanctum.expiration` — so a reissued token no longer dies. The
+> exemption is not a blank cheque: the token still fails once the account is
+> deactivated or loses `admin_it`, and an explicit per-token `expires_at` is
+> still honoured. Ordinary browser tokens keep expiring on schedule.
+>
+> A token issued **before** this release carries plain `*` abilities and still
+> expires on its original 14-day schedule, so reissue once after deploying the
+> release that adds the ability. Verify a runner token is the long-lived kind:
+>
+> ```sql
+> SELECT id, name, abilities, created_at FROM personal_access_tokens
+> WHERE name = 'office-sync' ORDER BY id DESC LIMIT 3;
+> ```
 
 Redeploying the runner after a code change is a `tar` of `backend/` (excluding
 `.env`, `storage/`, `bootstrap/cache`, `graphify-out`, `tests` optional), then
