@@ -1,0 +1,44 @@
+CHANGELOG.md
+  h_00672522f4dbdd 12-16,30-32
+frontend/src/app/globals.css
+  h_00672522f4dbdd 5245-5284,5687-5690,9452,9512-9535
+frontend/src/components/home-tabs.tsx
+  h_00672522f4dbdd 60,73,105
+frontend/src/components/public/contact-screen.test.tsx
+  h_00672522f4dbdd 1-36
+frontend/src/components/public/contact-screen.tsx
+  h_00672522f4dbdd 12-18,27-62,64-66
+frontend/src/components/public/home-screen.tsx
+  h_00672522f4dbdd 434,447
+frontend/src/components/public/homepage-slider.module.css
+  h_00672522f4dbdd 1,37-47,67-75,123-124,131,143-146,154,156-160,165-182,184-185,189,197-199,204-209,230,235,239,244,274-278,292-312
+frontend/src/components/public/homepage-slider.tsx
+  h_00672522f4dbdd 141,150-174,177-185,187-188
+frontend/src/components/public/search-screen.tsx
+  h_00672522f4dbdd 42
+frontend/src/lib/csp-headers.test.ts
+  h_00672522f4dbdd 189,197,202-211
+frontend/src/lib/csp-headers.ts
+  h_00672522f4dbdd 112-114
+ops/CPANEL_DEPLOYMENT.md
+  h_00672522f4dbdd 518-525,625-629
+ops/scripts/check-artifact-forbidden.sh
+  h_00672522f4dbdd 13
+ops/scripts/check-artifact-forbidden.test.sh
+  h_00672522f4dbdd 34-41
+ops/scripts/cpanel-package.sh
+  h_00672522f4dbdd 121-123
+ops/scripts/cpanel-split-packages.py
+  h_00672522f4dbdd 35
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "8c066123831d3b9b0c1e6e039982d25f8b001f3e",
+  "prompts": {},
+  "humans": {
+    "h_00672522f4dbdd": {
+      "author": "ragrin <kwanterpepen@gmail.com>"
+    }
+  }
+}
