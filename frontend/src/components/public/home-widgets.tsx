@@ -66,61 +66,68 @@ export function SurveySidebarWidget({ items, formUrl }: { items: ListItem[]; for
             ? 0
             : Math.min(100, Math.max(0, (parseFloat(score) / max) * 100));
         return (
-          <a
+          <div
             key={`survey-${i}`}
-            href={item.href ?? "/survei"}
             className={`survey-widget__card survey-widget__card--${tone}`}
           >
-            <span className="survey-widget__head">
-              <span className="survey-widget__badge">
-                {tone === "default" ? item.title.slice(0, 6) : tone.toUpperCase()}
+            <a href={item.href ?? "/survei"} className="survey-widget__card-link">
+              <span className="survey-widget__head">
+                <span className="survey-widget__badge">
+                  {tone === "default" ? item.title.slice(0, 6) : tone.toUpperCase()}
+                </span>
+                <span className="survey-widget__name">{name}</span>
               </span>
-              <span className="survey-widget__name">{name}</span>
-              <span className="survey-widget__score">
-                {score ?? "–"}
+              <span
+                className="survey-widget__score"
+                aria-label={`Nilai ${score ?? "–"} dari ${max}`}
+              >
+                <span className="survey-widget__score-value">{score ?? "–"}</span>
                 <span className="survey-widget__score-out-of">/{max}</span>
               </span>
-            </span>
-            <span className="survey-widget__bar" aria-hidden="true">
-              <span className="survey-widget__bar-fill" style={{ width: `${pct}%` }} />
-            </span>
-            {(item.meta || item.description) && (
-              <span className="survey-widget__meta">
-                {item.meta && <span className="survey-widget__period">{item.meta}</span>}
-                {item.description && <span className="survey-widget__desc">{item.description}</span>}
+              <span className="survey-widget__bar" aria-hidden="true">
+                <span className="survey-widget__bar-fill" style={{ width: `${pct}%` }} />
               </span>
-            )}
-            {item.respondents && (
-              <span className="survey-widget__respondents">
-                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                  <path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2" />
-                  <circle cx="9" cy="7" r="4" />
-                  <path d="M23 21v-2a4 4 0 00-3-3.87M16 3.13a4 4 0 010 7.75" />
-                </svg>
-                {item.respondents.total !== null && `${item.respondents.total} responden`}
-                {(item.respondents.male !== null || item.respondents.female !== null) && (
-                  <>
-                    {item.respondents.total !== null && " · "}
-                    L {item.respondents.male ?? "–"}
-                    {" · P "}
-                    {item.respondents.female ?? "–"}
-                  </>
-                )}
-              </span>
-            )}
+              {(item.meta || item.description) && (
+                <span className="survey-widget__meta">
+                  {item.meta && <span className="survey-widget__period">{item.meta}</span>}
+                  {item.description && <span className="survey-widget__desc">{item.description}</span>}
+                </span>
+              )}
+              {item.respondents && (
+                <span className="survey-widget__respondents">
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2" />
+                    <circle cx="9" cy="7" r="4" />
+                    <path d="M23 21v-2a4 4 0 00-3-3.87M16 3.13a4 4 0 010 7.75" />
+                  </svg>
+                  {item.respondents.total !== null && `${item.respondents.total} responden`}
+                  {(item.respondents.male !== null || item.respondents.female !== null) && (
+                    <>
+                      {item.respondents.total !== null && " · "}
+                      L {item.respondents.male ?? "–"}
+                      {" · P "}
+                      {item.respondents.female ?? "–"}
+                    </>
+                  )}
+                </span>
+              )}
+            </a>
             {item.respondents?.education && Object.keys(item.respondents.education).length > 0 && (
-              <span className="survey-widget__education-grid">
-                {EDU_LABELS.map(([key, label]) => (
-                  <span key={key} className="survey-widget__education-item">
-                    <span className="survey-widget__education-label">{label}</span>
-                    <span className="survey-widget__education-count">
-                      {item.respondents?.education?.[key] ?? 0}
+              <details className="survey-widget__education">
+                <summary className="survey-widget__education-summary">Rincian responden</summary>
+                <span className="survey-widget__education-grid">
+                  {EDU_LABELS.map(([key, label]) => (
+                    <span key={key} className="survey-widget__education-item">
+                      <span className="survey-widget__education-label">{label}</span>
+                      <span className="survey-widget__education-count">
+                        {item.respondents?.education?.[key] ?? 0}
+                      </span>
                     </span>
-                  </span>
-                ))}
-              </span>
+                  ))}
+                </span>
+              </details>
             )}
-          </a>
+          </div>
         );
       })}
       <a
