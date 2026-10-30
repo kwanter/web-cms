@@ -6,6 +6,7 @@ namespace Tests\Feature;
 
 use App\Models\SippSchedule;
 use App\Models\User;
+use App\Support\SippPushToken;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
@@ -120,5 +121,103 @@ class SippPushTokenTest extends TestCase
         $this->assertStringContainsString('CMS_API_URL', (string) $response->json('message'));
         $this->assertStringNotContainsString('operator:private', (string) $response->getContent());
         $this->assertStringNotContainsString('credential=private', (string) $response->getContent());
+    }
+
+    public function test_the_dashboard_issues_the_long_lived_ability(): void
+    {
+        $admin = User::factory()->create([
+            'role' => 'admin_it',
+            'password' => 'password',
+            'is_active' => true,
+        ]);
+
+        $this->actingAs($admin)
+            ->postJson('/api/v1/admin/sipp-schedules/push-token')
+            ->assertOk();
+
+        $this->assertSame([SippPushToken::ABILITY], $admin->tokens()->first()?->abilities);
+    }
+
+    public function test_the_push_token_command_issues_the_long_lived_ability(): void
+    {
+        $admin = User::factory()->create([
+            'role' => 'admin_it',
+            'password' => 'password',
+            'is_active' => true,
+        ]);
+
+        $this->artisan('sipp:push-token', ['nip' => $admin->nip])->assertSuccessful();
+
+        $this->assertSame([SippPushToken::ABILITY], $admin->tokens()->first()?->abilities);
+    }
+
+    /**
+     * Token-only: no session, so only the Bearer token can authorize this call.
+     */
+    public function test_push_token_outlives_the_global_expiration_window(): void
+    {
+        $admin = User::factory()->create([
+            'role' => 'admin_it',
+            'password' => 'password',
+            'is_active' => true,
+        ]);
+
+        $token = $admin->createToken('office-sync', SippPushToken::abilities())->plainTextToken;
+
+        // Well past sanctum.expiration's 14-day window the runner still pushes.
+        $this->travel(30)->days();
+
+        $this->withHeader('Authorization', "Bearer {$token}")
+            ->postJson('/api/v1/admin/sipp-schedules/import', [
+                'dates' => ['2026-10-15'],
+                'rows' => [[
+                    'external_id' => 'long-lived-token-row',
+                    'hearing_date' => '2026-10-15',
+                    'case_number' => '12/Pdt/2026/PN.Tgt',
+                    'source_url' => 'https://sipp.pn-tanahgrogot.go.id/api/v1/jadwal-sidang',
+                ]],
+            ])
+            ->assertOk();
+    }
+
+    public function test_ordinary_tokens_still_expire(): void
+    {
+        $admin = User::factory()->create([
+            'role' => 'admin_it',
+            'password' => 'password',
+            'is_active' => true,
+        ]);
+
+        $token = $admin->createToken('browser-session')->plainTextToken;
+
+        $this->travel(30)->days();
+
+        $this->withHeader('Authorization', "Bearer {$token}")
+            ->postJson('/api/v1/admin/sipp-schedules/import', [
+                'dates' => ['2026-10-15'],
+                'rows' => [],
+            ])
+            ->assertUnauthorized();
+    }
+
+    public function test_a_deactivated_account_stops_its_long_lived_push_token(): void
+    {
+        $admin = User::factory()->create([
+            'role' => 'admin_it',
+            'password' => 'password',
+            'is_active' => true,
+        ]);
+
+        $token = $admin->createToken('office-sync', SippPushToken::abilities())->plainTextToken;
+
+        $admin->forceFill(['is_active' => false])->save();
+        $this->travel(30)->days();
+
+        $this->withHeader('Authorization', "Bearer {$token}")
+            ->postJson('/api/v1/admin/sipp-schedules/import', [
+                'dates' => ['2026-10-15'],
+                'rows' => [],
+            ])
+            ->assertUnauthorized();
     }
 }
