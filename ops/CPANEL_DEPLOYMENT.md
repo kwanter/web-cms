@@ -515,6 +515,14 @@ frontend.
   `.env.production.local` > `.env.local` > `.env.production` > `.env`, so a
   personal `.env.local` silently wins and bakes `http://localhost:8000` into
   the bundle. Changing `.env` in cPanel after upload cannot repair it.
+- When an operator intentionally serves the same public site at
+  `test.pn-tanahgrogot.go.id`, set
+  `FRONTEND_PUBLIC_HOST_ALIASES=test.pn-tanahgrogot.go.id` in both the build
+  environment and the Node app's runtime environment. Preserve existing
+  comma-separated aliases. Rebuild the frontend: runtime changes alone do not
+  update the host-scoped CSP in the built routes manifest.
+  This alias shares the configured public backend and routes CMS paths to the
+  configured CMS host; it is not an isolated staging environment.
 - `BACKEND_API_BASE_URL` (server-only, suffix **`/api/v1/public`**) is used by
   the signed prerender reads during the release build. Pin it explicitly as
   shown; a local dotenv file or the loopback default would otherwise silently
@@ -613,6 +621,11 @@ never archived. The `web-cms-<VERSION>.tar.gz`/`.zip` monolith remains the
 in-app Updater's payload; GitHub releases attach both forms — `release.yml`
 builds and verifies the split ZIPs (checksum, forbidden-file guard, and
 root-closure checks) alongside the monolith.
+
+Backend packages exclude Vite development markers, temporary downloads, session
+files, and `public/storage` media. Preserve the existing production
+`public/storage` directory during upload; for a first installation, create the
+real directory and configure `PUBLIC_DISK_ROOT` as described above.
 
 If build passes, package files.
 

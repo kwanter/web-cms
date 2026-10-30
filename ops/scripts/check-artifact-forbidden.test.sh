@@ -31,4 +31,12 @@ echo secret > "${TMP}/dirty-dir/.env/credentials.txt"
 if bash "${GUARD}" "${TMP}/dirty-dir.tar.gz"; then echo "FAIL: dirty-dir tar.gz passed" >&2; exit 1; fi
 if bash "${GUARD}" "${TMP}/dirty-dir.zip"; then echo "FAIL: dirty-dir zip passed" >&2; exit 1; fi
 
+for artifact in public/hot "public/hot 2" storage/app/temp/download.zip storage/framework/sessions/session public/storage/media/upload.jpg; do
+  mkdir -p "${TMP}/runtime/$(dirname "${artifact}")"
+  echo x > "${TMP}/runtime/${artifact}"
+  ( cd "${TMP}/runtime" && zip -qr "${TMP}/runtime.zip" . )
+  if bash "${GUARD}" "${TMP}/runtime.zip"; then echo "FAIL: ${artifact} passed" >&2; exit 1; fi
+  rm -rf "${TMP}/runtime" "${TMP}/runtime.zip"
+done
+
 echo "check-artifact-forbidden tests OK"

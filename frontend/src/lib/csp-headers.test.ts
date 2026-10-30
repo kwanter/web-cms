@@ -186,7 +186,7 @@ describe("CSP frame-src vs EMBED_HOSTS", () => {
     expect(new Set(hosts)).toEqual(new Set([...EMBED_HOSTS]));
   });
 
-  it("adds only the public media origin to the public scope", () => {
+  it("adds Google Maps and the public media origin to the public scope", () => {
     const hosts = frameSrcHosts(contentSecurityPolicy(true, { scope: "public" }));
     const embedHosts = [...EMBED_HOSTS];
 
@@ -194,8 +194,19 @@ describe("CSP frame-src vs EMBED_HOSTS", () => {
       expect(hosts, host).toContain(host);
     }
     expect(hosts.filter((host) => !embedHosts.includes(host))).toEqual([
+      "www.google.com/maps",
       "api.pn-tanahgrogot.go.id",
     ]);
+  });
+
+  it("limits Google Maps framing to the public scope even without a media origin", () => {
+    vi.stubEnv("NEXT_PUBLIC_PUBLIC_MEDIA_BASE_URL", "");
+    expect(sources(contentSecurityPolicy(true, { scope: "public" }), "frame-src"))
+      .toContain("https://www.google.com/maps");
+    for (const scope of ["cms", "default"] as const) {
+      expect(sources(contentSecurityPolicy(true, { scope }), "frame-src"))
+        .not.toContain("https://www.google.com/maps");
+    }
   });
 
   it("permits player.vimeo.com embeds", () => {

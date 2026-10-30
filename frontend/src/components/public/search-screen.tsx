@@ -39,7 +39,7 @@ export function SearchScreen({ data }: { data: SearchScreenData }) {
       </div>
 
       {data.hasQuery ? (
-        <section className="shell-inner">
+        <section className="shell-inner search-results">
           <p className="search-results-count" aria-live="polite">
             {data.results.length} hasil untuk &ldquo;{data.query}&rdquo;
           </p>

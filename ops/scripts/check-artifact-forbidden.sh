@@ -10,7 +10,7 @@ archive="${1:?usage: check-artifact-forbidden.sh <archive.tar.gz|archive.zip>}"
 # files nested under it (`./.env/credentials.txt` matches the `(^|/)` prefix
 # of the next path segment already, but the directory entry itself needs the
 # trailing `/` to match).
-forbidden='(^|/)\.env/?$|(^|/)\.env\.[^/]+/?$|(^|/)\.envrc/?$|(^|/)\.git/|(^|/)\.ssh/|(^|/)storage/app/(private|updates|backups|testing)/|(^|/)storage/framework/testing/|(^|/)storage/logs/[^/]*\.log$|(^|/)tests/|(^|/)[^/]+\.pem/?$|(^|/)[^/]+\.key/?$|(^|/)id_rsa(\.pub)?/?$|(^|/)phpunit\.xml(\.dist)?/?$|(^|/)\.phpunit\.cache/'
+forbidden='(^|/)\.env/?$|(^|/)\.env\.[^/]+/?$|(^|/)\.envrc/?$|(^|/)\.git/|(^|/)\.ssh/|(^|/)storage/app/(private|updates|backups|testing|temp)/|(^|/)storage/framework/(testing|sessions)/[^/]+|(^|/)public/hot[^/]*$|(^|/)public/storage(/|$)|(^|/)storage/logs/[^/]*\.log$|(^|/)tests/|(^|/)[^/]+\.pem/?$|(^|/)[^/]+\.key/?$|(^|/)id_rsa(\.pub)?/?$|(^|/)phpunit\.xml(\.dist)?/?$|(^|/)\.phpunit\.cache/'
 
 case "${archive}" in
     *.tar.gz) listing="$(tar tzf "${archive}")" ;;
