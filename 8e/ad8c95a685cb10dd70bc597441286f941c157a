@@ -1,0 +1,14 @@
+.gitignore
+  h_00672522f4dbdd 32
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "8ead8c95a685cb10dd70bc597441286f941c157a",
+  "prompts": {},
+  "humans": {
+    "h_00672522f4dbdd": {
+      "author": "ragrin <kwanterpepen@gmail.com>"
+    }
+  }
+}
