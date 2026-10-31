@@ -29,6 +29,7 @@ web-cms-*.tar.gz.sha256
 web-cms-*.sha256
 cpanel-package/
 .cpanel-package-build/
+.cpanel-split-build/
 
 # InsForge & AI agent skills
 .insforge
