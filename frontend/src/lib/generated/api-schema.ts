@@ -64,7 +64,7 @@ export interface paths {
         /**
          * Push-import: accept schedule rows fetched by a machine that CAN reach
          *     SIPP (office LAN) and reconcile them here exactly like the local sync
-         *     would — upsert, deactivate rows the confident fetch no longer returns
+         *     would — upsert, permanently delete rows the complete fetch no longer returns
          *     for the covered dates, record the run, bust the public caches
          * @description Restricted to admin_it via route middleware; authenticated with a
          *     Sanctum token (see `sipp:push-token`).
@@ -363,6 +363,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/admin/case-statistics/import-capabilities": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["caseStatistic.importCapabilities"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/case-statistics/import": {
         parameters: {
             query?: never;
@@ -374,8 +390,15 @@ export interface paths {
         put?: never;
         /**
          * Push-import: accept statistics fetched by a machine that CAN reach SIPP
-         *     (office LAN). Upsert semantics match the local sync — existing
-         *     (period, case_type, classification) rows are updated, not duplicated
+         *     (office LAN) as a versioned COMPLETE snapshot for one period. The exact
+         *     `snapshot` marker gates reconciliation — payloads without it (old
+         *     producers) are rejected before any write, so a legacy upsert can never
+         *     trigger the period delete. Rows are keyed by the source classification
+         *     ID because SIPP labels duplicate across distinct IDs (33/34). All
+         *     validation, including ID uniqueness, runs before the transaction; the
+         *     transaction then replaces only the requested period (stale and manual
+         *     rows inside it included, per the approved reconciliation contract) and
+         *     commits atomically — other periods are never touched
          */
         post: operations["caseStatistic.import"];
         delete?: never;
@@ -452,6 +475,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/auth/password": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["v1.auth.password"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/public/chrome": {
         parameters: {
             query?: never;
@@ -475,7 +514,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["collections.index"];
+        get: operations["collection.index"];
         put?: never;
         post: operations["collections.store"];
         delete?: never;
@@ -491,7 +530,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["collections.show"];
+        get: operations["collection.show"];
         put: operations["collections.update"];
         post?: never;
         delete: operations["collections.destroy"];
@@ -675,6 +714,13 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /**
+         * Read the signed public homepage
+         * @description Runtime signing uses HMAC-SHA256 over timestamp.METHOD.path.sha256(body),
+         *     with a 300-second clock window. A missing or invalid signature returns 401.
+         *     The optional build-v1 key uses the query-bound canonical string and a
+         *     separate credential; it permits GET only with a -120/+30-second window.
+         */
         get: operations["public.homepage"];
         put?: never;
         post?: never;
@@ -682,6 +728,88 @@ export interface paths {
         options?: never;
         head?: never;
         patch?: never;
+        trace?: never;
+    };
+    "/admin/homepage-slides": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List homepage slides for Admin IT
+         * @description The CMS SPA uses a Sanctum cookie session on the isolated CMS API host.
+         *     Send the exact configured CMS Origin. Staff receives 403; the public API
+         *     host returns 404. Sanctum bearer authentication remains supported by the
+         *     existing auth middleware; SPA clients use the documented session cookie.
+         */
+        get: operations["homepage-slides.index"];
+        put?: never;
+        /**
+         * Create a homepage slide for Admin IT
+         * @description Use a Sanctum cookie session on the CMS API host with the exact CMS Origin.
+         *     First obtain /sanctum/csrf-cookie, then echo the decoded XSRF-TOKEN cookie
+         *     in X-XSRF-TOKEN. An invalid CSRF token returns 419 without a write.
+         *     Select an existing non-trashed public JPEG, PNG, or WebP; animated or
+         *     indeterminate PNG/WebP returns 422. Media is referenced, not uploaded here.
+         *     Supply both CTA fields or clear both. Destinations must be a safe same-site
+         *     root-relative path or an HTTP(S) URL without credentials. New slides default
+         *     to inactive with sort_order 0. Validation failures retain the usual field
+         *     error envelope and do not persist a partial record.
+         */
+        post: operations["homepage-slides.store"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/homepage-slides/{homepageSlide}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Inspect a homepage slide for Admin IT
+         * @description Use a Sanctum cookie session on the isolated CMS API host and send the
+         *     exact configured CMS Origin. Staff receives 403; unknown IDs and requests
+         *     on the public API host return 404. Image URLs can be null after media loss.
+         */
+        get: operations["homepage-slides.show"];
+        /**
+         * Update a slide using merged-state validation
+         * @description Both PUT and PATCH preserve omitted fields. Send both CTA fields as null
+         *     to clear the destination; a half-cleared pair or unsafe URL returns 422
+         *     without writes. Replacing an image or activating an inactive slide requires
+         *     eligible public media, including confirmed static PNG or WebP; animated or
+         *     indeterminate images return 422. Existing image-less records permit text
+         *     repair and deactivation without selecting media. Explicit null media IDs
+         *     are not accepted. Use the CMS Origin, session cookie, and CSRF header.
+         */
+        put: operations["v1.admin.homepageSlide.update_49"];
+        post?: never;
+        /**
+         * Delete the slide while retaining shared media
+         * @description Requires Admin IT, the CMS Origin, session cookie, and CSRF header.
+         *     Only the slide record is deleted; shared media rows and bytes remain.
+         */
+        delete: operations["homepage-slides.destroy"];
+        options?: never;
+        head?: never;
+        /**
+         * Update a slide using merged-state validation
+         * @description Both PUT and PATCH preserve omitted fields. Send both CTA fields as null
+         *     to clear the destination; a half-cleared pair or unsafe URL returns 422
+         *     without writes. Replacing an image or activating an inactive slide requires
+         *     eligible public media, including confirmed static PNG or WebP; animated or
+         *     indeterminate images return 422. Existing image-less records permit text
+         *     repair and deactivation without selecting media. Explicit null media IDs
+         *     are not accepted. Use the CMS Origin, session cookie, and CSRF header.
+         */
+        patch: operations["v1.admin.homepageSlide.update_50"];
         trace?: never;
     };
     "/public/jadwal-sidang": {
@@ -1123,6 +1251,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/admin/personnel-profiles": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["personnel-profiles.index"];
+        put?: never;
+        post: operations["personnel-profiles.store"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/personnel-profiles/{personnelProfile}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["personnel-profiles.show"];
+        put: operations["personnel-profiles.update"];
+        post?: never;
+        delete: operations["personnel-profiles.destroy"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/posts": {
         parameters: {
             query?: never;
@@ -1149,7 +1309,7 @@ export interface paths {
         get: operations["posts.show"];
         put: operations["posts.update"];
         post?: never;
-        delete: operations["v1.admin.post.destroy_10"];
+        delete: operations["v1.admin.post.destroy_12"];
         options?: never;
         head?: never;
         patch?: never;
@@ -1168,7 +1328,7 @@ export interface paths {
          * Restore a soft-deleted post; PostObserver::restored re-cascades the
          *     gallery items soft-deleted with it
          */
-        post: operations["v1.admin.post.restore_11"];
+        post: operations["v1.admin.post.restore_13"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1204,7 +1364,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["v1.admin.post.preview_13"];
+        get: operations["v1.admin.post.preview_15"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1239,7 +1399,7 @@ export interface paths {
         get: operations["pages.show"];
         put: operations["pages.update"];
         post?: never;
-        delete: operations["v1.admin.post.destroy_20"];
+        delete: operations["v1.admin.post.destroy_22"];
         options?: never;
         head?: never;
         patch?: never;
@@ -1258,7 +1418,7 @@ export interface paths {
          * Restore a soft-deleted post; PostObserver::restored re-cascades the
          *     gallery items soft-deleted with it
          */
-        post: operations["v1.admin.post.restore_21"];
+        post: operations["v1.admin.post.restore_23"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1294,7 +1454,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["v1.admin.post.preview_23"];
+        get: operations["v1.admin.post.preview_25"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1411,6 +1571,16 @@ export interface paths {
             cookie?: never;
         };
         get: operations["setting.index"];
+        /**
+         * Update existing settings atomically
+         * @description Homepage playback keys are public settings in group homepage_slider.
+         *     homepage_slider_autoplay defaults to false and accepts JSON booleans or
+         *     canonical strings "true"/"false" only. homepage_slider_interval_ms defaults
+         *     to 6000 and accepts JSON integers or decimal integer strings in the
+         *     inclusive range 5000 through 30000. Fractions, invalid booleans, missing
+         *     values, and out-of-range values return 422 and reject the entire batch
+         *     without saving any setting. Other keys retain their existing normalization.
+         */
         put: operations["setting.update"];
         post?: never;
         delete?: never;
@@ -1830,6 +2000,7 @@ export interface components {
             minutasi: number;
             belum_minutasi: number;
             sisa: number;
+            sipp_classification_id: number | null;
         };
         /** CaseStatisticResource */
         CaseStatisticResource: {
@@ -1837,6 +2008,7 @@ export interface components {
             period: string;
             case_type: string;
             classification: string;
+            sipp_classification_id: number | null;
             sisa_bulan_lalu: number;
             perkara_masuk: number;
             putus: number;
@@ -1910,6 +2082,21 @@ export interface components {
             /** Format: date-time */
             created_at: string | null;
             /** Format: date-time */
+            updated_at: string | null;
+        };
+        /** HomepageSlideResource */
+        HomepageSlideResource: {
+            id: number;
+            media_file_id: number | null;
+            image_alt: string;
+            title: string;
+            description: string;
+            button_label: string | null;
+            button_url: string | null;
+            sort_order: number;
+            is_active: boolean;
+            image_url: string | null;
+            created_at: string | null;
             updated_at: string | null;
         };
         /** ImportRun */
@@ -2053,6 +2240,21 @@ export interface components {
             /** Format: date-time */
             updated_at: string | null;
         };
+        /** PersonnelProfileResource */
+        PersonnelProfileResource: {
+            id: number;
+            category: string;
+            name: string;
+            position: string;
+            period: string;
+            photo_url: string;
+            sort_order: number;
+            is_active: boolean;
+            /** Format: date-time */
+            created_at: string | null;
+            /** Format: date-time */
+            updated_at: string | null;
+        };
         /** Post */
         Post: {
             id: number;
@@ -2164,23 +2366,6 @@ export interface components {
              */
             file: string;
             keep_metadata?: boolean;
-        };
-        /** RssItem */
-        RssItem: {
-            id: number;
-            source_name: string;
-            source_url: string;
-            guid: string;
-            title: string;
-            link_url: string;
-            summary: string | null;
-            /** Format: date-time */
-            published_at: string | null;
-            is_active: boolean;
-            /** Format: date-time */
-            created_at: string | null;
-            /** Format: date-time */
-            updated_at: string | null;
         };
         /** RssItemResource */
         RssItemResource: {
@@ -2357,6 +2542,17 @@ export interface components {
             slug?: string | null;
             description?: string | null;
         };
+        /** UpdateHomepageSlideRequest */
+        UpdateHomepageSlideRequest: {
+            media_file_id?: number;
+            image_alt?: string;
+            title?: string;
+            description?: string;
+            button_label?: string | null;
+            button_url?: string | null;
+            sort_order?: number;
+            is_active?: boolean;
+        };
         /** UpdateMediaFileRequest */
         UpdateMediaFileRequest: {
             alt_text?: string | null;
@@ -2385,6 +2581,17 @@ export interface components {
             published_at?: string | null;
             categories?: string[] | null;
             tags?: string[] | null;
+        };
+        /** UpsertHomepageSlideRequest */
+        UpsertHomepageSlideRequest: {
+            media_file_id: number;
+            image_alt: string;
+            title: string;
+            description: string;
+            button_label?: string | null;
+            button_url?: string | null;
+            sort_order?: number;
+            is_active?: boolean;
         };
         /** UserResource */
         UserResource: {
@@ -2610,7 +2817,7 @@ export interface operations {
                     "application/json": {
                         /** @constant */
                         status: "success";
-                        rows_upserted: string;
+                        rows_upserted: number;
                         rows_deactivated: number;
                         dates: unknown[];
                         run_id: string;
@@ -2618,6 +2825,17 @@ export interface operations {
                 };
             };
             401: components["responses"]["AuthenticationException"];
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        message: "Sinkronisasi SIPP sedang berjalan.";
+                    };
+                };
+            };
             422: components["responses"]["ValidationException"];
         };
     };
@@ -2755,6 +2973,18 @@ export interface operations {
                 };
             };
             401: components["responses"]["AuthenticationException"];
+            /** @description An error */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
         };
     };
     "adminSippSchedule.sync": {
@@ -3290,6 +3520,29 @@ export interface operations {
             404: components["responses"]["ModelNotFoundException"];
         };
     };
+    "caseStatistic.importCapabilities": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        snapshot: "sipp-statistics-snapshot/v1";
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+        };
+    };
     "caseStatistic.import": {
         parameters: {
             query?: never;
@@ -3300,11 +3553,15 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": {
+                    /** @enum {string} */
+                    snapshot: "sipp-statistics-snapshot/v1";
                     period: string;
+                    total_sisa: number;
                     rows: {
                         /** @enum {string} */
                         case_type: "pidana" | "perdata";
                         classification: string;
+                        sipp_classification_id: number;
                         sisa_bulan_lalu: number;
                         perkara_masuk: number;
                         putus: number;
@@ -3324,7 +3581,9 @@ export interface operations {
                     "application/json": {
                         /** @constant */
                         status: "success";
-                        rows_upserted: number;
+                        /** @constant */
+                        snapshot: "sipp-statistics-snapshot/v1";
+                        rows_reconciled: number;
                         period: string;
                         run_id: string;
                     };
@@ -3559,6 +3818,48 @@ export interface operations {
             };
         };
     };
+    "v1.auth.password": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    password: string;
+                    password_confirmation: string;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        message: "Password berhasil diubah. Silakan login kembali.";
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        message: "Password change is temporarily unavailable.";
+                    };
+                };
+            };
+        };
+    };
     "public.chrome": {
         parameters: {
             query?: never;
@@ -3601,7 +3902,7 @@ export interface operations {
             };
         };
     };
-    "collections.index": {
+    "collection.index": {
         parameters: {
             query?: never;
             header?: never;
@@ -3647,6 +3948,7 @@ export interface operations {
                 };
             };
             401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
         };
     };
     "collections.store": {
@@ -3678,7 +3980,7 @@ export interface operations {
             422: components["responses"]["ValidationException"];
         };
     };
-    "collections.show": {
+    "collection.show": {
         parameters: {
             query?: never;
             header?: never;
@@ -3812,6 +4114,7 @@ export interface operations {
                 };
             };
             401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
             404: components["responses"]["ModelNotFoundException"];
         };
     };
@@ -4168,7 +4471,15 @@ export interface operations {
             };
         };
         responses: {
-            /** @description `GalleryItemResource` */
+            /**
+             * @description A displaced media row and its bytes are deliberately kept: a gallery
+             *     item references shared library media, and only the media endpoints may
+             *     destroy it, after their update/delete policy passes.
+             *
+             *
+             *
+             *     `GalleryItemResource`
+             */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -4357,7 +4668,14 @@ export interface operations {
     "public.homepage": {
         parameters: {
             query?: never;
-            header?: never;
+            header: {
+                /** @description Unix timestamp in seconds used for HMAC signing. */
+                "X-API-Timestamp": string;
+                /** @description Hexadecimal HMAC-SHA256 signature; never send the shared secret. */
+                "X-API-Signature": string;
+                /** @description Omit for runtime signing. Use build-v1 only with the separate build credential. */
+                "X-API-Key-Id"?: "build-v1";
+            };
             path?: never;
             cookie?: never;
         };
@@ -4382,6 +4700,19 @@ export interface operations {
                             image: string | null;
                             quick_links: components["schemas"]["Application"][];
                         };
+                        homepage_slider: {
+                            autoplay: boolean;
+                            interval_ms: number;
+                            items: {
+                                id: number;
+                                image_url: string;
+                                image_alt: string;
+                                title: string;
+                                description: string;
+                                button_label: string | null;
+                                button_url: string | null;
+                            }[];
+                        };
                         latest_topics: {
                             berita: unknown[];
                             kegiatan: unknown[];
@@ -4391,6 +4722,16 @@ export interface operations {
                         sidebar: {
                             office_panels: unknown[];
                             innovation_banners: components["schemas"]["Application"][];
+                            personnel_profiles: {
+                                id: number;
+                                category: string;
+                                name: string;
+                                position: string;
+                                period: string;
+                                photo_url: string;
+                                /** @enum {string} */
+                                href: "/halaman/profil-role-model" | "/halaman/profil-agen-perubahan";
+                            }[];
                             survey_links: components["schemas"]["Survey"][];
                             ucapan: unknown[];
                             achievements: unknown[];
@@ -4401,7 +4742,7 @@ export interface operations {
                         gallery: components["schemas"]["GalleryItem"][];
                         surveys: components["schemas"]["Survey"][];
                         integrations: {
-                            rss_items: components["schemas"]["RssItem"][];
+                            rss_items: string[];
                             youtube_items: components["schemas"]["YoutubeItem"][];
                             sipp_items: components["schemas"]["SippSchedule"][];
                             health: {
@@ -4417,6 +4758,18 @@ export interface operations {
                             month: number;
                             year: number;
                         };
+                    };
+                };
+            };
+            /** @description Missing, invalid, expired, or unknown signing credentials. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                        message: string;
                     };
                 };
             };
@@ -4437,6 +4790,341 @@ export interface operations {
                     };
                 };
             };
+        };
+    };
+    "homepage-slides.index": {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Exact CMS frontend origin configured by CMS_FRONTEND_URL. */
+                Origin: string;
+            };
+            path?: never;
+            cookie?: {
+                /** @description Sanctum SPA session cookie (SESSION_COOKIE deployment setting). Used instead of a bearer token by the CMS SPA. */
+                "web-cms-admin-session"?: string;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Paginated set of `HomepageSlideResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["HomepageSlideResource"][];
+                        links: {
+                            first: string | null;
+                            last: string | null;
+                            prev: string | null;
+                            next: string | null;
+                        };
+                        meta: {
+                            current_page: number;
+                            from: number | null;
+                            last_page: number;
+                            /** @description Generated paginator links. */
+                            links: {
+                                url: string | null;
+                                label: string;
+                                active: boolean;
+                            }[];
+                            /** @description Base path for paginator generated URLs. */
+                            path: string | null;
+                            /** @description Number of items shown per page. */
+                            per_page: number;
+                            /** @description Number of the last item in the slice. */
+                            to: number | null;
+                            /** @description Total number of items being paginated. */
+                            total: number;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            /** @description The user is not Admin IT, or the CMS Origin is invalid. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "homepage-slides.store": {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Exact CMS frontend origin configured by CMS_FRONTEND_URL. */
+                Origin: string;
+                /** @description Decoded XSRF-TOKEN cookie obtained from /sanctum/csrf-cookie; required for cookie-session mutations. */
+                "X-XSRF-TOKEN": string;
+            };
+            path?: never;
+            cookie?: {
+                /** @description Sanctum SPA session cookie (SESSION_COOKIE deployment setting). Used instead of a bearer token by the CMS SPA. */
+                "web-cms-admin-session"?: string;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpsertHomepageSlideRequest"];
+            };
+        };
+        responses: {
+            /** @description `HomepageSlideResource` */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["HomepageSlideResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            /** @description The user is not Admin IT, or the CMS Origin is invalid. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                    };
+                };
+            };
+            /** @description Cookie-session CSRF token mismatch. */
+            419: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                    };
+                };
+            };
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "homepage-slides.show": {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Exact CMS frontend origin configured by CMS_FRONTEND_URL. */
+                Origin: string;
+            };
+            path: {
+                /** @description The homepage slide ID */
+                homepageSlide: number;
+            };
+            cookie?: {
+                /** @description Sanctum SPA session cookie (SESSION_COOKIE deployment setting). Used instead of a bearer token by the CMS SPA. */
+                "web-cms-admin-session"?: string;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description `HomepageSlideResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["HomepageSlideResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            /** @description The user is not Admin IT, or the CMS Origin is invalid. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                    };
+                };
+            };
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "v1.admin.homepageSlide.update_49": {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Exact CMS frontend origin configured by CMS_FRONTEND_URL. */
+                Origin: string;
+                /** @description Decoded XSRF-TOKEN cookie from /sanctum/csrf-cookie. */
+                "X-XSRF-TOKEN": string;
+            };
+            path: {
+                /** @description The homepage slide ID */
+                homepageSlide: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["UpdateHomepageSlideRequest"];
+            };
+        };
+        responses: {
+            /** @description `HomepageSlideResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["HomepageSlideResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            /** @description The user is not Admin IT, or the CMS Origin is invalid. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                    };
+                };
+            };
+            404: components["responses"]["ModelNotFoundException"];
+            /** @description Cookie-session CSRF token mismatch. */
+            419: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                    };
+                };
+            };
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "homepage-slides.destroy": {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Exact CMS frontend origin configured by CMS_FRONTEND_URL. */
+                Origin: string;
+                /** @description Decoded XSRF-TOKEN cookie from /sanctum/csrf-cookie. */
+                "X-XSRF-TOKEN": string;
+            };
+            path: {
+                /** @description The homepage slide ID */
+                homepageSlide: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["AuthenticationException"];
+            /** @description The user is not Admin IT, or the CMS Origin is invalid. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                    };
+                };
+            };
+            404: components["responses"]["ModelNotFoundException"];
+            /** @description Cookie-session CSRF token mismatch. */
+            419: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.admin.homepageSlide.update_50": {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Exact CMS frontend origin configured by CMS_FRONTEND_URL. */
+                Origin: string;
+                /** @description Decoded XSRF-TOKEN cookie from /sanctum/csrf-cookie. */
+                "X-XSRF-TOKEN": string;
+            };
+            path: {
+                /** @description The homepage slide ID */
+                homepageSlide: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["UpdateHomepageSlideRequest"];
+            };
+        };
+        responses: {
+            /** @description `HomepageSlideResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["HomepageSlideResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            /** @description The user is not Admin IT, or the CMS Origin is invalid. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                    };
+                };
+            };
+            404: components["responses"]["ModelNotFoundException"];
+            /** @description Cookie-session CSRF token mismatch. */
+            419: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                    };
+                };
+            };
+            422: components["responses"]["ValidationException"];
         };
     };
     "public.jadwalSidang": {
@@ -5223,7 +5911,7 @@ export interface operations {
                                 name: string;
                             }[];
                         };
-                        total_references: string;
+                        total_references: number;
                         safe_to_delete: boolean;
                     };
                 };
@@ -5605,6 +6293,158 @@ export interface operations {
             404: components["responses"]["ModelNotFoundException"];
         };
     };
+    "personnel-profiles.index": {
+        parameters: {
+            query?: {
+                category?: "role_model" | "change_agent" | null;
+                is_active?: boolean | null;
+                search?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Paginated set of `PersonnelProfileResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["PersonnelProfileResource"][];
+                        links: {
+                            first: string | null;
+                            last: string | null;
+                            prev: string | null;
+                            next: string | null;
+                        };
+                        meta: {
+                            current_page: number;
+                            from: number | null;
+                            last_page: number;
+                            /** @description Generated paginator links. */
+                            links: {
+                                url: string | null;
+                                label: string;
+                                active: boolean;
+                            }[];
+                            /** @description Base path for paginator generated URLs. */
+                            path: string | null;
+                            /** @description Number of items shown per page. */
+                            per_page: number;
+                            /** @description Number of the last item in the slice. */
+                            to: number | null;
+                            /** @description Total number of items being paginated. */
+                            total: number;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "personnel-profiles.store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["PersonnelProfileResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+        };
+    };
+    "personnel-profiles.show": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The personnel profile ID */
+                personnelProfile: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description `PersonnelProfileResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["PersonnelProfileResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "personnel-profiles.update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The personnel profile ID */
+                personnelProfile: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description `PersonnelProfileResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["PersonnelProfileResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "personnel-profiles.destroy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The personnel profile ID */
+                personnelProfile: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["AuthenticationException"];
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
     "posts.index": {
         parameters: {
             query?: {
@@ -5733,7 +6573,7 @@ export interface operations {
             422: components["responses"]["ValidationException"];
         };
     };
-    "v1.admin.post.destroy_10": {
+    "v1.admin.post.destroy_12": {
         parameters: {
             query?: never;
             header?: never;
@@ -5757,7 +6597,7 @@ export interface operations {
             404: components["responses"]["ModelNotFoundException"];
         };
     };
-    "v1.admin.post.restore_11": {
+    "v1.admin.post.restore_13": {
         parameters: {
             query?: never;
             header?: never;
@@ -5820,7 +6660,7 @@ export interface operations {
             404: components["responses"]["ModelNotFoundException"];
         };
     };
-    "v1.admin.post.preview_13": {
+    "v1.admin.post.preview_15": {
         parameters: {
             query?: never;
             header?: never;
@@ -5971,7 +6811,7 @@ export interface operations {
             422: components["responses"]["ValidationException"];
         };
     };
-    "v1.admin.post.destroy_20": {
+    "v1.admin.post.destroy_22": {
         parameters: {
             query?: never;
             header?: never;
@@ -5995,7 +6835,7 @@ export interface operations {
             404: components["responses"]["ModelNotFoundException"];
         };
     };
-    "v1.admin.post.restore_21": {
+    "v1.admin.post.restore_23": {
         parameters: {
             query?: never;
             header?: never;
@@ -6058,7 +6898,7 @@ export interface operations {
             404: components["responses"]["ModelNotFoundException"];
         };
     };
-    "v1.admin.post.preview_23": {
+    "v1.admin.post.preview_25": {
         parameters: {
             query?: never;
             header?: never;
@@ -6421,7 +7261,7 @@ export interface operations {
                 "application/json": {
                     settings: {
                         key: string;
-                        value?: string | null;
+                        value?: unknown;
                     }[];
                 };
             };

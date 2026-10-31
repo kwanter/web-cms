@@ -45,6 +45,20 @@ class IntegrationSettings
         );
     }
 
+    /**
+     * Statistics snapshot endpoint of the SIPP web. Not derivable from the
+     * schedule API path: deployments ship different controllers, so this is
+     * its own setting. The default is the endpoint proven live for this
+     * court (GET ?tahun=YYYY&bulan=MM).
+     */
+    public static function sippStatisticsUrl(): string
+    {
+        return (string) Setting::value(
+            'sipp_statistics_url',
+            'https://sipp.pn-tanahgrogot.go.id/api_statistik_perkara',
+        );
+    }
+
     public static function sippApiKey(): string
     {
         return (string) Setting::value('sipp_api_key', '');

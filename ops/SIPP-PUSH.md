@@ -9,11 +9,10 @@ both the hosting and the LAN machines tested on 2026-10-15. Until the network
 path is fixed, schedules and statistics are fetched **from a machine inside the
 office LAN** and pushed to production over HTTPS.
 
-Nothing else changes: the push import applies exactly the same reconciliation
-as a local sync (upsert, `last_seen_at` bump, permanent deletion of rows a
-complete validated snapshot no longer returns, `IntegrationRun` record,
-public-cache invalidation). The `rows_deactivated` counter keeps its legacy
-name but now counts permanent deletions.
+Schedule imports reconcile validated date snapshots and retain the legacy
+`rows_deactivated` counter name for permanent deletions. Statistics imports
+replace the selected period with an API snapshot keyed by SIPP classification
+ID. Both flows record an `IntegrationRun` and invalidate public caches.
 
 ## The runner machine
 
@@ -264,8 +263,40 @@ Without `--date` the command runs the rolling path:
    scrape fallback.
 2. Reads the staged rows for the successfully fetched dates and POSTs them to
    `POST /api/v1/admin/sipp-schedules/import`.
-3. Statistics sync locally for the current month, then POSTs to
-   `POST /api/v1/admin/case-statistics/import`.
+3. Fetch the current month's statistics using `sipp_statistics_url` (default:
+   `https://sipp.pn-tanahgrogot.go.id/api_statistik_perkara`). The runner
+   validates the unfiltered period, source IDs and published `sisa` total,
+   then sends published rows to `POST /api/v1/admin/case-statistics/import`
+   using `snapshot: sipp-statistics-snapshot/v1`. Suppressed rows are omitted;
+   there is no HTML fallback because it loses source IDs and suppression.
+   An approved ID manifest in `config/sipp_statistics.php` (33 published IDs,
+   suppressed ID 118, taken from the source on 2026-10-30) must match the
+   snapshot exactly: a missing classification — including one whose `sisa` is
+   zero — or a changed suppression status aborts the sync before any write.
+   The receiver enforces the same manifest and rejects suppressed IDs and
+   mismatched `total_sisa`, so an incomplete or filtered payload can never
+   replace a period. Updating the manifest requires review and a coordinated
+   runner + production deploy.
+   The runner also asks `GET /api/v1/admin/case-statistics/import-capabilities`
+   first and refuses to post to a receiver that does not advertise
+   `sipp-statistics-snapshot/v1`; after posting it requires the matching
+   acknowledgment before reporting success.
+
+   The import permanently replaces **all** statistics for that period,
+   including manually entered rows. Verify production and runner backups and
+   obtain operator approval before deployment, migration, or replacement.
+   Coordinate the cutover in this order:
+
+   1. Pause the runner cron so old and new components cannot race the cutover.
+   2. Deploy the new production backend and apply the approved migration
+      `2026_10_30_000001_add_sipp_classification_id_to_case_statistics_table`.
+      Old runner payloads are rejected by the new endpoint.
+   3. Deploy the matching runner and apply **only that migration** to its
+      confirmed staging database; do not run blanket migrations there.
+   4. After separate operator approval for the production write, run the
+      statistics push, compare source IDs and values, then restore cron.
+      A timeout is not proof that production did not commit: inspect before
+      retrying.
 
 With `--date=YYYY-MM-DD` the command runs the date-scoped path instead — one
 hearing date, no statistics, and no production write unless `--apply` is

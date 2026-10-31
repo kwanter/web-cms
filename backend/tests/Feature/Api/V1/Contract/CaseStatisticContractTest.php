@@ -50,8 +50,8 @@ class CaseStatisticContractTest extends TestCase
         $this->assertSame(
             [
                 'belum_minutasi', 'case_type', 'classification', 'created_at', 'id',
-                'minutasi', 'period', 'perkara_masuk', 'putus', 'sisa',
-                'sisa_bulan_lalu', 'updated_at',
+                'minutasi', 'period', 'perkara_masuk', 'putus', 'sipp_classification_id',
+                'sisa', 'sisa_bulan_lalu', 'updated_at',
             ],
             $this->sortedKeys($item),
         );

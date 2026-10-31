@@ -85,6 +85,11 @@ class SippSyncToggleTest extends TestCase
 
     public function test_push_import_keeps_working_while_in_app_sync_is_disabled(): void
     {
+        config([
+            'sipp_statistics.published_ids' => [34],
+            'sipp_statistics.suppressed_ids' => [],
+        ]);
+
         $this->setToggle('sipp_schedule_sync_enabled', 'false');
         $this->setToggle('sipp_statistics_sync_enabled', 'false');
 
@@ -104,10 +109,13 @@ class SippSyncToggleTest extends TestCase
 
         $this->withHeader('Authorization', "Bearer {$token}")
             ->postJson('/api/v1/admin/case-statistics/import', [
+                'snapshot' => 'sipp-statistics-snapshot/v1',
                 'period' => '2026-10',
+                'total_sisa' => 1,
                 'rows' => [[
                     'case_type' => 'perdata',
                     'classification' => 'Gugatan',
+                    'sipp_classification_id' => 34,
                     'sisa_bulan_lalu' => 0,
                     'perkara_masuk' => 1,
                     'putus' => 0,

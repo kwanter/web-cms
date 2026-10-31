@@ -10,11 +10,16 @@ use App\Models\CaseStatistic;
 use App\Services\Cache\PublicCacheInvalidator;
 use App\Services\Integrations\IntegrationRunCoordinator;
 use App\Services\Integrations\IntegrationSettings;
+use App\Services\Integrations\Sipp\SippApiRowMapper;
+use App\Services\Integrations\Sipp\SippStatisticsPolicy;
 use App\Services\Integrations\SippSyncService;
 use App\Support\LikePattern;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
+use Throwable;
 
 class CaseStatisticController extends Controller
 {
@@ -71,18 +76,33 @@ class CaseStatisticController extends Controller
         return response()->json(['data' => $caseStatistic], 201);
     }
 
+    public function importCapabilities(): JsonResponse
+    {
+        return response()->json(['snapshot' => 'sipp-statistics-snapshot/v1']);
+    }
+
     /**
      * Push-import: accept statistics fetched by a machine that CAN reach SIPP
-     * (office LAN). Upsert semantics match the local sync — existing
-     * (period, case_type, classification) rows are updated, not duplicated.
+     * (office LAN) as a versioned COMPLETE snapshot for one period. The exact
+     * `snapshot` marker gates reconciliation — payloads without it (old
+     * producers) are rejected before any write, so a legacy upsert can never
+     * trigger the period delete. Rows are keyed by the source classification
+     * ID because SIPP labels duplicate across distinct IDs (33/34). All
+     * validation, including ID uniqueness, runs before the transaction; the
+     * transaction then replaces only the requested period (stale and manual
+     * rows inside it included, per the approved reconciliation contract) and
+     * commits atomically — other periods are never touched.
      */
     public function import(Request $request): JsonResponse
     {
         $validated = $request->validate([
+            'snapshot' => ['required', 'string', 'in:sipp-statistics-snapshot/v1'],
             'period' => ['required', 'string', 'regex:/^\d{4}-\d{2}$/'],
-            'rows' => ['present', 'array', 'max:100'],
+            'total_sisa' => ['required', 'integer', 'min:0'],
+            'rows' => ['required', 'array', 'min:1', 'max:500'],
             'rows.*.case_type' => ['required', 'in:pidana,perdata'],
             'rows.*.classification' => ['required', 'string', 'max:255'],
+            'rows.*.sipp_classification_id' => ['required', 'integer', 'min:1'],
             'rows.*.sisa_bulan_lalu' => ['required', 'integer', 'min:0'],
             'rows.*.perkara_masuk' => ['required', 'integer', 'min:0'],
             'rows.*.putus' => ['required', 'integer', 'min:0'],
@@ -91,46 +111,87 @@ class CaseStatisticController extends Controller
             'rows.*.sisa' => ['required', 'integer', 'min:0'],
         ]);
 
+        $rows = $validated['rows'];
+
+        $classificationIds = array_map(
+            static fn (array $row): int => (int) $row['sipp_classification_id'],
+            $rows,
+        );
+
+        if (count($classificationIds) !== count(array_unique($classificationIds))) {
+            throw ValidationException::withMessages([
+                'rows' => 'sipp_classification_id harus unik di dalam snapshot.',
+            ]);
+        }
+
+        if (! SippStatisticsPolicy::matchesPublishedIds($classificationIds)) {
+            throw ValidationException::withMessages([
+                'rows' => 'ID klasifikasi tidak sesuai dengan manifest yang disetujui.',
+            ]);
+        }
+
+        foreach ($rows as $row) {
+            if (SippApiRowMapper::caseTypeForClassification((int) $row['sipp_classification_id']) !== $row['case_type']) {
+                throw ValidationException::withMessages([
+                    'rows' => 'Jenis perkara tidak sesuai dengan ID klasifikasi.',
+                ]);
+            }
+        }
+
+        if (array_sum(array_column($rows, 'sisa')) !== (int) $validated['total_sisa']) {
+            throw ValidationException::withMessages([
+                'total_sisa' => 'Jumlah sisa tidak sesuai dengan baris snapshot.',
+            ]);
+        }
+
         $period = $validated['period'];
         $coordinator = app(IntegrationRunCoordinator::class);
 
         $run = $coordinator->start('sipp_stats', 'push', [
-            'operation' => 'push_import',
+            'operation' => 'snapshot_import',
             'period' => $period,
         ]);
 
-        $upserted = 0;
+        try {
+            DB::transaction(function () use ($period, $rows): void {
+                CaseStatistic::query()->where('period', $period)->delete();
 
-        foreach ($validated['rows'] as $row) {
-            CaseStatistic::query()->updateOrCreate(
-                [
-                    'period' => $period,
-                    'case_type' => $row['case_type'],
-                    'classification' => $row['classification'],
-                ],
-                [
-                    'sisa_bulan_lalu' => $row['sisa_bulan_lalu'],
-                    'perkara_masuk' => $row['perkara_masuk'],
-                    'putus' => $row['putus'],
-                    'minutasi' => $row['minutasi'],
-                    'belum_minutasi' => $row['belum_minutasi'],
-                    'sisa' => $row['sisa'],
-                ],
-            );
-            $upserted++;
+                foreach ($rows as $row) {
+                    CaseStatistic::query()->create([
+                        'period' => $period,
+                        'case_type' => $row['case_type'],
+                        'classification' => $row['classification'],
+                        'sipp_classification_id' => (int) $row['sipp_classification_id'],
+                        'sisa_bulan_lalu' => $row['sisa_bulan_lalu'],
+                        'perkara_masuk' => $row['perkara_masuk'],
+                        'putus' => $row['putus'],
+                        'minutasi' => $row['minutasi'],
+                        'belum_minutasi' => $row['belum_minutasi'],
+                        'sisa' => $row['sisa'],
+                    ]);
+                }
+            });
+        } catch (Throwable $exception) {
+            $coordinator->fail($run, $exception->getMessage(), 0, [
+                'operation' => 'snapshot_import',
+                'period' => $period,
+            ]);
+
+            throw $exception;
         }
 
-        $coordinator->succeed($run, $upserted, [
-            'operation' => 'push_import',
+        $coordinator->succeed($run, count($rows), [
+            'operation' => 'snapshot_import',
             'period' => $period,
-            'rows_upserted' => $upserted,
+            'rows_reconciled' => count($rows),
         ]);
 
         app(PublicCacheInvalidator::class)->invalidate();
 
         return response()->json([
             'status' => 'success',
-            'rows_upserted' => $upserted,
+            'snapshot' => 'sipp-statistics-snapshot/v1',
+            'rows_reconciled' => count($rows),
             'period' => $period,
             'run_id' => $run->getKey(),
         ]);

@@ -78,7 +78,10 @@ type Schema<K extends keyof components["schemas"]> = components["schemas"][K];
 
 type _Application = AssertAssignable<ItemOf<Get200<"/public/applications">["data"]>, ApiApplication>;
 type _CaseStatistic = AssertAssignable<ItemOf<Get200<"/public/case-statistics">["data"]>, ApiCaseStatistic>;
-type _RssItem = AssertAssignable<Schema<"RssItem">, ApiRssItem>;
+// The public feed is not the admin resource: `/public/rss` returns an inline
+// item shape (no `$ref` component), so assert against the path itself. The
+// admin resource stays pinned separately below.
+type _RssItem = AssertAssignable<ItemOf<Get200<"/public/rss">["data"]>, ApiRssItem>;
 type _YoutubeItem = AssertAssignable<Schema<"YoutubeItem">, ApiYoutubeItem>;
 type _IntegrationRun = AssertAssignable<Schema<"IntegrationRun">, ApiIntegrationRun>;
 

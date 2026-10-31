@@ -148,56 +148,6 @@ class SippHtmlParser
         return $this->recognizedWithRows($items, $warnings, $markers);
     }
 
-    /** @return array<int, array<string, mixed>> */
-    public function extractStatisticRows(string $html): array
-    {
-        libxml_use_internal_errors(true);
-
-        $document = new \DOMDocument;
-        $document->loadHTML($html, LIBXML_NONET);
-        $xpath = new \DOMXPath($document);
-
-        $rows = $xpath->query('//table[@id="tablePerkaraAll"]//tr');
-        $items = [];
-
-        foreach ($rows as $row) {
-            $cells = [];
-            foreach ($xpath->query('./th|./td', $row) as $cell) {
-                $cells[] = trim(preg_replace('/\s+/', ' ', $cell->textContent));
-            }
-
-            $firstCell = mb_strtolower($cells[0] ?? '');
-            if ($firstCell === 'no' || $firstCell === '' || ! is_numeric($cells[0] ?? null)) {
-                continue;
-            }
-
-            if (\count($cells) < 8) {
-                continue;
-            }
-
-            $classification = $cells[1] ?? '';
-            if ($classification === '' || $classification === 'Total') {
-                continue;
-            }
-
-            $rowNum = (int) ($cells[0] ?? 0);
-            $caseType = $rowNum >= 23 ? 'pidana' : 'perdata';
-
-            $items[] = [
-                'case_type' => $caseType,
-                'classification' => $classification,
-                'sisa_bulan_lalu' => (int) ($cells[2] ?? 0),
-                'perkara_masuk' => (int) ($cells[3] ?? 0),
-                'putus' => (int) ($cells[4] ?? 0),
-                'minutasi' => (int) ($cells[5] ?? 0),
-                'belum_minutasi' => (int) ($cells[6] ?? 0),
-                'sisa' => (int) ($cells[7] ?? 0),
-            ];
-        }
-
-        return $items;
-    }
-
     /** @return list<list<string>> */
     private function extractRowCells(\DOMXPath $xpath, \DOMElement $table): array
     {
@@ -344,8 +294,18 @@ class SippHtmlParser
     private function indonesianMonthNumberToName(int $month): ?string
     {
         $map = [
-            1 => 'Jan', 2 => 'Feb', 3 => 'Mar', 4 => 'Apr', 5 => 'Mei', 6 => 'Jun',
-            7 => 'Jul', 8 => 'Agu', 9 => 'Sep', 10 => 'Okt', 11 => 'Nov', 12 => 'Des',
+            1 => 'Jan',
+            2 => 'Feb',
+            3 => 'Mar',
+            4 => 'Apr',
+            5 => 'Mei',
+            6 => 'Jun',
+            7 => 'Jul',
+            8 => 'Agu',
+            9 => 'Sep',
+            10 => 'Okt',
+            11 => 'Nov',
+            12 => 'Des',
         ];
 
         return $map[$month] ?? null;
@@ -387,9 +347,19 @@ class SippHtmlParser
     private function indonesianMonthToNumber(string $month): ?int
     {
         $map = [
-            'jan' => 1, 'feb' => 2, 'mar' => 3, 'apr' => 4,
-            'mei' => 5, 'jun' => 6, 'jul' => 7, 'agu' => 8,
-            'ags' => 8, 'sep' => 9, 'okt' => 10, 'nov' => 11, 'des' => 12,
+            'jan' => 1,
+            'feb' => 2,
+            'mar' => 3,
+            'apr' => 4,
+            'mei' => 5,
+            'jun' => 6,
+            'jul' => 7,
+            'agu' => 8,
+            'ags' => 8,
+            'sep' => 9,
+            'okt' => 10,
+            'nov' => 11,
+            'des' => 12,
         ];
 
         return $map[mb_strtolower($month)] ?? null;

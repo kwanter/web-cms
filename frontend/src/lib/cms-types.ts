@@ -459,6 +459,7 @@ export type ApiGalleryItem = {
 };
 
 export type ApiCaseStatistic = {
+  id?: number;
   period: string;
   case_type: string;
   classification: string;

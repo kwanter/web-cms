@@ -12,6 +12,7 @@ const CaseStatisticsChart = dynamic(
 import type { StatisticsScreenData } from "@/lib/cms-types";
 
 type StatsTableRow = {
+  id: number;
   classification: string;
   sisa_bulan_lalu: number;
   perkara_masuk: number;
@@ -38,7 +39,7 @@ function StatisticsTable({ rows }: { rows: StatsTableRow[] }) {
         </thead>
         <tbody>
           {rows.map((row) => (
-            <tr key={row.classification}>
+            <tr key={row.id}>
               <td>{row.classification}</td>
               <td>{row.sisa_bulan_lalu}</td>
               <td>{row.perkara_masuk}</td>
@@ -55,7 +56,8 @@ function StatisticsTable({ rows }: { rows: StatsTableRow[] }) {
 }
 
 export function StatisticsScreen({ data }: { data: StatisticsScreenData }) {
-  const tableRows = data.rawStats.map((s) => ({
+  const tableRows = data.rawStats.map((s, index) => ({
+    id: s.id ?? index,
     classification: s.classification,
     sisa_bulan_lalu: s.sisa_bulan_lalu,
     perkara_masuk: s.perkara_masuk,

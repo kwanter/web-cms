@@ -177,23 +177,119 @@ class SippApiRowMapperTest extends TestCase
         $this->assertNull(SippApiRowMapper::caseTypeForClassification(105));
     }
 
-    public function test_statistics_row_skips_suppressed_and_unknown_classifications(): void
+    public function test_statistics_row_omits_suppressed_rows_whole(): void
     {
         $suppressed = SippApiRowMapper::statisticsRowFromApi([
             'klasifikasi' => 118,
             'nama' => 'Pidana Anak',
+            'sisa_bulan_lalu' => null,
+            'masuk' => null,
+            'putus' => null,
+            'putus_sudah_minutasi' => null,
+            'belum_minutasi' => null,
+            'sisa' => null,
             'disuppress' => true,
         ], '2026-07');
 
         $this->assertNull($suppressed);
+    }
 
-        $unknown = SippApiRowMapper::statisticsRowFromApi([
+    public function test_negative_statistic_is_rejected(): void
+    {
+        $this->expectException(\InvalidArgumentException::class);
+        SippApiRowMapper::statisticsRowFromApi([
+            'klasifikasi' => 1,
+            'nama' => 'Gugatan',
+            'disuppress' => false,
+            'sisa_bulan_lalu' => -1,
+            'masuk' => 0,
+            'putus' => 0,
+            'putus_sudah_minutasi' => 0,
+            'belum_minutasi' => 0,
+            'sisa' => 0,
+        ], '2026-07');
+    }
+
+    public function test_statistics_row_requires_explicit_suppression_status(): void
+    {
+        $this->expectException(\InvalidArgumentException::class);
+        SippApiRowMapper::statisticsRowFromApi([
+            'klasifikasi' => 118,
+            'nama' => 'Pidana Anak',
+            'sisa_bulan_lalu' => 1,
+            'masuk' => 0,
+            'putus' => 0,
+            'putus_sudah_minutasi' => 0,
+            'belum_minutasi' => 0,
+            'sisa' => 1,
+        ], '2026-07');
+    }
+
+    public function test_statistics_row_requires_a_positive_source_classification_id(): void
+    {
+        foreach ([['nama' => 'X', 'sisa' => 1], ['klasifikasi' => 0, 'nama' => 'X', 'sisa' => 1], ['klasifikasi' => '12a', 'nama' => 'X', 'sisa' => 1]] as $item) {
+            try {
+                SippApiRowMapper::statisticsRowFromApi($item, '2026-07');
+                $this->fail('Expected the missing or invalid classification ID to throw.');
+            } catch (\InvalidArgumentException $exception) {
+                $this->assertStringContainsString("field 'klasifikasi'", $exception->getMessage());
+            }
+        }
+    }
+
+    public function test_statistics_row_throws_on_unmappable_classifications(): void
+    {
+        $this->expectException(\InvalidArgumentException::class);
+
+        SippApiRowMapper::statisticsRowFromApi([
             'klasifikasi' => 105,
             'nama' => 'Abstrak',
+            'disuppress' => false,
             'sisa' => 3,
         ], '2026-07');
+    }
 
-        $this->assertNull($unknown);
+    public function test_statistics_row_throws_on_incomplete_published_figures(): void
+    {
+        try {
+            SippApiRowMapper::statisticsRowFromApi([
+                'klasifikasi' => 1,
+                'nama' => 'Gugatan',
+                'disuppress' => false,
+                'sisa_bulan_lalu' => 2,
+                'masuk' => 5,
+                'putus' => 1,
+                'putus_sudah_minutasi' => 1,
+                'belum_minutasi' => 0,
+                'sisa' => null,
+            ], '2026-07');
+            $this->fail('Expected the null figure on a published row to throw.');
+        } catch (\InvalidArgumentException $exception) {
+            $this->assertStringContainsString("field 'sisa'", $exception->getMessage());
+        }
+    }
+
+    public function test_duplicate_labels_map_as_distinct_rows_by_source_id(): void
+    {
+        $item = fn (int $id): array => [
+            'klasifikasi' => $id,
+            'nama' => 'Asal Perkara',
+            'sisa_bulan_lalu' => 1,
+            'masuk' => 2,
+            'putus' => 1,
+            'putus_sudah_minutasi' => 1,
+            'belum_minutasi' => 0,
+            'sisa' => 2,
+            'disuppress' => false,
+        ];
+
+        $first = SippApiRowMapper::statisticsRowFromApi($item(33), '2026-10');
+        $second = SippApiRowMapper::statisticsRowFromApi($item(34), '2026-10');
+
+        $this->assertSame(33, $first['sipp_classification_id']);
+        $this->assertSame(34, $second['sipp_classification_id']);
+        $this->assertSame($first['classification'], $second['classification']);
+        $this->assertNotSame($first, $second);
     }
 
     public function test_statistics_row_maps_the_full_sipp_figures(): void
@@ -212,6 +308,7 @@ class SippApiRowMapperTest extends TestCase
 
         $this->assertSame([
             'period' => '2026-07',
+            'sipp_classification_id' => 111,
             'case_type' => 'pidana',
             'classification' => 'Penipuan',
             'sisa_bulan_lalu' => 2,
