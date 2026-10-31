@@ -47,6 +47,7 @@ class RouteMiddlewareMatrixTest extends TestCase
     private const STATELESS_ADMIN_ROUTES = [
         'api/v1/admin/sipp-schedules/import',
         'api/v1/admin/case-statistics/import',
+        'api/v1/admin/case-statistics/import-capabilities',
     ];
 
     /** The public API host: signed public reads and media only. */
@@ -257,11 +258,13 @@ class RouteMiddlewareMatrixTest extends TestCase
 
     public function test_public_api_and_web_surface_are_denied_on_the_admin_api_host(): void
     {
-        foreach ([
-            ['public home', 'GET', '/', false],
-            ['public health API', 'GET', '/api/v1/health', true],
-            ['public signed read API', 'GET', '/api/v1/public/navigation', true],
-        ] as [$label, $method, $path, $json]) {
+        foreach (
+            [
+                ['public home', 'GET', '/', false],
+                ['public health API', 'GET', '/api/v1/health', true],
+                ['public signed read API', 'GET', '/api/v1/public/navigation', true],
+            ] as [$label, $method, $path, $json]
+        ) {
             $response = $this->hostRequest($method, $path, self::ADMIN_API_HOST, $json);
 
             $this->assertSame(
@@ -421,6 +424,7 @@ class RouteMiddlewareMatrixTest extends TestCase
 
             ['POST', 'v1/admin/case-statistics/sync', $adminIt, $adminForbidden],
             ['POST', 'v1/admin/case-statistics/import', $statelessAdminIt, $statelessAdminForbidden],
+            ['GET', 'v1/admin/case-statistics/import-capabilities', $statelessAdminIt, $statelessAdminForbidden],
             ['GET', 'v1/admin/case-statistics', $adminIt, $adminForbidden],
             ['POST', 'v1/admin/case-statistics', $adminIt, $adminForbidden],
             ['GET', 'v1/admin/case-statistics/{case_statistic}', $adminIt, $adminForbidden],

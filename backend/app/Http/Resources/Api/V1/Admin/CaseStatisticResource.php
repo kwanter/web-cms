@@ -19,6 +19,7 @@ class CaseStatisticResource extends JsonResource
             'period' => $this->period,
             'case_type' => $this->case_type,
             'classification' => $this->classification,
+            'sipp_classification_id' => $this->sipp_classification_id,
             'sisa_bulan_lalu' => $this->sisa_bulan_lalu,
             'perkara_masuk' => $this->perkara_masuk,
             'putus' => $this->putus,

@@ -2,7 +2,7 @@
     "openapi": "3.1.0",
     "info": {
         "title": "Web-CMS",
-        "version": "1.21.7",
+        "version": "1.22.3",
         "description": "PN Tanah Grogot CMS \u2014 public + admin API. Public reads use HMAC-signed requests; admin endpoints use Sanctum bearer tokens."
     },
     "servers": [
@@ -165,7 +165,7 @@
             "post": {
                 "operationId": "adminSippSchedule.import",
                 "description": "Restricted to admin_it via route middleware; authenticated with a\nSanctum token (see `sipp:push-token`).",
-                "summary": "Push-import: accept schedule rows fetched by a machine that CAN reach\nSIPP (office LAN) and reconcile them here exactly like the local sync\nwould \u2014 upsert, deactivate rows the confident fetch no longer returns\nfor the covered dates, record the run, bust the public caches",
+                "summary": "Push-import: accept schedule rows fetched by a machine that CAN reach\nSIPP (office LAN) and reconcile them here exactly like the local sync\nwould \u2014 upsert, permanently delete rows the complete fetch no longer returns\nfor the covered dates, record the run, bust the public caches",
                 "tags": [
                     "AdminSippSchedule"
                 ],
@@ -282,7 +282,7 @@
                                             "const": "success"
                                         },
                                         "rows_upserted": {
-                                            "type": "string"
+                                            "type": "integer"
                                         },
                                         "rows_deactivated": {
                                             "type": "integer"
@@ -301,6 +301,25 @@
                                         "rows_deactivated",
                                         "dates",
                                         "run_id"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "const": "Sinkronisasi SIPP sedang berjalan."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
                                     ]
                                 }
                             }
@@ -639,6 +658,25 @@
                                     "required": [
                                         "token",
                                         "command"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "503": {
+                        "description": "An error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
                                     ]
                                 }
                             }
@@ -1848,10 +1886,42 @@
                 }
             }
         },
+        "/admin/case-statistics/import-capabilities": {
+            "get": {
+                "operationId": "caseStatistic.importCapabilities",
+                "tags": [
+                    "CaseStatistic"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "snapshot": {
+                                            "type": "string",
+                                            "const": "sipp-statistics-snapshot/v1"
+                                        }
+                                    },
+                                    "required": [
+                                        "snapshot"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
         "/admin/case-statistics/import": {
             "post": {
                 "operationId": "caseStatistic.import",
-                "summary": "Push-import: accept statistics fetched by a machine that CAN reach SIPP\n(office LAN). Upsert semantics match the local sync \u2014 existing\n(period, case_type, classification) rows are updated, not duplicated",
+                "summary": "Push-import: accept statistics fetched by a machine that CAN reach SIPP\n(office LAN) as a versioned COMPLETE snapshot for one period. The exact\n`snapshot` marker gates reconciliation \u2014 payloads without it (old\nproducers) are rejected before any write, so a legacy upsert can never\ntrigger the period delete. Rows are keyed by the source classification\nID because SIPP labels duplicate across distinct IDs (33/34). All\nvalidation, including ID uniqueness, runs before the transaction; the\ntransaction then replaces only the requested period (stale and manual\nrows inside it included, per the approved reconciliation contract) and\ncommits atomically \u2014 other periods are never touched",
                 "tags": [
                     "CaseStatistic"
                 ],
@@ -1862,9 +1932,19 @@
                             "schema": {
                                 "type": "object",
                                 "properties": {
+                                    "snapshot": {
+                                        "type": "string",
+                                        "enum": [
+                                            "sipp-statistics-snapshot/v1"
+                                        ]
+                                    },
                                     "period": {
                                         "type": "string",
                                         "pattern": "^\\d{4}-\\d{2}$"
+                                    },
+                                    "total_sisa": {
+                                        "type": "integer",
+                                        "minimum": 0
                                     },
                                     "rows": {
                                         "type": "array",
@@ -1881,6 +1961,10 @@
                                                 "classification": {
                                                     "type": "string",
                                                     "maxLength": 255
+                                                },
+                                                "sipp_classification_id": {
+                                                    "type": "integer",
+                                                    "minimum": 1
                                                 },
                                                 "sisa_bulan_lalu": {
                                                     "type": "integer",
@@ -1910,6 +1994,7 @@
                                             "required": [
                                                 "case_type",
                                                 "classification",
+                                                "sipp_classification_id",
                                                 "sisa_bulan_lalu",
                                                 "perkara_masuk",
                                                 "putus",
@@ -1918,11 +2003,14 @@
                                                 "sisa"
                                             ]
                                         },
-                                        "maxItems": 100
+                                        "minItems": 1,
+                                        "maxItems": 500
                                     }
                                 },
                                 "required": [
+                                    "snapshot",
                                     "period",
+                                    "total_sisa",
                                     "rows"
                                 ]
                             }
@@ -1941,7 +2029,11 @@
                                             "type": "string",
                                             "const": "success"
                                         },
-                                        "rows_upserted": {
+                                        "snapshot": {
+                                            "type": "string",
+                                            "const": "sipp-statistics-snapshot/v1"
+                                        },
+                                        "rows_reconciled": {
                                             "type": "integer"
                                         },
                                         "period": {
@@ -1953,7 +2045,8 @@
                                     },
                                     "required": [
                                         "status",
-                                        "rows_upserted",
+                                        "snapshot",
+                                        "rows_reconciled",
                                         "period",
                                         "run_id"
                                     ]
@@ -2393,6 +2486,84 @@
                 "security": []
             }
         },
+        "/auth/password": {
+            "put": {
+                "operationId": "v1.auth.password",
+                "tags": [
+                    "ChangePassword"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "password": {
+                                        "type": "string",
+                                        "minLength": 8
+                                    },
+                                    "password_confirmation": {
+                                        "type": "string",
+                                        "minLength": 8
+                                    }
+                                },
+                                "required": [
+                                    "password",
+                                    "password_confirmation"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "const": "Password berhasil diubah. Silakan login kembali."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "503": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "const": "Password change is temporarily unavailable."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            }
+        },
         "/public/chrome": {
             "get": {
                 "operationId": "public.chrome",
@@ -2528,7 +2699,7 @@
         },
         "/admin/collections": {
             "get": {
-                "operationId": "collections.index",
+                "operationId": "collection.index",
                 "tags": [
                     "Collection"
                 ],
@@ -2672,6 +2843,9 @@
                             }
                         }
                     },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    },
                     "401": {
                         "$ref": "#/components/responses/AuthenticationException"
                     }
@@ -2725,7 +2899,7 @@
         },
         "/admin/collections/{collection}": {
             "get": {
-                "operationId": "collections.show",
+                "operationId": "collection.show",
                 "tags": [
                     "Collection"
                 ],
@@ -2861,113 +3035,6 @@
             }
         },
         "/admin/collections/{collection}/media": {
-            "post": {
-                "operationId": "collection.addMedia",
-                "tags": [
-                    "Collection"
-                ],
-                "parameters": [
-                    {
-                        "name": "collection",
-                        "in": "path",
-                        "required": true,
-                        "description": "The collection ID",
-                        "schema": {
-                            "type": "integer"
-                        }
-                    }
-                ],
-                "requestBody": {
-                    "required": true,
-                    "content": {
-                        "application/json": {
-                            "schema": {
-                                "type": "object",
-                                "properties": {
-                                    "media_ids": {
-                                        "type": "array",
-                                        "items": {
-                                            "type": "integer"
-                                        },
-                                        "minItems": 1
-                                    }
-                                },
-                                "required": [
-                                    "media_ids"
-                                ]
-                            }
-                        }
-                    }
-                },
-                "responses": {
-                    "200": {
-                        "description": "",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "type": "object",
-                                    "properties": {
-                                        "added": {
-                                            "type": "integer"
-                                        }
-                                    },
-                                    "required": [
-                                        "added"
-                                    ]
-                                }
-                            }
-                        }
-                    },
-                    "422": {
-                        "$ref": "#/components/responses/ValidationException"
-                    },
-                    "404": {
-                        "$ref": "#/components/responses/ModelNotFoundException"
-                    },
-                    "401": {
-                        "$ref": "#/components/responses/AuthenticationException"
-                    }
-                }
-            },
-            "delete": {
-                "operationId": "collection.removeMedia",
-                "tags": [
-                    "Collection"
-                ],
-                "parameters": [
-                    {
-                        "name": "collection",
-                        "in": "path",
-                        "required": true,
-                        "description": "The collection ID",
-                        "schema": {
-                            "type": "integer"
-                        }
-                    },
-                    {
-                        "name": "media_id",
-                        "in": "query",
-                        "required": true,
-                        "schema": {
-                            "type": "integer"
-                        }
-                    }
-                ],
-                "responses": {
-                    "204": {
-                        "description": "No content"
-                    },
-                    "422": {
-                        "$ref": "#/components/responses/ValidationException"
-                    },
-                    "404": {
-                        "$ref": "#/components/responses/ModelNotFoundException"
-                    },
-                    "401": {
-                        "$ref": "#/components/responses/AuthenticationException"
-                    }
-                }
-            },
             "get": {
                 "operationId": "collection.media",
                 "tags": [
@@ -3123,6 +3190,116 @@
                                 }
                             }
                         }
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            },
+            "post": {
+                "operationId": "collection.addMedia",
+                "tags": [
+                    "Collection"
+                ],
+                "parameters": [
+                    {
+                        "name": "collection",
+                        "in": "path",
+                        "required": true,
+                        "description": "The collection ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "media_ids": {
+                                        "type": "array",
+                                        "items": {
+                                            "type": "integer"
+                                        },
+                                        "minItems": 1
+                                    }
+                                },
+                                "required": [
+                                    "media_ids"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "added": {
+                                            "type": "integer"
+                                        }
+                                    },
+                                    "required": [
+                                        "added"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            },
+            "delete": {
+                "operationId": "collection.removeMedia",
+                "tags": [
+                    "Collection"
+                ],
+                "parameters": [
+                    {
+                        "name": "collection",
+                        "in": "path",
+                        "required": true,
+                        "description": "The collection ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "media_id",
+                        "in": "query",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "No content"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
                     },
                     "404": {
                         "$ref": "#/components/responses/ModelNotFoundException"
@@ -3862,7 +4039,7 @@
                 },
                 "responses": {
                     "200": {
-                        "description": "`GalleryItemResource`",
+                        "description": "A displaced media row and its bytes are deliberately kept: a gallery\nitem references shared library media, and only the media endpoints may\ndestroy it, after their update/delete policy passes.\n\n\n\n`GalleryItemResource`",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -4336,8 +4513,39 @@
         "/public/homepage": {
             "get": {
                 "operationId": "public.homepage",
+                "description": "Runtime signing uses HMAC-SHA256 over timestamp.METHOD.path.sha256(body),\nwith a 300-second clock window. A missing or invalid signature returns 401.\nThe optional build-v1 key uses the query-bound canonical string and a\nseparate credential; it permits GET only with a -120/+30-second window.",
+                "summary": "Read the signed public homepage",
                 "tags": [
                     "Homepage"
+                ],
+                "parameters": [
+                    {
+                        "name": "X-API-Timestamp",
+                        "in": "header",
+                        "required": true,
+                        "description": "Unix timestamp in seconds used for HMAC signing.",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "X-API-Signature",
+                        "in": "header",
+                        "required": true,
+                        "description": "Hexadecimal HMAC-SHA256 signature; never send the shared secret.",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "X-API-Key-Id",
+                        "in": "header",
+                        "description": "Omit for runtime signing. Use build-v1 only with the separate build credential.",
+                        "schema": {
+                            "type": "string",
+                            "const": "build-v1"
+                        }
+                    }
                 ],
                 "responses": {
                     "503": {
@@ -4502,6 +4710,66 @@
                                                 "quick_links"
                                             ]
                                         },
+                                        "homepage_slider": {
+                                            "type": "object",
+                                            "properties": {
+                                                "autoplay": {
+                                                    "type": "boolean"
+                                                },
+                                                "interval_ms": {
+                                                    "type": "integer"
+                                                },
+                                                "items": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "id": {
+                                                                "type": "integer"
+                                                            },
+                                                            "image_url": {
+                                                                "type": "string"
+                                                            },
+                                                            "image_alt": {
+                                                                "type": "string"
+                                                            },
+                                                            "title": {
+                                                                "type": "string"
+                                                            },
+                                                            "description": {
+                                                                "type": "string"
+                                                            },
+                                                            "button_label": {
+                                                                "type": [
+                                                                    "string",
+                                                                    "null"
+                                                                ]
+                                                            },
+                                                            "button_url": {
+                                                                "type": [
+                                                                    "string",
+                                                                    "null"
+                                                                ]
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "id",
+                                                            "image_url",
+                                                            "image_alt",
+                                                            "title",
+                                                            "description",
+                                                            "button_label",
+                                                            "button_url"
+                                                        ]
+                                                    }
+                                                }
+                                            },
+                                            "required": [
+                                                "autoplay",
+                                                "interval_ms",
+                                                "items"
+                                            ]
+                                        },
                                         "latest_topics": {
                                             "type": "object",
                                             "properties": {
@@ -4542,6 +4810,48 @@
                                                         "$ref": "#/components/schemas/Application"
                                                     }
                                                 },
+                                                "personnel_profiles": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "id": {
+                                                                "type": "integer"
+                                                            },
+                                                            "category": {
+                                                                "type": "string"
+                                                            },
+                                                            "name": {
+                                                                "type": "string"
+                                                            },
+                                                            "position": {
+                                                                "type": "string"
+                                                            },
+                                                            "period": {
+                                                                "type": "string"
+                                                            },
+                                                            "photo_url": {
+                                                                "type": "string"
+                                                            },
+                                                            "href": {
+                                                                "type": "string",
+                                                                "enum": [
+                                                                    "/halaman/profil-role-model",
+                                                                    "/halaman/profil-agen-perubahan"
+                                                                ]
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "id",
+                                                            "category",
+                                                            "name",
+                                                            "position",
+                                                            "period",
+                                                            "photo_url",
+                                                            "href"
+                                                        ]
+                                                    }
+                                                },
                                                 "survey_links": {
                                                     "type": "array",
                                                     "items": {
@@ -4560,6 +4870,7 @@
                                             "required": [
                                                 "office_panels",
                                                 "innovation_banners",
+                                                "personnel_profiles",
                                                 "survey_links",
                                                 "ucapan",
                                                 "achievements"
@@ -4597,7 +4908,7 @@
                                                 "rss_items": {
                                                     "type": "array",
                                                     "items": {
-                                                        "$ref": "#/components/schemas/RssItem"
+                                                        "type": "string"
                                                     }
                                                 },
                                                 "youtube_items": {
@@ -4697,6 +5008,7 @@
                                         "settings",
                                         "navigation",
                                         "hero",
+                                        "homepage_slider",
                                         "latest_topics",
                                         "sidebar",
                                         "statistics",
@@ -4708,9 +5020,764 @@
                                 }
                             }
                         }
+                    },
+                    "401": {
+                        "description": "Missing, invalid, expired, or unknown signing credentials.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "error": {
+                                            "type": "string"
+                                        },
+                                        "message": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": [
+                                        "error",
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
                     }
                 },
                 "security": []
+            }
+        },
+        "/admin/homepage-slides": {
+            "get": {
+                "operationId": "homepage-slides.index",
+                "description": "The CMS SPA uses a Sanctum cookie session on the isolated CMS API host.\nSend the exact configured CMS Origin. Staff receives 403; the public API\nhost returns 404. Sanctum bearer authentication remains supported by the\nexisting auth middleware; SPA clients use the documented session cookie.",
+                "summary": "List homepage slides for Admin IT",
+                "tags": [
+                    "HomepageSlide"
+                ],
+                "parameters": [
+                    {
+                        "name": "Origin",
+                        "in": "header",
+                        "required": true,
+                        "description": "Exact CMS frontend origin configured by CMS_FRONTEND_URL.",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "web-cms-admin-session",
+                        "in": "cookie",
+                        "description": "Sanctum SPA session cookie (SESSION_COOKIE deployment setting). Used instead of a bearer token by the CMS SPA.",
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Paginated set of `HomepageSlideResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/components/schemas/HomepageSlideResource"
+                                            }
+                                        },
+                                        "links": {
+                                            "type": "object",
+                                            "properties": {
+                                                "first": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "last": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "prev": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "next": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                }
+                                            },
+                                            "required": [
+                                                "first",
+                                                "last",
+                                                "prev",
+                                                "next"
+                                            ]
+                                        },
+                                        "meta": {
+                                            "type": "object",
+                                            "properties": {
+                                                "current_page": {
+                                                    "type": "integer",
+                                                    "minimum": 1
+                                                },
+                                                "from": {
+                                                    "type": [
+                                                        "integer",
+                                                        "null"
+                                                    ],
+                                                    "minimum": 1
+                                                },
+                                                "last_page": {
+                                                    "type": "integer",
+                                                    "minimum": 1
+                                                },
+                                                "links": {
+                                                    "type": "array",
+                                                    "description": "Generated paginator links.",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "url": {
+                                                                "type": [
+                                                                    "string",
+                                                                    "null"
+                                                                ]
+                                                            },
+                                                            "label": {
+                                                                "type": "string"
+                                                            },
+                                                            "active": {
+                                                                "type": "boolean"
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "url",
+                                                            "label",
+                                                            "active"
+                                                        ]
+                                                    }
+                                                },
+                                                "path": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ],
+                                                    "description": "Base path for paginator generated URLs."
+                                                },
+                                                "per_page": {
+                                                    "type": "integer",
+                                                    "description": "Number of items shown per page.",
+                                                    "minimum": 0
+                                                },
+                                                "to": {
+                                                    "type": [
+                                                        "integer",
+                                                        "null"
+                                                    ],
+                                                    "description": "Number of the last item in the slice.",
+                                                    "minimum": 1
+                                                },
+                                                "total": {
+                                                    "type": "integer",
+                                                    "description": "Total number of items being paginated.",
+                                                    "minimum": 0
+                                                }
+                                            },
+                                            "required": [
+                                                "current_page",
+                                                "from",
+                                                "last_page",
+                                                "links",
+                                                "path",
+                                                "per_page",
+                                                "to",
+                                                "total"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data",
+                                        "links",
+                                        "meta"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "403": {
+                        "description": "The user is not Admin IT, or the CMS Origin is invalid.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "homepageSlideSession": []
+                    },
+                    {
+                        "http": []
+                    }
+                ]
+            },
+            "servers": [
+                {
+                    "url": "https://api.admin.pn-tanahgrogot.go.id/api/v1"
+                }
+            ],
+            "post": {
+                "operationId": "homepage-slides.store",
+                "description": "Use a Sanctum cookie session on the CMS API host with the exact CMS Origin.\nFirst obtain /sanctum/csrf-cookie, then echo the decoded XSRF-TOKEN cookie\nin X-XSRF-TOKEN. An invalid CSRF token returns 419 without a write.\nSelect an existing non-trashed public JPEG, PNG, or WebP; animated or\nindeterminate PNG/WebP returns 422. Media is referenced, not uploaded here.\nSupply both CTA fields or clear both. Destinations must be a safe same-site\nroot-relative path or an HTTP(S) URL without credentials. New slides default\nto inactive with sort_order 0. Validation failures retain the usual field\nerror envelope and do not persist a partial record.",
+                "summary": "Create a homepage slide for Admin IT",
+                "tags": [
+                    "HomepageSlide"
+                ],
+                "parameters": [
+                    {
+                        "name": "Origin",
+                        "in": "header",
+                        "required": true,
+                        "description": "Exact CMS frontend origin configured by CMS_FRONTEND_URL.",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "web-cms-admin-session",
+                        "in": "cookie",
+                        "description": "Sanctum SPA session cookie (SESSION_COOKIE deployment setting). Used instead of a bearer token by the CMS SPA.",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "X-XSRF-TOKEN",
+                        "in": "header",
+                        "required": true,
+                        "description": "Decoded XSRF-TOKEN cookie obtained from /sanctum/csrf-cookie; required for cookie-session mutations.",
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/UpsertHomepageSlideRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "`HomepageSlideResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/HomepageSlideResource"
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "403": {
+                        "description": "The user is not Admin IT, or the CMS Origin is invalid.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "419": {
+                        "description": "Cookie-session CSRF token mismatch.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "homepageSlideSession": []
+                    }
+                ]
+            }
+        },
+        "/admin/homepage-slides/{homepageSlide}": {
+            "get": {
+                "operationId": "homepage-slides.show",
+                "description": "Use a Sanctum cookie session on the isolated CMS API host and send the\nexact configured CMS Origin. Staff receives 403; unknown IDs and requests\non the public API host return 404. Image URLs can be null after media loss.",
+                "summary": "Inspect a homepage slide for Admin IT",
+                "tags": [
+                    "HomepageSlide"
+                ],
+                "parameters": [
+                    {
+                        "name": "homepageSlide",
+                        "in": "path",
+                        "required": true,
+                        "description": "The homepage slide ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "Origin",
+                        "in": "header",
+                        "required": true,
+                        "description": "Exact CMS frontend origin configured by CMS_FRONTEND_URL.",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "web-cms-admin-session",
+                        "in": "cookie",
+                        "description": "Sanctum SPA session cookie (SESSION_COOKIE deployment setting). Used instead of a bearer token by the CMS SPA.",
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "`HomepageSlideResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/HomepageSlideResource"
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "403": {
+                        "description": "The user is not Admin IT, or the CMS Origin is invalid.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "homepageSlideSession": []
+                    },
+                    {
+                        "http": []
+                    }
+                ]
+            },
+            "servers": [
+                {
+                    "url": "https://api.admin.pn-tanahgrogot.go.id/api/v1"
+                }
+            ],
+            "put": {
+                "operationId": "v1.admin.homepageSlide.update_49",
+                "description": "Both PUT and PATCH preserve omitted fields. Send both CTA fields as null\nto clear the destination; a half-cleared pair or unsafe URL returns 422\nwithout writes. Replacing an image or activating an inactive slide requires\neligible public media, including confirmed static PNG or WebP; animated or\nindeterminate images return 422. Existing image-less records permit text\nrepair and deactivation without selecting media. Explicit null media IDs\nare not accepted. Use the CMS Origin, session cookie, and CSRF header.",
+                "summary": "Update a slide using merged-state validation",
+                "tags": [
+                    "HomepageSlide"
+                ],
+                "parameters": [
+                    {
+                        "name": "homepageSlide",
+                        "in": "path",
+                        "required": true,
+                        "description": "The homepage slide ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "Origin",
+                        "in": "header",
+                        "required": true,
+                        "description": "Exact CMS frontend origin configured by CMS_FRONTEND_URL.",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "X-XSRF-TOKEN",
+                        "in": "header",
+                        "required": true,
+                        "description": "Decoded XSRF-TOKEN cookie from /sanctum/csrf-cookie.",
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/UpdateHomepageSlideRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "`HomepageSlideResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/HomepageSlideResource"
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "403": {
+                        "description": "The user is not Admin IT, or the CMS Origin is invalid.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "419": {
+                        "description": "Cookie-session CSRF token mismatch.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "homepageSlideSession": []
+                    }
+                ]
+            },
+            "patch": {
+                "operationId": "v1.admin.homepageSlide.update_50",
+                "description": "Both PUT and PATCH preserve omitted fields. Send both CTA fields as null\nto clear the destination; a half-cleared pair or unsafe URL returns 422\nwithout writes. Replacing an image or activating an inactive slide requires\neligible public media, including confirmed static PNG or WebP; animated or\nindeterminate images return 422. Existing image-less records permit text\nrepair and deactivation without selecting media. Explicit null media IDs\nare not accepted. Use the CMS Origin, session cookie, and CSRF header.",
+                "summary": "Update a slide using merged-state validation",
+                "tags": [
+                    "HomepageSlide"
+                ],
+                "parameters": [
+                    {
+                        "name": "homepageSlide",
+                        "in": "path",
+                        "required": true,
+                        "description": "The homepage slide ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "Origin",
+                        "in": "header",
+                        "required": true,
+                        "description": "Exact CMS frontend origin configured by CMS_FRONTEND_URL.",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "X-XSRF-TOKEN",
+                        "in": "header",
+                        "required": true,
+                        "description": "Decoded XSRF-TOKEN cookie from /sanctum/csrf-cookie.",
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/UpdateHomepageSlideRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "`HomepageSlideResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/HomepageSlideResource"
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "403": {
+                        "description": "The user is not Admin IT, or the CMS Origin is invalid.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "419": {
+                        "description": "Cookie-session CSRF token mismatch.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "homepageSlideSession": []
+                    }
+                ]
+            },
+            "delete": {
+                "operationId": "homepage-slides.destroy",
+                "description": "Requires Admin IT, the CMS Origin, session cookie, and CSRF header.\nOnly the slide record is deleted; shared media rows and bytes remain.",
+                "summary": "Delete the slide while retaining shared media",
+                "tags": [
+                    "HomepageSlide"
+                ],
+                "parameters": [
+                    {
+                        "name": "homepageSlide",
+                        "in": "path",
+                        "required": true,
+                        "description": "The homepage slide ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "Origin",
+                        "in": "header",
+                        "required": true,
+                        "description": "Exact CMS frontend origin configured by CMS_FRONTEND_URL.",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "X-XSRF-TOKEN",
+                        "in": "header",
+                        "required": true,
+                        "description": "Decoded XSRF-TOKEN cookie from /sanctum/csrf-cookie.",
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "No content"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "403": {
+                        "description": "The user is not Admin IT, or the CMS Origin is invalid.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "419": {
+                        "description": "Cookie-session CSRF token mismatch.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "homepageSlideSession": []
+                    }
+                ]
             }
         },
         "/public/jadwal-sidang": {
@@ -6468,7 +7535,7 @@
                                             ]
                                         },
                                         "total_references": {
-                                            "type": "string"
+                                            "type": "integer"
                                         },
                                         "safe_to_delete": {
                                             "type": "boolean"
@@ -7431,6 +8498,344 @@
                 "security": []
             }
         },
+        "/admin/personnel-profiles": {
+            "get": {
+                "operationId": "personnel-profiles.index",
+                "tags": [
+                    "PersonnelProfile"
+                ],
+                "parameters": [
+                    {
+                        "name": "category",
+                        "in": "query",
+                        "schema": {
+                            "type": [
+                                "string",
+                                "null"
+                            ],
+                            "enum": [
+                                "role_model",
+                                "change_agent",
+                                null
+                            ]
+                        }
+                    },
+                    {
+                        "name": "is_active",
+                        "in": "query",
+                        "schema": {
+                            "type": [
+                                "boolean",
+                                "null"
+                            ]
+                        }
+                    },
+                    {
+                        "name": "search",
+                        "in": "query",
+                        "schema": {
+                            "type": [
+                                "string",
+                                "null"
+                            ],
+                            "maxLength": 255
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Paginated set of `PersonnelProfileResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/components/schemas/PersonnelProfileResource"
+                                            }
+                                        },
+                                        "links": {
+                                            "type": "object",
+                                            "properties": {
+                                                "first": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "last": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "prev": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "next": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                }
+                                            },
+                                            "required": [
+                                                "first",
+                                                "last",
+                                                "prev",
+                                                "next"
+                                            ]
+                                        },
+                                        "meta": {
+                                            "type": "object",
+                                            "properties": {
+                                                "current_page": {
+                                                    "type": "integer",
+                                                    "minimum": 1
+                                                },
+                                                "from": {
+                                                    "type": [
+                                                        "integer",
+                                                        "null"
+                                                    ],
+                                                    "minimum": 1
+                                                },
+                                                "last_page": {
+                                                    "type": "integer",
+                                                    "minimum": 1
+                                                },
+                                                "links": {
+                                                    "type": "array",
+                                                    "description": "Generated paginator links.",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "url": {
+                                                                "type": [
+                                                                    "string",
+                                                                    "null"
+                                                                ]
+                                                            },
+                                                            "label": {
+                                                                "type": "string"
+                                                            },
+                                                            "active": {
+                                                                "type": "boolean"
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "url",
+                                                            "label",
+                                                            "active"
+                                                        ]
+                                                    }
+                                                },
+                                                "path": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ],
+                                                    "description": "Base path for paginator generated URLs."
+                                                },
+                                                "per_page": {
+                                                    "type": "integer",
+                                                    "description": "Number of items shown per page.",
+                                                    "minimum": 0
+                                                },
+                                                "to": {
+                                                    "type": [
+                                                        "integer",
+                                                        "null"
+                                                    ],
+                                                    "description": "Number of the last item in the slice.",
+                                                    "minimum": 1
+                                                },
+                                                "total": {
+                                                    "type": "integer",
+                                                    "description": "Total number of items being paginated.",
+                                                    "minimum": 0
+                                                }
+                                            },
+                                            "required": [
+                                                "current_page",
+                                                "from",
+                                                "last_page",
+                                                "links",
+                                                "path",
+                                                "per_page",
+                                                "to",
+                                                "total"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data",
+                                        "links",
+                                        "meta"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            },
+            "post": {
+                "operationId": "personnel-profiles.store",
+                "tags": [
+                    "PersonnelProfile"
+                ],
+                "responses": {
+                    "201": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/PersonnelProfileResource"
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/admin/personnel-profiles/{personnelProfile}": {
+            "get": {
+                "operationId": "personnel-profiles.show",
+                "tags": [
+                    "PersonnelProfile"
+                ],
+                "parameters": [
+                    {
+                        "name": "personnelProfile",
+                        "in": "path",
+                        "required": true,
+                        "description": "The personnel profile ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "`PersonnelProfileResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/PersonnelProfileResource"
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            },
+            "put": {
+                "operationId": "personnel-profiles.update",
+                "tags": [
+                    "PersonnelProfile"
+                ],
+                "parameters": [
+                    {
+                        "name": "personnelProfile",
+                        "in": "path",
+                        "required": true,
+                        "description": "The personnel profile ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "`PersonnelProfileResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/PersonnelProfileResource"
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            },
+            "delete": {
+                "operationId": "personnel-profiles.destroy",
+                "tags": [
+                    "PersonnelProfile"
+                ],
+                "parameters": [
+                    {
+                        "name": "personnelProfile",
+                        "in": "path",
+                        "required": true,
+                        "description": "The personnel profile ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "No content"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
         "/admin/posts": {
             "get": {
                 "operationId": "posts.index",
@@ -7732,7 +9137,7 @@
                 }
             },
             "delete": {
-                "operationId": "v1.admin.post.destroy_10",
+                "operationId": "v1.admin.post.destroy_12",
                 "tags": [
                     "Post"
                 ],
@@ -7765,7 +9170,7 @@
         },
         "/admin/posts/{post}/restore": {
             "post": {
-                "operationId": "v1.admin.post.restore_11",
+                "operationId": "v1.admin.post.restore_13",
                 "summary": "Restore a soft-deleted post; PostObserver::restored re-cascades the\ngallery items soft-deleted with it",
                 "tags": [
                     "Post"
@@ -7883,7 +9288,7 @@
         },
         "/admin/posts/{post}/preview": {
             "get": {
-                "operationId": "v1.admin.post.preview_13",
+                "operationId": "v1.admin.post.preview_15",
                 "tags": [
                     "Post"
                 ],
@@ -8204,7 +9609,7 @@
                 }
             },
             "delete": {
-                "operationId": "v1.admin.post.destroy_20",
+                "operationId": "v1.admin.post.destroy_22",
                 "tags": [
                     "Post"
                 ],
@@ -8237,7 +9642,7 @@
         },
         "/admin/pages/{post}/restore": {
             "post": {
-                "operationId": "v1.admin.post.restore_21",
+                "operationId": "v1.admin.post.restore_23",
                 "summary": "Restore a soft-deleted post; PostObserver::restored re-cascades the\ngallery items soft-deleted with it",
                 "tags": [
                     "Post"
@@ -8355,7 +9760,7 @@
         },
         "/admin/pages/{post}/preview": {
             "get": {
-                "operationId": "v1.admin.post.preview_23",
+                "operationId": "v1.admin.post.preview_25",
                 "tags": [
                     "Post"
                 ],
@@ -9596,6 +11001,8 @@
             },
             "put": {
                 "operationId": "setting.update",
+                "description": "Homepage playback keys are public settings in group homepage_slider.\nhomepage_slider_autoplay defaults to false and accepts JSON booleans or\ncanonical strings \"true\"/\"false\" only. homepage_slider_interval_ms defaults\nto 6000 and accepts JSON integers or decimal integer strings in the\ninclusive range 5000 through 30000. Fractions, invalid booleans, missing\nvalues, and out-of-range values return 422 and reject the entire batch\nwithout saving any setting. Other keys retain their existing normalization.",
+                "summary": "Update existing settings atomically",
                 "tags": [
                     "Setting"
                 ],
@@ -9615,12 +11022,7 @@
                                                     "type": "string",
                                                     "maxLength": 255
                                                 },
-                                                "value": {
-                                                    "type": [
-                                                        "string",
-                                                        "null"
-                                                    ]
-                                                }
+                                                "value": {}
                                             },
                                             "required": [
                                                 "key"
@@ -11901,6 +13303,12 @@
     },
     "components": {
         "securitySchemes": {
+            "homepageSlideSession": {
+                "type": "apiKey",
+                "description": "Sanctum CMS session. SESSION_COOKIE may override the deployment cookie name. Mutations also require X-XSRF-TOKEN; all requests require the exact CMS Origin.",
+                "in": "cookie",
+                "name": "web-cms-admin-session"
+            },
             "http": {
                 "type": "http",
                 "scheme": "bearer"
@@ -12299,6 +13707,12 @@
                     },
                     "sisa": {
                         "type": "integer"
+                    },
+                    "sipp_classification_id": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ]
                     }
                 },
                 "required": [
@@ -12313,7 +13727,8 @@
                     "putus",
                     "minutasi",
                     "belum_minutasi",
-                    "sisa"
+                    "sisa",
+                    "sipp_classification_id"
                 ],
                 "title": "CaseStatistic"
             },
@@ -12331,6 +13746,12 @@
                     },
                     "classification": {
                         "type": "string"
+                    },
+                    "sipp_classification_id": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ]
                     },
                     "sisa_bulan_lalu": {
                         "type": "integer"
@@ -12370,6 +13791,7 @@
                     "period",
                     "case_type",
                     "classification",
+                    "sipp_classification_id",
                     "sisa_bulan_lalu",
                     "perkara_masuk",
                     "putus",
@@ -12668,6 +14090,80 @@
                     "updated_at"
                 ],
                 "title": "GalleryItemResource"
+            },
+            "HomepageSlideResource": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "integer"
+                    },
+                    "media_file_id": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ]
+                    },
+                    "image_alt": {
+                        "type": "string"
+                    },
+                    "title": {
+                        "type": "string"
+                    },
+                    "description": {
+                        "type": "string"
+                    },
+                    "button_label": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "button_url": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "sort_order": {
+                        "type": "integer"
+                    },
+                    "is_active": {
+                        "type": "boolean"
+                    },
+                    "image_url": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "created_at": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "updated_at": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    }
+                },
+                "required": [
+                    "id",
+                    "media_file_id",
+                    "image_alt",
+                    "title",
+                    "description",
+                    "button_label",
+                    "button_url",
+                    "sort_order",
+                    "is_active",
+                    "image_url",
+                    "created_at",
+                    "updated_at"
+                ],
+                "title": "HomepageSlideResource"
             },
             "ImportRun": {
                 "type": "object",
@@ -13270,6 +14766,62 @@
                 ],
                 "title": "MenuResource"
             },
+            "PersonnelProfileResource": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "integer"
+                    },
+                    "category": {
+                        "type": "string"
+                    },
+                    "name": {
+                        "type": "string"
+                    },
+                    "position": {
+                        "type": "string"
+                    },
+                    "period": {
+                        "type": "string"
+                    },
+                    "photo_url": {
+                        "type": "string"
+                    },
+                    "sort_order": {
+                        "type": "integer"
+                    },
+                    "is_active": {
+                        "type": "boolean"
+                    },
+                    "created_at": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "format": "date-time"
+                    },
+                    "updated_at": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "format": "date-time"
+                    }
+                },
+                "required": [
+                    "id",
+                    "category",
+                    "name",
+                    "position",
+                    "period",
+                    "photo_url",
+                    "sort_order",
+                    "is_active",
+                    "created_at",
+                    "updated_at"
+                ],
+                "title": "PersonnelProfileResource"
+            },
             "Post": {
                 "type": "object",
                 "properties": {
@@ -13752,73 +15304,6 @@
                     "file"
                 ],
                 "title": "ReplaceMediaFileRequest"
-            },
-            "RssItem": {
-                "type": "object",
-                "properties": {
-                    "id": {
-                        "type": "integer"
-                    },
-                    "source_name": {
-                        "type": "string"
-                    },
-                    "source_url": {
-                        "type": "string"
-                    },
-                    "guid": {
-                        "type": "string"
-                    },
-                    "title": {
-                        "type": "string"
-                    },
-                    "link_url": {
-                        "type": "string"
-                    },
-                    "summary": {
-                        "type": [
-                            "string",
-                            "null"
-                        ]
-                    },
-                    "published_at": {
-                        "type": [
-                            "string",
-                            "null"
-                        ],
-                        "format": "date-time"
-                    },
-                    "is_active": {
-                        "type": "boolean"
-                    },
-                    "created_at": {
-                        "type": [
-                            "string",
-                            "null"
-                        ],
-                        "format": "date-time"
-                    },
-                    "updated_at": {
-                        "type": [
-                            "string",
-                            "null"
-                        ],
-                        "format": "date-time"
-                    }
-                },
-                "required": [
-                    "id",
-                    "source_name",
-                    "source_url",
-                    "guid",
-                    "title",
-                    "link_url",
-                    "summary",
-                    "published_at",
-                    "is_active",
-                    "created_at",
-                    "updated_at"
-                ],
-                "title": "RssItem"
             },
             "RssItemResource": {
                 "type": "object",
@@ -14746,6 +16231,54 @@
                 },
                 "title": "UpdateCollectionRequest"
             },
+            "UpdateHomepageSlideRequest": {
+                "type": "object",
+                "properties": {
+                    "media_file_id": {
+                        "type": "integer",
+                        "minimum": 1
+                    },
+                    "image_alt": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 255
+                    },
+                    "title": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 180
+                    },
+                    "description": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 1000
+                    },
+                    "button_label": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "minLength": 1,
+                        "maxLength": 80
+                    },
+                    "button_url": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 2048
+                    },
+                    "sort_order": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 2147483647
+                    },
+                    "is_active": {
+                        "type": "boolean"
+                    }
+                },
+                "title": "UpdateHomepageSlideRequest"
+            },
             "UpdateMediaFileRequest": {
                 "type": "object",
                 "properties": {
@@ -14896,6 +16429,60 @@
                     }
                 },
                 "title": "UpdatePostRequest"
+            },
+            "UpsertHomepageSlideRequest": {
+                "type": "object",
+                "properties": {
+                    "media_file_id": {
+                        "type": "integer",
+                        "minimum": 1
+                    },
+                    "image_alt": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 255
+                    },
+                    "title": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 180
+                    },
+                    "description": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 1000
+                    },
+                    "button_label": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "minLength": 1,
+                        "maxLength": 80
+                    },
+                    "button_url": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 2048
+                    },
+                    "sort_order": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 2147483647
+                    },
+                    "is_active": {
+                        "type": "boolean"
+                    }
+                },
+                "required": [
+                    "media_file_id",
+                    "image_alt",
+                    "title",
+                    "description"
+                ],
+                "title": "UpsertHomepageSlideRequest"
             },
             "UserResource": {
                 "type": "object",

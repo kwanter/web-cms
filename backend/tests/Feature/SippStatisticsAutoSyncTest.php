@@ -18,11 +18,16 @@ class SippStatisticsAutoSyncTest extends TestCase
 {
     use RefreshDatabase;
 
-    private const STATS_URL = 'https://1.1.1.1/statistik_perkara';
+    private const STATS_URL = 'https://1.1.1.1/api_statistik_perkara';
 
     protected function setUp(): void
     {
         parent::setUp();
+
+        config([
+            'sipp_statistics.published_ids' => [1],
+            'sipp_statistics.suppressed_ids' => [],
+        ]);
 
         Setting::query()->create([
             'group' => 'integrations',
@@ -30,19 +35,41 @@ class SippStatisticsAutoSyncTest extends TestCase
             'value' => 'https://1.1.1.1/list_jadwal_sidang',
             'is_public' => true,
         ]);
+        Setting::query()->create([
+            'group' => 'integrations',
+            'key' => 'sipp_statistics_url',
+            'value' => self::STATS_URL,
+            'is_public' => true,
+        ]);
+        Setting::query()->updateOrCreate(
+            ['key' => 'sipp_api_key'],
+            ['group' => 'integrations', 'value' => 'test-key', 'is_public' => false],
+        );
     }
 
-    private function statsHtml(): string
+    private function fakeStats(): void
     {
-        return <<<'HTML'
-        <html><body>
-        <table id="tablePerkaraAll">
-          <tr><th>No</th><th>Klasifikasi</th><th>Sisa Bulan Lalu</th><th>Perkara Masuk</th><th>Putus</th><th>Minutasi</th><th>Belum Minutasi</th><th>Sisa</th></tr>
-          <tr><td>1</td><td>Gugatan</td><td>12</td><td>3</td><td>4</td><td>2</td><td>1</td><td>8</td></tr>
-          <tr><td>2</td><td>Total</td><td>12</td><td>3</td><td>4</td><td>2</td><td>1</td><td>8</td></tr>
-        </table>
-        </body></html>
-        HTML;
+        Http::fake([self::STATS_URL.'*' => fn ($request) => Http::response([
+            'status' => true,
+            'meta' => [
+                'periode' => 'bulan',
+                'tahun' => (int) $request['tahun'],
+                'bulan' => (int) $request['bulan'],
+                'klasifikasi' => null,
+                'total_sisa' => 8,
+            ],
+            'data' => [[
+                'klasifikasi' => 1,
+                'nama' => 'Gugatan',
+                'disuppress' => false,
+                'sisa_bulan_lalu' => 12,
+                'masuk' => 3,
+                'putus' => 4,
+                'putus_sudah_minutasi' => 2,
+                'belum_minutasi' => 1,
+                'sisa' => 8,
+            ]],
+        ])]);
     }
 
     private function periodSetting(): Setting
@@ -61,7 +88,7 @@ class SippStatisticsAutoSyncTest extends TestCase
 
         $setting = $this->periodSetting();
 
-        Http::fake([self::STATS_URL => Http::response($this->statsHtml())]);
+        $this->fakeStats();
 
         $this->artisan('sync:sipp-statistics', ['--auto' => true])
             ->assertSuccessful();
@@ -81,7 +108,7 @@ class SippStatisticsAutoSyncTest extends TestCase
         $setting = $this->periodSetting();
         $setting->update(['value' => '2026-12']);
 
-        Http::fake([self::STATS_URL => Http::response($this->statsHtml())]);
+        $this->fakeStats();
 
         $this->artisan('sync:sipp-statistics', ['--auto' => true])
             ->assertSuccessful();
@@ -93,7 +120,7 @@ class SippStatisticsAutoSyncTest extends TestCase
     {
         $setting = $this->periodSetting();
 
-        Http::fake([self::STATS_URL => Http::response($this->statsHtml())]);
+        $this->fakeStats();
 
         $this->artisan('sync:sipp-statistics', [
             '--month' => '05',
@@ -108,7 +135,7 @@ class SippStatisticsAutoSyncTest extends TestCase
     {
         $setting = $this->periodSetting();
 
-        Http::fake([self::STATS_URL => Http::response('SIPP unavailable', 500)]);
+        Http::fake([self::STATS_URL.'*' => Http::response('SIPP unavailable', 500)]);
 
         try {
             // The transport exception propagates out of the command (the

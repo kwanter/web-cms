@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Console\Commands;
 
-use App\Models\CaseStatistic;
 use App\Models\Setting;
 use App\Models\SippSchedule;
 use App\Services\Integrations\SippSyncService;
@@ -160,43 +159,77 @@ class PushSippToProduction extends Command
     {
         $month = (string) ($this->option('month') ?: now()->format('m'));
         $year = (string) ($this->option('year') ?: now()->format('Y'));
-        $period = "{$year}-{$month}";
+        $period = sprintf('%04d-%02d', (int) $year, (int) $month);
+
+        $capabilityUrl = $target.'/api/v1/admin/case-statistics/import-capabilities';
+        try {
+            $capability = Http::timeout(20)
+                ->withOptions(SafeOutboundUrl::fetchOptions($capabilityUrl))
+                ->withToken($token)
+                ->acceptJson()
+                ->get($capabilityUrl);
+        } catch (Throwable $exception) {
+            $this->error('Produksi tidak mendukung snapshot atau tidak dapat dijangkau; statistik tidak dikirim.');
+
+            return false;
+        }
+
+        if (! $capability->ok() || $capability->json('snapshot') !== 'sipp-statistics-snapshot/v1') {
+            $this->error('Produksi tidak mendukung snapshot statistik; tidak ada yang dikirim.');
+
+            return false;
+        }
 
         $this->info("Menyinkronkan statistik perkara {$period} dari SIPP (jaringan lokal)...");
 
         try {
-            $service->syncStatistics($month, $year);
+            $snapshot = $service->syncStatisticsSnapshot($month, $year);
         } catch (Throwable $exception) {
-            $this->error('Sinkronisasi statistik lokal gagal: '.$exception->getMessage());
+            $this->error('Sinkronisasi statistik lokal gagal. Tidak ada yang dikirim ke produksi. '.$exception->getMessage());
 
             return false;
         }
 
-        $rows = CaseStatistic::query()
-            ->where('period', $period)
-            ->get()
-            ->map(fn (CaseStatistic $row): array => [
-                'case_type' => $row->case_type,
-                'classification' => $row->classification,
-                'sisa_bulan_lalu' => $row->sisa_bulan_lalu,
-                'perkara_masuk' => $row->perkara_masuk,
-                'putus' => $row->putus,
-                'minutasi' => $row->minutasi,
-                'belum_minutasi' => $row->belum_minutasi,
-                'sisa' => $row->sisa,
-            ])
-            ->all();
-
-        if ($rows === []) {
-            $this->warn("Tidak ada baris statistik untuk periode {$period}; tidak ada yang dikirim.");
+        if ($snapshot->isEmpty()) {
+            $this->warn("Snapshot statistik {$period} kosong; tidak ada yang dikirim.");
 
             return false;
         }
+
+        // Payload rows are the validated source snapshot exactly; staging is
+        // never reread for the push, so stale rows cannot be resent. The
+        // snapshot marker tells production this is an authoritative full
+        // period replacement (import deletes its own stale rows for the
+        // period in one transaction).
+        $rows = array_map(
+            fn (array $row): array => [
+                'case_type' => $row['case_type'],
+                'classification' => $row['classification'],
+                'sipp_classification_id' => $row['sipp_classification_id'],
+                'sisa_bulan_lalu' => $row['sisa_bulan_lalu'],
+                'perkara_masuk' => $row['perkara_masuk'],
+                'putus' => $row['putus'],
+                'minutasi' => $row['minutasi'],
+                'belum_minutasi' => $row['belum_minutasi'],
+                'sisa' => $row['sisa'],
+            ],
+            $snapshot->rows,
+        );
+
+        $suppressed = $snapshot->suppressedCount > 0
+            ? "; {$snapshot->suppressedCount} klasifikasi disuppress tidak dikirim"
+            : '';
 
         return $this->post($target, '/api/v1/admin/case-statistics/import', $token, [
+            'snapshot' => 'sipp-statistics-snapshot/v1',
             'period' => $period,
+            'total_sisa' => $snapshot->totalSisa,
             'rows' => $rows,
-        ], sprintf('Statistik: %d baris periode %s dikirim ke %s.', count($rows), $period, $target));
+        ], sprintf('Statistik: %d baris periode %s dikirim ke %s%s.', count($rows), $period, $target, $suppressed), [
+            'snapshot' => 'sipp-statistics-snapshot/v1',
+            'period' => $period,
+            'rows_reconciled' => count($rows),
+        ]);
     }
 
     /** Use the captured source snapshot, never mutable staging rows, for a date repair. */
@@ -244,8 +277,10 @@ class PushSippToProduction extends Command
         ], "Date {$date}: {$count} validated rows pushed to {$target}.");
     }
 
-    /** @param array<string, mixed> $payload */
-    private function post(string $target, string $path, string $token, array $payload, string $successMessage): bool
+    /** @param array<string, mixed> $payload
+     * @param  array<string, mixed>|null  $expectedAck
+     */
+    private function post(string $target, string $path, string $token, array $payload, string $successMessage, ?array $expectedAck = null): bool
     {
         $endpoint = $target.$path;
 
@@ -269,6 +304,16 @@ class PushSippToProduction extends Command
             ));
 
             return false;
+        }
+
+        if ($expectedAck !== null) {
+            foreach (['status' => 'success', ...$expectedAck] as $key => $expected) {
+                if ($response->json($key) !== $expected) {
+                    $this->error('Produksi menerima permintaan tetapi status perubahan belum dapat dipastikan; periksa data sebelum mencoba ulang.');
+
+                    return false;
+                }
+            }
         }
 
         $this->info($successMessage);

@@ -63,6 +63,9 @@ Route::prefix('v1/admin')->middleware([EnsureApiHost::class.':cms', 'auth:sanctu
     Route::post('sipp-schedules/import', [AdminSippScheduleController::class, 'import'])
         ->middleware('admin.role:admin_it');
 
+    Route::get('case-statistics/import-capabilities', [App\Http\Controllers\Api\V1\Admin\CaseStatisticController::class, 'importCapabilities'])
+        ->middleware('admin.role:admin_it');
+
     Route::post('case-statistics/import', [App\Http\Controllers\Api\V1\Admin\CaseStatisticController::class, 'import'])
         ->middleware('admin.role:admin_it');
 });

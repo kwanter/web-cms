@@ -33,6 +33,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Reconcile SIPP statistics by source classification ID for each validated
+  period, preserving duplicate names and excluding suppressed figures. An
+  approved ID manifest rejects incomplete snapshots before any period is
+  replaced, and the runner verifies receiver support before pushing.
 - Update the office-LAN SIPP push runner runbook: the `419 CSRF` blocker is
   resolved, and the current `401 Unauthenticated` rejection comes from the
   14-day `SANCTUM_EXPIRATION` limit on the push token.

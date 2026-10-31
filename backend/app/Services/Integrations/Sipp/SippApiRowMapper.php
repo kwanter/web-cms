@@ -34,39 +34,76 @@ class SippApiRowMapper
     }
 
     /**
-     * Map one JSON API item onto the case_statistics upsert shape, or null
-     * when the row must not be stored (unknown classification, suppressed —
-     * e.g. Pidana Anak — the API blanks its figures on purpose).
+     * Map one JSON API statistics item onto the case_statistics upsert shape,
+     * or null when the row is suppressed (e.g. Pidana Anak — the API blanks
+     * its figures on purpose). Suppressed rows are dropped whole: their
+     * figures are never read, stored, logged or pushed.
+     *
+     * The snapshot is authoritative, so anything that is not a valid
+     * published row throws instead of being skipped — a silently dropped row
+     * would break the meta.total_sisa reconciliation and the per-period
+     * replacement keyed on sipp_classification_id.
      *
      * @param  array<string, mixed>  $item
-     * @return array<string, mixed>|null
+     * @return array<string, mixed>|null null = suppressed, omit everywhere
+     *
+     * @throws \InvalidArgumentException on any invalid published row
      */
     public static function statisticsRowFromApi(array $item, string $period): ?array
     {
-        if (($item['disuppress'] ?? false) === true) {
+        $classificationId = self::nonNegativeInt($item, 'klasifikasi', allowZero: false);
+
+        if (! is_bool($item['disuppress'] ?? null)) {
+            throw new \InvalidArgumentException('SIPP statistics row must declare its suppression status.');
+        }
+
+        if ($item['disuppress'] === true) {
             return null;
         }
 
-        $caseType = self::caseTypeForClassification((int) ($item['klasifikasi'] ?? 0));
+        $caseType = self::caseTypeForClassification($classificationId);
         $classification = isset($item['nama']) && is_string($item['nama']) && trim($item['nama']) !== ''
             ? trim($item['nama'])
             : null;
 
         if ($caseType === null || $classification === null) {
-            return null;
+            throw new \InvalidArgumentException(
+                "SIPP statistics row {$classificationId} is not mappable: unknown classification or empty label.",
+            );
         }
 
         return [
             'period' => $period,
+            'sipp_classification_id' => $classificationId,
             'case_type' => $caseType,
             'classification' => $classification,
-            'sisa_bulan_lalu' => (int) ($item['sisa_bulan_lalu'] ?? 0),
-            'perkara_masuk' => (int) ($item['masuk'] ?? 0),
-            'putus' => (int) ($item['putus'] ?? 0),
-            'minutasi' => (int) ($item['putus_sudah_minutasi'] ?? 0),
-            'belum_minutasi' => (int) ($item['belum_minutasi'] ?? 0),
-            'sisa' => (int) ($item['sisa'] ?? 0),
+            'sisa_bulan_lalu' => self::nonNegativeInt($item, 'sisa_bulan_lalu'),
+            'perkara_masuk' => self::nonNegativeInt($item, 'masuk'),
+            'putus' => self::nonNegativeInt($item, 'putus'),
+            'minutasi' => self::nonNegativeInt($item, 'putus_sudah_minutasi'),
+            'belum_minutasi' => self::nonNegativeInt($item, 'belum_minutasi'),
+            'sisa' => self::nonNegativeInt($item, 'sisa'),
         ];
+    }
+
+    /**
+     * @param  array<string, mixed>  $item
+     *
+     * @throws \InvalidArgumentException when the value is missing or not a
+     *                                   plain non-negative integer (int or digit-only string)
+     */
+    private static function nonNegativeInt(array $item, string $key, bool $allowZero = true): int
+    {
+        $value = $item[$key] ?? null;
+        $valid = (is_int($value) && $value >= 0) || (is_string($value) && preg_match('/\A\d+\z/', $value) === 1);
+
+        if (! $valid || (! $allowZero && (int) $value === 0)) {
+            throw new \InvalidArgumentException(
+                "SIPP statistics row field '{$key}' is missing or not a non-negative integer.",
+            );
+        }
+
+        return (int) $value;
     }
 
     /**
@@ -86,7 +123,8 @@ class SippApiRowMapper
         $party = null;
 
         if (($item['pihak_dipublikasikan'] ?? false) === true
-            && isset($item['pihak']) && is_string($item['pihak']) && $item['pihak'] !== '') {
+            && isset($item['pihak']) && is_string($item['pihak']) && $item['pihak'] !== ''
+        ) {
             $label = isset($item['pihak_label']) && is_string($item['pihak_label']) && $item['pihak_label'] !== ''
                 ? $item['pihak_label'].': '
                 : '';

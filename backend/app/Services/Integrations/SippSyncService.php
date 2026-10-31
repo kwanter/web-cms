@@ -10,15 +10,16 @@ use App\Services\Cache\PublicCacheInvalidator;
 use App\Services\Integrations\Sipp\SippApiRowMapper;
 use App\Services\Integrations\Sipp\SippHtmlParser;
 use App\Services\Integrations\Sipp\SippScheduleRepository;
+use App\Services\Integrations\Sipp\SippStatisticsPolicy;
 use App\Services\Integrations\Sipp\SippSyncCoordinator;
 use App\Support\Net\HostDiagnostics;
 use App\Support\Net\SafeOutboundUrl;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Validator;
-use Illuminate\Support\Str;
 use Throwable;
 
 /**
@@ -153,8 +154,10 @@ class SippSyncService
     /** Capture a validated date snapshot before releasing the synchronization lock. */
     public function syncDateForPush(string $date): SippDateSnapshot
     {
-        if (! preg_match('/\A[0-9]{4}-[0-9]{2}-[0-9]{2}\z/', $date)
-            || ! checkdate((int) substr($date, 5, 2), (int) substr($date, 8, 2), (int) substr($date, 0, 4))) {
+        if (
+            ! preg_match('/\A[0-9]{4}-[0-9]{2}-[0-9]{2}\z/', $date)
+            || ! checkdate((int) substr($date, 5, 2), (int) substr($date, 8, 2), (int) substr($date, 0, 4))
+        ) {
             throw new \InvalidArgumentException('Invalid date format, expected Y-m-d.');
         }
 
@@ -532,7 +535,8 @@ class SippSyncService
             $total = data_get($payload, 'meta.total');
             $reportedPage = data_get($payload, 'meta.page');
             $pageSize = data_get($payload, 'meta.per_page');
-            if (! is_array($data) || ! array_is_list($data)
+            if (
+                ! is_array($data) || ! array_is_list($data)
                 || ! is_int($pages) || $pages < 0 || $pages > 10
                 || ! is_int($total) || $total < 0
                 || ! is_int($pageSize) || $pageSize < 1 || $pageSize > 50
@@ -540,7 +544,8 @@ class SippSyncService
                 || ($page > 1 && ($pages !== $totalPages || $total !== $expectedTotal || $pageSize !== $expectedPageSize))
                 || ($pages === 0 && ($total !== 0 || $data !== []))
                 || count($data) > $pageSize
-                || ($pages > 1 && $data === [])) {
+                || ($pages > 1 && $data === [])
+            ) {
                 throw new \RuntimeException('SIPP API snapshot has invalid or incomplete pagination/data.');
             }
 
@@ -605,76 +610,90 @@ class SippSyncService
         return $this->parser->parsePage($html, $sourceUrl, $requestedDate);
     }
 
-    /** Scrape statistik perkara from SIPP and upsert into case_statistics. */
+    /**
+     * Sync statistik perkara for one period from the authoritative SIPP
+     * statistics API snapshot and reconcile the staging period to it.
+     *
+     * Fail closed: HTML fallback loses classification IDs and can disclose
+     * figures suppressed by the source API.
+     */
     public function syncStatistics(string $month, string $year): int
     {
-        $baseUrl = IntegrationSettings::sippScheduleUrl();
-        $statsUrl = Str::replaceLast('/list_jadwal_sidang', '/statistik_perkara', $baseUrl);
-
-        return $this->runCoordinator->run(
-            'sipp_stats',
-            $statsUrl,
-            fn (): int => $this->fetchStatistics($statsUrl, $month, $year),
-        );
-    }
-
-    protected function fetchStatistics(string $statsUrl, string $month, string $year): int
-    {
-        $apiKey = IntegrationSettings::sippApiKey();
-
-        if ($apiKey !== '') {
-            try {
-                return $this->fetchStatisticsViaApi($apiKey, $month, $year);
-            } catch (Throwable $apiException) {
-                Log::warning('SIPP statistics API failed; falling back to HTML scraping.', [
-                    'month' => $month,
-                    'year' => $year,
-                    'error' => $apiException->getMessage(),
-                ]);
-            }
-        }
-
-        try {
-            return $this->scrapeStatistics($statsUrl, $month, $year);
-        } catch (Throwable $scrapeException) {
-            $diagnostic = HostDiagnostics::describe($statsUrl);
-
-            throw new \RuntimeException(
-                'Scrape statistik gagal: '.$scrapeException->getMessage()
-                .($diagnostic !== null ? " [{$diagnostic}]" : ''),
-                (int) $scrapeException->getCode(),
-                $scrapeException,
-            );
-        }
+        return count($this->syncStatisticsSnapshot($month, $year)->rows);
     }
 
     /**
-     * Primary source: the SIPP web JSON API (api/v1/statistik-perkara), one
-     * GET per period. Suppressed classifications (e.g. Pidana Anak) arrive
-     * blanked with disuppress=true and are skipped — never stored.
+     * Full snapshot run for the push runner: reconciles staging exactly like
+     * syncStatistics() and returns the validated snapshot so the production
+     * payload is built from source rows, never a mutable staging reread.
+     *
+     * @throws \InvalidArgumentException on an invalid period request
+     * @throws \RuntimeException when the source is unavailable or incomplete
      */
-    protected function fetchStatisticsViaApi(string $apiKey, string $month, string $year): int
+    public function syncStatisticsSnapshot(string $month, string $year): SippStatisticsSnapshot
     {
-        $apiUrl = IntegrationSettings::sippApiUrl();
-        $statistikUrl = Str::replaceLast('/jadwal-sidang', '/statistik-perkara', $apiUrl);
+        [$monthInt, $yearInt, $period] = $this->normalizeStatisticsPeriod($month, $year);
 
-        if ($statistikUrl === $apiUrl) {
-            throw new \RuntimeException('sipp_api_url does not point at the jadwal-sidang endpoint; cannot derive the statistics URL.');
+        $sourceUrl = IntegrationSettings::sippStatisticsUrl();
+        $snapshot = null;
+
+        $this->runCoordinator->run('sipp_stats', $sourceUrl, function () use ($monthInt, $yearInt, $period, &$snapshot): int {
+            $snapshot = $this->fetchStatisticsSnapshot($monthInt, $yearInt, $period);
+
+            return $this->reconcileStatisticsPeriod($snapshot);
+        });
+
+        return $snapshot;
+    }
+
+    /** @return array{0:int, 1:int, 2:string} month, year, YYYY-MM period */
+    private function normalizeStatisticsPeriod(string $month, string $year): array
+    {
+        $monthInt = (int) $month;
+        $yearInt = (int) $year;
+
+        if (
+            ! preg_match('/\A\d{1,2}\z/', $month) || $monthInt < 1 || $monthInt > 12
+            || ! preg_match('/\A\d{4}\z/', $year)
+        ) {
+            throw new \InvalidArgumentException('Invalid statistics period: month must be 01-12, year a four-digit number.');
         }
 
+        return [$monthInt, $yearInt, sprintf('%04d-%02d', $yearInt, $monthInt)];
+    }
+
+    /**
+     * GET one period from the configured statistics endpoint and validate the
+     * envelope before anything is written.
+     *
+     * Validate the unfiltered monthly period, unique source IDs, and the
+     * published sisa total. These checks cannot detect omission of a
+     * zero-sisa classification by the source server.
+     *
+     * @throws \RuntimeException when the source is unavailable, malformed or incomplete
+     */
+    protected function fetchStatisticsSnapshot(int $month, int $year, string $period): SippStatisticsSnapshot
+    {
+        $apiKey = IntegrationSettings::sippApiKey();
+
+        if ($apiKey === '') {
+            throw new \RuntimeException('SIPP statistics sync requires sipp_api_key; there is no fallback source for authoritative snapshots.');
+        }
+
+        $sourceUrl = IntegrationSettings::sippStatisticsUrl();
+
         $response = Http::timeout(20)
-            ->withOptions($this->guardOptions($statistikUrl))
+            ->withOptions($this->guardOptions($sourceUrl))
             ->acceptJson()
             ->withHeaders(['X-API-KEY' => $apiKey])
-            ->get($statistikUrl, [
+            ->get($sourceUrl, [
                 'tahun' => $year,
-                'bulan' => (int) $month,
+                'bulan' => $month,
             ]);
 
+        // mod_evasive answers a plain-HTML 403 before the application runs.
         $contentType = (string) $response->header('Content-Type');
-        $body = $response->body();
-
-        if (! str_contains($contentType, 'json') || str_starts_with(ltrim($body), '<')) {
+        if (! str_contains($contentType, 'json') || str_starts_with(ltrim($response->body()), '<')) {
             throw new \RuntimeException("SIPP statistics API returned non-JSON ({$contentType}); the web server's flood protection likely tripped.");
         }
 
@@ -682,68 +701,120 @@ class SippSyncService
 
         $payload = $response->json();
 
-        if (! is_array($payload) || ($payload['status'] ?? false) !== true) {
+        if (
+            ! is_array($payload)
+            || ($payload['status'] ?? false) !== true
+        ) {
             $code = is_array($payload) ? (string) data_get($payload, 'error.code', 'UNKNOWN') : 'UNKNOWN';
 
             throw new \RuntimeException("SIPP statistics API error ({$code}).");
         }
 
-        $period = "{$year}-{$month}";
-        $synced = 0;
+        $meta = $payload['meta'] ?? null;
+        $data = $payload['data'] ?? null;
 
-        foreach (data_get($payload, 'data', []) as $item) {
+        if (
+            ! is_array($meta)
+            || ($meta['periode'] ?? null) !== 'bulan'
+            || ! array_key_exists('klasifikasi', $meta) || $meta['klasifikasi'] !== null
+            || ! self::isSourceInt($meta['tahun'] ?? null)
+            || (int) $meta['tahun'] !== $year
+            || ! self::isSourceInt($meta['bulan'] ?? null)
+            || (int) $meta['bulan'] !== $month
+            || ! self::isSourceInt($meta['total_sisa'] ?? null)
+            || ! is_array($data) || ! array_is_list($data) || $data === []
+        ) {
+            throw new \RuntimeException('SIPP statistics API snapshot has an invalid envelope: meta must confirm periode=bulan, echo the requested tahun/bulan, carry total_sisa, and data must be a non-empty list.');
+        }
+
+        $rows = [];
+        $seenIds = [];
+        $suppressedIds = [];
+        $suppressedCount = 0;
+
+        foreach ($data as $item) {
             if (! is_array($item)) {
-                continue;
+                throw new \RuntimeException('SIPP statistics API snapshot contains a non-object row.');
             }
 
+            // Throws on any row that is neither valid-published nor suppressed.
             $row = SippApiRowMapper::statisticsRowFromApi($item, $period);
 
+            $id = (int) $item['klasifikasi'];
+            if (isset($seenIds[$id])) {
+                throw new \RuntimeException("SIPP statistics API snapshot contains duplicate classification ID {$id}.");
+            }
+            $seenIds[$id] = true;
+
             if ($row === null) {
+                $suppressedIds[] = $id;
+                $suppressedCount++;
+
                 continue;
             }
 
-            CaseStatistic::query()->upsert(
-                $row,
-                ['period', 'case_type', 'classification'],
-                array_intersect_key($row, array_flip(['sisa_bulan_lalu', 'perkara_masuk', 'putus', 'minutasi', 'belum_minutasi', 'sisa'])),
-            );
-            $synced++;
+            $rows[] = $row;
         }
 
-        return $synced;
+        if ($rows === []) {
+            throw new \RuntimeException('SIPP statistics snapshot has no published rows; reconciliation refused.');
+        }
+
+        if (! SippStatisticsPolicy::matchesSourceIds(array_column($rows, 'sipp_classification_id'), $suppressedIds)) {
+            throw new \RuntimeException('SIPP statistics classification IDs or suppression status differ from the approved manifest.');
+        }
+
+        $totalSisa = (int) $meta['total_sisa'];
+        $publishedSisa = array_sum(array_column($rows, 'sisa'));
+
+        if ($publishedSisa !== $totalSisa) {
+            throw new \RuntimeException("SIPP statistics API snapshot is incomplete: published sisa sums to {$publishedSisa}, meta.total_sisa says {$totalSisa}.");
+        }
+
+        return new SippStatisticsSnapshot(
+            period: $period,
+            year: $year,
+            month: $month,
+            sourceUrl: $sourceUrl,
+            rows: $rows,
+            suppressedCount: $suppressedCount,
+            totalSisa: $totalSisa,
+        );
     }
 
-    protected function scrapeStatistics(string $statsUrl, string $month, string $year): int
+    /** @param  mixed  $value  integer, or a digit-only string from a loosely typed deployment */
+    private static function isSourceInt(mixed $value): bool
     {
-        // SSRF guard: DNS pin + reject private/internal hosts and redirects.
-        $response = Http::timeout(20)
-            ->withOptions($this->guardOptions($statsUrl))
-            ->asForm()
-            ->post($statsUrl, [
-                'bulan' => $month,
-                'tahun' => $year,
-            ]);
+        return (is_int($value) && $value >= 0) || (is_string($value) && preg_match('/\A\d+\z/', $value) === 1);
+    }
 
-        if ($response->redirect()) {
-            throw new \RuntimeException("SIPP stats URL {$statsUrl} returned a redirect; redirects are not allowed.");
-        }
+    /**
+     * Transactionally make staging exactly the snapshot for this period:
+     * upsert the published rows on (period, sipp_classification_id), then
+     * delete every other row of the same period — stale source rows and
+     * manual leftovers alike. Other periods are never touched, and a failed
+     * upsert rolls back before any deletion runs.
+     */
+    private function reconcileStatisticsPeriod(SippStatisticsSnapshot $snapshot): int
+    {
+        $rows = $snapshot->rows;
 
-        $response->throw();
-
-        $period = "{$year}-{$month}";
-        $rows = $this->parser->extractStatisticRows($response->body());
-        $synced = 0;
-
-        foreach ($rows as $row) {
+        DB::transaction(function () use ($snapshot, $rows): void {
             CaseStatistic::query()->upsert(
-                array_merge($row, ['period' => $period]),
-                ['period', 'case_type', 'classification'],
-                array_intersect_key($row, array_flip(['sisa_bulan_lalu', 'perkara_masuk', 'putus', 'minutasi', 'belum_minutasi', 'sisa'])),
+                $rows,
+                ['period', 'sipp_classification_id'],
+                ['case_type', 'classification', 'sisa_bulan_lalu', 'perkara_masuk', 'putus', 'minutasi', 'belum_minutasi', 'sisa'],
             );
-            $synced++;
-        }
 
-        return $synced;
+            CaseStatistic::query()
+                ->where('period', $snapshot->period)
+                ->where(fn ($query) => $query
+                    ->whereNotIn('sipp_classification_id', array_column($rows, 'sipp_classification_id'))
+                    ->orWhereNull('sipp_classification_id'))
+                ->delete();
+        });
+
+        return count($rows);
     }
 
     /**

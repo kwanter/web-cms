@@ -63,7 +63,11 @@ class CmsOriginGuardTest extends TestCase
     {
         parent::setUp();
 
-        config(['app.url' => 'https://api.pn-tanahgrogot.go.id']);
+        config([
+            'app.url' => 'https://api.pn-tanahgrogot.go.id',
+            'sipp_statistics.published_ids' => [34],
+            'sipp_statistics.suppressed_ids' => [],
+        ]);
 
         User::factory()->create([
             'nip' => self::ADMIN_NIP,
@@ -500,10 +504,13 @@ class CmsOriginGuardTest extends TestCase
     private function caseStatisticsPayload(): array
     {
         return [
+            'snapshot' => 'sipp-statistics-snapshot/v1',
             'period' => '2026-10',
+            'total_sisa' => 5,
             'rows' => [[
                 'case_type' => 'perdata',
                 'classification' => 'Gugatan',
+                'sipp_classification_id' => 34,
                 'sisa_bulan_lalu' => 3,
                 'perkara_masuk' => 4,
                 'putus' => 2,

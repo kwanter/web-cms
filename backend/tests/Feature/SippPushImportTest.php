@@ -18,14 +18,25 @@ use Tests\TestCase;
 
 /**
  * Push-import endpoints: an office-LAN machine fetches SIPP (which the
- * hosting cannot reach) and POSTs the result to production. Semantics must
- * match the local SIPP sync: upsert + bump last_seen_at, deactivate rows the
- * confident fetch no longer returns, record an IntegrationRun, and bust the
- * public caches.
+ * hosting cannot reach) and POSTs the result to production. Schedules push a
+ * rolling window (upsert + bump last_seen_at, deactivate rows the confident
+ * fetch no longer returns); statistics push a versioned complete snapshot
+ * that atomically replaces the requested period only. Both record an
+ * IntegrationRun and bust the public caches.
  */
 class SippPushImportTest extends TestCase
 {
     use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        config([
+            'sipp_statistics.published_ids' => [33, 34],
+            'sipp_statistics.suppressed_ids' => [118],
+        ]);
+    }
 
     private function adminToken(): string
     {
@@ -126,73 +137,279 @@ class SippPushImportTest extends TestCase
             ->assertStatus(403);
     }
 
-    public function test_statistics_push_import_upserts_and_records_a_run(): void
+    /**
+     * Versioned complete-snapshot contract: a payload without the exact
+     * `snapshot` marker is an old producer and must never reconcile (delete)
+     * anything. Rows are keyed by the source classification ID because SIPP
+     * labels duplicate across distinct IDs (33/34).
+     */
+    private function snapshotPayload(string $period = '2026-10', ?array $rows = null): array
+    {
+        $rows ??= [
+            [
+                'case_type' => 'perdata',
+                'classification' => 'Lain-lain',
+                'sipp_classification_id' => 33,
+                'sisa_bulan_lalu' => 1,
+                'perkara_masuk' => 2,
+                'putus' => 1,
+                'minutasi' => 1,
+                'belum_minutasi' => 0,
+                'sisa' => 1,
+            ],
+            [
+                'case_type' => 'perdata',
+                'classification' => 'Lain-lain',
+                'sipp_classification_id' => 34,
+                'sisa_bulan_lalu' => 0,
+                'perkara_masuk' => 3,
+                'putus' => 2,
+                'minutasi' => 2,
+                'belum_minutasi' => 1,
+                'sisa' => 0,
+            ],
+        ];
+
+        return [
+            'snapshot' => 'sipp-statistics-snapshot/v1',
+            'period' => $period,
+            'total_sisa' => array_sum(array_column($rows, 'sisa')),
+            'rows' => $rows,
+        ];
+    }
+
+    /** Legacy/manual row: no source classification ID, name-keyed. */
+    private function legacyRow(string $period, string $classification, int $sisa): CaseStatistic
+    {
+        return CaseStatistic::query()->create([
+            'period' => $period,
+            'case_type' => 'perdata',
+            'classification' => $classification,
+            'sisa_bulan_lalu' => 0,
+            'perkara_masuk' => 0,
+            'putus' => 0,
+            'minutasi' => 0,
+            'belum_minutasi' => 0,
+            'sisa' => $sisa,
+        ]);
+    }
+
+    public function test_snapshot_import_reconciles_the_period_atomically(): void
     {
         $token = $this->adminToken();
+
+        $staleManual = $this->legacyRow('2026-10', 'Manual lama', 7);
+        $previousPeriod = $this->legacyRow('2026-09', 'Gugatan', 4);
 
         Cache::put('homepage:payload', ['stale' => true], now()->addHour());
 
         $this->withHeader('Authorization', "Bearer {$token}")
-            ->postJson('/api/v1/admin/case-statistics/import', [
-                'period' => '2026-10',
-                'rows' => [[
-                    'case_type' => 'perdata',
-                    'classification' => 'Gugatan',
-                    'sisa_bulan_lalu' => 3,
-                    'perkara_masuk' => 4,
-                    'putus' => 2,
-                    'minutasi' => 2,
-                    'belum_minutasi' => 0,
-                    'sisa' => 5,
-                ]],
-            ])
+            ->postJson('/api/v1/admin/case-statistics/import', $this->snapshotPayload())
             ->assertOk()
             ->assertJsonPath('status', 'success')
-            ->assertJsonPath('rows_upserted', 1);
+            ->assertJsonPath('rows_reconciled', 2);
 
+        // The reconciled period holds exactly the snapshot rows, identified
+        // by source ID — the duplicated label alone cannot distinguish them —
+        // and the stale manual row inside the period is gone.
+        $remaining = CaseStatistic::query()
+            ->where('period', '2026-10')
+            ->orderBy('sipp_classification_id')
+            ->get();
+
+        $this->assertSame([33, 34], $remaining->pluck('sipp_classification_id')->all());
+        $this->assertSame(['Lain-lain', 'Lain-lain'], $remaining->pluck('classification')->all());
+        $this->assertFalse($remaining->pluck('id')->contains($staleManual->getKey()));
+        $this->assertSame(3, (int) $remaining->firstWhere('sipp_classification_id', 34)->perkara_masuk);
+
+        // No collateral damage outside the requested period.
         $this->assertDatabaseHas('case_statistics', [
-            'period' => '2026-10',
-            'case_type' => 'perdata',
+            'id' => $previousPeriod->getKey(),
+            'period' => '2026-09',
             'classification' => 'Gugatan',
-            'sisa' => 5,
+            'sisa' => 4,
         ]);
+        $this->assertSame(1, CaseStatistic::query()->where('period', '2026-09')->count());
 
         $this->assertDatabaseHas('integration_runs', [
             'integration_name' => 'sipp_stats',
             'status' => 'success',
         ]);
-        $this->assertFalse(Cache::has('homepage:payload'));
+        $this->assertFalse(Cache::has('homepage:payload'), 'Snapshot import must bust public caches.');
+    }
 
-        // Re-push updates in place instead of duplicating.
+    public function test_snapshot_import_replaces_the_previous_snapshot_on_repush(): void
+    {
+        $token = $this->adminToken();
+
+        $payload = $this->snapshotPayload();
+
+        $this->withHeader('Authorization', "Bearer {$token}")
+            ->postJson('/api/v1/admin/case-statistics/import', $payload)
+            ->assertOk();
+
+        $payload['rows'][0] = array_merge($payload['rows'][0], [
+            'perkara_masuk' => 9,
+            'sisa' => 10,
+        ]);
+        $payload['total_sisa'] = 10;
+
+        $this->withHeader('Authorization', "Bearer {$token}")
+            ->postJson('/api/v1/admin/case-statistics/import', $payload)
+            ->assertOk()
+            ->assertJsonPath('rows_reconciled', 2);
+
+        $remaining = CaseStatistic::query()->where('period', '2026-10')->get();
+
+        $this->assertSame(2, $remaining->count());
+        $this->assertSame(9, (int) $remaining->firstWhere('sipp_classification_id', 33)->perkara_masuk);
+        $this->assertSame(10, (int) $remaining->firstWhere('sipp_classification_id', 33)->sisa);
+    }
+
+    public function test_snapshot_import_rejects_old_format_without_marker_and_modifies_nothing(): void
+    {
+        $token = $this->adminToken();
+        $existing = $this->legacyRow('2026-10', 'Manual lama', 7);
+
+        // An old producer omits the snapshot marker: refuse the request
+        // instead of letting an ambiguous payload delete reconciled data.
         $this->withHeader('Authorization', "Bearer {$token}")
             ->postJson('/api/v1/admin/case-statistics/import', [
                 'period' => '2026-10',
                 'rows' => [[
                     'case_type' => 'perdata',
-                    'classification' => 'Gugatan',
-                    'sisa_bulan_lalu' => 3,
-                    'perkara_masuk' => 9,
-                    'putus' => 2,
-                    'minutasi' => 2,
+                    'classification' => 'Manual lama',
+                    'sisa_bulan_lalu' => 0,
+                    'perkara_masuk' => 0,
+                    'putus' => 0,
+                    'minutasi' => 0,
                     'belum_minutasi' => 0,
-                    'sisa' => 10,
+                    'sisa' => 7,
                 ]],
             ])
-            ->assertOk();
+            ->assertStatus(422)
+            ->assertJsonValidationErrors(['snapshot']);
 
-        $this->assertSame(1, CaseStatistic::query()->where('period', '2026-10')->count());
-        $this->assertSame(9, (int) CaseStatistic::query()->where('period', '2026-10')->value('perkara_masuk'));
+        $this->assertDatabaseHas('case_statistics', ['id' => $existing->getKey(), 'sisa' => 7]);
+        $this->assertSame(0, IntegrationRun::query()->count());
     }
 
-    public function test_statistics_push_import_validates_case_type(): void
+    public function test_statistics_import_rejects_suppressed_id_without_deleting_rows(): void
+    {
+        config([
+            'sipp_statistics.published_ids' => [33, 34],
+            'sipp_statistics.suppressed_ids' => [118],
+        ]);
+        $token = $this->adminToken();
+        $existing = $this->legacyRow('2026-10', 'Manual lama', 7);
+        $payload = $this->snapshotPayload();
+        $payload['rows'][0]['sipp_classification_id'] = 118;
+
+        $this->withHeader('Authorization', "Bearer {$token}")
+            ->postJson('/api/v1/admin/case-statistics/import', $payload)
+            ->assertStatus(422)
+            ->assertJsonValidationErrors(['rows']);
+
+        $this->assertDatabaseHas('case_statistics', ['id' => $existing->getKey(), 'sisa' => 7]);
+        $this->assertDatabaseMissing('case_statistics', ['sipp_classification_id' => 118]);
+    }
+
+    public function test_statistics_import_rejects_a_mismatched_total_without_deleting_rows(): void
+    {
+        $token = $this->adminToken();
+        $existing = $this->legacyRow('2026-10', 'Manual lama', 7);
+        $payload = $this->snapshotPayload();
+        $payload['total_sisa'] = 99;
+
+        $this->withHeader('Authorization', "Bearer {$token}")
+            ->postJson('/api/v1/admin/case-statistics/import', $payload)
+            ->assertStatus(422)
+            ->assertJsonValidationErrors(['total_sisa']);
+
+        $this->assertDatabaseHas('case_statistics', ['id' => $existing->getKey(), 'sisa' => 7]);
+    }
+
+    public function test_statistics_import_requires_the_published_total(): void
+    {
+        $token = $this->adminToken();
+        $existing = $this->legacyRow('2026-10', 'Manual lama', 7);
+        $payload = $this->snapshotPayload();
+        unset($payload['total_sisa']);
+
+        $this->withHeader('Authorization', "Bearer {$token}")
+            ->postJson('/api/v1/admin/case-statistics/import', $payload)
+            ->assertStatus(422)
+            ->assertJsonValidationErrors(['total_sisa']);
+
+        $this->assertDatabaseHas('case_statistics', ['id' => $existing->getKey(), 'sisa' => 7]);
+    }
+
+    public function test_snapshot_import_rejects_empty_rows(): void
+    {
+        $token = $this->adminToken();
+        $existing = $this->legacyRow('2026-10', 'Manual lama', 7);
+
+        // An empty snapshot is not a trustworthy "delete everything" signal.
+        $this->withHeader('Authorization', "Bearer {$token}")
+            ->postJson('/api/v1/admin/case-statistics/import', $this->snapshotPayload(rows: []))
+            ->assertStatus(422)
+            ->assertJsonValidationErrors(['rows']);
+
+        $this->assertDatabaseHas('case_statistics', ['id' => $existing->getKey(), 'sisa' => 7]);
+        $this->assertSame(0, IntegrationRun::query()->count());
+    }
+
+    public function test_snapshot_import_rejects_duplicate_classification_ids(): void
+    {
+        $token = $this->adminToken();
+        $existing = $this->legacyRow('2026-10', 'Manual lama', 7);
+
+        $rows = $this->snapshotPayload()['rows'];
+        $rows[1]['sipp_classification_id'] = 33;
+
+        $this->withHeader('Authorization', "Bearer {$token}")
+            ->postJson('/api/v1/admin/case-statistics/import', $this->snapshotPayload(rows: $rows))
+            ->assertStatus(422)
+            ->assertJsonValidationErrors(['rows']);
+
+        $this->assertDatabaseHas('case_statistics', ['id' => $existing->getKey(), 'sisa' => 7]);
+        $this->assertSame(0, IntegrationRun::query()->count());
+    }
+
+    public function test_snapshot_import_rejects_missing_or_nonpositive_classification_ids(): void
+    {
+        $token = $this->adminToken();
+        $existing = $this->legacyRow('2026-10', 'Manual lama', 7);
+
+        $missingId = array_values($this->snapshotPayload()['rows']);
+        unset($missingId[0]['sipp_classification_id']);
+
+        $this->withHeader('Authorization', "Bearer {$token}")
+            ->postJson('/api/v1/admin/case-statistics/import', $this->snapshotPayload(rows: $missingId))
+            ->assertStatus(422)
+            ->assertJsonValidationErrors(['rows.0.sipp_classification_id']);
+
+        $zeroId = $this->snapshotPayload()['rows'];
+        $zeroId[0]['sipp_classification_id'] = 0;
+
+        $this->withHeader('Authorization', "Bearer {$token}")
+            ->postJson('/api/v1/admin/case-statistics/import', $this->snapshotPayload(rows: $zeroId))
+            ->assertStatus(422)
+            ->assertJsonValidationErrors(['rows.0.sipp_classification_id']);
+
+        $this->assertDatabaseHas('case_statistics', ['id' => $existing->getKey(), 'sisa' => 7]);
+        $this->assertSame(0, IntegrationRun::query()->count());
+    }
+
+    public function test_snapshot_import_validates_case_type(): void
     {
         $token = $this->adminToken();
 
+        $rows = $this->snapshotPayload()['rows'];
+        $rows[0]['case_type'] = 'pidana_anak';
+
         $this->withHeader('Authorization', "Bearer {$token}")
-            ->postJson('/api/v1/admin/case-statistics/import', [
-                'period' => '2026-10',
-                'rows' => [['case_type' => 'pidana_anak', 'classification' => 'X']],
-            ])
+            ->postJson('/api/v1/admin/case-statistics/import', $this->snapshotPayload(rows: $rows))
             ->assertStatus(422)
             ->assertJsonValidationErrors(['rows.0.case_type']);
     }
@@ -227,10 +444,12 @@ class SippPushImportTest extends TestCase
         // Absence of StartSession below is what makes a session impossible.
         $router = app('router');
 
-        foreach ([
-            '/api/v1/admin/sipp-schedules/import',
-            '/api/v1/admin/case-statistics/import',
-        ] as $uri) {
+        foreach (
+            [
+                '/api/v1/admin/sipp-schedules/import',
+                '/api/v1/admin/case-statistics/import',
+            ] as $uri
+        ) {
             $route = Route::getRoutes()->match(Request::create($uri, 'POST'));
 
             $declared = $route->gatherMiddleware();

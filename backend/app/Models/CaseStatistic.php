@@ -14,6 +14,7 @@ class CaseStatistic extends Model
         'period',
         'case_type',
         'classification',
+        'sipp_classification_id',
         'sisa_bulan_lalu',
         'perkara_masuk',
         'putus',
@@ -23,6 +24,7 @@ class CaseStatistic extends Model
     ];
 
     protected $casts = [
+        'sipp_classification_id' => 'integer',
         'sisa_bulan_lalu' => 'integer',
         'perkara_masuk' => 'integer',
         'putus' => 'integer',

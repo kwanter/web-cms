@@ -1886,10 +1886,42 @@
                 }
             }
         },
+        "/admin/case-statistics/import-capabilities": {
+            "get": {
+                "operationId": "caseStatistic.importCapabilities",
+                "tags": [
+                    "CaseStatistic"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "snapshot": {
+                                            "type": "string",
+                                            "const": "sipp-statistics-snapshot/v1"
+                                        }
+                                    },
+                                    "required": [
+                                        "snapshot"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
         "/admin/case-statistics/import": {
             "post": {
                 "operationId": "caseStatistic.import",
-                "summary": "Push-import: accept statistics fetched by a machine that CAN reach SIPP\n(office LAN). Upsert semantics match the local sync \u2014 existing\n(period, case_type, classification) rows are updated, not duplicated",
+                "summary": "Push-import: accept statistics fetched by a machine that CAN reach SIPP\n(office LAN) as a versioned COMPLETE snapshot for one period. The exact\n`snapshot` marker gates reconciliation \u2014 payloads without it (old\nproducers) are rejected before any write, so a legacy upsert can never\ntrigger the period delete. Rows are keyed by the source classification\nID because SIPP labels duplicate across distinct IDs (33/34). All\nvalidation, including ID uniqueness, runs before the transaction; the\ntransaction then replaces only the requested period (stale and manual\nrows inside it included, per the approved reconciliation contract) and\ncommits atomically \u2014 other periods are never touched",
                 "tags": [
                     "CaseStatistic"
                 ],
@@ -1900,9 +1932,19 @@
                             "schema": {
                                 "type": "object",
                                 "properties": {
+                                    "snapshot": {
+                                        "type": "string",
+                                        "enum": [
+                                            "sipp-statistics-snapshot/v1"
+                                        ]
+                                    },
                                     "period": {
                                         "type": "string",
                                         "pattern": "^\\d{4}-\\d{2}$"
+                                    },
+                                    "total_sisa": {
+                                        "type": "integer",
+                                        "minimum": 0
                                     },
                                     "rows": {
                                         "type": "array",
@@ -1919,6 +1961,10 @@
                                                 "classification": {
                                                     "type": "string",
                                                     "maxLength": 255
+                                                },
+                                                "sipp_classification_id": {
+                                                    "type": "integer",
+                                                    "minimum": 1
                                                 },
                                                 "sisa_bulan_lalu": {
                                                     "type": "integer",
@@ -1948,6 +1994,7 @@
                                             "required": [
                                                 "case_type",
                                                 "classification",
+                                                "sipp_classification_id",
                                                 "sisa_bulan_lalu",
                                                 "perkara_masuk",
                                                 "putus",
@@ -1956,11 +2003,14 @@
                                                 "sisa"
                                             ]
                                         },
-                                        "maxItems": 100
+                                        "minItems": 1,
+                                        "maxItems": 500
                                     }
                                 },
                                 "required": [
+                                    "snapshot",
                                     "period",
+                                    "total_sisa",
                                     "rows"
                                 ]
                             }
@@ -1979,7 +2029,11 @@
                                             "type": "string",
                                             "const": "success"
                                         },
-                                        "rows_upserted": {
+                                        "snapshot": {
+                                            "type": "string",
+                                            "const": "sipp-statistics-snapshot/v1"
+                                        },
+                                        "rows_reconciled": {
                                             "type": "integer"
                                         },
                                         "period": {
@@ -1991,7 +2045,8 @@
                                     },
                                     "required": [
                                         "status",
-                                        "rows_upserted",
+                                        "snapshot",
+                                        "rows_reconciled",
                                         "period",
                                         "run_id"
                                     ]
@@ -3984,7 +4039,7 @@
                 },
                 "responses": {
                     "200": {
-                        "description": "`GalleryItemResource`",
+                        "description": "A displaced media row and its bytes are deliberately kept: a gallery\nitem references shared library media, and only the media endpoints may\ndestroy it, after their update/delete policy passes.\n\n\n\n`GalleryItemResource`",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -5404,7 +5459,7 @@
                 }
             ],
             "put": {
-                "operationId": "v1.admin.homepageSlide.update_48",
+                "operationId": "v1.admin.homepageSlide.update_49",
                 "description": "Both PUT and PATCH preserve omitted fields. Send both CTA fields as null\nto clear the destination; a half-cleared pair or unsafe URL returns 422\nwithout writes. Replacing an image or activating an inactive slide requires\neligible public media, including confirmed static PNG or WebP; animated or\nindeterminate images return 422. Existing image-less records permit text\nrepair and deactivation without selecting media. Explicit null media IDs\nare not accepted. Use the CMS Origin, session cookie, and CSRF header.",
                 "summary": "Update a slide using merged-state validation",
                 "tags": [
@@ -5520,7 +5575,7 @@
                 ]
             },
             "patch": {
-                "operationId": "v1.admin.homepageSlide.update_49",
+                "operationId": "v1.admin.homepageSlide.update_50",
                 "description": "Both PUT and PATCH preserve omitted fields. Send both CTA fields as null\nto clear the destination; a half-cleared pair or unsafe URL returns 422\nwithout writes. Replacing an image or activating an inactive slide requires\neligible public media, including confirmed static PNG or WebP; animated or\nindeterminate images return 422. Existing image-less records permit text\nrepair and deactivation without selecting media. Explicit null media IDs\nare not accepted. Use the CMS Origin, session cookie, and CSRF header.",
                 "summary": "Update a slide using merged-state validation",
                 "tags": [
@@ -7480,7 +7535,7 @@
                                             ]
                                         },
                                         "total_references": {
-                                            "type": "string"
+                                            "type": "integer"
                                         },
                                         "safe_to_delete": {
                                             "type": "boolean"
@@ -9082,7 +9137,7 @@
                 }
             },
             "delete": {
-                "operationId": "v1.admin.post.destroy_11",
+                "operationId": "v1.admin.post.destroy_12",
                 "tags": [
                     "Post"
                 ],
@@ -9115,7 +9170,7 @@
         },
         "/admin/posts/{post}/restore": {
             "post": {
-                "operationId": "v1.admin.post.restore_12",
+                "operationId": "v1.admin.post.restore_13",
                 "summary": "Restore a soft-deleted post; PostObserver::restored re-cascades the\ngallery items soft-deleted with it",
                 "tags": [
                     "Post"
@@ -9233,7 +9288,7 @@
         },
         "/admin/posts/{post}/preview": {
             "get": {
-                "operationId": "v1.admin.post.preview_14",
+                "operationId": "v1.admin.post.preview_15",
                 "tags": [
                     "Post"
                 ],
@@ -9554,7 +9609,7 @@
                 }
             },
             "delete": {
-                "operationId": "v1.admin.post.destroy_21",
+                "operationId": "v1.admin.post.destroy_22",
                 "tags": [
                     "Post"
                 ],
@@ -9587,7 +9642,7 @@
         },
         "/admin/pages/{post}/restore": {
             "post": {
-                "operationId": "v1.admin.post.restore_22",
+                "operationId": "v1.admin.post.restore_23",
                 "summary": "Restore a soft-deleted post; PostObserver::restored re-cascades the\ngallery items soft-deleted with it",
                 "tags": [
                     "Post"
@@ -9705,7 +9760,7 @@
         },
         "/admin/pages/{post}/preview": {
             "get": {
-                "operationId": "v1.admin.post.preview_24",
+                "operationId": "v1.admin.post.preview_25",
                 "tags": [
                     "Post"
                 ],
@@ -13652,6 +13707,12 @@
                     },
                     "sisa": {
                         "type": "integer"
+                    },
+                    "sipp_classification_id": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ]
                     }
                 },
                 "required": [
@@ -13666,7 +13727,8 @@
                     "putus",
                     "minutasi",
                     "belum_minutasi",
-                    "sisa"
+                    "sisa",
+                    "sipp_classification_id"
                 ],
                 "title": "CaseStatistic"
             },
@@ -13684,6 +13746,12 @@
                     },
                     "classification": {
                         "type": "string"
+                    },
+                    "sipp_classification_id": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ]
                     },
                     "sisa_bulan_lalu": {
                         "type": "integer"
@@ -13723,6 +13791,7 @@
                     "period",
                     "case_type",
                     "classification",
+                    "sipp_classification_id",
                     "sisa_bulan_lalu",
                     "perkara_masuk",
                     "putus",

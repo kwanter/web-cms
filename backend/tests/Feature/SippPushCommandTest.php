@@ -13,6 +13,7 @@ use App\Services\Integrations\SippSyncSummary;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
@@ -40,12 +41,17 @@ class SippPushCommandTest extends TestCase
         config([
             'app.url' => 'https://api.pn-tanahgrogot.go.id',
             'services.cms_api_url' => 'https://api.admin.pn-tanahgrogot.go.id',
+            'sipp_statistics.published_ids' => [1],
+            'sipp_statistics.suppressed_ids' => [],
         ]);
 
-        foreach ([
-            'sipp_api_url' => self::SIPP_API,
-            'sipp_schedule_url' => 'https://1.1.1.1/sipp-base/list_jadwal_sidang',
-        ] as $key => $value) {
+        foreach (
+            [
+                'sipp_api_url' => self::SIPP_API,
+                'sipp_schedule_url' => 'https://1.1.1.1/sipp-base/list_jadwal_sidang',
+                'sipp_statistics_url' => 'https://1.1.1.1/api_statistik_perkara',
+            ] as $key => $value
+        ) {
             Setting::query()->updateOrCreate(
                 ['key' => $key],
                 ['group' => 'integrations', 'value' => $value, 'is_public' => true],
@@ -61,8 +67,14 @@ class SippPushCommandTest extends TestCase
     /** @return array<string,mixed> */
     private function dateItem(string $case = '11/Pdt/2026/PN.Tgt', string $time = '09:00:00'): array
     {
-        return ['no_perkara' => $case, 'tanggal' => self::DATE, 'jam_mulai' => $time,
-            'agenda' => 'Sidang Pertama', 'ruangan' => 'Ruang 1', 'pihak_dipublikasikan' => false];
+        return [
+            'no_perkara' => $case,
+            'tanggal' => self::DATE,
+            'jam_mulai' => $time,
+            'agenda' => 'Sidang Pertama',
+            'ruangan' => 'Ruang 1',
+            'pihak_dipublikasikan' => false,
+        ];
     }
 
     /** @param list<array<string,mixed>> $items */
@@ -70,7 +82,8 @@ class SippPushCommandTest extends TestCase
     {
         Http::fake([
             '1.1.1.1/sipp-api/*' => Http::response($fail ? [] : [
-                'status' => true, 'data' => $items,
+                'status' => true,
+                'data' => $items,
                 'meta' => ['total' => $total ?? count($items), 'total_pages' => $items === [] ? 0 : 1, 'page' => 1, 'per_page' => 50],
             ], $fail ? 500 : 200),
             '1.1.1.1/sipp-base/*' => Http::response('', 500),
@@ -113,8 +126,14 @@ class SippPushCommandTest extends TestCase
     /** @return array<string,array{string}> */
     public static function invalidPushDates(): array
     {
-        return ['empty' => [''], 'day first' => ['15-10-2026'], 'day overflow' => ['2026-02-30'],
-            'month overflow' => ['2026-13-01'], 'partial' => ['2026-10'], 'trailing data' => ["2026-10-15\n"]];
+        return [
+            'empty' => [''],
+            'day first' => ['15-10-2026'],
+            'day overflow' => ['2026-02-30'],
+            'month overflow' => ['2026-13-01'],
+            'partial' => ['2026-10'],
+            'trailing data' => ["2026-10-15\n"],
+        ];
     }
 
     #[DataProvider('invalidPushDates')]
@@ -185,7 +204,8 @@ class SippPushCommandTest extends TestCase
     {
         Http::fake([
             '1.1.1.1/sipp-api/*' => Http::response([
-                'status' => true, 'data' => [$this->dateItem()],
+                'status' => true,
+                'data' => [$this->dateItem()],
                 'meta' => ['total' => 1, 'total_pages' => 1, 'page' => 1, 'per_page' => 50],
             ]),
             '1.1.1.1/prod/*' => Http::response(['message' => 'Import rejected'], $status),
@@ -210,9 +230,9 @@ class SippPushCommandTest extends TestCase
             && ($request->data()['rows'][0]['agenda'] ?? null) === 'Sidang Pertama');
     }
 
-    private function fakeSippAndTarget(): void
+    private function fakeSippAndTarget(bool $supportsSnapshot = true, bool $acknowledgesSnapshot = true): void
     {
-        Http::fake(function (Request $request) {
+        Http::fake(function (Request $request) use ($supportsSnapshot, $acknowledgesSnapshot) {
             $url = $request->url();
 
             if (str_contains($url, 'sipp-api/api/v1/jadwal-sidang')) {
@@ -231,18 +251,19 @@ class SippPushCommandTest extends TestCase
                 ]);
             }
 
-            if (str_contains($url, 'sipp-api/api/v1/statistik-perkara')) {
+            if (str_starts_with($url, 'https://1.1.1.1/api_statistik_perkara')) {
                 return Http::response([
                     'status' => true,
+                    'meta' => ['periode' => 'bulan', 'tahun' => (int) $request['tahun'], 'bulan' => (int) $request['bulan'], 'klasifikasi' => null, 'total_sisa' => 7],
                     'data' => [[
                         'klasifikasi' => 1,
                         'nama' => 'Gugatan',
-                        'sisa_bulan_lalu' => 1,
-                        'masuk' => 2,
-                        'putus' => 3,
-                        'putus_sudah_minutasi' => 3,
+                        'sisa_bulan_lalu' => 5,
+                        'masuk' => 4,
+                        'putus' => 2,
+                        'putus_sudah_minutasi' => 2,
                         'belum_minutasi' => 0,
-                        'sisa' => 0,
+                        'sisa' => 7,
                         'disuppress' => false,
                     ]],
                 ]);
@@ -252,8 +273,16 @@ class SippPushCommandTest extends TestCase
                 return Http::response(['status' => 'success', 'rows_upserted' => 1, 'rows_deactivated' => 0], 200);
             }
 
+            if (str_contains($url, '/prod/api/v1/admin/case-statistics/import-capabilities')) {
+                return $supportsSnapshot
+                    ? Http::response(['snapshot' => 'sipp-statistics-snapshot/v1'])
+                    : Http::response(['message' => 'Not Found'], 404);
+            }
+
             if (str_contains($url, '/prod/api/v1/admin/case-statistics/import')) {
-                return Http::response(['status' => 'success', 'rows_upserted' => 1], 200);
+                return $acknowledgesSnapshot
+                    ? Http::response(['status' => 'success', 'snapshot' => 'sipp-statistics-snapshot/v1', 'period' => '2026-10', 'rows_reconciled' => 1], 200)
+                    : Http::response(['status' => 'success', 'rows_upserted' => 1], 200);
             }
 
             return Http::response('unexpected', 500);
@@ -283,17 +312,127 @@ class SippPushCommandTest extends TestCase
                 );
         });
 
-        // Statistics payload reached production for the requested period.
+        // Statistics payload reached production for the requested period: the
+        // authoritative snapshot contract (marker, period, source IDs).
         Http::assertSent(function (Request $request) {
             if (! str_contains($request->url(), '/prod/api/v1/admin/case-statistics/import')) {
                 return false;
             }
 
-            return ($request->data()['period'] ?? null) === '2026-10'
-                && collect($request->data()['rows'] ?? [])->contains(
+            $payload = $request->data();
+
+            return $request->hasHeader('Authorization', 'Bearer test-token')
+                && ($payload['snapshot'] ?? null) === 'sipp-statistics-snapshot/v1'
+                && ($payload['period'] ?? null) === '2026-10'
+                && ($payload['total_sisa'] ?? null) === 7
+                && collect($payload['rows'] ?? [])->contains(
                     fn (array $row): bool => ($row['classification'] ?? null) === 'Gugatan'
+                        && ($row['sipp_classification_id'] ?? null) === 1
+                        && ($row['sisa'] ?? null) === 7
                 );
         });
+    }
+
+    public function test_statistics_push_sends_the_exact_snapshot_and_never_stale_staging_rows(): void
+    {
+        $this->fakeSippAndTarget();
+        DB::table('case_statistics')->insert([
+            'period' => '2026-10',
+            'case_type' => 'perdata',
+            'classification' => 'STALE LOCAL ROW',
+            'sisa' => 55,
+            'sipp_classification_id' => null,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $this->artisan('sipp:push', [
+            '--target' => self::TARGET,
+            '--token' => 'test-token',
+            '--skip-schedules' => true,
+            '--month' => '10',
+            '--year' => '2026',
+        ])->assertSuccessful();
+
+        // Payload is exactly the source snapshot: one published row, no
+        // staging leftovers resent.
+        Http::assertSent(function (Request $request): bool {
+            if (! str_contains($request->url(), '/prod/api/v1/admin/case-statistics/import')) {
+                return false;
+            }
+
+            $payload = $request->data();
+
+            return ($payload['snapshot'] ?? null) === 'sipp-statistics-snapshot/v1'
+                && count($payload['rows']) === 1
+                && $payload['rows'][0]['classification'] === 'Gugatan'
+                && $payload['rows'][0]['sipp_classification_id'] === 1;
+        });
+        // Staging itself was reconciled to the snapshot for the period.
+        $this->assertDatabaseMissing('case_statistics', ['classification' => 'STALE LOCAL ROW']);
+        $this->assertDatabaseHas('case_statistics', [
+            'period' => '2026-10',
+            'classification' => 'Gugatan',
+            'sipp_classification_id' => 1,
+        ]);
+    }
+
+    public function test_statistics_push_fails_closed_when_the_source_snapshot_is_unavailable(): void
+    {
+        Http::fake(function (Request $request) {
+            if (str_contains($request->url(), 'case-statistics/import-capabilities')) {
+                return Http::response(['snapshot' => 'sipp-statistics-snapshot/v1']);
+            }
+
+            if (str_starts_with($request->url(), 'https://1.1.1.1/api_statistik_perkara')) {
+                return Http::response('<html><body>404</body></html>', 404);
+            }
+
+            return Http::response('unexpected', 500);
+        });
+
+        $this->artisan('sipp:push', [
+            '--target' => self::TARGET,
+            '--token' => 'test-token',
+            '--skip-schedules' => true,
+            '--month' => '10',
+            '--year' => '2026',
+        ])->expectsOutputToContain('Tidak ada yang dikirim')->assertFailed();
+
+        Http::assertNotSent(fn (Request $request): bool => $request->method() === 'POST'
+            && str_contains($request->url(), 'case-statistics/import'));
+        $this->assertDatabaseCount('case_statistics', 0);
+    }
+
+    public function test_statistics_push_refuses_legacy_receiver_before_posting(): void
+    {
+        $this->fakeSippAndTarget(supportsSnapshot: false);
+
+        $this->artisan('sipp:push', [
+            '--target' => self::TARGET,
+            '--token' => 'test-token',
+            '--skip-schedules' => true,
+            '--month' => '10',
+            '--year' => '2026',
+        ])->expectsOutputToContain('tidak mendukung snapshot')->assertFailed();
+
+        Http::assertSent(fn (Request $request): bool => $request->method() === 'GET'
+            && str_contains($request->url(), 'case-statistics/import-capabilities'));
+        Http::assertNotSent(fn (Request $request): bool => $request->method() === 'POST'
+            && str_contains($request->url(), 'case-statistics/import'));
+    }
+
+    public function test_statistics_push_rejects_a_legacy_success_response(): void
+    {
+        $this->fakeSippAndTarget(acknowledgesSnapshot: false);
+
+        $this->artisan('sipp:push', [
+            '--target' => self::TARGET,
+            '--token' => 'test-token',
+            '--skip-schedules' => true,
+            '--month' => '10',
+            '--year' => '2026',
+        ])->expectsOutputToContain('status perubahan belum dapat dipastikan')->assertFailed();
     }
 
     public function test_push_can_skip_statistics(): void
