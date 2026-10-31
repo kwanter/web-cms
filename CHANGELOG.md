@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Frame homepage personnel portraits and adapt the Role Model and Agen
+  Perubahan widget to single-column mobile and paired tablet layouts.
 - Office-LAN SIPP push tokens no longer expire: `sipp:push-token` and the
   dashboard button issue them with a dedicated `sipp:push:long-lived` ability
   that `AppServiceProvider` exempts from `SANCTUM_EXPIRATION`, so the runner
