@@ -10149,3 +10149,160 @@ body[data-motion="reduce"] .public-services__tile:focus-visible {
     transition: none;
   }
 }
+
+/* ── Role Model & Agen Perubahan — portrait frame (2026-10-31) ─────────
+   Overrides the legacy widget rules above: matted portrait frame, editorial
+   name, and a grid that adapts to the sidebar, tablet, and phone widths. */
+.personnel-profile-card {
+  display: grid;
+  gap: 10px;
+  margin-top: 10px;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--surface-strong);
+  box-shadow: 0 10px 24px rgba(78, 30, 16, 0.07);
+  color: var(--text);
+  transition: transform 160ms ease, box-shadow 160ms ease;
+}
+.personnel-profile-card:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-soft);
+}
+.personnel-profile-card__link {
+  display: grid;
+  gap: 12px;
+  color: var(--text);
+  text-decoration: none;
+}
+.personnel-profile-card--legacy {
+  padding: 16px;
+}
+.personnel-profile-card__frame {
+  display: block;
+  padding: 10px;
+  border: 1px solid var(--line);
+  border-radius: calc(var(--radius-md) - 4px);
+  background: linear-gradient(180deg, var(--surface-strong), var(--surface-muted));
+  box-shadow:
+    inset 0 0 0 1px rgba(214, 118, 16, 0.32),
+    inset 0 -20px 34px rgba(78, 30, 16, 0.06);
+}
+.personnel-profile-card__photo {
+  display: block;
+  width: 100%;
+  aspect-ratio: 3 / 4;
+  object-fit: cover;
+  object-position: center;
+  border-radius: calc(var(--radius-sm) - 2px);
+  box-shadow: 0 6px 16px rgba(78, 30, 16, 0.14);
+  transition: transform 240ms ease;
+}
+.personnel-profile-card:hover .personnel-profile-card__photo {
+  transform: scale(1.015);
+}
+.personnel-profile-card__body {
+  display: grid;
+  gap: 4px;
+}
+.personnel-profile-card__category {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  color: var(--brand-deep);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.personnel-profile-card__category::before {
+  content: "";
+  width: 18px;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--brand-gold);
+}
+.personnel-profile-card__name {
+  color: var(--display);
+  font-family: var(--font-display), Georgia, serif;
+  font-size: clamp(1.05rem, 0.95rem + 0.6vw, 1.28rem);
+  font-weight: 400;
+  line-height: 1.25;
+  letter-spacing: 0.01em;
+}
+.personnel-profile-card__position {
+  color: var(--muted);
+  font-size: 0.92rem;
+  line-height: 1.45;
+}
+.personnel-profile-card__period {
+  margin-top: 4px;
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.personnel-profile-controls {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+  margin-top: 10px;
+}
+.personnel-profile-controls__count {
+  color: var(--muted);
+  font-size: 0.82rem;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.personnel-profile-controls button {
+  font-size: 0.86rem;
+  padding: 0 12px;
+}
+.personnel-profile-card__link:focus-visible {
+  outline: 3px solid var(--focus-ring);
+  outline-offset: 2px;
+  border-radius: var(--radius-md);
+}
+.role-model-widget {
+  container-type: inline-size;
+  gap: 12px;
+}
+.role-model-widget__grid {
+  display: grid;
+  gap: 14px;
+}
+@container (min-width: 520px) {
+  .role-model-widget__grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+  }
+}
+@media (max-width: 639px) {
+  .role-model-widget {
+    padding: 16px;
+    gap: 10px;
+  }
+  .personnel-profile-card {
+    padding: 12px;
+  }
+  .personnel-profile-card__frame {
+    max-width: 280px;
+    margin-inline: auto;
+    padding: 8px;
+  }
+  .personnel-profile-card--legacy {
+    padding: 14px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .personnel-profile-card__photo,
+  .personnel-profile-card:hover .personnel-profile-card__photo {
+    transform: none;
+    transition: none;
+  }
+}
