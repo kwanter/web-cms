@@ -1,0 +1,18 @@
+CHANGELOG.md
+  h_00672522f4dbdd 12-13
+frontend/src/app/globals.css
+  h_00672522f4dbdd 10152-10308
+frontend/src/components/public/personnel-profiles-widget.tsx
+  h_00672522f4dbdd 37,39,50,52-60,66-74,76
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "7952dcef6ba1eee3d2d6aa8de7da526bcdda746d",
+  "prompts": {},
+  "humans": {
+    "h_00672522f4dbdd": {
+      "author": "ragrin <kwanterpepen@gmail.com>"
+    }
+  }
+}
