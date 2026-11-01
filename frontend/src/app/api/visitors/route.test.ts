@@ -31,7 +31,10 @@ describe("POST /api/visitors", () => {
       post(JSON.stringify({ path: "/berita/1", referer: "https://example.com/x" })),
     );
     expect(res.status).toBe(202);
-    expect(trackVisitor).toHaveBeenCalledWith("/berita/1", "https://example.com/x");
+    expect(trackVisitor).toHaveBeenCalledWith("/berita/1", "https://example.com/x", {
+      clientIp: "203.0.113.7",
+      userAgent: null,
+    });
   });
 
   it("strips query from path and referer", async () => {
@@ -44,7 +47,29 @@ describe("POST /api/visitors", () => {
       ),
     );
     expect(res.status).toBe(202);
-    expect(trackVisitor).toHaveBeenCalledWith("/berita/1", "https://www.google.com/search");
+    expect(trackVisitor).toHaveBeenCalledWith("/berita/1", "https://www.google.com/search", {
+      clientIp: "203.0.113.7",
+      userAgent: null,
+    });
+  });
+
+  it("forwards the browser identity upstream", async () => {
+    const res = await POST(
+      new Request("http://localhost/api/visitors", {
+        method: "POST",
+        headers: {
+          "cf-connecting-ip": "198.51.100.9",
+          "user-agent": "Mozilla/5.0 (Windows NT 10.0) Chrome/140.0 Safari/537.36",
+        },
+        body: JSON.stringify({ path: "/" }),
+      }),
+    );
+
+    expect(res.status).toBe(202);
+    expect(trackVisitor).toHaveBeenCalledWith("/", undefined, {
+      clientIp: "198.51.100.9",
+      userAgent: "Mozilla/5.0 (Windows NT 10.0) Chrome/140.0 Safari/537.36",
+    });
   });
 
   it("rejects oversized path without forwarding", async () => {

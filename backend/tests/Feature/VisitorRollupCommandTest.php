@@ -3,7 +3,9 @@
 namespace Tests\Feature;
 
 use App\Models\VisitorEvent;
+use App\Services\Visitors\VisitorStatsService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Cache;
 use Tests\TestCase;
 
 class VisitorRollupCommandTest extends TestCase
@@ -61,5 +63,23 @@ class VisitorRollupCommandTest extends TestCase
             'type' => 'total',
             'count' => 3,
         ]);
+    }
+
+    public function test_total_survives_purging_events_older_than_retention(): void
+    {
+        foreach (['a', 'b', 'c'] as $hash) {
+            VisitorEvent::query()->create([
+                'session_hash' => $hash,
+                'path' => '/',
+                'visited_at' => now()->subDays(100),
+            ]);
+        }
+
+        $this->artisan('visitors:rollup')->assertSuccessful();
+        $this->artisan('visitors:purge', ['--days' => 90])->assertSuccessful();
+
+        Cache::forget('visitor_stats:snapshot:'.today()->toDateString());
+
+        $this->assertSame(3, app(VisitorStatsService::class)->snapshot()['total']);
     }
 }

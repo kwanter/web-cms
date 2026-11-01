@@ -605,6 +605,11 @@ export interface SignedCmsRequestOptions {
    * Observer failure fails closed (propagates) so budgets cannot be silently bypassed.
    */
   onAttempt?: SignedAttemptObserver;
+  /**
+   * Extra request headers (e.g. forwarded visitor identity). These are NOT part
+   * of the HMAC string-to-sign; signature headers always take precedence.
+   */
+  headers?: Record<string, string>;
   /** Internal: 1-based attempt index when called from the retry loop. */
   _attempt?: number;
 }
@@ -660,6 +665,7 @@ export async function signedCmsRequest<T>(
 
   const headers: Record<string, string> = {
     Accept: "application/json",
+    ...options.headers,
     ...signed.headers,
   };
   if (method === "POST") {

@@ -12,6 +12,10 @@ use Illuminate\Support\Str;
 
 class VisitorStatsService
 {
+    public const CLIENT_IP_HEADER = 'X-Visitor-IP';
+
+    public const CLIENT_UA_HEADER = 'X-Visitor-UA';
+
     /** @return array{total: int, today: int, week: int, month: int, year: int} */
     public function snapshot(?Carbon $today = null): array
     {
@@ -38,17 +42,18 @@ class VisitorStatsService
         return $snapshot;
     }
 
-    public function sessionHash(Request $request, string $path): string
+    public function sessionHash(Request $request): string
     {
-        // Keyed HMAC over the same logical inputs (IP + UA). The salt makes
-        // the value server-specific so it is not a plain SHA-256 dictionary
-        // target, while remaining deterministic so repeat visits from the
-        // same client/IP+UA still dedupe via COUNT(DISTINCT session_hash).
+        // Keyed HMAC over the same logical inputs (resolved visitor address +
+        // UA). The salt makes the value server-specific so it is not a plain
+        // SHA-256 dictionary target, while remaining deterministic so repeat
+        // visits from the same client/IP+UA still dedupe via
+        // COUNT(DISTINCT session_hash).
         //
         // Input set is IP + UA, deliberately different from ipPseudonym()
         // (IP-only). UA inclusion is what makes this a per-session dedup key
         // rather than a per-IP grouping key — do not unify the two input sets.
-        return $this->hmac($this->pseudonymInputs($request));
+        return $this->hmac($this->clientIp($request).'|'.$this->clientUserAgent($request));
     }
 
     /**
@@ -63,7 +68,7 @@ class VisitorStatsService
      */
     public function ipPseudonym(Request $request): string
     {
-        return $this->hmac($request->ip() ?: 'unknown-ip');
+        return $this->hmac($this->clientIp($request));
     }
 
     /**
@@ -74,7 +79,7 @@ class VisitorStatsService
      */
     public function minimizedUserAgent(Request $request): ?string
     {
-        $ua = trim((string) $request->userAgent());
+        $ua = $this->clientUserAgent($request);
         if ($ua === '') {
             return null;
         }
@@ -103,17 +108,35 @@ class VisitorStatsService
         return rtrim(strtr(base64_encode($raw), '+/', '-_'), '=');
     }
 
-    protected function pseudonymInputs(Request $request): string
+    /**
+     * The Next proxy forwards the browser's address; fall back to the socket peer
+     * for direct/local calls. Invalid values are ignored rather than stored.
+     */
+    private function clientIp(Request $request): string
     {
-        return implode('|', [
-            $request->ip() ?: 'unknown-ip',
-            trim((string) $request->userAgent()),
-        ]);
+        $forwarded = trim((string) $request->header(self::CLIENT_IP_HEADER));
+
+        if ($forwarded !== '' && filter_var($forwarded, FILTER_VALIDATE_IP) !== false) {
+            return $forwarded;
+        }
+
+        return $request->ip() ?: 'unknown-ip';
+    }
+
+    private function clientUserAgent(Request $request): string
+    {
+        $forwarded = $request->header(self::CLIENT_UA_HEADER);
+
+        if (is_string($forwarded)) {
+            return trim($forwarded);
+        }
+
+        return trim((string) $request->userAgent());
     }
 
     public function shouldIgnore(Request $request): bool
     {
-        $userAgent = Str::lower((string) $request->userAgent());
+        $userAgent = Str::lower($this->clientUserAgent($request));
 
         if ($userAgent === '') {
             return false;
@@ -202,8 +225,10 @@ class VisitorStatsService
     /** @return array{total: int, today: int, week: int, month: int, year: int} */
     private function computeSnapshot(Carbon $today): array
     {
+        $storedTotal = (int) (VisitorStat::query()->where('type', 'total')->value('count') ?? 0);
+
         return [
-            'total' => $this->uniqueCount(),
+            'total' => max($this->uniqueCount(), $storedTotal),
             'today' => $this->uniqueCount($today->copy()->startOfDay(), $today->copy()->endOfDay()),
             'week' => $this->uniqueCount($today->copy()->startOfWeek(), $today->copy()->endOfWeek()),
             'month' => $this->uniqueCount($today->copy()->startOfMonth(), $today->copy()->endOfMonth()),
@@ -242,7 +267,7 @@ class VisitorStatsService
 
             $total->update([
                 'date' => null,
-                'count' => $count,
+                'count' => max((int) $total->getAttribute('count'), $count),
             ]);
 
             return;

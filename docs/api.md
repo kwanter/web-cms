@@ -346,6 +346,8 @@ Records a visitor page view event.
 |------|-----|------|----------|-------------|
 | `path` | body | string | Yes | Page path visited (max 255 chars) |
 | `referer` | body | string | No | Referrer URL (max 255 chars) |
+| `X-Visitor-IP` | header | string | No | Browser address forwarded by the signing proxy; must be a valid IPv4/IPv6 literal, ignored otherwise |
+| `X-Visitor-UA` | header | string | No | Browser user agent forwarded by the signing proxy; falls back to the request `User-Agent` |
 
 **Rate Limit**: 10 requests per minute.
 
@@ -359,7 +361,7 @@ Known bot/crawler user agents are filtered and answered with `202`:
 { "status": "ignored" }
 ```
 
-**Notes**: Timestamps are captured server-side. The IP address is stored as a keyed-HMAC pseudonym, the user agent as a coarse family, and the session hash is likewise a keyed HMAC (not plain SHA-256). Referer query strings are stripped before storage.
+**Notes**: Timestamps are captured server-side. The IP address is stored as a keyed-HMAC pseudonym, the user agent as a coarse family, and the session hash is likewise a keyed HMAC (not plain SHA-256). Referer query strings are stripped before storage. Because the request arrives from the signing frontend, the forwarded identity headers decide who the visit belongs to; without them every proxied visit shares one server address and one empty user agent. The `total` statistic never decreases — it is the larger of the live distinct count and the stored high-water mark, so the daily retention purge cannot reset it.
 
 ---
 
