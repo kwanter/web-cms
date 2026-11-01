@@ -137,4 +137,20 @@ class VisitorTrackingTest extends TestCase
         $this->assertSame(1, VisitorStat::query()->where('type', 'total')->count());
         $this->assertSame(1, VisitorStat::query()->where('type', 'total')->value('count'));
     }
+
+    public function test_forwarded_visitor_identity_separates_visitors_behind_the_proxy(): void
+    {
+        foreach (['198.51.100.7', '198.51.100.8'] as $visitorIp) {
+            $this->signedPostJson('/api/v1/public/visitors', [
+                'path' => '/',
+            ], [
+                'REMOTE_ADDR' => '10.0.0.5',
+                'X-Visitor-IP' => $visitorIp,
+                'User-Agent' => 'Mozilla/5.0 (X11; Linux x86_64; rv:141.0) Gecko/20100101 Firefox/141.0',
+            ])->assertAccepted();
+        }
+
+        $this->assertSame(2, VisitorEvent::query()->pluck('session_hash')->unique()->count());
+        $this->assertSame(2, app(VisitorStatsService::class)->snapshot()['today']);
+    }
 }

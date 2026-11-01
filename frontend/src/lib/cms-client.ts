@@ -226,7 +226,11 @@ export async function searchPublicContent(query: string): Promise<ApiSearchRespo
   );
 }
 
-export async function trackVisitor(path: string, referer?: string) {
+export async function trackVisitor(
+  path: string,
+  referer?: string,
+  identity?: { clientIp?: string | null; userAgent?: string | null },
+) {
   // Visitor POST uses the same transport mechanics with the runtime
   // credential. It is never cached (no fetch-cache entries) and is always
   // dynamic — the Node HTTP transport has no Next cache integration.
@@ -234,11 +238,16 @@ export async function trackVisitor(path: string, referer?: string) {
     return { status: "skipped" };
   }
 
+  const headers: Record<string, string> = {};
+  if (identity?.clientIp) headers["X-Visitor-IP"] = identity.clientIp;
+  if (identity?.userAgent) headers["X-Visitor-UA"] = identity.userAgent;
+
   try {
     return await signedCmsRequestWithRetry<{ status: string }>({
       path: "visitors",
       method: "POST",
       body: JSON.stringify({ path, referer }),
+      headers,
     });
   } catch (error) {
     if (SHOULD_LOG_CMS_ERRORS) {

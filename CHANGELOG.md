@@ -35,6 +35,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Count real visitors again: the frontend proxy now forwards the browser's
+  address and user agent to the visitor beacon, so distinct-visitor totals no
+  longer collapse to one value per server. The all-time total is kept as a
+  high-water mark, so the daily `visitors:purge` can no longer shrink it.
 - Reconcile SIPP statistics by source classification ID for each validated
   period, preserving duplicate names and excluding suppressed figures. An
   approved ID manifest rejects incomplete snapshots before any period is
