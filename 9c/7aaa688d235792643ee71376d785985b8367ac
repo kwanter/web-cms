@@ -1,0 +1,32 @@
+CHANGELOG.md
+  h_00672522f4dbdd 38-41
+backend/app/Http/Controllers/Api/V1/Public/VisitorController.php
+  h_00672522f4dbdd 25
+backend/app/Services/Visitors/VisitorStatsService.php
+  h_00672522f4dbdd 15-18,45,47-51,56,71,82,111-115,117-134,139,228-229,231,270
+backend/tests/Feature/VisitorRollupCommandTest.php
+  h_00672522f4dbdd 6,8,67-84
+backend/tests/Feature/VisitorTrackingTest.php
+  h_00672522f4dbdd 140-155
+docs/api.md
+  h_00672522f4dbdd 349-350,364
+frontend/src/app/api/visitors/route.test.ts
+  h_00672522f4dbdd 34-37,50-72
+frontend/src/app/api/visitors/route.ts
+  h_00672522f4dbdd 26-50,68,86-89
+frontend/src/lib/cms-client.ts
+  h_00672522f4dbdd 229-233,241-244,250
+frontend/src/lib/cms-transport.ts
+  h_00672522f4dbdd 608-612,668
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "9c7aaa688d235792643ee71376d785985b8367ac",
+  "prompts": {},
+  "humans": {
+    "h_00672522f4dbdd": {
+      "author": "ragrin <kwanterpepen@gmail.com>"
+    }
+  }
+}
