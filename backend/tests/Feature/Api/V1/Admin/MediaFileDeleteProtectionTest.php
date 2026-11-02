@@ -61,7 +61,7 @@ class MediaFileDeleteProtectionTest extends TestCase
         Storage::disk('public')->put($file->path, 'shared slide bytes');
         HomepageSlide::factory()->create(['media_file_id' => $file->id, 'is_active' => false]);
         $this->actingAs($admin, 'sanctum');
-        if (in_array($path, ['empty-trash', 'purge-expired'], true)) {
+        if (in_array($path, ['empty-trash', 'purge-expired', 'bulk-force-delete'], true)) {
             $file->delete();
             $file->forceFill(['deleted_at' => now()->subDays(31), 'trash_expires_at' => now()->subDay()])->save();
         }
@@ -78,14 +78,20 @@ class MediaFileDeleteProtectionTest extends TestCase
         }
         $persisted = MediaFile::withTrashed()->find($file->id);
         $this->assertNotNull($persisted);
-        $this->assertSame(in_array($path, ['empty-trash', 'purge-expired'], true), $persisted->trashed());
+        $this->assertSame(in_array($path, ['empty-trash', 'purge-expired', 'bulk-force-delete'], true), $persisted->trashed());
         $this->assertSame('shared slide bytes', Storage::disk('public')->get($file->path));
     }
 
     public static function slideProtectedDeletePaths(): array
     {
         return array_map(fn (string $path): array => [$path], [
-            'destroy', 'trash', 'bulk-delete', 'bulk-trash', 'empty-trash', 'purge-expired',
+            'destroy',
+            'trash',
+            'bulk-delete',
+            'bulk-trash',
+            'bulk-force-delete',
+            'empty-trash',
+            'purge-expired',
         ]);
     }
 
@@ -236,7 +242,12 @@ class MediaFileDeleteProtectionTest extends TestCase
 
         $this->assertNotNull(MediaFile::withTrashed()->find($referenced->id));
         // bulkDelete soft-deletes unused files; the protected one must remain untouched.
-        $this->assertNotNull($unused->fresh()->deleted_at);
+        $trashed = $unused->fresh();
+        $this->assertNotNull($trashed->deleted_at);
+        $this->assertNotNull(
+            $trashed->trash_expires_at,
+            'bulkDelete must write an expiry so the row is reapable by emptyTrash/purge'
+        );
     }
 
     public function test_trash_refuses_referenced_imported_media(): void

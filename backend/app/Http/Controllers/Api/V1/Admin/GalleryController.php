@@ -267,6 +267,23 @@ class GalleryController extends Controller
         return response()->json(['deleted' => $result['deleted'], 'protected' => $result['protected']]);
     }
 
+    /**
+     * Permanently delete the selected trashed gallery items (admin only).
+     * Backing files still in use are preserved and counted in `protected`.
+     */
+    public function bulkForceDelete(Request $request): JsonResponse
+    {
+        $request->validate(['ids' => ['required', 'array', 'min:1'], 'ids.*' => ['integer']]);
+        Gate::authorize('delete', new GalleryItem);
+
+        return response()->json(
+            $this->mediaFileService->purgeGalleryTrash(
+                onlyExpired: false,
+                ids: (array) $request->input('ids'),
+            )
+        );
+    }
+
     public function storeBatch(Request $request): JsonResponse
     {
         $validated = $request->validate([
@@ -334,8 +351,13 @@ class GalleryController extends Controller
                 $mediaType = $request->input('media_type', $fallbackMediaType);
                 $isVideo = $mediaFile !== null && str_starts_with($mediaFile->mime_type, 'video/');
                 $isAllowedMime = $mediaFile !== null && in_array($mediaFile->mime_type, [
-                    'image/jpeg', 'image/png', 'image/gif', 'image/webp',
-                    'video/mp4', 'video/webm', 'video/quicktime',
+                    'image/jpeg',
+                    'image/png',
+                    'image/gif',
+                    'image/webp',
+                    'video/mp4',
+                    'video/webm',
+                    'video/quicktime',
                 ], true);
 
                 if (

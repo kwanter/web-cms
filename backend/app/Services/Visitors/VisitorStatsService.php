@@ -227,8 +227,14 @@ class VisitorStatsService
     {
         $storedTotal = (int) (VisitorStat::query()->where('type', 'total')->value('count') ?? 0);
 
+        // High-water mark: the daily visitors:purge can shrink the raw events,
+        // so the all-time total never drops below the stored total. The (int)
+        // cast matters for the published contract — max() is typed mixed, and
+        // without it Scramble documents `total` as object|null.
+        $total = max($this->uniqueCount(), $storedTotal);
+
         return [
-            'total' => max($this->uniqueCount(), $storedTotal),
+            'total' => (int) $total,
             'today' => $this->uniqueCount($today->copy()->startOfDay(), $today->copy()->endOfDay()),
             'week' => $this->uniqueCount($today->copy()->startOfWeek(), $today->copy()->endOfWeek()),
             'month' => $this->uniqueCount($today->copy()->startOfMonth(), $today->copy()->endOfMonth()),

@@ -109,6 +109,7 @@ Route::prefix('v1/admin')->middleware([EnsureApiHost::class.':cms', 'web', 'auth
     // Static trash routes MUST come before apiResource to avoid {gallery_item} matching "trash".
     Route::get('gallery/trash', [App\Http\Controllers\Api\V1\Admin\GalleryController::class, 'trash']);
     Route::delete('gallery/empty-trash', [App\Http\Controllers\Api\V1\Admin\GalleryController::class, 'emptyTrash'])->middleware('admin.role:admin_it');
+    Route::post('gallery/bulk-force-delete', [App\Http\Controllers\Api\V1\Admin\GalleryController::class, 'bulkForceDelete'])->middleware('admin.role:admin_it');
     // Restore must come before the resource and use withTrashed() so the
     // soft-deleted model binds. Both admin tiers can reach it (group admin.role
     // middleware); GalleryItemPolicy::restore gates the actual restore.
@@ -209,6 +210,7 @@ Route::prefix('v1/admin')->middleware([EnsureApiHost::class.':cms', 'web', 'auth
     Route::get('media-files/trash', [MediaFileController::class, 'getTrash']);
     Route::post('media-files/empty-trash', [MediaFileController::class, 'emptyTrash'])->middleware('admin.role:admin_it');
     Route::post('media-files/bulk-delete', [MediaFileController::class, 'bulkDelete'])->middleware('admin.role:admin_it');
+    Route::post('media-files/bulk-force-delete', [MediaFileController::class, 'bulkForceDelete'])->middleware('admin.role:admin_it');
     Route::post('media-files/bulk-restore', [MediaFileController::class, 'bulkRestore']);
     Route::post('media-files/bulk-favorite', [MediaFileController::class, 'bulkFavorite']);
     Route::post('media-files/bulk-trash', [MediaFileController::class, 'bulkTrash']);

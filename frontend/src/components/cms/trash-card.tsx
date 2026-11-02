@@ -21,6 +21,8 @@ interface TrashCardProps {
   selected: boolean;
   onSelect: () => void;
   onRestore?: () => void;
+  /** Whether the selection checkbox renders (permanent delete is admin_it-only). */
+  selectable?: boolean;
 }
 
 
@@ -75,7 +77,7 @@ function getTrashExpiresAt(item: TrashItemSource): string | null {
   return data.trash_expires_at ?? null;
 }
 
-export function TrashCard({ item, selected, onSelect, onRestore }: TrashCardProps) {
+export function TrashCard({ item, selected, onSelect, onRestore, selectable = true }: TrashCardProps) {
   const [isRestoring, setIsRestoring] = useState(false);
   const trashExpiresAt = getTrashExpiresAt(item);
   const [daysUntilExpiry, setDaysUntilExpiry] = useState<number | null>(null);
@@ -115,11 +117,13 @@ export function TrashCard({ item, selected, onSelect, onRestore }: TrashCardProp
   return (
     <Card className={`trash-card ${selected ? "ring-2 ring-primary" : ""}`}>
       <CardHeader className="relative p-4">
-        <Checkbox
-          checked={selected}
-          onCheckedChange={onSelect}
-          className="absolute top-2 left-2 z-10"
-        />
+        {selectable && (
+          <Checkbox
+            checked={selected}
+            onCheckedChange={onSelect}
+            className="absolute top-2 left-2 z-10"
+          />
+        )}
         {item.type === "gallery_item" && (
           <Badge variant="outline" className="absolute top-2 right-2 text-xs">
             Galeri

@@ -99,16 +99,42 @@ class MediaFileService
     /**
      * Permanently delete all expired trashed files (skipping any still in use).
      *
+     * Rows trashed before `trash_expires_at` existed (bulkDelete legacy rows)
+     * carry a NULL expiry, which `NULL < now()` never matches; they are reaped
+     * off `deleted_at` instead.
+     *
      * @return array{deleted: int, protected: Collection<int, MediaFile>}
      */
     public function emptyTrash(): array
     {
-        $expiredFiles = MediaFile::onlyTrashed()
-            ->where('trash_expires_at', '<', now())
-            ->get();
+        return $this->forceDeleteTrashed(
+            MediaFile::onlyTrashed()
+                ->where(function (Builder $query): void {
+                    $query->where('trash_expires_at', '<', now())
+                        ->orWhere(function (Builder $query): void {
+                            $query->whereNull('trash_expires_at')
+                                ->where('deleted_at', '<', now()->subDays(30));
+                        });
+                })
+                ->get()
+        );
+    }
 
-        $protected = $expiredFiles->filter(fn (MediaFile $file) => $this->usageResolver->isUsed($file));
-        $deletable = $expiredFiles->reject(fn (MediaFile $file) => $this->usageResolver->isUsed($file));
+    /**
+     * Permanently delete the supplied trashed media files, skipping any still
+     * referenced by posts, collections, or homepage slides.
+     *
+     * @param  Collection<int, MediaFile>  $files
+     * @return array{deleted: int, protected: Collection<int, MediaFile>}
+     */
+    public function forceDeleteTrashed(Collection $files): array
+    {
+        $usedIds = $this->usageResolver->usedMediaFileIds(
+            $files->pluck('id')->map(fn ($id): int => (int) $id)->all()
+        );
+
+        $protected = $files->filter(fn (MediaFile $file): bool => isset($usedIds[(int) $file->id]));
+        $deletable = $files->reject(fn (MediaFile $file): bool => isset($usedIds[(int) $file->id]));
 
         $deleted = DB::transaction(function () use ($deletable): int {
             $count = 0;
@@ -135,13 +161,17 @@ class MediaFileService
      * links sharing the same backing file: force-deleting the media would
      * cascade a hard delete onto those live siblings via MediaFile::deleted.
      *
+     * @param  array<int, int|string>|null  $ids  restrict to these gallery item ids (null = all trashed)
      * @return array{deleted: int, protected: int}
      */
-    public function purgeGalleryTrash(bool $onlyExpired): array
+    public function purgeGalleryTrash(bool $onlyExpired, ?array $ids = null): array
     {
         $query = GalleryItem::onlyTrashed();
         if ($onlyExpired) {
             $query->where('trash_expires_at', '<', now());
+        }
+        if ($ids !== null) {
+            $query->whereIn('id', $ids);
         }
 
         $items = $query
@@ -244,7 +274,8 @@ class MediaFileService
     }
 
     /**
-     * Bulk permanent delete. Caller must authorize each file beforehand.
+     * Bulk soft delete (move to trash) with a 30-day expiry. Caller must
+     * authorize each file beforehand.
      *
      * @param  Collection<int, MediaFile>  $files
      * @return array{deleted: int, protected: Collection<int, MediaFile>}
@@ -259,6 +290,11 @@ class MediaFileService
                 if (Storage::disk($file->disk)->exists($file->path)) {
                     Storage::disk($file->disk)->delete($file->path);
                 }
+                // trash_expires_at must persist BEFORE delete(): once
+                // soft-deleted the SoftDeletingScope hides the row and save()
+                // would no-op, leaving an unreapable row (NULL expiry).
+                $file->trash_expires_at = now()->addDays(30);
+                $file->save();
                 $file->delete();
             }
         });

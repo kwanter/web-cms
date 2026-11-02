@@ -885,8 +885,7 @@
                                     "type": "object",
                                     "properties": {
                                         "total": {
-                                            "type": "integer",
-                                            "minimum": 0
+                                            "type": "integer"
                                         },
                                         "today": {
                                             "type": "integer",
@@ -2655,8 +2654,7 @@
                                             "type": "object",
                                             "properties": {
                                                 "total": {
-                                                    "type": "integer",
-                                                    "minimum": 0
+                                                    "type": "integer"
                                                 },
                                                 "today": {
                                                     "type": "integer",
@@ -3556,6 +3554,70 @@
                                 }
                             }
                         }
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/admin/gallery/bulk-force-delete": {
+            "post": {
+                "operationId": "gallery.bulkForceDelete",
+                "summary": "Permanently delete the selected trashed gallery items (admin only).\nBacking files still in use are preserved and counted in `protected`",
+                "tags": [
+                    "Gallery"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "ids": {
+                                        "type": "array",
+                                        "items": {
+                                            "type": "integer"
+                                        },
+                                        "minItems": 1
+                                    }
+                                },
+                                "required": [
+                                    "ids"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "deleted": {
+                                            "type": "integer"
+                                        },
+                                        "protected": {
+                                            "type": "integer"
+                                        }
+                                    },
+                                    "required": [
+                                        "deleted",
+                                        "protected"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
                     },
                     "403": {
                         "$ref": "#/components/responses/AuthorizationException"
@@ -4975,8 +5037,7 @@
                                             "type": "object",
                                             "properties": {
                                                 "total": {
-                                                    "type": "integer",
-                                                    "minimum": 0
+                                                    "type": "integer"
                                                 },
                                                 "today": {
                                                     "type": "integer",
@@ -5459,7 +5520,7 @@
                 }
             ],
             "put": {
-                "operationId": "v1.admin.homepageSlide.update_49",
+                "operationId": "v1.admin.homepageSlide.update_50",
                 "description": "Both PUT and PATCH preserve omitted fields. Send both CTA fields as null\nto clear the destination; a half-cleared pair or unsafe URL returns 422\nwithout writes. Replacing an image or activating an inactive slide requires\neligible public media, including confirmed static PNG or WebP; animated or\nindeterminate images return 422. Existing image-less records permit text\nrepair and deactivation without selecting media. Explicit null media IDs\nare not accepted. Use the CMS Origin, session cookie, and CSRF header.",
                 "summary": "Update a slide using merged-state validation",
                 "tags": [
@@ -5575,7 +5636,7 @@
                 ]
             },
             "patch": {
-                "operationId": "v1.admin.homepageSlide.update_50",
+                "operationId": "v1.admin.homepageSlide.update_51",
                 "description": "Both PUT and PATCH preserve omitted fields. Send both CTA fields as null\nto clear the destination; a half-cleared pair or unsafe URL returns 422\nwithout writes. Replacing an image or activating an inactive slide requires\neligible public media, including confirmed static PNG or WebP; animated or\nindeterminate images return 422. Existing image-less records permit text\nrepair and deactivation without selecting media. Explicit null media IDs\nare not accepted. Use the CMS Origin, session cookie, and CSRF header.",
                 "summary": "Update a slide using merged-state validation",
                 "tags": [
@@ -6445,6 +6506,70 @@
                                         "deleted": {
                                             "type": "integer",
                                             "minimum": 0
+                                        },
+                                        "protected": {
+                                            "type": "array",
+                                            "items": {}
+                                        }
+                                    },
+                                    "required": [
+                                        "deleted",
+                                        "protected"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/admin/media-files/bulk-force-delete": {
+            "post": {
+                "operationId": "mediaFile.bulkForceDelete",
+                "tags": [
+                    "MediaFile"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "ids": {
+                                        "type": "array",
+                                        "items": {
+                                            "type": "integer"
+                                        },
+                                        "minItems": 1
+                                    }
+                                },
+                                "required": [
+                                    "ids"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "deleted": {
+                                            "type": "integer"
                                         },
                                         "protected": {
                                             "type": "array",
