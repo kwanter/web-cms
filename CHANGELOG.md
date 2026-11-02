@@ -35,6 +35,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Permanently delete selected trashed media and gallery items from the CMS
+  Sampah page. The action now calls real bulk force-delete endpoints instead
+  of a restore that deleted nothing, keeps files that posts, collections, or
+  homepage slides still reference (reported back so the UI warns instead of
+  claiming success), scopes selection per item type, and stays hidden for
+  `staff_humas`. `media-files/bulk-delete` now writes the 30-day trash expiry,
+  and legacy rows with a null expiry are reaped off `deleted_at`.
 - Count real visitors again: the frontend proxy now forwards the browser's
   address and user agent to the visitor beacon, so distinct-visitor totals no
   longer collapse to one value per server. The all-time total is kept as a
