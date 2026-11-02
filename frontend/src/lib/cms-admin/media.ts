@@ -162,6 +162,20 @@ export async function emptyTrash(): Promise<{ deleted: number; protected: number
   });
 }
 
+/**
+ * Permanently delete the selected trashed media files. Files still referenced
+ * by posts, collections, or homepage slides are kept and returned in
+ * `protected`.
+ */
+export async function bulkForceDeleteMediaFiles(
+  ids: number[],
+): Promise<{ deleted: number; protected: number[] }> {
+  return adminRequest<{ deleted: number; protected: number[] }>(
+    'admin/media-files/bulk-force-delete',
+    { method: 'POST', body: { ids } },
+  );
+}
+
 export async function getFileUsage(id: number): Promise<FileUsage> {
   return adminRequest<FileUsage>(`admin/media-files/${id}/usage`);
 }

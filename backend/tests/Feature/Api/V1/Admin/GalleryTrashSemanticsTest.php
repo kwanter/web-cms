@@ -182,4 +182,49 @@ class GalleryTrashSemanticsTest extends TestCase
         app(MediaFileService::class)->emptyTrash();
         $this->assertNull(MediaFile::withTrashed()->find($media->id));
     }
+
+    public function test_bulk_force_delete_removes_selected_item_and_unreferenced_media(): void
+    {
+        $media = $this->mediaFile();
+        $item = $this->expiredGalleryItem($media);
+
+        $this->actingAs($this->adminIt(), 'sanctum')
+            ->postJson('/api/v1/admin/gallery/bulk-force-delete', ['ids' => [$item->id]])
+            ->assertOk()
+            ->assertExactJson(['deleted' => 1, 'protected' => 0]);
+
+        $this->assertDatabaseMissing('gallery_items', ['id' => $item->id]);
+        $this->assertNull(MediaFile::withTrashed()->find($media->id));
+        Storage::disk('public')->assertMissing($media->path);
+    }
+
+    public function test_bulk_force_delete_preserves_referenced_media(): void
+    {
+        $media = $this->mediaFile();
+        $this->referenceFromPost($media);
+        $item = $this->expiredGalleryItem($media);
+
+        $this->actingAs($this->adminIt(), 'sanctum')
+            ->postJson('/api/v1/admin/gallery/bulk-force-delete', ['ids' => [$item->id]])
+            ->assertOk()
+            ->assertExactJson(['deleted' => 1, 'protected' => 1]);
+
+        $this->assertDatabaseMissing('gallery_items', ['id' => $item->id]);
+        $this->assertNotNull(MediaFile::withTrashed()->find($media->id));
+        Storage::disk('public')->assertExists($media->path);
+    }
+
+    public function test_bulk_force_delete_leaves_unselected_items(): void
+    {
+        $selected = $this->expiredGalleryItem($this->mediaFile());
+        $kept = $this->expiredGalleryItem($this->mediaFile());
+
+        $this->actingAs($this->adminIt(), 'sanctum')
+            ->postJson('/api/v1/admin/gallery/bulk-force-delete', ['ids' => [$selected->id]])
+            ->assertOk()
+            ->assertJsonPath('deleted', 1);
+
+        $this->assertDatabaseMissing('gallery_items', ['id' => $selected->id]);
+        $this->assertNotNull(GalleryItem::withTrashed()->find($kept->id));
+    }
 }

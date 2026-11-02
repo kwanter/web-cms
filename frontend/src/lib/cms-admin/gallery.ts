@@ -60,3 +60,16 @@ export async function emptyGalleryTrash(): Promise<{ deleted: number; protected:
     method: 'DELETE',
   });
 }
+
+/**
+ * Permanently delete the selected trashed gallery items. `protected` counts
+ * backing media files kept because they are still in use.
+ */
+export async function bulkForceDeleteGalleryItems(
+  ids: number[],
+): Promise<{ deleted: number; protected: number }> {
+  return adminRequest<{ deleted: number; protected: number }>('admin/gallery/bulk-force-delete', {
+    method: 'POST',
+    body: { ids },
+  });
+}

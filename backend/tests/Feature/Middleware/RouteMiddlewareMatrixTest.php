@@ -353,6 +353,7 @@ class RouteMiddlewareMatrixTest extends TestCase
 
             ['GET', 'v1/admin/gallery/trash', $adminBase, $adminForbidden],
             ['DELETE', 'v1/admin/gallery/empty-trash', $adminIt, $adminForbidden],
+            ['POST', 'v1/admin/gallery/bulk-force-delete', $adminIt, $adminForbidden],
             ['POST', 'v1/admin/gallery/{gallery_item}/restore', $adminBase, $adminForbidden],
             ['GET', 'v1/admin/gallery', $adminBase, $adminForbidden],
             ['POST', 'v1/admin/gallery', $adminBase, $adminForbidden],
@@ -379,6 +380,7 @@ class RouteMiddlewareMatrixTest extends TestCase
             ['GET', 'v1/admin/media-files/trash', $adminBase, $adminForbidden],
             ['POST', 'v1/admin/media-files/empty-trash', $adminIt, $adminForbidden],
             ['POST', 'v1/admin/media-files/bulk-delete', $adminIt, $adminForbidden],
+            ['POST', 'v1/admin/media-files/bulk-force-delete', $adminIt, $adminForbidden],
             ['POST', 'v1/admin/media-files/bulk-restore', $adminBase, $adminForbidden],
             ['POST', 'v1/admin/media-files/bulk-favorite', $adminBase, $adminForbidden],
             ['POST', 'v1/admin/media-files/bulk-trash', $adminBase, $adminForbidden],

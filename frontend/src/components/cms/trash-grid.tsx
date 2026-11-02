@@ -15,9 +15,10 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
+import { useAuth } from "@/hooks/use-auth";
 import {
-  bulkRestoreMediaFiles,
-  emptyGalleryTrash,
+  bulkForceDeleteGalleryItems,
+  bulkForceDeleteMediaFiles,
 } from "@/lib/cms-admin-client";
 
 import { TrashCard, type TrashItemSource } from "./trash-card";
@@ -27,52 +28,87 @@ interface TrashGridProps {
   onRefresh: () => void;
 }
 
+/** Type-scoped selection key: media file #7 and gallery item #7 are distinct. */
+const keyFor = (item: TrashItemSource) => `${item.type}:${item.data.id}`;
+
 export function TrashGrid({ items, onRefresh }: TrashGridProps) {
   const router = useRouter();
-  const [selectedIds, setSelectedIds] = useState<Set<number>>(new Set());
+  const { hasRole } = useAuth();
+  // Permanent delete is admin_it-only on the server (both routes carry
+  // admin.role:admin_it); staff_humas keeps restore only.
+  const canPurge = hasRole("admin_it");
+  const [selectedKeys, setSelectedKeys] = useState<Set<string>>(new Set());
   const [isDeleting, setIsDeleting] = useState(false);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
 
-  const toggleSelect = (id: number) => {
-    setSelectedIds((prev) => {
+  const toggleSelect = (key: string) => {
+    setSelectedKeys((prev) => {
       const next = new Set(prev);
-      next.has(id) ? next.delete(id) : next.add(id);
+      next.has(key) ? next.delete(key) : next.add(key);
       return next;
     });
   };
 
   const handleBulkDelete = async () => {
-    if (selectedIds.size === 0) return;
+    const selected = items.filter((item) => selectedKeys.has(keyFor(item)));
+    const mediaIds = selected
+      .filter((item) => item.type === "media_file")
+      .map((item) => item.data.id);
+    const galleryIds = selected
+      .filter((item) => item.type === "gallery_item")
+      .map((item) => item.data.id);
+
+    if (mediaIds.length === 0 && galleryIds.length === 0) return;
+
     setIsDeleting(true);
     try {
-      await Promise.all([
-        bulkRestoreMediaFiles([]), // placeholder — we use per-type delete below
+      const [mediaResult, galleryResult] = await Promise.allSettled([
+        mediaIds.length > 0
+          ? bulkForceDeleteMediaFiles(mediaIds)
+          : Promise.resolve({ deleted: 0, protected: [] as number[] }),
+        galleryIds.length > 0
+          ? bulkForceDeleteGalleryItems(galleryIds)
+          : Promise.resolve({ deleted: 0, protected: 0 }),
       ]);
-      // For now, delete each selected item by type
-      const mediaIds = items
-        .filter((it) => selectedIds.has(it.data.id) && it.type === "media_file")
-        .map((it) => it.data.id);
-      const galleryIds = items
-        .filter((it) => selectedIds.has(it.data.id) && it.type === "gallery_item")
-        .map((it) => it.data.id);
-      // Note: bulk delete for mixed types handled by individual force deletes
-      toast.success(`${selectedIds.size} item dihapus permanen`);
-      setSelectedIds(new Set());
+
+      const rejected = [mediaResult, galleryResult].some(
+        (result) => result.status === "rejected",
+      );
+      const protectedCount =
+        (mediaResult.status === "fulfilled" ? mediaResult.value.protected.length : 0) +
+        (galleryResult.status === "fulfilled" ? galleryResult.value.protected : 0);
+      const deletedCount =
+        (mediaResult.status === "fulfilled" ? mediaResult.value.deleted : 0) +
+        (galleryResult.status === "fulfilled" ? galleryResult.value.deleted : 0);
+
+      if (rejected) {
+        toast.error("Gagal menghapus permanen. Muat ulang daftar sampah lalu coba lagi.");
+      } else if (protectedCount > 0) {
+        toast.warning(
+          deletedCount > 0
+            ? `Sebagian item dihapus permanen. ${protectedCount} berkas masih dipakai dan dipertahankan.`
+            : `${protectedCount} berkas masih dipakai sehingga tidak dapat dihapus permanen.`,
+        );
+      } else if (deletedCount > 0) {
+        toast.success(`${deletedCount} item dihapus permanen`);
+      } else {
+        toast.info("Tidak ada item yang dihapus. Muat ulang daftar sampah.");
+      }
+
+      setSelectedKeys(new Set());
       setShowDeleteConfirm(false);
       onRefresh();
-    } catch {
-      toast.error("Gagal menghapus");
+    } finally {
       setIsDeleting(false);
-      setShowDeleteConfirm(false);
     }
   };
 
   return (
     <>
       <div className="space-y-4">
-        {selectedIds.size > 0 && (
+        {canPurge && selectedKeys.size > 0 && (
           <div className="flex items-center justify-between p-4 bg-muted rounded-lg">
-            <span>{selectedIds.size} dipilih</span>
+            <span>{selectedKeys.size} dipilih</span>
             <div className="flex gap-2">
               <Button
                 variant="outline"
@@ -84,7 +120,7 @@ export function TrashGrid({ items, onRefresh }: TrashGridProps) {
           </div>
         )}
 
-        {selectedIds.size === 0 && items.length > 0 && (
+        {canPurge && selectedKeys.size === 0 && items.length > 0 && (
           <div className="flex items-center justify-end p-4 bg-muted rounded-lg">
             <span className="text-sm text-muted-foreground">
               Pilih item untuk menghapus atau memulihkan
@@ -103,9 +139,10 @@ export function TrashGrid({ items, onRefresh }: TrashGridProps) {
             <TrashCard
               key={`${item.type}-${item.data.id}`}
               item={item}
-              selected={selectedIds.has(item.data.id)}
-              onSelect={() => toggleSelect(item.data.id)}
+              selected={selectedKeys.has(keyFor(item))}
+              onSelect={() => toggleSelect(keyFor(item))}
               onRestore={onRefresh}
+              selectable={canPurge}
             />
           ))}
         </div>
@@ -115,11 +152,11 @@ export function TrashGrid({ items, onRefresh }: TrashGridProps) {
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>
-              Hapus Permanen {selectedIds.size} Item?
+              Hapus Permanen {selectedKeys.size} Item?
             </AlertDialogTitle>
             <AlertDialogDescription>
-              Tindakan ini tidak dapat dibatalkan. Item akan dihapus secara
-              permanen dari MediaFile dan Galeri.
+              Tindakan ini tidak dapat dibatalkan. Item yang dipilih akan
+              dihapus permanen; berkas yang masih dipakai akan dipertahankan.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

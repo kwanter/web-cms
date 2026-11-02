@@ -605,6 +605,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/admin/gallery/bulk-force-delete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Permanently delete the selected trashed gallery items (admin only).
+         *     Backing files still in use are preserved and counted in `protected`
+         */
+        post: operations["gallery.bulkForceDelete"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/gallery/{gallery_item}/restore": {
         parameters: {
             query?: never;
@@ -789,7 +809,7 @@ export interface paths {
          *     repair and deactivation without selecting media. Explicit null media IDs
          *     are not accepted. Use the CMS Origin, session cookie, and CSRF header.
          */
-        put: operations["v1.admin.homepageSlide.update_49"];
+        put: operations["v1.admin.homepageSlide.update_50"];
         post?: never;
         /**
          * Delete the slide while retaining shared media
@@ -809,7 +829,7 @@ export interface paths {
          *     repair and deactivation without selecting media. Explicit null media IDs
          *     are not accepted. Use the CMS Origin, session cookie, and CSRF header.
          */
-        patch: operations["v1.admin.homepageSlide.update_50"];
+        patch: operations["v1.admin.homepageSlide.update_51"];
         trace?: never;
     };
     "/public/jadwal-sidang": {
@@ -941,6 +961,22 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["mediaFile.bulkDelete"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/media-files/bulk-force-delete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["mediaFile.bulkForceDelete"];
         delete?: never;
         options?: never;
         head?: never;
@@ -4278,6 +4314,37 @@ export interface operations {
             403: components["responses"]["AuthorizationException"];
         };
     };
+    "gallery.bulkForceDelete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    ids: number[];
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        deleted: number;
+                        protected: number;
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
     "gallery.restore": {
         parameters: {
             query?: never;
@@ -4959,7 +5026,7 @@ export interface operations {
             404: components["responses"]["ModelNotFoundException"];
         };
     };
-    "v1.admin.homepageSlide.update_49": {
+    "v1.admin.homepageSlide.update_50": {
         parameters: {
             query?: never;
             header: {
@@ -5068,7 +5135,7 @@ export interface operations {
             };
         };
     };
-    "v1.admin.homepageSlide.update_50": {
+    "v1.admin.homepageSlide.update_51": {
         parameters: {
             query?: never;
             header: {
@@ -5370,6 +5437,37 @@ export interface operations {
         };
     };
     "mediaFile.bulkDelete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    ids: number[];
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        deleted: number;
+                        protected: unknown[];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "mediaFile.bulkForceDelete": {
         parameters: {
             query?: never;
             header?: never;

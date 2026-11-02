@@ -52,7 +52,10 @@ class MediaFileController extends Controller
     {
         // Defense-in-depth: cross-check real MIME from content; SVG excluded (XSS via <script>).
         $request->validate([
-            'file' => ['required', 'file', 'max:51200',
+            'file' => [
+                'required',
+                'file',
+                'max:51200',
                 ...AllowedUploads::rules('library'),
             ],
             'alt_text' => ['nullable', 'string', 'max:255'],
@@ -113,6 +116,21 @@ class MediaFileController extends Controller
             Gate::authorize('delete', $file);
         }
         $result = $this->service->bulkDelete($files);
+
+        return response()->json(['deleted' => $result['deleted'], 'protected' => $result['protected']->pluck('id')->values()]);
+    }
+
+    public function bulkForceDelete(Request $request): JsonResponse
+    {
+        $request->validate(['ids' => ['required', 'array', 'min:1'], 'ids.*' => ['integer']]);
+        Gate::authorize('bulkDelete', MediaFile::class);
+
+        // No `exists` rule and no expiry predicate on purpose: ids already
+        // hard-deleted by a gallery purge in the same request are ignored, and
+        // legacy rows carry a NULL trash_expires_at.
+        $files = MediaFile::onlyTrashed()->whereIn('id', $request->input('ids'))->get();
+
+        $result = $this->service->forceDeleteTrashed($files);
 
         return response()->json(['deleted' => $result['deleted'], 'protected' => $result['protected']->pluck('id')->values()]);
     }

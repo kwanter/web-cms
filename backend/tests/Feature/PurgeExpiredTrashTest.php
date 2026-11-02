@@ -107,6 +107,30 @@ class PurgeExpiredTrashTest extends TestCase
         );
     }
 
+    public function test_null_expiry_media_older_than_30_days_is_purged(): void
+    {
+        $uploader = $this->admin();
+        $file = MediaFile::factory()->create([
+            'uploaded_by' => $uploader->id,
+            'disk' => 'public',
+            'path' => 'media/legacy-null-expiry.jpg',
+        ]);
+        Storage::disk('public')->put($file->path, 'bytes');
+
+        // Legacy rows written by the old bulkDelete: trashed with no expiry.
+        // `NULL < now()` never matches, so the reaper must fall back to
+        // deleted_at for these.
+        $file->delete();
+        $file->forceFill(['deleted_at' => now()->subDays(31), 'trash_expires_at' => null])->save();
+
+        $this->assertNull(MediaFile::onlyTrashed()->find($file->id)->trash_expires_at);
+
+        $this->artisan('media:purge-expired-trash')->assertSuccessful();
+
+        $this->assertNull(MediaFile::withTrashed()->find($file->id));
+        Storage::disk('public')->assertMissing($file->path);
+    }
+
     public function test_post_purge_derives_expiry_from_deleted_at(): void
     {
         $admin = $this->admin();
