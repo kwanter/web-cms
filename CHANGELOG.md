@@ -59,6 +59,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Switching a public page to English no longer throws `ReferenceError: __GT
+  is not defined` from the GTranslate script. The provider starts loading its
+  own runtime as soon as the preferred language differs from the default, and
+  driving its control inside that window made it read `__GT` before the
+  runtime defined it. The control is now driven only once the runtime is
+  ready; if it never arrives the document is left untranslated instead.
 - The `/hubungi-kami` Google Maps embed is no longer refused by the CSP on
   hosts listed in `FRONTEND_PUBLIC_HOST_ALIASES`. Those hosts are baked into
   the host-scoped headers at build time, so a release built without that
