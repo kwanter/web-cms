@@ -42,6 +42,10 @@
         <env name="SESSION_DOMAIN" value=".admin.pn-tanahgrogot.go.id" force="true"/>
         <env name="SESSION_COOKIE" value="web-cms-admin-session" force="true"/>
         <env name="PULSE_ENABLED" value="false"/>
+        <!-- Party-detail enrichment issues live HTTP per hearing; the sync tests
+             assert exact outbound traffic, so it stays opt-in there and gets its
+             own focused tests. -->
+        <env name="SIPP_PARTY_DETAILS_ENABLED" value="false"/>
         <env name="TELESCOPE_ENABLED" value="false"/>
         <env name="NIGHTWATCH_ENABLED" value="false"/>
         <env name="API_SHARED_SECRET" value="testapikey"/>
