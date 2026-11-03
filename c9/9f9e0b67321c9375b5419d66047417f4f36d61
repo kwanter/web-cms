@@ -1,0 +1,16 @@
+frontend/src/lib/gtranslate-runtime.test.ts
+  h_00672522f4dbdd 25,31-42,201-236,513-565
+frontend/src/lib/gtranslate-runtime.ts
+  h_00672522f4dbdd 178-206,322-328
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "c99f9e0b67321c9375b5419d66047417f4f36d61",
+  "prompts": {},
+  "humans": {
+    "h_00672522f4dbdd": {
+      "author": "ragrin <kwanterpepen@gmail.com>"
+    }
+  }
+}
