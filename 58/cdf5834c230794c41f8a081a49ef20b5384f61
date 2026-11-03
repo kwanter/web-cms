@@ -1,0 +1,24 @@
+frontend/src/lib/cms-mappers/gallery.test.ts
+  h_00672522f4dbdd 115-129
+frontend/src/lib/cms-mappers/gallery.ts
+  h_00672522f4dbdd 1-2,32
+frontend/src/lib/cms-mappers/home-sections.test.ts
+  h_00672522f4dbdd 311-337
+frontend/src/lib/cms-mappers/home-sections.ts
+  h_00672522f4dbdd 1-2,20,165
+frontend/src/lib/embed-hosts.test.ts
+  h_00672522f4dbdd 1-33
+frontend/src/lib/embed-hosts.ts
+  h_00672522f4dbdd 27,40-55
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "58cdf5834c230794c41f8a081a49ef20b5384f61",
+  "prompts": {},
+  "humans": {
+    "h_00672522f4dbdd": {
+      "author": "ragrin <kwanterpepen@gmail.com>"
+    }
+  }
+}
