@@ -1,0 +1,14 @@
+CHANGELOG.md
+  h_00672522f4dbdd 62-66
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "99b29a43a5e6b5b49f7450a194e8d01ddc87b9a6",
+  "prompts": {},
+  "humans": {
+    "h_00672522f4dbdd": {
+      "author": "ragrin <kwanterpepen@gmail.com>"
+    }
+  }
+}
