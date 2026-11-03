@@ -22,10 +22,23 @@ import {
   translateDocument,
   waitForDocumentLanguage,
   waitForProviderControl,
+  waitForProviderRuntime,
   type TranslationRuntimeContext,
 } from "@/lib/gtranslate-runtime";
 
 const FAST = { pollMs: 1, controlTimeoutMs: 500, languageTimeoutMs: 500 };
+
+/**
+ * The provider's own globals on `window`. jsdom does not declare them and the
+ * runtime reads exactly this shape (`dropdown.js` sets `gt_translate_script`
+ * and `lib.min.js` sets `__GT`).
+ */
+type ProviderGlobals = {
+  __GT?: { translator?: unknown };
+  gt_translate_script?: unknown;
+};
+
+const providerGlobals = window as unknown as ProviderGlobals;
 
 function buildHost(): HTMLElement {
   document.body.innerHTML = `
@@ -182,6 +195,42 @@ describe("gtranslate runtime: provider control", () => {
 
     host.removeChild(select);
     expect(applyProviderLanguage(ctx(), GT_TARGET_OPTION)).toBe(false);
+  });
+});
+
+describe("gtranslate runtime: provider runtime readiness", () => {
+  afterEach(() => {
+    delete providerGlobals.__GT;
+    delete providerGlobals.gt_translate_script;
+    vi.useRealTimers();
+  });
+
+  it("does not wait when the provider runtime was never injected", async () => {
+    await expect(waitForProviderRuntime(ctx())).resolves.toBe(true);
+  });
+
+  it("waits for a runtime dropdown.js already injected", async () => {
+    vi.useFakeTimers();
+    providerGlobals.gt_translate_script = document.createElement("script");
+    const pending = waitForProviderRuntime(ctx());
+    const settled: boolean[] = [];
+    void pending.then((value) => settled.push(value));
+
+    await vi.advanceTimersByTimeAsync(50);
+    expect(settled).toEqual([]);
+
+    providerGlobals.__GT = { translator: {} };
+    await vi.advanceTimersByTimeAsync(50);
+    expect(settled).toEqual([true]);
+  });
+
+  it("reports the runtime as unavailable when it never evaluates", async () => {
+    vi.useFakeTimers();
+    providerGlobals.gt_translate_script = document.createElement("script");
+    const pending = waitForProviderRuntime({ ...ctx(), controlTimeoutMs: 20 });
+
+    await vi.advanceTimersByTimeAsync(100);
+    await expect(pending).resolves.toBe(false);
   });
 });
 
@@ -459,6 +508,59 @@ describe("gtranslate runtime: one command translates the whole document", () => 
     providerScript().dispatchEvent(new Event("load"));
 
     await expect(promise).resolves.toBe(false);
+  });
+
+  it("waits for the provider runtime before driving its control", async () => {
+    vi.useFakeTimers();
+    try {
+      const promise = translateDocument(ctx(), "en");
+      providerScript().dispatchEvent(new Event("load"));
+
+      // dropdown.js injects lib.min.js the moment it sees a non-default
+      // language; `__GT` does not exist until that script evaluates.
+      providerGlobals.gt_translate_script = document.createElement("script");
+      const control = renderProviderControl();
+      const changes = vi.fn();
+      control.addEventListener("change", changes);
+
+      await vi.advanceTimersByTimeAsync(60);
+      // Driving the control here is the reported
+      // `ReferenceError: __GT is not defined` from dropdown.js.
+      expect(changes).not.toHaveBeenCalled();
+
+      providerGlobals.__GT = { translator: {} };
+      await vi.advanceTimersByTimeAsync(60);
+      expect(changes).toHaveBeenCalledTimes(1);
+      expect(control.value).toBe(GT_TARGET_OPTION);
+
+      document.documentElement.lang = "en";
+      await vi.advanceTimersByTimeAsync(20);
+      await expect(promise).resolves.toBe(true);
+    } finally {
+      delete providerGlobals.__GT;
+      delete providerGlobals.gt_translate_script;
+      vi.useRealTimers();
+    }
+  });
+
+  it("leaves the document untouched when the runtime never evaluates", async () => {
+    vi.useFakeTimers();
+    try {
+      providerGlobals.gt_translate_script = document.createElement("script");
+      const promise = translateDocument({ ...ctx(), controlTimeoutMs: 20, languageTimeoutMs: 20 }, "en");
+      providerScript().dispatchEvent(new Event("load"));
+      const control = renderProviderControl();
+      const changes = vi.fn();
+      control.addEventListener("change", changes);
+
+      await vi.advanceTimersByTimeAsync(200);
+
+      await expect(promise).resolves.toBe(false);
+      expect(changes).not.toHaveBeenCalled();
+    } finally {
+      delete providerGlobals.gt_translate_script;
+      vi.useRealTimers();
+    }
   });
 
   it("reports a document that never actually switched language", async () => {
