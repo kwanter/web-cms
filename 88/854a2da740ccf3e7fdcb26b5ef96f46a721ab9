@@ -1,0 +1,16 @@
+ops/SIPP-PUSH.md
+  h_00672522f4dbdd 125-151
+ops/scripts/sipp-sweep.sh
+  h_00672522f4dbdd 1-93
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "88854a2da740ccf3e7fdcb26b5ef96f46a721ab9",
+  "prompts": {},
+  "humans": {
+    "h_00672522f4dbdd": {
+      "author": "ragrin <kwanterpepen@gmail.com>"
+    }
+  }
+}
