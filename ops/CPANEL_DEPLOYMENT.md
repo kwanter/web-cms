@@ -446,6 +446,32 @@ File Manager upload can replace files, but it cannot safely run migrations or
 cache commands. Avoid manual update fallback for releases that require database
 migrations.
 
+#### Restarting the Node app without root
+
+The account cannot restart LiteSpeed: `lswsctrl` needs the root-owned master
+pid (`/tmp/lshttpd/lshttpd.pid`) and its signals, so `lswsctrl status` already
+exits 3 for the account user. After extracting a frontend release, recycle the
+Node workers instead — LiteSpeed spawns fresh ones from the new `.next` on the
+next request.
+
+The endpoint lives at `<backend>/public/ops-restart-app.php`
+(source: `ops/scripts/restart-app.php`) and only signals processes owned by the
+account whose working directory is one of the known app roots.
+
+```bash
+# one-time provisioning on the host
+printf '%s' "$(openssl rand -hex 24)" > ~/.restart-app.token
+chmod 600 ~/.restart-app.token
+
+# after every frontend extract
+ops/scripts/restart-app.sh --dry-run   # list the workers that would be recycled
+ops/scripts/restart-app.sh             # recycle them
+```
+
+The token is read from `~/.config/web-cms/restart-token` on the operator
+machine; override with `RESTART_TOKEN_FILE` / `RESTART_HOST`. The endpoint
+answers `403` without the token and `405` for a non-`dry_run` GET.
+
 ### 3.12 Private PDF cutover guard (blocked until rehearsed)
 
 Releases that switch PDF delivery to private storage must not be activated on a

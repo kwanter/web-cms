@@ -7,8 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Add a **Hapus Selamanya** button to every trash card so `admin_it` can
+  purge a single file or gallery item without ticking its checkbox first.
+  It opens the same confirmation and reuses the bulk force-delete endpoints;
+  cards that are still referenced keep the protected-item warning, and
+  `staff_humas` does not see the button.
+
 ### Changed
 
+- Add month and year selectors to homepage case statistics, using stored
+  period data from the current year through five years earlier. Missing
+  periods show an explicit unavailable state rather than zero figures.
 - Frame homepage personnel portraits and adapt the Role Model and Agen
   Perubahan widget to single-column mobile and paired tablet layouts.
 - Office-LAN SIPP push tokens no longer expire: `sipp:push-token` and the
@@ -24,6 +35,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Place homepage slider arrows at the image edges and center slide indicators along the bottom; animate slide changes with reduced-motion support.
 - Redesign the homepage slide create and edit form with clearer content, image preview, and display settings sections.
 - Allow direct image uploads for hero, greeting, and maklumat settings alongside media-library selection.
+- Render the sidebar Jam Layanan card through one shared template so the court
+  and PTSP groups cannot drift: both now use the same row markup, one icon set,
+  and a single between-row divider, giving each group one separator and equal
+  spacing.
+- The CMS login page now names an expired or invalid security (CSRF) token
+  instead of failing generically, and offers a reload button so a stale form
+  can recover in one click.
+- Visitor statistics refresh within a minute instead of five (snapshot cache
+  60 s), and the CMS dashboard reads a fresh snapshot so a visit the operator
+  just made appears immediately instead of behind the cache.
+- Deploys get a token-gated restart lever (`ops/scripts/restart-app.php` plus
+  `ops/scripts/restart-app.sh`) that recycles the account's Node workers after
+  a frontend extract, since the account cannot restart LiteSpeed itself.
 
 ### Security
 
@@ -35,6 +59,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Trash cards report the real file size again: the formatter advanced its unit
+  without scaling the value, so every file of 1 KB or more rendered as
+  `0.0 GB`.
+- Visitor tracking now records once per visitor per local (WITA) day instead
+  of once per browser session, so a tab restored after midnight reports again;
+  the beacon also stops flagging the day as tracked when the proxy answers
+  4xx/5xx, which previously silenced every later visit in that session. Sends
+  use `keepalive` so navigation cannot cancel them.
 - Permanently delete selected trashed media and gallery items from the CMS
   Sampah page. The action now calls real bulk force-delete endpoints instead
   of a restore that deleted nothing, keeps files that posts, collections, or

@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\User;
 use App\Models\VisitorEvent;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Cache;
 use Tests\TestCase;
 
 class AdminVisitorApiTest extends TestCase
@@ -53,7 +54,11 @@ class AdminVisitorApiTest extends TestCase
 
         $response->assertOk()
             ->assertJsonStructure([
-                'total', 'today', 'week', 'month', 'year',
+                'total',
+                'today',
+                'week',
+                'month',
+                'year',
             ]);
 
         $data = $response->json();
@@ -62,6 +67,37 @@ class AdminVisitorApiTest extends TestCase
         $this->assertSame(2, $data['week']);
         $this->assertSame(2, $data['month']);
         $this->assertSame(2, $data['year']);
+    }
+
+    public function test_overview_reflects_a_new_visit_even_when_the_snapshot_cache_is_warm(): void
+    {
+        Cache::forget('visitor_stats:snapshot:'.today()->toDateString());
+
+        VisitorEvent::query()->create([
+            'session_hash' => 'hash-a',
+            'path' => '/',
+            'visited_at' => now(),
+        ]);
+
+        $this->actingAs($this->admin, 'sanctum')
+            ->getJson('/api/v1/admin/visitors/overview')
+            ->assertOk()
+            ->assertJsonPath('today', 1)
+            ->assertJsonPath('total', 1);
+
+        VisitorEvent::query()->create([
+            'session_hash' => 'hash-b',
+            'path' => '/',
+            'visited_at' => now(),
+        ]);
+
+        // The dashboard must not sit behind the snapshot cache: an operator
+        // checking the visit they just made has to see it immediately.
+        $this->actingAs($this->admin, 'sanctum')
+            ->getJson('/api/v1/admin/visitors/overview')
+            ->assertOk()
+            ->assertJsonPath('today', 2)
+            ->assertJsonPath('total', 2);
     }
 
     public function test_range_query_returns_unique_and_total_visits(): void
@@ -122,7 +158,10 @@ class AdminVisitorApiTest extends TestCase
 
         $response->assertOk()
             ->assertJsonStructure([
-                'group', 'year', 'month', 'data',
+                'group',
+                'year',
+                'month',
+                'data',
             ]);
 
         $data = $response->json('data');
