@@ -59,6 +59,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Synced YouTube videos (homepage carousel, gallery player) now play from
+  `www.youtube-nocookie.com`, matching the CMS editor's authored embeds. The
+  `youtube.com` frames set a cross-site `__Secure-YEC` cookie that browsers
+  reject and log; the privacy-enhanced host sets none until playback. Outbound
+  "Watch on YouTube" links are unchanged.
 - Switching a public page to English no longer throws `ReferenceError: __GT
   is not defined` from the GTranslate script. The provider starts loading its
   own runtime as soon as the preferred language differs from the default, and
