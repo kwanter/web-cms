@@ -108,6 +108,7 @@ The frontend in that archive must be built with the production browser API base:
 ```env
 NEXT_PUBLIC_BACKEND_API_BASE_URL=https://api.admin.pn-tanahgrogot.go.id/api/v1
 FRONTEND_URL=https://pn-tanahgrogot.go.id
+FRONTEND_PUBLIC_HOST_ALIASES=test.pn-tanahgrogot.go.id,new.pn-tanahgrogot.go.id,pn.tanahgrogot.go.id,web.pn-tanahgrogot.go.id
 CMS_FRONTEND_URL=https://admin.pn-tanahgrogot.go.id
 NEXT_PUBLIC_PUBLIC_MEDIA_BASE_URL=https://api.pn-tanahgrogot.go.id
 BACKEND_API_BASE_URL=https://api.pn-tanahgrogot.go.id/api/v1/public
@@ -116,6 +117,16 @@ BACKEND_API_BASE_URL=https://api.pn-tanahgrogot.go.id/api/v1/public
 This is a build-time value for browser/admin code. Setting it only in cPanel
 after the frontend is already built will not repair the client bundle; it can
 fall back to localhost.
+
+`FRONTEND_PUBLIC_HOST_ALIASES` is required, not optional, for as long as the
+public site is served from an alias such as `new.pn-tanahgrogot.go.id`.
+`next.config.ts` bakes the host-scoped security headers into the build, so an
+alias that is missing from the build environment falls into the `default`
+policy: no `frame-src https://www.google.com/maps` and no public media origin.
+Everything else looks healthy, but the `/hubungi-kami` map embed is refused by
+the browser (release 1.22.4 shipped exactly this way, from a build that omitted
+the variable).
+
 
 Prefer the `.zip` release package for cPanel File Manager extraction. A
 `.tar.gz` package is also fine if the hosting File Manager can extract it.

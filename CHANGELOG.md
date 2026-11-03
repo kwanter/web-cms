@@ -59,6 +59,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- The `/hubungi-kami` Google Maps embed is no longer refused by the CSP on
+  hosts listed in `FRONTEND_PUBLIC_HOST_ALIASES`. Those hosts are baked into
+  the host-scoped headers at build time, so a release built without that
+  variable served them the `default` policy, which has no
+  `frame-src https://www.google.com/maps`.
 - Trash cards report the real file size again: the formatter advanced its unit
   without scaling the value, so every file of 1 KB or more rendered as
   `0.0 GB`.
