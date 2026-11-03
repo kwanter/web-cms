@@ -1,0 +1,30 @@
+CHANGELOG.md
+  h_00672522f4dbdd 62-66
+backend/app/Services/Integrations/Sipp/SippHtmlParser.php
+  h_00672522f4dbdd 314-378
+backend/app/Services/Integrations/Sipp/SippPartyDetailFetcher.php
+  h_00672522f4dbdd 1-229
+backend/app/Services/Integrations/SippSyncService.php
+  h_00672522f4dbdd 12,52-53,59,65-67,462-482
+backend/config/sipp.php
+  h_00672522f4dbdd 1-26
+backend/phpunit.xml
+  h_00672522f4dbdd 45-48
+backend/tests/Feature/SippPartyDetailSyncTest.php
+  h_00672522f4dbdd 1-115
+backend/tests/Unit/Services/Integrations/SippHtmlParserDetailTokensTest.php
+  h_00672522f4dbdd 1-64
+backend/tests/Unit/Services/Integrations/SippPartyDetailFetcherTest.php
+  h_00672522f4dbdd 1-164
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "4e46036167d8f10a7ccd8c69851d362ece27f964",
+  "prompts": {},
+  "humans": {
+    "h_00672522f4dbdd": {
+      "author": "ragrin <kwanterpepen@gmail.com>"
+    }
+  }
+}
