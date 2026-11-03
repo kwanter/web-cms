@@ -176,6 +176,35 @@ export async function waitForProviderControl(
 }
 
 /**
+ * Waits for the provider's own runtime (`lib.min.js`) when it is already on
+ * its way.
+ *
+ * `dropdown.js` injects `lib.min.js` as soon as the document language differs
+ * from the default — and our own preference priming guarantees exactly that —
+ * but its `doGTranslate` only waits for that script when it is the one
+ * injecting it: `load_tlib` takes the "already injected" branch and runs its
+ * callback immediately. Driving the control inside that window makes the
+ * provider call `__GT.translator` before `var __GT` exists, which surfaces as
+ * an uncaught `ReferenceError: __GT is not defined` from `dropdown.js`.
+ *
+ * Returns true immediately when nothing is injected yet (a first-ever
+ * translation, where `doGTranslate` owns the wait) and when the runtime has
+ * already evaluated.
+ */
+export async function waitForProviderRuntime(input: TranslationRuntimeContext): Promise<boolean> {
+  const ctx = resolve(input);
+  const win = ctx.window as Window & {
+    __GT?: { translator?: unknown };
+    gt_translate_script?: unknown;
+  };
+
+  if ((win.__GT && win.__GT.translator) || !win.gt_translate_script) return true;
+
+  const settled = await pollUntil(ctx, ctx.controlTimeoutMs, () => (win.__GT?.translator ? true : null));
+  return settled === true;
+}
+
+/**
  * Drives the provider's own control — the real switch, not a replica.
  * Returns false when the control is missing.
  */
@@ -290,7 +319,13 @@ export async function translateDocument(
   const control = await waitForProviderControl(ctx);
   if (!control) return false;
 
-  if (documentLanguageFrom(ctx.document.documentElement.lang) !== language) {
+  // The provider may already be loading its own runtime (our preference
+  // priming makes it start immediately). Driving the control before that
+  // finishes throws inside dropdown.js, so wait — and if it never arrives,
+  // leave the document alone rather than throwing.
+  const providerReady = await waitForProviderRuntime(ctx);
+
+  if (providerReady && documentLanguageFrom(ctx.document.documentElement.lang) !== language) {
     applyProviderLanguage(ctx, providerOptionFor(language));
   }
 
