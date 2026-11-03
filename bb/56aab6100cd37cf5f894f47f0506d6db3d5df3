@@ -1,0 +1,16 @@
+CHANGELOG.md
+  h_00672522f4dbdd 62-66
+ops/CPANEL_DEPLOYMENT.md
+  h_00672522f4dbdd 111,121-130
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "bb56aab6100cd37cf5f894f47f0506d6db3d5df3",
+  "prompts": {},
+  "humans": {
+    "h_00672522f4dbdd": {
+      "author": "ragrin <kwanterpepen@gmail.com>"
+    }
+  }
+}
