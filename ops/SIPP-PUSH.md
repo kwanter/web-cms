@@ -122,6 +122,33 @@ The runner for PN Tanah Grogot lives on `192.168.5.14` (`production-server`):
 | Cron | `/etc/cron.d/sipp-push` (`0 10,22` UTC = 06:00/18:00 WITA) |
 | Log rotation | `/etc/logrotate.d/sipp-push` (daily, 14, compressed) |
 | Log | `/opt/web-cms-runner/logs/sipp-push.log` |
+| Monthly sweep | `/opt/web-cms-runner/sipp-sweep.sh` (source: `ops/scripts/sipp-sweep.sh`) |
+| Sweep cron | `/etc/cron.d/sipp-sweep` (`0 17` UTC daily; the script no-ops unless WITA is the 1st) |
+| Sweep log | `/opt/web-cms-runner/logs/sipp-sweep.log` (logrotate: monthly, 6) |
+
+### Monthly para pihak sweep
+
+`sipp:push` only syncs today → +14 days, so a hearing date keeps whatever it
+had once it leaves that window — including an empty `para pihak` block, because
+parties only exist on SIPP's per-hearing detail page. `sipp-sweep.sh` closes
+that gap: on the 1st (WITA) it re-pushes every mirrored date of the month that
+just ended, which fills the parties for them.
+
+Two guards make it safe to leave alone:
+
+* it reads the date list from the runner's own mirror (`sipp_schedules`), not
+  from the calendar, so it never knocks on SIPP for a day with no hearings;
+* it skips dates older than `SWEEP_MAX_AGE_DAYS` (default 15). SIPP stops
+  serving old listings — measured 2026-11-03: 15 days back still validated,
+  19 days back came back `unrecognized` — so a hard failure there would be
+  noise, not a bug.
+
+Manual use:
+
+```bash
+sudo -u sipprunner /opt/web-cms-runner/sipp-sweep.sh --force --dry-run   # validate only
+sudo -u sipprunner /opt/web-cms-runner/sipp-sweep.sh --force             # push for real
+```
 
 The wrapper keeps the token out of the crontab: fill `SIPP_PUSH_TOKEN` and
 `SIPP_API_KEY` in `sipp-push.env` and every later run picks them up. It also
