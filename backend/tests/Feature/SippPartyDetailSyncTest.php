@@ -81,9 +81,17 @@ class SippPartyDetailSyncTest extends TestCase
         HTML;
     }
 
-    public function test_stores_parties_scraped_from_the_detail_page(): void
+    public function test_replaces_legacy_names_with_source_labeled_parties_on_resync(): void
     {
         $date = now()->format('Y-m-d');
+        SippSchedule::query()->create([
+            'external_id' => sha1('200/Pid.Sus/'.now()->year.'/PN Tgt|'.$date),
+            'case_number' => '200/Pid.Sus/'.now()->year.'/PN Tgt',
+            'hearing_date' => $date,
+            'parties_summary' => 'Nama lama tanpa kedudukan',
+            'source_url' => self::LISTING,
+            'is_active' => true,
+        ]);
 
         Http::fake([
             'https://1.1.1.1/list_jadwal_sidang*' => Http::response($this->listing($date)),
@@ -94,7 +102,7 @@ class SippPartyDetailSyncTest extends TestCase
         app(SippSyncService::class)->syncDate($date);
 
         $this->assertSame(
-            "1. SAMSURI Als SAM Bin HASAN\n2. RUDI Bin PAHARUDIN",
+            "Terdakwa:\n1. SAMSURI Als SAM Bin HASAN\n2. RUDI Bin PAHARUDIN",
             SippSchedule::query()->value('parties_summary'),
         );
     }

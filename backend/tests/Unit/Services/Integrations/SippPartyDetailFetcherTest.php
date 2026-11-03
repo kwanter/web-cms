@@ -43,13 +43,44 @@ class SippPartyDetailFetcherTest extends TestCase
         ];
     }
 
-    public function test_reads_one_defendant_per_line(): void
+    public function test_preserves_defendant_capacity_and_name_line_breaks(): void
     {
         $parties = $this->fetcher()->partiesFromHtml(
             $this->detailHtml('1. M. RIZAL ZULMI Als RIZAL Bin M. SALEH H. M<br />2. RUDI Bin PAHARUDIN')
         );
 
-        $this->assertSame("1. M. RIZAL ZULMI Als RIZAL Bin M. SALEH H. M\n2. RUDI Bin PAHARUDIN", $parties);
+        $this->assertSame("Terdakwa:\n1. M. RIZAL ZULMI Als RIZAL Bin M. SALEH H. M\n2. RUDI Bin PAHARUDIN", $parties);
+    }
+
+    public function test_collects_all_published_civil_party_groups(): void
+    {
+        $html = '<table id="infoPerkara">'
+            .'<tr><td>Penggugat</td><td>Pihak A &amp; Rekan</td></tr>'
+            .'<tr><td>Tergugat</td><td>Pihak B<br>Pihak C</td></tr>'
+            .'<tr><td>Turut Tergugat</td><td>Pihak D</td></tr>'
+            .'<tr><td>Agenda</td><td>Pembuktian</td></tr></table>';
+
+        $this->assertSame(
+            "Penggugat:\nPihak A & Rekan\nTergugat:\nPihak B\nPihak C\nTurut Tergugat:\nPihak D",
+            $this->fetcher()->partiesFromHtml($html),
+        );
+    }
+
+    public function test_skips_empty_groups_without_losing_later_parties(): void
+    {
+        $html = '<table id="infoPerkara">'
+            .'<tr><td>Pihak</td><td>&nbsp;<br></td></tr>'
+            .'<tr><td> pemohon : </td><td>Pihak A</td></tr>'
+            .'<tr><td>TERMOHON</td><td>Pihak B</td></tr></table>';
+
+        $this->assertSame("Pemohon:\nPihak A\nTermohon:\nPihak B", $this->fetcher()->partiesFromHtml($html));
+    }
+
+    public function test_keeps_generic_source_label_without_guessing_capacity(): void
+    {
+        $html = '<table id="infoPerkara"><tr><td>Para Pihak</td><td>Pihak A<br>Pihak B</td></tr></table>';
+
+        $this->assertSame("Para Pihak:\nPihak A\nPihak B", $this->fetcher()->partiesFromHtml($html));
     }
 
     public function test_returns_null_when_sipp_withholds_the_names(): void
@@ -80,7 +111,7 @@ class SippPartyDetailFetcherTest extends TestCase
             self::LISTING,
         );
 
-        $this->assertSame('SAMSURI Als SAM Bin HASAN', $result['rows'][0]['parties_summary']);
+        $this->assertSame("Terdakwa:\nSAMSURI Als SAM Bin HASAN", $result['rows'][0]['parties_summary']);
         $this->assertSame(1, $result['fetched']);
         $this->assertSame(1, $result['filled']);
         $this->assertSame([], $result['warnings']);
