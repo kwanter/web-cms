@@ -13,9 +13,8 @@ use Illuminate\Support\Facades\Http;
  * Fills `parties_summary` from SIPP's per-hearing detail page.
  *
  * The listing table has no parties column, so a scraped row can never carry
- * them. The detail page does: `Terdakwa`, `Penggugat`, `Tergugat`, `Pemohon`,
- * `Pihak` or `Para Pihak`, one label per case type, sometimes empty when SIPP
- * withholds the names.
+ * them. The detail page carries source-labeled groups, sometimes empty when
+ * SIPP withholds the names. Keep every published group and its capacity.
  *
  * Two requests per hearing, because SIPP's own flow is two steps: the tokened
  * URL answers 302 to `/index.php/detil_jadwal_sidang`, and *that* GET renders
@@ -25,7 +24,19 @@ use Illuminate\Support\Facades\Http;
 final class SippPartyDetailFetcher
 {
     /** Labels that carry the parties, in SIPP's own wording (lowercased). */
-    private const PARTY_LABELS = ['terdakwa', 'penggugat', 'tergugat', 'pemohon', 'pihak', 'para pihak'];
+    private const PARTY_LABELS = [
+        'terdakwa' => 'Terdakwa',
+        'penggugat' => 'Penggugat',
+        'tergugat' => 'Tergugat',
+        'turut tergugat' => 'Turut Tergugat',
+        'pemohon' => 'Pemohon',
+        'termohon' => 'Termohon',
+        'pelawan' => 'Pelawan',
+        'terlawan' => 'Terlawan',
+        'turut terlawan' => 'Turut Terlawan',
+        'pihak' => 'Pihak',
+        'para pihak' => 'Para Pihak',
+    ];
 
     /**
      * @param  (\Closure(string): array<string,mixed>)|null  $guardOptions
@@ -60,6 +71,8 @@ final class SippPartyDetailFetcher
             return null;
         }
 
+        $groups = [];
+
         foreach ((new \DOMXPath($document))->query('.//tr', $table) as $row) {
             if (! $row instanceof \DOMElement) {
                 continue;
@@ -74,17 +87,20 @@ final class SippPartyDetailFetcher
                 continue;
             }
 
-            $label = mb_strtolower(trim(preg_replace('/\s+/', ' ', $cells[0]->textContent) ?? ''));
-            if (! in_array($label, self::PARTY_LABELS, true)) {
+            $label = mb_strtolower(rtrim(trim(preg_replace('/\s+/u', ' ', $cells[0]->textContent) ?? ''), ' :'));
+            if (! isset(self::PARTY_LABELS[$label])) {
                 continue;
             }
 
             $markup = (string) $document->saveHTML($cells[1]);
 
-            return SippPartyText::normalize($markup);
+            $names = SippPartyText::normalize($markup);
+            if ($names !== null) {
+                $groups[] = self::PARTY_LABELS[$label].":\n".$names;
+            }
         }
 
-        return null;
+        return $groups === [] ? null : implode("\n", $groups);
     }
 
     /**
@@ -99,7 +115,7 @@ final class SippPartyDetailFetcher
         $pending = [];
 
         foreach ($rows as $index => $row) {
-            if (($row['parties_summary'] ?? null) !== null && ($row['parties_summary'] ?? '') !== '') {
+            if (($row['parties_summary'] ?? '') !== '') {
                 continue;
             }
 
@@ -146,7 +162,7 @@ final class SippPartyDetailFetcher
                 continue;
             }
 
-            $parties = $html === null ? null : $this->partiesFromHtml($html);
+            $parties = $this->partiesFromHtml($html);
 
             if ($parties === null) {
                 // Empty `Pihak` rows are real: SIPP withheld the names.

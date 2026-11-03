@@ -126,6 +126,41 @@ The runner for PN Tanah Grogot lives on `192.168.5.14` (`production-server`):
 | Sweep cron | `/etc/cron.d/sipp-sweep` (`0 17` UTC daily; the script no-ops unless WITA is the 1st) |
 | Sweep log | `/opt/web-cms-runner/logs/sipp-sweep.log` (logrotate: monthly, 6) |
 
+### Party capacities on schedule cards and details
+
+The HTML detail fetcher preserves every recognized, non-empty source group
+as `Label:\nNames` in `parties_summary`: Terdakwa, Penggugat, Tergugat,
+Turut Tergugat, Pemohon, Termohon, Pelawan, Terlawan, Turut Terlawan,
+Pihak and Para Pihak. Names retain their source line breaks. Both schedule
+cards and their detail dialogs already render this plain-text format;
+no database migration or frontend contract change is needed.
+
+Do not infer a capacity from a case number, name order, or a generic `Pihak`
+label, and empty source groups stay unpublished. Measured against live SIPP
+detail pages on 2026-11-04:
+
+* criminal (`232/Pid.B/2026/PN Tgt`) publishes a real `Terdakwa` row, which is
+  now stored as `Terdakwa:\n<names>` instead of a bare name;
+* civil (`24/Pdt.G/2026/PN Tgt`) publishes a single `Pihak` row holding one
+  flat, numbered list of every party. SIPP does not segment that list into
+  Penggugat / Tergugat / Turut Tergugat, so those capacities must not be
+  derived from it — the row is stored as published, under `Pihak`.
+
+Per-role keys therefore appear only when SIPP itself publishes them (observed
+for `Terdakwa`; supported for the other labels above if a court ever emits
+them). A civil card showing `Pihak:` is correct source-faithful output, not a
+bug to "fix" by guessing.
+
+After an approved runner deployment, regular HTML sync rebuilds summaries
+for today through +14 days, including rows already stored without labels:
+the fetcher receives fresh listing rows, not the existing database summary.
+For older mirrored dates still available on SIPP, dry-run each target date
+with `sipp-push.sh --date=YYYY-MM-DD --skip-statistics` before separately
+approving the corresponding `--apply` run. Applying reconciles the entire
+date, including deleting rows absent from the source; it is not a text-only
+update. No historical backfill or production deployment is implied by the
+local code change.
+
 ### Monthly para pihak sweep
 
 `sipp:push` only syncs today → +14 days, so a hearing date keeps whatever it

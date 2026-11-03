@@ -90,7 +90,16 @@ describe("ScheduleCardList", () => {
     expect(container.querySelector(".schedule-card__parties")?.textContent).toBe("Pihak:");
   });
 
-  it("formats the party label on its own line in the detail dialog", async () => {
+  it.each([
+    {
+      summary: "Terdakwa: 1.SYAFRUDIN\n2.MUHAMAD HANDOYO",
+      expected: "Terdakwa:\n1.SYAFRUDIN\n2.MUHAMAD HANDOYO",
+    },
+    {
+      summary: "Penggugat: Contoh A\nTergugat:\nContoh B\nTurut Tergugat:\nContoh C",
+      expected: "Penggugat:\nContoh A\nTergugat:\nContoh B\nTurut Tergugat:\nContoh C",
+    },
+  ])("keeps every party group in the card and detail dialog: $summary", async ({ summary, expected }) => {
     const { container } = render(
       <ScheduleCardList
         items={[
@@ -100,11 +109,13 @@ describe("ScheduleCardList", () => {
             hearing_date: "2026-10-19",
             hearing_time: "12:30:00",
             courtroom: "Koesoemah Atmadja",
-            parties_summary: "Terdakwa: 1.SYAFRUDIN\n2.MUHAMAD HANDOYO",
+            parties_summary: summary,
           },
         ]}
       />,
     );
+
+    expect(container.querySelector(".schedule-card__parties")?.textContent).toBe(expected);
 
     const card = container.querySelector(".schedule-card");
     expect(card).not.toBeNull();
@@ -112,8 +123,6 @@ describe("ScheduleCardList", () => {
 
     fireEvent.click(card);
     const dialog = await screen.findByRole("dialog");
-    expect(dialog.querySelector(".perkara-detail__parties")?.textContent).toBe(
-      "Terdakwa:\n1.SYAFRUDIN\n2.MUHAMAD HANDOYO",
-    );
+    expect(dialog.querySelector(".perkara-detail__parties")?.textContent).toBe(expected);
   });
 });

@@ -59,6 +59,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Preserve SIPP party capacities on hearing schedules. HTML detail extraction
+  now retains every published party group instead of returning only the first
+  group's names, so a criminal hearing shows `Terdakwa: …` rather than a bare
+  name list, and additional published roles (Penggugat, Tergugat, Turut
+  Tergugat, Pemohon, Termohon, Pelawan/Terlawan) are kept when the source
+  provides them. Generic or withheld source data is not assigned an inferred
+  capacity: civil hearings publish one flat `Pihak` list, which stays `Pihak`.
+  Re-syncing a date refreshes old summaries.
 - Court-schedule **para pihak** is populated again. SIPP's listing table has no
   parties column and its JSON API (the only other source) does not exist on this
   install, so the sync now reads each hearing's detail page — cookie-primed,
