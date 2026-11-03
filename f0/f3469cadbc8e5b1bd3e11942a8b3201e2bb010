@@ -1,0 +1,48 @@
+backend/app/Http/Controllers/Api/V1/Admin/GalleryController.php
+  h_00672522f4dbdd 270-286,354-360
+backend/app/Http/Controllers/Api/V1/Admin/MediaFileController.php
+  h_00672522f4dbdd 55-58,123-137
+backend/app/Services/Media/MediaFileService.php
+  h_00672522f4dbdd 102-105,110-121,123-137,164,167,173-175,277-278,293-297
+backend/app/Services/Visitors/VisitorStatsService.php
+  h_00672522f4dbdd 56,188,200,216,222,230-235,237,248
+backend/routes/api.php
+  h_00672522f4dbdd 112,213
+backend/storage/api-specs/openapi.json
+  h_00672522f4dbdd 888,2657,3567-3630,5040,5523,5639,6520-6583
+backend/tests/Feature/Api/V1/Admin/GalleryTrashSemanticsTest.php
+  h_00672522f4dbdd 185-229
+backend/tests/Feature/Api/V1/Admin/MediaFileDeleteProtectionTest.php
+  h_00672522f4dbdd 64,81,88-94,245-250
+backend/tests/Feature/Api/V1/Admin/TrashForceDeleteTest.php
+  h_00672522f4dbdd 1-133
+backend/tests/Feature/Middleware/RouteMiddlewareMatrixTest.php
+  h_00672522f4dbdd 356,383
+backend/tests/Feature/PurgeExpiredTrashTest.php
+  h_00672522f4dbdd 110-133
+frontend/openapi.json
+  h_00672522f4dbdd 888,2657,3567-3630,5040,5523,5639,6520-6583
+frontend/src/components/cms/trash-card.tsx
+  h_00672522f4dbdd 24-25,80,120-126
+frontend/src/components/cms/trash-grid.test.tsx
+  h_00672522f4dbdd 1-176
+frontend/src/components/cms/trash-grid.tsx
+  h_00672522f4dbdd 18,20-21,31-33,36-40,44-45,47,53-62,65-71,73-98,101,109,111,123,142-143,145,155,158-159
+frontend/src/lib/cms-admin/gallery.ts
+  h_00672522f4dbdd 63-75
+frontend/src/lib/cms-admin/media.ts
+  h_00672522f4dbdd 165-178
+frontend/src/lib/generated/api-schema.ts
+  h_00672522f4dbdd 608-627,812,832,970-985,4317-4347,5029,5138,5470-5500
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "f0f3469cadbc8e5b1bd3e11942a8b3201e2bb010",
+  "prompts": {},
+  "humans": {
+    "h_00672522f4dbdd": {
+      "author": "ragrin <kwanterpepen@gmail.com>"
+    }
+  }
+}
