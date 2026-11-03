@@ -184,7 +184,8 @@ describe("home maklumat widget CSS contract", () => {
 });
 
 describe("homepage schedule party summary CSS contract", () => {
-  const normalizeSelector = (selector: string): string => selector.replace(/\/\*[\s\S]*?\*\//g, "").trim();
+  const normalizeSelector = (selector: string): string =>
+    selector.replace(/\/\*[\s\S]*?\*\//g, "").trim().replace(/\s*([+>~])\s*/g, " $1 ");
 
   it("preserves party line breaks and allows long names to wrap", () => {
     const partyRules = rules.filter((rule) =>
@@ -222,7 +223,8 @@ describe("homepage schedule party summary CSS contract", () => {
 });
 
 describe("homepage case statistic tab CSS contract", () => {
-  const normalizeSelector = (selector: string): string => selector.replace(/\/\*[\s\S]*?\*\//g, "").trim();
+  const normalizeSelector = (selector: string): string =>
+    selector.replace(/\/\*[\s\S]*?\*\//g, "").trim().replace(/\s*([+>~])\s*/g, " $1 ");
 
   it("limits the accent hover background to inactive tabs", () => {
     const hoverRules = rules.filter((rule) =>
@@ -237,7 +239,8 @@ describe("homepage case statistic tab CSS contract", () => {
 });
 
 describe("schedule detail metadata CSS contract", () => {
-  const normalizeSelector = (selector: string): string => selector.replace(/\/\*[\s\S]*?\*\//g, "").trim();
+  const normalizeSelector = (selector: string): string =>
+    selector.replace(/\/\*[\s\S]*?\*\//g, "").trim().replace(/\s*([+>~])\s*/g, " $1 ");
 
   it("stacks dialog metadata rows and removes inline separators", () => {
     const dialogRule = rules.find(
@@ -255,7 +258,8 @@ describe("schedule detail metadata CSS contract", () => {
 
 describe("submenu parent CSS contract", () => {
   const normalizeSelector = (selector: string): string =>
-    selector.replace(/\/\*[\s\S]*?\*\//g, "").trim().replace(/\s+/g, " ");
+    selector.replace(/\/\*[\s\S]*?\*\//g, "").trim().replace(/\s+/g, " ")
+      .replace(/\s*([+>~])\s*/g, " $1 ");
   const cssValue = (rule: CssRule | undefined, property: string): string | undefined =>
     rule?.body.match(new RegExp(`(?:^|\\n)\\s*${property}:\\s*([^;]+);`))?.[1];
   const toggleRule = rules.find(
@@ -457,7 +461,8 @@ describe("submenu parent CSS contract", () => {
 
 describe("WP gallery CSS contract", () => {
   const normalizeSelector = (selector: string): string =>
-    selector.replace(/\/\*[\s\S]*?\*\//g, "").trim().replace(/\s+/g, " ");
+    selector.replace(/\/\*[\s\S]*?\*\//g, "").trim().replace(/\s+/g, " ")
+      .replace(/\s*([+>~])\s*/g, " $1 ");
   const galleryBaseRule = rules.find(
     (rule) => normalizeSelector(rule.selector)
       === ".article-body figure.wp-block-gallery, .wp-editor-canvas figure.wp-block-gallery",
@@ -507,7 +512,8 @@ describe("WP gallery CSS contract", () => {
 
 describe("homepage chairman greeting CSS contract", () => {
   const normalizeSelector = (selector: string): string =>
-    selector.replace(/\/\*[\s\S]*?\*\//g, "").trim().replace(/\s+/g, " ");
+    selector.replace(/\/\*[\s\S]*?\*\//g, "").trim().replace(/\s+/g, " ")
+      .replace(/\s*([+>~])\s*/g, " $1 ");
 
   // The homepage greeting excerpt is a short teaser inside the card's own text
   // column, not long-form prose, so it must fill that column edge to edge. The

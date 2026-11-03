@@ -95,9 +95,34 @@ class VisitorTrackingTest extends TestCase
             'visited_at' => now(),
         ]);
 
-        // Before the fix: snapshot() returns 2 (cache miss hits new rows).
-        // After the fix: snapshot() returns 1 (cache hit ignores new rows for up to 5 min).
+        // Cached for SNAPSHOT_CACHE_TTL (60 s): a warm read keeps serving the
+        // old snapshot so homepage fan-out does not hit the events table.
+        // Admin surfaces call snapshot(fresh: true) instead.
         $this->assertSame(1, $service->snapshot()['total']);
+    }
+
+    public function test_fresh_snapshot_bypasses_cache_and_refreshes_it(): void
+    {
+        VisitorEvent::query()->create([
+            'session_hash' => 'visitor-a',
+            'path' => '/',
+            'visited_at' => now(),
+        ]);
+
+        $service = app(VisitorStatsService::class);
+        $this->assertSame(1, $service->snapshot()['total']);
+
+        VisitorEvent::query()->create([
+            'session_hash' => 'visitor-b',
+            'path' => '/',
+            'visited_at' => now(),
+        ]);
+
+        $this->assertSame(1, $service->snapshot()['total']);
+
+        // A fresh read computes now and warms the cache for ordinary readers.
+        $this->assertSame(2, $service->snapshot(fresh: true)['total']);
+        $this->assertSame(2, $service->snapshot()['total']);
     }
 
     public function test_rollup_refreshes_snapshot_cache_with_new_event(): void

@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useAuth } from "@/hooks/use-auth";
-import { ValidationError } from "@/lib/cms-admin-client";
+import { AdminApiError, ValidationError } from "@/lib/cms-admin-client";
 import { sanitizeRedirect } from "@/lib/sanitize-redirect";
 
 import type { LoginRequest } from "@/lib/cms-admin-types";
@@ -26,6 +26,7 @@ function CmsLoginContent() {
   const [error, setError] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string[]>>({});
   const [submitting, setSubmitting] = useState(false);
+  const [tokenExpired, setTokenExpired] = useState(false);
 
   // Redirect away if already authenticated
   useEffect(() => {
@@ -39,6 +40,7 @@ function CmsLoginContent() {
       e.preventDefault();
       setError(null);
       setFieldErrors({});
+      setTokenExpired(false);
       setSubmitting(true);
 
       try {
@@ -48,6 +50,14 @@ function CmsLoginContent() {
         if (err instanceof ValidationError) {
           setFieldErrors(err.fieldErrors);
           setError(err.fieldErrors.nip?.[0] ?? "Periksa kembali data yang dimasukkan.");
+        } else if (err instanceof AdminApiError && err.status === 419) {
+          // The form was rendered before the XSRF cookie expired or was
+          // replaced, so the CSRF token no longer matches. Resubmitting cannot
+          // succeed — only a reload hands the form a fresh token.
+          setTokenExpired(true);
+          setError(
+            "Token keamanan telah kedaluwarsa atau tidak valid. Silakan muat ulang halaman ini.",
+          );
         } else {
           setError("Terjadi kesalahan. Silakan coba lagi.");
         }
@@ -100,7 +110,20 @@ function CmsLoginContent() {
             role="alert"
           >
             <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-red-500" />
-            <span>{error}</span>
+            <div className="space-y-2">
+              <p>{error}</p>
+              {tokenExpired && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  className="h-8"
+                  onClick={() => window.location.reload()}
+                >
+                  Muat ulang halaman
+                </Button>
+              )}
+            </div>
           </div>
         )}
 

@@ -1,6 +1,5 @@
 "use client";
 
-import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { toast } from "sonner";
 
@@ -21,7 +20,7 @@ import {
   bulkForceDeleteMediaFiles,
 } from "@/lib/cms-admin-client";
 
-import { TrashCard, type TrashItemSource } from "./trash-card";
+import { TrashCard, trashItemName, type TrashItemSource } from "./trash-card";
 
 interface TrashGridProps {
   items: TrashItemSource[];
@@ -32,14 +31,15 @@ interface TrashGridProps {
 const keyFor = (item: TrashItemSource) => `${item.type}:${item.data.id}`;
 
 export function TrashGrid({ items, onRefresh }: TrashGridProps) {
-  const router = useRouter();
   const { hasRole } = useAuth();
   // Permanent delete is admin_it-only on the server (both routes carry
   // admin.role:admin_it); staff_humas keeps restore only.
   const canPurge = hasRole("admin_it");
   const [selectedKeys, setSelectedKeys] = useState<Set<string>>(new Set());
   const [isDeleting, setIsDeleting] = useState(false);
-  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
+  // Both entry points funnel here: the bulk bar selects many items, the card
+  // button selects exactly one.
+  const [deleteTargets, setDeleteTargets] = useState<TrashItemSource[] | null>(null);
 
   const toggleSelect = (key: string) => {
     setSelectedKeys((prev) => {
@@ -49,16 +49,19 @@ export function TrashGrid({ items, onRefresh }: TrashGridProps) {
     });
   };
 
-  const handleBulkDelete = async () => {
-    const selected = items.filter((item) => selectedKeys.has(keyFor(item)));
-    const mediaIds = selected
+  const handleDelete = async () => {
+    const targets = deleteTargets ?? [];
+    const mediaIds = targets
       .filter((item) => item.type === "media_file")
       .map((item) => item.data.id);
-    const galleryIds = selected
+    const galleryIds = targets
       .filter((item) => item.type === "gallery_item")
       .map((item) => item.data.id);
 
-    if (mediaIds.length === 0 && galleryIds.length === 0) return;
+    if (mediaIds.length === 0 && galleryIds.length === 0) {
+      setDeleteTargets(null);
+      return;
+    }
 
     setIsDeleting(true);
     try {
@@ -95,13 +98,20 @@ export function TrashGrid({ items, onRefresh }: TrashGridProps) {
         toast.info("Tidak ada item yang dihapus. Muat ulang daftar sampah.");
       }
 
-      setSelectedKeys(new Set());
-      setShowDeleteConfirm(false);
+      setSelectedKeys((prev) => {
+        const next = new Set(prev);
+        targets.forEach((item) => next.delete(keyFor(item)));
+        return next;
+      });
+      setDeleteTargets(null);
       onRefresh();
     } finally {
       setIsDeleting(false);
     }
   };
+
+  const targetCount = deleteTargets?.length ?? 0;
+  const singleTarget = targetCount === 1 ? deleteTargets![0] : null;
 
   return (
     <>
@@ -112,7 +122,9 @@ export function TrashGrid({ items, onRefresh }: TrashGridProps) {
             <div className="flex gap-2">
               <Button
                 variant="outline"
-                onClick={() => setShowDeleteConfirm(true)}
+                onClick={() =>
+                  setDeleteTargets(items.filter((item) => selectedKeys.has(keyFor(item))))
+                }
               >
                 Hapus Permanen
               </Button>
@@ -142,17 +154,25 @@ export function TrashGrid({ items, onRefresh }: TrashGridProps) {
               selected={selectedKeys.has(keyFor(item))}
               onSelect={() => toggleSelect(keyFor(item))}
               onRestore={onRefresh}
+              onRequestDelete={canPurge ? () => setDeleteTargets([item]) : undefined}
               selectable={canPurge}
             />
           ))}
         </div>
       </div>
 
-      <AlertDialog open={showDeleteConfirm} onOpenChange={setShowDeleteConfirm}>
+      <AlertDialog
+        open={deleteTargets !== null}
+        onOpenChange={(open) => {
+          if (!open) setDeleteTargets(null);
+        }}
+      >
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>
-              Hapus Permanen {selectedKeys.size} Item?
+              {singleTarget
+                ? `Hapus "${trashItemName(singleTarget)}" Selamanya?`
+                : `Hapus Permanen ${targetCount} Item?`}
             </AlertDialogTitle>
             <AlertDialogDescription>
               Tindakan ini tidak dapat dibatalkan. Item yang dipilih akan
@@ -163,7 +183,7 @@ export function TrashGrid({ items, onRefresh }: TrashGridProps) {
             <AlertDialogCancel>Batal</AlertDialogCancel>
             <AlertDialogAction
               className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-              onClick={handleBulkDelete}
+              onClick={handleDelete}
               disabled={isDeleting}
             >
               {isDeleting ? "Menghapus..." : "Hapus Permanen"}

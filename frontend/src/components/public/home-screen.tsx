@@ -1,13 +1,12 @@
 "use client";
 
-import dynamic from "next/dynamic";
 import Image from "next/image";
 import Link from "next/link";
-import { useRef, useState } from "react";
 
 import { HomeTabs } from "@/components/home-tabs";
 import { InnovationBannerSlider } from "@/components/innovation-banner-slider";
 import { JadwalSidangWidget } from "@/components/jadwal-sidang-widget";
+import { HomeStatistics } from "@/components/public/home-statistics";
 import {
   AchievementWidget,
   SurveySidebarWidget,
@@ -17,7 +16,7 @@ import { HomepageSlider } from "@/components/public/homepage-slider";
 import { LanguageTranslator } from "@/components/public/language-translator";
 import { PersonnelProfilesWidget } from "@/components/public/personnel-profiles-widget";
 import { PublicBanner, ServiceGrid } from "@/components/public/public-frame";
-import { CardWrapper, StatGrid, SurfaceCard } from "@/components/public/shared";
+import { CardWrapper, SurfaceCard } from "@/components/public/shared";
 import {
   OfficialLinksWidget,
   ServiceHoursWidget,
@@ -30,29 +29,13 @@ import { resolveBrowserMediaUrl } from "@/lib/api-config";
 import { getRecordSetting } from "@/lib/cms-mappers/shared";
 
 import type {
-  GroupedStats,
   HomeScreenData,
   ListItem,
   MaklumatCard,
   MediaCard,
-  StatItem,
   TopicTab,
 } from "@/lib/cms-types";
 import type { PublicSupporting } from "@/lib/public-supporting";
-
-const CaseStatisticsChart = dynamic(
-  () => import("@/components/case-statistics-chart").then((m) => ({ default: m.CaseStatisticsChart })),
-  { loading: () => <div className="chart-loading" role="status" aria-live="polite">Memuat grafik statistik…</div>, ssr: false },
-);
-
-function categoryLabel(category: string | null | undefined) {
-  switch (category) {
-    case "pidana": return "Pidana";
-    case "perdata": return "Perdata";
-    case "hukum": return "Hukum";
-    default: return category ?? "—";
-  }
-}
 
 // ── SK-127 home sections (Lampiran II order) ────────────────────────────
 
@@ -197,110 +180,6 @@ function RssFeedGroups({ items, sources }: { items: ListItem[]; sources: string[
   );
 }
 
-type CaseTypeMetric = {
-  sisa_bulan_lalu: number;
-  perkara_masuk: number;
-  putus: number;
-  minutasi: number;
-  belum_minutasi: number;
-  sisa: number;
-};
-
-function sumMetrics(items: GroupedStats["stats"][string]): CaseTypeMetric {
-  return items.reduce(
-    (acc, s) => ({
-      sisa_bulan_lalu: acc.sisa_bulan_lalu + s.sisa_bulan_lalu,
-      perkara_masuk: acc.perkara_masuk + s.perkara_masuk,
-      putus: acc.putus + s.putus,
-      minutasi: acc.minutasi + s.minutasi,
-      belum_minutasi: acc.belum_minutasi + s.belum_minutasi,
-      sisa: acc.sisa + s.sisa,
-    }),
-    { sisa_bulan_lalu: 0, perkara_masuk: 0, putus: 0, minutasi: 0, belum_minutasi: 0, sisa: 0 },
-  );
-}
-
-function StatSection({ groups }: { groups: GroupedStats }) {
-  const [selected, setSelected] = useState(groups.keys[0] ?? "");
-  const tabRefs = useRef<(HTMLButtonElement | null)[]>([]);
-  if (groups.keys.length === 0) return null;
-
-  const activeIndex = Math.max(0, groups.keys.indexOf(selected));
-
-  function handleTablistKeyDown(e: React.KeyboardEvent<HTMLDivElement>) {
-    const keys = groups.keys;
-    if (!keys.length || !["ArrowLeft", "ArrowRight", "Home", "End"].includes(e.key)) return;
-    e.preventDefault();
-    let next = activeIndex;
-    if (e.key === "ArrowRight") next = (activeIndex + 1) % keys.length;
-    else if (e.key === "ArrowLeft") next = (activeIndex - 1 + keys.length) % keys.length;
-    else if (e.key === "Home") next = 0;
-    else if (e.key === "End") next = keys.length - 1;
-    setSelected(keys[next]);
-    tabRefs.current[next]?.focus();
-  }
-
-  const items = groups.stats[selected] ?? [];
-  const totals = sumMetrics(items);
-  // Primary ledger: the numbers a citizen reads at a glance. Zero-valued
-  // entries are hidden except Sisa, which is always meaningful.
-  const primary: StatItem[] = [
-    { label: "Sisa Bulan Lalu", value: String(totals.sisa_bulan_lalu), helper: "" },
-    { label: "Masuk", value: String(totals.perkara_masuk), helper: "" },
-    { label: "Putus", value: String(totals.putus), helper: "" },
-    { label: "Minutasi", value: String(totals.minutasi), helper: "" },
-    { label: "Belum Diminutasi", value: String(totals.belum_minutasi), helper: "" },
-    { label: "Sisa", value: String(totals.sisa), helper: "" },
-  ].filter((k) => k.value !== "0" || k.label === "Sisa" || k.label === "Belum Diminutasi");
-
-  // Aggregate ledger bars — one per case-stage metric, mirroring the tiles.
-  const chartData = [
-    { label: "Sisa Bulan Lalu", value: totals.sisa_bulan_lalu, helper: "" },
-    { label: "Masuk", value: totals.perkara_masuk, helper: "" },
-    { label: "Putus", value: totals.putus, helper: "" },
-    { label: "Minutasi", value: totals.minutasi, helper: "" },
-    { label: "Belum Diminutasi", value: totals.belum_minutasi, helper: "" },
-    { label: "Sisa", value: totals.sisa, helper: "" },
-  ];
-
-  return (
-    <>
-      {groups.keys.length > 1 && (
-        <div className="stat-section__tabs" role="tablist" aria-label="Kategori perkara" onKeyDown={handleTablistKeyDown}>
-          {groups.keys.map((key, i) => {
-            const t = sumMetrics(groups.stats[key] ?? []);
-            return (
-              <button
-                key={key}
-                ref={(el) => { tabRefs.current[i] = el; }}
-                type="button"
-                role="tab"
-                id={`stat-tab-${key}`}
-                aria-selected={key === selected}
-                aria-controls="stat-panel"
-                tabIndex={key === selected ? 0 : -1}
-                className={`stat-section__tab ${key === selected ? "stat-section__tab--active" : ""}`}
-                onClick={() => setSelected(key)}
-              >
-                {categoryLabel(key)}
-                <span className="stat-section__tab-count">{t.perkara_masuk} masuk</span>
-              </button>
-            );
-          })}
-        </div>
-      )}
-      <div
-        role="tabpanel"
-        id="stat-panel"
-        aria-labelledby={groups.keys.length > 1 ? `stat-tab-${selected}` : undefined}
-      >
-        <StatGrid items={primary} />
-        <CaseStatisticsChart data={chartData} />
-      </div>
-    </>
-  );
-}
-
 function MediaGrid({ items }: { items: MediaCard[] }) {
   return (
     <div className="media-grid media-grid--large">
@@ -387,16 +266,19 @@ function KetuaGreetingCard({ data }: { data: HomeScreenData["ketuaGreeting"] }) 
 export function HomeScreen({
   data,
   supporting,
+  statisticsPeriod,
 }: {
   data: HomeScreenData;
   /** SK-127 supporting sidebar data (view-only, from the homepage payload). */
   supporting?: PublicSupporting;
+  statisticsPeriod?: string;
 }) {
   // Computed per request on the server in the court's timezone (WITA) so the
   // schedule widget's SSR output and client hydration agree on "today".
   const witaToday = new Intl.DateTimeFormat("en-CA", {
     timeZone: "Asia/Makassar",
   }).format(new Date());
+  const witaPeriod = statisticsPeriod ?? witaToday.slice(0, 7);
 
   return (
     <div className="page-stack">
@@ -436,13 +318,16 @@ export function HomeScreen({
             </SurfaceCard>
           )}
 
-          {data.caseStatisticGroups.keys.length > 0 && (
-            <div className="home-stat-panel">
-              <SurfaceCard title="Statistik Perkara">
-                <StatSection groups={data.caseStatisticGroups} />
-              </SurfaceCard>
-            </div>
-          )}
+          <div className="home-stat-panel">
+            <SurfaceCard title="Statistik Perkara">
+              <HomeStatistics
+                groups={data.caseStatisticGroups}
+                settings={data.settings}
+                currentYear={Number(witaPeriod.slice(0, 4))}
+                currentPeriod={witaPeriod}
+              />
+            </SurfaceCard>
+          </div>
 
           <SurfaceCard title="Kabar Peradilan">
             <RssFeedGroups items={data.rssItems} sources={Object.keys(getRecordSetting(data.settings, "rss_sources"))} />
