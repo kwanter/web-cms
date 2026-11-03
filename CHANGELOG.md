@@ -59,6 +59,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Court-schedule **para pihak** is populated again. SIPP's listing table has no
+  parties column and its JSON API (the only other source) does not exist on this
+  install, so the sync now reads each hearing's detail page — cookie-primed,
+  one request per second, capped per run — and stores the published names. Cases
+  SIPP withholds (empty `Pihak`) keep the "belum tersedia" state.
 - Synced YouTube videos (homepage carousel, gallery player) now play from
   `www.youtube-nocookie.com`, matching the CMS editor's authored embeds. The
   `youtube.com` frames set a cross-site `__Secure-YEC` cookie that browsers
