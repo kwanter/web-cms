@@ -17,7 +17,7 @@ class SippPartyDetailFetcherTest extends TestCase
     private function fetcher(int $maxFetches = 250): SippPartyDetailFetcher
     {
         // The SSRF guard resolves DNS; the fake host never needs to.
-        return new SippPartyDetailFetcher(0, $maxFetches, fn (string $url): array => []);
+        return new SippPartyDetailFetcher(0, $maxFetches, fn (string $url): array => ['allow_redirects' => false]);
     }
 
     private function detailHtml(string $body): string
@@ -172,6 +172,21 @@ class SippPartyDetailFetcherTest extends TestCase
         $this->assertNull($result['rows'][0]['parties_summary']);
         $this->assertStringContainsString('off-origin', $result['warnings'][0]);
         $this->assertNotSame('LEAKED', $result['rows'][0]['parties_summary']);
+        Http::assertNotSent(fn ($request): bool => str_contains($request->url(), 'evil.example.com'));
+    }
+
+    public function test_resolves_a_root_relative_redirect_without_leaving_the_provider(): void
+    {
+        Http::fake([
+            'https://sipp.test/list*' => Http::response('<html></html>'),
+            self::DETAIL => Http::response('', 302, ['Location' => '/index.php/detil_jadwal_sidang']),
+            self::RENDER => Http::response($this->detailHtml('Published defendant')),
+        ]);
+
+        $result = $this->fetcher()->apply([$this->row()], ['200/pid.sus/2026/pn tgt' => 'tok'], self::LISTING);
+
+        $this->assertSame("Terdakwa:\nPublished defendant", $result['rows'][0]['parties_summary']);
+        $this->assertSame([], $result['warnings']);
     }
 
     public function test_caps_the_number_of_hearings_fetched_per_run(): void

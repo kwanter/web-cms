@@ -51,6 +51,8 @@ class SippSyncService
 
     private ?SippPartyDetailFetcher $partyDetails;
 
+    private int $remainingPartyFetches = 0;
+
     public function __construct(
         ?SippHtmlParser $parser = null,
         ?SippScheduleRepository $repository = null,
@@ -290,6 +292,8 @@ class SippSyncService
                 }
             }
 
+            $this->remainingPartyFetches = max(0, (int) config('sipp.party_details.max_per_run', 250));
+
             foreach ($dates as $targetDate) {
                 $outcome = $this->syncOneDate($sourceUrl, $targetDate);
 
@@ -474,7 +478,9 @@ class SippSyncService
                 $rows,
                 $this->parser->detailTokens($response->body()),
                 $sourceUrl,
+                $this->remainingPartyFetches,
             );
+            $this->remainingPartyFetches -= $enriched['fetched'];
             $rows = $enriched['rows'];
             $warnings = array_merge($warnings, $enriched['warnings']);
         }

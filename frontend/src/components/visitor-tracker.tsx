@@ -1,9 +1,10 @@
 "use client";
 
 import { usePathname, useSearchParams } from "next/navigation";
-import { useEffect, useRef } from "react";
+import { useEffect } from "react";
 
 const VISITOR_TRACKED_KEY = "web-cms:visitor-tracked";
+const pendingDays = new Set<string>();
 
 /**
  * Tracking is once per visitor per day, not once per browser session: a tab
@@ -22,23 +23,17 @@ function trackedKeyFor(date: Date): string {
 export function VisitorTracker() {
   const pathname = usePathname();
   const searchParams = useSearchParams();
-  const lastTrackedPath = useRef<string | null>(null);
 
   useEffect(() => {
     const key = trackedKeyFor(new Date());
 
-    if (window.sessionStorage.getItem(key) === "1") {
+    if (pendingDays.has(key) || window.sessionStorage.getItem(key) === "1") {
       return;
     }
 
     const query = searchParams.toString();
     const path = query ? `${pathname}?${query}` : pathname;
-
-    if (lastTrackedPath.current === path) {
-      return;
-    }
-
-    lastTrackedPath.current = path;
+    pendingDays.add(key);
 
     void fetch("/api/visitors", {
       method: "POST",
@@ -64,12 +59,11 @@ export function VisitorTracker() {
         window.sessionStorage.setItem(key, "1");
       })
       .catch((error) => {
-        lastTrackedPath.current = null;
-
         if (process.env.NODE_ENV === "development") {
           console.debug("Visitor tracking failed", error);
         }
-      });
+      })
+      .finally(() => pendingDays.delete(key));
   }, [pathname, searchParams]);
 
   return null;

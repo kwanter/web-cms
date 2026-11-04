@@ -305,7 +305,7 @@ export function HomeStatistics({
       ) : (
         <>
           <div
-            role="tabpanel"
+            role={view.groups.keys.length > 1 ? "tabpanel" : undefined}
             id="stat-panel"
             aria-labelledby={view.groups.keys.length > 1 ? `stat-tab-${category}` : undefined}
           >

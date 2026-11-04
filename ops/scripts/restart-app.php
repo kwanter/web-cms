@@ -14,8 +14,8 @@ declare(strict_types=1);
  *
  * Usage (deploy hook, after the release ZIP has been extracted):
  *
- *     curl -fsS -X POST https://api.pn-tanahgrogot.go.id/ops-restart-app.php \
- *          -H "X-Restart-Token: $(cat ~/.config/web-cms/restart-token)"
+ *     ops/scripts/restart-app.sh --dry-run
+ *     ops/scripts/restart-app.sh
  *
  * `?dry_run=1` lists the workers that would be signalled without touching
  * them. Upload the file to `<backend>/public/` and keep the token readable

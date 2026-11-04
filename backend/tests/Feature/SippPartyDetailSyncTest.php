@@ -8,6 +8,7 @@ use App\Models\Setting;
 use App\Models\SippSchedule;
 use App\Services\Integrations\SippSyncService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
@@ -105,6 +106,52 @@ class SippPartyDetailSyncTest extends TestCase
             "Terdakwa:\n1. SAMSURI Als SAM Bin HASAN\n2. RUDI Bin PAHARUDIN",
             SippSchedule::query()->value('parties_summary'),
         );
+    }
+
+    public function test_rolling_window_shares_the_detail_budget_and_resets_it_for_the_next_run(): void
+    {
+        config(['sipp.party_details.max_per_run' => 1]);
+        Http::fake(function ($request) {
+            if (preg_match('~/search/1/(\d{2})/(\d{2})/(\d{4})$~', $request->url(), $date)) {
+                return Http::response($this->listing("{$date[3]}-{$date[2]}-{$date[1]}"));
+            }
+
+            if (str_contains($request->url(), '/detil_jadwal_sidang/')) {
+                return Http::response('', 302, ['Location' => self::RENDER]);
+            }
+
+            return Http::response($this->detail('Published defendant'));
+        });
+
+        $service = app(SippSyncService::class);
+        $summary = $service->syncRollingWindow();
+
+        $this->assertCount(15, $summary->successfulDates);
+        $this->assertSame(15, SippSchedule::query()->count());
+        $this->assertSame(1, SippSchedule::query()->whereNotNull('parties_summary')->count());
+        $tomorrow = now()->addDay()->format('Y-m-d');
+        $service->syncDate($tomorrow);
+        $this->assertSame("Terdakwa:\nPublished defendant", SippSchedule::query()->whereDate('hearing_date', $tomorrow)->value('parties_summary'));
+    }
+
+    public function test_enrichment_session_failure_preserves_valid_listing_reconciliation(): void
+    {
+        $date = now()->format('Y-m-d');
+        $calls = 0;
+        Http::fake(function () use ($date, &$calls) {
+            if (++$calls === 2) {
+                throw new ConnectionException('Session priming unavailable');
+            }
+
+            return Http::response($this->listing($date));
+        });
+
+        $summary = app(SippSyncService::class)->syncDate($date);
+
+        $this->assertSame([$date], $summary->successfulDates);
+        $this->assertSame('200/Pid.Sus/'.now()->year.'/PN Tgt', SippSchedule::query()->value('case_number'));
+        $this->assertNull(SippSchedule::query()->value('parties_summary'));
+        $this->assertStringContainsString('Session priming unavailable', $summary->warnings[0]);
     }
 
     public function test_disabled_enrichment_keeps_the_listing_only(): void
