@@ -73,12 +73,21 @@ describe("home screen sidebar translation widget", () => {
     expect(container.querySelector('script[src*="gtranslate"]')).toBeNull();
   });
 
-  it("omits the widget entirely on a draft preview route", () => {
+  it("omits translation on a draft preview while retaining configured schedules", () => {
     nav.pathname = "/preview/posts/12";
 
-    renderHome();
+    render(
+      <PublicTranslationProvider>
+        <HomeScreen data={{ ...homeData, settings: {
+          court_work_hours_mon_thu: "07.30 - 16.00 WITA",
+          service_hours_mon_thu: "08.30 - 15.30 WITA",
+        } }} />
+      </PublicTranslationProvider>,
+    );
 
     expect(screen.queryByText("Terjemahan Halaman")).not.toBeInTheDocument();
+    expect(screen.getByText("07.30 - 16.00 WITA")).toBeInTheDocument();
+    expect(screen.getByText("08.30 - 15.30 WITA")).toBeInTheDocument();
   });
 });
 

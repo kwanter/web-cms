@@ -43,7 +43,7 @@ type ServiceHoursRow = { label: string; work: string; rest: string };
 function ServiceHoursGroup({ heading, rows }: { heading: string; rows: ServiceHoursRow[] }) {
   return (
     <>
-      <h3 className="service-hours__heading">{heading}</h3>
+      <h2 className="service-hours__heading">{heading}</h2>
       <div className="jam-layanan">
         {rows.map((row) => (
           <div className="jam-layanan__row" key={row.label}>
