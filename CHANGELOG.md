@@ -61,6 +61,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Keep the RSS integration fixture independent of external DNS by using
+  public IP-literal URLs intercepted by the HTTP fake.
 - Clear Laravel's configuration cache after CI cache validation so PHPUnit
   loads its own CMS origin and session settings. Make the password rollback
   fixture work on SQLite and MySQL, and keep heartbeat tests independent of

@@ -22,17 +22,17 @@ class IntegrationSyncTest extends TestCase
         Setting::query()->updateOrCreate(['key' => 'rss_sources'], [
             'group' => 'integrations',
             'value' => json_encode([
-                'Pengumuman Mahkamah Agung RI' => 'https://rss.pt-yogyakarta.go.id/?maripengumuman',
-                'Pengumuman Badilum' => 'https://rss.pt-yogyakarta.go.id/?badilumpengumuman',
+                'Pengumuman Mahkamah Agung RI' => 'https://1.1.1.1/?maripengumuman',
+                'Pengumuman Badilum' => 'https://1.1.1.1/?badilumpengumuman',
             ], JSON_THROW_ON_ERROR),
             'is_public' => true,
         ]);
         Http::preventStrayRequests();
         Http::fake([
-            'https://rss.pt-yogyakarta.go.id/?maripengumuman' => Http::response(<<<'XML'
+            'https://1.1.1.1/?maripengumuman' => Http::response(<<<'XML'
                 <rss><channel><item><guid>ma-001</guid><title>Agenda MA</title><link>https://1.1.1.1/ma</link><description>Ringkasan MA</description><pubDate>Fri, 13 Mar 2026 10:00:00 +0800</pubDate></item></channel></rss>
             XML),
-            'https://rss.pt-yogyakarta.go.id/?badilumpengumuman' => Http::response(<<<'XML'
+            'https://1.1.1.1/?badilumpengumuman' => Http::response(<<<'XML'
                 <rss><channel><item><guid>bd-001</guid><title>Agenda Badilum</title><link>https://1.1.1.1/badilum</link><description>Ringkasan Badilum</description><pubDate>Fri, 13 Mar 2026 09:00:00 +0800</pubDate></item></channel></rss>
             XML),
         ]);
