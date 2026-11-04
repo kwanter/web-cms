@@ -9,6 +9,7 @@ use App\Models\IntegrationRun;
 use App\Services\Cache\PublicCacheInvalidator;
 use App\Services\Integrations\Sipp\SippApiRowMapper;
 use App\Services\Integrations\Sipp\SippHtmlParser;
+use App\Services\Integrations\Sipp\SippPartyDetailFetcher;
 use App\Services\Integrations\Sipp\SippScheduleRepository;
 use App\Services\Integrations\Sipp\SippStatisticsPolicy;
 use App\Services\Integrations\Sipp\SippSyncCoordinator;
@@ -48,16 +49,24 @@ class SippSyncService
 
     private IntegrationRunCoordinator $runCoordinator;
 
+    private ?SippPartyDetailFetcher $partyDetails;
+
+    private int $remainingPartyFetches = 0;
+
     public function __construct(
         ?SippHtmlParser $parser = null,
         ?SippScheduleRepository $repository = null,
         ?SippSyncCoordinator $coordinator = null,
         ?IntegrationRunCoordinator $runCoordinator = null,
+        ?SippPartyDetailFetcher $partyDetails = null,
     ) {
         $this->parser = $parser ?? new SippHtmlParser;
         $this->repository = $repository ?? new SippScheduleRepository;
         $this->coordinator = $coordinator ?? new SippSyncCoordinator;
         $this->runCoordinator = $runCoordinator ?? new IntegrationRunCoordinator;
+        // Built lazily: the parser-only unit tests construct this class without
+        // a booted application, so the constructor must not read config.
+        $this->partyDetails = $partyDetails;
     }
 
     /** Legacy single-date sync entrypoint. Prefer syncDate()/syncRollingWindow() for new code. */
@@ -283,6 +292,8 @@ class SippSyncService
                 }
             }
 
+            $this->remainingPartyFetches = max(0, (int) config('sipp.party_details.max_per_run', 250));
+
             foreach ($dates as $targetDate) {
                 $outcome = $this->syncOneDate($sourceUrl, $targetDate);
 
@@ -452,7 +463,29 @@ class SippSyncService
             ];
         }
 
-        return $this->reconcileFetchedDate($date, $result->rows, $result->warnings);
+        $rows = $result->rows;
+        $warnings = $result->warnings;
+
+        // The listing table has no parties column, so a scraped row never has
+        // them. Fetch each hearing's detail page for the ones that are missing
+        // instead of publishing a permanently empty "para pihak" block.
+        if ((bool) config('sipp.party_details.enabled', true)) {
+            $this->partyDetails ??= new SippPartyDetailFetcher(
+                throttleMicroseconds: (int) config('sipp.party_details.throttle_ms', 1000) * 1000,
+                maxFetches: (int) config('sipp.party_details.max_per_run', 250),
+            );
+            $enriched = $this->partyDetails->apply(
+                $rows,
+                $this->parser->detailTokens($response->body()),
+                $sourceUrl,
+                $this->remainingPartyFetches,
+            );
+            $this->remainingPartyFetches -= $enriched['fetched'];
+            $rows = $enriched['rows'];
+            $warnings = array_merge($warnings, $enriched['warnings']);
+        }
+
+        return $this->reconcileFetchedDate($date, $rows, $warnings);
     }
 
     /**

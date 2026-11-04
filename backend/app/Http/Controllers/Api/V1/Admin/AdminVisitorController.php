@@ -19,8 +19,11 @@ class AdminVisitorController extends Controller
     /** GET /admin/visitors/overview */
     public function overview(): JsonResponse
     {
+        // Fresh on purpose: the dashboard is where an operator checks whether
+        // the visit they just made was recorded. Serving the 60 s snapshot
+        // cache here would show a stale zero and look like a broken counter.
         return response()->json(
-            $this->visitors->snapshot(),
+            $this->visitors->snapshot(fresh: true),
         );
     }
 

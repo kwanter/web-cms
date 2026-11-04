@@ -24,7 +24,7 @@ export const EMBED_HOSTS: ReadonlySet<string> = new Set([
   "player.vimeo.com",
 ]);
 
-export function isYoutubeEmbedSrc(src: string | undefined): boolean {
+export function isYoutubeEmbedSrc(src: string | undefined): src is string {
   if (!src) return false;
 
   try {
@@ -35,6 +35,22 @@ export function isYoutubeEmbedSrc(src: string | undefined): boolean {
   } catch {
     return false;
   }
+}
+
+/**
+ * Canonical, privacy-enhanced host for a validated YouTube embed.
+ *
+ * `www.youtube-nocookie.com` stores no tracking cookie until the visitor
+ * actually plays, which is also why browsers stop logging the cross-site
+ * `__Secure-YEC` rejection for these frames. Anything that is not a YouTube
+ * embed URL is returned unchanged, so callers can map blindly.
+ */
+export function toPrivacyEnhancedYoutubeEmbed(src: string | undefined): string | undefined {
+  if (!isYoutubeEmbedSrc(src)) return src;
+
+  const url = new URL(src.startsWith("//") ? `https:${src}` : src);
+  url.hostname = "www.youtube-nocookie.com";
+  return url.toString();
 }
 
 export function isYoutubeEditorInputHost(src: string | undefined): boolean {

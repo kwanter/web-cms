@@ -34,8 +34,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        php-version: ['8.3']
-        db: ['sqlite', 'mysql']
+        php-version: ["8.3"]
+        db: ["sqlite", "mysql"]
 
     defaults:
       run:
@@ -73,9 +73,7 @@ jobs:
       QUEUE_CONNECTION: sync
       MAIL_MAILER: array
       API_SHARED_SECRET: testapikey
-      # config:cache bakes env values; phpunit.xml <env> can't override a
-      # cached config, so the importer gate flag must live here too.
-      WORDPRESS_IMPORT_ENABLED: 'true'
+      WORDPRESS_IMPORT_ENABLED: "true"
 
     steps:
       - name: Checkout
@@ -199,6 +197,8 @@ jobs:
           php artisan config:cache
           php artisan view:cache
           php artisan event:cache
+          # PHPUnit must load its own origins and session settings from phpunit.xml.
+          php artisan config:clear
 
       - name: PHPUnit
         # `php artisan test` wraps PHPUnit 11.5 and is the only way to get
@@ -229,8 +229,6 @@ jobs:
           rm -f "$SPEC_DB"
           trap 'rm -f "$SPEC_DB"' EXIT
 
-          # config:cache ran earlier in the job and baked the matrix DB value;
-          # clear it so these commands read the file-backed override.
           DB_CONNECTION=sqlite DB_DATABASE="$SPEC_DB" php artisan config:clear
           DB_CONNECTION=sqlite DB_DATABASE="$SPEC_DB" php artisan migrate --force
           # Reuse the canonical composer script so the drift check can never

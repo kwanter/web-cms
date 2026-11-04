@@ -1,3 +1,5 @@
+import { toPrivacyEnhancedYoutubeEmbed } from "@/lib/embed-hosts";
+
 import { galleryFallbackImages, resolvePublicMedia, safeRemoteUrl } from "./shared";
 
 import type { ApiGalleryItem, GalleryItemCard, GalleryScreenData } from "@/lib/cms-types";
@@ -27,7 +29,7 @@ export function mapGalleryScreenData(
           mediaType === "video_upload"
             ? (safeVideoPath ? resolvePublicMedia(safeVideoPath, "") || undefined : undefined)
             : undefined,
-        embedUrl: safeRemoteUrl(item.embed_url, { embed: true }) ?? undefined,
+        embedUrl: toPrivacyEnhancedYoutubeEmbed(safeRemoteUrl(item.embed_url, { embed: true }) ?? undefined),
         href: safeRemoteUrl(item.embed_url) ?? undefined,
       };
     }),

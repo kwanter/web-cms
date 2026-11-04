@@ -21,6 +21,8 @@ interface TrashCardProps {
   selected: boolean;
   onSelect: () => void;
   onRestore?: () => void;
+  /** Opens the permanent-delete confirmation for this item alone. Omitted for roles without purge rights. */
+  onRequestDelete?: () => void;
   /** Whether the selection checkbox renders (permanent delete is admin_it-only). */
   selectable?: boolean;
 }
@@ -54,7 +56,7 @@ function getUrl(item: TrashItemSource): string {
   return item.data.url || "";
 }
 
-function getName(item: TrashItemSource): string {
+export function trashItemName(item: TrashItemSource): string {
   if (item.type === "media_file") {
     return item.data.original_name;
   }
@@ -62,14 +64,16 @@ function getName(item: TrashItemSource): string {
 }
 
 function getSize(item: TrashItemSource): string | null {
-  const size = item.type === "media_file" ? item.data.size : item.data.size;
+  const size = item.data.size;
   if (!size) return null;
   const units = ["B", "KB", "MB", "GB"];
+  let value = size;
   let unit = 0;
-  while (size >= 1024 && unit < 3) {
+  while (value >= 1024 && unit < units.length - 1) {
+    value /= 1024;
     unit++;
   }
-  return `${(size / Math.pow(1024, unit)).toFixed(1)} ${units[unit]}`;
+  return `${value.toFixed(1)} ${units[unit]}`;
 }
 
 function getTrashExpiresAt(item: TrashItemSource): string | null {
@@ -77,7 +81,14 @@ function getTrashExpiresAt(item: TrashItemSource): string | null {
   return data.trash_expires_at ?? null;
 }
 
-export function TrashCard({ item, selected, onSelect, onRestore, selectable = true }: TrashCardProps) {
+export function TrashCard({
+  item,
+  selected,
+  onSelect,
+  onRestore,
+  onRequestDelete,
+  selectable = true,
+}: TrashCardProps) {
   const [isRestoring, setIsRestoring] = useState(false);
   const trashExpiresAt = getTrashExpiresAt(item);
   const [daysUntilExpiry, setDaysUntilExpiry] = useState<number | null>(null);
@@ -110,7 +121,7 @@ export function TrashCard({ item, selected, onSelect, onRestore, selectable = tr
     }
   };
 
-  const name = getName(item);
+  const name = trashItemName(item);
   const url = getUrl(item);
   const size = getSize(item);
 
@@ -173,7 +184,7 @@ export function TrashCard({ item, selected, onSelect, onRestore, selectable = tr
         )}
       </CardContent>
 
-      <CardFooter className="p-3 pt-0">
+      <CardFooter className="flex flex-col gap-2 p-3 pt-0">
         <Button
           variant="outline"
           size="sm"
@@ -183,6 +194,17 @@ export function TrashCard({ item, selected, onSelect, onRestore, selectable = tr
         >
           {isRestoring ? "Memulihkan..." : "Pulihkan"}
         </Button>
+        {onRequestDelete && (
+          <Button
+            variant="outline"
+            size="sm"
+            className="w-full border-destructive/40 text-destructive hover:bg-destructive/10 hover:text-destructive"
+            onClick={onRequestDelete}
+            disabled={isRestoring}
+          >
+            Hapus Selamanya
+          </Button>
+        )}
       </CardFooter>
     </Card>
   );

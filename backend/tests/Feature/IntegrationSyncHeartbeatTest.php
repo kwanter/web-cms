@@ -21,19 +21,29 @@ class IntegrationSyncHeartbeatTest extends TestCase
 
     private const HEARTBEAT_URL = 'https://1.1.1.1/hb';
 
+    private const RSS_URL = 'https://1.1.1.1/rss';
+
     protected function setUp(): void
     {
         parent::setUp();
 
         config(['backup.integration_sync_heartbeat_url' => self::HEARTBEAT_URL]);
+
+        Setting::query()->updateOrCreate(['key' => 'rss_sources'], [
+            'group' => 'integrations',
+            'value' => json_encode(['Test feed' => self::RSS_URL], JSON_THROW_ON_ERROR),
+            'is_public' => true,
+        ]);
+        Http::preventStrayRequests();
     }
 
     public function test_rss_success_pings_the_heartbeat_url(): void
     {
         Http::fake([
-            'https://rss.pt-yogyakarta.go.id/*' => Http::response(
+            self::RSS_URL => Http::response(
                 '<rss><channel><item><guid>x1</guid><title>T</title></item></channel></rss>'
             ),
+            self::HEARTBEAT_URL => Http::response('', 200),
         ]);
 
         $this->artisan('integrations:sync-rss')
@@ -46,7 +56,8 @@ class IntegrationSyncHeartbeatTest extends TestCase
     public function test_rss_source_failure_pings_fail_suffix(): void
     {
         Http::fake([
-            'https://rss.pt-yogyakarta.go.id/*' => Http::response('boom', 500),
+            self::RSS_URL => Http::response('boom', 500),
+            self::HEARTBEAT_URL.'/fail' => Http::response('', 200),
         ]);
 
         try {
@@ -65,7 +76,7 @@ class IntegrationSyncHeartbeatTest extends TestCase
         config(['backup.integration_sync_heartbeat_url' => null]);
 
         Http::fake([
-            'https://rss.pt-yogyakarta.go.id/*' => Http::response(
+            self::RSS_URL => Http::response(
                 '<rss><channel><item><guid>x1</guid><title>T</title></item></channel></rss>'
             ),
         ]);
@@ -88,7 +99,8 @@ class IntegrationSyncHeartbeatTest extends TestCase
         ]);
 
         Http::fake([
-            '1.1.1.1/*' => Http::response('SIPP unavailable', 500),
+            '1.1.1.1/sipp-base/*' => Http::response('SIPP unavailable', 500),
+            self::HEARTBEAT_URL.'/fail' => Http::response('', 200),
         ]);
 
         $this->artisan('integrations:sync-sipp')
@@ -122,6 +134,7 @@ class IntegrationSyncHeartbeatTest extends TestCase
             '1.1.1.1/sipp-base/*' => Http::response(
                 file_get_contents(base_path('tests/Fixtures/Sipp/recognized-empty.html'))
             ),
+            self::HEARTBEAT_URL => Http::response('', 200),
         ]);
 
         $this->artisan('integrations:sync-sipp')

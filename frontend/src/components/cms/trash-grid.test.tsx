@@ -163,12 +163,42 @@ describe("TrashGrid permanent delete", () => {
     expect(toastMock.success).not.toHaveBeenCalled();
   });
 
+  it("force-deletes a single card after confirming, without touching the other card", async () => {
+    const onRefresh = vi.fn();
+    render(<TrashGrid items={[mediaItem, galleryItem]} onRefresh={onRefresh} />);
+
+    const user = userEvent.setup();
+    await user.click(screen.getAllByRole("button", { name: "Hapus Selamanya" })[0]);
+
+    const dialog = await screen.findByRole("alertdialog");
+    expect(within(dialog).getByText(/igexport-DXB0K7HAQKX/)).toBeTruthy();
+    await user.click(within(dialog).getByRole("button", { name: "Hapus Permanen" }));
+
+    await waitFor(() => expect(bulkForceDeleteMediaFilesMock).toHaveBeenCalledWith([7]));
+    expect(bulkForceDeleteGalleryItemsMock).not.toHaveBeenCalled();
+    expect(onRefresh).toHaveBeenCalledTimes(1);
+    expect(toastMock.success).toHaveBeenCalledWith("1 item dihapus permanen");
+  });
+
+  it("does not delete a card until the confirmation is accepted", async () => {
+    render(<TrashGrid items={[mediaItem]} onRefresh={vi.fn()} />);
+
+    const user = userEvent.setup();
+    await user.click(screen.getByRole("button", { name: "Hapus Selamanya" }));
+
+    const dialog = await screen.findByRole("alertdialog");
+    await user.click(within(dialog).getByRole("button", { name: "Batal" }));
+
+    expect(bulkForceDeleteMediaFilesMock).not.toHaveBeenCalled();
+  });
+
   it("hides the selection and permanent-delete controls from staff_humas", () => {
     hasRoleMock.mockReturnValue(false);
     render(<TrashGrid items={[mediaItem, galleryItem]} onRefresh={vi.fn()} />);
 
     expect(screen.queryAllByRole("checkbox")).toHaveLength(0);
     expect(screen.queryByRole("button", { name: "Hapus Permanen" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Hapus Selamanya" })).toBeNull();
     expect(screen.queryByText(/Pilih item untuk menghapus/)).toBeNull();
     // Restore stays available to both roles.
     expect(screen.getAllByRole("button", { name: "Pulihkan" })).toHaveLength(2);

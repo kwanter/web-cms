@@ -7,8 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Add a **Hapus Selamanya** button to every trash card so `admin_it` can
+  purge a single file or gallery item without ticking its checkbox first.
+  It opens the same confirmation and reuses the bulk force-delete endpoints;
+  cards that are still referenced keep the protected-item warning, and
+  `staff_humas` does not see the button.
+
 ### Changed
 
+- Add month and year selectors to homepage case statistics, using stored
+  period data from the current year through five years earlier. Missing
+  periods show an explicit unavailable state rather than zero figures.
 - Frame homepage personnel portraits and adapt the Role Model and Agen
   Perubahan widget to single-column mobile and paired tablet layouts.
 - Office-LAN SIPP push tokens no longer expire: `sipp:push-token` and the
@@ -24,9 +35,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Place homepage slider arrows at the image edges and center slide indicators along the bottom; animate slide changes with reduced-motion support.
 - Redesign the homepage slide create and edit form with clearer content, image preview, and display settings sections.
 - Allow direct image uploads for hero, greeting, and maklumat settings alongside media-library selection.
+- Render the sidebar Jam Layanan card through one shared template so the court
+  and PTSP groups cannot drift: both now use the same row markup, one icon set,
+  and a single between-row divider, giving each group one separator and equal
+  spacing.
+- The CMS login page now names an expired or invalid security (CSRF) token
+  instead of failing generically, and offers a reload button so a stale form
+  can recover in one click.
+- Visitor statistics refresh within a minute instead of five (snapshot cache
+  60 s), and the CMS dashboard reads a fresh snapshot so a visit the operator
+  just made appears immediately instead of behind the cache.
+- Deploys get a token-gated restart lever (`ops/scripts/restart-app.php` plus
+  `ops/scripts/restart-app.sh`) that recycles the account's Node workers after
+  a frontend extract, since the account cannot restart LiteSpeed itself.
 
 ### Security
 
+- Upgrade symfony/mime to 7.4.22 to resolve CVE-2026-45070 (email header
+  injection through non-token MIME parameter names).
 - Gallery updates now only change a media reference; detaching or replacing that reference no longer destroys the shared media record or its bytes. Permanent media removal stays on the media endpoints, which enforce the delete/update policy first.
 - Upgrade Next.js and its ESLint configuration to 16.3.8 to resolve the
   production dependency audit failure.
@@ -35,6 +61,56 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Clear Laravel's configuration cache after CI cache validation so PHPUnit
+  loads its own CMS origin and session settings. Make the password rollback
+  fixture work on SQLite and MySQL, and keep heartbeat tests independent of
+  external DNS and HTTP services.
+  Align the updater coverage suite with the same test origins, and refresh
+  the generated OpenAPI contract for version 1.22.4 and the dashboard response.
+- Preserve SIPP party capacities on hearing schedules. HTML detail extraction
+  now retains every published party group instead of returning only the first
+  group's names, so a criminal hearing shows `Terdakwa: …` rather than a bare
+  name list, and additional published roles (Penggugat, Tergugat, Turut
+  Tergugat, Pemohon, Termohon, Pelawan/Terlawan) are kept when the source
+  provides them. Generic or withheld source data is not assigned an inferred
+  capacity: civil hearings publish one flat `Pihak` list, which stays `Pihak`.
+  Re-syncing a date refreshes old summaries.
+- Accept same-origin relative SIPP detail redirects, share the enrichment
+  budget across the rolling window, and keep valid listing reconciliation
+  available when the detail session cannot connect.
+- Prevent overlapping daily visitor beacons during navigation or remount,
+  and omit tab-panel semantics when statistics have only one category.
+- Reject unknown restart-helper arguments and non-HTTPS hosts before sending
+  a request; supply the restart token over stdin rather than curl arguments.
+- Court-schedule **para pihak** is populated again. SIPP's listing table has no
+  parties column and its JSON API (the only other source) does not exist on this
+  install, so the sync now reads each hearing's detail page with a primed
+  cookie session, a one-second delay between hearings, and a per-run cap.
+  It stores published names; withheld names (empty `Pihak`) remain unavailable.
+- Synced YouTube videos (homepage carousel, gallery player) now play from
+  `www.youtube-nocookie.com`, matching the CMS editor's authored embeds. The
+  `youtube.com` frames set a cross-site `__Secure-YEC` cookie that browsers
+  reject and log; the privacy-enhanced host sets none until playback. Outbound
+  "Watch on YouTube" links are unchanged.
+- Switching a public page to English no longer throws `ReferenceError: __GT
+  is not defined` from the GTranslate script. The provider starts loading its
+  own runtime as soon as the preferred language differs from the default, and
+  driving its control inside that window made it read `__GT` before the
+  runtime defined it. The control is now driven only once the runtime is
+  ready; if it never arrives the document is left untranslated instead.
+- The `/hubungi-kami` Google Maps embed is no longer refused by the CSP on
+  hosts listed in `FRONTEND_PUBLIC_HOST_ALIASES`. Those hosts are baked into
+  the host-scoped headers at build time, so a release built without that
+  variable served them the `default` policy, which has no
+  `frame-src https://www.google.com/maps`.
+- Trash cards report the real file size again: the formatter advanced its unit
+  without scaling the value, so every file of 1 KB or more rendered as
+  `0.0 GB`.
+- Visitor tracking now records once per visitor per local (WITA) day instead
+  of once per browser session, so a tab restored after midnight reports again;
+  the beacon also stops flagging the day as tracked when the proxy answers
+  4xx/5xx, which previously silenced every later visit in that session. Sends
+  use `keepalive` so navigation cannot cancel them.
 - Permanently delete selected trashed media and gallery items from the CMS
   Sampah page. The action now calls real bulk force-delete endpoints instead
   of a restore that deleted nothing, keeps files that posts, collections, or

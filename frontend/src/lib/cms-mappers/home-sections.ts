@@ -1,3 +1,5 @@
+import { toPrivacyEnhancedYoutubeEmbed } from "@/lib/embed-hosts";
+
 import {
   categoryRoute,
   formatDate,
@@ -14,6 +16,7 @@ import {
   resolvePublicMedia,
   safeRemoteUrl,
 } from "./shared";
+
 
 import type {
   ApiHomepageResponse,
@@ -159,7 +162,7 @@ export function mapIntegrationsSection(homepage: ApiHomepageResponse | null): In
       // AUD-36: never fall back to the raw value — a dropped URL becomes an
       // inert href / empty iframe instead of a javascript: sink.
       href: safeRemoteUrl(item.watch_url) ?? "",
-      embedUrl: safeRemoteUrl(item.embed_url, { embed: true }) ?? "about:blank",
+      embedUrl: toPrivacyEnhancedYoutubeEmbed(safeRemoteUrl(item.embed_url, { embed: true }) ?? undefined) ?? "about:blank",
       description: item.summary ?? undefined,
       meta: formatDate(item.published_at),
     })),
