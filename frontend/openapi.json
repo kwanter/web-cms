@@ -2,7 +2,7 @@
     "openapi": "3.1.0",
     "info": {
         "title": "Web-CMS",
-        "version": "1.22.3",
+        "version": "1.22.4",
         "description": "PN Tanah Grogot CMS \u2014 public + admin API. Public reads use HMAC-signed requests; admin endpoints use Sanctum bearer tokens."
     },
     "servers": [
@@ -878,7 +878,7 @@
                 ],
                 "responses": {
                     "200": {
-                        "description": "",
+                        "description": "Fresh on purpose: the dashboard is where an operator checks whether\nthe visit they just made was recorded. Serving the 60 s snapshot\ncache here would show a stale zero and look like a broken counter.",
                         "content": {
                             "application/json": {
                                 "schema": {

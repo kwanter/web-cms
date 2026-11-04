@@ -51,6 +51,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Security
 
+- Upgrade symfony/mime to 7.4.22 to resolve CVE-2026-45070 (email header
+  injection through non-token MIME parameter names).
 - Gallery updates now only change a media reference; detaching or replacing that reference no longer destroys the shared media record or its bytes. Permanent media removal stays on the media endpoints, which enforce the delete/update policy first.
 - Upgrade Next.js and its ESLint configuration to 16.3.8 to resolve the
   production dependency audit failure.
@@ -59,6 +61,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Clear Laravel's configuration cache after CI cache validation so PHPUnit
+  loads its own CMS origin and session settings. Make the password rollback
+  fixture work on SQLite and MySQL, and keep heartbeat tests independent of
+  external DNS and HTTP services.
+  Align the updater coverage suite with the same test origins, and refresh
+  the generated OpenAPI contract for version 1.22.4 and the dashboard response.
 - Preserve SIPP party capacities on hearing schedules. HTML detail extraction
   now retains every published party group instead of returning only the first
   group's names, so a criminal hearing shows `Terdakwa: …` rather than a bare
