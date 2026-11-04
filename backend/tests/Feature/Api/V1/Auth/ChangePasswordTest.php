@@ -143,13 +143,11 @@ class ChangePasswordTest extends TestCase
         config(['session.driver' => 'database']);
         $staff = User::factory()->staff()->create(['password' => 'OldStrongPass123']);
         DB::table('sessions')->insert($this->sessionRow('staff-session', $staff));
-        DB::unprepared(<<<'SQL'
-            CREATE TRIGGER reject_session_delete
-            BEFORE DELETE ON sessions
-            BEGIN
-                SELECT RAISE(FAIL, 'session deletion failed');
-            END;
-            SQL);
+        DB::connection()->beforeExecuting(static function (string $query): void {
+            if (preg_match('/\Adelete from ["`]?sessions["`]? /i', $query) === 1) {
+                throw new \RuntimeException('session deletion failed');
+            }
+        });
 
         $this->actingAs($staff, 'web')
             ->putJson('/api/v1/auth/password', [
