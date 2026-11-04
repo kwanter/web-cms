@@ -79,6 +79,26 @@ describe("VisitorTracker", () => {
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
+  it("does not send another visit while today's beacon is pending across navigation or remount", async () => {
+    const pending = Promise.withResolvers<Response>();
+    fetchMock.mockImplementationOnce(() => pending.promise);
+    const view = render(<VisitorTracker />);
+
+    navigationState.pathname = "/berita";
+    view.rerender(<VisitorTracker />);
+    view.unmount();
+    render(<VisitorTracker />);
+
+    await flushMicrotasks();
+    const sentWhilePending = fetchMock.mock.calls.length;
+    const recordedWhilePending = window.sessionStorage.getItem(trackedKey());
+    pending.resolve(new Response(null, { status: 202 }));
+    await waitFor(() => expect(window.sessionStorage.getItem(trackedKey())).toBe("1"));
+
+    expect(sentWhilePending).toBe(1);
+    expect(recordedWhilePending).toBeNull();
+  });
+
   it("keeps retrying after a rejected beacon instead of flagging the day as tracked", async () => {
     respondWith(404);
 

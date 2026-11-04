@@ -161,6 +161,14 @@ date, including deleting rows absent from the source; it is not a text-only
 update. No historical backfill or production deployment is implied by the
 local code change.
 
+The detail budget (`SIPP_PARTY_DETAILS_MAX_PER_RUN`, default 250) is shared
+across all dates in a rolling sync and resets for the next sync operation.
+Each hearing may need two HTTP requests, with a one-second delay between
+hearings by default. Relative detail redirects are resolved against the
+request URL and must remain on the provider origin. If the extra listing
+request cannot establish a session, valid schedule rows still reconcile;
+the result includes a warning and leaves party names unavailable.
+
 ### Monthly para pihak sweep
 
 `sipp:push` only syncs today → +14 days, so a hearing date keeps whatever it

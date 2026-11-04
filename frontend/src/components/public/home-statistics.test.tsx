@@ -103,15 +103,13 @@ describe("HomeStatistics period widget", () => {
     expect(container.querySelector(".stat-section__tabs")).not.toBeNull();
   });
 
-  it("renders a single category without a tablist but with a labelled panel", () => {
+  it("keeps the single category accessible without an orphaned tab panel", () => {
     renderWidget({
       groups: { keys: ["pidana"], stats: { pidana: ssrGroups.stats.pidana ?? [] } },
     });
 
-    expect(document.querySelector('[role="tablist"]')).toBeNull();
-    const panel = document.querySelector('[role="tabpanel"]');
-    expect(panel).not.toBeNull();
-    expect(panel?.getAttribute("aria-labelledby")).toBeNull();
+    expect(screen.queryByRole("tablist")).not.toBeInTheDocument();
+    expect(screen.queryByRole("tabpanel")).not.toBeInTheDocument();
     expect(statValues()).toEqual({ "Sisa Bulan Lalu": "3", Masuk: "12", "Belum Diminutasi": "0", Sisa: "5" });
   });
 

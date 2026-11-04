@@ -480,7 +480,10 @@ ops/scripts/restart-app.sh             # recycle them
 ```
 
 The token is read from `~/.config/web-cms/restart-token` on the operator
-machine; override with `RESTART_TOKEN_FILE` / `RESTART_HOST`. The endpoint
+machine; override with `RESTART_TOKEN_FILE` / `RESTART_HOST` (HTTPS only).
+Only no arguments (restart) or exactly `--dry-run` (inspect) are accepted;
+unknown or extra arguments fail without sending a request. The helper reads
+the token into curl through stdin, not its process arguments. The endpoint
 answers `403` without the token and `405` for a non-`dry_run` GET.
 
 ### 3.12 Private PDF cutover guard (blocked until rehearsed)

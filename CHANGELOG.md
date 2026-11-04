@@ -75,11 +75,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   provides them. Generic or withheld source data is not assigned an inferred
   capacity: civil hearings publish one flat `Pihak` list, which stays `Pihak`.
   Re-syncing a date refreshes old summaries.
+- Accept same-origin relative SIPP detail redirects, share the enrichment
+  budget across the rolling window, and keep valid listing reconciliation
+  available when the detail session cannot connect.
+- Prevent overlapping daily visitor beacons during navigation or remount,
+  and omit tab-panel semantics when statistics have only one category.
+- Reject unknown restart-helper arguments and non-HTTPS hosts before sending
+  a request; supply the restart token over stdin rather than curl arguments.
 - Court-schedule **para pihak** is populated again. SIPP's listing table has no
   parties column and its JSON API (the only other source) does not exist on this
-  install, so the sync now reads each hearing's detail page — cookie-primed,
-  one request per second, capped per run — and stores the published names. Cases
-  SIPP withholds (empty `Pihak`) keep the "belum tersedia" state.
+  install, so the sync now reads each hearing's detail page with a primed
+  cookie session, a one-second delay between hearings, and a per-run cap.
+  It stores published names; withheld names (empty `Pihak`) remain unavailable.
 - Synced YouTube videos (homepage carousel, gallery player) now play from
   `www.youtube-nocookie.com`, matching the CMS editor's authored embeds. The
   `youtube.com` frames set a cross-site `__Secure-YEC` cookie that browsers

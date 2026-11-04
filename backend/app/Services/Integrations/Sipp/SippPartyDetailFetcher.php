@@ -6,6 +6,9 @@ namespace App\Services\Integrations\Sipp;
 
 use App\Support\Net\SafeOutboundUrl;
 use GuzzleHttp\Cookie\CookieJar;
+use GuzzleHttp\Psr7\Uri;
+use GuzzleHttp\Psr7\UriResolver;
+use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Http;
 
@@ -110,8 +113,9 @@ final class SippPartyDetailFetcher
      * @param  array<string,string>  $tokens  lowercased case number => detail token
      * @return array{rows:list<array<string,mixed>>,warnings:list<string>,fetched:int,filled:int}
      */
-    public function apply(array $rows, array $tokens, string $listingUrl): array
+    public function apply(array $rows, array $tokens, string $listingUrl, ?int $remainingBudget = null): array
     {
+        $limit = min($this->maxFetches, $remainingBudget ?? $this->maxFetches);
         $pending = [];
 
         foreach ($rows as $index => $row) {
@@ -125,7 +129,7 @@ final class SippPartyDetailFetcher
             }
         }
 
-        if ($pending === [] || $this->maxFetches < 1) {
+        if ($pending === [] || $limit < 1) {
             return ['rows' => $rows, 'warnings' => [], 'fetched' => 0, 'filled' => 0];
         }
 
@@ -141,11 +145,15 @@ final class SippPartyDetailFetcher
 
         // The detail page only renders for a session started by the listing, so
         // prime the jar once instead of paying a bounce per hearing.
-        Http::withOptions($this->fetchOptions($listingUrl) + ['cookies' => $jar])
-            ->timeout(20)
-            ->get($listingUrl);
+        try {
+            Http::withOptions($this->fetchOptions($listingUrl) + ['cookies' => $jar])
+                ->timeout(20)
+                ->get($listingUrl);
+        } catch (ConnectionException $exception) {
+            return ['rows' => $rows, 'warnings' => ['SIPP party details skipped: '.$exception->getMessage()], 'fetched' => 0, 'filled' => 0];
+        }
 
-        foreach (array_slice($pending, 0, $this->maxFetches) as $index) {
+        foreach (array_slice($pending, 0, $limit) as $index) {
             if ($fetched > 0 && $this->throttleMicroseconds > 0) {
                 usleep($this->throttleMicroseconds);
             }
@@ -202,7 +210,12 @@ final class SippPartyDetailFetcher
         }
 
         $location = (string) $first->header('Location');
-        if ($location === '' || $this->origin($location) !== $this->origin($detailUrl)) {
+        if ($location === '') {
+            throw new \RuntimeException('detail page redirected without a location');
+        }
+
+        $location = (string) UriResolver::resolve(new Uri($detailUrl), new Uri($location));
+        if ($this->origin($location) !== $this->origin($detailUrl)) {
             throw new \RuntimeException('detail page redirected off-origin');
         }
 
