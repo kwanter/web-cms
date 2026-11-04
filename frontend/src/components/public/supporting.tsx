@@ -73,7 +73,7 @@ export function ServiceHoursWidget({ settings }: { settings?: Record<string, unk
     return typeof value === "string" && value.trim() ? value.trim() : fallback;
   };
   return (
-    <SurfaceCard title="Jam Layanan">
+    <SurfaceCard>
       <ServiceHoursGroup
         heading="Jam Kerja Pengadilan"
         rows={[
