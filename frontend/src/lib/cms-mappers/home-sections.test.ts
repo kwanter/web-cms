@@ -308,6 +308,33 @@ describe("mapIntegrationsSection", () => {
     expect(section.youtubeItems[0].embedUrl).toBe("about:blank");
   });
 
+  it("serves synced YouTube embeds from the privacy-enhanced host", () => {
+    const section = mapIntegrationsSection(
+      emptyHomepage({
+        integrations: {
+          rss_items: [],
+          youtube_items: [
+            {
+              title: "Video",
+              watch_url: "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
+              embed_url: "https://www.youtube.com/embed/dQw4w9WgXcQ",
+              thumbnail_url: null,
+              summary: null,
+              published_at: null,
+            },
+          ],
+          sipp_items: [],
+        },
+      }),
+    );
+
+    expect(section.youtubeItems[0].embedUrl).toBe(
+      "https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ",
+    );
+    // The outbound watch link is a plain link, not a frame: leave it alone.
+    expect(section.youtubeItems[0].href).toBe("https://www.youtube.com/watch?v=dQw4w9WgXcQ");
+  });
+
   it("sorts SIPP schedules newest hearing first", () => {
     const section = mapIntegrationsSection(
       emptyHomepage({

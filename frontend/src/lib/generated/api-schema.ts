@@ -3108,6 +3108,11 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
+            /**
+             * @description Fresh on purpose: the dashboard is where an operator checks whether
+             *     the visit they just made was recorded. Serving the 60 s snapshot
+             *     cache here would show a stale zero and look like a broken counter.
+             */
             200: {
                 headers: {
                     [name: string]: unknown;

@@ -112,6 +112,21 @@ describe("mapGalleryScreenData", () => {
     expect(result.items[0].videoSrc).toBeUndefined();
   });
 
+  it("serves YouTube gallery embeds from the privacy-enhanced host", () => {
+    const result = mapGalleryScreenData([
+      {
+        title: "Embedded talk",
+        media_type: "youtube_embed",
+        file_path: null,
+        file_url: "",
+        thumbnail_path: "gallery/talk.jpg",
+        embed_url: "https://www.youtube.com/embed/dQw4w9WgXcQ",
+      },
+    ]);
+
+    expect(result.items[0].embedUrl).toBe("https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ");
+  });
+
   it.each(["javascript:alert(1)", "data:text/html,<script>alert(1)</script>"])(
     "rejects an unsafe media URL: %s",
     (fileUrl) => {

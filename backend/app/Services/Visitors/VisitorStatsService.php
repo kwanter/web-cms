@@ -12,16 +12,37 @@ use Illuminate\Support\Str;
 
 class VisitorStatsService
 {
+    /**
+     * Snapshot cache window. Short on purpose: the CMS dashboard is where
+     * people check "today", and a five-minute blind spot reads as a broken
+     * counter. The cached value still absorbs homepage render fan-out.
+     */
+    public const SNAPSHOT_CACHE_TTL = 60;
+
     public const CLIENT_IP_HEADER = 'X-Visitor-IP';
 
     public const CLIENT_UA_HEADER = 'X-Visitor-UA';
 
-    /** @return array{total: int, today: int, week: int, month: int, year: int} */
-    public function snapshot(?Carbon $today = null): array
+    /**
+     * @param  bool  $fresh  Compute now and refresh the cache instead of
+     *                       serving the cached snapshot. The admin dashboard
+     *                       uses this so an operator who just visited the site
+     *                       sees the visit immediately.
+     * @return array{total: int, today: int, week: int, month: int, year: int}
+     */
+    public function snapshot(?Carbon $today = null, bool $fresh = false): array
     {
         $today ??= today();
+        $key = $this->snapshotCacheKey($today);
 
-        return Cache::remember($this->snapshotCacheKey($today), 300, function () use ($today) {
+        if ($fresh) {
+            $snapshot = $this->computeSnapshot($today);
+            Cache::put($key, $snapshot, self::SNAPSHOT_CACHE_TTL);
+
+            return $snapshot;
+        }
+
+        return Cache::remember($key, self::SNAPSHOT_CACHE_TTL, function () use ($today) {
             return $this->computeSnapshot($today);
         });
     }
@@ -37,7 +58,7 @@ class VisitorStatsService
         $this->upsertStat($today->copy()->startOfYear()->startOfDay(), 'yearly', $snapshot['year']);
         $this->upsertTotal($snapshot['total']);
 
-        Cache::put($this->snapshotCacheKey($today), $snapshot, 300);
+        Cache::put($this->snapshotCacheKey($today), $snapshot, self::SNAPSHOT_CACHE_TTL);
 
         return $snapshot;
     }

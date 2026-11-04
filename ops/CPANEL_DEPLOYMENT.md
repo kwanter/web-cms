@@ -108,6 +108,7 @@ The frontend in that archive must be built with the production browser API base:
 ```env
 NEXT_PUBLIC_BACKEND_API_BASE_URL=https://api.admin.pn-tanahgrogot.go.id/api/v1
 FRONTEND_URL=https://pn-tanahgrogot.go.id
+FRONTEND_PUBLIC_HOST_ALIASES=test.pn-tanahgrogot.go.id,new.pn-tanahgrogot.go.id,pn.tanahgrogot.go.id,web.pn-tanahgrogot.go.id
 CMS_FRONTEND_URL=https://admin.pn-tanahgrogot.go.id
 NEXT_PUBLIC_PUBLIC_MEDIA_BASE_URL=https://api.pn-tanahgrogot.go.id
 BACKEND_API_BASE_URL=https://api.pn-tanahgrogot.go.id/api/v1/public
@@ -116,6 +117,16 @@ BACKEND_API_BASE_URL=https://api.pn-tanahgrogot.go.id/api/v1/public
 This is a build-time value for browser/admin code. Setting it only in cPanel
 after the frontend is already built will not repair the client bundle; it can
 fall back to localhost.
+
+`FRONTEND_PUBLIC_HOST_ALIASES` is required, not optional, for as long as the
+public site is served from an alias such as `new.pn-tanahgrogot.go.id`.
+`next.config.ts` bakes the host-scoped security headers into the build, so an
+alias that is missing from the build environment falls into the `default`
+policy: no `frame-src https://www.google.com/maps` and no public media origin.
+Everything else looks healthy, but the `/hubungi-kami` map embed is refused by
+the browser (release 1.22.4 shipped exactly this way, from a build that omitted
+the variable).
+
 
 Prefer the `.zip` release package for cPanel File Manager extraction. A
 `.tar.gz` package is also fine if the hosting File Manager can extract it.
@@ -445,6 +456,35 @@ If the updater is unavailable and there is still no cPanel Terminal, a manual
 File Manager upload can replace files, but it cannot safely run migrations or
 cache commands. Avoid manual update fallback for releases that require database
 migrations.
+
+#### Restarting the Node app without root
+
+The account cannot restart LiteSpeed: `lswsctrl` needs the root-owned master
+pid (`/tmp/lshttpd/lshttpd.pid`) and its signals, so `lswsctrl status` already
+exits 3 for the account user. After extracting a frontend release, recycle the
+Node workers instead — LiteSpeed spawns fresh ones from the new `.next` on the
+next request.
+
+The endpoint lives at `<backend>/public/ops-restart-app.php`
+(source: `ops/scripts/restart-app.php`) and only signals processes owned by the
+account whose working directory is one of the known app roots.
+
+```bash
+# one-time provisioning on the host
+printf '%s' "$(openssl rand -hex 24)" > ~/.restart-app.token
+chmod 600 ~/.restart-app.token
+
+# after every frontend extract
+ops/scripts/restart-app.sh --dry-run   # list the workers that would be recycled
+ops/scripts/restart-app.sh             # recycle them
+```
+
+The token is read from `~/.config/web-cms/restart-token` on the operator
+machine; override with `RESTART_TOKEN_FILE` / `RESTART_HOST` (HTTPS only).
+Only no arguments (restart) or exactly `--dry-run` (inspect) are accepted;
+unknown or extra arguments fail without sending a request. The helper reads
+the token into curl through stdin, not its process arguments. The endpoint
+answers `403` without the token and `405` for a non-`dry_run` GET.
 
 ### 3.12 Private PDF cutover guard (blocked until rehearsed)
 

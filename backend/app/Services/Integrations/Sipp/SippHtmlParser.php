@@ -311,6 +311,71 @@ class SippHtmlParser
         return $map[$month] ?? null;
     }
 
+    /**
+     * Detail-page tokens from the schedule table, keyed by lowercased case number.
+     *
+     * SIPP publishes party names only on `/detil_jadwal_sidang/<token>`, and the
+     * token sits in each row's Detil link (`onclick="detilSidang('…')"`). The
+     * listing table itself carries no parties column, so this is the only way to
+     * reach them from a scraped page.
+     *
+     * Keyed by case number because the caller holds one listing page, i.e. one
+     * hearing date, where a case number appears at most once. Rows without a
+     * Detil link are simply absent.
+     *
+     * @return array<string,string>
+     */
+    public function detailTokens(string $html): array
+    {
+        if (trim($html) === '') {
+            return [];
+        }
+
+        libxml_use_internal_errors(true);
+
+        $document = new \DOMDocument;
+        $document->loadHTML($html, LIBXML_NONET);
+        $xpath = new \DOMXPath($document);
+
+        $table = $xpath->query("//table[@id='tablePerkaraAll']")->item(0);
+        if (! $table instanceof \DOMElement) {
+            return [];
+        }
+
+        $tokens = [];
+
+        foreach ($xpath->query('.//tr', $table) as $row) {
+            if (! $row instanceof \DOMElement) {
+                continue;
+            }
+
+            $cells = [];
+            foreach ($xpath->query('./th|./td', $row) as $cell) {
+                $cells[] = trim(preg_replace('/\s+/', ' ', $cell->textContent) ?? '');
+            }
+
+            // Same column heuristic as shapeRow(): the date column is optional.
+            $caseNumber = trim($cells[$this->isDateString($cells[1] ?? '') ? 2 : 1] ?? '');
+            if ($caseNumber === '' || preg_match('/\/[\w-]{2,4}\.[\w-]+\//i', $caseNumber) !== 1) {
+                continue;
+            }
+
+            foreach ($xpath->query('.//a', $row) as $anchor) {
+                if (! $anchor instanceof \DOMElement) {
+                    continue;
+                }
+
+                if (preg_match("/detilSidang\('([^']+)'\)/", $anchor->getAttribute('onclick'), $matches) === 1) {
+                    $tokens[mb_strtolower($caseNumber)] = $matches[1];
+
+                    break;
+                }
+            }
+        }
+
+        return $tokens;
+    }
+
     private function nodeText(\DOMNode $node): string
     {
         return trim(preg_replace('/\s+/', ' ', $node->textContent) ?? '');

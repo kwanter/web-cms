@@ -122,6 +122,76 @@ The runner for PN Tanah Grogot lives on `192.168.5.14` (`production-server`):
 | Cron | `/etc/cron.d/sipp-push` (`0 10,22` UTC = 06:00/18:00 WITA) |
 | Log rotation | `/etc/logrotate.d/sipp-push` (daily, 14, compressed) |
 | Log | `/opt/web-cms-runner/logs/sipp-push.log` |
+| Monthly sweep | `/opt/web-cms-runner/sipp-sweep.sh` (source: `ops/scripts/sipp-sweep.sh`) |
+| Sweep cron | `/etc/cron.d/sipp-sweep` (`0 17` UTC daily; the script no-ops unless WITA is the 1st) |
+| Sweep log | `/opt/web-cms-runner/logs/sipp-sweep.log` (logrotate: monthly, 6) |
+
+### Party capacities on schedule cards and details
+
+The HTML detail fetcher preserves every recognized, non-empty source group
+as `Label:\nNames` in `parties_summary`: Terdakwa, Penggugat, Tergugat,
+Turut Tergugat, Pemohon, Termohon, Pelawan, Terlawan, Turut Terlawan,
+Pihak and Para Pihak. Names retain their source line breaks. Both schedule
+cards and their detail dialogs already render this plain-text format;
+no database migration or frontend contract change is needed.
+
+Do not infer a capacity from a case number, name order, or a generic `Pihak`
+label, and empty source groups stay unpublished. Measured against live SIPP
+detail pages on 2026-11-04:
+
+* criminal (`232/Pid.B/2026/PN Tgt`) publishes a real `Terdakwa` row, which is
+  now stored as `Terdakwa:\n<names>` instead of a bare name;
+* civil (`24/Pdt.G/2026/PN Tgt`) publishes a single `Pihak` row holding one
+  flat, numbered list of every party. SIPP does not segment that list into
+  Penggugat / Tergugat / Turut Tergugat, so those capacities must not be
+  derived from it — the row is stored as published, under `Pihak`.
+
+Per-role keys therefore appear only when SIPP itself publishes them (observed
+for `Terdakwa`; supported for the other labels above if a court ever emits
+them). A civil card showing `Pihak:` is correct source-faithful output, not a
+bug to "fix" by guessing.
+
+After an approved runner deployment, regular HTML sync rebuilds summaries
+for today through +14 days, including rows already stored without labels:
+the fetcher receives fresh listing rows, not the existing database summary.
+For older mirrored dates still available on SIPP, dry-run each target date
+with `sipp-push.sh --date=YYYY-MM-DD --skip-statistics` before separately
+approving the corresponding `--apply` run. Applying reconciles the entire
+date, including deleting rows absent from the source; it is not a text-only
+update. No historical backfill or production deployment is implied by the
+local code change.
+
+The detail budget (`SIPP_PARTY_DETAILS_MAX_PER_RUN`, default 250) is shared
+across all dates in a rolling sync and resets for the next sync operation.
+Each hearing may need two HTTP requests, with a one-second delay between
+hearings by default. Relative detail redirects are resolved against the
+request URL and must remain on the provider origin. If the extra listing
+request cannot establish a session, valid schedule rows still reconcile;
+the result includes a warning and leaves party names unavailable.
+
+### Monthly para pihak sweep
+
+`sipp:push` only syncs today → +14 days, so a hearing date keeps whatever it
+had once it leaves that window — including an empty `para pihak` block, because
+parties only exist on SIPP's per-hearing detail page. `sipp-sweep.sh` closes
+that gap: on the 1st (WITA) it re-pushes every mirrored date of the month that
+just ended, which fills the parties for them.
+
+Two guards make it safe to leave alone:
+
+* it reads the date list from the runner's own mirror (`sipp_schedules`), not
+  from the calendar, so it never knocks on SIPP for a day with no hearings;
+* it skips dates older than `SWEEP_MAX_AGE_DAYS` (default 15). SIPP stops
+  serving old listings — measured 2026-11-03: 15 days back still validated,
+  19 days back came back `unrecognized` — so a hard failure there would be
+  noise, not a bug.
+
+Manual use:
+
+```bash
+sudo -u sipprunner /opt/web-cms-runner/sipp-sweep.sh --force --dry-run   # validate only
+sudo -u sipprunner /opt/web-cms-runner/sipp-sweep.sh --force             # push for real
+```
 
 The wrapper keeps the token out of the crontab: fill `SIPP_PUSH_TOKEN` and
 `SIPP_API_KEY` in `sipp-push.env` and every later run picks them up. It also
