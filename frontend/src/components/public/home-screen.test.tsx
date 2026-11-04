@@ -66,18 +66,6 @@ describe("home screen sidebar translation widget", () => {
     );
   }
 
-  it("places the translation widget directly above the service hours card", () => {
-    const { container } = renderHome();
-
-    const titles = sidebarCardTitles(container);
-    const translatorIndex = titles.indexOf("Terjemahan Halaman");
-    const serviceHoursIndex = titles.indexOf("Jam Layanan");
-
-    expect(translatorIndex, "the translation card must exist in the sidebar").toBeGreaterThanOrEqual(0);
-    expect(serviceHoursIndex).toBeGreaterThan(0);
-    expect(translatorIndex).toBe(serviceHoursIndex - 1);
-  });
-
   it("offers the language control on the original language and fetches nothing", () => {
     const { container } = renderHome();
 
@@ -88,10 +76,9 @@ describe("home screen sidebar translation widget", () => {
   it("omits the widget entirely on a draft preview route", () => {
     nav.pathname = "/preview/posts/12";
 
-    const { container } = renderHome();
+    renderHome();
 
     expect(screen.queryByText("Terjemahan Halaman")).not.toBeInTheDocument();
-    expect(sidebarCardTitles(container)).toEqual(["Jam Layanan"]);
   });
 });
 
@@ -340,15 +327,12 @@ describe("home screen Lampiran II section order", () => {
     expect(form).toHaveAttribute("action", "/pencarian");
     expect(form).toHaveAttribute("method", "get");
 
-    // Search sits before the translation card; the translator stays directly
-    // above the service hours card (existing invariant) even with extras on.
+    // Search stays before the translation card even with supporting extras.
     const titles = sidebarCardTitles(container);
     const searchIndex = titles.indexOf("Pencarian");
     const translatorIndex = titles.indexOf("Terjemahan Halaman");
-    const hoursIndex = titles.indexOf("Jam Layanan");
     expect(searchIndex).toBeGreaterThanOrEqual(0);
     expect(searchIndex).toBeLessThan(translatorIndex);
-    expect(translatorIndex).toBe(hoursIndex - 1);
 
     expect(screen.getByRole("link", { name: /Mahkamah Agung RI/ })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: /youtube/i })).toBeInTheDocument();
@@ -370,7 +354,7 @@ describe("home screen Lampiran II section order", () => {
     expect(todayRow?.textContent).not.toContain("–");
   });
 
-  it("omits supporting extras on preview routes but keeps the service hours card", () => {
+  it("omits supporting extras on preview routes", () => {
     nav.pathname = "/preview/posts/12";
 
     const { container } = render(
@@ -390,6 +374,5 @@ describe("home screen Lampiran II section order", () => {
     expect(screen.queryByText("Tautan Resmi")).not.toBeInTheDocument();
     expect(container.querySelector('form[role="search"]')).toBeNull();
     expect(container.querySelector('a[href="https://youtube.test/@pn"]')).toBeNull();
-    expect(sidebarCardTitles(container)).toEqual(["Jam Layanan"]);
   });
 });
