@@ -129,7 +129,6 @@ export function RelaasScreen({ data }: { data: ListingScreenData }) {
       <div className="listing-hero">
         <p className="listing-hero__eyebrow">Relaas Panggilan Sidang</p>
         <h1 className="listing-hero__title">{data.title}</h1>
-        <p className="listing-hero__desc">Salinan resmi panggilan sidang yang diterbitkan pengadilan.</p>
       </div>
       <section className="shell-inner">
         {data.items.length > 0 || data.featured ? (

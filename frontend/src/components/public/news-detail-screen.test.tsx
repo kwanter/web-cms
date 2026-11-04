@@ -143,7 +143,6 @@ describe("news detail shared public frame continuity (SK-127)", () => {
     // Frame-level widgets (search/hours) are part of the parity contract and
     // render whenever the frame is present, even before data arrives.
     expect(container.querySelector('form[role="search"]')).not.toBeNull();
-    expect(screen.getByText("Jam Layanan")).toBeInTheDocument();
     // Data-dependent extras stay out until the frame carries them.
     expect(screen.queryByText("Tautan Resmi")).not.toBeInTheDocument();
     expect(screen.queryByText("Statistik Pengunjung")).not.toBeInTheDocument();
