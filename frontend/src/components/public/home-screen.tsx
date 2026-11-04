@@ -322,8 +322,6 @@ export function HomeScreen({
             <SurfaceCard title="Statistik Perkara">
               <HomeStatistics
                 groups={data.caseStatisticGroups}
-                settings={data.settings}
-                currentYear={Number(witaPeriod.slice(0, 4))}
                 currentPeriod={witaPeriod}
               />
             </SurfaceCard>

@@ -51,8 +51,6 @@ function renderWidget(props?: Partial<Parameters<typeof HomeStatistics>[0]>) {
   return render(
     <HomeStatistics
       groups={ssrGroups}
-      settings={{ active_case_period: "2026-10" }}
-      currentYear={2026}
       currentPeriod="2026-10"
       {...props}
     />,
@@ -79,8 +77,7 @@ function statValues(): Record<string, string> {
 
 beforeEach(() => {
   fetchMock.mockReset();
-  // Pin the Makassar clock so the live-year refresh never fights the explicit
-  // currentYear/currentPeriod props mid-test.
+  // Keep the browser clock aligned with the server-rendered WITA period.
   vi.setSystemTime(new Date("2026-10-31T10:00:00+08:00"));
   vi.stubGlobal("fetch", fetchMock);
 });
@@ -215,7 +212,7 @@ describe("HomeStatistics period widget", () => {
 
     cleanup();
     vi.setSystemTime(new Date("2027-03-15T10:00:00+08:00"));
-    renderWidget({ currentYear: 2027, currentPeriod: "2027-03" });
+    renderWidget({ currentPeriod: "2027-03" });
     const nextYearOptions = Array.from(yearSelect().querySelectorAll("option")).map((option) => option.textContent);
     expect(nextYearOptions).toEqual(["2027", "2026", "2025", "2024", "2023", "2022"]);
   });
@@ -254,39 +251,59 @@ describe("HomeStatistics period widget", () => {
     expect(pidana).toHaveFocus();
   });
 
-  it("does not fetch on mount when a valid configured period has no SSR data yet", () => {
-    renderWidget({ groups: { keys: [], stats: {} } });
+  it("loads the current WITA month instead of displaying the configured previous month", async () => {
+    vi.setSystemTime(new Date("2026-10-31T16:05:00Z"));
+    fetchMock.mockResolvedValueOnce(jsonResponse({ data: rowsFor("2026-11", "perdata", 2) }));
+    renderWidget({ currentPeriod: "2026-11" });
 
-    expect(screen.getByText("Belum ada data statistik perkara untuk periode ini.")).toBeInTheDocument();
-    expect(screen.getByText("Periode: Oktober 2026")).toBeInTheDocument();
-    expect(fetchMock).not.toHaveBeenCalled();
+    expect(monthSelect()).toHaveValue("11");
+    expect(document.querySelector(".stat-grid")).toBeNull();
+    await waitFor(() => expect(statValues().Masuk).toBe("2"));
+    expect(screen.getByText("Periode: November 2026")).toBeInTheDocument();
   });
 
-  it("falls back to the SSR group period when the configured period is invalid, without relabelling", () => {
-    renderWidget({ settings: { active_case_period: "not-a-period" } });
-
-    expect(screen.getByText("Periode: Oktober 2026")).toBeInTheDocument();
-    expect(statValues()).toEqual({ "Sisa Bulan Lalu": "3", Masuk: "12", "Belum Diminutasi": "0", Sisa: "5" });
-    expect(fetchMock).not.toHaveBeenCalled();
-  });
-
-  it("fetches the current period on mount when no valid initial period can be identified", async () => {
-    fetchMock.mockResolvedValueOnce(jsonResponse({ data: rowsFor("2026-10", "pidana", 21) }));
-    renderWidget({ groups: { keys: [], stats: {} }, settings: {} });
-
-    expect(screen.getByText("Memuat statistik perkara…")).toBeInTheDocument();
-    expect(fetchMock.mock.calls[0]?.[0]).toContain("period=2026-10");
-    await waitFor(() => expect(statValues()).toEqual({ Masuk: "21", "Belum Diminutasi": "0", Sisa: "21" }));
-    expect(screen.getByText("Periode: Oktober 2026")).toBeInTheDocument();
-  });
-
-  it("fetches the current period when the configured period is out of the six-year range", async () => {
+  it("shows no data for the current month rather than relabelling old SSR figures", async () => {
+    vi.setSystemTime(new Date("2026-11-04T02:00:00Z"));
     fetchMock.mockResolvedValueOnce(jsonResponse({ data: [] }));
-    renderWidget({ groups: { keys: [], stats: {} }, settings: { active_case_period: "2019-01" } });
+    renderWidget({ currentPeriod: "2026-11" });
 
     expect(await screen.findByText("Belum ada data statistik perkara untuk periode ini.")).toBeInTheDocument();
-    expect(fetchMock.mock.calls[0]?.[0]).toContain("period=2026-10");
-    expect(screen.getByText("Periode: Oktober 2026")).toBeInTheDocument();
+    expect(monthSelect()).toHaveValue("11");
+    expect(document.querySelector(".stat-grid")).toBeNull();
+  });
+
+  it("refreshes a prerendered previous month when hydrated in the same year", async () => {
+    vi.setSystemTime(new Date("2026-11-04T02:00:00Z"));
+    fetchMock.mockResolvedValueOnce(jsonResponse({ data: rowsFor("2026-11", "pidana", 4) }));
+    renderWidget();
+
+    await waitFor(() => expect(statValues().Masuk).toBe("4"));
+    expect(monthSelect()).toHaveValue("11");
+  });
+
+  it("keeps the visitor's historical selection when the calendar month changes", async () => {
+    fetchMock.mockResolvedValueOnce(jsonResponse({ data: rowsFor("2026-09", "pidana", 9) }));
+    renderWidget();
+    fireEvent.change(monthSelect(), { target: { value: "9" } });
+    await waitFor(() => expect(statValues().Masuk).toBe("9"));
+
+    vi.setSystemTime(new Date("2026-11-01T02:00:00Z"));
+    fireEvent.focus(window);
+
+    expect(monthSelect()).toHaveValue("9");
+    expect(statValues().Masuk).toBe("9");
+  });
+
+  it("advances an untouched widget on focus after the WITA month rolls over", async () => {
+    fetchMock.mockResolvedValueOnce(jsonResponse({ data: rowsFor("2026-11", "pidana", 6) }));
+    renderWidget();
+    expect(statValues().Masuk).toBe("12");
+
+    vi.setSystemTime(new Date("2026-10-31T16:01:00Z"));
+    fireEvent.focus(window);
+
+    await waitFor(() => expect(statValues().Masuk).toBe("6"));
+    expect(monthSelect()).toHaveValue("11");
   });
 
   it("refreshes the six-year window and the live current period when the prerendered year is stale", async () => {
@@ -295,7 +312,7 @@ describe("HomeStatistics period widget", () => {
     // Simulates a page prerendered in 2026-10 but hydrated after the year
     // rolled over: the window refreshes on the client and the stale fallback
     // period is refetched as the live current one.
-    renderWidget({ groups: { keys: [], stats: {} }, settings: {}, currentPeriod: "2026-10" });
+    renderWidget({ groups: { keys: [], stats: {} }, currentPeriod: "2026-10" });
 
     await waitFor(() => expect(statValues()).toEqual({ Masuk: "5", "Belum Diminutasi": "0", Sisa: "5" }));
     expect(fetchMock.mock.calls[0]?.[0]).toContain("period=2027-02");
@@ -308,8 +325,7 @@ describe("HomeStatistics period widget", () => {
     fetchMock.mockResolvedValue(jsonResponse({ data: rowsFor("2026-10", "perdata", 4) }));
     render(
       <StrictMode>
-        <HomeStatistics groups={{ keys: [], stats: {} }} settings={{}}
-          currentYear={2026} currentPeriod="2026-10" />
+        <HomeStatistics groups={{ keys: [], stats: {} }} currentPeriod="2026-10" />
       </StrictMode>,
     );
     await waitFor(() => expect(statValues().Masuk).toBe("4"));

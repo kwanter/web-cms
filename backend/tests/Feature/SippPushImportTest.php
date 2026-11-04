@@ -6,6 +6,7 @@ namespace Tests\Feature;
 
 use App\Models\CaseStatistic;
 use App\Models\IntegrationRun;
+use App\Models\Setting;
 use App\Models\SippSchedule;
 use App\Models\User;
 use Illuminate\Foundation\Http\Middleware\ValidateCsrfToken;
@@ -236,6 +237,63 @@ class SippPushImportTest extends TestCase
             'status' => 'success',
         ]);
         $this->assertFalse(Cache::has('homepage:payload'), 'Snapshot import must bust public caches.');
+    }
+
+    public function test_snapshot_import_advances_the_public_period_after_success(): void
+    {
+        $token = $this->adminToken();
+        $setting = Setting::query()->create([
+            'key' => 'active_case_period',
+            'group' => 'chrome',
+            'value' => '2026-10',
+            'is_public' => true,
+        ]);
+
+        $this->withHeader('Authorization', "Bearer {$token}")
+            ->postJson('/api/v1/admin/case-statistics/import', $this->snapshotPayload('2026-11'))
+            ->assertOk();
+
+        $this->assertSame('2026-11', $setting->fresh()->value);
+        $this->assertSame('2026-11', Setting::publicMap()->get('active_case_period'));
+        $this->assertDatabaseHas('case_statistics', ['period' => '2026-11', 'sipp_classification_id' => 33]);
+    }
+
+    public function test_historical_snapshot_does_not_move_the_public_period_backward(): void
+    {
+        $token = $this->adminToken();
+        $setting = Setting::query()->create([
+            'key' => 'active_case_period',
+            'group' => 'chrome',
+            'value' => '2026-11',
+            'is_public' => true,
+        ]);
+
+        $this->withHeader('Authorization', "Bearer {$token}")
+            ->postJson('/api/v1/admin/case-statistics/import', $this->snapshotPayload('2026-09'))
+            ->assertOk();
+
+        $this->assertSame('2026-11', $setting->fresh()->value);
+        $this->assertDatabaseHas('case_statistics', ['period' => '2026-09', 'sipp_classification_id' => 33]);
+    }
+
+    public function test_rejected_snapshot_does_not_advance_the_public_period(): void
+    {
+        $token = $this->adminToken();
+        $setting = Setting::query()->create([
+            'key' => 'active_case_period',
+            'group' => 'chrome',
+            'value' => '2026-10',
+            'is_public' => true,
+        ]);
+        $payload = $this->snapshotPayload('2026-11');
+        $payload['total_sisa'] = 99;
+
+        $this->withHeader('Authorization', "Bearer {$token}")
+            ->postJson('/api/v1/admin/case-statistics/import', $payload)
+            ->assertUnprocessable();
+
+        $this->assertSame('2026-10', $setting->fresh()->value);
+        $this->assertDatabaseMissing('case_statistics', ['period' => '2026-11']);
     }
 
     public function test_snapshot_import_replaces_the_previous_snapshot_on_repush(): void

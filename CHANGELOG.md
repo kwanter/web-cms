@@ -20,6 +20,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Add month and year selectors to homepage case statistics, using stored
   period data from the current year through five years earlier. Missing
   periods show an explicit unavailable state rather than zero figures.
+- Default homepage case statistics to the current month in Asia/Makassar,
+  independently of `active_case_period`; preserve manual historical selections.
+  Successful SIPP statistics pushes advance an older active period in the same
+  transaction as the snapshot import, without moving it backward on backfills.
 - Frame homepage personnel portraits and adapt the Role Model and Agen
   Perubahan widget to single-column mobile and paired tablet layouts.
 - Office-LAN SIPP push tokens no longer expire: `sipp:push-token` and the
