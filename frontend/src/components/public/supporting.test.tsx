@@ -14,8 +14,8 @@ afterEach(cleanup);
 describe("service hours widget (extracted home sidebar block)", () => {
   it("separates configurable court hours from existing PTSP hours without inventing court times", () => {
     render(<ServiceHoursWidget settings={{ service_hours_mon_thu: "08.30 - 16.00 WITA" }} />);
-    expect(screen.getByRole("heading", { name: "Jam Kerja Pengadilan" })).toBeInTheDocument();
-    expect(screen.getByRole("heading", { name: "Jam Layanan PTSP" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 2, name: "Jam Kerja Pengadilan" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 2, name: "Jam Layanan PTSP" })).toBeInTheDocument();
     expect(screen.getAllByText("Belum dikonfigurasi")).toHaveLength(4);
     expect(screen.getByText("08.30 - 16.00 WITA")).toBeInTheDocument();
   });
