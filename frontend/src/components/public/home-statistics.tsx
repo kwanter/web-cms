@@ -8,8 +8,6 @@ import { groupHighlightsByCaseType } from "@/lib/cms-mappers/shared";
 import {
   STATISTICS_MONTHS_ID,
   currentStatisticsPeriod,
-  currentStatisticsYear,
-  isValidStatisticsPeriod,
   statisticsYearRange,
 } from "@/lib/statistics-period";
 
@@ -65,14 +63,6 @@ type StatisticsView =
   | { status: "loading"; period: string }
   | { status: "error"; period: string };
 
-function firstSsrPeriod(groups: GroupedStats): string | null {
-  for (const key of groups.keys) {
-    const item = groups.stats[key]?.[0];
-    if (item?.period) return item.period;
-  }
-  return null;
-}
-
 /** Keeps the SSR figures and the shown period honest: homepage highlights can
  * mix periods, so anything not belonging to the displayed period is dropped. */
 function filterGroupsByPeriod(groups: GroupedStats, period: string): GroupedStats {
@@ -84,32 +74,13 @@ function filterGroupsByPeriod(groups: GroupedStats, period: string): GroupedStat
   return { keys: Object.keys(stats), stats };
 }
 
-/** Resolves the initial period and view from SSR data only. A valid
- * `active_case_period` (or, failing that, the SSR rows' own period) renders
- * the existing homepage numbers without a client fetch; SSR rows that never
- * reach that period surface as explicit no-data instead of being relabelled.
- * Without any identifiable period the widget falls back to the current
- * period and fetches it. */
 function resolveInitialView(
   groups: GroupedStats,
-  settings: Record<string, unknown>,
-  years: number[],
   currentPeriod: string,
 ): { view: StatisticsView; needsFetch: boolean } {
-  const allowed = (period: unknown): period is string =>
-    typeof period === "string" && isValidStatisticsPeriod(period) && years.includes(Number(period.slice(0, 4)));
-
-  const configured = settings.active_case_period;
-  const candidate = allowed(configured) ? configured : firstSsrPeriod(groups);
-
-  if (allowed(candidate)) {
-    const filtered = filterGroupsByPeriod(groups, candidate);
-    return {
-      view: filtered.keys.length > 0
-        ? { status: "ready", period: candidate, groups: filtered }
-        : { status: "empty", period: candidate },
-      needsFetch: false,
-    };
+  const filtered = filterGroupsByPeriod(groups, currentPeriod);
+  if (filtered.keys.length > 0) {
+    return { view: { status: "ready", period: currentPeriod, groups: filtered }, needsFetch: false };
   }
 
   return { view: { status: "loading", period: currentPeriod }, needsFetch: true };
@@ -129,7 +100,7 @@ async function fetchCaseStatistics(period: string, signal: AbortSignal): Promise
   return payload.data;
 }
 
-function subscribeToYearChange(onChange: () => void) {
+function subscribeToPeriodChange(onChange: () => void) {
   window.addEventListener("focus", onChange);
   document.addEventListener("visibilitychange", onChange);
   return () => {
@@ -140,24 +111,16 @@ function subscribeToYearChange(onChange: () => void) {
 
 export function HomeStatistics({
   groups,
-  settings,
-  currentYear,
   currentPeriod,
 }: {
   groups: GroupedStats;
-  /** Public site settings; `active_case_period` names the homepage period. */
-  settings: Record<string, unknown>;
-  /** Current year in the court timezone, computed on the server so the
-   * prerendered markup is stable; the widget refreshes it after mount
-   * (Asia/Makassar default when omitted). */
-  currentYear?: number;
-  /** Current "YYYY-MM" period, computed on the server like `currentYear`
-   * (Asia/Makassar default when omitted). */
+  /** Server-rendered WITA period; refreshed from the browser clock after hydration. */
   currentPeriod?: string;
 }) {
-  const initialYear = currentYear ?? currentStatisticsYear();
-  const yearNow = useSyncExternalStore(subscribeToYearChange, currentStatisticsYear, () => initialYear);
-  const [boot] = useState(() => resolveInitialView(groups, settings, statisticsYearRange(initialYear), currentPeriod ?? currentStatisticsPeriod()));
+  const initialPeriod = currentPeriod ?? currentStatisticsPeriod();
+  const periodNow = useSyncExternalStore(subscribeToPeriodChange, currentStatisticsPeriod, () => initialPeriod);
+  const yearNow = Number(periodNow.slice(0, 4));
+  const [boot] = useState(() => resolveInitialView(groups, initialPeriod));
   const [view, setView] = useState<StatisticsView>(boot.view);
   const [category, setCategory] = useState(() => (boot.view.status === "ready" ? boot.view.groups.keys[0] ?? "" : ""));
   const tabRefs = useRef<(HTMLButtonElement | null)[]>([]);
@@ -165,6 +128,7 @@ export function HomeStatistics({
   // AbortController support is missing.
   const requestSeq = useRef(0);
   const abortRef = useRef<AbortController | null>(null);
+  const manuallySelected = useRef(false);
   const years = statisticsYearRange(yearNow);
 
   const loadPeriod = useCallback((target: string) => {
@@ -203,12 +167,10 @@ export function HomeStatistics({
   }, []);
 
   useEffect(() => {
-    const inWindow = isValidStatisticsPeriod(boot.view.period)
-      && statisticsYearRange(yearNow).includes(Number(boot.view.period.slice(0, 4)));
-    if (!inWindow || boot.needsFetch) {
-      startTransition(() => loadPeriod(currentStatisticsPeriod()));
+    if (!manuallySelected.current && (boot.needsFetch || boot.view.period !== periodNow)) {
+      startTransition(() => loadPeriod(periodNow));
     }
-  }, [boot, loadPeriod, yearNow]);
+  }, [boot, loadPeriod, periodNow]);
 
   const month = Number(view.period.slice(5, 7));
   const year = Number(view.period.slice(0, 4));
@@ -217,10 +179,12 @@ export function HomeStatistics({
   const activeIndex = Math.max(0, activeKeys.indexOf(category));
 
   function changeMonth(nextMonth: number) {
+    manuallySelected.current = true;
     loadPeriod(`${year}-${String(nextMonth).padStart(2, "0")}`);
   }
 
   function changeYear(nextYear: number) {
+    manuallySelected.current = true;
     loadPeriod(`${nextYear}-${String(month).padStart(2, "0")}`);
   }
 

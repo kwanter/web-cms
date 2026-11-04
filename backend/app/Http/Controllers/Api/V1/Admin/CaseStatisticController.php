@@ -7,6 +7,7 @@ namespace App\Http\Controllers\Api\V1\Admin;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\Api\V1\Admin\CaseStatisticResource;
 use App\Models\CaseStatistic;
+use App\Models\Setting;
 use App\Services\Cache\PublicCacheInvalidator;
 use App\Services\Integrations\IntegrationRunCoordinator;
 use App\Services\Integrations\IntegrationSettings;
@@ -170,6 +171,11 @@ class CaseStatisticController extends Controller
                         'sisa' => $row['sisa'],
                     ]);
                 }
+
+                Setting::query()
+                    ->where('key', 'active_case_period')
+                    ->where('value', '<', $period)
+                    ->update(['value' => $period]);
             });
         } catch (Throwable $exception) {
             $coordinator->fail($run, $exception->getMessage(), 0, [

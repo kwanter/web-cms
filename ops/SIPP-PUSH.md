@@ -14,6 +14,15 @@ Schedule imports reconcile validated date snapshots and retain the legacy
 replace the selected period with an API snapshot keyed by SIPP classification
 ID. Both flows record an `IntegrationRun` and invalidate public caches.
 
+Successful statistics imports advance an older `active_case_period` to the
+imported `YYYY-MM` in the snapshot transaction. Historical backfills never
+move that setting backward, and rejected imports leave it unchanged.
+The homepage month/year selectors default to the current Asia/Makassar period,
+not this setting. They use only matching-period figures, fetch the current
+period when SSR contains older data, and show an explicit no-data state when
+that period has no rows. A visitor's manual historical selection is preserved
+while the page remains open; a fresh page load returns to the current period.
+
 ## The runner machine
 
 Nothing is uploaded to the hosting. Pick a machine **inside the office LAN**
