@@ -17,6 +17,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Remove the introductory description from the relaas listing header.
+- Remove the outer service-hours heading while retaining the court and PTSP schedules.
+  Keep the court and PTSP group headings at level two for accessible navigation.
 - Add month and year selectors to homepage case statistics, using stored
   period data from the current year through five years earlier. Missing
   periods show an explicit unavailable state rather than zero figures.
