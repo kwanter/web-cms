@@ -55,6 +55,7 @@ export function sanitizeHtml(dirty: string | null | undefined): string {
             'div': ['data-youtube-video'],
             'iframe': ['src', 'width', 'height', 'style', 'title', 'allow', 'allowfullscreen', 'frameborder', 'sandbox', 'referrerpolicy'],
             'img': ['src', 'alt', 'title', 'width', 'height', 'loading', 'style', 'class', 'data-href', 'data-target', 'data-rel', 'data-caption', 'data-aspect-ratio', 'data-object-fit', 'data-object-position', 'data-border-radius'],
+            'ol': ['start', 'type'],
             'table': ['class', 'style', 'width', 'height'],
             'col': ['class', 'style', 'span', 'width'],
             'th': ['class', 'style', 'colspan', 'rowspan', 'width', 'height'],

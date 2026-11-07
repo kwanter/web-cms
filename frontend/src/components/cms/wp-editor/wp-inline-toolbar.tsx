@@ -17,11 +17,14 @@ import {
   Heading2,
   Heading3,
   ImageIcon,
+  IndentDecrease,
+  IndentIncrease,
   Italic,
   Link2,
   Link2Off,
   List,
   ListOrdered,
+  ListRestart,
   Merge,
   MinusSquare,
   PaintBucket,
@@ -48,6 +51,8 @@ import {
   getWpToolbarBlockType,
   getWpToolbarFontFamily,
   getWpToolbarFontSize,
+  getWpToolbarListOutline,
+  getWpToolbarListStart,
   type WpToolbarBlockType,
   WP_FONT_FAMILIES,
   WP_FONT_SIZES,
@@ -250,6 +255,8 @@ export function WpInlineToolbar({ editor, onImage, onFile, onEditGallery }: { ed
   const [linkPanelOpen, setLinkPanelOpen] = useState(false);
   const [linkHref, setLinkHref] = useState("");
   const [linkNewTab, setLinkNewTab] = useState(false);
+  const [listPanelOpen, setListPanelOpen] = useState(false);
+  const [listStartDraft, setListStartDraft] = useState("1");
 
   // Pin the caret guard: while the editor is open the page keeps
   // scroll-padding-top at (topbar + toolbar) so the caret never types
@@ -275,6 +282,10 @@ export function WpInlineToolbar({ editor, onImage, onFile, onEditGallery }: { ed
 
   const blockType = getWpToolbarBlockType(editor);
   const inTable = editor.isActive("table");
+  const listOutline = getWpToolbarListOutline(editor);
+  const listStart = getWpToolbarListStart(editor);
+  const parsedListStart = Number(listStartDraft);
+  const listStartValid = Number.isInteger(parsedListStart) && parsedListStart >= 1 && parsedListStart <= 9999;
   const galleryActive = Boolean(onEditGallery && getActiveGalleryRange(editor));
   const normalizedLink = normalizeEditorLinkHref(linkHref);
 
@@ -300,6 +311,17 @@ export function WpInlineToolbar({ editor, onImage, onFile, onEditGallery }: { ed
       })
       .run();
     closeLinkPanel();
+  };
+
+  const toggleListPanel = () => {
+    if (!listPanelOpen) setListStartDraft(String(listStart ?? 1));
+    setListPanelOpen((current) => !current);
+  };
+
+  const applyListStart = () => {
+    if (!listStartValid) return;
+    editor.chain().focus().updateAttributes("orderedList", { start: parsedListStart }).run();
+    setListPanelOpen(false);
   };
 
   return (
@@ -393,6 +415,9 @@ export function WpInlineToolbar({ editor, onImage, onFile, onEditGallery }: { ed
       <ToolButton label="Lepas tautan" disabled={!editor.isActive("link")} onClick={() => editor.chain().focus().unsetLink().run()}><Link2Off className="size-4" /></ToolButton>
       <ToolButton label="Bullet list" active={editor.isActive("bulletList")} onClick={() => editor.chain().focus().toggleBulletList().run()}><List className="size-4" /></ToolButton>
       <ToolButton label="Numbered list" active={editor.isActive("orderedList")} onClick={() => editor.chain().focus().toggleOrderedList().run()}><ListOrdered className="size-4" /></ToolButton>
+      <ToolButton label="Indent" disabled={!listOutline.canIndent} onClick={() => editor.chain().focus().sinkListItem("listItem").run()}><IndentIncrease className="size-4" /></ToolButton>
+      <ToolButton label="Outdent" disabled={!listOutline.canOutdent} onClick={() => editor.chain().focus().liftListItem("listItem").run()}><IndentDecrease className="size-4" /></ToolButton>
+      <ToolButton label="Mulai nomor dari" active={listPanelOpen} disabled={listStart === null} onClick={toggleListPanel}><ListRestart className="size-4" /></ToolButton>
       <ToolButton label="Quote" active={editor.isActive("blockquote")} onClick={() => editor.chain().focus().toggleBlockquote().run()}><Quote className="size-4" /></ToolButton>
       <ToolButton label="Separator" onClick={() => editor.chain().focus().setHorizontalRule().run()}><SeparatorHorizontal className="size-4" /></ToolButton>
       <ToolButton label="Image" onClick={onImage}><ImageIcon className="size-4" /></ToolButton>
@@ -435,6 +460,48 @@ export function WpInlineToolbar({ editor, onImage, onFile, onEditGallery }: { ed
               Terapkan
             </Button>
           </div>
+        </div>
+      ) : null}
+      {listPanelOpen && listStart !== null ? (
+        <div data-testid="wp-list-start-panel" className="w-full max-w-full rounded-xl border border-slate-200 bg-white p-3 shadow-md shadow-slate-900/5">
+          <p className="mb-2 text-xs font-semibold text-slate-500">Penomoran</p>
+          <div className="flex flex-wrap items-end gap-2">
+            <label className="text-xs font-medium text-slate-600" htmlFor="wp-list-start-input">
+              Mulai dari
+            </label>
+            <Input
+              id="wp-list-start-input"
+              aria-label="Mulai nomor dari"
+              className="h-9 w-24"
+              inputMode="numeric"
+              max={9999}
+              min={1}
+              type="number"
+              value={listStartDraft}
+              onChange={(event) => setListStartDraft(event.target.value)}
+              onKeyDown={(event) => {
+                if (event.key === "Enter") {
+                  event.preventDefault();
+                  applyListStart();
+                }
+              }}
+            />
+            <Button size="sm" type="button" disabled={!listStartValid} onClick={applyListStart}>
+              Terapkan
+            </Button>
+            <Button
+              size="sm"
+              type="button"
+              variant="outline"
+              onClick={() => {
+                editor.chain().focus().updateAttributes("orderedList", { start: 1 }).run();
+                setListPanelOpen(false);
+              }}
+            >
+              Mulai dari 1
+            </Button>
+          </div>
+          <p className="mt-2 text-xs text-slate-500">Berlaku untuk daftar bernomor di posisi kursor.</p>
         </div>
       ) : null}
       <TableInsertPicker editor={editor} />
