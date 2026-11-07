@@ -1,0 +1,19 @@
+VERSION
+  s_4fe4ff1993c02c::t_a3477f7fc582f0 1
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "8665ca307e3a6ea5c83d98266f648f76851f34b4",
+  "prompts": {},
+  "sessions": {
+    "s_4fe4ff1993c02c": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a1b522-77da-7903-9050-319dfbe2c7d7",
+        "model": "unknown"
+      },
+      "human_author": "ragrin <kwanterpepen@gmail.com>"
+    }
+  }
+}
