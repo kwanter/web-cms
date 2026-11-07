@@ -9,6 +9,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Support nested bullet and numbered lists in the Page and Post editors:
+  Tab/Shift-Tab (or the new **Indent/Outdent** buttons) nest an item under its
+  previous sibling, and a **Mulai nomor dari** control sets the first number of
+  the ordered list at the caret. `start`, nesting, and the pasted marker `type`
+  now survive the frontend sanitizer and the backend purifier, and the published
+  article shows the same nested markers.
 - Add a **Hapus Selamanya** button to every trash card so `admin_it` can
   purge a single file or gallery item without ticking its checkbox first.
   It opens the same confirmation and reuses the bulk force-delete endpoints;

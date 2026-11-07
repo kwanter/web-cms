@@ -58,6 +58,62 @@ export function getWpToolbarFontSize(editor: FontSizeReadableEditor): string {
   return fontSize ?? "default";
 }
 
+// ── List outline (nesting depth + numbered start) ───────────
+// Nesting itself is ProseMirror behaviour (ListItem binds Tab → sinkListItem,
+// Shift-Tab → liftListItem, Enter → splitListItem). The toolbar only needs the
+// depth and the ceiling of those commands to enable/disable the buttons.
+
+type ListOutlineReadableEditor = {
+  state: {
+    selection: {
+      $from: { depth: number; node: (depth: number) => { type: { name: string } } };
+    };
+  };
+  can: () => { sinkListItem: (typeOrName: string) => boolean };
+  isActive: (name: string) => boolean;
+  getAttributes: (name: string) => { start?: number | null };
+};
+
+export type WpToolbarListOutline = {
+  /** True when the cursor sits inside any bullet/ordered list. */
+  inList: boolean;
+  /** Number of list levels around the cursor (1 = top level). */
+  depth: number;
+  /** Tab can nest the item under its previous sibling. */
+  canIndent: boolean;
+  /** Shift-Tab would truly step out a level (not just unlist the item). */
+  canOutdent: boolean;
+};
+
+export function getWpToolbarListOutline(editor: ListOutlineReadableEditor): WpToolbarListOutline {
+  const { $from } = editor.state.selection;
+  let depth = 0;
+
+  for (let level = $from.depth; level > 0; level -= 1) {
+    const name = $from.node(level).type.name;
+    if (name === "bulletList" || name === "orderedList") depth += 1;
+  }
+
+  return {
+    inList: depth > 0,
+    depth,
+    canIndent: depth > 0 && editor.can().sinkListItem("listItem"),
+    canOutdent: depth > 1,
+  };
+}
+
+/**
+ * The `start` value of the ordered list around the cursor, or null when the
+ * cursor is not inside one. TipTap parses `<ol start>` and renders it back only
+ * when it is not 1, so this reads straight from the node attribute.
+ */
+export function getWpToolbarListStart(editor: ListOutlineReadableEditor): number | null {
+  if (!editor.isActive("orderedList")) return null;
+
+  const { start } = editor.getAttributes("orderedList");
+  return typeof start === "number" && Number.isInteger(start) && start > 0 ? start : 1;
+}
+
 // ── Duplicate current block ─────────────────────────────────
 
 /**
