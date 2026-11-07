@@ -553,4 +553,36 @@ describe("WpBlockCanvas image style metadata (canvas parity with published pages
       "border-radius: 16px; aspect-ratio: 3 / 4; object-fit: contain; object-position: center;",
     );
   });
+
+  it("keeps a standalone image figure out of an auto-created gallery", async () => {
+    const ref = { current: null as WpBlockCanvasHandle | null };
+    render(
+      <WpBlockCanvas
+        value={'<figure class="wp-block-image alignnone"><img src="/storage/posts/editor/one.jpg" alt="One" /></figure><p></p>'}
+        onChange={vi.fn()}
+        ref={ref}
+      />,
+    );
+    await waitFor(() => expect(ref.current?.editor).not.toBeNull());
+
+    const html = ref.current!.editor!.getHTML();
+    expect(html).toContain('class="wp-block-image alignnone"');
+    expect(html).not.toContain("wp-block-gallery");
+  });
+
+  it("serializes an authored height as an inline style", async () => {
+    const ref = { current: null as WpBlockCanvasHandle | null };
+    render(
+      <WpBlockCanvas
+        value={'<img src="/storage/posts/editor/tall.jpg" alt="Tall" width="300" height="200" />'}
+        onChange={vi.fn()}
+        ref={ref}
+      />,
+    );
+    await waitFor(() => expect(ref.current?.editor).not.toBeNull());
+
+    const html = ref.current!.editor!.getHTML();
+    expect(html).toContain('height="200"');
+    expect(html).toContain("height: 200px;");
+  });
 });

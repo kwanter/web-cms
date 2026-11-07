@@ -74,6 +74,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Uploaded editor images keep their full size and the image inspector's
+  width/height now take effect. A lone `figure.wp-block-image` is no longer
+  auto-wrapped into a default 3-column gallery (which rendered it in one third
+  of the canvas and pinned `width: 100%`), a one-image legacy gallery renders
+  full width, and an authored height is stored as an inline style so neither
+  Tailwind's `img { height: auto }` nor the editor clamp overrides it. The
+  width/height fields also keep keyboard focus while typing.
 - Keep the RSS integration fixture independent of external DNS by using
   public IP-literal URLs intercepted by the HTTP fake.
 - Clear Laravel's configuration cache after CI cache validation so PHPUnit
