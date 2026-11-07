@@ -17,6 +17,7 @@ export type ImageStyleAttrs = {
   objectFit?: unknown;
   objectPosition?: unknown;
   borderRadius?: unknown;
+  height?: unknown;
 };
 
 function cssLength(value: unknown): string | undefined {
@@ -50,13 +51,32 @@ export function buildImageStyle(attrs: ImageStyleAttrs): string | undefined {
   const aspectRatio = safeAspectRatio(attrs.aspectRatio);
   const objectFit = safeObjectFit(attrs.objectFit);
   const objectPosition = safeObjectPosition(attrs.objectPosition);
+  const height = cssLength(attrs.height);
 
   if (radius) declarations.push(`border-radius: ${radius}`);
   if (aspectRatio) declarations.push(`aspect-ratio: ${aspectRatio}`);
   if (objectFit) declarations.push(`object-fit: ${objectFit}`);
   if (objectPosition) declarations.push(`object-position: ${objectPosition}`);
+  if (height) declarations.push(`height: ${height}`);
 
   return declarations.length ? `${declarations.join("; ")};` : undefined;
+}
+
+/**
+ * Drop one declaration from an inline style. The editor treats the `height`
+ * attribute as the source of truth, so a previously generated `height` must
+ * not survive after the author clears the field.
+ */
+export function omitImageStyleProperty(existing: string | null | undefined, property: string): string | undefined {
+  if (!existing) return undefined;
+  const kept = existing
+    .split(";")
+    .map((declaration) => declaration.trim())
+    .filter((declaration) => {
+      if (!declaration) return false;
+      return declaration.split(":")[0]?.trim().toLowerCase() !== property.toLowerCase();
+    });
+  return kept.length ? `${kept.join("; ")};` : undefined;
 }
 
 /**

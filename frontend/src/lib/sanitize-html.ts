@@ -73,6 +73,7 @@ export function sanitizeHtml(dirty: string | null | undefined): string {
                 'padding': [/^\d+px$/],
                 'border-radius': [/^\d+(\.\d+)?(px|rem|em|%)$/],
                 'aspect-ratio': [/^\d+(\.\d+)?\s*\/\s*\d+(\.\d+)?$/],
+                'height': [/^\d+(\.\d+)?px$/],
                 'object-fit': [/^(contain|cover|fill)$/],
                 'object-position': [/^(center|top|bottom|left|right)$/],
             },

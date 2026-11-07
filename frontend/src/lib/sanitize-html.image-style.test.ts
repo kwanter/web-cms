@@ -28,6 +28,12 @@ describe("sanitizeHtml image style metadata", () => {
     expect(output).not.toContain("style=");
   });
 
+  it("keeps an authored image height as an inline style", () => {
+    const output = sanitizeHtml('<img src="/storage/tall.jpg" alt="Tall" width="300" height="200" style="height: 200px;" />');
+
+    expect(output).toMatch(/height:\s*200px/);
+  });
+
   it("merges generated declarations into an existing inline style", () => {
     const output = sanitizeHtml('<img src="/x.jpg" alt="X" style="color:#ff0000" data-border-radius="16px" />');
 

@@ -6338,7 +6338,6 @@ body[data-contrast="yellow_black"] .ketua-page__profile-copy p:not(.ketua-page__
 
 .article-body figure.wp-block-image img {
  display: block;
- width: auto;
  max-width: 100%;
  margin: 0 auto;
 }
@@ -6391,6 +6390,14 @@ body[data-contrast="yellow_black"] .ketua-page__profile-copy p:not(.ketua-page__
 .article-body figure.wp-block-gallery.columns-8,
 .wp-editor-canvas figure.wp-block-gallery.columns-8 {
  grid-template-columns: repeat(8, minmax(0, 1fr));
+}
+
+/* Legacy compatibility: the previous image insert wrapped a lone image in a
+   default 3-column gallery. A one-image gallery is a single image block, not a
+   track in a multi-image grid, so give it the full width. */
+.article-body figure.wp-block-gallery:has(> figure.wp-block-image:only-child),
+.wp-editor-canvas figure.wp-block-gallery:has(> figure.wp-block-image:only-child) {
+ grid-template-columns: minmax(0, 1fr);
 }
 
 .article-body figure.wp-block-gallery>figure.wp-block-image,
@@ -8869,14 +8876,13 @@ body[data-contrast="yellow_black"] .ketua-page__profile-copy p:not(.ketua-page__
 }
 
 .wp-editor-canvas figure.wp-block-image {
- max-width: min(100%, 720px);
+ max-width: 100%;
  margin: 1.25rem 0;
 }
 
 .wp-editor-canvas figure.wp-block-image img {
  display: block;
  max-width: 100%;
- max-height: 520px;
  height: auto;
  object-fit: contain;
  border-radius: 0.75rem;
