@@ -118,8 +118,16 @@ export const WpGalleryCaption = Node.create({
   },
 });
 
+// A `figure.wp-block-image` is also the standalone image block shipped by
+// WordPress and by this editor's own insert dialog. Without `group: "block"`
+// the item is only valid inside `wpGallery`, so ProseMirror auto-wraps every
+// standalone image into a default 3-column gallery — which then renders the
+// image in one grid track and pins `width: 100%` on it, overriding the
+// author's width/height. Keeping the item a block lets a lone figure stand on
+// its own and still nest inside a real `wpGallery`.
 export const WpGalleryItem = Node.create({
   name: "wpGalleryItem",
+  group: "block",
   content: "image wpGalleryCaption?",
 
   addAttributes() {

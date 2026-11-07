@@ -30,7 +30,7 @@ import { WpSlashInserter } from "@/components/cms/wp-editor/wp-slash-inserter";
 import { WpTabs, WpTabPanel, WpTabsInvariants } from "@/components/cms/wp-editor/wp-tabs-node";
 import { WpTabPanelView } from "@/components/cms/wp-editor/wp-tabs-node-view";
 import { canonicalYoutubeEmbedSrc } from "@/components/cms/wp-editor/youtube-embed";
-import { buildImageStyle } from "@/lib/image-style";
+import { buildImageStyle, mergeImageStyle, omitImageStyleProperty } from "@/lib/image-style";
 
 import type { WpAttachmentChipContext } from "@/components/cms/wp-editor/wp-attachment-chip";
 import type { WpImageAttrs, WpLiveEditorState } from "@/components/cms/wp-editor/wp-editor-state";
@@ -256,7 +256,17 @@ const WpImage = BaseImage.extend({
             borderRadius: element.getAttribute("data-border-radius"),
           })
           || null,
-        renderHTML: (attributes) => attributes.style ? { style: attributes.style } : {},
+        renderHTML: (attributes) => {
+          // Tailwind's `img { height: auto }` (and the article/editor rules)
+          // beat the presentational `height` attribute, so the author's height
+          // only takes effect as an inline declaration. Strip a stale one
+          // first: clearing the field must clear the height too.
+          const style = mergeImageStyle(
+            omitImageStyleProperty(attributes.style as string | null | undefined, "height"),
+            buildImageStyle({ height: attributes.height }),
+          );
+          return style ? { style } : {};
+        },
       },
     };
   },
@@ -383,7 +393,10 @@ export function WpBlockCanvas({ value, onChange, onEditorStateChange, postId, po
 
   const updateImage = useCallback((attrs: WpImageAttrs) => {
     if (!editor) return;
-    editor.chain().focus().updateAttributes("image", normalizeImagePatch(attrs)).run();
+    // Do not `.focus()` here: the sidebar fields call this on every keystroke,
+    // and focusing the canvas steals the caret after the first character, so
+    // the rest of the typed value lands in the document instead of the input.
+    editor.commands.updateAttributes("image", normalizeImagePatch(attrs));
     onChange(editor.getHTML());
     emitEditorState(editor);
   }, [editor, emitEditorState, onChange]);
