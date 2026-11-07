@@ -138,3 +138,92 @@ describe("WpInlineToolbar link panel behaviors", () => {
     expect(guard()).toBe("72px");
   });
 });
+
+describe("WpInlineToolbar list controls", () => {
+  function caretAfterText(instance: Editor, text: string) {
+    let position: number | null = null;
+    instance.state.doc.descendants((node, nodePos) => {
+      if (position !== null) return false;
+      if (node.isText && node.text?.includes(text)) {
+        position = nodePos + node.text.indexOf(text) + text.length;
+        return false;
+      }
+      return true;
+    });
+    if (position === null) throw new Error(`text not found in document: ${text}`);
+    instance.commands.setTextSelection(position);
+  }
+
+  it("nests the current item when the Indent button is pressed", async () => {
+    const user = userEvent.setup();
+    editor = createEditor("<ol><li><p>satu</p></li><li><p>dua</p></li></ol>");
+    caretAfterText(editor, "dua");
+    render(<WpInlineToolbar editor={editor} onImage={vi.fn()} onFile={vi.fn()} />);
+
+    const indent = screen.getByRole("button", { name: "Indent" });
+    expect(indent).toBeEnabled();
+    await user.click(indent);
+
+    const doc = new DOMParser().parseFromString(editor.getHTML(), "text/html");
+    expect(doc.querySelector("ol > li > ol > li")?.textContent).toBe("dua");
+    expect(screen.getByRole("button", { name: "Outdent" })).toBeEnabled();
+  });
+
+  it("applies a start number to the ordered list around the caret", async () => {
+    const user = userEvent.setup();
+    editor = createEditor("<ol><li><p>satu</p></li><li><p>dua</p></li></ol>");
+    caretAfterText(editor, "dua");
+    render(<WpInlineToolbar editor={editor} onImage={vi.fn()} onFile={vi.fn()} />);
+
+    await user.click(screen.getByRole("button", { name: "Mulai nomor dari" }));
+    const input = screen.getByRole("spinbutton", { name: "Mulai nomor dari" });
+    expect(input).toHaveValue(1);
+
+    await user.clear(input);
+    await user.type(input, "7");
+    await user.click(screen.getByRole("button", { name: "Terapkan" }));
+
+    expect(editor.getHTML()).toContain('start="7"');
+    expect(screen.queryByTestId("wp-list-start-panel")).toBeNull();
+  });
+
+  it("rejects a fractional start value instead of rounding it", async () => {
+    const user = userEvent.setup();
+    editor = createEditor("<ol><li><p>satu</p></li></ol>");
+    caretAfterText(editor, "satu");
+    render(<WpInlineToolbar editor={editor} onImage={vi.fn()} onFile={vi.fn()} />);
+
+    await user.click(screen.getByRole("button", { name: "Mulai nomor dari" }));
+    const input = screen.getByRole("spinbutton", { name: "Mulai nomor dari" });
+    await user.clear(input);
+    await user.type(input, "7.5");
+
+    expect(screen.getByRole("button", { name: "Terapkan" })).toBeDisabled();
+    expect(editor.getHTML()).not.toContain("start=");
+  });
+
+  it("resets numbering from the panel without leaving the list", async () => {
+    const user = userEvent.setup();
+    editor = createEditor('<ol start="4"><li><p>satu</p></li></ol>');
+    caretAfterText(editor, "satu");
+    render(<WpInlineToolbar editor={editor} onImage={vi.fn()} onFile={vi.fn()} />);
+
+    await user.click(screen.getByRole("button", { name: "Mulai nomor dari" }));
+    expect(screen.getByRole("spinbutton", { name: "Mulai nomor dari" })).toHaveValue(4);
+    await user.click(screen.getByRole("button", { name: "Mulai dari 1" }));
+
+    const html = editor.getHTML();
+    expect(html).not.toContain("start=");
+    expect(new DOMParser().parseFromString(html, "text/html").querySelector("ol > li")?.textContent).toBe("satu");
+  });
+
+  it("disables list controls outside a list item", () => {
+    editor = createEditor("<p>paragraf</p>");
+    caretAfterText(editor, "paragraf");
+    render(<WpInlineToolbar editor={editor} onImage={vi.fn()} onFile={vi.fn()} />);
+
+    expect(screen.getByRole("button", { name: "Indent" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Outdent" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Mulai nomor dari" })).toBeDisabled();
+  });
+});
