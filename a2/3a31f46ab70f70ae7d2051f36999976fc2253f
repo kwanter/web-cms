@@ -1,0 +1,21 @@
+CHANGELOG.md
+  s_4fe4ff1993c02c::t_05bb7089f08f48 12-17
+VERSION
+  s_4fe4ff1993c02c::t_a3477f7fc582f0 1
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "a23a31f46ab70f70ae7d2051f36999976fc2253f",
+  "prompts": {},
+  "sessions": {
+    "s_4fe4ff1993c02c": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a1b522-77da-7903-9050-319dfbe2c7d7",
+        "model": "unknown"
+      },
+      "human_author": "ragrin <kwanterpepen@gmail.com>"
+    }
+  }
+}
