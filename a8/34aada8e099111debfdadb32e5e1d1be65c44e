@@ -1,0 +1,19 @@
+frontend/src/app/globals.css
+  s_4fe4ff1993c02c::t_e17cb88b0b060c 6701-6703,6707,6711-6715,6719,6723-6724,6727-6729,6733-6760,8446-8452,8456,8460,8464-8468,8472-8480,8484-8511
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "a834aada8e099111debfdadb32e5e1d1be65c44e",
+  "prompts": {},
+  "sessions": {
+    "s_4fe4ff1993c02c": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a1b522-77da-7903-9050-319dfbe2c7d7",
+        "model": "unknown"
+      },
+      "human_author": "ragrin <kwanterpepen@gmail.com>"
+    }
+  }
+}
