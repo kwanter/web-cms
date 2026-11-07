@@ -76,6 +76,32 @@ class WpEditorContentPersistenceTest extends TestCase
         $this->assertStringNotContainsString('src="javascript:', $post->content);
     }
 
+    public function test_wp_editor_nested_list_and_start_number_survive_post_save(): void
+    {
+        $this->actingAs($this->admin, 'sanctum');
+
+        $content = '<ol start="5" type="a"><li><p>Induk</p><ul><li><p>Anak</p></li></ul></li><li><p>Kedua</p></li></ol>';
+
+        $response = $this->postJson('/api/v1/admin/posts', [
+            'title' => 'WP Editor Nested List',
+            'slug' => 'wp-editor-nested-list',
+            'content' => $content,
+            'status' => 'draft',
+            'type_category' => 'berita',
+            'author_id' => $this->admin->id,
+        ]);
+
+        $response->assertCreated();
+
+        $post = Post::query()->where('slug', 'wp-editor-nested-list')->firstOrFail();
+
+        // Numbering must not silently reset on save: HTMLPurifier drops `start`
+        // and `type` unless the post-content profile lists them on <ol>.
+        $this->assertStringContainsString('start="5"', $post->content);
+        $this->assertStringContainsString('type="a"', $post->content);
+        $this->assertStringContainsString('<li><p>Induk</p><ul><li><p>Anak</p></li></ul></li>', $post->content);
+    }
+
     public function test_wp_editor_image_upload_creates_media_file_library_record(): void
     {
         $this->actingAs($this->admin, 'sanctum');
