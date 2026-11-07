@@ -6698,29 +6698,64 @@ body[data-contrast="yellow_black"] .ketua-page__profile-copy p:not(.ketua-page__
  list-style-type: decimal;
 }
 
-/* Nested markers mirror the editor so a published sub-list looks identical. */
-.article-body ul ul {
+/* Nested markers mirror the editor so a published sub-list looks identical;
+   see the .wp-editor-canvas block for why the chain stops at four levels. */
+.article-body :is(ul, ol) ul {
  list-style-type: circle;
 }
 
-.article-body ul ul ul {
+.article-body :is(ul, ol) :is(ul, ol) ul {
  list-style-type: square;
 }
 
-.article-body ol ol {
- list-style-type: lower-alpha;
-}
-
-.article-body ol ol ol {
- list-style-type: lower-roman;
-}
-
-.article-body ul ul ul ul {
+.article-body :is(ul, ol) :is(ul, ol) :is(ul, ol) ul {
  list-style-type: disc;
 }
 
-.article-body ol ol ol ol {
+.article-body :is(ul, ol) ol {
+ list-style-type: lower-alpha;
+}
+
+.article-body :is(ul, ol) :is(ul, ol) ol {
+ list-style-type: lower-roman;
+}
+
+.article-body :is(ul, ol) :is(ul, ol) :is(ul, ol) ol {
  list-style-type: decimal;
+}
+
+/* Explicit markers from pasted HTML win over the depth rules; see the
+   .wp-editor-canvas block. */
+.article-body ol[type="1"] {
+ list-style-type: decimal;
+}
+
+.article-body ol[type="a"] {
+ list-style-type: lower-alpha;
+}
+
+.article-body ol[type="A"] {
+ list-style-type: upper-alpha;
+}
+
+.article-body ol[type="i"] {
+ list-style-type: lower-roman;
+}
+
+.article-body ol[type="I"] {
+ list-style-type: upper-roman;
+}
+
+.article-body ul[type="disc"] {
+ list-style-type: disc;
+}
+
+.article-body ul[type="circle"] {
+ list-style-type: circle;
+}
+
+.article-body ul[type="square"] {
+ list-style-type: square;
 }
 
 .article-body li>ul,
@@ -8408,33 +8443,70 @@ body[data-contrast="yellow_black"] .ketua-page__profile-copy p:not(.ketua-page__
  margin: 0;
 }
 
-.wp-editor-canvas ul ul {
+/* Nested markers step down one style per level, Word-style: disc -> circle ->
+   square -> disc, and decimal -> lower-alpha -> lower-roman -> decimal. CSS
+   cannot count nesting depth, so the chain is spelled out to the fourth level
+   and the deepest rule covers anything below it. `:is(ul, ol)` keeps the step
+   for mixed nesting (a bullet list inside a numbered one). `start` on <ol>
+   keeps working: these rules never touch counter-reset. */
+.wp-editor-canvas :is(ul, ol) ul {
  list-style: circle;
- margin-top: 0.3rem;
 }
 
-.wp-editor-canvas ol ol {
- list-style: lower-alpha;
- margin-top: 0.3rem;
-}
-
-/* Third level and deeper alternate like Word: square bullets, roman numerals.
-   `start` on <ol> keeps working because these only set the marker, never
-   counter-reset. */
-.wp-editor-canvas ul ul ul {
+.wp-editor-canvas :is(ul, ol) :is(ul, ol) ul {
  list-style: square;
 }
 
-.wp-editor-canvas ul ul ul ul {
+.wp-editor-canvas :is(ul, ol) :is(ul, ol) :is(ul, ol) ul {
  list-style: disc;
 }
 
-.wp-editor-canvas ol ol ol {
+.wp-editor-canvas :is(ul, ol) ol {
+ list-style: lower-alpha;
+}
+
+.wp-editor-canvas :is(ul, ol) :is(ul, ol) ol {
  list-style: lower-roman;
 }
 
-.wp-editor-canvas ol ol ol ol {
+.wp-editor-canvas :is(ul, ol) :is(ul, ol) :is(ul, ol) ol {
  list-style: decimal;
+}
+
+/* An explicit marker from pasted HTML (`<ol type="A">`) outranks the depth
+   rules above, because an attribute selector beats element selectors. Without
+   these the Tailwind preflight `list-style: none` would leave a typed list
+   with no marker at all. */
+.wp-editor-canvas ol[type="1"] {
+ list-style: decimal;
+}
+
+.wp-editor-canvas ol[type="a"] {
+ list-style: lower-alpha;
+}
+
+.wp-editor-canvas ol[type="A"] {
+ list-style: upper-alpha;
+}
+
+.wp-editor-canvas ol[type="i"] {
+ list-style: lower-roman;
+}
+
+.wp-editor-canvas ol[type="I"] {
+ list-style: upper-roman;
+}
+
+.wp-editor-canvas ul[type="disc"] {
+ list-style: disc;
+}
+
+.wp-editor-canvas ul[type="circle"] {
+ list-style: circle;
+}
+
+.wp-editor-canvas ul[type="square"] {
+ list-style: square;
 }
 
 .wp-editor-canvas li>ul,

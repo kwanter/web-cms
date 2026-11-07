@@ -284,7 +284,7 @@ export function WpInlineToolbar({ editor, onImage, onFile, onEditGallery }: { ed
   const inTable = editor.isActive("table");
   const listOutline = getWpToolbarListOutline(editor);
   const listStart = getWpToolbarListStart(editor);
-  const parsedListStart = Number.parseInt(listStartDraft, 10);
+  const parsedListStart = Number(listStartDraft);
   const listStartValid = Number.isInteger(parsedListStart) && parsedListStart >= 1 && parsedListStart <= 9999;
   const galleryActive = Boolean(onEditGallery && getActiveGalleryRange(editor));
   const normalizedLink = normalizeEditorLinkHref(linkHref);
