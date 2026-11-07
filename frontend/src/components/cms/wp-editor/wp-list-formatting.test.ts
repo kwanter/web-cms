@@ -199,6 +199,7 @@ describe("Enter on an empty list item", () => {
     pressEnter(instance);
     const doc = serialize(instance.getHTML());
     expect(Array.from(doc.querySelector("ol")?.children ?? [])).toHaveLength(1);
+    expect(doc.querySelector("ol + p")).not.toBeNull();
   });
 });
 

@@ -164,7 +164,8 @@ describe("WpInlineToolbar list controls", () => {
     expect(indent).toBeEnabled();
     await user.click(indent);
 
-    expect(editor.getHTML()).toContain("<ol><li><p>satu</p><ol>");
+    const doc = new DOMParser().parseFromString(editor.getHTML(), "text/html");
+    expect(doc.querySelector("ol > li > ol > li")?.textContent).toBe("dua");
     expect(screen.getByRole("button", { name: "Outdent" })).toBeEnabled();
   });
 
@@ -186,6 +187,21 @@ describe("WpInlineToolbar list controls", () => {
     expect(screen.queryByTestId("wp-list-start-panel")).toBeNull();
   });
 
+  it("rejects a fractional start value instead of rounding it", async () => {
+    const user = userEvent.setup();
+    editor = createEditor("<ol><li><p>satu</p></li></ol>");
+    caretAfterText(editor, "satu");
+    render(<WpInlineToolbar editor={editor} onImage={vi.fn()} onFile={vi.fn()} />);
+
+    await user.click(screen.getByRole("button", { name: "Mulai nomor dari" }));
+    const input = screen.getByRole("spinbutton", { name: "Mulai nomor dari" });
+    await user.clear(input);
+    await user.type(input, "7.5");
+
+    expect(screen.getByRole("button", { name: "Terapkan" })).toBeDisabled();
+    expect(editor.getHTML()).not.toContain("start=");
+  });
+
   it("resets numbering from the panel without leaving the list", async () => {
     const user = userEvent.setup();
     editor = createEditor('<ol start="4"><li><p>satu</p></li></ol>');
@@ -196,7 +212,9 @@ describe("WpInlineToolbar list controls", () => {
     expect(screen.getByRole("spinbutton", { name: "Mulai nomor dari" })).toHaveValue(4);
     await user.click(screen.getByRole("button", { name: "Mulai dari 1" }));
 
-    expect(editor.getHTML()).not.toContain("start=");
+    const html = editor.getHTML();
+    expect(html).not.toContain("start=");
+    expect(new DOMParser().parseFromString(html, "text/html").querySelector("ol > li")?.textContent).toBe("satu");
   });
 
   it("disables list controls outside a list item", () => {
