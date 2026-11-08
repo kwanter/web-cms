@@ -27,12 +27,13 @@ def package_backend():
     exclude_list = [
         ".env*",
         ".git", ".gitignore", ".gitattributes", ".editorconfig",
-        "phpunit.xml", ".phpunit.cache", "phpstan*", "tests",
-        "storage/logs", "storage/framework/cache/data", "storage/framework/testing",
+        "phpunit.xml", "phpunit*.xml", ".phpunit.cache", "phpstan*", "tests",
+        "storage/logs", "storage/framework/cache/data", "storage/framework/cache/facade-*",
+        "storage/framework/testing",
         "storage/framework/sessions", "storage/framework/views",
         "bootstrap/cache", "storage/app/updates", "storage/app/backups",
         "storage/app/testing", "storage/app/public", "storage/app/private",
-        "storage/app/temp", "public/storage", "public/hot*",
+        "storage/app/temp", "storage/app/purifier", "public/storage", "public/hot*",
         "node_modules", "vendor", "check_schema.php", "vite.config.js",
         "bun.lock", "/web-cms", ".DS_Store", ".phpunit.result.cache",
         # Local-only tool artifacts (parity with cpanel-package.sh's rsync
