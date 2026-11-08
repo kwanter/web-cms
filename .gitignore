@@ -5,6 +5,8 @@ node_modules/
 # Playwright MCP browser artifacts (auto-generated, not committed)
 .playwright-mcp/
 .playwright/
+# Playwright run metadata and failure artifacts (npm run test:e2e)
+frontend/test-results/
 
 # Auto Claude data directory
 .auto-claude/
