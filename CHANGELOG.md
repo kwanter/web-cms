@@ -23,6 +23,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Run Playwright E2E tests against the locally installed Helium browser
+  instead of a cloud Chromium session. `E2E_BROWSER_EXECUTABLE` overrides the
+  executable, and hosts without Helium fall back to Playwright's bundled
+  Chromium. The Browserbase integration is removed.
 - Remove the introductory description from the relaas listing header.
 - Remove the outer service-hours heading while retaining the court and PTSP schedules.
   Keep the court and PTSP group headings at level two for accessible navigation.
