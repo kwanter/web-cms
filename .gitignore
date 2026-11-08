@@ -38,11 +38,13 @@ cpanel-package/
 .augment
 .claude
 .cline
+.commandcode/
 .github/copilot*
 .hermes/
 .kilocode
 .kilo
 .obsidian/
+.omp/
 .qoder
 .qwen
 .roo
