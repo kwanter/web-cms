@@ -51,11 +51,13 @@ import {
   getWpToolbarBlockType,
   getWpToolbarFontFamily,
   getWpToolbarFontSize,
+  getWpToolbarHeadingLevel,
   getWpToolbarListOutline,
   getWpToolbarListStart,
   type WpToolbarBlockType,
   WP_FONT_FAMILIES,
   WP_FONT_SIZES,
+  WP_TOOLBAR_HEADING_LEVELS,
 } from "@/components/cms/wp-editor/wp-inline-toolbar-state";
 import { normalizeEditorLinkHref } from "@/components/cms/wp-editor/wp-link-tools";
 import {
@@ -108,17 +110,14 @@ function useToolbarTick(editor: Editor | null) {
 }
 
 function setBlockType(editor: Editor, value: WpToolbarBlockType) {
-  if (value === "heading-2") {
-    editor.chain().focus().setHeading({ level: 2 }).run();
+  const level = getWpToolbarHeadingLevel(value);
+
+  if (level === null) {
+    editor.chain().focus().setParagraph().run();
     return;
   }
 
-  if (value === "heading-3") {
-    editor.chain().focus().setHeading({ level: 3 }).run();
-    return;
-  }
-
-  editor.chain().focus().setParagraph().run();
+  editor.chain().focus().setHeading({ level }).run();
 }
 
 function TableToolbar({ editor }: { editor: Editor }) {
@@ -342,8 +341,9 @@ export function WpInlineToolbar({ editor, onImage, onFile, onEditGallery }: { ed
         onChange={(event) => setBlockType(editor, event.target.value as WpToolbarBlockType)}
       >
         <option value="paragraph">Paragraph</option>
-        <option value="heading-2">Heading 2</option>
-        <option value="heading-3">Heading 3</option>
+        {WP_TOOLBAR_HEADING_LEVELS.map((level) => (
+          <option key={level} value={`heading-${level}`}>Heading {level}</option>
+        ))}
       </select>
       <select
         aria-label="Jenis huruf"

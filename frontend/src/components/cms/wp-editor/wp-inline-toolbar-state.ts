@@ -1,15 +1,28 @@
 import type { Editor } from "@tiptap/react";
 
-export type WpToolbarBlockType = "paragraph" | "heading-2" | "heading-3";
+// H1 is deliberately absent: the page title already renders as the document's
+// single <h1> (`ScreenIntro`), so body content starts at H2.
+export const WP_TOOLBAR_HEADING_LEVELS = [2, 3, 4, 5, 6] as const;
+
+export type WpToolbarHeadingLevel = (typeof WP_TOOLBAR_HEADING_LEVELS)[number];
+
+export type WpToolbarBlockType = "paragraph" | `heading-${WpToolbarHeadingLevel}`;
 
 type HeadingReadableEditor = {
   isActive: (name: string, attrs?: { level?: number }) => boolean;
 };
 
 export function getWpToolbarBlockType(editor: HeadingReadableEditor): WpToolbarBlockType {
-  if (editor.isActive("heading", { level: 2 })) return "heading-2";
-  if (editor.isActive("heading", { level: 3 })) return "heading-3";
+  for (const level of WP_TOOLBAR_HEADING_LEVELS) {
+    if (editor.isActive("heading", { level })) return `heading-${level}`;
+  }
   return "paragraph";
+}
+
+/** Inverse of `getWpToolbarBlockType` for the dropdown's change handler. */
+export function getWpToolbarHeadingLevel(value: WpToolbarBlockType): WpToolbarHeadingLevel | null {
+  if (value === "paragraph") return null;
+  return Number(value.slice("heading-".length)) as WpToolbarHeadingLevel;
 }
 
 // ── Font family chooser ─────────────────────────────────────

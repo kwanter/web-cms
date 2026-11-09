@@ -36,6 +36,7 @@ import type { WpAttachmentChipContext } from "@/components/cms/wp-editor/wp-atta
 import type { WpImageAttrs, WpLiveEditorState } from "@/components/cms/wp-editor/wp-editor-state";
 import type { WpContentType } from "@/components/cms/wp-editor/wp-editor-types";
 import type { WpGalleryImage } from "@/components/cms/wp-editor/wp-gallery-insert-dialog";
+import type { WpToolbarHeadingLevel } from "@/components/cms/wp-editor/wp-inline-toolbar-state";
 import type { WpImageInsertValue } from "@/components/cms/wp-editor/wp-media-insert-dialog";
 import type { WpAttachmentInsertValue } from "@/lib/attachment";
 import type { Attributes } from "@tiptap/core";
@@ -52,7 +53,7 @@ export type WpBlockCanvasHandle = {
   replaceSelectedImage: (value: WpImageInsertValue) => void;
   openReplaceImageDialog: () => void;
   setTextAlign: (align: "left" | "center" | "right" | "justify") => void;
-  setHeadingLevel: (level: 2 | 3 | 4) => void;
+  setHeadingLevel: (level: WpToolbarHeadingLevel) => void;
   /** Tri-state pdf embed override on a wpAttachment block (spec §3.3 REQ-009). */
   setPdfEmbedOverride: (pos: number, value: "inherit" | "viewer" | "card") => void;
   /** Insert a Tabs block (spec-feature-editor-tabs-block REQ-002). */
