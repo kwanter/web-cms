@@ -274,6 +274,25 @@ advisories have no available fix. `CONSTRAINTS.md` now states which command
 is blocking and which is advisory-only, instead of naming `npm audit` as if
 one invocation covered both.
 
+### What unblocking CI immediately caught
+
+The API-drift step had not run since 2026-11-07, and it was failing.
+`fb7d55d9` typed `integration_runs.status` and `import_runs.status` as
+enums, so Scramble now exports them as string enums instead of bare
+strings; the committed spec was never regenerated. Reproduced locally by
+running the workflow's own commands (`migrate` + `composer scramble:export`
+against a temp SQLite file), which produced 25 insertions / 3 deletions and
+`git diff --exit-code` exit 1.
+
+Fixed by regenerating: `backend/storage/api-specs/openapi.json`,
+`frontend/openapi.json` and `frontend/src/lib/generated/api-schema.ts` via
+`npm run sync:api-spec`, with `check:api-types` passing afterwards. The wire
+shape is unchanged — both enums are string-backed, so a response still
+carries `"status": "success"`.
+
+That is the cost of a masking first step: a green-looking backend had an
+undetected contract drift sitting on `master`.
+
 ### Still open
 
 T3 (minimatch, medium, no parent has moved to `^11`) and T4 (deepmerge, low,
