@@ -45,10 +45,21 @@ afterEach(cleanup);
 // ── Test component that uses auth ───────────────────────────
 
 function AuthConsumer() {
-  const { user, isAuthenticated, isLoading, hasRole, isAdminIt, canManageContent } = useAuth();
+  const {
+    user,
+    sessionStatus,
+    isAuthenticated,
+    isLoading,
+    hasRole,
+    isAdminIt,
+    canManageContent,
+    retrySessionCheck,
+  } = useAuth();
 
   return (
     <div>
+      <span data-testid="session-status">{sessionStatus}</span>
+      <button type="button" onClick={retrySessionCheck}>Retry session</button>
       <span data-testid="loading">{String(isLoading)}</span>
       <span data-testid="authenticated">{String(isAuthenticated)}</span>
       <span data-testid="user-name">{user?.name ?? "none"}</span>
@@ -140,6 +151,39 @@ describe("AuthContext", () => {
     expect(screen.getByTestId("can-manage").textContent).toBe("true");
     expect(screen.getByTestId("has-role-admin").textContent).toBe("false");
     expect(screen.getByTestId("has-role-staff").textContent).toBe("true");
+  });
+
+  it("marks an unverifiable session unavailable and recovers on retry", async () => {
+    const user = userEvent.setup();
+    vi.mocked(getAuthUser).mockRejectedValueOnce(new Error("Network error"));
+
+    render(
+      <AuthProvider>
+        <AuthConsumer />
+      </AuthProvider>,
+    );
+
+    await waitFor(() => {
+      expect(screen.getByTestId("session-status").textContent).toBe("unavailable");
+    });
+    expect(screen.getByTestId("authenticated").textContent).toBe("false");
+
+    vi.mocked(getAuthUser).mockResolvedValue({
+      user: {
+        id: 3,
+        nip: "198501012010011003",
+        name: "Pulih",
+        role: "admin_it",
+        last_login_at: null,
+      },
+    });
+
+    await user.click(screen.getByRole("button", { name: "Retry session" }));
+
+    await waitFor(() => {
+      expect(screen.getByTestId("session-status").textContent).toBe("authenticated");
+    });
+    expect(screen.getByTestId("user-name").textContent).toBe("Pulih");
   });
 
   it("stays logged out when session check fails", async () => {

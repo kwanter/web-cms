@@ -3,6 +3,7 @@
 import { NodeViewContent, NodeViewWrapper } from "@tiptap/react";
 import { useCallback, useEffect, useRef, useState } from "react";
 
+import { useAsyncAction } from "@/hooks/use-async-action";
 import { renderPdfViewers, setPdfViewerBytes } from "@/lib/attachment";
 import { ATTACHMENT_PROXY_STORAGE_PATH_PATTERN } from "@/lib/attachment-proxy-allowlist";
 import { downloadMediaFile, fetchMediaFileBytes, resolveAdminPdfFileId } from "@/lib/cms-admin-client";
@@ -27,10 +28,15 @@ export function WpAttachmentChip({
   postContextRef,
 }: NodeViewProps & { postContextRef: RefObject<WpAttachmentChipContext> }) {
   const [expanded, setExpanded] = useState(false);
-  const [pending, setPending] = useState(false);
+  // One PDF fetch at a time; the failed state carries the message the status
+  // line renders.
+  const { state: fetchState, start: startFetch, succeed: succeedFetch, fail: failFetch } =
+    useAsyncAction();
+  const pending = fetchState.status === "pending";
+  // Single error channel: the fetch and the renderer both report through it.
+  const error = fetchState.status === "failed" ? fetchState.message : null;
   const [bytes, setBytes] = useState<Uint8Array | null>(null);
   const [mediaFileId, setMediaFileId] = useState<number | null>(null);
-  const [error, setError] = useState<string | null>(null);
   const viewerHostRef = useRef<HTMLDivElement>(null);
 
   const attrs = node.attrs as {
@@ -63,19 +69,18 @@ export function WpAttachmentChip({
     setPdfViewerBytes(placeholder, bytes);
     renderPdfViewers(host).catch(() => {
       collapse();
-      setError("PDF tidak dapat dimuat. Gunakan tombol unduh di bawah.");
+      failFetch("PDF tidak dapat dimuat. Gunakan tombol unduh di bawah.");
     });
-  }, [bytes, expanded, collapse]);
+  }, [bytes, expanded, collapse, failFetch]);
 
   const expand = async () => {
     const context = postContextRef.current;
     if (!context?.postId || !storagePath) {
-      setError("Simpan draf terlebih dahulu untuk melihat PDF.");
+      failFetch("Simpan draf terlebih dahulu untuk melihat PDF.");
       return;
     }
 
-    setError(null);
-    setPending(true);
+    if (!startFetch()) return;
     try {
       const resolvedId = await resolveAdminPdfFileId({
         path: storagePath,
@@ -86,13 +91,12 @@ export function WpAttachmentChip({
       setMediaFileId(resolvedId);
       setBytes(file);
       setExpanded(true);
+      succeedFetch();
     } catch (caught) {
       collapse();
-      setError(
+      failFetch(
         `PDF tidak dapat dibuka. ${caught instanceof Error ? caught.message : "Silakan coba lagi."}`,
       );
-    } finally {
-      setPending(false);
     }
   };
 

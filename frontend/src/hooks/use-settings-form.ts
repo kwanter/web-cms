@@ -2,7 +2,10 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 
+import { useAsyncAction } from "@/hooks/use-async-action";
 import { adminRequest, adminUpdateSettings } from "@/lib/cms-admin-client";
+
+import type { AsyncActionState } from "@/lib/async-action";
 
 export interface WireSetting {
   key: string;
@@ -38,6 +41,8 @@ export interface UseSettingsFormResult {
   setValue: (key: string, value: string) => void;
   loading: boolean;
   saving: boolean;
+  /** Explicit outcome of the last save, so callers stop comparing message copy. */
+  status: AsyncActionState["status"];
   message: string | null;
   loadError: string | null;
   save: () => Promise<void>;
@@ -59,8 +64,7 @@ export function useSettingsForm({
 }: UseSettingsFormOptions): UseSettingsFormResult {
   const [values, setValues] = useState<Record<string, string>>(defaults ?? {});
   const [raw, setRaw] = useState<WireSettings | null>(null);
-  const [saving, setSaving] = useState(false);
-  const [message, setMessage] = useState<string | null>(null);
+  const { state: actionState, start: startSave, succeed: succeedSave, fail: failSave } = useAsyncAction();
   const [requestError, setLoadError] = useState<string | null>(null);
   const [request, setRequest] = useState({ enabled, errorMessage, loadErrorMessage, key: 0 });
   const [settledKey, setSettledKey] = useState(-1);
@@ -137,24 +141,42 @@ export function useSettingsForm({
 
     const validationError = validate?.(payload) ?? null;
     if (validationError) {
-      setMessage(validationError);
+      failSave(validationError);
       return;
     }
 
-    // Clear previous feedback; it must not linger while this save is pending.
-    setMessage(null);
-    setSaving(true);
+    // The guard: a second submit while one is in flight is a no-op, and the
+    // pending state clears the previous banner without a separate setMessage.
+    if (!startSave()) return;
+
     try {
       await adminUpdateSettings(payload);
-      setMessage(successMessage);
+      succeedSave();
     } catch {
-      setMessage(errorMessage);
-    } finally {
-      setSaving(false);
+      failSave(errorMessage);
     }
-  }, [enabled, keys, values, defaults, validate, preparePayload, successMessage, errorMessage, loading, loadError]);
+  }, [enabled, keys, values, defaults, validate, preparePayload, errorMessage, loading, loadError, failSave, startSave, succeedSave]);
 
   const refetch = useCallback(() => setRequest((current) => ({ ...current, key: current.key + 1 })), []);
 
-  return { values, setValue, loading, saving, message, loadError, save, refetch, raw };
+  const saving = actionState.status === "pending";
+  const message =
+    actionState.status === "succeeded"
+      ? successMessage
+      : actionState.status === "failed"
+        ? actionState.message
+        : null;
+
+  return {
+    values,
+    setValue,
+    loading,
+    saving,
+    status: actionState.status,
+    message,
+    loadError,
+    save,
+    refetch,
+    raw,
+  };
 }

@@ -10,6 +10,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { useAsyncAction } from "@/hooks/use-async-action";
 import { useObjectUrlPool } from "@/hooks/use-object-url-pool";
 import {
   adminFormRequest,
@@ -33,8 +34,12 @@ function GalleryBatchEditor() {
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [isActive, setIsActive] = useState(true);
-  const [uploading, setUploading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  // One batch at a time: start() refuses a second run synchronously, so a
+  // double click cannot post the same files twice. `uploading`/`error` are
+  // projections of that machine.
+  const { state: submit, start, succeed, fail } = useAsyncAction();
+  const uploading = submit.status === "pending";
+  const error = submit.status === "failed" ? submit.message : null;
   const [fileInputKey, setFileInputKey] = useState(0);
   const [libraryBrowserOpen, setLibraryBrowserOpen] = useState(false);
   // Server URLs are not pool URLs, so `revokeObjectUrl` leaves library picks
@@ -77,16 +82,15 @@ function GalleryBatchEditor() {
 
   const handleSubmit = async () => {
     if (selectedFiles.length === 0) {
-      setError("Pilih setidaknya satu file untuk diunggah");
+      fail("Pilih setidaknya satu file untuk diunggah");
       return;
     }
     if (!title.trim()) {
-      setError("Judul harus diisi");
+      fail("Judul harus diisi");
       return;
     }
 
-    setUploading(true);
-    setError(null);
+    if (!start()) return;
 
     const libraryFiles = selectedFiles.filter((f) => f.isLibraryFile);
     const uploadFiles = selectedFiles.filter((f) => !f.isLibraryFile);
@@ -121,11 +125,10 @@ function GalleryBatchEditor() {
         await adminFormRequest("admin/gallery/batch", { method: "POST", formData });
       }
 
+      succeed();
       router.push("/cms/dashboard/gallery");
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Gagal mengunggah");
-    } finally {
-      setUploading(false);
+      fail(err instanceof Error ? err.message : "Gagal mengunggah");
     }
   };
 

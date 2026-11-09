@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Enums\IntegrationRunStatus;
 use App\Models\IntegrationRun;
 use App\Models\User;
 use App\Services\Integrations\IntegrationRunCoordinator;
@@ -25,7 +26,7 @@ class IntegrationRunCoordinatorTest extends TestCase
 
         $this->assertSame(1, $finalized);
         $stale->refresh();
-        $this->assertSame('failed', $stale->status);
+        $this->assertSame(IntegrationRunStatus::Failed, $stale->status);
         $this->assertNotNull($stale->finished_at);
         $this->assertStringContainsString('auto-finalized', (string) $stale->error_message);
     }
@@ -42,7 +43,7 @@ class IntegrationRunCoordinatorTest extends TestCase
         app(IntegrationRunCoordinator::class)->finalizeStaleRuns('sipp');
 
         $fresh->refresh();
-        $this->assertSame('running', $fresh->status);
+        $this->assertSame(IntegrationRunStatus::Running, $fresh->status);
     }
 
     public function test_only_touches_the_requested_integration(): void
@@ -57,7 +58,7 @@ class IntegrationRunCoordinatorTest extends TestCase
         app(IntegrationRunCoordinator::class)->finalizeStaleRuns('sipp');
 
         $other->refresh();
-        $this->assertSame('running', $other->status);
+        $this->assertSame(IntegrationRunStatus::Running, $other->status);
     }
 
     public function test_start_sweeps_stale_runs_for_the_same_integration(): void
@@ -72,7 +73,7 @@ class IntegrationRunCoordinatorTest extends TestCase
         app(IntegrationRunCoordinator::class)->start('sipp', 'https://1.1.1.1/sipp');
 
         $stale->refresh();
-        $this->assertSame('failed', $stale->status);
+        $this->assertSame(IntegrationRunStatus::Failed, $stale->status);
     }
 
     /**

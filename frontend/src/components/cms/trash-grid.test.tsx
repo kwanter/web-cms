@@ -1,4 +1,4 @@
-import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -202,5 +202,31 @@ describe("TrashGrid permanent delete", () => {
     expect(screen.queryByText(/Pilih item untuk menghapus/)).toBeNull();
     // Restore stays available to both roles.
     expect(screen.getAllByRole("button", { name: "Pulihkan" })).toHaveLength(2);
+  });
+
+  it("sends one purge when the confirm button is clicked twice in one task", async () => {
+    const pending = Promise.withResolvers<{ deleted: number; protected: number[] }>();
+    bulkForceDeleteMediaFilesMock.mockReturnValue(pending.promise);
+    const onRefresh = vi.fn();
+    render(<TrashGrid items={[mediaItem]} onRefresh={onRefresh} />);
+
+    const user = userEvent.setup();
+    await user.click(screen.getByRole("button", { name: "Hapus Selamanya" }));
+    const dialog = await screen.findByRole("alertdialog");
+    const confirm = within(dialog).getByRole("button", { name: "Hapus Permanen" });
+
+    // Both clicks land before the disabled state re-renders.
+    act(() => {
+      fireEvent.click(confirm);
+      fireEvent.click(confirm);
+    });
+
+    expect(bulkForceDeleteMediaFilesMock).toHaveBeenCalledTimes(1);
+
+    await act(async () => {
+      pending.resolve({ deleted: 1, protected: [] });
+      await pending.promise;
+    });
+    expect(onRefresh).toHaveBeenCalledTimes(1);
   });
 });

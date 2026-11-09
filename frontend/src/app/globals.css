@@ -1325,11 +1325,11 @@ textarea {
  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
 }
 
-/* Keyboard note: panels open via the toggle's aria-expanded state
-   (.nav-item--open) — :focus-within must NOT force them open, or a
-   clicked-open panel stays visible after the pointer moves away
-   (the toggle keeps focus). Escape/focusout close via state. */
-.nav-item:hover>.nav-dropdown,
+/* One owner: the panel is visible only while React state says it is open
+   (.nav-item--open), which is the same state aria-expanded reports. :hover and
+   :focus-within must NOT reveal it — a CSS-only reveal disagreed with
+   aria-expanded during the hover-intent delay and stayed visible after Escape
+   closed the state while the pointer was still inside. */
 .nav-item--open>.nav-dropdown {
  display: block;
 }

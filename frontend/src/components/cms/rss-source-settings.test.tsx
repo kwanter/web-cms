@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@/lib/cms-admin-client", () => ({
@@ -62,5 +62,28 @@ describe("editable judicial source names and URLs", () => {
     fireEvent.click(screen.getByRole("button", { name: "Simpan sumber" }));
     expect(await screen.findByRole("alert")).toHaveTextContent(/URL/);
     expect(adminUpdateSettings).not.toHaveBeenCalled();
+  });
+
+  it("sends one settings write when Simpan sumber is clicked twice in one task", async () => {
+    const pending = Promise.withResolvers<{ message: string }>();
+    vi.mocked(adminUpdateSettings).mockReturnValue(pending.promise);
+    render(<RssSourceSettings />);
+    await screen.findByLabelText("Nama sumber 5");
+
+    const submit = screen.getByRole("button", { name: "Simpan sumber" });
+    // Both clicks land before React re-renders the disabled button, so only the
+    // synchronous guard can stop the second write.
+    act(() => {
+      fireEvent.click(submit);
+      fireEvent.click(submit);
+    });
+
+    expect(adminUpdateSettings).toHaveBeenCalledTimes(1);
+
+    await act(async () => {
+      pending.resolve({ message: "ok" });
+      await pending.promise;
+    });
+    expect(await screen.findByText("Sumber berhasil disimpan.")).toBeInTheDocument();
   });
 });

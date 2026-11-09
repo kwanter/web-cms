@@ -100,12 +100,20 @@ export function NavBarItem({
   const navItemRef = useRef<HTMLDivElement>(null);
   const panelId = useId();
   const closeTimerRef = useRef<number | undefined>(undefined);
+  // The pending hover-intent open. Kept in a ref so an explicit close (Escape,
+  // outside click, toggle) can cancel it — otherwise a scheduled open lands
+  // after the close and reopens a panel the operator dismissed.
+  const openTimerRef = useRef<number | undefined>(undefined);
   // True when the panel was opened with a pointer click — a later
   // mouse-leave must close it even though the toggle keeps focus.
   const pointerOpenedRef = useRef(false);
 
   const clearCloseTimer = () => {
     window.clearTimeout(closeTimerRef.current);
+  };
+
+  const clearOpenTimer = () => {
+    window.clearTimeout(openTimerRef.current);
   };
 
   const scheduleClose = () => {
@@ -131,21 +139,20 @@ export function NavBarItem({
     const el = navItemRef.current;
     if (!el) return;
 
-    let openTimer: number | undefined;
-
     const enter = () => {
       clearCloseTimer();
-      openTimer = window.setTimeout(() => setOpen(true), HOVER_OPEN_DELAY);
+      clearOpenTimer();
+      openTimerRef.current = window.setTimeout(() => setOpen(true), HOVER_OPEN_DELAY);
     };
     const leave = () => {
-      window.clearTimeout(openTimer);
+      clearOpenTimer();
       scheduleClose();
     };
 
     el.addEventListener("mouseenter", enter);
     el.addEventListener("mouseleave", leave);
     return () => {
-      window.clearTimeout(openTimer);
+      clearOpenTimer();
       window.clearTimeout(closeTimerRef.current);
       el.removeEventListener("mouseenter", enter);
       el.removeEventListener("mouseleave", leave);
@@ -181,6 +188,7 @@ export function NavBarItem({
     if (!open) return;
     const handleOutside = (e: Event) => {
       if (navItemRef.current && !navItemRef.current.contains(e.target as Node)) {
+        clearOpenTimer();
         setOpen(false);
       }
     };
@@ -230,6 +238,9 @@ export function NavBarItem({
       dropdownLinks[nextIndex]?.focus();
     } else if (e.key === 'Escape') {
       e.preventDefault();
+      // Cancel a pending hover open so the panel cannot come back after the
+      // operator dismissed it.
+      clearOpenTimer();
       setOpen(false);
       const parentToggle = navItem.querySelector('.nav-toggle-full') as HTMLElement;
       parentToggle?.focus();
@@ -248,6 +259,7 @@ export function NavBarItem({
     // detail > 0 = real pointer click; keyboard-activated clicks report 0
     // and keep the keyboard close behavior intact.
     pointerOpenedRef.current = e.nativeEvent.detail > 0;
+    if (open) clearOpenTimer();
     setOpen((prev) => !prev);
   };
 

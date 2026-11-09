@@ -82,7 +82,16 @@ function PagesContent() {
       countLabel={`${total} halaman total`}
       createHref="/cms/dashboard/pages/new"
       createLabel="Tambah Halaman"
-      error={error ? `Gagal memuat halaman: ${error}` : null}
+      error={
+        // The dialog renders its own failure; the banner sits behind the modal.
+        actions.deleteTarget
+          ? null
+          : actions.error
+            ? `Gagal memproses aksi: ${actions.error}`
+            : error
+              ? `Gagal memuat halaman: ${error}`
+              : null
+      }
       loading={loading}
       isEmpty={pages.length === 0}
       emptyTitle="Tidak ada halaman ditemukan"
@@ -120,9 +129,9 @@ function PagesContent() {
           <TableCell>
             {isTrash ? (
               canRestore ? (
-                <Button size="sm" variant="outline" disabled={actions.restoringId === p.id} onClick={() => actions.restore(p)}>
+                <Button size="sm" variant="outline" disabled={actions.restoringIds.has(p.id)} onClick={() => actions.restore(p)}>
                   <RotateCcw className="mr-2 h-4 w-4" />
-                  {actions.restoringId === p.id ? "Memulihkan..." : "Pulihkan"}
+                  {actions.restoringIds.has(p.id) ? "Memulihkan..." : "Pulihkan"}
                 </Button>
               ) : (
                 <span className="text-xs text-muted-foreground">—</span>
@@ -136,8 +145,8 @@ function PagesContent() {
                   <DropdownMenuItem asChild>
                     <Link href={`/cms/dashboard/pages/${p.id}/edit`}>Edit</Link>
                   </DropdownMenuItem>
-                  <DropdownMenuItem disabled={actions.duplicatingId === p.id} onClick={() => actions.duplicate(p)}>
-                    <Copy className="mr-2 h-4 w-4" />{actions.duplicatingId === p.id ? "Menyalin..." : "Duplikat"}
+                  <DropdownMenuItem disabled={actions.duplicatingIds.has(p.id)} onClick={() => actions.duplicate(p)}>
+                    <Copy className="mr-2 h-4 w-4" />{actions.duplicatingIds.has(p.id) ? "Menyalin..." : "Duplikat"}
                   </DropdownMenuItem>
                   <DropdownMenuItem className="text-destructive" onClick={() => actions.requestDelete(p)}>Hapus</DropdownMenuItem>
                 </DropdownMenuContent>
@@ -174,9 +183,9 @@ function PagesContent() {
               <Badge variant={STATUS_VARIANT[p.status] ?? "secondary"} className="text-xs">{p.status}</Badge>
               {isTrash ? (
                 canRestore ? (
-                  <Button size="sm" variant="outline" disabled={actions.restoringId === p.id} onClick={() => actions.restore(p)}>
+                  <Button size="sm" variant="outline" disabled={actions.restoringIds.has(p.id)} onClick={() => actions.restore(p)}>
                     <RotateCcw className="mr-2 h-4 w-4" />
-                    {actions.restoringId === p.id ? "Memulihkan..." : "Pulihkan"}
+                    {actions.restoringIds.has(p.id) ? "Memulihkan..." : "Pulihkan"}
                   </Button>
                 ) : null
               ) : (
@@ -188,8 +197,8 @@ function PagesContent() {
                     <DropdownMenuItem asChild>
                       <Link href={`/cms/dashboard/pages/${p.id}/edit`}>Edit</Link>
                     </DropdownMenuItem>
-                    <DropdownMenuItem disabled={actions.duplicatingId === p.id} onClick={() => actions.duplicate(p)}>
-                      <Copy className="mr-2 h-4 w-4" />{actions.duplicatingId === p.id ? "Menyalin..." : "Duplikat"}
+                    <DropdownMenuItem disabled={actions.duplicatingIds.has(p.id)} onClick={() => actions.duplicate(p)}>
+                      <Copy className="mr-2 h-4 w-4" />{actions.duplicatingIds.has(p.id) ? "Menyalin..." : "Duplikat"}
                     </DropdownMenuItem>
                     <DropdownMenuItem className="text-destructive" onClick={() => actions.requestDelete(p)}>Hapus</DropdownMenuItem>
                   </DropdownMenuContent>
@@ -242,6 +251,7 @@ function PagesContent() {
           title="Hapus Halaman"
           description={<>Apakah Anda yakin ingin menghapus &ldquo;{actions.deleteTarget?.title}&rdquo;? Konten dipindahkan ke Sampah dan dapat dipulihkan oleh Admin IT.</>}
           deleting={actions.deleting}
+          error={actions.error}
           onCancel={actions.cancelDelete}
           onConfirm={actions.confirmDelete}
         />

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature;
 
+use App\Enums\IntegrationRunStatus;
 use App\Models\IntegrationRun;
 use App\Models\Setting;
 use App\Models\SippSchedule;
@@ -331,7 +332,7 @@ class SippRollingSyncTest extends TestCase
         $this->assertTrue($summary->lock['acquired']);
         $this->assertSame('success', $summary->status);
         $zombie->refresh();
-        $this->assertSame('failed', $zombie->status);
+        $this->assertSame(IntegrationRunStatus::Failed, $zombie->status);
         $this->assertStringContainsString('auto-finalized', (string) $zombie->error_message);
     }
 
@@ -386,7 +387,7 @@ class SippRollingSyncTest extends TestCase
             ->first();
 
         $this->assertNotNull($run);
-        $this->assertSame('partial', $run->status);
+        $this->assertSame(IntegrationRunStatus::Partial, $run->status);
         $this->assertNotNull($run->meta_json);
         $this->assertContains($today, $run->meta_json['successful_dates'] ?? []);
         $this->assertCount(15, $run->meta_json['requested_dates'] ?? []);
@@ -475,7 +476,7 @@ class SippRollingSyncTest extends TestCase
             ->first();
 
         $this->assertNotNull($run, 'Aggregate run must exist after the throw.');
-        $this->assertSame('failed', $run->status, 'Run must be finalized as failed, not left at running.');
+        $this->assertSame(IntegrationRunStatus::Failed, $run->status, 'Run must be finalized as failed, not left at running.');
         $this->assertNotNull($run->finished_at, 'finished_at must be set on the failed run.');
         $this->assertSame('boom mid-loop', $run->error_message);
         $this->assertFalse(

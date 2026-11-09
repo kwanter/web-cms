@@ -1,7 +1,5 @@
 "use client";
 
-import { useRef } from "react";
-
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -41,7 +39,7 @@ function validateInterval(values: Record<string, string>): string | null {
 }
 
 export default function HomepageSliderSettings() {
-  const { values, setValue, loading, saving, message, loadError, save, refetch } =
+  const { values, setValue, loading, saving, status, message, loadError, save, refetch } =
     useSettingsForm({
       keys: [AUTOPLAY_KEY, INTERVAL_KEY],
       defaults: { [AUTOPLAY_KEY]: "false", [INTERVAL_KEY]: "6000" },
@@ -51,22 +49,11 @@ export default function HomepageSliderSettings() {
       loadErrorMessage: LOAD_ERROR_MESSAGE,
     });
 
-  // save() re-reads state, so two clicks in the same tick would both pass its
-  // in-flight checks; the ref deduplicates before the disabled prop re-renders.
-  const savingRef = useRef(false);
-  async function handleSave() {
-    if (savingRef.current) return;
-    savingRef.current = true;
-    try {
-      await save();
-    } finally {
-      savingRef.current = false;
-    }
-  }
-
   const blocked = loading || !!loadError;
   const autoplayChecked = isAutoplayEnabled(values[AUTOPLAY_KEY]);
-  const saved = message === SUCCESS_MESSAGE;
+  // The hook's machine refuses a second start while one is pending, so the
+  // form no longer needs its own in-flight ref.
+  const saved = status === "succeeded";
 
   return (
     <Card>
@@ -159,7 +146,7 @@ export default function HomepageSliderSettings() {
             type="button"
             className="min-h-11"
             disabled={blocked || saving}
-            onClick={handleSave}
+            onClick={() => void save()}
           >
             {saving ? "Menyimpan..." : "Simpan pengaturan slider"}
           </Button>

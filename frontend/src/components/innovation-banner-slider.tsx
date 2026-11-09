@@ -2,8 +2,9 @@
 
 import Image from "next/image";
 import Link from "next/link";
+import { useCallback, useState } from "react";
 
-import { useRotatingIndex } from "@/components/use-rotating-index";
+import { useHomepageSliderPlayback } from "@/components/public/use-homepage-slider-playback";
 
 import type { QuickLink } from "@/lib/cms-types";
 
@@ -11,8 +12,35 @@ function isExternalHref(href: string) {
   return href.startsWith("http://") || href.startsWith("https://");
 }
 
+const ROTATION_MS = 4800;
+
 export function InnovationBannerSlider({ items }: { items: QuickLink[] }) {
-  const { activeIndex, goNext, goPrevious, goTo } = useRotatingIndex(items.length, 4800);
+  const [selectedIndex, setSelectedIndex] = useState(0);
+  const activeIndex = items.length <= 0 ? 0 : selectedIndex % items.length;
+
+  // Same governor as the main homepage slider: one interval, and only while
+  // the document is visible, motion is allowed, and nothing is hovered,
+  // focused, or explicitly paused.
+  const advance = useCallback(() => {
+    setSelectedIndex((current) => (items.length <= 0 ? 0 : (current + 1) % items.length));
+  }, [items.length]);
+  const playback = useHomepageSliderPlayback({
+    enabled: true,
+    intervalMs: ROTATION_MS,
+    count: items.length,
+    onAdvance: advance,
+  });
+
+  // Manual navigation takes control: the operator chose a banner, so autoplay
+  // stops until it is resumed explicitly.
+  const select = (index: number) => {
+    setSelectedIndex(index);
+    playback.markManualNavigation();
+  };
+  const goNext = () => select(items.length <= 0 ? 0 : (activeIndex + 1) % items.length);
+  const goPrevious = () =>
+    select(items.length <= 0 ? 0 : activeIndex === 0 ? items.length - 1 : activeIndex - 1);
+
   const active = items[activeIndex];
 
   if (!active) {
@@ -33,7 +61,7 @@ export function InnovationBannerSlider({ items }: { items: QuickLink[] }) {
   );
 
   return (
-    <div className="innovation-slider">
+    <div className="innovation-slider" {...playback.sectionHandlers}>
       <div className="innovation-slider__header">
         {items.length > 1 ? (
           <div className="carousel-actions">
@@ -43,6 +71,18 @@ export function InnovationBannerSlider({ items }: { items: QuickLink[] }) {
             <button type="button" className="carousel-arrow" onClick={goNext} aria-label="Banner berikutnya">
               Berikutnya
             </button>
+            {playback.canPauseResume ? (
+              <button
+                type="button"
+                className="carousel-arrow"
+                aria-label={
+                  playback.explicitlyPaused ? "Lanjut putar otomatis" : "Jeda putar otomatis"
+                }
+                onClick={playback.explicitlyPaused ? playback.resume : playback.pause}
+              >
+                {playback.explicitlyPaused ? "Lanjut" : "Jeda"}
+              </button>
+            ) : null}
           </div>
         ) : null}
       </div>
@@ -69,7 +109,7 @@ export function InnovationBannerSlider({ items }: { items: QuickLink[] }) {
             type="button"
             className={index === activeIndex ? "carousel-dot carousel-dot--active" : "carousel-dot"}
             aria-label={`Pilih ${item.title}`}
-            onClick={() => goTo(index)}
+            onClick={() => select(index)}
           />
         ))}
       </div>

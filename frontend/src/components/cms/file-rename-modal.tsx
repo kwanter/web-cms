@@ -12,6 +12,7 @@ import {
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { useAsyncAction } from "@/hooks/use-async-action";
 import { renameMediaFile } from '@/lib/cms-admin-client';
 
 import type { AdminMediaFile } from '@/lib/cms-admin-types';
@@ -28,20 +29,21 @@ export function FileRenameModal({ file, isOpen, onClose, onUpdate }: FileRenameM
   const nameWithoutExt = file.original_name.replace(/\.[^/.]+$/, '');
 
   const [filename, setFilename] = useState(nameWithoutExt);
-  const [isSaving, setIsSaving] = useState(false);
+  // One rename at a time: start() is the synchronous guard behind the
+  // disabled button, so a double click cannot send two renames.
+  const { state: rename, start: startRename } = useAsyncAction();
+  const isSaving = rename.status === "pending";
 
   const handleSave = async () => {
     if (!filename.trim()) return;
 
-    setIsSaving(true);
+    if (!startRename()) return;
     try {
       await renameMediaFile(file.id, filename);
       onUpdate();
       onClose();
     } catch (error) {
       console.error('Failed to rename:', error);
-    } finally {
-      setIsSaving(false);
     }
   };
 

@@ -163,4 +163,132 @@ class WpEditorPublishFlowTest extends TestCase
             'published_at' => null,
         ]);
     }
+
+    public function test_wp_editor_cannot_schedule_without_a_publish_date(): void
+    {
+        $response = $this->actingAs($this->admin, 'sanctum')->postJson('/api/v1/admin/posts', [
+            'title' => 'Scheduled Without Date',
+            'slug' => 'scheduled-without-date',
+            'content' => '<p>Belum ada jadwal.</p>',
+            'status' => 'scheduled',
+            'type_category' => 'berita',
+            'published_at' => null,
+        ]);
+
+        $response->assertStatus(422)
+            ->assertJsonValidationErrors(['published_at']);
+
+        $this->assertDatabaseMissing('posts', ['slug' => 'scheduled-without-date']);
+    }
+
+    public function test_wp_editor_can_schedule_with_a_publish_date(): void
+    {
+        $response = $this->actingAs($this->admin, 'sanctum')->postJson('/api/v1/admin/posts', [
+            'title' => 'Scheduled With Date',
+            'slug' => 'scheduled-with-date',
+            'content' => '<p>Terjadwal.</p>',
+            'status' => 'scheduled',
+            'type_category' => 'berita',
+            'published_at' => '2026-06-01 08:00:00',
+        ]);
+
+        $response->assertCreated()
+            ->assertJsonPath('data.status', 'scheduled')
+            ->assertJsonPath('data.published_at', '2026-06-01T08:00:00+08:00');
+
+        $this->assertDatabaseHas('posts', [
+            'slug' => 'scheduled-with-date',
+            'status' => 'scheduled',
+            'published_at' => '2026-06-01 08:00:00',
+        ]);
+    }
+
+    public function test_wp_editor_reschedule_update_reuses_the_stored_date(): void
+    {
+        $post = Post::factory()->create([
+            'post_type' => 'post',
+            'status' => 'scheduled',
+            'published_at' => Carbon::parse('2026-06-01 08:00:00'),
+            'author_id' => $this->admin->id,
+        ]);
+
+        $response = $this->actingAs($this->admin, 'sanctum')->putJson("/api/v1/admin/posts/{$post->id}", [
+            'title' => 'Judul Baru',
+            'status' => 'scheduled',
+            'published_at' => null,
+        ]);
+
+        $response->assertOk()
+            ->assertJsonPath('data.status', 'scheduled')
+            ->assertJsonPath('data.published_at', '2026-06-01T08:00:00+08:00');
+
+        $this->assertDatabaseHas('posts', [
+            'id' => $post->id,
+            'status' => 'scheduled',
+            'published_at' => '2026-06-01 08:00:00',
+        ]);
+    }
+
+    public function test_wp_editor_publishing_a_scheduled_record_clamps_a_future_date(): void
+    {
+        $post = Post::factory()->create([
+            'post_type' => 'post',
+            'status' => 'scheduled',
+            'published_at' => Carbon::parse('2026-06-01 08:00:00'),
+            'author_id' => $this->admin->id,
+        ]);
+
+        $response = $this->actingAs($this->admin, 'sanctum')->putJson("/api/v1/admin/posts/{$post->id}", [
+            'status' => 'published',
+            'published_at' => '2026-06-01 08:00:00',
+        ]);
+
+        // scopePublished() hides future dates, so keeping the planned date would
+        // leave a "published" row invisible on the public site.
+        $response->assertOk()
+            ->assertJsonPath('data.status', 'published')
+            ->assertJsonPath('data.published_at', '2026-05-16T12:00:00+08:00');
+
+        $this->assertDatabaseHas('posts', [
+            'id' => $post->id,
+            'status' => 'published',
+            'published_at' => '2026-05-16 12:00:00',
+        ]);
+    }
+
+    public function test_wp_editor_date_only_update_keeps_the_scheduled_date(): void
+    {
+        $post = Post::factory()->create([
+            'post_type' => 'post',
+            'status' => 'scheduled',
+            'published_at' => Carbon::parse('2026-06-01 08:00:00'),
+            'author_id' => $this->admin->id,
+        ]);
+
+        $response = $this->actingAs($this->admin, 'sanctum')->putJson("/api/v1/admin/posts/{$post->id}", [
+            'published_at' => null,
+        ]);
+
+        $response->assertOk()
+            ->assertJsonPath('data.status', 'scheduled')
+            ->assertJsonPath('data.published_at', '2026-06-01T08:00:00+08:00');
+    }
+
+    public function test_wp_editor_date_only_update_cannot_leave_a_scheduled_row_without_a_date(): void
+    {
+        $post = Post::factory()->create([
+            'post_type' => 'post',
+            'status' => 'scheduled',
+            'published_at' => null,
+            'author_id' => $this->admin->id,
+        ]);
+
+        $response = $this->actingAs($this->admin, 'sanctum')->putJson("/api/v1/admin/posts/{$post->id}", [
+            'title' => 'Judul Tanpa Tanggal',
+        ]);
+
+        $response->assertStatus(422)->assertJsonValidationErrors(['published_at']);
+
+        $this->assertDatabaseHas('posts', ['id' => $post->id, 'title' => $post->title]);
+    }
 }

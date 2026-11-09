@@ -2,8 +2,9 @@
 
 import Image from "next/image";
 import Link from "next/link";
+import { useCallback, useState } from "react";
 
-import { useRotatingIndex } from "@/components/use-rotating-index";
+import { useHomepageSliderPlayback } from "@/components/public/use-homepage-slider-playback";
 
 import type { QuickLink } from "@/lib/cms-types";
 
@@ -35,8 +36,32 @@ function ActionLink({
   );
 }
 
+const ROTATION_MS = 5500;
+
 export function ApplicationCarousel({ items }: { items: QuickLink[] }) {
-  const { activeIndex, goNext, goPrevious, goTo } = useRotatingIndex(items.length, 5500);
+  const [selectedIndex, setSelectedIndex] = useState(0);
+  const activeIndex = items.length <= 0 ? 0 : selectedIndex % items.length;
+
+  // Same governed interval as the homepage slider; see useRotatingIndex for why
+  // autoplay is not part of the index helper.
+  const advance = useCallback(() => {
+    setSelectedIndex((current) => (items.length <= 0 ? 0 : (current + 1) % items.length));
+  }, [items.length]);
+  const playback = useHomepageSliderPlayback({
+    enabled: true,
+    intervalMs: ROTATION_MS,
+    count: items.length,
+    onAdvance: advance,
+  });
+
+  const select = (index: number) => {
+    setSelectedIndex(index);
+    playback.markManualNavigation();
+  };
+  const goNext = () => select(items.length <= 0 ? 0 : (activeIndex + 1) % items.length);
+  const goPrevious = () =>
+    select(items.length <= 0 ? 0 : activeIndex === 0 ? items.length - 1 : activeIndex - 1);
+
   const active = items[activeIndex];
 
   if (!active) {
@@ -44,7 +69,7 @@ export function ApplicationCarousel({ items }: { items: QuickLink[] }) {
   }
 
   return (
-    <div className="spotlight-carousel">
+    <div className="spotlight-carousel" {...playback.sectionHandlers}>
       <div className="spotlight-carousel__header">
         <div className="carousel-actions">
           <button type="button" className="carousel-arrow" onClick={goPrevious} aria-label="Slide sebelumnya">
@@ -53,6 +78,18 @@ export function ApplicationCarousel({ items }: { items: QuickLink[] }) {
           <button type="button" className="carousel-arrow" onClick={goNext} aria-label="Slide berikutnya">
             Berikutnya
           </button>
+          {playback.canPauseResume ? (
+            <button
+              type="button"
+              className="carousel-arrow"
+              aria-label={
+                playback.explicitlyPaused ? "Lanjut putar otomatis" : "Jeda putar otomatis"
+              }
+              onClick={playback.explicitlyPaused ? playback.resume : playback.pause}
+            >
+              {playback.explicitlyPaused ? "Lanjut" : "Jeda"}
+            </button>
+          ) : null}
         </div>
       </div>
 
@@ -77,7 +114,7 @@ export function ApplicationCarousel({ items }: { items: QuickLink[] }) {
             type="button"
             className={index === activeIndex ? "carousel-dot carousel-dot--active" : "carousel-dot"}
             aria-label={`Pilih ${item.title}`}
-            onClick={() => goTo(index)}
+            onClick={() => select(index)}
           />
         ))}
       </div>

@@ -169,6 +169,71 @@ describe("ensureCsrfToken — failure recovery", () => {
     );
     expect(csrfCalls).toHaveLength(2);
   });
+
+  it("refetches the bootstrap when the XSRF cookie is gone", async () => {
+    const cookieState = { value: "XSRF-TOKEN=token" };
+    vi.stubGlobal("document", {
+      get cookie() {
+        return cookieState.value;
+      },
+    });
+
+    const fetchMock = vi.fn<
+      (url: RequestInfo | URL, init?: RequestInit) => Promise<Response>
+    >(async (target) => {
+      if (String(target).includes("csrf-cookie")) {
+        // The bootstrap is what sets the cookie in a real browser.
+        cookieState.value = "XSRF-TOKEN=token";
+        return jsonResponse({});
+      }
+      return jsonResponse({ ok: true });
+    });
+
+    vi.stubGlobal("fetch", fetchMock);
+    const { adminRequest } = await importCore();
+
+    await adminRequest("admin/posts", { method: "POST", body: { a: 1 } });
+
+    // The browser expired the cookie; the cached bootstrap is now useless.
+    cookieState.value = "";
+    await adminRequest("admin/posts", { method: "POST", body: { a: 1 } });
+
+    const csrfCalls = fetchMock.mock.calls.filter(([target]) =>
+      String(target).includes("csrf-cookie"),
+    );
+    expect(csrfCalls).toHaveLength(2);
+  });
+
+  it("drops the cached bootstrap after a 419 so the next write recovers", async () => {
+    vi.stubGlobal("document", { cookie: "XSRF-TOKEN=token" });
+
+    let endpointCalls = 0;
+    const fetchMock = vi.fn<
+      (url: RequestInfo | URL, init?: RequestInit) => Promise<Response>
+    >(async (target) => {
+      if (String(target).includes("csrf-cookie")) return jsonResponse({});
+      endpointCalls += 1;
+      return endpointCalls === 1
+        ? jsonResponse({ message: "CSRF token mismatch" }, 419)
+        : jsonResponse({ ok: true });
+    });
+
+    vi.stubGlobal("fetch", fetchMock);
+    const { adminRequest } = await importCore();
+
+    await expect(
+      adminRequest("admin/posts", { method: "POST", body: { a: 1 } }),
+    ).rejects.toMatchObject({ status: 419 });
+
+    await expect(
+      adminRequest("admin/posts", { method: "POST", body: { a: 1 } }),
+    ).resolves.toEqual({ ok: true });
+
+    const csrfCalls = fetchMock.mock.calls.filter(([target]) =>
+      String(target).includes("csrf-cookie"),
+    );
+    expect(csrfCalls).toHaveLength(2);
+  });
 });
 
 // ── D3: blob downloads share the admin transport contract ──

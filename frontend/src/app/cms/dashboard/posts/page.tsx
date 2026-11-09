@@ -153,7 +153,16 @@ function PostsContent() {
           </div>
         </div>
       }
-      error={error ? `Gagal memuat berita: ${error}` : null}
+      error={
+        // The dialog renders its own failure; the banner sits behind the modal.
+        actions.deleteTarget
+          ? null
+          : actions.error
+            ? `Gagal memproses aksi: ${actions.error}`
+            : error
+              ? `Gagal memuat berita: ${error}`
+              : null
+      }
       loading={loading}
       isEmpty={posts.length === 0}
       emptyTitle="Tidak ada berita ditemukan"
@@ -193,9 +202,9 @@ function PostsContent() {
           <TableCell>
             {isTrash ? (
               canRestore ? (
-                <Button size="sm" variant="outline" disabled={actions.restoringId === post.id} onClick={() => actions.restore(post)}>
+                <Button size="sm" variant="outline" disabled={actions.restoringIds.has(post.id)} onClick={() => actions.restore(post)}>
                   <RotateCcw className="mr-2 h-4 w-4" />
-                  {actions.restoringId === post.id ? "Memulihkan..." : "Pulihkan"}
+                  {actions.restoringIds.has(post.id) ? "Memulihkan..." : "Pulihkan"}
                 </Button>
               ) : (
                 <span className="text-xs text-muted-foreground">—</span>
@@ -211,8 +220,8 @@ function PostsContent() {
                   <DropdownMenuItem asChild>
                     <Link href={`/cms/dashboard/posts/${post.id}/edit`}><PenLine className="mr-2 h-4 w-4" />Edit</Link>
                   </DropdownMenuItem>
-                  <DropdownMenuItem disabled={actions.duplicatingId === post.id} onClick={() => actions.duplicate(post)}>
-                    <Copy className="mr-2 h-4 w-4" />{actions.duplicatingId === post.id ? "Menyalin..." : "Duplikat"}
+                  <DropdownMenuItem disabled={actions.duplicatingIds.has(post.id)} onClick={() => actions.duplicate(post)}>
+                    <Copy className="mr-2 h-4 w-4" />{actions.duplicatingIds.has(post.id) ? "Menyalin..." : "Duplikat"}
                   </DropdownMenuItem>
                   <DropdownMenuItem className="text-destructive focus:text-destructive" onClick={() => actions.requestDelete(post)}>
                     <Trash2 className="mr-2 h-4 w-4" />Hapus
@@ -243,9 +252,9 @@ function PostsContent() {
               <Badge variant={STATUS_VARIANT[post.status] ?? "secondary"} className="text-xs">{STATUS_LABEL[post.status] ?? post.status}</Badge>
               {isTrash ? (
                 canRestore ? (
-                  <Button size="sm" variant="outline" disabled={actions.restoringId === post.id} onClick={() => actions.restore(post)}>
+                  <Button size="sm" variant="outline" disabled={actions.restoringIds.has(post.id)} onClick={() => actions.restore(post)}>
                     <RotateCcw className="mr-2 h-4 w-4" />
-                    {actions.restoringId === post.id ? "Memulihkan..." : "Pulihkan"}
+                    {actions.restoringIds.has(post.id) ? "Memulihkan..." : "Pulihkan"}
                   </Button>
                 ) : null
               ) : (
@@ -257,8 +266,8 @@ function PostsContent() {
                     <DropdownMenuItem asChild>
                       <Link href={`/cms/dashboard/posts/${post.id}/edit`}><PenLine className="mr-2 h-4 w-4" />Edit</Link>
                     </DropdownMenuItem>
-                    <DropdownMenuItem disabled={actions.duplicatingId === post.id} onClick={() => actions.duplicate(post)}>
-                      <Copy className="mr-2 h-4 w-4" />{actions.duplicatingId === post.id ? "Menyalin..." : "Duplikat"}
+                    <DropdownMenuItem disabled={actions.duplicatingIds.has(post.id)} onClick={() => actions.duplicate(post)}>
+                      <Copy className="mr-2 h-4 w-4" />{actions.duplicatingIds.has(post.id) ? "Menyalin..." : "Duplikat"}
                     </DropdownMenuItem>
                     <DropdownMenuItem className="text-destructive focus:text-destructive" onClick={() => actions.requestDelete(post)}>
                       <Trash2 className="mr-2 h-4 w-4" />Hapus
@@ -283,6 +292,7 @@ function PostsContent() {
           title="Hapus Berita"
           description={<>Apakah Anda yakin ingin menghapus &ldquo;{actions.deleteTarget?.title}&rdquo;? Konten dipindahkan ke Sampah dan dapat dipulihkan oleh Admin IT.</>}
           deleting={actions.deleting}
+          error={actions.error}
           onCancel={actions.cancelDelete}
           onConfirm={actions.confirmDelete}
         />

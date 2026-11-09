@@ -74,19 +74,21 @@ export default function DashboardLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  const { user, logout, isLoading, hasRole } = useAuth();
+  const { user, logout, isLoading, sessionStatus, retrySessionCheck, hasRole } = useAuth();
   const pathname = usePathname();
   const router = useRouter();
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const staffPathDenied =
     user?.role === "staff_humas" && !isStaffDashboardPathAllowed(pathname);
 
-  // Redirect to login when session is cleared (not loading + no user)
+  // Redirect to login only when the backend actually said "no session".
+  // `unavailable` means the check could not complete, so redirecting would
+  // throw away a session that is probably still valid.
   useEffect(() => {
-    if (!isLoading && !user) {
+    if (!isLoading && sessionStatus !== "unavailable" && !user) {
       router.push("/cms/login");
     }
-  }, [isLoading, user, router]);
+  }, [isLoading, sessionStatus, user, router]);
 
   useEffect(() => {
     if (!isLoading && staffPathDenied) {
@@ -98,6 +100,27 @@ export default function DashboardLayout({
     return (
       <div className="dashboard-shell dashboard-shell--loading">
         <p>Memuat...</p>
+      </div>
+    );
+  }
+
+  if (sessionStatus === "unavailable") {
+    return (
+      <div className="dashboard-loading">
+        <div className="mx-auto max-w-md space-y-3 p-6 text-center">
+          <p className="text-lg font-semibold text-slate-900">Tidak dapat memverifikasi sesi</p>
+          <p className="text-sm text-slate-600">
+            Server tidak merespons. Sesi Anda kemungkinan masih aktif — coba lagi sebelum
+            masuk ulang.
+          </p>
+          <button
+            className="rounded-lg bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-800"
+            type="button"
+            onClick={retrySessionCheck}
+          >
+            Coba lagi
+          </button>
+        </div>
       </div>
     );
   }
