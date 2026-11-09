@@ -1,0 +1,184 @@
+CHANGELOG.md
+  h_00672522f4dbdd 31-48,104-176
+backend/app/Console/Commands/ImportWordPressRestContent.php
+  h_00672522f4dbdd 5,42,45
+backend/app/Enums/ImportRunStatus.php
+  h_00672522f4dbdd 1-27
+backend/app/Enums/IntegrationRunStatus.php
+  h_00672522f4dbdd 1-28
+backend/app/Filament/Widgets/IntegrationHealthWidget.php
+  h_00672522f4dbdd 22,24,26
+backend/app/Http/Controllers/Concerns/NormalizesPublicationData.php
+  h_00672522f4dbdd 8-9,12-14,24-30,33-36,39,43-56
+backend/app/Models/ImportRun.php
+  h_00672522f4dbdd 5,27-35
+backend/app/Models/IntegrationRun.php
+  h_00672522f4dbdd 5,25-31
+backend/app/Services/Integrations/IntegrationRunCoordinator.php
+  h_00672522f4dbdd 5,38,61,110,120,133,137
+backend/app/Support/Imports/WordPressRestImporter.php
+  h_00672522f4dbdd 5,122,234,259
+backend/tests/Feature/Api/V1/Admin/IntegrationStatusReadOnlyTest.php
+  h_00672522f4dbdd 7,214,258
+backend/tests/Feature/Api/V1/Admin/SippScheduleSyncEndpointTest.php
+  h_00672522f4dbdd 7,210,218,241
+backend/tests/Feature/IntegrationRunCoordinatorTest.php
+  h_00672522f4dbdd 5,29,46,61,76
+backend/tests/Feature/SippPushImportReconciliationTest.php
+  h_00672522f4dbdd 7,242
+backend/tests/Feature/SippRollingSyncTest.php
+  h_00672522f4dbdd 7,335,390,479
+backend/tests/Feature/WordPressRestImportTest.php
+  h_00672522f4dbdd 5,608,651,1043
+backend/tests/Feature/WpEditorPublishFlowTest.php
+  h_00672522f4dbdd 166-293
+backend/tests/Unit/Models/IntegrationRunLatestForScopeTest.php
+  h_00672522f4dbdd 7,45
+backend/tests/Unit/Services/Integrations/IntegrationRunCoordinatorTest.php
+  h_00672522f4dbdd 5,33,50,74,87,98,104
+docs/state-machines.md
+  h_00672522f4dbdd 1-597
+frontend/src/app/(public)/_shared/create-post-listing-page.test.tsx
+  h_00672522f4dbdd 13-21,50,79-107
+frontend/src/app/(public)/_shared/create-post-listing-page.tsx
+  h_00672522f4dbdd 1-2,5,42,46-53
+frontend/src/app/(public)/galeri/page.tsx
+  h_00672522f4dbdd 1-2,6,14-21
+frontend/src/app/(public)/jadwal-sidang/page.test.tsx
+  h_00672522f4dbdd 1-88
+frontend/src/app/(public)/jadwal-sidang/page.tsx
+  h_00672522f4dbdd 1-2,6,18,22,25-31
+frontend/src/app/cms/dashboard/layout.test.tsx
+  h_00672522f4dbdd 2,166-209
+frontend/src/app/cms/dashboard/layout.tsx
+  h_00672522f4dbdd 77,84-86,88,91,104-124
+frontend/src/app/cms/dashboard/pages/page.tsx
+  h_00672522f4dbdd 85-94,132,134,148-149,186,188,200-201,254
+frontend/src/app/cms/dashboard/posts/page.tsx
+  h_00672522f4dbdd 156-165,205,207,223-224,255,257,269-270,295
+frontend/src/app/globals.css
+  h_00672522f4dbdd 1328-1332
+frontend/src/app/globals.css.contract.test.ts
+  h_00672522f4dbdd 579-601
+frontend/src/components/application-carousel.tsx
+  h_00672522f4dbdd 5,7,39-40,42-64,72,81-92,117
+frontend/src/components/cms/file-rename-modal.tsx
+  h_00672522f4dbdd 15,32-35,40
+frontend/src/components/cms/file-replace-modal.test.tsx
+  h_00672522f4dbdd 223-264
+frontend/src/components/cms/file-replace-modal.tsx
+  h_00672522f4dbdd 35-37,59,70,78-85,98,149-154
+frontend/src/components/cms/gallery-batch-editor.test.tsx
+  h_00672522f4dbdd 1,184-210
+frontend/src/components/cms/gallery-batch-editor.tsx
+  h_00672522f4dbdd 13,37-42,85,89,93,128,131
+frontend/src/components/cms/homepage-slider-settings.tsx
+  h_00672522f4dbdd 42,54-56,149
+frontend/src/components/cms/metadata-panel.tsx
+  h_00672522f4dbdd 10,23-25,28
+frontend/src/components/cms/resource-delete-dialog.test.tsx
+  h_00672522f4dbdd 97-127
+frontend/src/components/cms/resource-delete-dialog.tsx
+  h_00672522f4dbdd 20-21,31,49-53
+frontend/src/components/cms/rss-source-settings.test.tsx
+  h_00672522f4dbdd 1,66-88
+frontend/src/components/cms/rss-source-settings.tsx
+  h_00672522f4dbdd 10,20-38,44,48,51,54,56,69,76
+frontend/src/components/cms/trash-grid.test.tsx
+  h_00672522f4dbdd 1,206-231
+frontend/src/components/cms/trash-grid.tsx
+  h_00672522f4dbdd 17,40-43,70,112-114
+frontend/src/components/cms/wp-editor/sidebar/status-panel.tsx
+  h_00672522f4dbdd 3,11,29
+frontend/src/components/cms/wp-editor/use-wp-editor-document.test.tsx
+  h_00672522f4dbdd 1-305
+frontend/src/components/cms/wp-editor/use-wp-editor-document.ts
+  h_00672522f4dbdd 8-13,15-16,28-46,50-52,54-59,62-72,74-75,77,79,82-91,95-105,108-114,118,130-134,142-147,149-193,200,207,210-223,226-227,230,237
+frontend/src/components/cms/wp-editor/wp-attachment-chip.tsx
+  h_00672522f4dbdd 6,31-37,72,74,79,83,94,97
+frontend/src/components/cms/wp-editor/wp-attachment-insert-dialog.tsx
+  h_00672522f4dbdd 12,31-36,44,50,53,56
+frontend/src/components/cms/wp-editor/wp-editor-lifecycle.test.ts
+  h_00672522f4dbdd 1-86
+frontend/src/components/cms/wp-editor/wp-editor-lifecycle.ts
+  h_00672522f4dbdd 1-94
+frontend/src/components/cms/wp-editor/wp-editor-screen.tsx
+  h_00672522f4dbdd 27-29
+frontend/src/components/cms/wp-editor/wp-editor-topbar.tsx
+  h_00672522f4dbdd 7-11,22-26,51,53
+frontend/src/components/cms/wp-editor/wp-publication.test.ts
+  h_00672522f4dbdd 1-54
+frontend/src/components/cms/wp-editor/wp-publication.ts
+  h_00672522f4dbdd 1-40
+frontend/src/components/innovation-banner-slider.test.tsx
+  h_00672522f4dbdd 1-2,13-29,31-35,70-128
+frontend/src/components/innovation-banner-slider.tsx
+  h_00672522f4dbdd 5,7,15-16,18-43,64,74-85,112
+frontend/src/components/public/chrome/mobile-nav.test.tsx
+  h_00672522f4dbdd 1-89
+frontend/src/components/public/chrome/mobile-nav.tsx
+  h_00672522f4dbdd 4,25-35,40-41,43-60,66
+frontend/src/components/public/chrome/nav-shared.test.tsx
+  h_00672522f4dbdd 1,159-231
+frontend/src/components/public/chrome/nav-shared.tsx
+  h_00672522f4dbdd 103-106,115-118,144-145,148,155,191,241-243,262
+frontend/src/components/public/home-statistics.test.tsx
+  h_00672522f4dbdd 1,335-439
+frontend/src/components/public/home-statistics.tsx
+  h_00672522f4dbdd 89-95,99-121,144-147,155-177,182,187-194,198,213-223,229-233,236-237,241-242,271,273-274,317,328,330-331
+frontend/src/components/public/schedule-screen.test.tsx
+  h_00672522f4dbdd 1-64
+frontend/src/components/public/schedule-screen.tsx
+  h_00672522f4dbdd 58,68-75
+frontend/src/components/use-rotating-index.ts
+  h_00672522f4dbdd 3-17,21-22,30,37
+frontend/src/contexts/auth-context.test.tsx
+  h_00672522f4dbdd 48-57,61-62,156-188
+frontend/src/contexts/auth-context.tsx
+  h_00672522f4dbdd 14-18,34-39,45,54-56,58-61,63-64,70-75,79-88,94,100-102,109-110,113,116-120,123,135,143-149,153,170-172,193-195,199,202-203,205
+frontend/src/contexts/auth-session.test.ts
+  h_00672522f4dbdd 1-69
+frontend/src/contexts/auth-session.ts
+  h_00672522f4dbdd 1-61
+frontend/src/hooks/use-async-action.ts
+  h_00672522f4dbdd 1-36
+frontend/src/hooks/use-resource-actions.test.ts
+  h_00672522f4dbdd 55,69,76-93,155,162-163,169-212
+frontend/src/hooks/use-resource-actions.ts
+  h_00672522f4dbdd 3,18-19,23-32,40-43,46-51,59-75,77-91,94,96-97,105-107,109,114-117,119,121-122,124,127-138,142-149,155-157
+frontend/src/hooks/use-resource-form.test.ts
+  h_00672522f4dbdd 159-209
+frontend/src/hooks/use-resource-form.ts
+  h_00672522f4dbdd 6-7,52-64,99,116-126,129-132,135,140,144,148
+frontend/src/hooks/use-settings-form.test.ts
+  h_00672522f4dbdd 276-325
+frontend/src/hooks/use-settings-form.ts
+  h_00672522f4dbdd 5,8-9,44-45,67,144,148-151,154,156,158,162-181
+frontend/src/lib/async-action.test.ts
+  h_00672522f4dbdd 1-48
+frontend/src/lib/async-action.ts
+  h_00672522f4dbdd 1-49
+frontend/src/lib/cms-admin/core.test.ts
+  h_00672522f4dbdd 172-236
+frontend/src/lib/cms-admin/core.ts
+  h_00672522f4dbdd 79-84,128-136,138-144
+frontend/src/lib/gtranslate-runtime.test.ts
+  h_00672522f4dbdd 133-153
+frontend/src/lib/gtranslate-runtime.ts
+  h_00672522f4dbdd 60-65,74,87,136-152,156,159
+frontend/src/lib/public-page.test.ts
+  h_00672522f4dbdd 1-92
+frontend/src/lib/public-page.ts
+  h_00672522f4dbdd 1-52
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "fb7d55d926ee53fb76f6fd33f60ef6e90fda3890",
+  "prompts": {},
+  "humans": {
+    "h_00672522f4dbdd": {
+      "author": "ragrin <kwanterpepen@gmail.com>"
+    }
+  }
+}
