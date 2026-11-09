@@ -125,6 +125,16 @@ The Filament panel (`/admin`) is an ops console: `SiteSettings`, `CutoverControl
 - **Implementation plans live at repo root as `plan-*.md`**, not in a `plan/` directory. Examples: `plan-audit-2026-08-09.md`, `plan-remediation-2026-08-09.md`.
 - **Dated audits under `docs/audit-YYYY-MM-DD/`** — `docs/INDEX.md` lists them. Read the most recent before major changes.
 - **Filament `filament:upgrade` runs after every `composer dump-autoload`** (post-autoload-dump hook). Expected, not an error.
+- **Code minimalism is the default (ponytail)**: reuse before adding, the
+  standard library and platform before dependencies, the shortest working
+  diff, and root-cause fixes. A deliberate shortcut carries a
+  `ponytail: <ceiling>, <upgrade trigger>` comment — a marker with no
+  trigger is debt that rots. Full rules live in
+  `.github/instructions/ponytail.instructions.md` — the canonical copy. A
+  user-level mirror at `~/.omp/agent/rules/ponytail.md` covers other
+  projects; inside this repo omp injects both copies, so keep them
+  byte-identical: after editing the tracked file run
+  `cp .github/instructions/ponytail.instructions.md ~/.omp/agent/rules/`.
 
 ## Where things live (load-bearing paths only)
 
