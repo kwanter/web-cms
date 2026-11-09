@@ -17,7 +17,7 @@
 | **Static Analysis**           | Larastan 3, 0 errors        | 0 errors                     | `./vendor/bin/phpstan analyse`            |
 | **Type Checking**             | `tsc --noEmit` strict, 0    | 0 errors                     | `npm run typecheck`                       |
 | **Bundle / ISR Gates**        | budget:status clean         | no unexplained ledger growth | `npm run budget:status`, `check:isr-manifest` |
-| **Security**                  | 0 Critical, 0 High          | 0 High/Critical              | `npm audit --omit=dev` (blocking), `npm audit` full tree (advisory-only), `composer audit` (blocking, dev included), `scan:secrets` |
+| **Security**                  | 0 Critical, 0 High          | 0 High/Critical              | `npm audit --omit=dev` (blocking), `npm audit` full tree (advisory-only), `composer audit` (blocking on push, advisory on PR; runs last so it cannot mask other gates), `scan:secrets` |
 
 ### Test Commands (canonical)
 

@@ -31,8 +31,8 @@ Found 11 security vulnerability advisories affecting 6 packages:
 exit=1
 ```
 
-`backend.yml` runs `composer audit` as its first step, so nothing after it
-executes:
+`backend.yml` ran `composer audit` as its first step, so nothing after it
+executed (it now runs last; see §7):
 
 Each row below was checked with
 `gh run view <id> --json jobs`, not inferred from the run conclusion:
@@ -237,9 +237,11 @@ blocks nothing.
 
 Two secondary gaps:
 
-- No `.github/dependabot.yml`, so Dependabot only reads
-  `frontend/package-lock.json`. The 11 Composer advisories never became
-  alerts — they were invisible until the CI step went red.
+- The 11 Composer advisories never became Dependabot alerts, and adding
+  `.github/dependabot.yml` would not change that (see §8, T5): the
+  dependency graph already ingests `backend/composer.lock`, but GitHub's
+  advisory database does not carry these CVEs. They were invisible until
+  the CI step went red.
 - A blocking first step masks every later step. A red audit means Pint,
   PHPStan and PHPUnit never ran on `a434b3cd` or `fb7d55d9`.
 
@@ -443,12 +445,27 @@ ingestion. Adding `dependabot.yml` would start version-update PRs for the
 Composer and npm manifests; it cannot manufacture alerts for advisories the
 database lacks.
 
-The recurrence prevention that actually works is already in place: the
-blocking `composer audit` step, which fails on the Packagist advisory feed
-that updates independently of GitHub. The fix to make a red audit
-actionable rather than a two-day blackout is step ordering — report every
-other gate's result before the gating one, so a single failing first step
-cannot hide PHPUnit, PHPStan, Pint and the drift check.
+The recurrence prevention that actually works is the blocking
+`composer audit` step, which fails on the Packagist advisory feed that
+updates independently of GitHub. Step ordering, described above as the fix
+to make a red audit actionable, shipped in `b508b601` and its successor:
+the audit now runs **after** the API-drift check, with
+`continue-on-error: true` and `if: always()`, and the `Summary` step fails
+the job from `steps.composer-audit.outcome`.
+
+That preserves the old semantics exactly — blocking on `push` and on the
+release pipeline, advisory on `pull_request` because a Dependabot security
+PR fixes one advisory at a time — while removing the masking. A fresh
+advisory now turns the job red at the end, with Pint, PHPStan, PHPUnit,
+Gitleaks and the drift check all having reported.
+
+Proven in real GitHub Actions rather than assumed: a throwaway branch
+carried a two-job probe of the same shape. In the failing job the gate step
+failed but the following "later gate" step still ran, and the summary step
+failed the job; in the control job a passing gate left the job green. The
+branch was deleted afterwards. The summary logic was also exercised
+locally for all five outcome/event combinations (`success`, `failure` on
+push, `failure` on pull_request, `skipped`, unset).
 
 ## 9. Evidence
 
