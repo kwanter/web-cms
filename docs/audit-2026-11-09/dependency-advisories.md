@@ -34,15 +34,27 @@ exit=1
 `backend.yml` runs `composer audit` as its first step, so nothing after it
 executes:
 
-| Run (sha)      | Conclusion | Failing step   |
-|----------------|------------|----------------|
-| `3b983659`     | failure    | Composer audit |
-| `a434b3cd`     | failure    | Composer audit |
-| `ef34bff5`     | failure    | Composer audit |
-| `fca24eb0`     | failure    | Composer audit |
-| last green: `8003429b`, 2026-11-07T16:18Z | success | — |
+Each row below was checked with
+`gh run view <id> --json jobs`, not inferred from the run conclusion:
 
-So the backend has had no CI coverage for two days, and the backend changes
+| Run (sha)      | Created             | Conclusion | Failing step          |
+|----------------|---------------------|------------|-----------------------|
+| `175b03c5`     | 2026-11-07T16:19:58Z| failure    | Composer audit        |
+| `fca24eb0`     | 2026-11-08T01:38:03Z| failure    | Composer audit        |
+| `ef34bff5`     | 2026-11-08T14:00:37Z| failure    | Composer audit        |
+| `a434b3cd`     | 2026-11-09T02:56:27Z| failure    | Composer audit        |
+| `3b983659`     | 2026-11-09T15:22:44Z| failure    | Composer audit        |
+| `8003429b`     | 2026-11-07T16:18:11Z| success    | —                     |
+
+The streak is five consecutive failures, starting 107 seconds after the last
+green run — so "every commit since 2026-11-07" is true from 16:19:58Z, not
+from the start of that day. Earlier on 2026-11-07 the branch alternated:
+`8665ca30` (12:41Z) failed at **API spec drift check**, `a834aada` (13:11Z)
+was green, `bda4510c` (13:30Z) failed at Composer audit, `8003429b` (16:18Z)
+was green. Spec drift is therefore a recurring failure mode here, not a
+one-off.
+
+So the backend had no CI coverage for two days, and the backend changes
 pushed in this session (`fb7d55d9`: enums, publication normalisation) were
 verified only by a local `composer test` run — 1712 tests — not by CI.
 
@@ -290,8 +302,35 @@ Fixed by regenerating: `backend/storage/api-specs/openapi.json`,
 shape is unchanged — both enums are string-backed, so a response still
 carries `"status": "success"`.
 
+The exporter's two warnings were inspected with `-v` before committing and
+are both pre-existing and unrelated to the enums: `[VR002] Failed to
+evaluate expression` on `PUT|PATCH api/v1/admin/gallery/{gallery_item}`
+(`GalleryController@update`) and `[JR001] Cannot infer the resource model`
+for `MediaFileStatsResource`. Re-exporting after the commit leaves
+`git diff --exit-code` clean, so the committed spec is exactly what the
+generator produces.
+
 That is the cost of a masking first step: a green-looking backend had an
 undetected contract drift sitting on `master`.
+
+### The advisory step was itself able to fail the job
+
+The first version of the non-blocking audit step guarded only the `npm`
+invocation with `|| true`; if the report were empty or truncated,
+`require()` inside `node -e` would throw and the step would exit non-zero,
+failing the job it exists not to fail. It now size-checks the report and
+carries `|| true` on the node command too, writes to `$RUNNER_TEMP` instead
+of `/tmp`, and all three paths are exercised locally: valid report prints
+the counts (0 critical / 0 high / 11 moderate / 2 low), empty report prints
+a skip line, corrupt JSON is swallowed — each exits 0.
+
+### CI state after the fixes
+
+`a6c58253` — the run containing the Symfony bump, the regenerated spec and
+this report: **backend success** (PHP 8.3 / mysql 23 steps, sqlite 24 steps)
+and **frontend success**, including both audit steps, `check:api-types`,
+Pint, PHPStan, PHPUnit and the drift check. First green backend run since
+2026-11-07T16:18Z.
 
 ### Still open
 
@@ -376,11 +415,40 @@ Options, in order of preference:
 Do not bump `shadcn` hoping to fix it: 4.23.0 still depends on
 `deepmerge@^4.3.1`.
 
-### T5 — make Composer advisories visible to Dependabot
+### T5 — dependabot.yml (version updates, not alerts)
 
-Add `.github/dependabot.yml` with an entry for `composer` at `/backend` and
-for `npm` at `/frontend`. Today the PHP side is invisible to the alerts
-API, which is why a two-day-old red pipeline was the first signal.
+Correction to an earlier framing: `dependabot.yml` configures *version
+update* PRs. It does not create security alerts — those come from GitHub's
+advisory database matching an ingested manifest. Two checks settle what is
+actually missing here:
+
+```
+$ gh api repos/kwanter/web-cms/dependency-graph/sbom \
+    --jq '[.sbom.packages[].externalRefs[].referenceLocator]
+          | map(select(test("pkg:composer"))) | length'
+168
+```
+
+`backend/composer.lock` *is* ingested — 168 Composer packages are in the
+dependency graph. What is missing is the advisory data:
+
+```
+$ gh api advisories?cve_id=CVE-2026-118517 --jq length
+0
+```
+
+GitHub's advisory DB knows 5 advisories for `symfony/html-sanitizer` but not
+these specific CVEs, so nothing could have raised an alert regardless of
+ingestion. Adding `dependabot.yml` would start version-update PRs for the
+Composer and npm manifests; it cannot manufacture alerts for advisories the
+database lacks.
+
+The recurrence prevention that actually works is already in place: the
+blocking `composer audit` step, which fails on the Packagist advisory feed
+that updates independently of GitHub. The fix to make a red audit
+actionable rather than a two-day blackout is step ordering — report every
+other gate's result before the gating one, so a single failing first step
+cannot hide PHPUnit, PHPStan, Pint and the drift check.
 
 ## 9. Evidence
 
