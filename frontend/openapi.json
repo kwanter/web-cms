@@ -14303,7 +14303,7 @@
                         "type": "string"
                     },
                     "status": {
-                        "type": "string"
+                        "$ref": "#/components/schemas/ImportRunStatus"
                     },
                     "imported_count": {
                         "type": "integer"
@@ -14373,6 +14373,17 @@
                 ],
                 "title": "ImportRun"
             },
+            "ImportRunStatus": {
+                "type": "string",
+                "description": "Lifecycle of one row in `import_runs`. Same four states as an integration run: the importer records Running when it starts, then success, partial (some items failed) or failed.\n",
+                "enum": [
+                    "running",
+                    "success",
+                    "partial",
+                    "failed"
+                ],
+                "title": "ImportRunStatus"
+            },
             "IntegrationRun": {
                 "type": "object",
                 "properties": {
@@ -14389,7 +14400,7 @@
                         ]
                     },
                     "status": {
-                        "type": "string"
+                        "$ref": "#/components/schemas/IntegrationRunStatus"
                     },
                     "items_synced": {
                         "type": "integer"
@@ -14467,7 +14478,7 @@
                         ]
                     },
                     "status": {
-                        "type": "string"
+                        "$ref": "#/components/schemas/IntegrationRunStatus"
                     },
                     "items_synced": {
                         "type": "integer"
@@ -14537,6 +14548,17 @@
                     "meta"
                 ],
                 "title": "IntegrationRunResource"
+            },
+            "IntegrationRunStatus": {
+                "type": "string",
+                "description": "Lifecycle of one row in `integration_runs`. A run starts Running and ends in exactly one terminal state. `partial` exists for mixed outcomes (the SIPP rolling window); RSS and YouTube use success or failed only.\n",
+                "enum": [
+                    "running",
+                    "success",
+                    "partial",
+                    "failed"
+                ],
+                "title": "IntegrationRunStatus"
             },
             "LoginRequest": {
                 "type": "object",

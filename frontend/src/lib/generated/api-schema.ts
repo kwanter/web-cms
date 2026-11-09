@@ -2140,7 +2140,7 @@ export interface components {
             id: number;
             source_type: string;
             source_path: string;
-            status: string;
+            status: components["schemas"]["ImportRunStatus"];
             imported_count: number;
             skipped_count: number;
             failed_count: number;
@@ -2155,12 +2155,18 @@ export interface components {
             /** Format: date-time */
             updated_at: string | null;
         };
+        /**
+         * ImportRunStatus
+         * @description Lifecycle of one row in `import_runs`. Same four states as an integration run: the importer records Running when it starts, then success, partial (some items failed) or failed.
+         * @enum {string}
+         */
+        ImportRunStatus: "running" | "success" | "partial" | "failed";
         /** IntegrationRun */
         IntegrationRun: {
             id: number;
             integration_name: string;
             source: string | null;
-            status: string;
+            status: components["schemas"]["IntegrationRunStatus"];
             items_synced: number;
             /** Format: date-time */
             started_at: string | null;
@@ -2178,7 +2184,7 @@ export interface components {
             id: number;
             integration_name: string;
             source: string | null;
-            status: string;
+            status: components["schemas"]["IntegrationRunStatus"];
             items_synced: number;
             error_message: string | null;
             /** Format: date-time */
@@ -2195,6 +2201,12 @@ export interface components {
                 rows_deactivated: string;
             } | null;
         };
+        /**
+         * IntegrationRunStatus
+         * @description Lifecycle of one row in `integration_runs`. A run starts Running and ends in exactly one terminal state. `partial` exists for mixed outcomes (the SIPP rolling window); RSS and YouTube use success or failed only.
+         * @enum {string}
+         */
+        IntegrationRunStatus: "running" | "success" | "partial" | "failed";
         /** LoginRequest */
         LoginRequest: {
             nip: string;
