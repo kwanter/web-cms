@@ -41,6 +41,10 @@ Add your topic files in `docs/learnings/` and list them here with token estimate
 - `docs/archive/2026-08-25/` — architecture review follow-up plan (completed).
 - `docs/audit-2026-09-05/` — security & tech-debt delta audit (verdict: no new exploitable
   findings; the P2 dependency bumps shipped in v1.8.1 via plan-hardening-2026-09-05).
+- `docs/audit-2026-11-09/` — dependency triage. The 6 Dependabot alerts are dev-only
+  frontend transitives, but the backend workflow has failed at `composer audit` since
+  2026-11-07 (11 production Symfony advisories) and skipped PHPUnit/PHPStan since; the
+  frontend step omits dev and reports zero on the same tree.
 - Active plans live at repo root as `plan-*.md` while executing; archive via
   `ops/scripts/archive-plan.sh`.
 - Dated audit outputs (`docs/audit-*/`) remain as historical evidence.

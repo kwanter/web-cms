@@ -42,7 +42,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        node-version: ['22']
+        node-version: ["22"]
 
     defaults:
       run:
@@ -69,6 +69,28 @@ jobs:
         # E2: gate high+ advisories before lint/test/build so dep vulns fail
         # fast. Also gates releases via release.yml workflow_call reuse.
         run: npm audit --omit=dev --audit-level=high
+
+      - name: Dependency audit (dev tree, advisory only)
+        # The blocking step above cannot see dev advisories, which is where
+        # every current alert lives (shadcn -> systeminformation,
+        # @hono/node-server, deepmerge, ts-morph -> minimatch). This step
+        # surfaces them on every run instead of only in Dependabot. It must
+        # stay non-blocking: @typescript-eslint/* and @ts-morph/common still
+        # pin minimatch ^10 and deepmerge has no patched release, so failing
+        # here would make the branch permanently red with no fix available.
+        if: always()
+        run: |
+          npm audit --json > /tmp/npm-audit-dev.json || true
+          node -e '
+            const j = require("/tmp/npm-audit-dev.json");
+            const v = j.metadata.vulnerabilities;
+            console.log(`dev+prod audit: ${v.critical} critical, ${v.high} high, ${v.moderate} moderate, ${v.low} low`);
+            for (const [name, a] of Object.entries(j.vulnerabilities)) {
+              if (a.severity === "critical" || a.severity === "high") {
+                console.log(`  ${a.severity}: ${name} ${a.range} (fix: ${a.fixAvailable ? "yes" : "none"})`);
+              }
+            }
+          '
 
       - name: ESLint
         run: npm run lint
@@ -97,7 +119,7 @@ jobs:
         env:
           BACKEND_API_SHARED_SECRET: ci-build-placeholder-not-a-real-secret
           NEXT_PUBLIC_BACKEND_API_BASE_URL: http://localhost:8000/api/v1
-          CI_ALLOW_EMPTY_CMS_PRERENDER: '1'
+          CI_ALLOW_EMPTY_CMS_PRERENDER: "1"
         run: npm run build:validation
 
       - name: ISR manifest check
