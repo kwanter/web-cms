@@ -78,11 +78,18 @@ jobs:
         # stay non-blocking: @typescript-eslint/* and @ts-morph/common still
         # pin minimatch ^10 and deepmerge has no patched release, so failing
         # here would make the branch permanently red with no fix available.
+        # Both commands carry `|| true` and the JSON is size-checked first, so
+        # a crashed or empty audit report cannot fail the job either.
         if: always()
         run: |
-          npm audit --json > /tmp/npm-audit-dev.json || true
+          set -uo pipefail
+          npm audit --json > "$REPORT" 2>/dev/null || true
+          if [ ! -s "$REPORT" ]; then
+            echo "npm audit produced no report; skipping the advisory summary."
+            exit 0
+          fi
           node -e '
-            const j = require("/tmp/npm-audit-dev.json");
+            const j = require(process.env.REPORT);
             const v = j.metadata.vulnerabilities;
             console.log(`dev+prod audit: ${v.critical} critical, ${v.high} high, ${v.moderate} moderate, ${v.low} low`);
             for (const [name, a] of Object.entries(j.vulnerabilities)) {
@@ -90,7 +97,9 @@ jobs:
                 console.log(`  ${a.severity}: ${name} ${a.range} (fix: ${a.fixAvailable ? "yes" : "none"})`);
               }
             }
-          '
+          ' || true
+        env:
+          REPORT: ${{ runner.temp }}/npm-audit-dev.json
 
       - name: ESLint
         run: npm run lint
