@@ -1,0 +1,30 @@
+CHANGELOG.md
+  h_00672522f4dbdd 23-27
+frontend/src/app/globals.css
+  h_00672522f4dbdd 6068-6070,6091-6098,8601-8626
+frontend/src/components/cms/wp-editor/sidebar/block-settings.test.tsx
+  h_00672522f4dbdd 136-168
+frontend/src/components/cms/wp-editor/sidebar/block-settings.tsx
+  h_00672522f4dbdd 6,63-67
+frontend/src/components/cms/wp-editor/wp-block-canvas.tsx
+  h_00672522f4dbdd 39,56
+frontend/src/components/cms/wp-editor/wp-inline-toolbar-state.test.ts
+  h_00672522f4dbdd 7,30-37,47-56
+frontend/src/components/cms/wp-editor/wp-inline-toolbar-state.ts
+  h_00672522f4dbdd 3-9,16-18,22-27
+frontend/src/components/cms/wp-editor/wp-inline-toolbar.test.tsx
+  h_00672522f4dbdd 230-274
+frontend/src/components/cms/wp-editor/wp-inline-toolbar.tsx
+  h_00672522f4dbdd 54,60,113,115-116,120,344-346
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "a434b3cd4da67a9642ca1dba1f75a9fe2c3b6c4f",
+  "prompts": {},
+  "humans": {
+    "h_00672522f4dbdd": {
+      "author": "ragrin <kwanterpepen@gmail.com>"
+    }
+  }
+}
