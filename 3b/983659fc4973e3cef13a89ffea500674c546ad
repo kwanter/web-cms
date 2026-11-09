@@ -1,0 +1,16 @@
+.github/instructions/ponytail.instructions.md
+  h_00672522f4dbdd 1-48
+AGENTS.md
+  h_00672522f4dbdd 128-137
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "3b983659fc4973e3cef13a89ffea500674c546ad",
+  "prompts": {},
+  "humans": {
+    "h_00672522f4dbdd": {
+      "author": "ragrin <kwanterpepen@gmail.com>"
+    }
+  }
+}
