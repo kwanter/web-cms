@@ -2,6 +2,7 @@
 
 namespace Tests\Unit\Services\Integrations;
 
+use App\Enums\IntegrationRunStatus;
 use App\Models\IntegrationRun;
 use App\Services\Integrations\IntegrationRunCoordinator;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -29,7 +30,7 @@ final class IntegrationRunCoordinatorTest extends TestCase
         $run = IntegrationRun::query()->sole();
         $this->assertSame('rss', $run->integration_name);
         $this->assertSame('https://example.com/feed.xml', $run->source);
-        $this->assertSame('success', $run->status);
+        $this->assertSame(IntegrationRunStatus::Success, $run->status);
         $this->assertSame(7, $run->items_synced);
         $this->assertNotNull($run->finished_at);
     }
@@ -46,7 +47,7 @@ final class IntegrationRunCoordinatorTest extends TestCase
         }
 
         $run = IntegrationRun::query()->sole();
-        $this->assertSame('failed', $run->status);
+        $this->assertSame(IntegrationRunStatus::Failed, $run->status);
         $this->assertSame('feed exploded', $run->error_message);
         $this->assertNotNull($run->finished_at);
     }
@@ -70,7 +71,7 @@ final class IntegrationRunCoordinatorTest extends TestCase
     {
         $run = $this->coordinator->start('sipp', 'https://example.com/sipp', ['operation' => 'rolling_window']);
 
-        $this->assertSame('running', $run->status);
+        $this->assertSame(IntegrationRunStatus::Running, $run->status);
         $this->assertSame('rolling_window', $run->meta_json['operation']);
         $this->assertNotNull($run->started_at);
         $this->assertNull($run->finished_at);
@@ -83,7 +84,7 @@ final class IntegrationRunCoordinatorTest extends TestCase
         $this->coordinator->succeed($run, 3, ['outcome' => 'recognized_with_rows', 'can_reconcile' => true]);
 
         $run->refresh();
-        $this->assertSame('success', $run->status);
+        $this->assertSame(IntegrationRunStatus::Success, $run->status);
         $this->assertSame(3, $run->items_synced);
         $this->assertSame('recognized_with_rows', $run->meta_json['outcome']);
         $this->assertTrue($run->meta_json['can_reconcile']);
@@ -94,13 +95,13 @@ final class IntegrationRunCoordinatorTest extends TestCase
         $partial = $this->coordinator->start('sipp', 'https://a.example');
         $this->coordinator->partial($partial, 5);
         $partial->refresh();
-        $this->assertSame('partial', $partial->status);
+        $this->assertSame(IntegrationRunStatus::Partial, $partial->status);
         $this->assertSame(5, $partial->items_synced);
 
         $failed = $this->coordinator->start('sipp', 'https://b.example');
         $this->coordinator->fail($failed, 'boom', 2);
         $failed->refresh();
-        $this->assertSame('failed', $failed->status);
+        $this->assertSame(IntegrationRunStatus::Failed, $failed->status);
         $this->assertSame(2, $failed->items_synced);
         $this->assertSame('boom', $failed->error_message);
     }

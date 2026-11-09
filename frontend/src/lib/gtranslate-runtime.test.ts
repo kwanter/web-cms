@@ -130,6 +130,27 @@ describe("gtranslate runtime: provider script loading", () => {
 
     await expect(pending).rejects.toThrow(/provider script/i);
   });
+
+  it("rejects when the provider script fires neither load nor error", async () => {
+    // A blocked request that never settles used to leave this promise pending
+    // forever, which kept the caller's busy lock and left the language control
+    // disabled with aria-busy.
+    const pending = loadProviderScript({ ...ctx(), scriptTimeoutMs: 20 });
+
+    await expect(pending).rejects.toThrow(/did not load in time/i);
+    expect(document.querySelectorAll(`script[src="${GT_SCRIPT_URL}"]`)).toHaveLength(0);
+  });
+
+  it("clears its deadline once the script loads, so no late rejection lands", async () => {
+    const pending = loadProviderScript({ ...ctx(), scriptTimeoutMs: 20 });
+    document.querySelector<HTMLScriptElement>(`script[src="${GT_SCRIPT_URL}"]`)?.dispatchEvent(new Event("load"));
+    await expect(pending).resolves.toBeUndefined();
+
+    // Past the deadline the settled promise must stay resolved and the live
+    // script must not be removed.
+    await new Promise((resolve) => setTimeout(resolve, 60));
+    expect(document.querySelectorAll(`script[src="${GT_SCRIPT_URL}"]`)).toHaveLength(1);
+  });
 });
 
 describe("gtranslate runtime: provider control", () => {

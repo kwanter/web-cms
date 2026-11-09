@@ -1,4 +1,4 @@
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -180,5 +180,32 @@ describe("GalleryBatchEditor local preview lifetime", () => {
     expect(path).toBe("admin/gallery");
     expect(options.body?.media_file_id).toBe(55);
     expect(adminFormRequest).not.toHaveBeenCalled();
+  });
+
+  it("sends one batch when Simpan is clicked twice before the first settles", async () => {
+    const pending = Promise.withResolvers<unknown>();
+    vi.mocked(adminFormRequest).mockReturnValue(pending.promise as Promise<never>);
+
+    const user = userEvent.setup();
+    render(<GalleryBatchEditor />);
+
+    await user.type(screen.getByLabelText(/Judul/), "Galeri Ganda");
+    await user.upload(screen.getByLabelText("Tambah File"), localImage("a.png"));
+
+    // Two clicks in one task, dispatched directly: the button is not disabled
+    // yet when the second fires, so only the synchronous guard can stop it.
+    const submit = screen.getByRole("button", { name: /Simpan/ });
+    act(() => {
+      fireEvent.click(submit);
+      fireEvent.click(submit);
+    });
+
+    expect(adminFormRequest).toHaveBeenCalledTimes(1);
+
+    await act(async () => {
+      pending.resolve({ data: [] });
+      await pending.promise;
+    });
+    await waitFor(() => expect(pushMock).toHaveBeenCalledTimes(1));
   });
 });

@@ -12,6 +12,11 @@ import {
 import { toast } from "sonner";
 
 import {
+  INITIAL_AUTH_SESSION,
+  transitionAuthSession,
+  type AuthSessionStatus,
+} from "@/contexts/auth-session";
+import {
   getAuthUser,
   login as apiLogin,
   logout as apiLogout,
@@ -26,11 +31,18 @@ const LOGOUT_BROADCAST_KEY = "web-cms:logout";
 
 export type AuthContextValue = {
   user: AuthUser | null;
+  /**
+   * `unavailable` means the session could not be verified (backend down,
+   * network error) — NOT that the operator is logged out. The shell must offer
+   * a retry instead of redirecting to the login page.
+   */
+  sessionStatus: AuthSessionStatus;
   isAuthenticated: boolean;
   isLoading: boolean;
   login: (credentials: LoginRequest) => Promise<void>;
   logout: () => Promise<void>;
   clearAuthState: () => void;
+  retrySessionCheck: () => void;
   hasRole: (role: UserRole) => boolean;
   isAdminIt: boolean;
   canManageContent: boolean;
@@ -39,68 +51,76 @@ export type AuthContextValue = {
 export const AuthContext = createContext<AuthContextValue | null>(null);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [user, setUser] = useState<AuthUser | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
-  const userRef = useRef(user);
+  const [session, setSession] = useState(INITIAL_AUTH_SESSION);
+  const [retryToken, setRetryToken] = useState(0);
+  const sessionRef = useRef(session);
   useEffect(() => {
-    userRef.current = user;
-  }, [user]);
+    sessionRef.current = session;
+  }, [session]);
 
-  // Check existing session on mount
+  const user = session.user;
+
+  // Check existing session on mount, and again whenever the operator retries
+  // an unverifiable session.
   useEffect(() => {
     let cancelled = false;
 
     getAuthUser()
       .then((result) => {
-        if (!cancelled && result?.user) {
-          setUser(result.user);
-        }
+        if (cancelled) return;
+        setSession((state) =>
+          result?.user
+            ? transitionAuthSession(state, { type: "checkSucceeded", user: result.user })
+            : transitionAuthSession(state, { type: "checkReturnedAnonymous" }),
+        );
       })
       .catch(() => {
         // 401 already maps to null (logged out). Anything else (backend down,
-        // network error) must not vanish silently — the shell looks logged-out
-        // while the session may be fine.
-        if (!cancelled) {
-          toast.error("Gagal memuat sesi", {
-            description: "Periksa koneksi ke server, lalu coba lagi.",
-            action: {
-              label: "Coba lagi",
-              onClick: () => window.location.reload(),
-            },
-          });
-        }
-      })
-      .finally(() => {
-        if (!cancelled) setIsLoading(false);
+        // network error) means the session is unknown, not gone.
+        if (cancelled) return;
+        setSession((state) => transitionAuthSession(state, { type: "checkFailed" }));
+        toast.error("Gagal memuat sesi", {
+          description: "Periksa koneksi ke server, lalu coba lagi.",
+          action: {
+            label: "Coba lagi",
+            onClick: () => setRetryToken((token) => token + 1),
+          },
+        });
       });
 
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [retryToken]);
 
   // Cross-tab logout: another tab clearing the session broadcasts via
   // localStorage; clear local user state here so this tab follows.
   useEffect(() => {
     const onStorage = (event: StorageEvent) => {
-      if (event.key === LOGOUT_BROADCAST_KEY) setUser(null);
+      if (event.key === LOGOUT_BROADCAST_KEY) {
+        setSession((state) => transitionAuthSession(state, { type: "loggedOut" }));
+      }
     };
     window.addEventListener("storage", onStorage);
     return () => window.removeEventListener("storage", onStorage);
   }, []);
 
   // Re-validate on tab return: a cookie cleared elsewhere (or expired) is
-  // only discoverable by asking the backend. Failures keep current state —
-  // only an authoritative "no session" clears it.
+  // only discoverable by asking the backend. A failed recheck keeps the known
+  // session — only an authoritative "no session" clears it.
   useEffect(() => {
     const recheck = () => {
-      if (document.visibilityState !== "visible" || !userRef.current) return;
+      if (document.visibilityState !== "visible" || !sessionRef.current.user) return;
       getAuthUser()
         .then((result) => {
-          if (!result?.user) setUser(null);
+          setSession((state) =>
+            result?.user
+              ? transitionAuthSession(state, { type: "checkSucceeded", user: result.user })
+              : transitionAuthSession(state, { type: "checkReturnedAnonymous" }),
+          );
         })
         .catch(() => {
-          // Network error — keep the current state.
+          setSession((state) => transitionAuthSession(state, { type: "checkFailed" }));
         });
     };
     document.addEventListener("visibilitychange", recheck);
@@ -112,7 +132,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const clearAuthState = useCallback(() => {
-    setUser(null);
+    setSession((state) => transitionAuthSession(state, { type: "loggedOut" }));
     try {
       window.localStorage.setItem(LOGOUT_BROADCAST_KEY, String(Date.now()));
     } catch {
@@ -120,10 +140,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
+  const retrySessionCheck = useCallback(() => {
+    // Show the loading screen again rather than leaving the retry button on a
+    // screen that is already re-checking.
+    setSession((state) => transitionAuthSession(state, { type: "checkStarted" }));
+    setRetryToken((token) => token + 1);
+  }, []);
+
   // Global 401 interceptor: adminRequest invokes this on mid-session expiry.
   useEffect(() => {
     setUnauthorizedHandler(() => {
-      setUser(null);
+      setSession((state) => transitionAuthSession(state, { type: "loggedOut" }));
       if (
         typeof window !== "undefined" &&
         window.location.pathname.startsWith("/cms") &&
@@ -140,7 +167,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const login = useCallback(async (credentials: LoginRequest) => {
     const result = await apiLogin(credentials);
-    setUser(result.user);
+    setSession((state) =>
+      transitionAuthSession(state, { type: "loggedIn", user: result.user }),
+    );
   }, []);
 
   const logout = useCallback(async () => {
@@ -161,16 +190,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const value = useMemo<AuthContextValue>(
     () => ({
       user,
-      isAuthenticated: user !== null,
-      isLoading,
+      sessionStatus: session.status,
+      isAuthenticated: session.status === "authenticated",
+      isLoading: session.status === "checking",
       login,
       logout,
       clearAuthState,
+      retrySessionCheck,
       hasRole,
       isAdminIt: user?.role === "admin_it",
-      canManageContent: user?.role === "admin_it" || user?.role === "staff_humas",
+      canManageContent:
+        user?.role === "admin_it" || user?.role === "staff_humas",
     }),
-    [user, isLoading, login, logout, clearAuthState, hasRole],
+    [user, session.status, login, logout, clearAuthState, retrySessionCheck, hasRole],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

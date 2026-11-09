@@ -2,6 +2,7 @@
 
 namespace App\Support\Imports;
 
+use App\Enums\ImportRunStatus;
 use App\Models\ImportMapping;
 use App\Models\ImportRun;
 use App\Support\Imports\WordPress\WordPressImportContext;
@@ -118,7 +119,7 @@ class WordPressRestImporter
         $run = ImportRun::query()->create([
             'source_type' => 'wordpress-rest',
             'source_path' => $baseUrl,
-            'status' => 'running',
+            'status' => ImportRunStatus::Running,
             'started_at' => now(),
         ]);
 
@@ -230,7 +231,7 @@ class WordPressRestImporter
             $isPartial = $failed > 0 || $mediaFailed > 0 || $missedInScopeUrls !== [];
 
             $run->update([
-                'status' => $isPartial ? 'partial' : 'success',
+                'status' => $isPartial ? ImportRunStatus::Partial : ImportRunStatus::Success,
                 'imported_count' => $imported,
                 'skipped_count' => $skipped,
                 'failed_count' => $failed,
@@ -255,7 +256,7 @@ class WordPressRestImporter
             ]);
         } catch (Throwable $exception) {
             $run->update([
-                'status' => 'failed',
+                'status' => ImportRunStatus::Failed,
                 'failed_count' => $run->failed_count + 1,
                 'finished_at' => now(),
                 'error_message' => $exception->getMessage(),

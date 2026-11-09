@@ -57,6 +57,12 @@ export type TranslationRuntimeContext = {
   controlTimeoutMs?: number;
   /** How long to wait for the document to actually switch language. */
   languageTimeoutMs?: number;
+  /**
+   * How long to wait for the provider script to fire `load`. A blocked or
+   * silently dropped request fires neither `load` nor `error`, which used to
+   * leave the caller's promise pending forever.
+   */
+  scriptTimeoutMs?: number;
   /** Navigation injection point; defaults to a real document navigation. */
   navigate?: (href: string) => void;
 };
@@ -65,6 +71,7 @@ const SCRIPT_MARKER_ATTRIBUTE = "data-pn-translate-provider";
 const DEFAULT_POLL_MS = 120;
 const DEFAULT_CONTROL_TIMEOUT_MS = 8_000;
 const DEFAULT_LANGUAGE_TIMEOUT_MS = 12_000;
+const DEFAULT_SCRIPT_TIMEOUT_MS = 15_000;
 
 type ResolvedContext = Required<Omit<TranslationRuntimeContext, "navigate">> & {
   navigate: (href: string) => void;
@@ -77,6 +84,7 @@ function resolve(ctx: TranslationRuntimeContext): ResolvedContext {
     pollMs: ctx.pollMs ?? DEFAULT_POLL_MS,
     controlTimeoutMs: ctx.controlTimeoutMs ?? DEFAULT_CONTROL_TIMEOUT_MS,
     languageTimeoutMs: ctx.languageTimeoutMs ?? DEFAULT_LANGUAGE_TIMEOUT_MS,
+    scriptTimeoutMs: ctx.scriptTimeoutMs ?? DEFAULT_SCRIPT_TIMEOUT_MS,
     navigate: ctx.navigate ?? ((href: string) => ctx.window.location.assign(href)),
   };
 }
@@ -125,17 +133,30 @@ export function loadProviderScript(input: TranslationRuntimeContext): Promise<vo
 
   return new Promise((resolve, reject) => {
     const script = doc.createElement("script");
+    // A script that is blocked without an error event (offline, an extension,
+    // a stalled CDN) fires neither handler. Bound the wait so the caller's
+    // busy lock is released and the reader can retry.
+    const settle = (error?: Error) => {
+      win.clearTimeout(timer);
+      if (!error) {
+        resolve();
+        return;
+      }
+      // Drop the dead element so a retry can inject a fresh one.
+      script.remove();
+      reject(error);
+    };
+    const timer = win.setTimeout(
+      () => settle(new Error("GTranslate provider script did not load in time.")),
+      ctx.scriptTimeoutMs,
+    );
     script.src = GT_SCRIPT_URL;
     script.async = true;
     script.setAttribute(SCRIPT_MARKER_ATTRIBUTE, "1");
-    script.addEventListener("load", () => resolve(), { once: true });
+    script.addEventListener("load", () => settle(), { once: true });
     script.addEventListener(
       "error",
-      () => {
-        // Drop the dead element so a retry can inject a fresh one.
-        script.remove();
-        reject(new Error("GTranslate provider script could not be loaded."));
-      },
+      () => settle(new Error("GTranslate provider script could not be loaded.")),
       { once: true },
     );
     doc.head.appendChild(script);

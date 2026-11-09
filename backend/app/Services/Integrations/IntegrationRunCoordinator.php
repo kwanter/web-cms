@@ -2,6 +2,7 @@
 
 namespace App\Services\Integrations;
 
+use App\Enums\IntegrationRunStatus;
 use App\Models\IntegrationRun;
 use Closure;
 use Illuminate\Support\Facades\Log;
@@ -17,14 +18,6 @@ use Throwable;
  */
 class IntegrationRunCoordinator
 {
-    public const STATUS_RUNNING = 'running';
-
-    public const STATUS_SUCCESS = 'success';
-
-    public const STATUS_PARTIAL = 'partial';
-
-    public const STATUS_FAILED = 'failed';
-
     /**
      * A running run older than this is dead (the process died mid-sync —
      * server restart, killed worker — so nothing will ever finalize it).
@@ -42,7 +35,7 @@ class IntegrationRunCoordinator
         $attributes = [
             'integration_name' => $integration,
             'source' => $source,
-            'status' => self::STATUS_RUNNING,
+            'status' => IntegrationRunStatus::Running,
             'started_at' => now(),
         ];
 
@@ -65,7 +58,7 @@ class IntegrationRunCoordinator
     {
         $stale = IntegrationRun::query()
             ->where('integration_name', $integration)
-            ->where('status', self::STATUS_RUNNING)
+            ->where('status', IntegrationRunStatus::Running->value)
             ->where('started_at', '<=', now()->subSeconds(self::STALE_THRESHOLD_SECONDS))
             ->get();
 
@@ -114,7 +107,7 @@ class IntegrationRunCoordinator
     /** @param array<string, mixed> $meta */
     public function succeed(IntegrationRun $run, int $itemsSynced = 0, array $meta = []): void
     {
-        $this->finalize($run, self::STATUS_SUCCESS, $itemsSynced, null, $meta);
+        $this->finalize($run, IntegrationRunStatus::Success, $itemsSynced, null, $meta);
     }
 
     /**
@@ -124,7 +117,7 @@ class IntegrationRunCoordinator
      */
     public function partial(IntegrationRun $run, int $itemsSynced = 0, array $meta = []): void
     {
-        $this->finalize($run, self::STATUS_PARTIAL, $itemsSynced, null, $meta);
+        $this->finalize($run, IntegrationRunStatus::Partial, $itemsSynced, null, $meta);
     }
 
     /** @param array<string, mixed> $meta */
@@ -137,11 +130,11 @@ class IntegrationRunCoordinator
             'error' => $errorMessage,
         ]);
 
-        $this->finalize($run, self::STATUS_FAILED, $itemsSynced, $errorMessage, $meta);
+        $this->finalize($run, IntegrationRunStatus::Failed, $itemsSynced, $errorMessage, $meta);
     }
 
     /** @param array<string, mixed> $meta */
-    private function finalize(IntegrationRun $run, string $status, int $itemsSynced, ?string $errorMessage, array $meta): void
+    private function finalize(IntegrationRun $run, IntegrationRunStatus $status, int $itemsSynced, ?string $errorMessage, array $meta): void
     {
         $attributes = [
             'status' => $status,

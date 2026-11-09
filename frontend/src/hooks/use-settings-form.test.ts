@@ -273,4 +273,54 @@ describe("useSettingsForm", () => {
     });
     expect(result.current.message).toBe("ok-msg");
   });
+
+  it("sends one request when save is triggered twice before the first settles", async () => {
+    vi.mocked(adminRequest).mockResolvedValue(WIRE);
+    const pendingUpdate = Promise.withResolvers<{ message: string }>();
+    vi.mocked(adminUpdateSettings).mockReturnValueOnce(pendingUpdate.promise);
+
+    const { result } = renderHook(() =>
+      useSettingsForm({ successMessage: "ok-msg", errorMessage: "err-msg" }),
+    );
+    await waitFor(() => expect(result.current.loading).toBe(false));
+
+    let first!: Promise<void>;
+    let second!: Promise<void>;
+    act(() => {
+      first = result.current.save();
+      second = result.current.save();
+    });
+
+    expect(adminUpdateSettings).toHaveBeenCalledTimes(1);
+    expect(result.current.status).toBe("pending");
+
+    await act(async () => {
+      pendingUpdate.resolve({ message: "ok" });
+      await Promise.all([first, second]);
+    });
+
+    expect(result.current.status).toBe("succeeded");
+    expect(result.current.message).toBe("ok-msg");
+  });
+
+  it("exposes a rejected payload as a failed status without a request", async () => {
+    vi.mocked(adminRequest).mockResolvedValue(WIRE);
+
+    const { result } = renderHook(() =>
+      useSettingsForm({
+        successMessage: "ok-msg",
+        errorMessage: "err-msg",
+        validate: () => "Interval tidak valid",
+      }),
+    );
+    await waitFor(() => expect(result.current.loading).toBe(false));
+
+    await act(async () => {
+      await result.current.save();
+    });
+
+    expect(result.current.status).toBe("failed");
+    expect(result.current.message).toBe("Interval tidak valid");
+    expect(adminUpdateSettings).not.toHaveBeenCalled();
+  });
 });

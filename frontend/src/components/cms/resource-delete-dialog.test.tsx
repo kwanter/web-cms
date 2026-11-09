@@ -94,4 +94,35 @@ describe("ResourceDeleteDialog", () => {
     expect(screen.getByRole("button", { name: "Batal" })).toBeDisabled();
     expect(screen.getByRole("button", { name: "Menghapus..." })).toBeDisabled();
   });
+
+  it("shows the failure inside the dialog so a retry has visible feedback", () => {
+    render(
+      <ResourceDeleteDialog
+        open
+        title="Hapus Berita"
+        description="Yakin?"
+        deleting={false}
+        error="API error 500"
+        onCancel={vi.fn()}
+        onConfirm={vi.fn()}
+      />,
+    );
+
+    expect(screen.getByRole("alert")).toHaveTextContent("API error 500");
+  });
+
+  it("renders no alert when the last attempt had no failure", () => {
+    render(
+      <ResourceDeleteDialog
+        open
+        title="Hapus Berita"
+        description="Yakin?"
+        deleting={false}
+        onCancel={vi.fn()}
+        onConfirm={vi.fn()}
+      />,
+    );
+
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
 });

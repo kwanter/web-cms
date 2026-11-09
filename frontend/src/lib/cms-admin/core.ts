@@ -76,6 +76,12 @@ async function throwAdminApiError(response: Response, path: string): Promise<nev
     notifyUnauthorized(path);
   }
 
+  if (response.status === 419) {
+    // CSRF mismatch: the cached bootstrap is stale. Drop it so the next write
+    // bootstraps a fresh token instead of failing every write from now on.
+    csrfPromise = null;
+  }
+
   // Only log unexpected server errors (5xx) or unexpected client errors (4xx except common auth/status codes)
   // 401 = not authenticated, 403 = forbidden, 419 = CSRF mismatch, 422 = validation error
   const isUnexpectedError = response.status >= 500 ||
@@ -119,8 +125,23 @@ export function resolveBackendBaseUrl(): string {
 
 export let csrfPromise: Promise<void> | null = null;
 
+/**
+ * Cookie presence check without the warning `getCsrfTokenFromCookie()` logs on
+ * every miss. On the server we cannot tell, so the cache is kept.
+ */
+function hasXsrfCookie(): boolean {
+  if (typeof document === "undefined") return true;
+  return /(?:^|;\s*)XSRF-TOKEN=/.test(document.cookie);
+}
+
 export async function ensureCsrfToken(): Promise<void> {
-  if (csrfPromise) return csrfPromise;
+  if (csrfPromise) {
+    // A cached bootstrap whose cookie is gone (expired, cleared by the browser,
+    // or rotated by another tab) is useless: every write would answer 419.
+    // Refetch instead of reusing it.
+    if (hasXsrfCookie()) return csrfPromise;
+    csrfPromise = null;
+  }
 
   const promise = fetch(`${resolveBackendBaseUrl()}/sanctum/csrf-cookie`, {
     method: "GET",

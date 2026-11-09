@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 
 import { adminDelete, adminDuplicate, adminRestore } from "@/lib/cms-admin-client";
 
@@ -15,11 +15,21 @@ interface UseResourceActionsOptions {
   refetch: () => void;
 }
 
+type RowAction = "duplicate" | "restore";
+
 export interface UseResourceActionsResult<T extends Identifiable> {
   deleteTarget: T | null;
   deleting: boolean;
-  duplicatingId: number | null;
-  restoringId: number | null;
+  /**
+   * Rows with a duplicate request in flight. A `Set` rather than one id:
+   * two rows can be busy at once, and each must keep its own control disabled
+   * until its own request settles.
+   */
+  duplicatingIds: ReadonlySet<number>;
+  /** Rows with a restore request in flight. */
+  restoringIds: ReadonlySet<number>;
+  /** Last failed action, rendered by the list shell. */
+  error: string | null;
   requestDelete: (item: T) => void;
   cancelDelete: () => void;
   confirmDelete: () => Promise<void>;
@@ -27,9 +37,18 @@ export interface UseResourceActionsResult<T extends Identifiable> {
   restore: (item: T) => Promise<void>;
 }
 
+function messageOf(caught: unknown, fallback: string): string {
+  return caught instanceof Error && caught.message !== "" ? caught.message : fallback;
+}
+
 /**
  * Delete/duplicate/restore state + handlers shared by dashboard list pages.
- * Errors are handled inside the admin client; callers only track busy state.
+ *
+ * Busy state is tracked per row in a ref (the synchronous guard) mirrored into
+ * state (the render value). The previous array-based version pushed the same id
+ * twice on a double click, then had both `finally` blocks remove it — so a row
+ * re-enabled while one of its requests was still running. Failures used to be
+ * swallowed; they now land in `error` so the list can show them.
  */
 export function useResourceActions<T extends Identifiable>({
   basePath,
@@ -37,15 +56,45 @@ export function useResourceActions<T extends Identifiable>({
 }: UseResourceActionsOptions): UseResourceActionsResult<T> {
   const [deleteTarget, setDeleteTarget] = useState<T | null>(null);
   const [deleting, setDeleting] = useState(false);
-  const [duplicatingIds, setDuplicatingIds] = useState<number[]>([]);
-  const [restoringIds, setRestoringIds] = useState<number[]>([]);
+  const [error, setError] = useState<string | null>(null);
+  const deletingRef = useRef(false);
+  const busyRef = useRef<Record<RowAction, Set<number>>>({
+    duplicate: new Set(),
+    restore: new Set(),
+  });
+  const [busy, setBusy] = useState<Record<RowAction, ReadonlySet<number>>>({
+    duplicate: new Set(),
+    restore: new Set(),
+  });
 
-  const requestDelete = useCallback((item: T) => setDeleteTarget(item), []);
-  const cancelDelete = useCallback(() => setDeleteTarget(null), []);
+  const begin = useCallback((action: RowAction, id: number): boolean => {
+    if (busyRef.current[action].has(id)) return false;
+    busyRef.current[action].add(id);
+    setBusy((current) => ({ ...current, [action]: new Set(busyRef.current[action]) }));
+    return true;
+  }, []);
+
+  const end = useCallback((action: RowAction, id: number) => {
+    busyRef.current[action].delete(id);
+    setBusy((current) => ({ ...current, [action]: new Set(busyRef.current[action]) }));
+  }, []);
+
+  const requestDelete = useCallback((item: T) => {
+    setError(null);
+    setDeleteTarget(item);
+  }, []);
+
+  const cancelDelete = useCallback(() => {
+    // A dismissed dialog must not leave its failure on the list banner.
+    setDeleteTarget(null);
+    setError(null);
+  }, []);
 
   const confirmDelete = useCallback(async () => {
-    if (!deleteTarget) return;
+    if (!deleteTarget || deletingRef.current) return;
     const target = deleteTarget;
+    deletingRef.current = true;
+    setError(null);
     setDeleting(true);
     try {
       await adminDelete(basePath, target.id);
@@ -53,52 +102,59 @@ export function useResourceActions<T extends Identifiable>({
       // the dialog only when it still shows the item this request deleted.
       setDeleteTarget((current) => (current?.id === target.id ? null : current));
       refetch();
-    } catch {
-      // Error handled by admin client
+    } catch (caught) {
+      // Keep the dialog open so the operator can retry or cancel.
+      setError(messageOf(caught, "Gagal menghapus. Coba lagi."));
     } finally {
+      deletingRef.current = false;
       setDeleting(false);
     }
   }, [basePath, deleteTarget, refetch]);
 
-  const duplicate = useCallback(
-    async (item: T) => {
-      setDuplicatingIds((ids) => [...ids, item.id]);
+  const runRowAction = useCallback(
+    async (action: RowAction, id: number, run: () => Promise<unknown>, fallback: string) => {
+      if (!begin(action, id)) return;
+      setError(null);
       try {
-        await adminDuplicate(basePath, item.id);
+        await run();
         refetch();
-      } catch {
-        // Error handled by admin client
+      } catch (caught) {
+        setError(messageOf(caught, fallback));
       } finally {
-        // Drop only this request's entry — an earlier completion must not
-        // re-enable a row whose request is still pending.
-        setDuplicatingIds((ids) => ids.filter((id) => id !== item.id));
+        end(action, id);
       }
     },
-    [basePath, refetch],
+    [begin, end, refetch],
+  );
+
+  const duplicate = useCallback(
+    (item: T) =>
+      runRowAction(
+        "duplicate",
+        item.id,
+        () => adminDuplicate(basePath, item.id),
+        "Gagal menduplikat. Coba lagi.",
+      ),
+    [basePath, runRowAction],
   );
 
   const restore = useCallback(
-    async (item: T) => {
-      setRestoringIds((ids) => [...ids, item.id]);
-      try {
-        await adminRestore(basePath, item.id);
-        refetch();
-      } catch {
-        // Error handled by admin client
-      } finally {
-        // Same in-flight tracking as duplicate: clear only this request's id.
-        setRestoringIds((ids) => ids.filter((id) => id !== item.id));
-      }
-    },
-    [basePath, refetch],
+    (item: T) =>
+      runRowAction(
+        "restore",
+        item.id,
+        () => adminRestore(basePath, item.id),
+        "Gagal memulihkan. Coba lagi.",
+      ),
+    [basePath, runRowAction],
   );
 
   return {
     deleteTarget,
     deleting,
-    // Most recently requested still-busy row, derived from the in-flight ids.
-    duplicatingId: duplicatingIds[duplicatingIds.length - 1] ?? null,
-    restoringId: restoringIds[restoringIds.length - 1] ?? null,
+    duplicatingIds: busy.duplicate,
+    restoringIds: busy.restore,
+    error,
     requestDelete,
     cancelDelete,
     confirmDelete,

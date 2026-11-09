@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Api\V1\Admin;
 
+use App\Enums\IntegrationRunStatus;
 use App\Models\IntegrationRun;
 use App\Models\RssItem;
 use App\Models\Setting;
@@ -210,7 +211,7 @@ class IntegrationStatusReadOnlyTest extends TestCase
 
         $stale->refresh();
         $this->assertSame(
-            'failed',
+            IntegrationRunStatus::Failed,
             $stale->status,
             'Starting a sync must still finalize a dead predecessor run.',
         );
@@ -254,7 +255,7 @@ class IntegrationStatusReadOnlyTest extends TestCase
 
         $stale->refresh();
         $this->assertSame(
-            'failed',
+            IntegrationRunStatus::Failed,
             $stale->status,
             'Starting a sync must still finalize a dead predecessor run.',
         );

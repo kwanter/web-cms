@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Api\V1\Admin;
 
+use App\Enums\IntegrationRunStatus;
 use App\Models\IntegrationRun;
 use App\Models\Setting;
 use App\Models\User;
@@ -206,7 +207,7 @@ class SippScheduleSyncEndpointTest extends TestCase
 
         $stale->refresh();
         $this->assertSame(
-            'failed',
+            IntegrationRunStatus::Failed,
             $stale->status,
             'Starting a sync must still finalize a dead predecessor run.',
         );
@@ -214,7 +215,7 @@ class SippScheduleSyncEndpointTest extends TestCase
         $this->assertStringContainsString('auto-finalized', (string) $stale->error_message);
 
         $active->refresh();
-        $this->assertSame('running', $active->status, 'A live run must not be finalized.');
+        $this->assertSame(IntegrationRunStatus::Running, $active->status, 'A live run must not be finalized.');
     }
 
     public function test_sync_with_an_available_lock_finalizes_a_stale_predecessor(): void
@@ -237,7 +238,7 @@ class SippScheduleSyncEndpointTest extends TestCase
             ->assertJsonPath('status', 'success');
 
         $stale->refresh();
-        $this->assertSame('failed', $stale->status);
+        $this->assertSame(IntegrationRunStatus::Failed, $stale->status);
         $this->assertNotNull($stale->finished_at);
         $this->assertStringContainsString('auto-finalized', (string) $stale->error_message);
     }

@@ -156,6 +156,57 @@ describe("useResourceForm", () => {
     expect(result.current.saving).toBe(false);
   });
 
+  it("setError(null) during a save cannot re-open the submit guard", async () => {
+    const { result } = renderHook(() =>
+      useResourceForm<Form>({ initial, loadErrorMessage: "load-fail", successPath: "/cms/x" }),
+    );
+
+    let resolveRun!: () => void;
+    const gate = new Promise<void>((resolve) => {
+      resolveRun = resolve;
+    });
+    const run = vi.fn().mockReturnValue(gate);
+
+    let first: Promise<void> | undefined;
+    act(() => {
+      first = result.current.submit(run);
+    });
+    // A consumer clearing the banner mid-save (e.g. an upload callback) must
+    // not reset the machine while the request is still running.
+    act(() => result.current.setError(null));
+    expect(result.current.saving).toBe(true);
+
+    let second: Promise<void> | undefined;
+    act(() => {
+      second = result.current.submit(run);
+    });
+    expect(run).toHaveBeenCalledTimes(1);
+
+    await act(async () => {
+      resolveRun();
+      await first;
+      await second;
+    });
+
+    expect(pushMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("submit: clearing a failed save removes the message from the banner", async () => {
+    const { result } = renderHook(() =>
+      useResourceForm<Form>({ initial, loadErrorMessage: "load-fail", successPath: "/cms/x" }),
+    );
+
+    await act(async () => {
+      await result.current.submit(() => Promise.reject(new Error("Boom")));
+    });
+    expect(result.current.error).toBe("Boom");
+
+    act(() => result.current.setError(null));
+
+    expect(result.current.error).toBeNull();
+    expect(result.current.saving).toBe(false);
+  });
+
   it("submit: unmount mid-save skips navigation", async () => {
     const { result, unmount } = renderHook(() =>
       useResourceForm<Form>({ initial, loadErrorMessage: "load-fail", successPath: "/cms/x" }),

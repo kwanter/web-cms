@@ -19,11 +19,11 @@ class IntegrationHealthWidget extends BaseWidget
 
         return [
             Stat::make('RSS terakhir', $rss?->finished_at?->diffForHumans() ?? 'Belum pernah')
-                ->description($rss?->status ? "Status: {$rss->status}" : 'Menunggu sinkronisasi'),
+                ->description($rss?->status ? "Status: {$rss->status->value}" : 'Menunggu sinkronisasi'),
             Stat::make('YouTube terakhir', $youtube?->finished_at?->diffForHumans() ?? 'Belum pernah')
-                ->description($youtube?->status ? "Status: {$youtube->status}" : 'Menunggu sinkronisasi'),
+                ->description($youtube?->status ? "Status: {$youtube->status->value}" : 'Menunggu sinkronisasi'),
             Stat::make('SIPP terakhir', $sipp?->finished_at?->diffForHumans() ?? 'Belum pernah')
-                ->description($sipp?->status ? "Status: {$sipp->status}" : 'Menunggu sinkronisasi'),
+                ->description($sipp?->status ? "Status: {$sipp->status->value}" : 'Menunggu sinkronisasi'),
             Stat::make('Backup terakhir', $backup['label'])
                 ->description($backup['description']),
         ];

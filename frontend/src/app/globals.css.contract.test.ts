@@ -576,3 +576,26 @@ describe("homepage chairman greeting CSS contract", () => {
     ).toContain("min-width: 0");
   });
 });
+
+describe("desktop nav disclosure CSS contract", () => {
+  const normalizeSelector = (selector: string): string =>
+    selector.replace(/\/\*[\s\S]*?\*\//g, "").trim().replace(/\s+/g, " ")
+      .replace(/\s*([+>~])\s*/g, " $1 ");
+
+  it("reveals the dropdown only through the state class, never through :hover", () => {
+    const revealRules = rules.filter((rule) =>
+      normalizeSelector(rule.selector)
+        .split(",")
+        .some((selector) => selector.trim().endsWith(".nav-dropdown")),
+    );
+
+    // Visibility has one owner: `.nav-item--open`, the same state
+    // aria-expanded reports. A `:hover` reveal made the panel visible while
+    // aria-expanded said collapsed and kept it visible after Escape.
+    expect(revealRules.length).toBeGreaterThan(0);
+    for (const rule of revealRules) {
+      expect(normalizeSelector(rule.selector)).not.toContain(":hover");
+      expect(normalizeSelector(rule.selector)).not.toContain(":focus-within");
+    }
+  });
+});

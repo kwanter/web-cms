@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { StrictMode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -330,6 +330,111 @@ describe("HomeStatistics period widget", () => {
     );
     await waitFor(() => expect(statValues().Masuk).toBe("4"));
     expect(screen.queryByText("Memuat statistik perkara…")).not.toBeInTheDocument();
+  });
+
+  it("adopts a refreshed server payload for the same period", () => {
+    const { rerender } = renderWidget();
+    expect(statValues().Masuk).toBe("12");
+
+    // The homepage is ISR-revalidated: a new payload can arrive for an already
+    // mounted widget, which used to keep the figures it booted with.
+    const refreshed: GroupedStats = {
+      keys: ["pidana"],
+      stats: {
+        pidana: [
+          stat({ case_type: "pidana", classification: "Perkara Pidana Biasa", perkara_masuk: 40, sisa: 31 }),
+        ],
+      },
+    };
+    rerender(<HomeStatistics groups={refreshed} currentPeriod="2026-10" />);
+
+    expect(statValues().Masuk).toBe("40");
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("keeps a fetched period when the parent rebuilds an equal payload", async () => {
+    fetchMock.mockResolvedValue(jsonResponse({ data: rowsFor("2026-10", "perdata", 4) }));
+    const { rerender } = render(
+      <HomeStatistics groups={{ keys: [], stats: {} }} currentPeriod="2026-10" />,
+    );
+    await waitFor(() => expect(statValues().Masuk).toBe("4"));
+
+    // Same content, fresh object identity: neither re-adopted nor refetched.
+    rerender(<HomeStatistics groups={{ keys: [], stats: {} }} currentPeriod="2026-10" />);
+
+    expect(statValues().Masuk).toBe("4");
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("does not let a late fetch response overwrite fresher props", async () => {
+    const pending = Promise.withResolvers<unknown>();
+    fetchMock.mockImplementationOnce(() => pending.promise);
+
+    const { rerender } = render(
+      <HomeStatistics groups={{ keys: [], stats: {} }} currentPeriod="2026-10" />,
+    );
+    expect(screen.getByText("Memuat statistik perkara…")).toBeInTheDocument();
+
+    const fresh: GroupedStats = {
+      keys: ["pidana"],
+      stats: {
+        pidana: [
+          stat({ case_type: "pidana", classification: "Perkara Pidana Biasa", perkara_masuk: 40, sisa: 31 }),
+        ],
+      },
+    };
+    rerender(<HomeStatistics groups={fresh} currentPeriod="2026-10" />);
+    expect(statValues().Masuk).toBe("40");
+
+    // The request began before the payload arrived. Its older figures belong to
+    // the superseded props and must never replace the fresher ones.
+    await act(async () => {
+      pending.resolve(jsonResponse({ data: rowsFor("2026-10", "perdata", 4) }));
+      await Promise.resolve();
+    });
+
+    expect(statValues().Masuk).toBe("40");
+  });
+
+  it("refetches when the clock crosses into a new month", async () => {
+    fetchMock.mockResolvedValue(jsonResponse({ data: rowsFor("2026-10", "perdata", 4) }));
+    render(<HomeStatistics groups={{ keys: [], stats: {} }} currentPeriod="2026-10" />);
+    await waitFor(() => expect(statValues().Masuk).toBe("4"));
+
+    fetchMock.mockResolvedValue(jsonResponse({ data: rowsFor("2026-11", "perdata", 9) }));
+    vi.setSystemTime(new Date("2026-11-01T00:30:00+08:00"));
+    // The widget re-reads the WITA period on focus; the settled request for the
+    // old period must not count as covering the new one.
+    fireEvent.focus(window);
+
+    await waitFor(() => expect(statValues().Masuk).toBe("9"));
+    expect(screen.getByText("Periode: November 2026")).toBeInTheDocument();
+    const urls = fetchMock.mock.calls.map(([input]) => String(input));
+    expect(urls.some((url) => url.includes("period=2026-11"))).toBe(true);
+  });
+
+  it("stops loading and offers a retry when the request never settles", async () => {
+    vi.useFakeTimers();
+    // A real fetch rejects on abort; the mock has to honour the signal or the
+    // deadline would have nothing to act on.
+    fetchMock.mockImplementationOnce(
+      (_input, init) =>
+        new Promise((_resolve, reject) => {
+          init?.signal?.addEventListener("abort", () =>
+            reject(new DOMException("Aborted", "AbortError")),
+          );
+        }),
+    );
+    render(<HomeStatistics groups={{ keys: [], stats: {} }} currentPeriod="2026-10" />);
+    expect(screen.getByText("Memuat statistik perkara…")).toBeInTheDocument();
+
+    await act(async () => {
+      vi.advanceTimersByTime(15_000);
+      await Promise.resolve();
+    });
+
+    expect(screen.getByRole("alert")).toHaveTextContent("Gagal memuat statistik perkara.");
+    expect(screen.getByRole("button", { name: "Coba Lagi" })).toBeInTheDocument();
   });
 
   it("aborts the in-flight request when the widget unmounts", async () => {

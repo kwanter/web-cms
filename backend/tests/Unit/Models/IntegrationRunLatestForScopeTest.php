@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Models;
 
+use App\Enums\IntegrationRunStatus;
 use App\Models\IntegrationRun;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -41,6 +42,6 @@ class IntegrationRunLatestForScopeTest extends TestCase
             $latest->is($newer),
             'latestFor must return the higher id when started_at ties on second precision.',
         );
-        $this->assertSame('failed', $latest->status, 'Sanity: returned row carries the newer row status.');
+        $this->assertSame(IntegrationRunStatus::Failed, $latest->status, 'Sanity: returned row carries the newer row status.');
     }
 }

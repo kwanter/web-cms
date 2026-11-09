@@ -17,6 +17,8 @@ interface ResourceDeleteDialogProps {
   title: string;
   description: ReactNode;
   deleting: boolean;
+  /** Failure from the last confirm attempt; the list banner sits behind the modal. */
+  error?: string | null;
   onCancel: () => void;
   onConfirm: () => void;
 }
@@ -26,6 +28,7 @@ export function ResourceDeleteDialog({
   title,
   description,
   deleting,
+  error,
   onCancel,
   onConfirm,
 }: ResourceDeleteDialogProps) {
@@ -43,6 +46,11 @@ export function ResourceDeleteDialog({
           <DialogTitle>{title}</DialogTitle>
           <DialogDescription>{description}</DialogDescription>
         </DialogHeader>
+        {error ? (
+          <p role="alert" className="rounded-lg bg-destructive/10 p-3 text-sm text-destructive">
+            {error}
+          </p>
+        ) : null}
         <DialogFooter>
           <Button variant="outline" onClick={onCancel} disabled={deleting}>
             Batal

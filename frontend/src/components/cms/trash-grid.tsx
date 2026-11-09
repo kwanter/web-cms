@@ -14,6 +14,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
+import { useAsyncAction } from "@/hooks/use-async-action";
 import { useAuth } from "@/hooks/use-auth";
 import {
   bulkForceDeleteGalleryItems,
@@ -36,7 +37,10 @@ export function TrashGrid({ items, onRefresh }: TrashGridProps) {
   // admin.role:admin_it); staff_humas keeps restore only.
   const canPurge = hasRole("admin_it");
   const [selectedKeys, setSelectedKeys] = useState<Set<string>>(new Set());
-  const [isDeleting, setIsDeleting] = useState(false);
+  // One purge at a time: start() refuses a second run synchronously, so a
+  // double click on the confirm button cannot fire two bulk deletes.
+  const { state: purge, start: startPurge, succeed: succeedPurge, fail: failPurge } = useAsyncAction();
+  const isDeleting = purge.status === "pending";
   // Both entry points funnel here: the bulk bar selects many items, the card
   // button selects exactly one.
   const [deleteTargets, setDeleteTargets] = useState<TrashItemSource[] | null>(null);
@@ -63,7 +67,7 @@ export function TrashGrid({ items, onRefresh }: TrashGridProps) {
       return;
     }
 
-    setIsDeleting(true);
+    if (!startPurge()) return;
     try {
       const [mediaResult, galleryResult] = await Promise.allSettled([
         mediaIds.length > 0
@@ -105,8 +109,9 @@ export function TrashGrid({ items, onRefresh }: TrashGridProps) {
       });
       setDeleteTargets(null);
       onRefresh();
-    } finally {
-      setIsDeleting(false);
+      succeedPurge();
+    } catch (caught) {
+      failPurge(caught instanceof Error ? caught.message : "Gagal menghapus permanen.");
     }
   };
 

@@ -220,4 +220,46 @@ describe("FileReplaceModal local preview", () => {
     // The reopened dialog must not be left stuck in the replacing state.
     expect(screen.getByRole("button", { name: "Ganti" })).toBeInTheDocument();
   });
+
+  it("shows why the replace failed and keeps the dialog usable", async () => {
+    vi.mocked(replaceMediaFile).mockRejectedValueOnce(new Error("Berkas melebihi 10 MB"));
+
+    const user = userEvent.setup();
+    render(renderModal());
+
+    await user.upload(
+      screen.getByLabelText("Berkas Baru"),
+      new File(["x"], "pengganti.png", { type: "image/png" }),
+    );
+    await user.click(screen.getByRole("button", { name: "Ganti" }));
+
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent("Berkas melebihi 10 MB");
+    // A failed swap must not close the dialog or lock it: the operator retries
+    // with the same pick.
+    expect(onClose).not.toHaveBeenCalled();
+    expect(screen.getByRole("button", { name: "Ganti" })).toBeEnabled();
+    expect(screen.getByLabelText("Berkas Baru")).toBeEnabled();
+  });
+
+  it("clears a failed message when another file is picked", async () => {
+    vi.mocked(replaceMediaFile).mockRejectedValueOnce(new Error("Berkas melebihi 10 MB"));
+
+    const user = userEvent.setup();
+    render(renderModal());
+
+    await user.upload(
+      screen.getByLabelText("Berkas Baru"),
+      new File(["x"], "pengganti.png", { type: "image/png" }),
+    );
+    await user.click(screen.getByRole("button", { name: "Ganti" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("Berkas melebihi 10 MB");
+
+    await user.upload(
+      screen.getByLabelText("Berkas Baru"),
+      new File(["y"], "lain.png", { type: "image/png" }),
+    );
+
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
 });

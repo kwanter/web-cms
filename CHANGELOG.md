@@ -28,6 +28,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Stop the trash purge, file rename, metadata save, RSS source save, and PDF
+  preview from starting twice. Each now runs its write through the shared
+  action machine, so two clicks in the same frame send one request.
+- Type the integration and import run statuses. `integration_runs.status` and
+  `import_runs.status` are backed enums cast on the models, so a typo can no
+  longer invent a state; the columns and the JSON responses are unchanged.
+- Stop the attachment-insert dialog and the gallery batch editor from starting
+  a second upload while one is in flight. Both run their submit through the
+  shared action machine, so two clicks in the same frame send one request and
+  the busy state cannot get stuck.
+- Let the editor's primary action follow the record's own status. A draft still
+  publishes, but a record set to Scheduled keeps that status instead of being
+  forced to Published by every save, and the button reads Publish / Jadwalkan /
+  Update accordingly.
+- Retire the second submit guard. `use-resource-form` now runs its save through
+  the same `idle | pending | succeeded | failed` machine as the settings hook,
+  so `submittingRef` is gone; a double click still sends one request, a failed
+  load still does not block saving, and create mode still submits immediately.
 - Run Playwright E2E tests against the locally installed Helium browser
   instead of a cloud Chromium session. `E2E_BROWSER_EXECUTABLE` overrides the
   executable, and hosts without Helium fall back to Playwright's bundled
@@ -83,6 +101,79 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- End the case-statistics loading state when the request never answers. The
+  fetch now has a 15 second deadline, so a stalled connection reaches the error
+  state with its retry button instead of spinning forever.
+- Close the mobile menu when the layout switches to desktop, and close it in the
+  same render as a route change. The old close waited on a dynamic `react-dom`
+  import, so it was neither synchronous nor cancellable, and a drawer left open
+  across the 1280px breakpoint covered the desktop navigation while the page
+  stayed inert.
+- Recover when the translation provider script never answers. A blocked script
+  that fires neither `load` nor `error` used to leave the language control
+  disabled for the life of the page; the load now has a deadline and a retry
+  injects a fresh script.
+- Show refreshed case statistics. The homepage statistics widget resolved its
+  figures once at mount, so a revalidated payload reaching the same page kept
+  the old numbers; it now follows the current props, keeps a fetched period
+  across equal re-renders, and refetches when the clock rolls into a new month.
+- Make the desktop navigation dropdown report what it shows. The panel was
+  revealed by CSS `:hover` while `aria-expanded` followed React state, so it
+  was visible but announced collapsed during the hover delay, and Escape left
+  it on screen. State is now the only owner, and a pending hover open is
+  cancelled by Escape, an outside click, or a toggle close.
+- Stop the banner carousels rotating when nobody asked them to. The sidebar
+  innovation banner and the application carousel now share the homepage
+  slider's playback governor, so they pause while the tab is hidden, while
+  hovered or focused, and under reduced motion; manual navigation stops
+  autoplay until it is resumed. `useRotatingIndex` no longer accepts an
+  interval, so an ungated timer cannot be reintroduced.
+- Send an out-of-range public page to the last real page. A stale bookmark or a
+  hand-edited `?page=` used to render an empty listing, gallery, or schedule —
+  and the schedule hid its own pagination behind the empty slice, so there was
+  no way back. Page numbers are now parsed defensively (`?page=abc` no longer
+  reaches the API as `NaN`), clamped to the backend's last page, and the
+  schedule keeps its Previous/Next controls when a page has no rows.
+- Explain a failed file replacement. The dialog used to log the error and
+  re-enable itself, leaving the operator unable to tell a rejected file from a
+  slow one; it now shows the message and keeps the pick so a retry is one click.
+- Recover from an expired CSRF token. The cached `sanctum/csrf-cookie`
+  bootstrap is now dropped when the XSRF cookie disappears or a write answers
+  419, so one stale token no longer makes every later save fail.
+- Keep the operator on the dashboard when the session cannot be verified. A
+  failed session read (backend down, network error) used to look like a logout
+  and bounced to the login page even though the cookie was still valid; the
+  shell now shows a "Tidak dapat memverifikasi sesi" screen with a retry, and
+  only an authoritative "no session" answer clears the session.
+- Reject a scheduled post or page that has no publish date. Such a row was
+  accepted and then never promoted by the scheduler, so it stayed invisible
+  forever. The API now answers 422 on `published_at`, and the editor disables
+  the schedule action with the same reason until a date is set.
+- Publish a scheduled record immediately instead of leaving it invisible. The
+  public query hides future dates, so publishing a scheduled record used to
+  store a status of Published with a date still in the future — live in the CMS
+  and absent from the site. A publish now sets the date to the current time.
+- Show list action failures instead of swallowing them. Delete, duplicate, and
+  restore errors now reach the operator: the delete dialog renders the message
+  inside itself because the list banner sits behind the modal, and row actions
+  report through the banner when no dialog is open. Each row keeps its own busy
+  state until its own request settles, so two rows can run at once and a double
+  click sends a single request.
+- Prevent a double click on a settings form from sending two PUTs. The shared
+  settings hook now runs its write through one `idle | pending | succeeded |
+  failed` machine whose `start` transition is illegal while pending, so a
+  second submit in the same tick is a no-op. The slider settings page drops its
+  local in-flight ref and its `message === SUCCESS_MESSAGE` check in favour of
+  the hook's `status`. Visible behaviour is otherwise unchanged.
+- Keep unsaved editor work protected for the whole save, not just before it.
+  The Page/Post lifecycle now tracks activity, dirtiness, and outcome
+  separately, so the beforeunload prompt and the dashboard navigation guard no
+  longer disappear while a save is running or after it fails. Concurrent saves
+  coalesce onto one request, an edit made during a save is never overwritten by
+  that save's response, a slow load no longer replaces text typed meanwhile,
+  a save before the record loads is refused instead of creating a duplicate,
+  and a save that finishes after the editor was left no longer navigates.
+  See `docs/state-machines.md` for the inventory and the remaining adoption map.
 - Uploaded editor images keep their full size and the image inspector's
   width/height now take effect. A lone `figure.wp-block-image` is no longer
   auto-wrapped into a default 3-column gallery (which rendered it in one third

@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Enums\ImportRunStatus;
 use App\Jobs\ImportWordPressMedia;
 use App\Models\ImportMapping;
 use App\Models\ImportRun;
@@ -604,7 +605,7 @@ class WordPressRestImportTest extends TestCase
         $this->assertStringContainsString('https://old.test/wp-content/uploads/2026/05/missing.jpg', $post->content);
 
         $run = ImportRun::query()->where('source_type', 'wordpress-rest')->latest('id')->first();
-        $this->assertSame('partial', $run->status);
+        $this->assertSame(ImportRunStatus::Partial, $run->status);
         $this->assertGreaterThan(0, $run->meta_json['media_failed'] ?? 0);
         $this->assertNotEmpty($run->meta_json['missed_in_scope_urls'] ?? []);
     }
@@ -647,7 +648,7 @@ class WordPressRestImportTest extends TestCase
         $this->assertSame(0, MediaFile::query()->count());
 
         $run = ImportRun::query()->where('source_type', 'wordpress-rest')->latest('id')->first();
-        $this->assertSame('partial', $run->status);
+        $this->assertSame(ImportRunStatus::Partial, $run->status);
         $this->assertGreaterThan(0, $run->meta_json['media_failed'] ?? 0);
     }
 
@@ -1039,7 +1040,7 @@ class WordPressRestImportTest extends TestCase
         $this->assertSame(2, MediaFile::query()->count());
 
         $run = ImportRun::query()->where('source_type', 'wordpress-rest')->latest('id')->first();
-        $this->assertSame('success', $run->status, 'run must be success when both images localize');
+        $this->assertSame(ImportRunStatus::Success, $run->status, 'run must be success when both images localize');
         $this->assertEmpty($run->meta_json['missed_in_scope_urls'] ?? [], 'no source-site URLs should remain');
     }
 

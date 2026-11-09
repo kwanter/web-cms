@@ -4,6 +4,11 @@ import { ArrowLeft, CheckCircle2, Eye, ListTree, PanelRightClose, PanelRightOpen
 import Link from "next/link";
 
 import { WpPreviewMenu } from "@/components/cms/wp-editor/wp-preview-menu";
+import {
+  primarySaveLabel,
+  primarySaveStatus,
+  publicationProblem,
+} from "@/components/cms/wp-editor/wp-publication";
 import { Button } from "@/components/ui/button";
 
 import type { WpEditorDocument, WpSaveState, WpStatus } from "@/components/cms/wp-editor/wp-editor-types";
@@ -14,6 +19,11 @@ export function WpEditorTopbar({ document, listViewOpen, saveState, sidebarOpen,
   // not the dashboard.
   const backHref = document.type === "page" ? "/cms/dashboard/pages" : "/cms/dashboard/posts";
   const stateLabel = saveState === "saving" ? "Saving…" : saveState === "saved" ? "Saved" : "Unsaved";
+  const busy = saveState === "saving" || saveState === "loading";
+  // The primary action follows the record's own status. Before this, every
+  // click forced "published", so a status picked in the sidebar (Scheduled)
+  // was silently overwritten and could never be saved.
+  const primaryProblem = publicationProblem(document);
   const focusQuickInserter = () => window.document.getElementById("wp-quick-inserter")?.scrollIntoView({ block: "center", behavior: "smooth" });
 
   return (
@@ -38,9 +48,9 @@ export function WpEditorTopbar({ document, listViewOpen, saveState, sidebarOpen,
           </span>
           <WpPreviewMenu onPreview={onPreview} />
           {document.status !== "published" ? (
-            <Button className="shrink-0" disabled={saveState === "saving" || saveState === "loading"} size="sm" type="button" variant="outline" onClick={() => onSave("draft")}><Save className="mr-2 size-4" />Save draft</Button>
+            <Button className="shrink-0" disabled={busy} size="sm" type="button" variant="outline" onClick={() => onSave("draft")}><Save className="mr-2 size-4" />Save draft</Button>
           ) : null}
-          <Button className="shrink-0" disabled={saveState === "saving" || saveState === "loading"} size="sm" type="button" onClick={() => onSave("published")}>{document.status === "published" ? "Update" : "Publish"}</Button>
+          <Button className="shrink-0" disabled={busy || primaryProblem !== null} size="sm" title={primaryProblem ?? undefined} type="button" onClick={() => onSave(primarySaveStatus(document.status))}>{primarySaveLabel(document.status)}</Button>
           <Button aria-pressed={sidebarOpen} aria-label="Toggle settings" className={sidebarOpen ? "bg-slate-900 text-white hover:bg-slate-800" : ""} size="icon" type="button" variant={sidebarOpen ? "default" : "outline"} onClick={onToggleSidebar}>
             {sidebarOpen ? <PanelRightClose className="size-4" /> : <PanelRightOpen className="size-4" />}
           </Button>

@@ -55,15 +55,7 @@ export function ScheduleScreen({ data }: { data: ScheduleScreenData }) {
               )}
             </div>
             {data.items.length > 0 ? (
-              <>
-                <ScheduleCardList items={data.items} />
-                {data.pagination && data.pagination.lastPage > 1 && (
-                  <SchedulePagination
-                    currentPage={data.pagination.currentPage}
-                    lastPage={data.pagination.lastPage}
-                  />
-                )}
-              </>
+              <ScheduleCardList items={data.items} />
             ) : data.hasFilters ? (
               <div className="embed-placeholder">
                 <p>Tidak ada jadwal sidang yang cocok dengan filter saat ini.</p>
@@ -72,6 +64,14 @@ export function ScheduleScreen({ data }: { data: ScheduleScreenData }) {
               <div className="embed-placeholder">
                 <p>Belum ada jadwal sidang tersinkron untuk ditampilkan.</p>
               </div>
+            )}
+            {/* Outside the item branch: an empty slice must still offer a way
+                back to a page that has rows. */}
+            {data.pagination && data.pagination.lastPage > 1 && (
+              <SchedulePagination
+                currentPage={data.pagination.currentPage}
+                lastPage={data.pagination.lastPage}
+              />
             )}
           </SurfaceCard>
         </div>

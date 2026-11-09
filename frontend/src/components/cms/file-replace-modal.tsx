@@ -32,6 +32,9 @@ export function FileReplaceModal({ file, isOpen, onClose, onUpdate }: FileReplac
   // longer owns the pending state and leave it to whatever replaced it.
   const [pendingRequestId, setPendingRequestId] = useState<number | null>(null);
   const [localPreview, setLocalPreview] = useState<string | null>(null);
+  // A failed swap used to reach console.error only: the dialog re-enabled with
+  // no explanation. The message now renders above the footer.
+  const [error, setError] = useState<string | null>(null);
   // Mirrors `localPreview` for the async paths, which may run after a re-render.
   const localPreviewRef = useRef<string | null>(null);
   // Invalidates an in-flight replacement when the dialog closes or the pick
@@ -53,6 +56,7 @@ export function FileReplaceModal({ file, isOpen, onClose, onUpdate }: FileReplac
     // neither close this dialog nor keep it locked once it lands.
     requestId.current += 1;
     setPendingRequestId(null);
+    setError(null);
     setPreview(next && next.type.startsWith('image/') ? createObjectUrl(next) : null);
     setSelectedFile(next);
   };
@@ -63,6 +67,7 @@ export function FileReplaceModal({ file, isOpen, onClose, onUpdate }: FileReplac
     const activeRequest = requestId.current + 1;
     requestId.current = activeRequest;
     setPendingRequestId(activeRequest);
+    setError(null);
     try {
       await replaceMediaFile(file.id, selectedFile, keepMetadata);
       // The swap happened on the server, so the caller still needs a refresh.
@@ -70,8 +75,14 @@ export function FileReplaceModal({ file, isOpen, onClose, onUpdate }: FileReplac
       if (requestId.current !== activeRequest) return;
       setPreview(null);
       onClose();
-    } catch (error) {
-      console.error('Failed to replace:', error);
+    } catch (caught) {
+      // A superseded request must not paint the dialog that replaced it.
+      if (requestId.current !== activeRequest) return;
+      setError(
+        caught instanceof Error && caught.message
+          ? caught.message
+          : 'Gagal mengganti berkas. Coba lagi.',
+      );
     } finally {
       // Only the newest request may unlock the dialog; an abandoned one leaves
       // the state owned by whatever replaced it.
@@ -84,6 +95,7 @@ export function FileReplaceModal({ file, isOpen, onClose, onUpdate }: FileReplac
     if (open) return;
     requestId.current += 1;
     setPendingRequestId(null);
+    setError(null);
     setPreview(null);
     setSelectedFile(null);
     onClose();
@@ -133,6 +145,12 @@ export function FileReplaceModal({ file, isOpen, onClose, onUpdate }: FileReplac
             </Label>
           </div>
         </div>
+
+        {error ? (
+          <p className="rounded-md bg-destructive/10 p-3 text-sm text-destructive" role="alert">
+            {error}
+          </p>
+        ) : null}
 
         <DialogFooter>
           <Button variant="outline" onClick={() => handleOpenChange(false)} disabled={isReplacing}>

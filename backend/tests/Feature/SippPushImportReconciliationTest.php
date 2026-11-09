@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature;
 
+use App\Enums\IntegrationRunStatus;
 use App\Models\IntegrationRun;
 use App\Models\SippSchedule;
 use App\Models\User;
@@ -238,7 +239,7 @@ class SippPushImportReconciliationTest extends TestCase
         $this->assertDatabaseHas('sipp_schedules', ['id' => $sentinel->id]);
         $this->assertDatabaseHas('sipp_schedules', ['id' => $collision->id]);
         $this->assertDatabaseMissing('sipp_schedules', ['case_number' => '444/Pdt.G/2026/PN.Tgt']);
-        $this->assertSame('failed', IntegrationRun::query()->sole()->status);
+        $this->assertSame(IntegrationRunStatus::Failed, IntegrationRun::query()->sole()->status);
         $this->assertTrue(Cache::lock('sipp-sync', 600)->get(), 'The failed push must release its lock.');
     }
 }

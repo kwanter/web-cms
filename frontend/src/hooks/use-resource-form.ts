@@ -3,6 +3,8 @@
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 
+import { useAsyncAction } from "@/hooks/use-async-action";
+
 import type { Dispatch, SetStateAction } from "react";
 
 export interface UseResourceFormOptions<TForm> {
@@ -47,13 +49,23 @@ export function useResourceForm<TForm>({
   const router = useRouter();
   const [form, setForm] = useState<TForm>(initial);
   const [loading, setLoading] = useState(!!load);
-  const [saving, setSaving] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  // Two error writers exist here — the loader and client-side validation — plus
+  // the save transition. `formError` wins when set so a validation message is
+  // never hidden behind a stale save failure.
+  const [formError, setFormError] = useState<string | null>(null);
+  const {
+    state: saveState,
+    start: startSave,
+    succeed: succeedSave,
+    fail: failSave,
+    reset: resetSave,
+  } = useAsyncAction();
+  const saving = saveState.status === "pending";
+  const error = formError ?? (saveState.status === "failed" ? saveState.message : null);
 
   const loadRef = useRef(load);
   const loadErrorRef = useRef(loadErrorMessage);
   const mountedRef = useRef(true);
-  const submittingRef = useRef(false);
 
   // Ref sync lives in an effect (never during render) so react-hooks/refs
   // passes. Declared before the load effect so a loadKey change always reads
@@ -84,7 +96,7 @@ export function useResourceForm<TForm>({
         if (!cancelled) setForm(data);
       })
       .catch(() => {
-        if (!cancelled) setError(loadErrorRef.current);
+        if (!cancelled) setFormError(loadErrorRef.current);
       })
       .finally(() => {
         if (!cancelled) setLoading(false);
@@ -101,32 +113,39 @@ export function useResourceForm<TForm>({
     setForm((prev) => ({ ...prev, [key]: value }));
   }, []);
 
+  const setError = useCallback(
+    (message: string | null) => {
+      setFormError(message);
+      // Clearing a dismissed save failure leaves the machine in `failed`, which
+      // would keep the message on screen. Never reset mid-flight: that would
+      // re-open the guard while a request is still running.
+      if (message === null && saveState.status === "failed") resetSave();
+    },
+    [saveState.status, resetSave],
+  );
+
   const submit = useCallback(
     async (run: () => Promise<unknown>) => {
-      // Collapse concurrent submits (e.g. double-click) into one in-flight run.
-      if (submittingRef.current) return;
-      submittingRef.current = true;
-      setSaving(true);
-      setError(null);
+      // One guard for the whole app: start() refuses while a run is pending, so
+      // a double click cannot send two requests.
+      if (!startSave()) return;
+      setFormError(null);
       try {
         await run();
+        succeedSave();
         if (!mountedRef.current) return;
         router.push(successPath);
       } catch (err) {
-        if (!mountedRef.current) return;
         if (mapSaveError) {
-          setError(mapSaveError(err));
+          failSave(mapSaveError(err));
         } else {
           // ?? semantics: any string message wins (even ""), else the fallback.
           const m = (err as { message?: unknown } | null | undefined)?.message;
-          setError(typeof m === "string" ? m : saveErrorMessage);
+          failSave(typeof m === "string" ? m : saveErrorMessage);
         }
-      } finally {
-        submittingRef.current = false;
-        if (mountedRef.current) setSaving(false);
       }
     },
-    [router, successPath, saveErrorMessage, mapSaveError],
+    [router, successPath, saveErrorMessage, mapSaveError, startSave, succeedSave, failSave],
   );
 
   return { form, setForm, setField, loading, saving, error, setError, submit };

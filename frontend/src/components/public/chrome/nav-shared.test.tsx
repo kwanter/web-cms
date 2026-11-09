@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -154,5 +154,78 @@ describe("NavBarItem collapsible submenus", () => {
     await user.click(groupToggle);
     expect(groupToggle.getAttribute("aria-expanded")).toBe("true");
     expect(leaf).toBeVisible();
+  });
+});
+
+describe("NavBarItem disclosure state is the only owner", () => {
+  const parent = item({
+    label: "Layanan",
+    href: "#",
+    children: [item({ label: "Skema", href: "/layanan/skema" })],
+  });
+
+  it("opens on hover only through state, so aria-expanded matches visibility", () => {
+    vi.useFakeTimers();
+    render(<NavBarItem item={parent} pathname="/" />);
+    const toggle = screen.getByRole("button", { name: /Layanan/ });
+    const navItem = toggle.closest(".nav-item")!;
+
+    fireEvent.mouseEnter(navItem);
+    // Inside the intent delay the panel is still closed in both places: the
+    // old CSS :hover rule revealed it while aria-expanded said collapsed.
+    expect(toggle.getAttribute("aria-expanded")).toBe("false");
+    expect(navItem.classList.contains("nav-item--open")).toBe(false);
+
+    act(() => {
+      vi.advanceTimersByTime(150);
+    });
+
+    expect(toggle.getAttribute("aria-expanded")).toBe("true");
+    expect(navItem.classList.contains("nav-item--open")).toBe(true);
+    vi.useRealTimers();
+  });
+
+  it("keeps the panel closed after Escape cancels a pending hover open", () => {
+    vi.useFakeTimers();
+    render(<NavBarItem item={parent} pathname="/" />);
+    const toggle = screen.getByRole("button", { name: /Layanan/ });
+    const navItem = toggle.closest(".nav-item")!;
+
+    fireEvent.mouseEnter(navItem);
+    act(() => {
+      vi.advanceTimersByTime(50);
+    });
+    fireEvent.keyDown(navItem, { key: "Escape" });
+    act(() => {
+      vi.advanceTimersByTime(500);
+    });
+
+    expect(toggle.getAttribute("aria-expanded")).toBe("false");
+    expect(navItem.classList.contains("nav-item--open")).toBe(false);
+    vi.useRealTimers();
+  });
+
+  it("cancels a pending hover open when a click outside closes the panel", () => {
+    vi.useFakeTimers();
+    render(<NavBarItem item={parent} pathname="/" />);
+    const toggle = screen.getByRole("button", { name: /Layanan/ });
+    const navItem = toggle.closest(".nav-item")!;
+
+    fireEvent.click(toggle);
+    expect(toggle.getAttribute("aria-expanded")).toBe("true");
+
+    fireEvent.mouseLeave(navItem);
+    fireEvent.mouseEnter(navItem);
+    act(() => {
+      vi.advanceTimersByTime(50);
+    });
+    // An outside click closes it and must also drop the scheduled reopen.
+    fireEvent.click(document.body);
+    act(() => {
+      vi.advanceTimersByTime(500);
+    });
+
+    expect(toggle.getAttribute("aria-expanded")).toBe("false");
+    vi.useRealTimers();
   });
 });

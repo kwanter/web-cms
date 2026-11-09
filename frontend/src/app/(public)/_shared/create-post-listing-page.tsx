@@ -1,5 +1,8 @@
+import { redirect } from "next/navigation";
+
 import { getHomepage, getPosts } from "@/lib/cms-client";
 import { mapListingScreenData } from "@/lib/cms-mappers";
+import { clampPage, isPastLastPage, pageHref, parsePageParam } from "@/lib/public-page";
 import { buildListingMetadata } from "@/lib/seo";
 
 import type { ListingScreenData } from "@/lib/cms-types";
@@ -36,12 +39,18 @@ export function createPostListingPage(config: PostListingConfig) {
     searchParams: Promise<{ page?: string }>;
   }) {
     const { page } = await searchParams;
-    const pageNum = Math.max(1, Number(page) || 1);
+    const requested = parsePageParam(page);
     const Screen = config.screen;
 
     const [posts, homepage] = config.includeFooterTagline
-      ? await Promise.all([getPosts(config.category, pageNum), getHomepage()])
-      : [await getPosts(config.category, pageNum), null];
+      ? await Promise.all([getPosts(config.category, requested), getHomepage()])
+      : [await getPosts(config.category, requested), null];
+
+    // A page past the end renders an empty slice with pagination that cannot
+    // lead back. Send the reader to the real last page instead.
+    if (isPastLastPage(requested, posts.last_page)) {
+      redirect(pageHref(config.basePath ?? config.screenData.prefix ?? "/", clampPage(requested, posts.last_page)));
+    }
 
     const footerTagline = config.includeFooterTagline
       ? asTagline(homepage?.settings?.tagline)

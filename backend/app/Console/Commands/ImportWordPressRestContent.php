@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands;
 
+use App\Enums\ImportRunStatus;
 use App\Support\Imports\WordPressRestImporter;
 use Illuminate\Console\Command;
 
@@ -38,9 +39,9 @@ class ImportWordPressRestContent extends Command
             'sleep_ms' => (int) $this->option('sleep-ms'),
         ]);
 
-        $this->info("WordPress REST import completed with status {$run->status}.");
+        $this->info("WordPress REST import completed with status {$run->status->value}.");
         $this->line("Imported: {$run->imported_count}, skipped: {$run->skipped_count}, failed: {$run->failed_count}");
 
-        return in_array($run->status, ['success', 'partial'], true) ? self::SUCCESS : self::FAILURE;
+        return in_array($run->status, [ImportRunStatus::Success, ImportRunStatus::Partial], true) ? self::SUCCESS : self::FAILURE;
     }
 }

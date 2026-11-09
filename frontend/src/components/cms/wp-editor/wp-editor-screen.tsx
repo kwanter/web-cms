@@ -24,7 +24,9 @@ export function WpEditorScreen({ type, id }: WpEditorScreenProps) {
   const [liveState, setLiveState] = useState<WpLiveEditorState>({ selectedBlock: null, outline: [], canUndo: false, canRedo: false });
 
   const handleSave = (status?: WpStatus) => {
-    void editor.save(status);
+    // A refused save (still loading, or an invalid status/date pair) puts its
+    // reason in the lifecycle error, which this screen renders below.
+    void editor.save(status).catch(() => undefined);
   };
 
   const toggleSidebar = () => {

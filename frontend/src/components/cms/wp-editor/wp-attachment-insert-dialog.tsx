@@ -9,6 +9,7 @@ import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { useAsyncAction } from "@/hooks/use-async-action";
 import { adminUploadAttachment } from "@/lib/cms-admin-client";
 
 import type { WpAttachmentInsertValue } from "@/lib/attachment";
@@ -27,8 +28,12 @@ export function WpAttachmentInsertDialog({ open, onOpenChange, onInsert }: { ope
   const inputRef = useRef<HTMLInputElement>(null);
   const [url, setUrl] = useState("");
   const [name, setName] = useState("");
-  const [uploading, setUploading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  // One upload at a time: start() refuses a second run synchronously, so a
+  // file picked while the first upload is in flight cannot start a parallel
+  // request. `uploading`/`error` are projections of that machine.
+  const { state: upload, start, succeed, fail, reset } = useAsyncAction();
+  const uploading = upload.status === "pending";
+  const error = upload.status === "failed" ? upload.message : null;
   const [libraryOpen, setLibraryOpen] = useState(false);
   const [libraryType, setLibraryType] = useState<"document" | "video">("document");
 
@@ -36,21 +41,20 @@ export function WpAttachmentInsertDialog({ open, onOpenChange, onInsert }: { ope
     onInsert(value);
     setUrl("");
     setName("");
-    setError(null);
+    reset();
     onOpenChange(false);
   };
 
   const handleUpload = async (file?: File) => {
     if (!file) return;
-    setUploading(true);
-    setError(null);
+    if (!start()) return;
     try {
       const uploaded = await adminUploadAttachment(file);
+      succeed();
       finish(uploaded);
     } catch (caught) {
-      setError(caught instanceof Error ? caught.message : "Gagal mengunggah berkas.");
+      fail(caught instanceof Error ? caught.message : "Gagal mengunggah berkas.");
     } finally {
-      setUploading(false);
       if (inputRef.current) inputRef.current.value = "";
     }
   };

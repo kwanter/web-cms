@@ -1,4 +1,5 @@
 import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
@@ -161,5 +162,49 @@ describe("DashboardLayout role access", () => {
         expect(isStaffDashboardPathAllowed(item.href), `${item.label} (${item.href})`).toBe(true);
       }
     }
+  });
+
+  it("offers a retry instead of redirecting when the session cannot be verified", async () => {
+    const retry = vi.fn();
+    mocks.auth.mockReturnValue({
+      user: null,
+      isLoading: false,
+      sessionStatus: "unavailable",
+      retrySessionCheck: retry,
+      logout: vi.fn(),
+      hasRole: () => false,
+    });
+
+    render(
+      <DashboardLayout>
+        <p>Berita content</p>
+      </DashboardLayout>,
+    );
+
+    expect(await screen.findByText(/Tidak dapat memverifikasi sesi/)).toBeInTheDocument();
+    expect(mocks.push).not.toHaveBeenCalled();
+    expect(screen.queryByText("Berita content")).toBeNull();
+
+    await userEvent.click(screen.getByRole("button", { name: "Coba lagi" }));
+    expect(retry).toHaveBeenCalledTimes(1);
+  });
+
+  it("still redirects to login when the backend reported no session", async () => {
+    mocks.auth.mockReturnValue({
+      user: null,
+      isLoading: false,
+      sessionStatus: "anonymous",
+      retrySessionCheck: vi.fn(),
+      logout: vi.fn(),
+      hasRole: () => false,
+    });
+
+    render(
+      <DashboardLayout>
+        <p>Berita content</p>
+      </DashboardLayout>,
+    );
+
+    await waitFor(() => expect(mocks.push).toHaveBeenCalledWith("/cms/login"));
   });
 });

@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { useAsyncAction } from "@/hooks/use-async-action";
 import { updateFileMetadata } from "@/lib/cms-admin-client";
 
 import type { AdminMediaFile } from "@/lib/cms-admin-types";
@@ -19,10 +20,12 @@ interface MetadataPanelProps {
 export function MetadataPanel({ file, onUpdate }: MetadataPanelProps) {
   const [altText, setAltText] = useState(file.alt_text || "");
   const [description, setDescription] = useState(file.description || "");
-  const [isSaving, setIsSaving] = useState(false);
+  // One save at a time: start() refuses a second run synchronously.
+  const { state: save, start: startSave } = useAsyncAction();
+  const isSaving = save.status === "pending";
 
   async function handleSave() {
-    setIsSaving(true);
+    if (!startSave()) return;
     try {
       await updateFileMetadata(file.id, {
         alt_text: altText || undefined,
@@ -31,8 +34,6 @@ export function MetadataPanel({ file, onUpdate }: MetadataPanelProps) {
       onUpdate();
     } catch (error) {
       console.error("Failed to update metadata:", error);
-    } finally {
-      setIsSaving(false);
     }
   }
 

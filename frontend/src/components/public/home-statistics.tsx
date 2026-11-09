@@ -86,18 +86,39 @@ function resolveInitialView(
   return { view: { status: "loading", period: currentPeriod }, needsFetch: true };
 }
 
+/**
+ * A request that never settles (stalled connection, a proxy that drops the
+ * response) would otherwise leave the panel on its loading placeholder with no
+ * way back — the retry button only exists in the error state.
+ */
+const STATISTICS_TIMEOUT_MS = 15_000;
+
 async function fetchCaseStatistics(period: string, signal: AbortSignal): Promise<ApiCaseStatistic[]> {
   const url = new URL("/api/public/case-statistics", window.location.origin);
   url.searchParams.set("period", period);
-  const response = await fetch(url.toString(), {
-    signal,
-    headers: { Accept: "application/json" },
-    credentials: "same-origin",
-  });
-  if (!response.ok) throw new Error(`Statistik request failed: ${response.status}`);
-  const payload = (await response.json()) as { data?: ApiCaseStatistic[] };
-  if (!Array.isArray(payload.data)) throw new Error("Malformed statistics payload");
-  return payload.data;
+
+  // Own controller so the caller's abort and the deadline share one signal
+  // without relying on AbortSignal.any (not available everywhere we ship).
+  const controller = new AbortController();
+  const abort = () => controller.abort();
+  if (signal.aborted) controller.abort();
+  signal.addEventListener("abort", abort, { once: true });
+  const timer = setTimeout(abort, STATISTICS_TIMEOUT_MS);
+
+  try {
+    const response = await fetch(url.toString(), {
+      signal: controller.signal,
+      headers: { Accept: "application/json" },
+      credentials: "same-origin",
+    });
+    if (!response.ok) throw new Error(`Statistik request failed: ${response.status}`);
+    const payload = (await response.json()) as { data?: ApiCaseStatistic[] };
+    if (!Array.isArray(payload.data)) throw new Error("Malformed statistics payload");
+    return payload.data;
+  } finally {
+    clearTimeout(timer);
+    signal.removeEventListener("abort", abort);
+  }
 }
 
 function subscribeToPeriodChange(onChange: () => void) {
@@ -120,39 +141,61 @@ export function HomeStatistics({
   const initialPeriod = currentPeriod ?? currentStatisticsPeriod();
   const periodNow = useSyncExternalStore(subscribeToPeriodChange, currentStatisticsPeriod, () => initialPeriod);
   const yearNow = Number(periodNow.slice(0, 4));
-  const [boot] = useState(() => resolveInitialView(groups, initialPeriod));
-  const [view, setView] = useState<StatisticsView>(boot.view);
-  const [category, setCategory] = useState(() => (boot.view.status === "ready" ? boot.view.groups.keys[0] ?? "" : ""));
+  const [category, setCategory] = useState(() => {
+    const initial = resolveInitialView(groups, initialPeriod).view;
+    return initial.status === "ready" ? initial.groups.keys[0] ?? "" : "";
+  });
   const tabRefs = useRef<(HTMLButtonElement | null)[]>([]);
   // Guards against a stale response overwriting a newer one even where
   // AbortController support is missing.
   const requestSeq = useRef(0);
   const abortRef = useRef<AbortController | null>(null);
-  const manuallySelected = useRef(false);
   const years = statisticsYearRange(yearNow);
 
-  const loadPeriod = useCallback((target: string) => {
+  // The reader took over the period: from then on server props no longer
+  // decide what is shown.
+  const [manual, setManual] = useState(false);
+  // A fetched view plus the props it was fetched for. `seq` ties it to the
+  // request that produced it, so an aborted request (unmount, StrictMode's
+  // double effect) re-arms instead of leaving the panel loading forever.
+  const [fetched, setFetched] = useState<{
+    seq: number;
+    signature: string;
+    view: StatisticsView;
+  } | null>(null);
+
+  // Resolved during render: the homepage is ISR-revalidated, so a fresh payload
+  // can reach an already-mounted instance. Storing it in state at mount (the
+  // old `boot`) meant the widget kept whatever it booted with and never fetched.
+  const signature = `${periodNow}|${JSON.stringify(groups)}`;
+  const serverResolved = resolveInitialView(groups, periodNow);
+  const view: StatisticsView =
+    fetched && (manual || fetched.signature === signature)
+      ? fetched.view
+      : serverResolved.view;
+
+  const loadPeriod = useCallback((target: string, signatureKey: string) => {
     const seq = ++requestSeq.current;
     abortRef.current?.abort();
     const controller = new AbortController();
     abortRef.current = controller;
-    setView({ status: "loading", period: target });
+    setFetched({ seq, signature: signatureKey, view: { status: "loading", period: target } });
     fetchCaseStatistics(target, controller.signal)
       .then((rows) => {
         if (seq !== requestSeq.current) return;
         const next = groupHighlightsByCaseType(rows);
-        if (next.keys.length === 0) {
-          setView({ status: "empty", period: target });
-          return;
-        }
-        setView({ status: "ready", period: target, groups: next });
-        // Keep the reader's category when the new period still has it;
-        // otherwise fall back to the first one instead of an empty panel.
-        setCategory((prev) => (next.keys.includes(prev) ? prev : next.keys[0]));
+        setFetched({
+          seq,
+          signature: signatureKey,
+          view:
+            next.keys.length === 0
+              ? { status: "empty", period: target }
+              : { status: "ready", period: target, groups: next },
+        });
       })
       .catch(() => {
         if (seq !== requestSeq.current) return;
-        setView({ status: "error", period: target });
+        setFetched({ seq, signature: signatureKey, view: { status: "error", period: target } });
       });
   }, []);
 
@@ -167,25 +210,36 @@ export function HomeStatistics({
   }, []);
 
   useEffect(() => {
-    if (!manuallySelected.current && (boot.needsFetch || boot.view.period !== periodNow)) {
-      startTransition(() => loadPeriod(periodNow));
-    }
-  }, [boot, loadPeriod, periodNow]);
+    if (manual) return;
+    // Only the missing-payload case needs a request; a supplied payload is
+    // adopted during render above.
+    if (!serverResolved.needsFetch) return;
+    // A view produced by the still-current request for these same props needs
+    // nothing. The signature clause matters: a month rollover changes the props
+    // without starting a request, so seq alone would strand the new period on
+    // its loading placeholder.
+    if (fetched && fetched.seq === requestSeq.current && fetched.signature === signature) return;
+    startTransition(() => loadPeriod(periodNow, signature));
+  }, [manual, serverResolved.needsFetch, fetched, signature, periodNow, loadPeriod]);
 
   const month = Number(view.period.slice(5, 7));
   const year = Number(view.period.slice(0, 4));
   const periodLabel = `${STATISTICS_MONTHS_ID[month - 1] ?? ""} ${year}`;
   const activeKeys = view.status === "ready" ? view.groups.keys : [];
-  const activeIndex = Math.max(0, activeKeys.indexOf(category));
+  // `category` is the reader's preference; the rendered category is derived, so
+  // a refreshed payload never leaves the panel pointing at a case type it no
+  // longer has.
+  const activeCategory = activeKeys.includes(category) ? category : activeKeys[0] ?? "";
+  const activeIndex = Math.max(0, activeKeys.indexOf(activeCategory));
 
   function changeMonth(nextMonth: number) {
-    manuallySelected.current = true;
-    loadPeriod(`${year}-${String(nextMonth).padStart(2, "0")}`);
+    setManual(true);
+    loadPeriod(`${year}-${String(nextMonth).padStart(2, "0")}`, signature);
   }
 
   function changeYear(nextYear: number) {
-    manuallySelected.current = true;
-    loadPeriod(`${nextYear}-${String(month).padStart(2, "0")}`);
+    setManual(true);
+    loadPeriod(`${nextYear}-${String(month).padStart(2, "0")}`, signature);
   }
 
   function handleTablistKeyDown(e: React.KeyboardEvent<HTMLDivElement>) {
@@ -214,10 +268,10 @@ export function HomeStatistics({
                     type="button"
                     role="tab"
                     id={`stat-tab-${key}`}
-                    aria-selected={key === category}
+                    aria-selected={key === activeCategory}
                     aria-controls="stat-panel"
-                    tabIndex={key === category ? 0 : -1}
-                    className={`stat-section__tab ${key === category ? "stat-section__tab--active" : ""}`}
+                    tabIndex={key === activeCategory ? 0 : -1}
+                    className={`stat-section__tab ${key === activeCategory ? "stat-section__tab--active" : ""}`}
                     onClick={() => setCategory(key)}
                   >
                     {categoryLabel(key)}
@@ -260,7 +314,7 @@ export function HomeStatistics({
       ) : view.status === "error" ? (
         <div className="home-statistics__message" role="alert">
           <p>Gagal memuat statistik perkara.</p>
-          <button type="button" onClick={() => loadPeriod(view.period)}>Coba Lagi</button>
+          <button type="button" onClick={() => loadPeriod(view.period, signature)}>Coba Lagi</button>
         </div>
       ) : view.status === "empty" ? (
         <p className="home-statistics__message" role="status">
@@ -271,10 +325,10 @@ export function HomeStatistics({
           <div
             role={view.groups.keys.length > 1 ? "tabpanel" : undefined}
             id="stat-panel"
-            aria-labelledby={view.groups.keys.length > 1 ? `stat-tab-${category}` : undefined}
+            aria-labelledby={view.groups.keys.length > 1 ? `stat-tab-${activeCategory}` : undefined}
           >
-            <StatGrid items={primaryTiles(view.groups, category)} />
-            <CaseStatisticsChart data={chartSeries(view.groups, category)} />
+            <StatGrid items={primaryTiles(view.groups, activeCategory)} />
+            <CaseStatisticsChart data={chartSeries(view.groups, activeCategory)} />
           </div>
         </>
       )}
