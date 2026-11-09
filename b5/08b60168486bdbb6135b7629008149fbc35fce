@@ -1,0 +1,16 @@
+.github/workflows/frontend.yml
+  h_00672522f4dbdd 81-82,85-90,92,100-102
+docs/audit-2026-11-09/dependency-advisories.md
+  h_00672522f4dbdd 37-57,305-312,316-334,418-438,440-451
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "b508b60168486bdbb6135b7629008149fbc35fce",
+  "prompts": {},
+  "humans": {
+    "h_00672522f4dbdd": {
+      "author": "ragrin <kwanterpepen@gmail.com>"
+    }
+  }
+}
