@@ -1,0 +1,18 @@
+backend/storage/api-specs/openapi.json
+  h_00672522f4dbdd 14306,14376-14386,14403,14481,14552-14562
+frontend/openapi.json
+  h_00672522f4dbdd 14306,14376-14386,14403,14481,14552-14562
+frontend/src/lib/generated/api-schema.ts
+  h_00672522f4dbdd 2143,2158-2163,2169,2187,2204-2209
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "4ee445eba82c3f4718222b5bc552612e971f157a",
+  "prompts": {},
+  "humans": {
+    "h_00672522f4dbdd": {
+      "author": "ragrin <kwanterpepen@gmail.com>"
+    }
+  }
+}
