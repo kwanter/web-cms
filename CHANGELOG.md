@@ -20,6 +20,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   It opens the same confirmation and reuses the bulk force-delete endpoints;
   cards that are still referenced keep the protected-item warning, and
   `staff_humas` does not see the button.
+- Offer Heading 2 through Heading 6 in the Page and Post editor block-type
+  dropdown, and add H5/H6 to the sidebar heading-level select. H4 blocks now
+  report their own level instead of falling back to "Paragraph", and the
+  published article styles H5/H6 with the same display font and colour as
+  H2–H4.
 
 ### Changed
 

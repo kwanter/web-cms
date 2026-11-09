@@ -227,3 +227,48 @@ describe("WpInlineToolbar list controls", () => {
     expect(screen.getByRole("button", { name: "Mulai nomor dari" })).toBeDisabled();
   });
 });
+
+describe("WpInlineToolbar block type choices", () => {
+  function blockTypeSelect(): HTMLSelectElement {
+    return screen.getByRole("combobox", { name: "Block type" }) as HTMLSelectElement;
+  }
+
+  it("offers paragraph and every heading level from H2 to H6", () => {
+    editor = createEditor("<p>contoh paragraf</p>");
+    render(<WpInlineToolbar editor={editor} onImage={vi.fn()} onFile={vi.fn()} />);
+
+    expect(Array.from(blockTypeSelect().options, (option) => option.textContent)).toEqual([
+      "Paragraph",
+      "Heading 2",
+      "Heading 3",
+      "Heading 4",
+      "Heading 5",
+      "Heading 6",
+    ]);
+  });
+
+  it("reports the active level for content already saved as H6", () => {
+    editor = createEditor("<h6>Judul kecil</h6>");
+    editor.commands.setTextSelection(1);
+    render(<WpInlineToolbar editor={editor} onImage={vi.fn()} onFile={vi.fn()} />);
+
+    expect(blockTypeSelect().value).toBe("heading-6");
+  });
+
+  it("applies the chosen heading level to the current block", async () => {
+    const user = userEvent.setup();
+    editor = createEditor("<p>contoh paragraf</p>");
+    editor.commands.setTextSelection(1);
+    render(<WpInlineToolbar editor={editor} onImage={vi.fn()} onFile={vi.fn()} />);
+
+    await user.selectOptions(blockTypeSelect(), "heading-5");
+
+    // StarterKit's trailing node keeps an empty paragraph after the block, so
+    // assert the converted node instead of the whole serialized document.
+    expect(editor.getJSON().content?.[0]).toMatchObject({
+      type: "heading",
+      attrs: { level: 5 },
+      content: [{ type: "text", text: "contoh paragraf" }],
+    });
+  });
+});

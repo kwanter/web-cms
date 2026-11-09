@@ -3,6 +3,7 @@
 import { AlignCenter, AlignJustify, AlignLeft, AlignRight, ArrowDown, ArrowUp, FileText, Heading2, MousePointer2, Table2, Trash2 } from "lucide-react";
 
 import { ImageSettings } from "@/components/cms/wp-editor/sidebar/image-settings";
+import { WP_TOOLBAR_HEADING_LEVELS, type WpToolbarHeadingLevel } from "@/components/cms/wp-editor/wp-inline-toolbar-state";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { isPdfAttachment, pdfEmbedToOverride } from "@/lib/attachment";
@@ -59,11 +60,11 @@ export function BlockSettings({ block, canvasRef, onReplaceImage, onOpenListView
           </div>
           {block.type === "heading" ? (
             <div className="mt-4 space-y-2">
-              <Label>Heading level</Label>
-              <select className="h-9 w-full rounded-md border border-slate-200 bg-white px-2 text-sm" value={block.level ?? 2} onChange={(event) => canvasRef.current?.setHeadingLevel(Number(event.target.value) as 2 | 3 | 4)}>
-                <option value={2}>Heading 2</option>
-                <option value={3}>Heading 3</option>
-                <option value={4}>Heading 4</option>
+              <Label htmlFor="wp-block-heading-level">Heading level</Label>
+              <select id="wp-block-heading-level" className="h-9 w-full rounded-md border border-slate-200 bg-white px-2 text-sm" value={block.level ?? 2} onChange={(event) => canvasRef.current?.setHeadingLevel(Number(event.target.value) as WpToolbarHeadingLevel)}>
+                {WP_TOOLBAR_HEADING_LEVELS.map((level) => (
+                  <option key={level} value={level}>Heading {level}</option>
+                ))}
               </select>
             </div>
           ) : null}

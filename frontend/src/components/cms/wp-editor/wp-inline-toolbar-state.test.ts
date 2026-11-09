@@ -4,6 +4,7 @@ import {
   duplicateWpBlock,
   getWpToolbarBlockType,
   getWpToolbarFontFamily,
+  getWpToolbarHeadingLevel,
   WP_FONT_FAMILIES,
 } from "@/components/cms/wp-editor/wp-inline-toolbar-state";
 
@@ -26,12 +27,30 @@ describe("getWpToolbarBlockType", () => {
     expect(getWpToolbarBlockType(editor)).toBe("heading-3");
   });
 
+  it.each([4, 5, 6] as const)("reports heading level %i when the current selection is inside it", (level) => {
+    const editor = {
+      isActive: (name: string, attrs?: { level?: number }) => name === "heading" && attrs?.level === level,
+    };
+
+    expect(getWpToolbarBlockType(editor)).toBe(`heading-${level}`);
+  });
+
   it("falls back to paragraph when no heading is active", () => {
     const editor = {
       isActive: () => false,
     };
 
     expect(getWpToolbarBlockType(editor)).toBe("paragraph");
+  });
+});
+
+describe("getWpToolbarHeadingLevel", () => {
+  it("maps the paragraph sentinel to null", () => {
+    expect(getWpToolbarHeadingLevel("paragraph")).toBeNull();
+  });
+
+  it.each([2, 3, 4, 5, 6] as const)("maps the heading-%i block type back to its level", (level) => {
+    expect(getWpToolbarHeadingLevel(`heading-${level}`)).toBe(level);
   });
 });
 

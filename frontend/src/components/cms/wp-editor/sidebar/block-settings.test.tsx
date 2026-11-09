@@ -133,3 +133,36 @@ describe("BlockSettings pdf viewer override (spec-feature-pdf-viewer-toggle §3.
     expect(screen.queryByLabelText(/pdf viewer/i)).toBeNull();
   });
 });
+
+describe("BlockSettings heading level", () => {
+  const headingBlock: WpSelectedBlock = { id: "h4", type: "heading", label: "Heading: Judul", pos: 2, level: 4 };
+
+  it("offers every heading level from H2 to H6", () => {
+    renderSidebar({}, headingBlock);
+
+    const select = screen.getByLabelText("Heading level") as HTMLSelectElement;
+    expect(Array.from(select.options, (option) => option.textContent)).toEqual([
+      "Heading 2",
+      "Heading 3",
+      "Heading 4",
+      "Heading 5",
+      "Heading 6",
+    ]);
+  });
+
+  it("shows the level of the selected heading block", () => {
+    renderSidebar({}, headingBlock);
+
+    expect((screen.getByLabelText("Heading level") as HTMLSelectElement).value).toBe("4");
+  });
+
+  it("writes the chosen level through the canvas handle", async () => {
+    const user = userEvent.setup();
+    const setHeadingLevel = vi.fn();
+    renderSidebar({ setHeadingLevel }, headingBlock);
+
+    await user.selectOptions(screen.getByLabelText("Heading level"), "5");
+
+    expect(setHeadingLevel).toHaveBeenCalledWith(5);
+  });
+});

@@ -6065,7 +6065,9 @@ body[data-contrast="yellow_black"] .ketua-page__profile-copy p:not(.ketua-page__
 
 .article-body h2,
 .article-body h3,
-.article-body h4 {
+.article-body h4,
+.article-body h5,
+.article-body h6 {
  font-family: var(--font-display), serif;
  font-weight: 600;
  color: var(--display);
@@ -6083,13 +6085,15 @@ body[data-contrast="yellow_black"] .ketua-page__profile-copy p:not(.ketua-page__
 }
 
 .article-body h4 {
- font-family: var(--font-display), serif;
- font-weight: 600;
- color: var(--display);
- margin: 1.5em 0 0.5em;
- line-height: 1.25;
- text-wrap: balance;
  font-size: 1.1em;
+}
+
+.article-body h5 {
+ font-size: 1em;
+}
+
+.article-body h6 {
+ font-size: 0.95em;
 }
 
 .article-body table {
@@ -8591,6 +8595,32 @@ body[data-contrast="yellow_black"] .ketua-page__profile-copy p:not(.ketua-page__
  font-size: 1.25rem;
  font-weight: 700;
  line-height: 1.35;
+ color: rgb(15 23 42);
+}
+
+/* H4–H6 continue the H2/H3 scale on the editor's 1.125rem body. Without these
+   rules the browser defaults (1em/0.83em/0.67em) drop H6 below the body size. */
+.wp-editor-canvas h4 {
+ margin: 0.9rem 0 0.4rem;
+ font-size: 1.125rem;
+ font-weight: 700;
+ line-height: 1.4;
+ color: rgb(15 23 42);
+}
+
+.wp-editor-canvas h5 {
+ margin: 0.85rem 0 0.35rem;
+ font-size: 1.0625rem;
+ font-weight: 700;
+ line-height: 1.45;
+ color: rgb(15 23 42);
+}
+
+.wp-editor-canvas h6 {
+ margin: 0.8rem 0 0.3rem;
+ font-size: 1rem;
+ font-weight: 700;
+ line-height: 1.5;
  color: rgb(15 23 42);
 }
 
