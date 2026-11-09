@@ -1,0 +1,386 @@
+# Dependency advisory triage — 2026-11-09
+
+Scope: the dependency state of `master` at `3b983659`. Neither lockfile was
+touched by the commits in this session:
+
+```
+$ git diff --stat a434b3cd HEAD -- frontend/package-lock.json \
+    backend/composer.lock
+(empty)
+```
+
+Every finding below therefore predates this session's work.
+
+Two separate populations, and the smaller one is the noisier:
+
+- 6 Dependabot alerts, all dev-only in `frontend/package-lock.json`.
+- 11 Composer advisories across 6 **production** Symfony packages, which
+  Dependabot never surfaced because the repo has no `.github/dependabot.yml`
+  and the alerts API only covers `frontend/package-lock.json`.
+
+The headline is not the 6 alerts. It is that the 11 Composer advisories are
+the reason the backend workflow has failed at step 1 on every commit since
+2026-11-07, skipping PHPUnit, PHPStan, Pint, Gitleaks and the API-drift
+check.
+
+## 1. Why the backend has been red
+
+```
+$ composer audit --no-interaction
+Found 11 security vulnerability advisories affecting 6 packages:
+exit=1
+```
+
+`backend.yml` runs `composer audit` as its first step, so nothing after it
+executes:
+
+| Run (sha)      | Conclusion | Failing step   |
+|----------------|------------|----------------|
+| `3b983659`     | failure    | Composer audit |
+| `a434b3cd`     | failure    | Composer audit |
+| `ef34bff5`     | failure    | Composer audit |
+| `fca24eb0`     | failure    | Composer audit |
+| last green: `8003429b`, 2026-11-07T16:18Z | success | — |
+
+So the backend has had no CI coverage for two days, and the backend changes
+pushed in this session (`fb7d55d9`: enums, publication normalisation) were
+verified only by a local `composer test` run — 1712 tests — not by CI.
+
+## 2. Composer: 11 advisories, all production dependencies
+
+None are `require-dev`. All are Symfony 7.4.x:
+
+| Package                  | Installed | Affected 7.4 window | Patched by |
+|--------------------------|-----------|---------------------|------------|
+| symfony/html-sanitizer   | 7.4.20    | `>=7.4.0,<7.4.23`   | 7.4.23     |
+| symfony/http-foundation  | 7.4.21    | `>=7.4.0,<7.4.23`   | 7.4.23     |
+| symfony/http-kernel      | 7.4.21    | `>=7.4.0,<7.4.23`   | 7.4.23     |
+| symfony/mime              | 7.4.19    | `>=7.4.0,<7.4.22`   | 7.4.22     |
+| symfony/routing          | 7.4.21    | `>=7.4.0,<7.4.23`   | 7.4.23     |
+| symfony/yaml             | 7.4.21    | `>=7.4.0,<7.4.23`   | 7.4.23     |
+
+Eleven advisories because several packages carry more than one:
+html-sanitizer 3, http-foundation 4, and one each for http-kernel, mime,
+routing, yaml.
+
+The three html-sanitizer ones matter most here, because that library
+sanitises stored rich text in the Filament panel
+(`filament/support v4.15.2 requires symfony/html-sanitizer ^7.0|^8.0`):
+
+- `PKSA-n87g-t5cn-m1yq` — `allowLinkHosts()` / `allowMediaHosts()` bypass
+  via URLs without a well-formed authority (an incomplete fix for
+  CVE-2026-45066).
+- `PKSA-wwnc-rwy3-v11m` — `srcset` / `imagesrcset` are not URL-sanitised.
+- `PKSA-4z5q-y2w8-bwqq` — the meta-refresh attribute sanitiser matches only
+  a narrow subset.
+
+This repo already treats HTML sanitisation as a load-bearing boundary: the
+post-content purifier profile was tightened in an earlier round to stop an
+attacker-supplied `storage/` SafeIframe pattern. A sanitiser bypass is the
+same class of finding, and it is reachable — stored article HTML is rendered
+on the public site.
+
+Same-family advisories on framework code we depend on directly:
+
+- `symfony/http-foundation` — path rules enforced in front of PHP bypassed
+  by appending the path; HEAD requests bypassing the `methods` option;
+  `private_ranges` trusted-proxy shortcut; client-chosen host in generated
+  URLs.
+- `symfony/http-kernel` — inline fragments letting untrusted `Forwarded`
+  headers set host and scheme.
+- `symfony/routing` — host placeholders matching the start of the path.
+- `symfony/mime` (medium) — email header injection via non-token
+  characters in MIME names.
+- `symfony/yaml` — exponential and quadratic parse times.
+
+## 3. Composer fix feasibility (proven, nothing written)
+
+```
+$ composer update symfony/html-sanitizer symfony/http-foundation \
+    symfony/http-kernel symfony/mime symfony/routing symfony/yaml \
+    --with-dependencies --dry-run
+  - Upgrading symfony/html-sanitizer (v7.4.20 => v7.4.23)
+  - Upgrading symfony/http-foundation (v7.4.21 => v7.4.23)
+  - Upgrading symfony/http-kernel (v7.4.21 => v7.4.23)
+  - Upgrading symfony/routing (v7.4.21 => v7.4.23)
+  - Upgrading symfony/yaml (v7.4.21 => v7.4.23)
+  - Upgrading symfony/mime (v7.4.19 => v7.4.22)
+```
+
+Every projected version sits at or above its patched floor, so all 11
+constraints clear — checked one by one against `affectedVersions`, not
+inferred from the trailing "Found 11 advisories" line (composer prints
+that from the still-installed tree after a dry run).
+
+Patch-level moves within Symfony 7.4: no major, no API break, no
+`composer.json` constraint change.
+
+## 4. npm: 6 Dependabot alerts, all dev-only
+
+| Sev    | Package           | Vulnerable        | Patched  | Weakness   |
+|--------|-------------------|-------------------|----------|------------|
+| high   | systeminformation | < 5.33.16         | 5.33.16  | CWE-78     |
+| medium | systeminformation | < 5.33.13         | 5.33.13  | CWE-1321   |
+| low    | systeminformation | < 5.33.14         | 5.33.14  | CWE-22/59  |
+| medium | @hono/node-server | >=1.19.10,<2.1.3  | 2.1.3    | CWE-174    |
+| medium | minimatch         | >=7.0.0,<11.0.1   | 11.0.1   | CWE-405    |
+| low    | deepmerge         | >=4.2.0,<=4.3.1   | none     | CWE-1321   |
+
+`npm audit` reports 15 records for these 6 advisories because it also counts
+dependent nodes (`shadcn`, `ts-morph`, `@typescript-eslint/*`,
+`eslint-config-next`, `@shadcn/registry`). Count root packages.
+
+Where they come from — all transitive, all dev-only:
+
+```
+systeminformation@5.33.10 <- @dotenvx/dotenvx@1.75.1 <- shadcn@4.22.1
+@hono/node-server@2.1.1   <- @modelcontextprotocol/sdk@1.32.1 <- shadcn
+deepmerge@4.3.1           <- shadcn, @shadcn/registry
+minimatch@10.2.6          <- @typescript-eslint/typescript-estree@8.70.0
+                             @ts-morph/common@0.27.0 <- ts-morph <- shadcn
+minimatch@3.1.5, @5.1.9   <- eslint, @redocly/openapi-core — outside the
+                             affected range, which starts at 7.0.0
+```
+
+No runtime module imports any of them (`grep` over `src/` and `scripts/`
+returns nothing) and none is in `dependencies`, so they are not in the
+production bundle.
+
+Reachability: `not reachable in traced flows`, for these reasons —
+
+- systeminformation: `services()` on Windows / `networkStats()` on Linux,
+  reached through the `dotenvx` CLI that `shadcn` shells out to. Nothing in
+  this app calls `shadcn` at runtime.
+- @hono/node-server: `serveStatic` double-decodes the path. The package
+  exists only inside the MCP server that `shadcn mcp` starts, which this
+  repo never starts and never configures with static middleware.
+- minimatch: DoS via a hostile glob. The patterns here are repo-authored
+  (eslint, ts-morph), not request-supplied.
+- deepmerge: prototype poisoning of a returned object, reached by `shadcn`
+  parsing registry JSON from a URL a developer typed.
+
+"Not reachable" means an attacker who is not already running these CLIs on
+a developer machine cannot trigger them. It does not mean safe.
+
+## 5. npm fix feasibility (proven, nothing written)
+
+```
+$ npm update systeminformation @hono/node-server --dry-run
+change systeminformation 5.33.10 => 5.33.19
+change @hono/node-server 2.1.1 => 2.1.6
+changed 2 packages in 2s
+```
+
+`@dotenvx/dotenvx` declares `systeminformation@^5.22.11` and
+`@modelcontextprotocol/sdk` declares
+`@hono/node-server@^1.19.9 || ^2.0.5`, so both land in range: no override,
+no new constraint, no major bump. Clears 4 of 6.
+
+Dependabot already has both moves queued as PR branches, each a lockfile-only
+diff — prefer merging them over a local `npm update`, so the change is
+reviewable and attributable:
+
+- `dependabot/npm_and_yarn/frontend/hono/node-server-2.1.6` —
+  @hono/node-server 2.1.1 to 2.1.6, four lines changed.
+- `dependabot/npm_and_yarn/frontend/systeminformation-5.33.19` —
+  systeminformation to 5.33.19, three lines changed.
+
+The other two have no version-only fix:
+
+- minimatch: patched only at 11.0.1, and every candidate parent still pins
+  `^10` — `@typescript-eslint/typescript-estree@8.72.1` (latest) declares
+  `^10.2.2`, `@ts-morph/common@0.29.0` (latest) declares `^10.0.1`. Forcing
+  11 with a nested override pushes a major into the lint toolchain for a
+  dev-only, medium, DoS-class advisory. Wait for upstream.
+- deepmerge: no patched version exists. `shadcn@4.23.0` (latest) still
+  declares `deepmerge@^4.3.1` and swaps the MCP SDK for
+  `@modelcontextprotocol/server@^2.3.1`, so bumping it removes nothing and
+  adds a node. Only removing `shadcn` from `devDependencies` deletes this
+  node — and with it systeminformation, @hono/node-server, ts-morph and
+  ts-morph's minimatch, i.e. five of six.
+
+## 6. Neither gate reports what it claims
+
+Frontend (`frontend.yml:71`):
+
+```
+npm audit --omit=dev --audit-level=high
+$ found 0 vulnerabilities
+$ echo $?
+0
+```
+
+That is the same lockfile where `npm audit` finds one high. `--omit=dev`
+excludes the entire tree these six live in, so the JS step cannot see the
+class Dependabot is flagging. It is green on a red tree.
+
+Backend (`backend.yml:129`) runs `composer audit --no-interaction`, dev
+included, and correctly fails — which is why the pipeline has been stopped
+at step 1 for two days.
+
+So `CONSTRAINTS.md`'s "0 Critical/High security findings via `npm audit`,
+`composer audit`" is enforced at one width on the PHP side and a narrower
+one on the JS side. Today the PHP half blocks everything and the JS half
+blocks nothing.
+
+Two secondary gaps:
+
+- No `.github/dependabot.yml`, so Dependabot only reads
+  `frontend/package-lock.json`. The 11 Composer advisories never became
+  alerts — they were invisible until the CI step went red.
+- A blocking first step masks every later step. A red audit means Pint,
+  PHPStan and PHPUnit never ran on `a434b3cd` or `fb7d55d9`.
+
+## 7. What was executed
+
+Decisions taken 2026-11-10: run T0 and T1, keep the frontend blocking gate at
+`--omit=dev`, and add a non-blocking full-tree audit so dev advisories are
+visible on every run.
+
+### T0 — done
+
+```
+$ composer update symfony/html-sanitizer symfony/http-foundation \
+    symfony/http-kernel symfony/mime symfony/routing symfony/yaml \
+    --with-dependencies
+  - Upgrading symfony/html-sanitizer (v7.4.20 => v7.4.23)
+  - Upgrading symfony/http-foundation (v7.4.21 => v7.4.23)
+  - Upgrading symfony/http-kernel (v7.4.21 => v7.4.23)
+  - Upgrading symfony/routing (v7.4.21 => v7.4.23)
+  - Upgrading symfony/yaml (v7.4.21 => v7.4.23)
+  - Upgrading symfony/mime (v7.4.19 => v7.4.22)
+```
+
+`composer audit --no-interaction` now prints "No security vulnerability
+advisories found" and exits 0. Backend gates run and pass locally:
+`composer test` 1712 tests / 9455 assertions, `pint --test` passed,
+`composer analyse` no errors.
+
+### T1 — done (both Dependabot PRs merged, not re-applied by hand)
+
+`#84` (`@hono/node-server` 2.1.1 to 2.1.6) and `#83` (`systeminformation`
+5.33.10 to 5.33.19) were merged as-is, so the change stays attributable to
+Dependabot rather than looking like a hand-written lockfile edit. Afterwards
+`npm audit` reports 0 high: the tree went from 15 records
+(1 high / 12 moderate / 2 low) to 13 (0 high / 11 moderate / 2 low).
+
+### T2 — done, non-blocking variant
+
+`frontend.yml` keeps `npm audit --omit=dev --audit-level=high` as the
+blocking step and gains a following "Dependency audit (dev tree, advisory
+only)" step that prints the full-tree counts and any high/critical entries
+with whether a fix exists. It cannot fail the job, because the two remaining
+advisories have no available fix. `CONSTRAINTS.md` now states which command
+is blocking and which is advisory-only, instead of naming `npm audit` as if
+one invocation covered both.
+
+### Still open
+
+T3 (minimatch, medium, no parent has moved to `^11`) and T4 (deepmerge, low,
+no patched release) are accepted and documented above. T5 (a
+`.github/dependabot.yml` so Composer advisories become alerts instead of only
+a red CI step) is not done.
+
+## 8. Plan
+
+Ordered by risk removed per unit of change. RED-first: each step names the
+check that fails before it passes.
+
+### T0 — bump the six Symfony packages (unblocks the backend pipeline)
+
+RED: `composer audit --no-interaction` exits 1 with 11 advisories, and
+`gh run list --workflow=backend.yml` shows every run since 2026-11-07
+failing at "Composer audit".
+
+GREEN:
+
+```
+cd backend
+composer update symfony/html-sanitizer symfony/http-foundation \
+  symfony/http-kernel symfony/mime symfony/routing symfony/yaml \
+  --with-dependencies
+composer audit --no-interaction   # exit 0
+composer test                     # 1712 tests, and now actually exercised
+```
+
+Then push and confirm the backend workflow reaches PHPUnit instead of
+dying at step 1. This one step also retroactively verifies `fb7d55d9`,
+which CI has never run.
+
+Risk: patch-level Symfony moves; the sanitiser, http-foundation and mime
+packages touch request/response and email paths, so `composer test` is the
+gate, not a formality.
+
+### T1 — merge the two Dependabot PRs (clears 4 of 6 npm)
+
+RED: `npm ls systeminformation @hono/node-server` reports 5.33.10 / 2.1.1
+while both are listed as affected.
+
+GREEN: merge `dependabot/npm_and_yarn/frontend/hono/node-server-2.1.6` and
+`dependabot/npm_and_yarn/frontend/systeminformation-5.33.19`; `npm audit`
+loses those four entries; `npm test` and `npm run build:validation`
+unchanged (dev-only, but the build proves it).
+
+### T2 — decide the frontend gate width
+
+RED: `npm audit --omit=dev --audit-level=high` exits 0 while
+`npm audit --audit-level=high` exits non-zero.
+
+GREEN, one of:
+
+- widen to `npm audit --audit-level=high`, accepting that dev advisories
+  now block CI — only after T1 and the written dispositions in T3/T4; or
+- keep the blocking step as-is and add a non-blocking `npm audit --json`
+  job so dev advisories appear on the run instead of only in Dependabot.
+
+Either way `CONSTRAINTS.md` must be edited to say what CI actually
+enforces, because today it promises more than the workflow does.
+
+### T3 — minimatch (medium, no upstream path)
+
+Disposition: accepted. Dev-only, DoS via repo-authored globs, no parent has
+moved to `^11` yet (`@typescript-eslint/typescript-estree@8.72.1`,
+`@ts-morph/common@0.29.0`). Record it beside the T2 gate change so the
+exception is explicit rather than invisible. Revisit when either parent
+bumps.
+
+### T4 — deepmerge (low, no patch exists)
+
+Options, in order of preference:
+
+1. Drop `shadcn` from `devDependencies`. `components.json` keeps the
+   project layout and `npx shadcn@latest add ...` still works without a
+   local install. Deletes five of six npm advisories, including T1's four.
+2. Keep it and record the disposition: low, dev-only, needs a developer to
+   paste a hostile registry URL.
+
+Do not bump `shadcn` hoping to fix it: 4.23.0 still depends on
+`deepmerge@^4.3.1`.
+
+### T5 — make Composer advisories visible to Dependabot
+
+Add `.github/dependabot.yml` with an entry for `composer` at `/backend` and
+for `npm` at `/frontend`. Today the PHP side is invisible to the alerts
+API, which is why a two-day-old red pipeline was the first signal.
+
+## 9. Evidence
+
+- `git diff --stat a434b3cd HEAD -- frontend/package-lock.json
+  backend/composer.lock` — empty; no lockfile change in this session.
+- `gh api repos/kwanter/web-cms/dependabot/alerts?state=open` — 6 alerts,
+  manifest paths all `frontend/package-lock.json`; no `dependabot.yml`.
+- `composer audit --no-interaction` / `--format=json` — 11 advisories,
+  6 packages, exit 1; `dev_requirement` false for all six in
+  `vendor/composer/installed.json`.
+- `gh run list --workflow=backend.yml` — 4 consecutive failures, all at
+  "Composer audit"; last success `8003429b` at 2026-11-07T16:18Z.
+- `composer update ... --dry-run` — the six patch moves.
+- `npm audit --json` — 15 records, 1 high / 12 moderate / 2 low.
+- `npm ls systeminformation minimatch @hono/node-server deepmerge` — the
+  parent chains.
+- `npm update ... --dry-run` — the two npm version moves.
+- `npm audit --omit=dev --audit-level=high` — `found 0 vulnerabilities`,
+  exit 0.
+- `npm view` for the latest `@typescript-eslint/typescript-estree`,
+  `@ts-morph/common` and `shadcn@4.23.0` — parents still pin the affected
+  ranges.
