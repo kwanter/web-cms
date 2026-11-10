@@ -16,6 +16,11 @@ const TABS: { key: GalleryType; label: string }[] = [
   { key: "video", label: "Video" },
 ];
 
+/** Stable identity for a gallery video across payload refreshes. */
+function videoKey(item: GalleryItemCard): string {
+  return `${item.mediaType}|${item.title}|${item.videoSrc ?? ""}`;
+}
+
 const EMPTY_COPY: Record<GalleryType, string> = {
   all: "Belum ada foto atau video dalam galeri.",
   photo: "Belum ada foto dalam galeri.",
@@ -39,21 +44,28 @@ export function GalleryViewer({
   counts: GalleryCounts;
   basePath?: string;
 }) {
-  const [activeVideo, setActiveVideo] = useState<GalleryItemCard | null>(null);
-  const [videoFailed, setVideoFailed] = useState(false);
+  // Remember the video's identity, not the object: a snapshot kept playing the
+  // old source after the page's payload changed. Deriving it each render means
+  // a video that leaves the collection closes the dialog by itself.
+  const [activeVideoKey, setActiveVideoKey] = useState<string | null>(null);
+  const [failedSrc, setFailedSrc] = useState<string | null>(null);
+  const activeVideo =
+    activeVideoKey === null
+      ? null
+      : (items.find((item) => videoKey(item) === activeVideoKey) ?? null);
+  const videoSrc = activeVideo?.videoSrc ?? "";
+  // Keyed by source so a replaced video never inherits the previous failure.
+  const videoFailed = failedSrc !== null && failedSrc === videoSrc;
 
   function openVideo(item: GalleryItemCard) {
     if (!item.videoSrc) return;
-    setVideoFailed(false);
-    setActiveVideo(item);
+    setActiveVideoKey(videoKey(item));
   }
 
   function closeVideo() {
-    setActiveVideo(null);
-    setVideoFailed(false);
+    setActiveVideoKey(null);
+    setFailedSrc(null);
   }
-
-  const videoSrc = activeVideo?.videoSrc ?? "";
 
   return (
     <div className="gallery-viewer">
@@ -106,7 +118,7 @@ export function GalleryViewer({
                 preload="metadata"
                 aria-label={activeVideo.title}
                 className="aspect-video w-full"
-                onError={() => setVideoFailed(true)}
+                onError={() => setFailedSrc(videoSrc)}
               />
               {videoFailed && <p role="alert">Video tidak dapat diputar.</p>}
             </>

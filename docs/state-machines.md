@@ -84,7 +84,7 @@ mirror is the boring version of the same idea and stays testable without React.
 | preview rejections were unhandled and silent | preview records the failure on the machine, so the banner shows |
 
 New tests: `wp-editor-lifecycle.test.ts` (8), `use-wp-editor-document.test.tsx`
-(8). Full frontend suite: 1856 passing.
+(8). Full frontend suite: 1864 passing.
 
 ### 4b. Settings form write lifecycle
 
@@ -413,6 +413,36 @@ identity normalizes onto the first survivor" after a reorder showed a
 on their slide. Mutations: deleting the `activeId` clamp turns 2 tests red,
 deleting the blocker reset turns 1 red. Suite: 1856 passing.
 
+### 6o. Selections remember an identity, not a copy
+
+Three dialogs stored a *copy* of the thing they were opened for, so a payload
+refresh underneath them kept rendering the old item: `MediaGallery`
+(`news-detail-screen.tsx`), `GalleryViewer` (`gallery-viewer.tsx`) and
+`MaklumatLightbox` (`maklumat-lightbox.tsx`).
+
+Each now stores the selection's identity and derives the object from current
+props on every render:
+
+| Component | Stored | Derived |
+|---|---|---|
+| `MediaGallery` | `type|src` (or `video_embed|embedUrl`) | dialog payload |
+| `GalleryViewer` | `mediaType|title|videoSrc` | the item, and its source |
+| `MaklumatLightbox` | the asset's `id` | the asset |
+
+Two consequences, both deliberate: an item that leaves the payload closes the
+dialog instead of showing something the page can no longer vouch for, and an
+item whose identity changed (a re-uploaded source) closes it too rather than
+playing a URL that no longer exists. A refresh that returns the same data
+leaves the dialog open.
+
+`GalleryViewer` also keyed its playback failure to the source
+(`failedSrc === videoSrc`), so a replaced video cannot inherit the previous
+one's error.
+
+Mutations, each turning its own cases red: restoring the snapshot in the
+lightbox reddens 2, in the gallery viewer 2, in the media gallery 1. Suite:
+1864 passing.
+
 ## 5. Adoption map
 
 Every item from the original inventory has landed:
@@ -489,7 +519,7 @@ Severity is about user-visible harm, not code size.
 | ~~P2~~ | ~~Mobile drawer: the route-close runs after `import("react-dom")` with no cancellation, and `mobileOpen` survives a resize to desktop~~ — **fixed, see §6k** | slow first import; resize while open | `chrome/mobile-nav.tsx` **[traced]** |
 | ~~P3~~ | ~~Slider `activeId` may point outside `usableItems` and resurrect later; `hovering`/`focusWithin` survive the section rendering `null` because the hook stays mounted~~ — **fixed, see §6n** | selected slide removed then restored; hover then empty then restore | `homepage-slider.tsx:42-67`, `use-homepage-slider-playback.ts:127-129` **[traced]** |
 | ~~P3~~ | ~~Gallery tab filters only the current page slice, and its counts are page-local, so "Belum ada foto dalam galeri" can mean "not on this page"~~ — **fixed, see §6m** | photo tab on a video-only page | `gallery-viewer.tsx:28-39,71-76` **[traced]** |
-| P3 | Detail and lightbox selections are prop snapshots: `activeMedia`, `activeVideo`, `active` keep an old item when props change under a preserved instance | props refresh while a dialog is open | `news-detail-screen.tsx:29`, `gallery-viewer.tsx:25`, `maklumat-lightbox.tsx:58` **[traced]** |
+| ~~P3~~ | ~~Detail and lightbox selections are prop snapshots: `activeMedia`, `activeVideo`, `active` keep an old item when props change under a preserved instance~~ — **fixed, see §6o** | props refresh while a dialog is open | `news-detail-screen.tsx:29`, `gallery-viewer.tsx:25`, `maklumat-lightbox.tsx:58` **[traced]** |
 | ~~P3~~ | ~~`/status` says "Data diperbarui setiap 30 detik" but only sets server ISR; an open page never refreshes itself~~ — **fixed, see §6l** | reading the page for over 30 s | `status/page.tsx:182-185` **[traced]** |
 | ~~P3~~ | ~~A pending hover-open timer is not cancelled by Escape or an outside close~~ — **fixed, see §6i** | hover then Escape within 100 ms | `chrome/nav-shared.tsx` **[traced]** |
 
