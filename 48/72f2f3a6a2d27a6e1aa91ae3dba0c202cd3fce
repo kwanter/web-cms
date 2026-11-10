@@ -1,0 +1,14 @@
+docs/state-machines.md
+  h_00672522f4dbdd 87
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "4872f2f3a6a2d27a6e1aa91ae3dba0c202cd3fce",
+  "prompts": {},
+  "humans": {
+    "h_00672522f4dbdd": {
+      "author": "ragrin <kwanterpepen@gmail.com>"
+    }
+  }
+}
