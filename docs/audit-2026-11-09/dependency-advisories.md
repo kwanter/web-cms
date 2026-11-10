@@ -372,6 +372,40 @@ independent gates going red inside one diff. Review each group by running
 `composer analyse` and `composer test` in a worktree before merging, and keep
 a grouped PR to one concern if it starts pulling toolchain majors.
 
+### Why #92 will not be repaired in place
+
+The 13 Larastan findings and the Scramble schema move are not noise to be
+silenced; they are two migrations wearing a lockfile refresh. Measured on
+that branch, `pint --test` passes (1.32.1), so the style gate is fine; the
+other two are not:
+
+- Larastan 3.14 adds rules that fire on real code: a redundant `in_array`
+  guard in `app/Support/AdminRole.php:17`, an unreachable branch in
+  `app/Support/Imports/ImportAudit.php:288` left behind by an earlier
+  refactor, `nullsafe` on a non-nullable `ImportMapping`, and always-true
+  guards in the updater's `ActivatePhase` / `RollbackPhase`. A guard the
+  analyser proves dead is either deletable or hiding a real bug — that
+  judgement belongs in a diff a reviewer reads, not in a bump.
+- Scramble 0.13.53 no longer reads the array-shape docblock on
+  `SearchController::__invoke`; it infers from the literal `[]` argument
+  instead and exports `results.items` as `string` with `minItems: 0`. The
+  contract test caught it, which is the system working.
+
+So `.github/dependabot.yml` keeps `larastan/*`, `phpstan/*`, `laravel/pint`
+and `dedoc/scramble` out of the grouped minor+patch PR — not ignored, so each
+still arrives as its own PR, but never bundled with runtime updates.
+
+Verified before shipping the rule: the remaining six runtime bumps
+(`laravel/framework` 12.71.0, `laravel/sanctum` 4.3.3,
+`sentry/sentry-laravel` 4.29.0, `laravel/boost` 2.10.4, `laravel/pail`
+1.2.7, `nunomaduro/collision` 8.9.5) in a worktree, with the toolchain left
+at Larastan 3.9.6 / Pint 1.29.1 / Scramble 0.13.40:
+
+- `pint --test`: passed
+- `phpstan analyse`: no errors
+- `phpunit`: 1721 tests, 9482 assertions, all passing
+- `composer scramble:export`: spec byte-identical, so no frontend type churn
+
 ## 8. Plan
 
 Ordered by risk removed per unit of change. RED-first: each step names the

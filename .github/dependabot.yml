@@ -10,6 +10,12 @@
 # Dependabot. Minor and patch arrive together, majors arrive alone so each gets
 # a real review. Symfony patch bumps are grouped separately because they are the
 # ones that clear security advisories.
+#
+# Static-analysis and spec tooling is kept out of the composer group. Those
+# bumps are not dependency hygiene, they are migrations: Larastan 3.14 changed
+# its rules and reported 13 findings, Scramble 0.13.53 changed how it reads an
+# array-shape docblock and moved the search schema off `object`. Each still
+# gets its own PR, so the code change it forces is visible.
 version: 2
 updates:
   - package-ecosystem: "composer"
@@ -37,6 +43,12 @@ updates:
           - "patch"
         exclude-patterns:
           - "symfony/*"
+          # Kept out of the group, not ignored: these still get a PR each, but
+          # never one that hides a code change inside a lockfile refresh.
+          - "larastan/*"
+          - "phpstan/*"
+          - "laravel/pint"
+          - "dedoc/scramble"
 
   - package-ecosystem: "npm"
     directory: "/frontend"
