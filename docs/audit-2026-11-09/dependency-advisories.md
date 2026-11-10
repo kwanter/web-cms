@@ -426,6 +426,23 @@ merges:
 
 Each needs its own PR where the failing tests are read, not a grouped bump.
 
+### Rejected: `@types/node` 26 (#106)
+
+`@types/node` types one Node.js **major**, so the dependency that matters is the
+runtime, not npm's latest. This repo pins Node 22 in three places: the CI matrix
+(`frontend.yml`), the release workflow, and the cPanel Node.js app the frontend
+ships to. Bumping the types to 26 would typecheck code against APIs Node 22 does
+not have — the failure would appear in production, not in `tsc`.
+
+Role swapped for evidence: the bump is *green*. In a worktree of current
+`master` with `@types/node` 26.6.6 (and `undici-types` 8.9.0), `tsc --noEmit`,
+`eslint .`, 1864 tests and `build:validation` all pass. Passing is exactly why
+it is the wrong merge: a types-only bump cannot fail the gate that would catch
+its only risk.
+
+So `@types/node` now ignores major updates in `.github/dependabot.yml` and rides
+along with the runtime. Minor and patch releases still arrive.
+
 ### Tracked follow-up: the Larastan migration (done)
 
 Landed on the Dependabot branch for #105 together with the bump: every
