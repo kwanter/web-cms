@@ -10,6 +10,7 @@ use App\Support\LikePattern;
 use App\Support\Media\MediaUsageResolver;
 use App\Support\SafeFilename;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletingScope;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
@@ -441,7 +442,16 @@ class MediaFileService
      * Build the full usage payload for a MediaFile (posts, pages, collections,
      * total reference count, and safety flag).
      *
-     * @return array{file: MediaFile, usage: array{posts: Collection, pages: Collection, collections: Collection}, total_references: int, safe_to_delete: bool}
+     * @return array{
+     *     file: MediaFile,
+     *     usage: array{
+     *         posts: Collection<int, array{id: int, title: string, post_type: string}>,
+     *         pages: Collection<int, array{id: int, title: string, post_type: 'page'}>,
+     *         collections: Collection<int, array{id: int, name: string}>,
+     *     },
+     *     total_references: int,
+     *     safe_to_delete: bool,
+     * }
      */
     public function usageData(MediaFile $mediaFile): array
     {
@@ -456,7 +466,12 @@ class MediaFileService
 
         // Get pages using this file (subset of posts filtered by type)
         $pages = $posts->filter(fn (array $post) => ($post['post_type'] ?? '') === 'page');
-        $collections = $mediaFile->collections->map(fn ($col) => ['id' => $col->id, 'name' => $col->name]);
+        // The relation hands back base Model instances, so read the two
+        // attributes we actually use instead of guessing at properties.
+        $collections = $mediaFile->collections->map(fn (Model $col) => [
+            'id' => (int) $col->getAttribute('id'),
+            'name' => (string) $col->getAttribute('name'),
+        ]);
 
         return [
             'file' => $mediaFile,
