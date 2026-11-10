@@ -342,6 +342,36 @@ no patched release) are accepted and documented above. T5 (a
 `.github/dependabot.yml` so Composer advisories become alerts instead of only
 a red CI step) is not done.
 
+## 7b. First Dependabot wave, reviewed
+
+The config landed in `28d70b68` and Dependabot opened five PRs within the
+hour, with exactly the shapes the config asks for:
+
+| PR | Shape | Contents |
+|---|---|---|
+| #93 | major, single | `laravel/tinker` 2.11.1 -> 3.0.2 |
+| #92 | grouped minor+patch | 9 packages in `/backend` |
+| #89-#91 | `github-actions` | `cache`, `setup-php`, `upload-artifact` |
+
+#92 is **not mergeable as-is**. Checked in a throwaway worktree of that
+branch, with its own `composer install`:
+
+- `phpstan analyse` (Larastan 3.9.6 -> 3.14.0): **13 errors**. Most are new
+  `alreadyNarrowedType` / `nullsafe.neverNull` / `unresolvableReturnType`
+  findings, plus three stale baseline patterns (`ignore.unmatched`,
+  `ignore.count`). The bump needs a baseline refresh in the same PR.
+- `phpunit`: **1 failure**,
+  `OpenApiSpecShapeTest::search_schema_results_are_objects_not_strings` —
+  Scramble 0.13.40 -> 0.13.53 now exports the search `results` schema as
+  `string` instead of `object`. That is either a Scramble regression or a
+  spec that was always wrong; either way the committed spec and the generated
+  frontend types would change, so it needs a decision, not a rubber stamp.
+
+Lesson for the next wave: grouping keeps the PR count down but hides two
+independent gates going red inside one diff. Review each group by running
+`composer analyse` and `composer test` in a worktree before merging, and keep
+a grouped PR to one concern if it starts pulling toolchain majors.
+
 ## 8. Plan
 
 Ordered by risk removed per unit of change. RED-first: each step names the
