@@ -418,10 +418,11 @@ Module not found: Can't resolve 'shadcn/tailwind.css'
 ```
 
 Measured, in a copy of `package.json` + `package-lock.json`: dropping it
-prunes 219 packages and takes the tree from 12 audit records to 7, clearing
-`deepmerge` (low) and leaving `minimatch` (medium) untouched — it arrives
-through `@typescript-eslint/typescript-estree`, which pins `^10.2.2`. So the
-trade would have bought one low advisory for a broken stylesheet.
+prunes 219 packages and takes the tree from 12 audit records to 7 — five
+records, but only one advisory (`deepmerge`, low). The other four are extra
+paths to the same `minimatch` (medium), which survives through
+`@typescript-eslint/typescript-estree` (pins `^10.2.2`) no matter what. So
+the trade buys one low advisory for a broken stylesheet.
 
 Disposition: low, dev-only, and reachable only if a developer points the
 registry at a hostile URL and pastes the result. Accepted.
