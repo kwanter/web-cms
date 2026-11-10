@@ -356,7 +356,11 @@ hour, with exactly the shapes the config asks for:
 #92 is **not mergeable as-is**. Checked in a throwaway worktree of that
 branch, with its own `composer install`:
 
-- `phpstan analyse` (Larastan 3.9.6 -> 3.14.0): **13 errors**. Most are new
+- `phpstan analyse` (Larastan 3.9.6 -> 3.14.0): **13 errors**. PRODUCT.md is
+  explicit that "the Updater cannot be tested in CI/CD — deploy-pipeline
+  testing is manual", and two of the findings sit in `ActivatePhase` /
+  `RollbackPhase`. Editing the updater inside a lockfile refresh is out of the
+  question for that reason alone. Most are new
   `alreadyNarrowedType` / `nullsafe.neverNull` / `unresolvableReturnType`
   findings, plus three stale baseline patterns (`ignore.unmatched`,
   `ignore.count`) that no longer fire. The findings must be **fixed in code**
@@ -455,12 +459,41 @@ Stale baseline patterns to delete (the rule no longer fires):
 - `app/Support/Imports/WordPress/WordPressPostImporter.php` —
   `booleanAnd.alwaysFalse`.
 
-And for Scramble 0.13.53: it stopped reading the array-shape docblock on
-`SearchController::__invoke` and infers from the literal `[]` instead.
-Returning the array with an explicit `@return` shape — the pattern
-`GalleryController` already uses — restores the object schema exactly as
-`master` has it and drops the spurious empty-array branch. That was verified
-on the branch: `OpenApiSpecShapeTest` 6/6, search tests 7/7.
+### Scramble 0.13.53: rejected, with the full-spec evidence
+
+The search schema was the symptom, not the whole story. Exporting the full
+spec with only Scramble bumped on `master`, then diffing structurally with
+descriptions ignored:
+
+- **20 endpoints** change their response schema — `/admin/posts`,
+  `/admin/users`, `/admin/media-files/bulk-download`, `/public/homepage`,
+  `/public/rss`, `/public/search` and 14 more.
+- **10 component schemas** change: `ApplicationResource`, `CollectionResource`,
+  `GalleryItemResource`, `IntegrationRunResource`, `MediaFileResource`,
+  `MenuResource`, `RssItemResource`, `SippScheduleResource`, `Survey`,
+  `SurveyResource`.
+
+Three of those changes contradict the code:
+
+- `CollectionResource.id`: `integer` becomes `string`, but the column is
+  `$table->id()`.
+- `CollectionResource.creator`: `anyOf[UserResource, null]` collapses to a bare
+  `$ref`, but `whenLoaded()` may be absent.
+- `MediaFileResource.alt_text`: `[string, null]` becomes `string`, but the
+  column is `->nullable()`.
+
+So it is an inference regression, not a schema correction. `PR #104` is
+closed; the lockfile stays on 0.13.40. `OpenApiSpecShapeTest` only guards a
+few endpoints, which is precisely why the full-spec diff was needed — a
+targeted test would have passed while the generated frontend types went wrong.
+
+The search endpoint itself is still worth fixing on its own merits: 0.13.53
+reads the literal `[]` from the blank-term early return instead of the
+array-shape docblock. Returning the array with an explicit `@return` shape —
+the pattern `GalleryController` already uses — restores the object schema
+exactly as `master` has it and drops the spurious empty-array branch
+(`OpenApiSpecShapeTest` 6/6, search tests 7/7). That change waits until the
+generator is trustworthy.
 
 ## 8. Plan
 
