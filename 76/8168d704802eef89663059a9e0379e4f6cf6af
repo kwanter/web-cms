@@ -1,0 +1,14 @@
+docs/audit-2026-11-09/dependency-advisories.md
+  h_00672522f4dbdd 359-363,462-496
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "768168d704802eef89663059a9e0379e4f6cf6af",
+  "prompts": {},
+  "humans": {
+    "h_00672522f4dbdd": {
+      "author": "ragrin <kwanterpepen@gmail.com>"
+    }
+  }
+}
