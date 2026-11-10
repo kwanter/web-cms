@@ -407,18 +407,29 @@ bumps.
 
 ### T4 — deepmerge (low, no patch exists)
 
-Options, in order of preference:
+**Decision 2026-11-10: keep `shadcn`.** Option 1 below is not available:
+`shadcn` is not a CLI-only dev dependency. `src/app/globals.css:3` imports
+`shadcn/tailwind.css`, a 637-line `@theme inline` block of keyframes and
+tokens, so removing the package fails the build:
 
-1. Drop `shadcn` from `devDependencies`. `components.json` keeps the
-   project layout and `npx shadcn@latest add ...` still works without a
-   local install. Deletes five of six npm advisories, including T1's four.
-2. Keep it and record the disposition: low, dev-only, needs a developer to
-   paste a hostile registry URL.
+```
+Module not found: Can't resolve 'shadcn/tailwind.css'
+  in '/Users/macbook/Developer/php/web-cms/frontend/src/app'
+```
+
+Measured, in a copy of `package.json` + `package-lock.json`: dropping it
+prunes 219 packages and takes the tree from 12 audit records to 7, clearing
+`deepmerge` (low) and leaving `minimatch` (medium) untouched — it arrives
+through `@typescript-eslint/typescript-estree`, which pins `^10.2.2`. So the
+trade would have bought one low advisory for a broken stylesheet.
+
+Disposition: low, dev-only, and reachable only if a developer points the
+registry at a hostile URL and pastes the result. Accepted.
 
 Do not bump `shadcn` hoping to fix it: 4.23.0 still depends on
 `deepmerge@^4.3.1`.
 
-### T5 — dependabot.yml (version updates, not alerts)
+### T5 — dependabot.yml (version updates, not alerts) — **done**
 
 Correction to an earlier framing: `dependabot.yml` configures *version
 update* PRs. It does not create security alerts — those come from GitHub's
@@ -448,8 +459,18 @@ database lacks.
 
 The recurrence prevention that actually works is the blocking
 `composer audit` step, which fails on the Packagist advisory feed that
-updates independently of GitHub. Step ordering, described above as the fix
-to make a red audit actionable, shipped in `6710392c`: the audit now runs
+updates independently of GitHub.
+
+`.github/dependabot.yml` was added on 2026-11-10 anyway, for a different
+reason: the audit gate only speaks after a release ships, whereas version
+updates move the lockfile first. Three ecosystems, weekly for `composer`
+and `npm`, monthly for the workflows, minor and patch grouped (one PR per
+package is what makes people stop reading Dependabot), majors left alone so
+each gets a real review, and Symfony patch bumps grouped on their own
+because those are the ones that clear advisories.
+
+Step ordering, described above as the fix to make a red audit actionable,
+shipped in `6710392c`: the audit now runs
 **after** the API-drift check, with `if: always()` and its original
 `continue-on-error: ${{ github.event_name == 'pull_request' }}` expression
 untouched.

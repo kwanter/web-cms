@@ -1,0 +1,65 @@
+# Dependabot version updates.
+#
+# Not the same thing as Dependabot security alerts: alerts come from GitHub's
+# advisory database, which does not carry every Packagist advisory. The eleven
+# Symfony advisories that kept backend CI red from 2026-11-07 were absent from
+# it. Version updates keep the lockfiles moving, so `composer audit` and
+# `npm audit` stay green instead of going red only after a release ships.
+#
+# Grouped on purpose: one PR per package is what makes people stop reading
+# Dependabot. Minor and patch arrive together, majors arrive alone so each gets
+# a real review. Symfony patch bumps are grouped separately because they are the
+# ones that clear security advisories.
+version: 2
+updates:
+  - package-ecosystem: "composer"
+    directory: "/backend"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "07:00"
+      timezone: "Asia/Makassar"
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: "chore(deps)"
+    groups:
+      symfony-patch:
+        applies-to: version-updates
+        patterns:
+          - "symfony/*"
+        update-types:
+          - "minor"
+          - "patch"
+      composer-minor-patch:
+        applies-to: version-updates
+        update-types:
+          - "minor"
+          - "patch"
+        exclude-patterns:
+          - "symfony/*"
+
+  - package-ecosystem: "npm"
+    directory: "/frontend"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "07:00"
+      timezone: "Asia/Makassar"
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: "chore(deps)"
+    groups:
+      npm-minor-patch:
+        applies-to: version-updates
+        update-types:
+          - "minor"
+          - "patch"
+
+  # The workflows themselves are dependencies too.
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "monthly"
+    open-pull-requests-limit: 3
+    commit-message:
+      prefix: "chore(ci)"
