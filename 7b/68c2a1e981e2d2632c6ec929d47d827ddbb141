@@ -1,0 +1,19 @@
+docs/audit-2026-11-09/dependency-advisories.md
+  s_ba9c6d14057da6::t_040e738e710f47 429-450
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "7b68c2a1e981e2d2632c6ec929d47d827ddbb141",
+  "prompts": {},
+  "sessions": {
+    "s_ba9c6d14057da6": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a1c406-07cc-7122-8a98-85351d398166",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "ragrin <kwanterpepen@gmail.com>"
+    }
+  }
+}
