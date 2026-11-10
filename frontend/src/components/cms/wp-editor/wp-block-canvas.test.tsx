@@ -549,9 +549,14 @@ describe("WpBlockCanvas image style metadata (canvas parity with published pages
     );
 
     const image = await screen.findByAltText("Staff");
-    expect(image.getAttribute("style")).toBe(
-      "border-radius: 16px; aspect-ratio: 3 / 4; object-fit: contain; object-position: center;",
-    );
+    // Assert the declarations, not jsdom's serialization of them: jsdom 31
+    // expands a single-axis object-position to "center center", which is the
+    // same computed position. src/lib/image-style.ts is what builds the text.
+    const style = image.getAttribute("style") ?? "";
+    expect(style).toContain("border-radius: 16px;");
+    expect(style).toContain("aspect-ratio: 3 / 4;");
+    expect(style).toContain("object-fit: contain;");
+    expect(style).toMatch(/object-position: center( center)?;/);
   });
 
   it("keeps a standalone image figure out of an auto-created gallery", async () => {
