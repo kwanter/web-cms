@@ -426,6 +426,46 @@ merges:
 
 Each needs its own PR where the failing tests are read, not a grouped bump.
 
+### The release pipeline is currently unrunnable, not merely unproven
+
+`release.yml` last succeeded on 2026-10-05 (`a6960da`). On 2026-10-20,
+`033ba164` ("enforce isolated artifact targets") removed the fallback that
+derived `NEXT_PUBLIC_BACKEND_API_BASE_URL` from `PRODUCTION_API_URL` and made
+`frontend/scripts/release-origins.mjs` fail closed on every build input:
+
+    FRONTEND_URL
+    CMS_FRONTEND_URL
+    NEXT_PUBLIC_BACKEND_API_BASE_URL
+    NEXT_PUBLIC_PUBLIC_MEDIA_BASE_URL
+
+Those four were added to the build job's `env:` as `${{ vars.* }}`, but only
+`PRODUCTION_API_URL` and `UPDATER_RELEASE_SIGNING_PUBLIC_KEY` exist as
+repository variables (neither is environment-scoped; `production-release`
+holds no variables at all). So every dispatch since 2026-10-20 aborts at
+"Build frontend standalone" with `[browser-base] FAIL: FRONTEND_URL must be
+explicitly configured as an HTTPS URL` — before a single bumped action in the
+publish job runs.
+
+Verified both directions by running the guard itself against the two
+configurations (`readReleaseOrigins`, the same function the build calls):
+
+- today's config (only `PRODUCTION_API_URL`) -> fails on `FRONTEND_URL`
+- the four documented values -> passes, resolving to
+  `api.admin.pn-tanahgrogot.go.id/api/v1`, `api.pn-tanahgrogot.go.id`,
+  `admin.pn-tanahgrogot.go.id`, `pn-tanahgrogot.go.id`
+
+The values are not invented: they are `frontend/.env.production.example`, and
+they satisfy the guard's cross-checks (admin host must be `api.<cms host>`,
+media origin must equal the public API origin and sit outside the CMS cookie
+host family). Creating the four variables is the precondition for the draft
+dispatch that would exercise checkout v7 / upload v7 / download v8 /
+gh-release v3; until then the action bumps have no execution path at all.
+
+Also worth correcting in the workflow: `build`'s comment says the environment
+"Requires manual approval for production releases", but
+`production-release` has **no** protection rules — a dispatch starts
+immediately. Either add the required-reviewer rule or drop the claim.
+
 ### Merged: the workflow action majors (#100-#102)
 
 `actions/checkout` 4.2.2 -> 7.0.1, `actions/download-artifact` 4.3.0 -> 8.0.2
