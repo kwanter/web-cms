@@ -1,0 +1,22 @@
+CHANGELOG.md
+  h_00672522f4dbdd 104-107
+docs/state-machines.md
+  h_00672522f4dbdd 87,390-415,490
+frontend/src/components/public/homepage-slider.test.tsx
+  h_00672522f4dbdd 409-412,509-526,982-1016,1043-1046
+frontend/src/components/public/homepage-slider.tsx
+  h_00672522f4dbdd 60-69
+frontend/src/components/public/use-homepage-slider-playback.ts
+  h_00672522f4dbdd 131-140
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "a8ea818c501502c7be2016817fff22e8a43e1136",
+  "prompts": {},
+  "humans": {
+    "h_00672522f4dbdd": {
+      "author": "ragrin <kwanterpepen@gmail.com>"
+    }
+  }
+}
