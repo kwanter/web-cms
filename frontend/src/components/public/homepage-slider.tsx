@@ -57,6 +57,16 @@ export function HomepageSlider({ section }: { section?: HomepageSliderSection | 
     setAnnouncing(false);
   }
 
+  // A slide can leave the collection while it is still the remembered
+  // identity — removed upstream, or its image failed. Clamping the render
+  // alone would resurrect it the moment the same slide came back, so move the
+  // memory onto a slide that exists. Both branches are guarded by a change, so
+  // they settle on the next render instead of looping.
+  if (usableItems.length > 0 && !usableItems.some((item) => item.id === activeId)) {
+    setActiveId(usableItems[0]!.id);
+    setAnnouncing(false);
+  }
+
   // Failed identities never seen in the current collection cannot matter:
   // prune them so the failure state stays bounded by the live props.
   if (failedIdentities.size > 0) {

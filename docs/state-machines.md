@@ -84,7 +84,7 @@ mirror is the boring version of the same idea and stays testable without React.
 | preview rejections were unhandled and silent | preview records the failure on the machine, so the banner shows |
 
 New tests: `wp-editor-lifecycle.test.ts` (8), `use-wp-editor-document.test.tsx`
-(8). Full frontend suite: 1854 passing.
+(8). Full frontend suite: 1856 passing.
 
 ### 4b. Settings form write lifecycle
 
@@ -387,6 +387,32 @@ badges `Semua 16 · Foto 13 · Video 3`; clicking **Video** moved to
 badges. Deactivating the videos then loading `?type=video` produced "Belum ada
 video dalam galeri." with a `0` badge — the case the old code got wrong.
 
+### 6n. Slider memory and the blocker that outlived the slides
+
+Two small leaks in the homepage slider, both of the same shape: state that
+remembered something the props no longer said.
+
+`activeId` was only reset when *no* usable slide remained. If the remembered
+slide left a non-empty collection — removed upstream, or its image failed —
+the render clamped to the first survivor but the memory stayed on the absent
+id, so the same slide coming back became active again without a click.
+`activeId` now moves to the first survivor as soon as it is missing from
+`usableItems`, so the reader keeps looking at the slide they were shown and a
+refetch cannot yank the view. `hovering` and `focusWithin` had the same
+problem one layer down: the slider unmounts its own markup while
+`useHomepageSliderPlayback` stays mounted, so no `mouseleave` or `blur` ever
+arrives and a blocker set just before the slides vanished kept autoplay off for
+the rest of the page's life. The hook now clears both while `count < 2`.
+
+Both resets run during render, guarded by an actual change, so they settle on
+the next pass instead of looping — the pattern the slider already used.
+
+One existing test pinned the old behaviour's side effect ("the removed active
+identity normalizes onto the first survivor" after a reorder showed a
+*different* slide than the reader was on); it now asserts that the reader stays
+on their slide. Mutations: deleting the `activeId` clamp turns 2 tests red,
+deleting the blocker reset turns 1 red. Suite: 1856 passing.
+
 ## 5. Adoption map
 
 Every item from the original inventory has landed:
@@ -461,7 +487,7 @@ Severity is about user-visible harm, not code size.
 | ~~P2~~ | ~~Statistics ignores refreshed server props~~ — **fixed, see §6j** | RSC refresh without a remount | `home-statistics.tsx` **[traced]** |
 | ~~P2~~ | ~~The statistics browser fetch has no deadline~~ — **fixed, see §6k** | a request that never settles | `home-statistics.tsx` **[traced]** |
 | ~~P2~~ | ~~Mobile drawer: the route-close runs after `import("react-dom")` with no cancellation, and `mobileOpen` survives a resize to desktop~~ — **fixed, see §6k** | slow first import; resize while open | `chrome/mobile-nav.tsx` **[traced]** |
-| P3 | Slider `activeId` may point outside `usableItems` and resurrect later; `hovering`/`focusWithin` survive the section rendering `null` because the hook stays mounted | selected slide removed then restored; hover then empty then restore | `homepage-slider.tsx:42-67`, `use-homepage-slider-playback.ts:127-129` **[traced]** |
+| ~~P3~~ | ~~Slider `activeId` may point outside `usableItems` and resurrect later; `hovering`/`focusWithin` survive the section rendering `null` because the hook stays mounted~~ — **fixed, see §6n** | selected slide removed then restored; hover then empty then restore | `homepage-slider.tsx:42-67`, `use-homepage-slider-playback.ts:127-129` **[traced]** |
 | ~~P3~~ | ~~Gallery tab filters only the current page slice, and its counts are page-local, so "Belum ada foto dalam galeri" can mean "not on this page"~~ — **fixed, see §6m** | photo tab on a video-only page | `gallery-viewer.tsx:28-39,71-76` **[traced]** |
 | P3 | Detail and lightbox selections are prop snapshots: `activeMedia`, `activeVideo`, `active` keep an old item when props change under a preserved instance | props refresh while a dialog is open | `news-detail-screen.tsx:29`, `gallery-viewer.tsx:25`, `maklumat-lightbox.tsx:58` **[traced]** |
 | ~~P3~~ | ~~`/status` says "Data diperbarui setiap 30 detik" but only sets server ISR; an open page never refreshes itself~~ — **fixed, see §6l** | reading the page for over 30 s | `status/page.tsx:182-185` **[traced]** |

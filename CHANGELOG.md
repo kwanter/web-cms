@@ -101,6 +101,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- The homepage slider keeps its position on the slide the reader is actually
+  looking at: a slide that leaves the collection no longer becomes active again
+  when it returns, and a slider that disappears under the pointer no longer
+  leaves autoplay switched off.
 - Gallery tabs now narrow the whole collection instead of the current page:
   `?type=photo` and `?type=video` are real links, the badges count every
   public item, paging keeps the active tab, and the empty message says what is

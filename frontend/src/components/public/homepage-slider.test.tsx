@@ -406,6 +406,10 @@ describe("homepage slider (Packet 2C manual navigation)", () => {
 });
 
 describe("homepage slider (Packet 3C autoplay playback)", () => {
+  function emptySection(): HomepageSliderSection {
+    return { autoplay: true, intervalMs: 5000, items: [] };
+  }
+
   function enabledSection(count: number, intervalMs = 5000): HomepageSliderSection {
     return {
       autoplay: true,
@@ -499,6 +503,24 @@ describe("homepage slider (Packet 3C autoplay playback)", () => {
     tick(4999);
     expect(screen.getByRole("heading", { level: 2, name: "Judul slide 1" })).toBeInTheDocument();
     tick(1);
+    expect(screen.getByRole("heading", { level: 2, name: "Judul slide 2" })).toBeInTheDocument();
+  });
+
+  it("resumes autoplay after the slides vanish under the pointer", () => {
+    stubMotionPreference(false);
+    vi.useFakeTimers();
+    const { rerender } = render(<HomepageSlider section={enabledSection(3, 5000)} />);
+
+    const region = screen.getByRole("region", { name: "Informasi beranda" });
+    fireEvent.mouseEnter(region);
+
+    // The slider unmounts its own markup while the pointer is still over it,
+    // so no mouseleave is ever delivered. The blocker must not outlive the
+    // slides, or autoplay stays off for the rest of the page's life.
+    rerender(<HomepageSlider section={emptySection()} />);
+    rerender(<HomepageSlider section={enabledSection(3, 5000)} />);
+
+    tick(5000);
     expect(screen.getByRole("heading", { level: 2, name: "Judul slide 2" })).toBeInTheDocument();
   });
 
@@ -957,6 +979,41 @@ describe("homepage slider (Packet 4B image-error recovery)", () => {
     expect(container.firstElementChild).toBeNull();
   });
 
+  it("does not resurrect a slide the reader moved away from", () => {
+    const { rerender } = render(
+      <HomepageSlider
+        section={sectionFromItems([
+          slide(1, "Judul slide 1"),
+          slide(2, "Judul slide 2"),
+          slide(3, "Judul slide 3"),
+        ])}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Slide 2 dari 3" }));
+    expect(screen.getByRole("heading", { level: 2, name: "Judul slide 2" })).toBeInTheDocument();
+
+    // Slide 2 leaves the collection: the view falls back, and the memory must
+    // move with it instead of waiting to bring slide 2 back.
+    rerender(
+      <HomepageSlider
+        section={sectionFromItems([slide(1, "Judul slide 1"), slide(3, "Judul slide 3")])}
+      />,
+    );
+    expect(screen.getByRole("heading", { level: 2, name: "Judul slide 1" })).toBeInTheDocument();
+
+    rerender(
+      <HomepageSlider
+        section={sectionFromItems([
+          slide(1, "Judul slide 1"),
+          slide(2, "Judul slide 2"),
+          slide(3, "Judul slide 3"),
+        ])}
+      />,
+    );
+    expect(screen.getByRole("heading", { level: 2, name: "Judul slide 1" })).toBeInTheDocument();
+  });
+
   it("keeps a failed identity excluded across prop reorders and removals", () => {
     const { rerender } = render(
       <HomepageSlider
@@ -983,8 +1040,10 @@ describe("homepage slider (Packet 4B image-error recovery)", () => {
     expect(screen.getByRole("button", { name: "Slide 1 dari 2" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Slide 2 dari 2" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /dari 3/ })).not.toBeInTheDocument();
-    // The removed active identity normalizes onto the first survivor.
-    expect(screen.getByRole("heading", { level: 2, name: "Judul slide 3" })).toBeInTheDocument();
+    // The reader stays on the slide they are actually looking at. The
+    // remembered identity moved off the failed slide when it failed, so a
+    // reorder cannot yank the view to a different slide.
+    expect(screen.getByRole("heading", { level: 2, name: "Judul slide 2" })).toBeInTheDocument();
 
     rerender(
       <HomepageSlider
