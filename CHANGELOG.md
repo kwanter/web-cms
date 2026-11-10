@@ -101,6 +101,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- The status page now refreshes itself every 30 seconds while the tab is
+  visible, so its "Data diperbarui setiap 30 detik" line is true; a hidden
+  tab is left alone and returning to it refreshes immediately.
 - End the case-statistics loading state when the request never answers. The
   fetch now has a 15 second deadline, so a stalled connection reaches the error
   state with its retry button instead of spinning forever.

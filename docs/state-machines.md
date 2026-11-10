@@ -314,6 +314,27 @@ Tests: two cases in `file-replace-modal.test.tsx` (message shown and dialog
 usable; message cleared on a new pick). Removing the `setError` call makes both
 fail.
 
+### 6l. Status page refresh
+
+`/status` sets `revalidate = 30` and tells the reader "Data diperbarui setiap
+30 detik". ISR refreshes what the *next* request receives; a reader who leaves
+the tab open saw numbers frozen at load time while the page promised
+otherwise.
+
+`components/status-auto-refresh.tsx` re-requests the server render on the same
+30-second cadence, so the sentence is true. Two deliberate limits: a hidden
+tab is skipped (nobody is reading it, and a court site should not poll for
+background tabs), and returning to the tab refreshes immediately so the reader
+never resumes on stale numbers.
+
+Verified in a real browser against a throwaway probe page with a 1.5 s
+interval: the server-rendered timestamp changed (`01:39:34.587Z` ->
+`01:39:37.591Z`) while `window.__noReload` survived, so it is an RSC refresh
+and not a page reload, and the URL did not change. Four unit cases in
+`status-auto-refresh.test.tsx`, each proven load-bearing by deleting the
+visibility gate, the `visibilitychange` listener, and the interval cleanup in
+turn.
+
 ## 5. Adoption map
 
 Every item from the original inventory has landed:
@@ -391,7 +412,7 @@ Severity is about user-visible harm, not code size.
 | P3 | Slider `activeId` may point outside `usableItems` and resurrect later; `hovering`/`focusWithin` survive the section rendering `null` because the hook stays mounted | selected slide removed then restored; hover then empty then restore | `homepage-slider.tsx:42-67`, `use-homepage-slider-playback.ts:127-129` **[traced]** |
 | P3 | Gallery tab filters only the current page slice, and its counts are page-local, so "Belum ada foto dalam galeri" can mean "not on this page" | photo tab on a video-only page | `gallery-viewer.tsx:28-39,71-76` **[traced]** |
 | P3 | Detail and lightbox selections are prop snapshots: `activeMedia`, `activeVideo`, `active` keep an old item when props change under a preserved instance | props refresh while a dialog is open | `news-detail-screen.tsx:29`, `gallery-viewer.tsx:25`, `maklumat-lightbox.tsx:58` **[traced]** |
-| P3 | `/status` says "Data diperbarui setiap 30 detik" but only sets server ISR; an open page never refreshes itself | reading the page for over 30 s | `status/page.tsx:182-185` **[traced]** |
+| ~~P3~~ | ~~`/status` says "Data diperbarui setiap 30 detik" but only sets server ISR; an open page never refreshes itself~~ — **fixed, see §6l** | reading the page for over 30 s | `status/page.tsx:182-185` **[traced]** |
 | ~~P3~~ | ~~A pending hover-open timer is not cancelled by Escape or an outside close~~ — **fixed, see §6i** | hover then Escape within 100 ms | `chrome/nav-shared.tsx` **[traced]** |
 
 ### 6e. Verified as not defects

@@ -10,6 +10,7 @@ import {
   WifiOff,
 } from "lucide-react";
 
+import { StatusAutoRefresh } from "@/components/status-auto-refresh";
 import StatusTile from "@/components/status-tile";
 import { fetchStatusState } from "@/lib/status-fetch";
 
@@ -183,6 +184,7 @@ export default async function StatusPage() {
         <Wifi className="h-3 w-3" />
         <span>Data diperbarui setiap 30 detik</span>
       </div>
+      <StatusAutoRefresh />
     </div>
   );
 }
