@@ -197,29 +197,12 @@ class VisitorStatsService
 
         if ($group === 'daily' && $month !== null) {
             $start = Carbon::create($year, $month, 1)->startOfDay();
-            $end = $start->copy()->endOfMonth();
 
-            return VisitorEvent::query()
-                ->whereBetween('visited_at', [$start, $end])
-                ->selectRaw('DATE(visited_at) as label')
-                ->selectRaw('COUNT(DISTINCT session_hash) as value')
-                ->groupBy('label')
-                ->orderBy('label')
-                ->get()
-                ->map(fn ($row) => ['label' => $row->label, 'value' => (int) $row->value])
-                ->all();
+            return $this->series('DATE(visited_at)', $start, $start->copy()->endOfMonth());
         }
 
         if ($group === 'daily') {
-            return VisitorEvent::query()
-                ->whereBetween('visited_at', [$yearStart, $yearEnd])
-                ->selectRaw('DATE(visited_at) as label')
-                ->selectRaw('COUNT(DISTINCT session_hash) as value')
-                ->groupBy('label')
-                ->orderBy('label')
-                ->get()
-                ->map(fn ($row) => ['label' => $row->label, 'value' => (int) $row->value])
-                ->all();
+            return $this->series('DATE(visited_at)', $yearStart, $yearEnd);
         }
 
         // Monthly breakdown for the year
@@ -227,15 +210,38 @@ class VisitorStatsService
             ? "strftime('%m', visited_at)"
             : "DATE_FORMAT(visited_at, '%m')";
 
-        return VisitorEvent::query()
-            ->whereBetween('visited_at', [$yearStart, $yearEnd])
-            ->selectRaw("{$monthExpr} as label")
+        return $this->series($monthExpr, $yearStart, $yearEnd);
+    }
+
+    /**
+     * Group distinct sessions by a date expression.
+     *
+     * Built with an explicit loop rather than map()->all() so the shape is a
+     * concrete array instead of an unresolvable collection generic.
+     *
+     * @return array<int, array{label: string, value: int}>
+     */
+    private function series(string $labelExpr, Carbon $start, Carbon $end): array
+    {
+        $rows = VisitorEvent::query()
+            ->whereBetween('visited_at', [$start, $end])
+            ->selectRaw("{$labelExpr} as label")
             ->selectRaw('COUNT(DISTINCT session_hash) as value')
             ->groupBy('label')
             ->orderBy('label')
-            ->get()
-            ->map(fn ($row) => ['label' => $row->label, 'value' => (int) $row->value])
-            ->all();
+            ->get();
+
+        $series = [];
+        foreach ($rows as $row) {
+            // selectRaw aliases are not model properties; read them through
+            // the attribute API so the analyser does not guess a column.
+            $series[] = [
+                'label' => (string) $row->getAttribute('label'),
+                'value' => (int) $row->getAttribute('value'),
+            ];
+        }
+
+        return $series;
     }
 
     private function snapshotCacheKey(Carbon $today): string

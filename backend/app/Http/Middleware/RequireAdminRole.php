@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Support\AdminRole;
 use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -25,7 +26,7 @@ class RequireAdminRole
         }
 
         // Default to all admin roles if none specified
-        $allowedRoles = $roles !== [] ? $roles : ['admin_it', 'staff_humas'];
+        $allowedRoles = $roles !== [] ? $roles : AdminRole::CONTENT_ROLES;
 
         if (! $user->is_active || ! in_array($user->role, $allowedRoles, true)) {
             return response()->json(['message' => 'Forbidden.'], 403);
