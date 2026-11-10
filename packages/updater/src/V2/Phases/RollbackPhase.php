@@ -228,11 +228,9 @@ final class RollbackPhase
             return;
         }
 
-        if ($currentStatus === LifecycleStatus::AWAITING_ROLLBACK_STOP
-            && in_array($entryStatus, [
-                LifecycleStatus::AWAITING_ROLLBACK_STOP,
-                LifecycleStatus::ROLLING_BACK_FRONTEND,
-            ], true)) {
+        // The block above returned for every other entry status, so reaching
+        // here means a rollback was already in progress.
+        if ($currentStatus === LifecycleStatus::AWAITING_ROLLBACK_STOP) {
             // F5: A rollback attempt failed. Do not strand the row in
             // AWAITING_ROLLBACK_STOP — escalate to recovery.
             DB::transaction(function () use ($updateId, $failure): void {

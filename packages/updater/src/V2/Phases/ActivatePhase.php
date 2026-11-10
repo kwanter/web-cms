@@ -422,7 +422,9 @@ final class ActivatePhase
             $this->journal->append($operationId, JournalPhase::ABORTED_PRE_SWAP, ['reason' => 'reachable_null_build']);
             throw new ControlPlaneException('Direct-origin probe is reachable without a parseable build ID; refusing activation.');
         }
-        if ($probe['reachable'] && $probe['build_id'] !== null && ! hash_equals($expectedLiveBuild, (string) $probe['build_id'])) {
+        // The reachable-without-a-build case threw above, so only the
+        // unexpected-build case is left to reject here.
+        if ($probe['reachable'] && ! hash_equals($expectedLiveBuild, (string) $probe['build_id'])) {
             $this->journal->append($operationId, JournalPhase::ABORTED_PRE_SWAP, ['reason' => 'ambiguous_reachable_build']);
             throw new ControlPlaneException('Direct-origin probe is reachable with an unexpected build ID; refusing activation.');
         }

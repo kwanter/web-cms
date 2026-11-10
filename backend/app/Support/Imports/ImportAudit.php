@@ -285,10 +285,6 @@ class ImportAudit
             return 'external_host';
         }
 
-        if ($this->sourceHost !== '' && $host === $this->sourceHost && ! str_contains($path, '/wp-content/uploads/')) {
-            return 'external_host';
-        }
-
         if (! $this->isLikelyImageUrl($url)) {
             return 'non_image_upload';
         }
