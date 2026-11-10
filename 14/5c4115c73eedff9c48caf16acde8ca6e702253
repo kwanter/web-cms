@@ -1,0 +1,14 @@
+.github/workflows/probe-gates.yml
+  h_00672522f4dbdd 1-29
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "145c4115c73eedff9c48caf16acde8ca6e702253",
+  "prompts": {},
+  "humans": {
+    "h_00672522f4dbdd": {
+      "author": "ragrin <kwanterpepen@gmail.com>"
+    }
+  }
+}
