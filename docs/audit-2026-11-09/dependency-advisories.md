@@ -226,9 +226,10 @@ That is the same lockfile where `npm audit` finds one high. `--omit=dev`
 excludes the entire tree these six live in, so the JS step cannot see the
 class Dependabot is flagging. It is green on a red tree.
 
-Backend (`backend.yml:129`) runs `composer audit --no-interaction`, dev
-included, and correctly fails — which is why the pipeline has been stopped
-at step 1 for two days.
+Backend (`backend.yml`, step 1 at the time of this audit) runs
+`composer audit --no-interaction`, dev included, and correctly fails — which
+is why the pipeline was stopped at step 1 for two days. The step has since
+moved to the end of the job; see §8.
 
 So `CONSTRAINTS.md`'s "0 Critical/High security findings via `npm audit`,
 `composer audit`" is enforced at one width on the PHP side and a narrower
@@ -448,24 +449,35 @@ database lacks.
 The recurrence prevention that actually works is the blocking
 `composer audit` step, which fails on the Packagist advisory feed that
 updates independently of GitHub. Step ordering, described above as the fix
-to make a red audit actionable, shipped in `b508b601` and its successor:
-the audit now runs **after** the API-drift check, with
-`continue-on-error: true` and `if: always()`, and the `Summary` step fails
-the job from `steps.composer-audit.outcome`.
+to make a red audit actionable, shipped in `6710392c`: the audit now runs
+**after** the API-drift check, with `if: always()` and its original
+`continue-on-error: ${{ github.event_name == 'pull_request' }}` expression
+untouched.
 
-That preserves the old semantics exactly — blocking on `push` and on the
-release pipeline, advisory on `pull_request` because a Dependabot security
-PR fixes one advisory at a time — while removing the masking. A fresh
-advisory now turns the job red at the end, with Pint, PHPStan, PHPUnit,
-Gitleaks and the drift check all having reported.
+The first attempt added a `Summary` gate driven by
+`steps.composer-audit.outcome`. That was removed: with the audit placed
+last-but-one, nothing follows it except `Summary`, which already runs
+`if: always()`, so a failing audit masks nothing and the job goes red on the
+failing step itself. Keeping the original expression instead of a hardcoded
+`continue-on-error: true` also avoids a green-with-warning audit step on
+`master` and keeps the `pull_request` carve-out as the one place that
+decides blocking versus advisory.
+
+Semantics are therefore unchanged — blocking on `push` and on the release
+pipeline, advisory on `pull_request` because a Dependabot security PR fixes
+one advisory at a time — with the masking gone.
 
 Proven in real GitHub Actions rather than assumed: a throwaway branch
-carried a two-job probe of the same shape. In the failing job the gate step
-failed but the following "later gate" step still ran, and the summary step
-failed the job; in the control job a passing gate left the job green. The
-branch was deleted afterwards. The summary logic was also exercised
-locally for all five outcome/event combinations (`success`, `failure` on
-push, `failure` on pull_request, `skipped`, unset).
+carried a three-job probe (deleted afterwards, run 42725979076):
+
+- `gate-last` — earlier gate passes, blocking gate fails: the gate step
+  failed, **Summary still ran**, job red.
+- `early-gate-fails` — early gate fails, later step carries `if: always()`:
+  the later step **still ran**, Summary ran, job red.
+- `pr-carve-out` — `continue-on-error: true`: step annotated, **job green**.
+
+The middle case is the anti-masking property itself: a failing gate does not
+stop the steps after it when they carry `if: always()`.
 
 ## 9. Evidence
 

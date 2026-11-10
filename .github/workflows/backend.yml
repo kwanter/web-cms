@@ -229,51 +229,26 @@ jobs:
           DB_CONNECTION=sqlite DB_DATABASE="$SPEC_DB" composer scramble:export -- --no-interaction
           git diff --exit-code -- storage/api-specs/openapi.json
 
-      # Deliberately last, and deliberately non-blocking at the step level.
+      # Deliberately last. As step 1 it was catastrophic: a fresh advisory
+      # turned the whole job red before Pint, PHPStan, PHPUnit, Gitleaks or
+      # the drift check ever ran, so a two-day advisory window
+      # (2026-11-07 -> 2026-11-09) also hid an API-spec drift on master.
+      # Every gate must report its own result.
       #
-      # As step 1 it was catastrophic: a fresh advisory turned the whole job
-      # red before Pint, PHPStan, PHPUnit, Gitleaks or the drift check ever
-      # ran, so a two-day advisory window (2026-11-07 -> 2026-11-09) also hid
-      # an API-spec drift on master. Every gate must report its own result.
-      #
-      # The gate still bites: the Summary step below fails the job when this
-      # step fails, except on pull_request, where Dependabot security PRs fix
-      # one advisory at a time and a partial fix must not be red.
+      # Nothing follows it but the Summary, which runs `if: always()`, so a
+      # failure here masks nothing. `if: always()` on this step keeps the
+      # audit's verdict visible even when an earlier gate already failed the
+      # job. The pull_request carve-out is unchanged: Dependabot security PRs
+      # fix one advisory at a time, so a partial fix must not be red.
       - name: Composer audit
-        id: composer-audit
         if: always()
-        continue-on-error: true
+        continue-on-error: ${{ github.event_name == 'pull_request' }}
         run: composer audit --no-interaction
 
       - name: Summary
         if: always()
-        env:
-          AUDIT_OUTCOME: ${{ steps.composer-audit.outcome }}
-          EVENT_NAME: ${{ github.event_name }}
         run: |
-          {
-            echo "## Backend CI (Validation Only)"
-            echo "PHP ${{ matrix.php-version }} / ${{ matrix.db }}: composer audit, Pint, artisan caches, PHPUnit."
-            echo ""
-            echo "> ℹ️ No deployable artifact produced. Use the Release workflow for production builds."
-          } >> "$GITHUB_STEP_SUMMARY"
-
-          # The audit is non-blocking where it runs so it cannot mask the
-          # gates below it; this is where the gate actually bites.
-          case "$AUDIT_OUTCOME" in
-            success)
-              echo "composer audit: clean."
-              ;;
-            failure)
-              if [ "$EVENT_NAME" = "pull_request" ]; then
-                echo "::warning::composer audit reported advisories. Advisory on pull requests (a Dependabot PR fixes one advisory at a time); blocking on pushes to master."
-              else
-                echo "::error::composer audit reported advisories. Every other gate still ran; see the Composer audit step for the list."
-                exit 1
-              fi
-              ;;
-            *)
-              echo "::error::composer audit did not run (outcome: $AUDIT_OUTCOME)."
-              exit 1
-              ;;
-          esac
+          echo "## Backend CI (Validation Only)" >> "$GITHUB_STEP_SUMMARY"
+          echo "PHP ${{ matrix.php-version }} / ${{ matrix.db }}: composer audit, Pint, artisan caches, PHPUnit." >> "$GITHUB_STEP_SUMMARY"
+          echo "" >> "$GITHUB_STEP_SUMMARY"
+          echo "> ℹ️ No deployable artifact produced. Use the Release workflow for production builds." >> "$GITHUB_STEP_SUMMARY"
