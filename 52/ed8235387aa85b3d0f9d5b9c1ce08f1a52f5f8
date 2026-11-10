@@ -1,0 +1,28 @@
+CHANGELOG.md
+  h_00672522f4dbdd 104-106
+docs/state-machines.md
+  h_00672522f4dbdd 87,416-445,522
+frontend/src/components/gallery-viewer.test.tsx
+  h_00672522f4dbdd 170-210
+frontend/src/components/gallery-viewer.tsx
+  h_00672522f4dbdd 19-23,47-58,62,66-67,121
+frontend/src/components/maklumat-lightbox.test.tsx
+  h_00672522f4dbdd 1-70
+frontend/src/components/maklumat-lightbox.tsx
+  h_00672522f4dbdd 58-62,70,108,128
+frontend/src/components/public/news-detail-screen.test.tsx
+  h_00672522f4dbdd 1,156-196
+frontend/src/components/public/news-detail-screen.tsx
+  h_00672522f4dbdd 28-47,49-62,73,87,101,118
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "52ed8235387aa85b3d0f9d5b9c1ce08f1a52f5f8",
+  "prompts": {},
+  "humans": {
+    "h_00672522f4dbdd": {
+      "author": "ragrin <kwanterpepen@gmail.com>"
+    }
+  }
+}
