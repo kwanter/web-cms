@@ -359,7 +359,10 @@ branch, with its own `composer install`:
 - `phpstan analyse` (Larastan 3.9.6 -> 3.14.0): **13 errors**. Most are new
   `alreadyNarrowedType` / `nullsafe.neverNull` / `unresolvableReturnType`
   findings, plus three stale baseline patterns (`ignore.unmatched`,
-  `ignore.count`). The bump needs a baseline refresh in the same PR.
+  `ignore.count`) that no longer fire. The findings must be **fixed in code**
+  and those three patterns **deleted** — extending the baseline is suppression
+  insertion under CONSTRAINTS.md, and CI's baseline ratchet rejects it. See
+  "Tracked follow-up" for the file:line list.
 - `phpunit`: **1 failure**,
   `OpenApiSpecShapeTest::search_schema_results_are_objects_not_strings` —
   Scramble 0.13.40 -> 0.13.53 now exports the search `results` schema as
@@ -405,6 +408,19 @@ at Larastan 3.9.6 / Pint 1.29.1 / Scramble 0.13.40:
 - `phpstan analyse`: no errors
 - `phpunit`: 1721 tests, 9482 assertions, all passing
 - `composer scramble:export`: spec byte-identical, so no frontend type churn
+
+### Tracked follow-up: the npm majors
+
+Three npm majors fail their own CI and are waiting for migrations, not
+merges:
+
+- #95 `typescript` 5.9.3 -> 7.0.2 — a full major of type-checking changes.
+- #97 `jsdom` 26.1.0 -> 31.0.0 — three majors of DOM emulation under the
+  whole Vitest suite.
+- #98 `eslint` 9.39.5 -> 10.14.0 — drops the eslintrc format and changes
+  plugin resolution; `eslint-config-next` still targets 9.
+
+Each needs its own PR where the failing tests are read, not a grouped bump.
 
 ### Tracked follow-up: the Larastan migration
 
