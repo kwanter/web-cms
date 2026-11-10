@@ -66,6 +66,18 @@ updates:
         update-types:
           - "minor"
           - "patch"
+        exclude-patterns:
+          # Same rule as the composer group: these decide whether a gate
+          # passes, so a bump can need a code change. Kept out, not ignored.
+          - "vitest"
+          - "@vitest/*"
+          - "@playwright/test"
+          - "eslint"
+          - "eslint-*"
+          - "typescript"
+          # Owns the stylesheet globals.css imports, so its minor versions are
+          # design-token changes, not dependency hygiene.
+          - "shadcn"
 
   # The workflows themselves are dependencies too.
   - package-ecosystem: "github-actions"
