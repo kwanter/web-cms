@@ -438,10 +438,19 @@ derived `NEXT_PUBLIC_BACKEND_API_BASE_URL` from `PRODUCTION_API_URL` and made
     NEXT_PUBLIC_BACKEND_API_BASE_URL
     NEXT_PUBLIC_PUBLIC_MEDIA_BASE_URL
 
-Those four were added to the build job's `env:` as `${{ vars.* }}`, but only
+Provenance differs per key, and it matters: `NEXT_PUBLIC_BACKEND_API_BASE_URL`
+has been referenced since `0c48bb45` (2026-07-14), but until `033ba164` it
+always had a fallback — `vars.NEXT_PUBLIC_BACKEND_API_BASE_URL` when set,
+otherwise `PRODUCTION_API_URL` with `/public` stripped (`a6960da`, lines
+254-257). That is why the 2026-10-05 release went green: the variable did not
+need to exist. The other three keys are new in `033ba164` itself.
+
+So nothing was deleted; `033ba164` replaced a working derivation with four
+explicit inputs and the repository never provisioned them. Only
 `PRODUCTION_API_URL` and `UPDATER_RELEASE_SIGNING_PUBLIC_KEY` exist as
-repository variables (neither is environment-scoped; `production-release`
-holds no variables at all). So every dispatch since 2026-10-20 aborts at
+variables today (neither is environment-scoped; `production-release` holds no
+variables at all). Reverting the fallback is not the fix — the hardening is
+deliberate. So every dispatch since 2026-10-20 aborts at
 "Build frontend standalone" with `[browser-base] FAIL: FRONTEND_URL must be
 explicitly configured as an HTTPS URL` — before a single bumped action in the
 publish job runs.
@@ -457,8 +466,11 @@ configurations (`readReleaseOrigins`, the same function the build calls):
 The values are not invented: they are `frontend/.env.production.example`, and
 they satisfy the guard's cross-checks (admin host must be `api.<cms host>`,
 media origin must equal the public API origin and sit outside the CMS cookie
-host family). Creating the four variables is the precondition for the draft
-dispatch that would exercise checkout v7 / upload v7 / download v8 /
+host family — note it is the bare API origin, not the `/storage` disk URL).
+Scope them to the `production-release` environment rather than the repository:
+the build job declares that environment, and no other workflow needs
+production origins. Creating the four variables is the precondition for the
+draft dispatch that would exercise checkout v7 / upload v7 / download v8 /
 gh-release v3; until then the action bumps have no execution path at all.
 
 Also worth correcting in the workflow: `build`'s comment says the environment
