@@ -55,7 +55,11 @@ function MaklumatDialog({
 }
 
 export function MaklumatLightbox({ assets }: { assets: MaklumatAsset[] }) {
-  const [active, setActive] = useState<MaklumatAsset | null>(null);
+  // Remember which document is open, not the object: a snapshot kept showing
+  // the old image and title after the CMS payload changed underneath it.
+  // `id` is the document's real identity ("publik" | "informasi").
+  const [activeId, setActiveId] = useState<MaklumatAsset["id"] | null>(null);
+  const active = activeId === null ? null : (assets.find((asset) => asset.id === activeId) ?? null);
   const titleId = useId();
 
   useEffect(() => {
@@ -63,7 +67,7 @@ export function MaklumatLightbox({ assets }: { assets: MaklumatAsset[] }) {
 
     function handleKeyDown(event: KeyboardEvent) {
       if (event.key === "Escape") {
-        setActive(null);
+        setActiveId(null);
       }
     }
 
@@ -101,7 +105,7 @@ export function MaklumatLightbox({ assets }: { assets: MaklumatAsset[] }) {
                       <button
                         type="button"
                         className="maklumat-document-card__button"
-                        onClick={() => setActive(asset)}
+                        onClick={() => setActiveId(asset.id)}
                       >
                         Perbesar
                       </button>
@@ -121,7 +125,7 @@ export function MaklumatLightbox({ assets }: { assets: MaklumatAsset[] }) {
         })}
       </div>
 
-      <MaklumatDialog active={active} titleId={titleId} onClose={() => setActive(null)} />
+      <MaklumatDialog active={active} titleId={titleId} onClose={() => setActiveId(null)} />
     </>
   );
 }

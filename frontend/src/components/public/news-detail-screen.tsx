@@ -25,8 +25,41 @@ import type { PdfPreviewProof } from "@/lib/attachment";
 import type { MediaGalleryItem, PostDetailScreenData, QuickLink } from "@/lib/cms-types";
 import type { DetailSupporting } from "@/lib/public-supporting";
 
+type OpenableMedia = Extract<MediaGalleryItem, { type: "video_upload" | "video_embed" | "pdf_viewer" }>;
+
+/** Stable identity for one playable item across payload refreshes. */
+function mediaKey(item: OpenableMedia): string {
+  return item.type === "video_embed"
+    ? `video_embed|${item.embedUrl}`
+    : `${item.type}|${item.src}`;
+}
+
+function toDialogMedia(item: OpenableMedia): { type: 'video' | 'pdf'; src: string; title?: string } {
+  switch (item.type) {
+    case "video_embed":
+      return { type: 'video', src: item.embedUrl };
+    case "video_upload":
+      return { type: 'video', src: item.src };
+    case "pdf_viewer":
+      return { type: 'pdf', src: item.src, title: item.title };
+  }
+}
+
 function MediaGallery({ items }: { items: MediaGalleryItem[] }) {
-  const [activeMedia, setActiveMedia] = useState<{ type: 'video' | 'pdf'; src: string; title?: string } | null>(null);
+  // Remember which item is open, not a copy of it: the old copy kept rendering
+  // a source the page no longer had. The dialog payload is derived, so an item
+  // that leaves the payload closes the dialog and a replaced source is shown
+  // as it is now.
+  const [activeKey, setActiveKey] = useState<string | null>(null);
+  const activeMedia = (() => {
+    if (activeKey === null) return null;
+    const item = items.find(
+      (candidate): candidate is OpenableMedia =>
+        candidate.type !== "image" && mediaKey(candidate) === activeKey,
+    );
+
+    return item ? toDialogMedia(item) : null;
+  })();
 
   return (
     <>
@@ -37,7 +70,7 @@ function MediaGallery({ items }: { items: MediaGalleryItem[] }) {
               <button
                 key={`media-${i}`}
                 type="button"
-                onClick={() => setActiveMedia({ type: 'video', src: item.embedUrl })}
+                onClick={() => setActiveKey(mediaKey(item))}
                 className="relative aspect-video overflow-hidden rounded-md bg-gray-900 flex items-center justify-center"
               >
                 <Play className="h-8 w-8 text-white" />
@@ -51,7 +84,7 @@ function MediaGallery({ items }: { items: MediaGalleryItem[] }) {
               <button
                 key={`media-${i}`}
                 type="button"
-                onClick={() => setActiveMedia({ type: 'video', src: item.src })}
+                onClick={() => setActiveKey(mediaKey(item))}
                 className="relative aspect-video overflow-hidden rounded-md bg-gray-900 flex items-center justify-center"
               >
                 <Play className="h-8 w-8 text-white" />
@@ -65,7 +98,7 @@ function MediaGallery({ items }: { items: MediaGalleryItem[] }) {
               <button
                 key={`media-${i}`}
                 type="button"
-                onClick={() => setActiveMedia({ type: 'pdf', src: item.src, title: item.title })}
+                onClick={() => setActiveKey(mediaKey(item))}
                 className="relative aspect-video overflow-hidden rounded-md bg-red-50 flex items-center justify-center border border-red-200"
               >
                 <FileText className="h-8 w-8 text-red-600" />
@@ -82,7 +115,7 @@ function MediaGallery({ items }: { items: MediaGalleryItem[] }) {
         })}
       </div>
 
-      <Dialog open={activeMedia !== null} onOpenChange={(open) => { if (!open) setActiveMedia(null); }}>
+      <Dialog open={activeMedia !== null} onOpenChange={(open) => { if (!open) setActiveKey(null); }}>
         <DialogContent className="max-w-4xl p-0 overflow-hidden">
           <DialogTitle className="sr-only">Penampil media</DialogTitle>
           {activeMedia && activeMedia.type === 'video' && (

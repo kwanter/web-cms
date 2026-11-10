@@ -1,4 +1,4 @@
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { NewsDetailScreen } from "@/components/public/news-detail-screen";
@@ -153,3 +153,44 @@ describe("news detail shared public frame continuity (SK-127)", () => {
 function formAction(container: HTMLElement): string | null {
   return container.querySelector('form[role="search"]')?.getAttribute("action") ?? null;
 }
+
+describe("news detail media dialog", () => {
+  const pdf = {
+    type: "pdf_viewer" as const,
+    src: "https://api.example.test/storage/dokumen-a.pdf",
+    alt: "Dokumen A",
+    title: "Dokumen A",
+  };
+
+  it("closes the viewer when the document leaves the payload", () => {
+    const { rerender } = render(
+      <NewsDetailScreen data={{ ...baseData, mediaItems: [pdf] }} />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Dokumen A" }));
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
+
+    rerender(<NewsDetailScreen data={{ ...baseData, mediaItems: [] }} />);
+
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
+
+  it("closes the viewer when the source it was opened with is replaced", () => {
+    const { rerender } = render(
+      <NewsDetailScreen data={{ ...baseData, mediaItems: [pdf] }} />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Dokumen A" }));
+
+    rerender(
+      <NewsDetailScreen
+        data={{
+          ...baseData,
+          mediaItems: [{ ...pdf, src: "https://api.example.test/storage/dokumen-a-v2.pdf" }],
+        }}
+      />,
+    );
+
+    // The old source no longer exists in the payload, so keeping the viewer
+    // open would render a document the page cannot vouch for.
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
+});

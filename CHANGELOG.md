@@ -101,6 +101,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Media, video and maklumat dialogs now show the item as it currently is
+  instead of the copy they were opened with, and close themselves when that
+  item leaves the page.
 - The homepage slider keeps its position on the slide the reader is actually
   looking at: a slide that leaves the collection no longer becomes active again
   when it returns, and a slider that disappears under the pointer no longer

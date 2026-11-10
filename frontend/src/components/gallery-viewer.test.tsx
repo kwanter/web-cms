@@ -167,3 +167,44 @@ describe("GalleryViewer tabs", () => {
     expect(screen.getByText("Belum ada video dalam galeri.")).toBeTruthy();
   });
 });
+
+describe("GalleryViewer video dialog", () => {
+  afterEach(cleanup);
+
+  const video = {
+    title: "Sidang",
+    image: "/poster.jpg",
+    mediaType: "video_upload" as const,
+    videoSrc: "https://api.example.test/storage/sidang.mp4",
+  };
+
+  const renderViewer = (items: (typeof video)[]) =>
+    render(<GalleryViewer items={items} activeType="video" counts={{ all: 1, photo: 0, video: 1 }} />);
+
+  it("closes the player when the video leaves the collection", () => {
+    const { rerender } = renderViewer([video]);
+    fireEvent.click(screen.getByRole("button", { name: "Putar video: Sidang" }));
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
+
+    rerender(
+      <GalleryViewer items={[]} activeType="video" counts={{ all: 0, photo: 0, video: 0 }} />,
+    );
+
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
+
+  it("closes the player when the source it was opened with is replaced", () => {
+    const { rerender } = renderViewer([video]);
+    fireEvent.click(screen.getByRole("button", { name: "Putar video: Sidang" }));
+
+    rerender(
+      <GalleryViewer
+        items={[{ ...video, videoSrc: "https://api.example.test/storage/sidang-v2.mp4" }]}
+        activeType="video"
+        counts={{ all: 1, photo: 0, video: 1 }}
+      />,
+    );
+
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
+});
