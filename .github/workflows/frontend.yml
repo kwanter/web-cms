@@ -65,7 +65,14 @@ jobs:
         #   cd frontend && npm install && git add package-lock.json
         run: npm ci
 
+      # Gates below carry `if: !cancelled()` on purpose. Without it, the
+      # first failing gate skips every later one, so a single red step hides
+      # the verdict of all the others — how a two-day advisory window also
+      # hid an API-spec drift. `!cancelled()` rather than `always()` because
+      # concurrency.cancel-in-progress makes cancellation routine here, and
+      # a cancelled run should not start running gates.
       - name: Dependency audit (production deps only)
+        if: ${{ !cancelled() }}
         # E2: gate high+ advisories before lint/test/build so dep vulns fail
         # fast. Also gates releases via release.yml workflow_call reuse.
         run: npm audit --omit=dev --audit-level=high
@@ -80,7 +87,7 @@ jobs:
         # here would make the branch permanently red with no fix available.
         # Both commands carry `|| true` and the JSON is size-checked first, so
         # a crashed or empty audit report cannot fail the job either.
-        if: always()
+        if: ${{ !cancelled() }}
         run: |
           set -uo pipefail
           npm audit --json > "$REPORT" 2>/dev/null || true
@@ -102,12 +109,15 @@ jobs:
           REPORT: ${{ runner.temp }}/npm-audit-dev.json
 
       - name: ESLint
+        if: ${{ !cancelled() }}
         run: npm run lint
 
       - name: TypeScript
+        if: ${{ !cancelled() }}
         run: npx tsc --noEmit
 
       - name: API types drift check
+        if: ${{ !cancelled() }}
         # TICKET-06: regenerate TS types from the committed openapi.json and
         # fail if src/lib/generated/api-schema.ts is stale. Keeps the frontend
         # wire types bound to the backend OpenAPI contract (mirrors the backend
@@ -115,12 +125,14 @@ jobs:
         run: npm run check:api-types
 
       - name: Vitest
+        if: ${{ !cancelled() }}
         # C5-CI: --coverage emits a V8/text report; the lines gate in
         # vitest.config.ts fails the step below threshold. `npm run test` is
         # `vitest run`, and `--` forwards the flag to vitest.
         run: npm run test -- --coverage
 
       - name: Build Next.js (validation only)
+        if: ${{ !cancelled() }}
         # Validation CI build uses the empty-CMS fixture gate. This is the
         # ONLY context where CI_ALLOW_EMPTY_CMS_PRERENDER=1 is set.
         # The build output is NOT uploaded — validation CI cannot produce
@@ -132,11 +144,13 @@ jobs:
         run: npm run build:validation
 
       - name: ISR manifest check
+        if: ${{ !cancelled() }}
         # C2: validates prerender-manifest TTLs/dynamic routes from the build
         # above; exits 2 without .next/, so must run after the build.
         run: npm run check:isr-manifest
 
       - name: Client boundary check (no secrets in browser bundle)
+        if: ${{ !cancelled() }}
         run: npm run check:client-boundary
 
       # ── NO artifact upload ─────────────────────────────────────────────
