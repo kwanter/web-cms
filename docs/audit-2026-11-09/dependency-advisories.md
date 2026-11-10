@@ -453,6 +453,31 @@ Both closed rather than left red. `eslint`, `eslint-*` and `typescript` are
 excluded from the `npm-minor-patch` group, so the next release of each arrives
 as its own PR and can be retested the day the ecosystem catches up.
 
+### Merged: jsdom 31 (#97), verified without CI
+
+`#97` merged as `e4f7eeaf`. Runners were still unavailable, so the whole CI
+gate set was run against the merged tree in a fresh worktree instead:
+
+| gate | result |
+|---|---|
+| `npm ci` (lockfile) | 826 packages, jsdom 31.0.0 |
+| `tsc --noEmit` | exit 0 |
+| `eslint .` | exit 0 |
+| `vitest run` | 181 files / 1864 tests passed |
+| `build:validation` | compiled, `.next/BUILD_ID` written |
+| `check:api-types` | exit 0 |
+| `check:isr-manifest` | exit 0 |
+| `check:client-boundary` | exit 0 |
+| `npm audit --omit=dev` | 0 vulnerabilities |
+
+One product test changed: `wp-block-canvas.test.tsx` compared the whole inline
+`style` string, so it pinned jsdom's serialization (`object-position: center`
+becomes `center center` in 31). It now asserts the four declarations the
+metadata produces, and passes on both jsdom 26.1.0 and 31.0.0.
+
+The two post-merge runs still show `conclusion: failure` with `steps: 0`, which
+is the billing block, not a regression.
+
 ### 2026-11-10 12:29Z: GitHub Actions stopped starting jobs
 
 Every workflow run since `36d9fb1f` fails before the first step:
