@@ -128,6 +128,16 @@ export function useHomepageSliderPlayback({
   const [focusWithin, setFocusWithin] = useState(false);
   const [explicitPaused, setExplicitPaused] = useState(false);
 
+  // A slider that disappears cannot fire pointerleave or blur, so a blocker
+  // set just before it vanished would outlive it and keep autoplay off when
+  // slides come back. Clear them while there is nothing to play. Reset during
+  // render (the pattern the slider itself uses) so the stale blocker never
+  // reaches a paint or an effect.
+  if (count < 2 && (hovering || focusWithin)) {
+    setHovering(false);
+    setFocusWithin(false);
+  }
+
   // The tick callback always reads the latest identity through a ref, so the
   // interval never closes over a stale item collection.
   const advanceRef = useRef(onAdvance);
