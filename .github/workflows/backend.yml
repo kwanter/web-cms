@@ -120,12 +120,20 @@ jobs:
           cp .env.example .env
           php artisan key:generate --force
 
+      # Gates below carry `if: !cancelled()` on purpose. Without it, the
+      # first failing gate skips every later one, so a single red step hides
+      # the verdict of all the others — how a two-day advisory window also
+      # hid an API-spec drift. `!cancelled()` rather than `always()` because
+      # concurrency.cancel-in-progress makes cancellation routine here, and
+      # a cancelled run should not start running gates.
       - name: Gitleaks secret scan
+        if: ${{ !cancelled() }}
         uses: gitleaks/gitleaks-action@83373cf2f8c4db6e24b41c1a9b086bb9619e9cd3 # v2.3.7
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Pint style check
+        if: ${{ !cancelled() }}
         # Pint config (pint.json) lives in backend/. Running from the repo
         # root makes Pint scan sibling dirs (ops/, cpanel-package/) that are
         # not part of the Laravel app and have their own style conventions.
@@ -133,6 +141,7 @@ jobs:
         run: ./vendor/bin/pint --test
 
       - name: PHPStan static analysis
+        if: ${{ !cancelled() }}
         # Level 6 + phpstan-baseline.neon: existing errors are baselined, so
         # this fails only on NEW errors (A5). Regenerate the baseline with
         # `php artisan ... vendor/bin/phpstan analyse --generate-baseline`
@@ -141,6 +150,7 @@ jobs:
         run: php -d memory_limit=1G vendor/bin/phpstan analyse --no-progress
 
       - name: PHPStan baseline ratchet
+        if: ${{ !cancelled() }}
         # Baseline must only shrink. Count of baselined errors is capped at the
         # 2026-08-21 level; regenerate-baseline commits must lower this cap.
         working-directory: backend
@@ -150,11 +160,13 @@ jobs:
           test "$COUNT" -le 349
 
       - name: Release signer self-test
+        if: ${{ !cancelled() }}
         # Guards the release signing path: catches digest-validation and
         # post-sign verification regressions without touching any secret.
         run: php ../ops/scripts/sign-release-digest.php --self-test
 
       - name: Ops scripts — shellcheck + regression tests
+        if: ${{ !cancelled() }}
         # ops/ runs against production during deploys and ships in release
         # packages; lint it like code and run its test scripts.
         # Job default cwd is backend/; ops/ lives at the repo root.
@@ -184,6 +196,7 @@ jobs:
           bash ops/scripts/check-artifact-forbidden.test.sh
 
       - name: Cache Laravel config/routes/views/events
+        if: ${{ !cancelled() }}
         run: |
           php artisan route:cache
           php artisan config:cache
@@ -193,6 +206,7 @@ jobs:
           php artisan config:clear
 
       - name: PHPUnit
+        if: ${{ !cancelled() }}
         # `php artisan test` wraps PHPUnit 11.5 and is the only way to get
         # coverage thresholds in this stack: bare `phpunit` has no --coverage
         # or --min flag in 11.5 (those crash at arg parsing before tests run).
@@ -207,10 +221,11 @@ jobs:
         # Once the first CI run reports the baseline number, a follow-up
         # pins it with --min as a ratchet. Runs once (sqlite leg only) —
         # coverage is driver-costly and does not vary by DB.
-        if: matrix.db == 'sqlite'
+        if: ${{ !cancelled() && matrix.db == 'sqlite' }}
         run: vendor/bin/phpunit -c phpunit-updater.xml --coverage-text
 
       - name: API spec drift check
+        if: ${{ !cancelled() }}
         # Fails when Scramble spec was not regenerated after API changes.
         # The spec is committed — this ensures it stays in sync. Use a
         # file-backed SQLite database because migrate and scramble:export run
@@ -241,7 +256,7 @@ jobs:
       # job. The pull_request carve-out is unchanged: Dependabot security PRs
       # fix one advisory at a time, so a partial fix must not be red.
       - name: Composer audit
-        if: always()
+        if: ${{ !cancelled() }}
         continue-on-error: ${{ github.event_name == 'pull_request' }}
         run: composer audit --no-interaction
 

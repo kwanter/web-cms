@@ -479,6 +479,33 @@ carried a three-job probe (deleted afterwards, run 42725979076):
 The middle case is the anti-masking property itself: a failing gate does not
 stop the steps after it when they carry `if: always()`.
 
+### Gate independence, both workflows
+
+The same masking applied to every other gate: a failing Pint skipped PHPStan,
+PHPUnit and the drift check, and on the frontend a failing ESLint skipped
+`tsc`, the API-types check and the tests. Every gate after the prerequisite
+chain now carries `if: ${{ !cancelled() }}` — backend: Gitleaks, Pint,
+PHPStan, the ratchet, the signer self-test, ops scripts, the artisan cache,
+PHPUnit, updater coverage, the drift check and the audit; frontend: both
+audits, ESLint, `tsc`, the API-types check, Vitest, the build, the ISR
+manifest and the client-boundary check.
+
+`!cancelled()` rather than `always()` because `concurrency.cancel-in-progress`
+is on: cancellation is routine here, and a cancelled run should not start
+running gates.
+
+Proven with a throwaway probe (run 42730623728, branch deleted): with a
+failing first gate, both following gates ran and the job went red. The
+happy path is covered by the real pipeline runs above, where every gate
+reports success.
+
+Accepted tradeoff, visible in the same probe: if the *prerequisite* chain
+fails (`Install dependencies`), the gates still run and fail on missing
+vendor. They fail fast, and the first red step at the top of the log names
+the root cause. Gating them on a prep-step outcome was rejected — it
+reintroduces per-step condition machinery to suppress a few seconds of
+noise.
+
 ## 9. Evidence
 
 - `git diff --stat a434b3cd HEAD -- frontend/package-lock.json
