@@ -426,6 +426,28 @@ merges:
 
 Each needs its own PR where the failing tests are read, not a grouped bump.
 
+### 2026-11-10 12:29Z: GitHub Actions stopped starting jobs
+
+Every workflow run since `36d9fb1f` fails before the first step:
+
+    The job was not started because recent account payments have failed or
+    your spending limit needs to be increased.
+
+The last run that actually executed was `0091cdb` (Backend CI, 11:42Z, green).
+Jobs report `conclusion: failure` with an **empty** `steps` array, which looks
+like a code failure in `gh run list` and is not one. Do not read those red
+checks as regressions, and do not merge on them either.
+
+Consequences:
+
+- The three doc commits after `0091cdb` (`36d9fb1f`, `21f050e8`, `c01b7ee3`)
+  are docs-only and were never CI-verified.
+- PR #97 (jsdom 31) is locally verified but cannot get CI evidence until
+  billing is restored: 181 files / 1864 tests, `tsc --noEmit`, `eslint .` and
+  `build:validation` all clean on 31.0.0.
+- Nothing about the action bumps in `release.yml` can be proven either, since
+  the draft dispatch needs runners.
+
 ### The release pipeline is currently unrunnable, not merely unproven
 
 `release.yml` last succeeded on 2026-10-05 (`a6960da`). On 2026-10-20,
