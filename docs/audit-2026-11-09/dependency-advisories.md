@@ -426,6 +426,34 @@ merges:
 
 Each needs its own PR where the failing tests are read, not a grouped bump.
 
+### Merged: the workflow action majors (#100-#102)
+
+`actions/checkout` 4.2.2 -> 7.0.1, `actions/download-artifact` 4.3.0 -> 8.0.2
+and `softprops/action-gh-release` 2.2.1 -> 3.0.4. Three and four majors deep,
+so each was read rather than trusted:
+
+- checkout: exercised by its own PR, because `backend.yml` and `frontend.yml`
+  call it and those are the PR gates. All three checks passed on the bumped SHA.
+- gh-release 3.0.0: release notes say the change is the action runtime moving
+  Node 20 -> Node 24 plus a rebundle. No input, output or behaviour change.
+- download-artifact 8.0.0: behaviour changed twice — it no longer unzips files
+  whose `Content-Type` is not a zip, and a digest mismatch now fails the run
+  instead of warning. Both are safe *here*: the publish job downloads by
+  `name` (not by ID, whose output path moved in v5), `upload-artifact` 7 still
+  zips by default because `archive: false` is opt-in, and the job already
+  re-verifies with `sha256sum -c`, so a corrupt download fails either way —
+  only earlier.
+
+Static evidence for the release pipeline, which no PR runs: `actionlint` 1.7.12
+on all four workflows reports no `uses:` or input errors before or after the
+bumps. It reports 14 shellcheck style findings both before and after, so none
+are new.
+
+Still unexecuted: `release.yml` has not run since 2026-10-05, before
+`upload-artifact` v7 landed. The first draft dispatch is the proof; the
+`production-release` environment gates it with manual approval, which is the
+only place it can be proved.
+
 ### Rejected: `@types/node` 26 (#106)
 
 `@types/node` types one Node.js **major**, so the dependency that matters is the
