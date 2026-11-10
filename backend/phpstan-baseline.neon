@@ -85,18 +85,6 @@ parameters:
 			path: app/Http/Controllers/Api/V1/Admin/PostController.php
 
 		-
-			message: '#^Anonymous function should return Illuminate\\Support\\Collection\<int, array\{id\: int, key\: string, value\: string\|null, is_public\: bool\}\> but returns Illuminate\\Support\\Collection\<int, array\{id\: int, key\: string, value\: string\|null, is_public\: bool\}\>\.$#'
-			identifier: return.type
-			count: 1
-			path: app/Http/Controllers/Api/V1/Admin/SettingController.php
-
-		-
-			message: '#^Parameter \#1 \$callback of method Illuminate\\Database\\Eloquent\\Collection\<\(int\|string\),Illuminate\\Database\\Eloquent\\Collection\<int, App\\Models\\Setting\>\>\:\:map\(\) expects callable\(Illuminate\\Database\\Eloquent\\Collection\<int, App\\Models\\Setting\>, int\|string\)\: Illuminate\\Support\\Collection\<int, array\{id\: int, key\: string, value\: string\|null, is_public\: bool\}\>, Closure\(mixed\)\: Illuminate\\Support\\Collection\<int, array\{id\: int, key\: string, value\: string\|null, is_public\: bool\}\> given\.$#'
-			identifier: argument.type
-			count: 1
-			path: app/Http/Controllers/Api/V1/Admin/SettingController.php
-
-		-
 			message: '#^Unable to resolve the template type TKey in call to function collect$#'
 			identifier: argument.templateType
 			count: 1
@@ -1597,38 +1585,8 @@ parameters:
 			path: app/Services/Integrations/YoutubeSyncService.php
 
 		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$id\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Services/Media/MediaFileService.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$name\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Services/Media/MediaFileService.php
-
-		-
-			message: '#^Method App\\Services\\Media\\MediaFileService\:\:usageData\(\) return type with generic class Illuminate\\Support\\Collection does not specify its types\: TKey, TValue$#'
-			identifier: missingType.generics
-			count: 3
-			path: app/Services/Media/MediaFileService.php
-
-		-
 			message: '#^Offset ''post_type'' on array\{id\: int, title\: string, post_type\: string\} on left side of \?\? always exists and is not nullable\.$#'
 			identifier: nullCoalesce.offset
-			count: 1
-			path: app/Services/Media/MediaFileService.php
-
-		-
-			message: '#^Parameter \#1 \$callback of method Illuminate\\Database\\Eloquent\\Collection\<int,Illuminate\\Database\\Eloquent\\Model\>\:\:map\(\) contains unresolvable type\.$#'
-			identifier: argument.unresolvableType
-			count: 1
-			path: app/Services/Media/MediaFileService.php
-
-		-
-			message: '#^Return type of call to method Illuminate\\Database\\Eloquent\\Collection\<int,Illuminate\\Database\\Eloquent\\Model\>\:\:map\(\) contains unresolvable type\.$#'
-			identifier: method.unresolvableReturnType
 			count: 1
 			path: app/Services/Media/MediaFileService.php
 
@@ -1657,33 +1615,9 @@ parameters:
 			path: app/Services/SystemHealth/HealthCheckService.php
 
 		-
-			message: '#^Access to an undefined property App\\Models\\VisitorEvent\:\:\$label\.$#'
-			identifier: property.notFound
-			count: 3
-			path: app/Services/Visitors/VisitorStatsService.php
-
-		-
-			message: '#^Access to an undefined property App\\Models\\VisitorEvent\:\:\$value\.$#'
-			identifier: property.notFound
-			count: 3
-			path: app/Services/Visitors/VisitorStatsService.php
-
-		-
 			message: '#^Method App\\Services\\Visitors\\VisitorStatsService\:\:rollup\(\) return type has no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1
-			path: app/Services/Visitors/VisitorStatsService.php
-
-		-
-			message: '#^Parameter \#1 \$callback of method Illuminate\\Database\\Eloquent\\Collection\<int,App\\Models\\VisitorEvent\>\:\:map\(\) contains unresolvable type\.$#'
-			identifier: argument.unresolvableType
-			count: 3
-			path: app/Services/Visitors/VisitorStatsService.php
-
-		-
-			message: '#^Return type of call to method Illuminate\\Database\\Eloquent\\Collection\<int,App\\Models\\VisitorEvent\>\:\:map\(\) contains unresolvable type\.$#'
-			identifier: method.unresolvableReturnType
-			count: 3
 			path: app/Services/Visitors/VisitorStatsService.php
 
 		-
@@ -1893,12 +1827,6 @@ parameters:
 		-
 			message: '#^Parameter &\$missedInScopeUrls by\-ref type of method App\\Support\\Imports\\WordPress\\WordPressPostImporter\:\:accumulateMediaCounters\(\) expects array\<int, string\>, array\<int, mixed\> given\.$#'
 			identifier: parameterByRef.type
-			count: 1
-			path: app/Support/Imports/WordPress/WordPressPostImporter.php
-
-		-
-			message: '#^Result of && is always false\.$#'
-			identifier: booleanAnd.alwaysFalse
 			count: 1
 			path: app/Support/Imports/WordPress/WordPressPostImporter.php
 

@@ -130,7 +130,7 @@ class WordPressPostImporter
 
         if (! $force
             && $mappedPost
-            && $mapping?->checksum === $checksum
+            && $mapping->checksum === $checksum
             && $mediaCompleteForSkip
             && $mappedPostInScopeUrls === []
         ) {
