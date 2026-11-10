@@ -1,0 +1,52 @@
+CHANGELOG.md
+  h_00672522f4dbdd 104-107
+backend/app/Http/Controllers/Api/V1/Public/GalleryController.php
+  h_00672522f4dbdd 17-18,20-25,27,29-42,44,47-55,57-61
+backend/storage/api-specs/openapi.json
+  h_00672522f4dbdd 4272-4273,4278-4285,4433-4451,4467-4468
+backend/tests/Feature/Api/V1/Contract/PublicWireShapeSnapshotTest.php
+  h_00672522f4dbdd 429-431
+backend/tests/Feature/Api/V1/Public/GalleryFilterTest.php
+  h_00672522f4dbdd 1-134
+docs/state-machines.md
+  h_00672522f4dbdd 338-377,453
+frontend/openapi.json
+  h_00672522f4dbdd 4272-4273,4278-4285,4433-4451,4467-4468
+frontend/src/app/(public)/galeri/page.test.tsx
+  h_00672522f4dbdd 1-71
+frontend/src/app/(public)/galeri/page.tsx
+  h_00672522f4dbdd 6-12,17,19,21-22,27-31,39-40
+frontend/src/components/gallery-viewer.test.tsx
+  h_00672522f4dbdd 6-7,14-15,41-42,66-67,88-89,108-169
+frontend/src/components/gallery-viewer.tsx
+  h_00672522f4dbdd 4,9,11,13,19-23,25-41,60-76,78-79,82
+frontend/src/components/public/gallery-screen.test.tsx
+  h_00672522f4dbdd 1-47
+frontend/src/components/public/gallery-screen.tsx
+  h_00672522f4dbdd 7,9-14,21-22,26,36,55-59
+frontend/src/lib/cms-client.ts
+  h_00672522f4dbdd 16,27,183,185-193
+frontend/src/lib/cms-mappers/gallery.test.ts
+  h_00672522f4dbdd 5-6,18,36,53,68,82,97,112,127,144
+frontend/src/lib/cms-mappers/gallery.ts
+  h_00672522f4dbdd 5-21,25-30,57-63
+frontend/src/lib/cms-types.ts
+  h_00672522f4dbdd 308-311,319-322,459-463
+frontend/src/lib/generated/api-schema.ts
+  h_00672522f4dbdd 703-708,4659-4660,4702-4706
+frontend/src/lib/public-page.test.ts
+  h_00672522f4dbdd 8,94-108
+frontend/src/lib/public-page.ts
+  h_00672522f4dbdd 1-2,55-64
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "9a759cf4a64310be7dcca7e483cadb0e442d206f",
+  "prompts": {},
+  "humans": {
+    "h_00672522f4dbdd": {
+      "author": "ragrin <kwanterpepen@gmail.com>"
+    }
+  }
+}
