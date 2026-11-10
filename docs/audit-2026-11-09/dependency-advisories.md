@@ -473,6 +473,25 @@ production origins. Creating the four variables is the precondition for the
 draft dispatch that would exercise checkout v7 / upload v7 / download v8 /
 gh-release v3; until then the action bumps have no execution path at all.
 
+Before pasting those four values, confirm the CMS API host is really live —
+a green probe would not catch an unprovisioned host, because the guard checks
+shape only and the preflight checks the *public* API health. Probed on
+2026-11-10:
+
+| Probe | Result |
+|---|---|
+| `GET api.admin.../admin/login` | 200, TLS verify 0 |
+| `api.admin.../api/v1/auth/user` (Accept: json) | 401 `Unauthenticated.` |
+| CORS on `api.admin.../api/v1/admin/posts` | ACAO = admin origin |
+| `GET api.../api/v1/health` (preflight target) | 200 |
+| `GET api.../api/v1/admin/posts` | 404 (admin API is not on the public host) |
+
+So the origin-isolation topology is deployed: the nested admin API answers
+with the JSON 401 a guest SPA expects, and admin routes are absent from the
+public host. One trap for whoever repeats this: the same request with a
+browser-style `Accept` returns an HTML 403, which looks like a broken host and
+is not — negotiate JSON before drawing conclusions.
+
 Also worth correcting in the workflow: `build`'s comment says the environment
 "Requires manual approval for production releases", but
 `production-release` has **no** protection rules — a dispatch starts
