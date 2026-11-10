@@ -426,6 +426,33 @@ merges:
 
 Each needs its own PR where the failing tests are read, not a grouped bump.
 
+### Rejected: ESLint 10 (#98) and TypeScript 7 (#95)
+
+Both are blocked upstream, not by this repo's configuration.
+
+ESLint 10 removed `SourceCode#getTokenOrCommentAfter`. `eslint-plugin-import`
+2.32.0 — the latest release, pulled in by `eslint-config-next@16.4.5` — still
+calls it, so `npm run lint` dies with a `TypeError` inside `import/order`.
+Published peer ranges today:
+
+| package | peer eslint | ESLint 10 |
+|---|---|---|
+| `eslint-config-next` 16.4.5 | `>=9.0.0` | yes |
+| `eslint-plugin-import` 2.32.0 | `^2 … ^9` | no |
+| `eslint-plugin-react` 7.37.5 | `^3 … ^9.7` | no |
+| `eslint-plugin-jsx-a11y` 6.10.2 | `^3 … ^9` | no |
+| `eslint-plugin-react-hooks` 7.1.1 | `… ^10.0.0` | yes |
+
+TypeScript 7 does not even install: `openapi-typescript@7.13.0` (latest) still
+declares `peerDependencies.typescript: ^5.x`, and `npm ci` aborts with
+`ERESOLVE`. That package is a direct dependency backing `sync:api-spec` and
+`check:api-types`, so it cannot be dropped, and `--legacy-peer-deps` would
+install a combination its own tooling has never been tested against.
+
+Both closed rather than left red. `eslint`, `eslint-*` and `typescript` are
+excluded from the `npm-minor-patch` group, so the next release of each arrives
+as its own PR and can be retested the day the ecosystem catches up.
+
 ### 2026-11-10 12:29Z: GitHub Actions stopped starting jobs
 
 Every workflow run since `36d9fb1f` fails before the first step:
