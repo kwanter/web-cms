@@ -251,10 +251,11 @@ jobs:
       # Every gate must report its own result.
       #
       # Nothing follows it but the Summary, which runs `if: always()`, so a
-      # failure here masks nothing. `if: always()` on this step keeps the
-      # audit's verdict visible even when an earlier gate already failed the
-      # job. The pull_request carve-out is unchanged: Dependabot security PRs
-      # fix one advisory at a time, so a partial fix must not be red.
+      # failure here masks nothing. The `!cancelled()` guard it shares with
+      # every other gate keeps its verdict visible even when an earlier gate
+      # already failed the job. The pull_request carve-out is unchanged:
+      # Dependabot security PRs fix one advisory at a time, so a partial fix
+      # must not be red.
       - name: Composer audit
         if: ${{ !cancelled() }}
         continue-on-error: ${{ github.event_name == 'pull_request' }}
