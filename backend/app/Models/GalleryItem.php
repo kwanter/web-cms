@@ -29,6 +29,13 @@ class GalleryItem extends Model
         });
     }
 
+    /**
+     * Video media types. The public `type=video` filter and the collection
+     * counts both read this list, so a tab can never advertise an item its
+     * own filter would hide.
+     */
+    public const VIDEO_MEDIA_TYPES = ['video_upload', 'youtube_embed'];
+
     protected $fillable = [
         'title',
         'media_type',
@@ -103,6 +110,26 @@ class GalleryItem extends Model
         return $this->mediaFile?->size;
     }
 
+    /**
+     * Public gallery tab: 'photo', 'video', or anything else for the whole
+     * collection. One definition for the listing query and the counts.
+     *
+     * @param  Builder<self>  $query
+     * @return Builder<self>
+     */
+    public function scopeOfType(Builder $query, string $type): Builder
+    {
+        return match ($type) {
+            'photo' => $query->where('media_type', 'image'),
+            'video' => $query->whereIn('media_type', self::VIDEO_MEDIA_TYPES),
+            default => $query,
+        };
+    }
+
+    /**
+     * @param  Builder<self>  $query
+     * @return Builder<self>
+     */
     public function scopePublic(Builder $query): Builder
     {
         return $query
