@@ -1,0 +1,20 @@
+backend/app/Http/Controllers/Api/V1/Public/GalleryController.php
+  h_00672522f4dbdd 36-40,43-47,50-54
+backend/app/Models/GalleryItem.php
+  h_00672522f4dbdd 32-38,113-132
+backend/tests/Feature/Api/V1/Public/GalleryFilterTest.php
+  h_00672522f4dbdd 114-137
+docs/state-machines.md
+  h_00672522f4dbdd 361-367,370-378
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "07a75cf0ad95317bf14ae1b7832c908b09a6f22b",
+  "prompts": {},
+  "humans": {
+    "h_00672522f4dbdd": {
+      "author": "ragrin <kwanterpepen@gmail.com>"
+    }
+  }
+}
