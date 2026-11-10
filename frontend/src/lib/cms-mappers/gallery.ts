@@ -2,11 +2,32 @@ import { toPrivacyEnhancedYoutubeEmbed } from "@/lib/embed-hosts";
 
 import { galleryFallbackImages, resolvePublicMedia, safeRemoteUrl } from "./shared";
 
-import type { ApiGalleryItem, GalleryItemCard, GalleryScreenData } from "@/lib/cms-types";
+import type {
+  ApiGalleryItem,
+  GalleryCounts,
+  GalleryItemCard,
+  GalleryScreenData,
+  GalleryType,
+} from "@/lib/cms-types";
+
+/** Video media types, mirroring the server's `type=video` filter. */
+const VIDEO_MEDIA_TYPES = new Set<GalleryItemCard["mediaType"]>(["video_upload", "youtube_embed"]);
+
+function countByType(items: ApiGalleryItem[]): GalleryCounts {
+  const photo = items.filter((item) => !VIDEO_MEDIA_TYPES.has(item.media_type as GalleryItemCard["mediaType"]))
+    .length;
+
+  return { all: items.length, photo, video: items.length - photo };
+}
 
 export function mapGalleryScreenData(
   items: ApiGalleryItem[],
-  pagination?: { currentPage: number; lastPage: number },
+  meta: {
+    currentPage: number;
+    lastPage: number;
+    activeType: GalleryType;
+    counts?: GalleryCounts;
+  },
 ): GalleryScreenData {
   return {
     breadcrumb: "Galeri",
@@ -33,7 +54,12 @@ export function mapGalleryScreenData(
         href: safeRemoteUrl(item.embed_url) ?? undefined,
       };
     }),
-    current_page: pagination?.currentPage ?? 1,
-    last_page: pagination?.lastPage ?? 1,
+    current_page: meta.currentPage,
+    last_page: meta.lastPage,
+    activeType: meta.activeType,
+    // A cached response from the previous wire shape carries no counts; the
+    // badge then describes this page until that cache entry expires (one
+    // TTL), which is still better than inventing a collection-wide number.
+    counts: meta.counts ?? countByType(items),
   };
 }

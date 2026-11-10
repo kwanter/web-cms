@@ -5,6 +5,7 @@ import {
   isPastLastPage,
   lastUsablePage,
   pageHref,
+  parseGalleryType,
   parsePageParam,
 } from "@/lib/public-page";
 
@@ -88,5 +89,20 @@ describe("pageHref", () => {
     expect(pageHref("/jadwal-sidang", 1, { keyword: "pidana" })).toBe(
       "/jadwal-sidang?keyword=pidana",
     );
+  });
+});
+
+describe("parseGalleryType", () => {
+  it("accepts the two real tabs", () => {
+    expect(parseGalleryType("photo")).toBe("photo");
+    expect(parseGalleryType("video")).toBe("video");
+    expect(parseGalleryType("all")).toBe("all");
+  });
+
+  it("falls back to the whole collection for anything else", () => {
+    expect(parseGalleryType(undefined)).toBe("all");
+    expect(parseGalleryType("")).toBe("all");
+    expect(parseGalleryType("audio")).toBe("all");
+    expect(parseGalleryType(["photo", "video"])).toBe("photo");
   });
 });

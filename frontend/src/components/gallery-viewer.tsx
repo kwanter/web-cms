@@ -1,42 +1,46 @@
 "use client";
 
 import Image from "next/image";
+import Link from "next/link";
 import { useState } from "react";
 
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { safeRemoteUrl } from "@/lib/cms-mappers/shared";
+import { pageHref } from "@/lib/public-page";
 
-import type { GalleryItemCard } from "@/lib/cms-types";
+import type { GalleryCounts, GalleryItemCard, GalleryType } from "@/lib/cms-types";
 
-type TabKey = "all" | "photo" | "video";
-
-const TABS: { key: TabKey; label: string }[] = [
+const TABS: { key: GalleryType; label: string }[] = [
   { key: "all", label: "Semua" },
   { key: "photo", label: "Foto" },
   { key: "video", label: "Video" },
 ];
 
-function isVideo(item: GalleryItemCard) {
-  return item.mediaType === "video_upload" || item.mediaType === "youtube_embed";
-}
+const EMPTY_COPY: Record<GalleryType, string> = {
+  all: "Belum ada foto atau video dalam galeri.",
+  photo: "Belum ada foto dalam galeri.",
+  video: "Belum ada video dalam galeri.",
+};
 
-export function GalleryViewer({ items }: { items: GalleryItemCard[] }) {
-  const [activeTab, setActiveTab] = useState<TabKey>("all");
+/**
+ * The tabs are links, not client state: the gallery is paginated, so filtering
+ * a single page's slice both lied about the collection ("no photos" meant "none
+ * on this page") and counted only what happened to be in that slice. The server
+ * narrows the collection and reports the counts.
+ */
+export function GalleryViewer({
+  items,
+  activeType,
+  counts,
+  basePath = "/galeri",
+}: {
+  items: GalleryItemCard[];
+  activeType: GalleryType;
+  counts: GalleryCounts;
+  basePath?: string;
+}) {
   const [activeVideo, setActiveVideo] = useState<GalleryItemCard | null>(null);
   const [videoFailed, setVideoFailed] = useState(false);
-
-  const filtered =
-    activeTab === "all"
-      ? items
-      : activeTab === "photo"
-        ? items.filter((i) => !isVideo(i))
-        : items.filter(isVideo);
-
-  const counts = {
-    all: items.length,
-    photo: items.filter((i) => !isVideo(i)).length,
-    video: items.filter(isVideo).length,
-  };
 
   function openVideo(item: GalleryItemCard) {
     if (!item.videoSrc) return;
@@ -53,30 +57,29 @@ export function GalleryViewer({ items }: { items: GalleryItemCard[] }) {
 
   return (
     <div className="gallery-viewer">
-      <div className="gallery-tabs" role="tablist">
-        {TABS.map((tab) => (
-          <button
-            key={tab.key}
-            role="tab"
-            aria-selected={activeTab === tab.key}
-            className={`gallery-tab${activeTab === tab.key ? " gallery-tab--active" : ""}`}
-            onClick={() => setActiveTab(tab.key)}
-          >
-            {tab.label}
-            <span className="gallery-tab__count">{counts[tab.key]}</span>
-          </button>
-        ))}
-      </div>
+      <nav className="gallery-tabs" aria-label="Saring galeri">
+        {TABS.map((tab) => {
+          const isActive = tab.key === activeType;
 
-      {filtered.length === 0 ? (
-        <p className="gallery-empty">
-          {activeTab === "photo"
-            ? "Belum ada foto dalam galeri."
-            : "Belum ada video dalam galeri."}
-        </p>
+          return (
+            <Link
+              key={tab.key}
+              href={pageHref(basePath, 1, { type: tab.key === "all" ? undefined : tab.key })}
+              aria-current={isActive ? "page" : undefined}
+              className={`gallery-tab${isActive ? " gallery-tab--active" : ""}`}
+            >
+              {tab.label}
+              <span className="gallery-tab__count">{counts[tab.key]}</span>
+            </Link>
+          );
+        })}
+      </nav>
+
+      {items.length === 0 ? (
+        <p className="gallery-empty">{EMPTY_COPY[activeType]}</p>
       ) : (
         <div className="gallery-grid">
-          {filtered.map((item, index) => (
+          {items.map((item, index) => (
             <GalleryCard
               key={`${item.mediaType}-${index}-${item.title}`}
               item={item}

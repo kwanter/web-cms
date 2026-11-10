@@ -4269,11 +4269,20 @@
         "/public/gallery": {
             "get": {
                 "operationId": "public.gallery",
-                "summary": "Flat LengthAwarePaginator::toArray() envelope; items are\nPublicGalleryItemResource",
+                "description": "The `@return` shape is the source of the exported OpenAPI schema, so it\nis kept precise; the method returns the array itself (Laravel converts\nit to a JSON response) rather than a JsonResponse, which is what lets\nthe shape describe the real return value.",
+                "summary": "Flat LengthAwarePaginator::toArray() envelope; items are\nPublicGalleryItemResource. `counts` describes the whole public\ncollection, so the gallery tabs never label themselves from one page",
                 "tags": [
                     "Gallery"
                 ],
                 "parameters": [
+                    {
+                        "name": "type",
+                        "in": "query",
+                        "description": "Narrow before pagination; unknown values mean the whole collection.",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
                     {
                         "name": "page",
                         "in": "query",
@@ -4421,6 +4430,25 @@
                                         },
                                         "total": {
                                             "type": "integer"
+                                        },
+                                        "counts": {
+                                            "type": "object",
+                                            "properties": {
+                                                "all": {
+                                                    "type": "integer"
+                                                },
+                                                "photo": {
+                                                    "type": "integer"
+                                                },
+                                                "video": {
+                                                    "type": "integer"
+                                                }
+                                            },
+                                            "required": [
+                                                "all",
+                                                "photo",
+                                                "video"
+                                            ]
                                         }
                                     },
                                     "required": [
@@ -4436,7 +4464,8 @@
                                         "per_page",
                                         "prev_page_url",
                                         "to",
-                                        "total"
+                                        "total",
+                                        "counts"
                                     ]
                                 }
                             }

@@ -1,3 +1,5 @@
+import type { GalleryType } from "@/lib/cms-types";
+
 /**
  * Page-number contract shared by the public server routes.
  *
@@ -49,4 +51,14 @@ export function pageHref(
   if (page > 1) params.set("page", String(page));
   const query = params.toString();
   return query ? `${basePath}?${query}` : basePath;
+}
+
+/**
+ * Gallery tab from the URL. Unrecognised values mean the whole collection:
+ * the tab is a public, bookmarkable filter, so a stale or hand-edited
+ * `?type=` must degrade to "Semua" rather than 404 or an empty grid.
+ */
+export function parseGalleryType(value: string | string[] | undefined): GalleryType {
+  const raw = Array.isArray(value) ? value[0] : value;
+  return raw === "photo" || raw === "video" ? raw : "all";
 }

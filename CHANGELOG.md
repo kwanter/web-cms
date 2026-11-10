@@ -101,6 +101,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Gallery tabs now narrow the whole collection instead of the current page:
+  `?type=photo` and `?type=video` are real links, the badges count every
+  public item, paging keeps the active tab, and the empty message says what is
+  actually missing.
 - The status page now refreshes itself every 30 seconds while the tab is
   visible, so its "Data diperbarui setiap 30 detik" line is true; a hidden
   tab is left alone and returning to it refreshes immediately.

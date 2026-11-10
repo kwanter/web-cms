@@ -305,6 +305,10 @@ export type GalleryItemCard = {
   meta?: string;
 };
 
+export type GalleryType = "all" | "photo" | "video";
+
+export type GalleryCounts = { all: number; photo: number; video: number };
+
 export type GalleryScreenData = {
   breadcrumb: string;
   title: string;
@@ -312,6 +316,10 @@ export type GalleryScreenData = {
   items: GalleryItemCard[];
   current_page?: number;
   last_page?: number;
+  /** Which tab the server rendered. Tabs are links, not client state. */
+  activeType: GalleryType;
+  /** Whole public collection, from the server — never one page's slice. */
+  counts: GalleryCounts;
 };
 
 export type SearchScreenData = {
@@ -446,6 +454,11 @@ export type ApiApplication = {
   category: string;
   location: string;
   is_active: boolean;
+};
+
+export type ApiGalleryResponse = ApiPaginatedResponse<ApiGalleryItem> & {
+  /** Optional while cached public-gallery responses from the previous wire shape expire. */
+  counts?: GalleryCounts;
 };
 
 export type ApiGalleryItem = {

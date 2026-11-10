@@ -3,12 +3,16 @@ import { afterEach, describe, expect, it } from "vitest";
 
 import { GalleryViewer } from "@/components/gallery-viewer";
 
+const COUNTS = { all: 1, photo: 0, video: 1 };
+
 describe("GalleryViewer", () => {
   afterEach(cleanup);
 
   it("opens an uploaded video in a controlled dialog and unmounts it on close", () => {
     render(
       <GalleryViewer
+        activeType="all"
+        counts={COUNTS}
         items={[
           {
             title: "Court session",
@@ -34,6 +38,8 @@ describe("GalleryViewer", () => {
   it("renders a playback error alert when the native video fails", () => {
     render(
       <GalleryViewer
+        activeType="all"
+        counts={COUNTS}
         items={[
           {
             title: "Court session",
@@ -57,6 +63,8 @@ describe("GalleryViewer", () => {
   it("disables a video_upload item without videoSrc and never opens its dialog", () => {
     render(
       <GalleryViewer
+        activeType="all"
+        counts={COUNTS}
         items={[
           {
             title: "Missing source",
@@ -77,6 +85,8 @@ describe("GalleryViewer", () => {
   it("disables an uploaded video with an unsafe source URL", () => {
     render(
       <GalleryViewer
+        activeType="all"
+        counts={COUNTS}
         items={[
           {
             title: "Unsafe source",
@@ -93,5 +103,67 @@ describe("GalleryViewer", () => {
 
     fireEvent.click(button);
     expect(screen.queryByRole("dialog")).toBeNull();
+  });
+});
+
+describe("GalleryViewer tabs", () => {
+  afterEach(cleanup);
+
+  const items = [
+    { title: "Foto", image: "/foto.jpg", mediaType: "image" as const },
+    {
+      title: "Video",
+      image: "/poster.jpg",
+      mediaType: "video_upload" as const,
+      videoSrc: "https://api.example.test/storage/v.mp4",
+    },
+  ];
+
+  it("renders tabs as links so the server can narrow the collection", () => {
+    render(
+      <GalleryViewer
+        items={items}
+        activeType="photo"
+        counts={{ all: 14, photo: 13, video: 1 }}
+      />,
+    );
+
+    const photo = screen.getByRole("link", { name: /Foto/ });
+    expect(photo.getAttribute("href")).toBe("/galeri?type=photo");
+    expect(photo.getAttribute("aria-current")).toBe("page");
+
+    const all = screen.getByRole("link", { name: /Semua/ });
+    expect(all.getAttribute("href")).toBe("/galeri");
+    expect(all.getAttribute("aria-current")).toBeNull();
+
+    expect(screen.getByRole("link", { name: /Video/ }).getAttribute("href")).toBe(
+      "/galeri?type=video",
+    );
+  });
+
+  it("labels the tabs with the counts the server reported, not the page slice", () => {
+    render(
+      <GalleryViewer
+        items={items}
+        activeType="all"
+        counts={{ all: 14, photo: 13, video: 1 }}
+      />,
+    );
+
+    expect(screen.getByRole("link", { name: /Semua/ }).textContent).toContain("14");
+    expect(screen.getByRole("link", { name: /Foto/ }).textContent).toContain("13");
+    expect(screen.getByRole("link", { name: /Video/ }).textContent).toContain("1");
+  });
+
+  it("says what is missing for the tab the reader is on", () => {
+    const { rerender } = render(
+      <GalleryViewer items={[]} activeType="all" counts={{ all: 0, photo: 0, video: 0 }} />,
+    );
+    expect(screen.getByText("Belum ada foto atau video dalam galeri.")).toBeTruthy();
+
+    rerender(
+      <GalleryViewer items={[]} activeType="video" counts={{ all: 13, photo: 13, video: 0 }} />,
+    );
+    expect(screen.getByText("Belum ada video dalam galeri.")).toBeTruthy();
   });
 });
