@@ -1,0 +1,19 @@
+frontend/src/components/cms/wp-editor/wp-block-canvas.test.tsx
+  s_ba9c6d14057da6::t_a35b2c8c003883 552-559
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "f069505a51c20746f86deec9d7b373694bd74a4f",
+  "prompts": {},
+  "sessions": {
+    "s_ba9c6d14057da6": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a1c406-07cc-7122-8a98-85351d398166",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "ragrin <kwanterpepen@gmail.com>"
+    }
+  }
+}
