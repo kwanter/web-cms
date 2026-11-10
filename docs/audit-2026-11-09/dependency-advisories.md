@@ -406,6 +406,46 @@ at Larastan 3.9.6 / Pint 1.29.1 / Scramble 0.13.40:
 - `phpunit`: 1721 tests, 9482 assertions, all passing
 - `composer scramble:export`: spec byte-identical, so no frontend type churn
 
+### Tracked follow-up: the Larastan migration
+
+When Larastan 3.14.0 gets its own PR, these are the findings it produces on
+today's code. None may be silenced by extending `phpstan-baseline.neon`;
+CONSTRAINTS.md counts that as suppression insertion. Each is either a dead
+guard to delete or a bug the analyser exposed.
+
+Real findings:
+
+- `app/Support/AdminRole.php:17` — `in_array($user->role, [...], true)`
+  always true; the role union is already the narrower type.
+- `app/Support/Imports/ImportAudit.php:288` — unreachable branch: line 281
+  already returns on `! str_contains($path, '/wp-content/uploads/')`, so the
+  repeat test at 288 makes the whole `&&` false.
+- `app/Support/Imports/WordPress/WordPressPostImporter.php:133` — nullsafe
+  `$mapping?->checksum` on a non-nullable `ImportMapping`.
+- `app/Services/Visitors/VisitorStatsService.php:210,222,238` —
+  `Collection::all()` "contains unresolvable type"; three near-identical
+  `map(...)->all()` blocks want one typed helper.
+- `packages/updater/src/V2/Phases/ActivatePhase.php:425` — `build_id !==
+  null` after line 422 already handled the null case.
+- `packages/updater/src/V2/Phases/RollbackPhase.php:232` — `in_array` guard
+  always true after earlier narrowing. Confirm the guard is redundant rather
+  than checking the wrong variable before deleting it.
+
+Stale baseline patterns to delete (the rule no longer fires):
+
+- `app/Http/Controllers/Api/V1/Admin/SettingController.php` — two patterns.
+- `app/Services/Media/MediaFileService.php:446` — `ignore.count` expects 3
+  occurrences, gets 1.
+- `app/Support/Imports/WordPress/WordPressPostImporter.php` —
+  `booleanAnd.alwaysFalse`.
+
+And for Scramble 0.13.53: it stopped reading the array-shape docblock on
+`SearchController::__invoke` and infers from the literal `[]` instead.
+Returning the array with an explicit `@return` shape — the pattern
+`GalleryController` already uses — restores the object schema exactly as
+`master` has it and drops the spurious empty-array branch. That was verified
+on the branch: `OpenApiSpecShapeTest` 6/6, search tests 7/7.
+
 ## 8. Plan
 
 Ordered by risk removed per unit of change. RED-first: each step names the
