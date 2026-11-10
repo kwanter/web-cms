@@ -1,0 +1,26 @@
+backend/app/Http/Middleware/RequireAdminRole.php
+  h_00672522f4dbdd 5,29
+backend/app/Services/Media/MediaFileService.php
+  h_00672522f4dbdd 13,445-454,469-474
+backend/app/Services/Visitors/VisitorStatsService.php
+  h_00672522f4dbdd 200-201,205,213-228,232-244
+backend/app/Support/AdminRole.php
+  h_00672522f4dbdd 15-24,27-32
+backend/app/Support/Imports/WordPress/WordPressPostImporter.php
+  h_00672522f4dbdd 133
+packages/updater/src/V2/Phases/ActivatePhase.php
+  h_00672522f4dbdd 425-427
+packages/updater/src/V2/Phases/RollbackPhase.php
+  h_00672522f4dbdd 231-233
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "6602e5074ae096fbfaa250331de5de259cd5db5c",
+  "prompts": {},
+  "humans": {
+    "h_00672522f4dbdd": {
+      "author": "ragrin <kwanterpepen@gmail.com>"
+    }
+  }
+}
