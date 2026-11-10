@@ -1,0 +1,14 @@
+.github/workflows/probe-ci-ordering.yml
+  h_00672522f4dbdd 1-41
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "317ab2a7595a30b4a5696697052361e451ceea57",
+  "prompts": {},
+  "humans": {
+    "h_00672522f4dbdd": {
+      "author": "ragrin <kwanterpepen@gmail.com>"
+    }
+  }
+}
