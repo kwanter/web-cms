@@ -335,6 +335,46 @@ and not a page reload, and the URL did not change. Four unit cases in
 visibility gate, the `visibilitychange` listener, and the interval cleanup in
 turn.
 
+### 6m. Gallery tabs narrow the collection, not the page
+
+The gallery is one mixed, paginated collection. Its tabs were client state
+filtering `data.items` — the twelve items of whatever page the reader was on —
+and counting the same slice. Two lies followed: "Belum ada foto dalam galeri."
+could mean "no photos on this page", and the tab badges changed as the reader
+paged.
+
+Now the tab is a link (`?type=photo|video`) and the server narrows the
+collection before pagination:
+
+- `GalleryController::__invoke` accepts `type`, applies it to the query, and
+  returns `counts` computed over the whole public scope. The cache key includes
+  the type — without it the unfiltered read answers the filtered one.
+- `parseGalleryType` in `lib/public-page.ts` maps anything unrecognised to
+  `all`, so a stale bookmark degrades instead of 404-ing.
+- `GalleryViewer` renders the tabs as links with `aria-current="page"`; the
+  client-side `isVideo` filter and its counts are gone.
+- Pagination carries the active tab (`pageHref(..., { type })`), and the
+  past-the-end redirect keeps it too.
+- Empty copy is per tab and now true: `Semua` / `Foto` / `Video` each say what
+  is missing from the collection.
+
+Backend tests in `tests/Feature/Api/V1/Public/GalleryFilterTest.php` (7) pin the
+filter, both video media types, collection-wide counts on a page that does not
+hold them, filtering before pagination, the unknown-type fallback, per-type
+cache entries, and that unpublished/inactive rows stay out of the counts. Two
+mutations proved them: dropping the type from the cache key turned 2 red,
+dropping the `where` clauses turned 5 red. Frontend: 4 page cases in
+`galeri/page.test.tsx`, 3 tab/count/empty cases in `gallery-viewer.test.tsx`, 3
+pagination cases in `gallery-screen.test.tsx`, 2 `parseGalleryType` cases.
+
+Verified end to end in Chromium against a local sqlite backend seeded with 13
+photos and 3 videos (2 uploads, 1 embed): `/galeri` rendered 12 cards with
+badges `Semua 16 · Foto 13 · Video 3`; clicking **Video** moved to
+`/galeri?type=video` and rendered exactly `Video 2, Embed, Video 1`; clicking
+**Foto** gave `/galeri?type=photo` with 12 cards and the same collection-wide
+badges. Deactivating the videos then loading `?type=video` produced "Belum ada
+video dalam galeri." with a `0` badge — the case the old code got wrong.
+
 ## 5. Adoption map
 
 Every item from the original inventory has landed:
@@ -410,7 +450,7 @@ Severity is about user-visible harm, not code size.
 | ~~P2~~ | ~~The statistics browser fetch has no deadline~~ — **fixed, see §6k** | a request that never settles | `home-statistics.tsx` **[traced]** |
 | ~~P2~~ | ~~Mobile drawer: the route-close runs after `import("react-dom")` with no cancellation, and `mobileOpen` survives a resize to desktop~~ — **fixed, see §6k** | slow first import; resize while open | `chrome/mobile-nav.tsx` **[traced]** |
 | P3 | Slider `activeId` may point outside `usableItems` and resurrect later; `hovering`/`focusWithin` survive the section rendering `null` because the hook stays mounted | selected slide removed then restored; hover then empty then restore | `homepage-slider.tsx:42-67`, `use-homepage-slider-playback.ts:127-129` **[traced]** |
-| P3 | Gallery tab filters only the current page slice, and its counts are page-local, so "Belum ada foto dalam galeri" can mean "not on this page" | photo tab on a video-only page | `gallery-viewer.tsx:28-39,71-76` **[traced]** |
+| ~~P3~~ | ~~Gallery tab filters only the current page slice, and its counts are page-local, so "Belum ada foto dalam galeri" can mean "not on this page"~~ — **fixed, see §6m** | photo tab on a video-only page | `gallery-viewer.tsx:28-39,71-76` **[traced]** |
 | P3 | Detail and lightbox selections are prop snapshots: `activeMedia`, `activeVideo`, `active` keep an old item when props change under a preserved instance | props refresh while a dialog is open | `news-detail-screen.tsx:29`, `gallery-viewer.tsx:25`, `maklumat-lightbox.tsx:58` **[traced]** |
 | ~~P3~~ | ~~`/status` says "Data diperbarui setiap 30 detik" but only sets server ISR; an open page never refreshes itself~~ — **fixed, see §6l** | reading the page for over 30 s | `status/page.tsx:182-185` **[traced]** |
 | ~~P3~~ | ~~A pending hover-open timer is not cancelled by Escape or an outside close~~ — **fixed, see §6i** | hover then Escape within 100 ms | `chrome/nav-shared.tsx` **[traced]** |

@@ -13,7 +13,7 @@ if (process.env.BUILD_LEDGER_PATH || process.env.NEXT_PHASE === "phase-productio
 import type {
   ApiApplication,
   ApiCaseStatistic,
-  ApiGalleryItem,
+  ApiGalleryResponse,
   ApiHomepageResponse,
   ApiNavigationResponse,
   ApiPageDetailResponse,
@@ -24,6 +24,7 @@ import type {
   ApiSearchResponse,
   ApiRssFeedResponse,
   ApiSurvey,
+  GalleryType,
 } from "@/lib/cms-types";
 
 // Re-export so existing imports (`@/lib/cms-client`) keep working. The layout
@@ -179,11 +180,17 @@ export async function getApplications(location?: string): Promise<ApiApplication
   return response === null ? [] : response.data;
 }
 
-export async function getGallery(page?: number, perPage?: number) {
+export async function getGallery(page?: number, type?: GalleryType) {
   return (
-    (await readCms<ApiPaginatedResponse<ApiGalleryItem>>("gallery", {
-      query: { page, per_page: perPage },
-    })) ?? { data: [], current_page: 1, last_page: 1, total: 0 }
+    (await readCms<ApiGalleryResponse>("gallery", {
+      query: { page, type: type === "all" ? undefined : type },
+    })) ?? {
+      data: [],
+      current_page: 1,
+      last_page: 1,
+      total: 0,
+      counts: { all: 0, photo: 0, video: 0 },
+    }
   );
 }
 

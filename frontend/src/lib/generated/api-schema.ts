@@ -700,7 +700,12 @@ export interface paths {
         };
         /**
          * Flat LengthAwarePaginator::toArray() envelope; items are
-         *     PublicGalleryItemResource
+         *     PublicGalleryItemResource. `counts` describes the whole public
+         *     collection, so the gallery tabs never label themselves from one page
+         * @description The `@return` shape is the source of the exported OpenAPI schema, so it
+         *     is kept precise; the method returns the array itself (Laravel converts
+         *     it to a JSON response) rather than a JsonResponse, which is what lets
+         *     the shape describe the real return value.
          */
         get: operations["public.gallery"];
         put?: never;
@@ -4651,6 +4656,8 @@ export interface operations {
     "public.gallery": {
         parameters: {
             query?: {
+                /** @description Narrow before pagination; unknown values mean the whole collection. */
+                type?: string;
                 page?: number;
             };
             header?: never;
@@ -4692,6 +4699,11 @@ export interface operations {
                         prev_page_url: string | null;
                         to: number | null;
                         total: number;
+                        counts: {
+                            all: number;
+                            photo: number;
+                            video: number;
+                        };
                     };
                 };
             };

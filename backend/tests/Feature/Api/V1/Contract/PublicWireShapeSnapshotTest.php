@@ -426,6 +426,9 @@ class PublicWireShapeSnapshotTest extends TestCase
             'from',
             'to',
             'last_page',
+            // Collection-wide tab counts: the tabs must not derive their
+            // labels from whatever page the reader landed on.
+            'counts' => ['all', 'photo', 'video'],
         ]);
 
         // TICKET-01: trimmed public gallery shape — internal columns (disk,

@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 
 import { mapGalleryScreenData } from "./gallery";
 
+const META = { currentPage: 1, lastPage: 1, activeType: "all" as const };
+
 describe("mapGalleryScreenData", () => {
   it("keeps an uploaded video source separate from its poster", () => {
     const result = mapGalleryScreenData([
@@ -13,7 +15,7 @@ describe("mapGalleryScreenData", () => {
         thumbnail_path: "gallery/poster.jpg",
         embed_url: null,
       },
-    ]);
+    ], META);
 
     expect(result.description).toBeUndefined();
     expect(result.items[0].videoSrc).toBe("https://api.example.test/storage/gallery/video.mp4");
@@ -31,7 +33,7 @@ describe("mapGalleryScreenData", () => {
         thumbnail_path: null,
         embed_url: null,
       },
-    ]);
+    ], META);
 
     expect(result.items[0].videoSrc).toBe("https://api.example.test/storage/gallery/video.mp4");
     expect(result.items[0].image).toContain("/assets/");
@@ -48,7 +50,7 @@ describe("mapGalleryScreenData", () => {
         thumbnail_path: null,
         embed_url: null,
       },
-    ]);
+    ], META);
 
     expect(result.items[0].videoSrc ?? "").toContain("/storage/gallery/legacy.mp4");
   });
@@ -63,7 +65,7 @@ describe("mapGalleryScreenData", () => {
         thumbnail_path: null,
         embed_url: null,
       },
-    ]);
+    ], META);
 
     expect(result.items[0].videoSrc ?? "").toContain("/storage/gallery/legacy.mp4");
   });
@@ -77,7 +79,7 @@ describe("mapGalleryScreenData", () => {
         thumbnail_path: null,
         embed_url: null,
       },
-    ]);
+    ], META);
 
     expect(result.items[0].videoSrc).toContain("/storage/gallery/legacy.mp4");
   });
@@ -92,7 +94,7 @@ describe("mapGalleryScreenData", () => {
         thumbnail_path: null,
         embed_url: null,
       },
-    ]);
+    ], META);
 
     expect(result.items[0].videoSrc).toBeUndefined();
   });
@@ -107,7 +109,7 @@ describe("mapGalleryScreenData", () => {
         thumbnail_path: "gallery/talk.jpg",
         embed_url: "https://www.youtube.com/embed/dQw4w9WgXcQ",
       },
-    ]);
+    ], META);
 
     expect(result.items[0].videoSrc).toBeUndefined();
   });
@@ -122,7 +124,7 @@ describe("mapGalleryScreenData", () => {
         thumbnail_path: "gallery/talk.jpg",
         embed_url: "https://www.youtube.com/embed/dQw4w9WgXcQ",
       },
-    ]);
+    ], META);
 
     expect(result.items[0].embedUrl).toBe("https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ");
   });
@@ -139,7 +141,7 @@ describe("mapGalleryScreenData", () => {
         thumbnail_path: null,
         embed_url: null,
       },
-    ]);
+    ], META);
 
     expect(result.items[0].videoSrc).toBeUndefined();
     },
