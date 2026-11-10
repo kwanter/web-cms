@@ -1,0 +1,16 @@
+.github/dependabot.yml
+  h_00672522f4dbdd 82-91
+docs/audit-2026-11-09/dependency-advisories.md
+  h_00672522f4dbdd 429-445
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "37d59730f363cc45291f88e787e9a0305a50f6f1",
+  "prompts": {},
+  "humans": {
+    "h_00672522f4dbdd": {
+      "author": "ragrin <kwanterpepen@gmail.com>"
+    }
+  }
+}
