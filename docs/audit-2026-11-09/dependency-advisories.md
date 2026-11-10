@@ -426,12 +426,16 @@ merges:
 
 Each needs its own PR where the failing tests are read, not a grouped bump.
 
-### Tracked follow-up: the Larastan migration
+### Tracked follow-up: the Larastan migration (done)
 
-When Larastan 3.14.0 gets its own PR, these are the findings it produces on
-today's code. None may be silenced by extending `phpstan-baseline.neon`;
-CONSTRAINTS.md counts that as suppression insertion. Each is either a dead
-guard to delete or a bug the analyser exposed.
+Landed on the Dependabot branch for #105 together with the bump: every
+finding below was fixed in code and **twelve** baseline entries were deleted,
+none added. Gates on Larastan 3.14.0 + PHPStan 2.3.5: `phpstan` clean, `pint`
+passed, `php artisan test` 1721 passed / 9482 assertions.
+
+None of these was silenced by extending `phpstan-baseline.neon`; CONSTRAINTS.md
+counts that as suppression insertion. Each was either a dead guard to delete
+or a bug the analyser exposed.
 
 Real findings:
 
