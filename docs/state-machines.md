@@ -84,7 +84,7 @@ mirror is the boring version of the same idea and stays testable without React.
 | preview rejections were unhandled and silent | preview records the failure on the machine, so the banner shows |
 
 New tests: `wp-editor-lifecycle.test.ts` (8), `use-wp-editor-document.test.tsx`
-(8). Full frontend suite: 1838 passing.
+(8). Full frontend suite: 1854 passing.
 
 ### 4b. Settings form write lifecycle
 
