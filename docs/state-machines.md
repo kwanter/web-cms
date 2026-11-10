@@ -358,12 +358,24 @@ collection before pagination:
 - Empty copy is per tab and now true: `Semua` / `Foto` / `Video` each say what
   is missing from the collection.
 
-Backend tests in `tests/Feature/Api/V1/Public/GalleryFilterTest.php` (7) pin the
+The partition has one definition, `GalleryItem::scopeOfType()`, read by both the
+listing query and the counts — a count that re-derived "video" as "not image"
+would advertise items the video tab's own filter can never show, which is the
+same class of lie this section is about. `scopePublic()` is applied to the
+counts as well, so unpublished and future-dated rows cannot inflate a badge.
+
+Backend tests in `tests/Feature/Api/V1/Public/GalleryFilterTest.php` (9) pin the
 filter, both video media types, collection-wide counts on a page that does not
 hold them, filtering before pagination, the unknown-type fallback, per-type
-cache entries, and that unpublished/inactive rows stay out of the counts. Two
-mutations proved them: dropping the type from the cache key turned 2 red,
-dropping the `where` clauses turned 5 red. Frontend: 4 page cases in
+cache entries, that `counts.all` equals the unfiltered `total`, that each tab's
+badge equals the number of items paging through that tab yields, and that
+unpublished/inactive rows stay out of the counts. Mutations: dropping the type
+from the cache key turned 2 red, dropping the `where` clauses turned 5 red, and
+dropping `public()` from the counts turned 1 red. One mutation is *not*
+observable: replacing the video partition with `media_type != 'image'` stays
+green, because the column's enum has exactly three values today. That change is
+therefore structural — it stops the drift before a fourth media type exists —
+and is not claimed as covered. Frontend: 4 page cases in
 `galeri/page.test.tsx`, 3 tab/count/empty cases in `gallery-viewer.test.tsx`, 3
 pagination cases in `gallery-screen.test.tsx`, 2 `parseGalleryType` cases.
 

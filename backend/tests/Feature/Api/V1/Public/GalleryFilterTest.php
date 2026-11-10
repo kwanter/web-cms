@@ -111,6 +111,30 @@ class GalleryFilterTest extends TestCase
         $this->signedGetJson('/api/v1/public/gallery?type=video')->assertJsonPath('total', 1);
     }
 
+    public function test_counts_all_matches_the_unfiltered_total(): void
+    {
+        $this->seedMixedCollection(photos: 13, videos: 3);
+
+        $all = $this->signedGetJson('/api/v1/public/gallery');
+
+        $this->assertSame($all->json('total'), $all->json('counts.all'));
+    }
+
+    public function test_each_tabs_badge_equals_what_paging_through_it_yields(): void
+    {
+        $this->seedMixedCollection(photos: 13, videos: 3);
+
+        foreach (['photo', 'video'] as $type) {
+            $response = $this->signedGetJson("/api/v1/public/gallery?type={$type}");
+
+            $this->assertSame(
+                $response->json("counts.{$type}"),
+                $response->json('total'),
+                "The {$type} badge must equal the number of items that tab can page through.",
+            );
+        }
+    }
+
     public function test_unpublished_and_inactive_items_stay_out_of_counts(): void
     {
         $this->seedMixedCollection(photos: 2, videos: 1);

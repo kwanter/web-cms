@@ -33,30 +33,25 @@ class GalleryController extends Controller
         $params = ['page' => $request->integer('page', 1), 'type' => $type];
 
         return $this->cachePublicly('gallery', function () use ($type) {
-            $query = GalleryItem::query()->with('mediaFile')->public();
-
-            if ($type === 'photo') {
-                $query->where('media_type', 'image');
-            } elseif ($type === 'video') {
-                $query->whereIn('media_type', ['video_upload', 'youtube_embed']);
-            }
-
-            $paginator = $query->paginate(12);
+            $paginator = GalleryItem::query()
+                ->with('mediaFile')
+                ->public()
+                ->ofType((string) $type)
+                ->paginate(12);
             $paginator->through(fn (GalleryItem $item) => PublicGalleryItemResource::make($item));
 
-            // One aggregate over the same public scope; reorder() drops the
-            // scope's ORDER BY, which an aggregate has no use for.
-            $counts = GalleryItem::query()->public()->reorder()
-                ->selectRaw("COALESCE(SUM(CASE WHEN media_type = 'image' THEN 1 ELSE 0 END), 0) as photo")
-                ->selectRaw("COALESCE(SUM(CASE WHEN media_type <> 'image' THEN 1 ELSE 0 END), 0) as video")
-                ->first();
-
-            $photo = (int) ($counts->photo ?? 0);
-            $video = (int) ($counts->video ?? 0);
-
+            // Counts go through the same scopes as the listing: a count that
+            // skipped `public()` or re-derived the photo/video split would
+            // advertise items the grid can never show. Three small counts on a
+            // cached endpoint beat one clever aggregate that duplicates the
+            // partition.
             return [
                 ...$paginator->toArray(),
-                'counts' => ['all' => $photo + $video, 'photo' => $photo, 'video' => $video],
+                'counts' => [
+                    'all' => GalleryItem::query()->public()->count(),
+                    'photo' => GalleryItem::query()->public()->ofType('photo')->count(),
+                    'video' => GalleryItem::query()->public()->ofType('video')->count(),
+                ],
             ];
         }, $params);
     }
