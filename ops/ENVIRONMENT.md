@@ -40,6 +40,10 @@ Generate shared API secret:
 openssl rand -hex 32
 ```
 
+The shared API secret is not part of the 2026-11-20 credential exposure. For the
+exposed Google and SIPP keys, the two account passwords, and the `office-sync`
+token, see the [credential rotation runbook](SECURITY-ROTATION-2026-11-20.md).
+
 ## Backend Variables
 
 | Variable | Example | Notes |

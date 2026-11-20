@@ -12,6 +12,7 @@ This directory contains the production deployment assets: the single-VPS Apache 
 Primary runbooks:
 
 - [Environment matrix](<repo-root>/ops/ENVIRONMENT.md)
+- [Credential rotation runbook 2026-11-20](<repo-root>/ops/SECURITY-ROTATION-2026-11-20.md)
 - [Deployment runbook](<repo-root>/ops/DEPLOYMENT.md)
 - [Backup and restore](<repo-root>/ops/BACKUP-RESTORE.md)
 - [WordPress migration rehearsal](<repo-root>/ops/MIGRATION-REHEARSAL.md)
