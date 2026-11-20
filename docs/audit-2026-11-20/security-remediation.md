@@ -57,7 +57,7 @@ Independent review: `reviewer` subagent, findings in "Review findings applied" a
 
 ## Operational steps still required
 
-1. Execute `ops/SECURITY-ROTATION-2026-11-20.md` (to be written with the operator): rotate Google and SIPP keys, reset both admin passwords, revoke the `office-sync` token.
+1. Execute `ops/SECURITY-ROTATION-2026-11-20.md`: rotate Google and SIPP keys, reset both admin passwords, revoke the `office-sync` token, fill the evidence table.
 2. `API_LEGACY_QUERY_BINDING` rollout: deploy `dual` (default), restart Node, watch 401s, then set `on`. Rolling back to `off` needs a pre-binding frontend release.
 3. Run `php artisan media:index-pdf-references` once after deploy (the migration creates the table; existing posts need the backfill).
 4. History purge (plan Task 9) with a mirror backup and explicit approval, then force-push and re-clone everywhere.
