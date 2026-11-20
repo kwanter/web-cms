@@ -8,14 +8,21 @@ use Illuminate\Support\Facades\Date;
 
 trait SignsApiRequests
 {
-    protected function signedGetJson(string $uri, array $headers = [])
+    protected function signedGetJson(string $uri, array $headers = [], ?string $binding = null)
     {
         $timestamp = Date::now()->getTimestamp();
         $method = 'GET';
-        $path = '/'.ltrim(parse_url($uri, PHP_URL_PATH) ?: $uri, '/');
+        $parts = parse_url($uri);
+        $path = '/'.ltrim($parts['path'] ?? $uri, '/');
+        $rawQuery = $parts['query'] ?? '';
         $bodyHash = hash('sha256', '');
+        $binding ??= (string) config('app.legacy_signature_query_binding', 'dual');
 
-        $stringToSign = implode('.', [$timestamp, $method, $path, $bodyHash]);
+        $material = $binding === 'off'
+            ? [$timestamp, $method, $path, $bodyHash]
+            : [$timestamp, $method, $path, CanonicalQuery::canonicalize($rawQuery), $bodyHash];
+
+        $stringToSign = implode('.', $material);
         $secret = config('app.api_shared_secret', 'testapikey');
         $signature = hash_hmac('sha256', $stringToSign, $secret);
 
@@ -26,15 +33,22 @@ trait SignsApiRequests
         ]));
     }
 
-    protected function signedPostJson(string $uri, array $data = [], array $headers = [])
+    protected function signedPostJson(string $uri, array $data = [], array $headers = [], ?string $binding = null)
     {
         $timestamp = Date::now()->getTimestamp();
         $method = 'POST';
-        $path = '/'.ltrim(parse_url($uri, PHP_URL_PATH) ?: $uri, '/');
+        $parts = parse_url($uri);
+        $path = '/'.ltrim($parts['path'] ?? $uri, '/');
+        $rawQuery = $parts['query'] ?? '';
         $bodyContent = json_encode($data);
         $bodyHash = hash('sha256', $bodyContent);
+        $binding ??= (string) config('app.legacy_signature_query_binding', 'dual');
 
-        $stringToSign = implode('.', [$timestamp, $method, $path, $bodyHash]);
+        $material = $binding === 'off'
+            ? [$timestamp, $method, $path, $bodyHash]
+            : [$timestamp, $method, $path, CanonicalQuery::canonicalize($rawQuery), $bodyHash];
+
+        $stringToSign = implode('.', $material);
         $secret = config('app.api_shared_secret', 'testapikey');
         $signature = hash_hmac('sha256', $stringToSign, $secret);
 

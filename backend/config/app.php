@@ -152,6 +152,13 @@ return [
     // reachable still get request-integrity protection.
     'api_signature_skip' => env('API_SIGNATURE_SKIP', false),
 
+    // How the legacy runtime credential treats the query string.
+    // off: historical unbound string (timestamp.METHOD.path.bodyHash).
+    // dual: accept the query-bound string first, then the unbound one, so the
+    //       backend and the Node runtime can roll out separately.
+    // on: bound only. Flip after the Node runtime signs the canonical query.
+    'legacy_signature_query_binding' => env('API_LEGACY_QUERY_BINDING', 'dual'),
+
     /*
     |--------------------------------------------------------------------------
     | Outbound Private-Host Allowlist

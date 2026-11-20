@@ -47,10 +47,14 @@ final class AppRequestSigner implements RequestSigner
         $bodyHash = hash('sha256', $body);
 
         if ($scheme === self::SCHEME_LEGACY) {
+            // Query-bound like the backend's legacy mode. The deployed Node
+            // runtime signs the same way; a probe aimed at a signed route must
+            // keep working when API_LEGACY_QUERY_BINDING is flipped to `on`.
             $signature = hash_hmac('sha256', implode('.', [
                 (string) $timestamp,
                 $method,
                 $path,
+                $this->canonicalizeQuery($rawQuery),
                 $bodyHash,
             ]), $secret);
 

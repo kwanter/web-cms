@@ -61,10 +61,12 @@ describe("signature fixtures — fixed expected HMAC parity", () => {
           bodyHash,
         );
       } else {
+        const q = canonicalizeQuery(c.raw_query);
         canonical = buildRuntimeCanonicalString(
           c.timestamp,
           c.method,
           c.path,
+          q,
           bodyHash,
         );
       }

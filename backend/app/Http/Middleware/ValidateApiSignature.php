@@ -139,21 +139,52 @@ class ValidateApiSignature
                 $canonicalQuery,
                 $bodyHash,
             ]);
+
+            $expectedSignature = hash_hmac('sha256', $stringToSign, $sharedSecret);
+
+            if (! hash_equals($expectedSignature, $signatureHeader)) {
+                return $this->unauthorized('Invalid signature');
+            }
         } else {
-            // Legacy runtime: timestamp.METHOD.path.sha256(body) — no key id,
-            // no query. Replay within ±300s is accepted (existing risk profile).
-            $stringToSign = implode('.', [
-                (string) $timestamp,
-                $method,
-                $path,
-                $bodyHash,
-            ]);
-        }
+            // Legacy runtime: the historical string is timestamp.METHOD.path.bodyHash.
+            // It does not bind the query, so a captured request can be replayed
+            // against a different query string inside the freshness window. The
+            // configured mode controls the rollout of the query-bound form.
+            $mode = (string) config('app.legacy_signature_query_binding', 'dual');
+            $canonicalQuery = '';
 
-        $expectedSignature = hash_hmac('sha256', $stringToSign, $sharedSecret);
+            if ($mode !== 'off') {
+                try {
+                    $rawQuery = $request->server->get('QUERY_STRING');
+                    $canonicalQuery = CanonicalQuery::canonicalize(
+                        is_string($rawQuery) ? $rawQuery : '',
+                    );
+                } catch (MalformedQueryException) {
+                    return $this->unauthorized('Malformed query string');
+                }
+            }
 
-        if (! hash_equals($expectedSignature, $signatureHeader)) {
-            return $this->unauthorized('Invalid signature');
+            $unbound = implode('.', [(string) $timestamp, $method, $path, $bodyHash]);
+            $bound = implode('.', [(string) $timestamp, $method, $path, $canonicalQuery, $bodyHash]);
+
+            $candidates = match ($mode) {
+                'on' => [$bound],
+                'off' => [$unbound],
+                default => [$bound, $unbound],
+            };
+
+            $valid = false;
+            foreach ($candidates as $material) {
+                $expectedSignature = hash_hmac('sha256', $material, $sharedSecret);
+                if (hash_equals($expectedSignature, $signatureHeader)) {
+                    $valid = true;
+                    break;
+                }
+            }
+
+            if (! $valid) {
+                return $this->unauthorized('Invalid signature');
+            }
         }
 
         // Replay within the accepted window is explicitly allowed for GET-only

@@ -33,10 +33,12 @@ class SignatureFixtureTest extends TestCase
                     $bodyHash,
                 ]);
             } else {
+                $canonicalQuery = CanonicalQuery::canonicalize($case['raw_query']);
                 $stringToSign = implode('.', [
                     $case['timestamp'],
                     strtoupper($case['method']),
                     $case['path'],
+                    $canonicalQuery,
                     $bodyHash,
                 ]);
             }
