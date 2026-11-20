@@ -58,6 +58,17 @@ Independent review: `reviewer` subagent, findings in "Review findings applied" a
 
 Packaging was not exercised end to end locally: `cpanel-package.sh` fails closed without a release build receipt (`frontend/.next/browser-artifact.json`), which needs release secrets. Task 4 is covered by the static packaging test plus `bash -n`; the release workflow will produce the real package.
 
+## Deployment (cPanel, no terminal)
+
+The PDF backfill ships as a data migration (`2026_11_20_000002_backfill_post_pdf_references.php`), not a command, because cPanel has no terminal. Whatever applies migrations also builds the index:
+
+1. Publish the release: the release workflow builds the package, signs it, and records the browser-artifact receipt. It cannot run until GitHub Actions billing is restored; packaging locally also fails closed without a production build receipt.
+2. Install the package: in-app updater (Filament `/admin` → CutoverControl) on a host already running v1.22.x, or File Manager upload plus `ops/bootstrap/migrate.php` for a host without terminal.
+3. `migrate.php` runs `migrate --force` in-process, which executes both the table creation and the backfill. Delete the runner after success, then restart the Node.js app from the cPanel UI.
+4. Verify: `GET /api/v1/health` returns ok, a known `/storage/attachments/*.pdf` returns 200, CMS login works, and `post_pdf_references` has rows.
+
+This repository checkout cannot deploy itself: it has no cPanel credentials, and the frontend release build requires the production shared secrets and split-origin values.
+
 ## Operational steps still required
 
 1. Execute `ops/SECURITY-ROTATION-2026-11-20.md`: rotate Google and SIPP keys, reset both admin passwords, revoke the `office-sync` token, fill the evidence table.
