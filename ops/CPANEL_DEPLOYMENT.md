@@ -1303,8 +1303,9 @@ root and an `.htaccess` inside `src/`.
    the layout files at the right place — no manual file shuffling required.
 3. Create subdirs under `public_html/storage/`:
    `posts/`, `pages/`, `gallery/`, `applications/`, `settings/`.
-4. Add `public_html/storage/.htaccess` containing `Require all denied`
-   (defense-in-depth on the media directory).
+4. `public_html/storage/.htaccess` ships in the package (handler denial plus
+   `Options -Indexes`). It must NOT deny the whole directory: `PUBLIC_DISK_ROOT`
+   points here, so a blanket deny would 403 every image and PDF.
 5. Copy `ops/cpanel.env.template` to `public_html/src/.env`. Fill in:
    - `APP_KEY` (generate locally with `php artisan key:generate --show`)
    - `DB_DATABASE`, `DB_USERNAME`, `DB_PASSWORD`
@@ -1350,8 +1351,8 @@ no SSH command available, so leave `UPDATER_NODE_RESTART_COMMAND` empty.
 - Root `.htaccess` blocks `/src/`, `artisan`, `composer.json`, `composer.lock`.
 - `src/.htaccess` adds `Require all denied` (defense-in-depth — even if root
   rules fail, source is still denied).
-- `storage/.htaccess` blocks direct access to media controller internals if
-  they ever leak (Filament private disk).
+- `storage/.htaccess` denies directory listing and script handlers (`.php`,
+  `.phtml`, `.phar`, `.cgi`, `.pl`, `.py`, `.sh`) while keeping media readable.
 - `migrate.php` self-deletes after success and uses a token + lock file.
 
 ---

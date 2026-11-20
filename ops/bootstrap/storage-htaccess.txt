@@ -1,0 +1,19 @@
+# Public-disk hardening for the real media directory (PUBLIC_DISK_ROOT).
+# Images, PDFs and attachments must stay readable from here, so this does NOT
+# deny everything: it denies directory listing and every server-side handler,
+# which is the code-execution and enumeration surface an upload could reach.
+Options -Indexes -ExecCGI
+<IfModule mod_php.c>
+    php_flag engine off
+</IfModule>
+RemoveHandler .php .phtml .phar .cgi .pl .py .sh
+RemoveType .php .phtml .phar .cgi .pl .py .sh
+<FilesMatch "\.(php[0-9]?|phtml|phar|cgi|pl|py|sh)$">
+    <IfModule mod_authz_core.c>
+        Require all denied
+    </IfModule>
+    <IfModule !mod_authz_core.c>
+        Order allow,deny
+        Deny from all
+    </IfModule>
+</FilesMatch>
