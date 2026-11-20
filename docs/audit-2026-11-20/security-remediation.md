@@ -37,7 +37,7 @@ The OpenCodeReview plugin run timed out at 25 minutes with no output; it is reco
 
 ## Verification
 
-Run on the branch tip (`1d135882` plus docs), worktree clean for touched files:
+Run on the rebased branch tip after a clean `composer install` and `npm ci`:
 
 | Command | Result |
 |---|---|
