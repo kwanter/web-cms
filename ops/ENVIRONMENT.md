@@ -32,6 +32,7 @@ of truth. This is not authorization to change production configuration or revoke
 | `SENTRY_TRACES_SAMPLE_RATE` | backend | no | `0.1` | Performance-trace sampling; keep low on shared hosting. |
 | `API_SHARED_SECRET` | backend | yes | 64 hex chars | HMAC secret for signed public API requests. |
 | `BACKEND_API_SHARED_SECRET` | frontend | yes | same 64 hex chars | Must match backend `API_SHARED_SECRET`. |
+| `API_LEGACY_QUERY_BINDING` | backend | no | `dual` | Legacy runtime signature query binding: `off`, `dual`, or `on`. Rollout: deploy `dual`, restart the Node frontend so it signs the canonical query, watch for 401s, then set `on`. |
 
 Generate shared API secret:
 

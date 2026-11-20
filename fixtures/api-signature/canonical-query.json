@@ -1,139 +1,139 @@
 {
-    "description": "Language-neutral build-v1 query canonicalization fixtures. Consumed by PHP and TypeScript tests. Steps: (1) ordered raw pairs without collapsing duplicates, (2) UTF-8 percent-decode rejecting malformed encoding, (3) RFC 3986 re-encode with %20 and uppercase hex, (4) empty values as key=, (5) sort by encoded key then encoded value, (6) join with &, (7) empty string when no query.",
-    "cases": [
-        {
-            "id": "empty",
-            "raw_query": "",
-            "expected": "",
-            "valid": true
-        },
-        {
-            "id": "single-pair",
-            "raw_query": "category=news",
-            "expected": "category=news",
-            "valid": true
-        },
-        {
-            "id": "empty-value",
-            "raw_query": "flag=",
-            "expected": "flag=",
-            "valid": true
-        },
-        {
-            "id": "space-as-percent20",
-            "raw_query": "q=hello%20world",
-            "expected": "q=hello%20world",
-            "valid": true
-        },
-        {
-            "id": "plus-is-literal-plus",
-            "raw_query": "q=a+b",
-            "expected": "q=a%2Bb",
-            "valid": true
-        },
-        {
-            "id": "sort-by-encoded-key-then-value",
-            "raw_query": "b=2&a=1&b=1",
-            "expected": "a=1&b=1&b=2",
-            "valid": true
-        },
-        {
-            "id": "preserve-duplicates-after-sort",
-            "raw_query": "tag=beta&tag=alpha&tag=beta",
-            "expected": "tag=alpha&tag=beta&tag=beta",
-            "valid": true
-        },
-        {
-            "id": "unicode-value",
-            "raw_query": "q=caf%C3%A9",
-            "expected": "q=caf%C3%A9",
-            "valid": true
-        },
-        {
-            "id": "reserved-chars-in-value",
-            "raw_query": "path=%2Fapi%2Fv1%2Fpublic",
-            "expected": "path=%2Fapi%2Fv1%2Fpublic",
-            "valid": true
-        },
-        {
-            "id": "key-needs-encoding",
-            "raw_query": "a%20b=1",
-            "expected": "a%20b=1",
-            "valid": true
-        },
-        {
-            "id": "tilde-unreserved",
-            "raw_query": "id=abc~1",
-            "expected": "id=abc~1",
-            "valid": true
-        },
-        {
-            "id": "malformed-percent",
-            "raw_query": "q=%ZZ",
-            "expected": null,
-            "valid": false,
-            "error": "malformed_percent_encoding"
-        },
-        {
-            "id": "truncated-percent-sequence",
-            "raw_query": "q=%A",
-            "expected": null,
-            "valid": false,
-            "error": "malformed_percent_encoding"
-        },
-        {
-            "id": "bare-percent",
-            "raw_query": "q=100%",
-            "expected": null,
-            "valid": false,
-            "error": "malformed_percent_encoding"
-        }
-    ],
-    "signature_cases": [
-        {
-            "id": "build-v1-get-with-query",
-            "key_id": "build-v1",
-            "method": "GET",
-            "path": "/api/v1/public/posts",
-            "raw_query": "category=news&page=2",
-            "body": "",
-            "timestamp": "1700000000",
-            "secret_hex": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
-            "expected_hmac": "c2d8659ac10fb3b98ddebca48d5640857fb5ae6bb25c7f341a4498c67c861a27"
-        },
-        {
-            "id": "build-v1-get-empty-query",
-            "key_id": "build-v1",
-            "method": "GET",
-            "path": "/api/v1/public/homepage",
-            "raw_query": "",
-            "body": "",
-            "timestamp": "1700000000",
-            "secret_hex": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
-            "expected_hmac": "7aef4449878e8a54d5230a0a341ac09b0f9b4e875ba9cf98af66886e4ae2095c"
-        },
-        {
-            "id": "legacy-runtime-no-key",
-            "key_id": null,
-            "method": "GET",
-            "path": "/api/v1/public/navigation",
-            "raw_query": "unused=1",
-            "body": "",
-            "timestamp": "1700000000",
-            "secret_hex": "fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210",
-            "notes": "Legacy ignores query; canonical string has no query field and no key id.",
-            "expected_hmac": "6820fc78db65624afc0fb49ee42fc33f3bf9da9383cb29f26c0c3c2b8f83d97b"
-        },
-        {
-            "id": "legacy-runtime-post",
-            "key_id": null,
-            "method": "POST",
-            "path": "/api/v1/public/visitors",
-            "raw_query": "",
-            "body": "{\"path\":\"/\"}",
-            "timestamp": "1700000000",
-            "secret_hex": "fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210",
-            "expected_hmac": "1734e027f0ca08929efd1746a810d8a800c4654f59554a768d2d851bcf8b515f"
-        }
-    ]
+  "description": "Language-neutral build-v1 query canonicalization fixtures. Consumed by PHP and TypeScript tests. Steps: (1) ordered raw pairs without collapsing duplicates, (2) UTF-8 percent-decode rejecting malformed encoding, (3) RFC 3986 re-encode with %20 and uppercase hex, (4) empty values as key=, (5) sort by encoded key then encoded value, (6) join with &, (7) empty string when no query.",
+  "cases": [
+    {
+      "id": "empty",
+      "raw_query": "",
+      "expected": "",
+      "valid": true
+    },
+    {
+      "id": "single-pair",
+      "raw_query": "category=news",
+      "expected": "category=news",
+      "valid": true
+    },
+    {
+      "id": "empty-value",
+      "raw_query": "flag=",
+      "expected": "flag=",
+      "valid": true
+    },
+    {
+      "id": "space-as-percent20",
+      "raw_query": "q=hello%20world",
+      "expected": "q=hello%20world",
+      "valid": true
+    },
+    {
+      "id": "plus-is-literal-plus",
+      "raw_query": "q=a+b",
+      "expected": "q=a%2Bb",
+      "valid": true
+    },
+    {
+      "id": "sort-by-encoded-key-then-value",
+      "raw_query": "b=2&a=1&b=1",
+      "expected": "a=1&b=1&b=2",
+      "valid": true
+    },
+    {
+      "id": "preserve-duplicates-after-sort",
+      "raw_query": "tag=beta&tag=alpha&tag=beta",
+      "expected": "tag=alpha&tag=beta&tag=beta",
+      "valid": true
+    },
+    {
+      "id": "unicode-value",
+      "raw_query": "q=caf%C3%A9",
+      "expected": "q=caf%C3%A9",
+      "valid": true
+    },
+    {
+      "id": "reserved-chars-in-value",
+      "raw_query": "path=%2Fapi%2Fv1%2Fpublic",
+      "expected": "path=%2Fapi%2Fv1%2Fpublic",
+      "valid": true
+    },
+    {
+      "id": "key-needs-encoding",
+      "raw_query": "a%20b=1",
+      "expected": "a%20b=1",
+      "valid": true
+    },
+    {
+      "id": "tilde-unreserved",
+      "raw_query": "id=abc~1",
+      "expected": "id=abc~1",
+      "valid": true
+    },
+    {
+      "id": "malformed-percent",
+      "raw_query": "q=%ZZ",
+      "expected": null,
+      "valid": false,
+      "error": "malformed_percent_encoding"
+    },
+    {
+      "id": "truncated-percent-sequence",
+      "raw_query": "q=%A",
+      "expected": null,
+      "valid": false,
+      "error": "malformed_percent_encoding"
+    },
+    {
+      "id": "bare-percent",
+      "raw_query": "q=100%",
+      "expected": null,
+      "valid": false,
+      "error": "malformed_percent_encoding"
+    }
+  ],
+  "signature_cases": [
+    {
+      "id": "build-v1-get-with-query",
+      "key_id": "build-v1",
+      "method": "GET",
+      "path": "/api/v1/public/posts",
+      "raw_query": "category=news&page=2",
+      "body": "",
+      "timestamp": "1700000000",
+      "secret_hex": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+      "expected_hmac": "c2d8659ac10fb3b98ddebca48d5640857fb5ae6bb25c7f341a4498c67c861a27"
+    },
+    {
+      "id": "build-v1-get-empty-query",
+      "key_id": "build-v1",
+      "method": "GET",
+      "path": "/api/v1/public/homepage",
+      "raw_query": "",
+      "body": "",
+      "timestamp": "1700000000",
+      "secret_hex": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+      "expected_hmac": "7aef4449878e8a54d5230a0a341ac09b0f9b4e875ba9cf98af66886e4ae2095c"
+    },
+    {
+      "id": "legacy-runtime-query-bound",
+      "key_id": null,
+      "method": "GET",
+      "path": "/api/v1/public/navigation",
+      "raw_query": "unused=1",
+      "body": "",
+      "timestamp": "1700000000",
+      "secret_hex": "fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210",
+      "notes": "Legacy runtime now binds the canonical query (timestamp.METHOD.path.canonicalQuery.bodyHash). The server accepts the unbound form only in off/dual rollout mode.",
+      "expected_hmac": "08fbb1aecf850532ccdc49ed23c8af63189217f94c7a703645984a89a772c72e"
+    },
+    {
+      "id": "legacy-runtime-post",
+      "key_id": null,
+      "method": "POST",
+      "path": "/api/v1/public/visitors",
+      "raw_query": "",
+      "body": "{\"path\":\"/\"}",
+      "timestamp": "1700000000",
+      "secret_hex": "fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210",
+      "expected_hmac": "dac44ebeefbca84ca20c462049ee50ff790d5be9f54ad64be9f5e05d8b42a34a"
+    }
+  ]
 }
