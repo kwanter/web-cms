@@ -55,6 +55,8 @@ Run on the branch tip (`1d135882` plus docs), worktree clean for touched files:
 
 Independent review: `reviewer` subagent, findings in "Review findings applied" above. OpenCodeReview plugin: timed out, not run.
 
+Packaging was not exercised end to end locally: `cpanel-package.sh` fails closed without a release build receipt (`frontend/.next/browser-artifact.json`), which needs release secrets. Task 4 is covered by the static packaging test plus `bash -n`; the release workflow will produce the real package.
+
 ## Operational steps still required
 
 1. Execute `ops/SECURITY-ROTATION-2026-11-20.md`: rotate Google and SIPP keys, reset both admin passwords, revoke the `office-sync` token, fill the evidence table.
