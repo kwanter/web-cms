@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Media;
 
 use App\Models\Post;
+use App\Models\PostPdfReference;
 use App\Support\Media\PdfPublicationAccess;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -46,6 +47,25 @@ final class PdfReferenceIndexTest extends TestCase
 
         $post->delete();
         $this->assertFalse(app(PdfPublicationAccess::class)->allows('attachments/a.pdf'));
+    }
+
+    public function test_deploy_migration_backfills_existing_rows(): void
+    {
+        $post = $this->publishedPost('<p><a href="/storage/attachments/a.pdf">A</a></p>');
+        PostPdfReference::query()->delete();
+        $this->assertDatabaseCount('post_pdf_references', 0);
+
+        $migration = require database_path('migrations/2026_11_20_000002_backfill_post_pdf_references.php');
+        $migration->up();
+        $migration->up();
+
+        $this->assertSame(
+            1,
+            PostPdfReference::query()
+                ->where('post_id', $post->id)
+                ->where('path', 'attachments/a.pdf')
+                ->count(),
+        );
     }
 
     public function test_content_change_replaces_references(): void
