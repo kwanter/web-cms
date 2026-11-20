@@ -77,6 +77,29 @@ This repository checkout cannot deploy itself: it has no cPanel credentials, and
 - **Unsigned.** No release signing key exists locally, so the in-app updater will reject it by design. Install manually, or sign it with `UPDATER_SIGNING_PRIVATE_KEY` before using CutoverControl.
 - Contents verified: `VERSION`, `manifest.json`, both PDF migrations, `backend/public/storage/.htaccess`.
 
+## Deployed 2026-11-21
+
+Split ZIPs built from `38274d8d` (frontend) and `6691c64` (backend, includes the legacy-schema FK fix), uploaded over UAPI, extracted with a token-gated PharData one-shot, then removed.
+
+| Item | Result |
+|---|---|
+| Backend root | `public_html/web-cms/backend`, 15,799 files extracted |
+| Frontend roots | `api.pn-tanahgrogot.go.id`, `new.pn-tanahgrogot.go.id`, `web-cms/frontend`, all `pna0IlN_sxA3J6aHLA-ZC` |
+| Migrations | `2026_11_20_000001`, `2026_11_20_000002` DONE; config/route/view/event cleared |
+| Backfill | 43 posts, 20 `post_pdf_references` rows |
+| Restart | `ops-restart-app.php`, 4 workers signalled |
+| Live build proof | served `/cms/login` references `page-147586b1fe54cf2c.js` (200); old `_buildManifest.js` 404 |
+| API | `/api/v1/health` 200; admin route probe 403 on the CMS host |
+| PDF | referenced sample 200 (5.6 MB, 4.3 MB); unreferenced 404 |
+| Cleanup | extractor 404, both staged ZIPs removed |
+
+Artifacts kept in `dist/`:
+
+- `web-cms-backend-cpanel-20261121-6691c64.zip` sha256 `53bd5ad3ffb871ae5b4e882baa26bd4d74e8d1f080c88272ba50b1b29a0131c2`
+- `web-cms-frontend-cpanel-20261121-38274d8d.zip` sha256 `623f40dddb83f8182d1b7cf3fc73328d233bcf9c3d0b8f2702109e773d9e2f5d`
+
+No release signing key on this workstation, so this was a manual install, not an updater cutover.
+
 ## Operational steps still required
 
 1. Execute `ops/SECURITY-ROTATION-2026-11-20.md`: rotate Google and SIPP keys, reset both admin passwords, revoke the `office-sync` token, fill the evidence table.
