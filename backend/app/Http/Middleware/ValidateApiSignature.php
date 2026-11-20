@@ -170,8 +170,13 @@ class ValidateApiSignature
             $candidates = match ($mode) {
                 'on' => [$bound],
                 'off' => [$unbound],
-                default => [$bound, $unbound],
+                'dual' => [$bound, $unbound],
+                default => null,
             };
+
+            if ($candidates === null) {
+                abort(500, 'Invalid API_LEGACY_QUERY_BINDING value.');
+            }
 
             $valid = false;
             foreach ($candidates as $material) {

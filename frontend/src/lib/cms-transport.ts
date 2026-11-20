@@ -365,7 +365,9 @@ interface SignatureParts {
 
 /**
  * Produce a fresh timestamp + signature for one attempt. Regenerated per retry.
- * build-v1 integrity-binds the canonical query; legacy ignores query.
+ * build-v1 integrity-binds the canonical query; legacy binds it too and the
+ * backend accepts the unbound form only while API_LEGACY_QUERY_BINDING is
+ * `off` or `dual`.
  */
 export function signAttempt(options: {
   secret: string;

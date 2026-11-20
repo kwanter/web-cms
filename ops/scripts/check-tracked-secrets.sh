@@ -18,7 +18,7 @@ SCRIPT_PATH=$(cd "$(dirname "$0")" && pwd)/$(basename "$0")
 
 is_dump_name() {
   case "$1" in
-    database-updated.sql|database-updated*.sql|cms-export.sql|*.sql.dump|*.dump.sql) return 0 ;;
+    database-updated.sql|database-updated*.sql|cms-export.sql|*.sql.dump|*.dump.sql|*.sql.gz|*.sql.bak) return 0 ;;
     *) return 1 ;;
   esac
 }
@@ -28,6 +28,17 @@ is_reviewed_sql_dir() {
     ops/sql/*|backend/database/migrations/*|database/migrations/*) return 0 ;;
     *) return 1 ;;
   esac
+}
+
+content_has_secret() {
+  local path="$1" source="$2"
+  local pattern='\$2[aby]\$|\$argon2|AIzaSy[0-9A-Za-z_-]{20,}|ghp_[0-9A-Za-z]{20,}|-----BEGIN [A-Z ]*PRIVATE KEY-----'
+
+  if [ "$source" = "--staged" ]; then
+    git grep -I -q --cached -E "$pattern" -- "$path" 2>/dev/null
+  else
+    git grep -I -q -E "$pattern" -- "$path" 2>/dev/null
+  fi
 }
 
 scan_paths() {
@@ -44,7 +55,7 @@ scan_paths() {
     case "$path" in
       *.sql)
         if ! is_reviewed_sql_dir "$path"; then
-          if git grep -I -q -E '\$2y\$|\$argon2|AIzaSy[0-9A-Za-z_-]{20,}|ghp_[0-9A-Za-z]{20,}|-----BEGIN [A-Z ]*PRIVATE KEY-----' -- "$path" 2>/dev/null; then
+          if content_has_secret "$path" "$source"; then
             fail "credential-shaped content in tracked SQL: $path"
           fi
         fi ;;

@@ -3,6 +3,7 @@ import http from "node:http";
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { canonicalizeQuery } from "@/lib/canonical-query";
 import {
   ApiAuthError,
   ApiContractError,
@@ -139,7 +140,7 @@ function expectedSignature(rec: StubRequest, secret: string): string {
   const ts = String(rec.headers["x-api-timestamp"] ?? "");
   const method = rec.method.toUpperCase();
   const [reqPath, rawQuery = ""] = rec.url.split("?");
-  const canonicalQuery = rawQuery === "" ? "" : rawQuery.split("&").sort().join("&");
+  const canonicalQuery = canonicalizeQuery(rawQuery);
   const bodyHash = crypto.createHash("sha256").update(rec.body).digest("hex");
   return crypto
     .createHmac("sha256", secret)

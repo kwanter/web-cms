@@ -59,6 +59,14 @@ final class ValidateApiSignatureQueryBindingTest extends TestCase
         $this->get('/api/v1/public/posts?page=1', $this->sign('/api/v1/public/posts?page=1', true))->assertOk();
     }
 
+    public function test_unknown_mode_fails_closed(): void
+    {
+        config(['app.legacy_signature_query_binding' => 'typo']);
+
+        $this->get('/api/v1/public/posts?page=1', $this->sign('/api/v1/public/posts?page=1', true))
+            ->assertStatus(500);
+    }
+
     public function test_bound_signature_does_not_transfer_to_another_query(): void
     {
         config(['app.legacy_signature_query_binding' => 'on']);
