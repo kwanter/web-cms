@@ -9,12 +9,12 @@ Plan: `plan-security-remediation-2026-11-20.md`.
 
 | Fingerprint | Severity | Status | Commit |
 |---|---|---|---|
-| `vcs.secret-material.tracked-sql-dump` | High | Dump untracked, filename+content gate added (hook and CI). History purge and rotation pending operator approval. | `21737de4` |
-| `frontend.nextjs.16.4.3-advisory-bundle` | Low | Fixed: next 16.4.6, `npm audit --omit=dev` reports zero. | `a8fac4cb` |
-| `ops.storage.htaccess-enforcement` | Needs validation | Fixed differently than the runbook said: handler denial, not a blanket deny, packaged for both layouts. | `fe3b13b4` |
-| `cms.purifier.iframe-localhost-production` | Info | Fixed: loopback sources only in local/testing; production keeps providers and the APP_URL host. | `e0b875b0` |
-| `api.legacy-signature.unbound-query-and-replay` | Low | Fixed: canonical query binding with `off`/`dual`/`on` rollout; unknown values fail closed. | `3d0eea67` |
-| `storage.pdf.unauthenticated-corpus-scan` | Low | Fixed: indexed `post_pdf_references`, published scope at read time, transactional writes. | `9b11b2ce`, `e88f69df`, `1d135882` |
+| `vcs.secret-material.tracked-sql-dump` | High | Dump untracked, filename+content gate added (hook and CI). History purge and rotation pending operator approval. | PR #113 |
+| `frontend.nextjs.16.4.3-advisory-bundle` | Low | Fixed: next 16.4.6, `npm audit --omit=dev` reports zero. | PR #113 |
+| `ops.storage.htaccess-enforcement` | Needs validation | Fixed differently than the runbook said: handler denial, not a blanket deny, packaged for both layouts. | PR #113 |
+| `cms.purifier.iframe-localhost-production` | Info | Fixed: loopback sources only in local/testing; production keeps providers and the APP_URL host. | PR #113 |
+| `api.legacy-signature.unbound-query-and-replay` | Low | Fixed: canonical query binding with `off`/`dual`/`on` rollout; unknown values fail closed. | PR #113 |
+| `storage.pdf.unauthenticated-corpus-scan` | Low | Fixed: indexed `post_pdf_references`, published scope at read time, transactional writes. | PR #113 |
 | `frontend.csp.unsafe-inline-script-src` | Info | Deferred to ADR-004 nonce CSP plan. | - |
 
 ## Corrections found during remediation
@@ -25,7 +25,7 @@ Plan: `plan-security-remediation-2026-11-20.md`.
 
 ## Review findings applied
 
-Independent `reviewer` pass over the branch raised five actionable items; all are fixed in `1d135882`:
+Independent `reviewer` pass over the branch raised five actionable items; all are fixed in the review-fix commit on PR #113:
 
 - staged secret scan read the worktree instead of the index, so a staged-then-cleaned file escaped it. Now uses `git grep --cached` in staged mode, proven with a probe.
 - an unknown `API_LEGACY_QUERY_BINDING` value silently degraded to `dual`. Now fails closed with a 500 and a covered test.
