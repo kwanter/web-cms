@@ -45,6 +45,9 @@ Add your topic files in `docs/learnings/` and list them here with token estimate
   frontend transitives, but the backend workflow has failed at `composer audit` since
   2026-11-07 (11 production Symfony advisories) and skipped PHPUnit/PHPStan since; the
   frontend step omits dev and reports zero on the same tree.
+- `docs/audit-2026-11-20/security-remediation.md` — source audit of the auth, signature,
+  upload, sanitizer, outbound and updater boundaries; remediation status per finding,
+  including the storage-deny runbook correction and the pending history purge.
 - Active plans live at repo root as `plan-*.md` while executing; archive via
   `ops/scripts/archive-plan.sh`.
 - Dated audit outputs (`docs/audit-*/`) remain as historical evidence.
