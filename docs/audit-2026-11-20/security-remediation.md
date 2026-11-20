@@ -1,6 +1,7 @@
 # Security Remediation — 2026-11-20 Audit Findings
 
 Source audit: `~/security-audit-skill/web-cms/run-5/` (`REPORT.md`, `findings.json`).
+Pull request: #113.
 Branch: `feature/security-remediation-2026-11-20`.
 Plan: `plan-security-remediation-2026-11-20.md`.
 
