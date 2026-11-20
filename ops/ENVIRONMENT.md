@@ -32,12 +32,17 @@ of truth. This is not authorization to change production configuration or revoke
 | `SENTRY_TRACES_SAMPLE_RATE` | backend | no | `0.1` | Performance-trace sampling; keep low on shared hosting. |
 | `API_SHARED_SECRET` | backend | yes | 64 hex chars | HMAC secret for signed public API requests. |
 | `BACKEND_API_SHARED_SECRET` | frontend | yes | same 64 hex chars | Must match backend `API_SHARED_SECRET`. |
+| `API_LEGACY_QUERY_BINDING` | backend | no | `dual` | Legacy runtime signature query binding: `off`, `dual`, or `on`. Rollout: deploy `dual`, restart the Node frontend so it signs the canonical query, watch for 401s, then set `on`. Rolling back to `off` requires redeploying a pre-binding frontend release, because the current frontend signs bound only. |
 
 Generate shared API secret:
 
 ```bash
 openssl rand -hex 32
 ```
+
+The shared API secret is not part of the 2026-11-20 credential exposure. For the
+exposed Google and SIPP keys, the two account passwords, and the `office-sync`
+token, see the [credential rotation runbook](SECURITY-ROTATION-2026-11-20.md).
 
 ## Backend Variables
 

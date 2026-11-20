@@ -255,6 +255,25 @@ if [ "$LAYOUT" = "public-html" ]; then
   cp "$PROJECT_DIR/ops/bootstrap/src-htaccess.txt" "$BUILD_DIR/backend/.htaccess"
 fi
 
+# Public-disk hardening for both layouts: the media directory must stay
+# readable while refusing handlers and directory listing. A blanket deny here
+# would 403 every /storage/... image and PDF.
+if [ "$LAYOUT" = "public-html" ]; then
+  mkdir -p "$BUILD_DIR/storage"
+  cp "$PROJECT_DIR/ops/bootstrap/storage-htaccess.txt" "$BUILD_DIR/storage/.htaccess"
+  [[ -s "$BUILD_DIR/storage/.htaccess" ]] || {
+    echo "ERROR: storage hardening rule missing from package" >&2
+    exit 1
+  }
+else
+  mkdir -p "$BUILD_DIR/backend/public/storage"
+  cp "$PROJECT_DIR/ops/bootstrap/storage-htaccess.txt" "$BUILD_DIR/backend/public/storage/.htaccess"
+  [[ -s "$BUILD_DIR/backend/public/storage/.htaccess" ]] || {
+    echo "ERROR: storage hardening rule missing from package" >&2
+    exit 1
+  }
+fi
+
 # ── Manifest ─────────────────────────────────────────────────────
 BACKEND_INVENTORY="$BUILD_DIR/backend-inventory.json"
 php -r '
@@ -386,7 +405,7 @@ echo "   2. Extract directly into /home/CPANEL_USER/public_html/"
 echo "   3. Create storage/ subdirs in public_html/: storage/posts, storage/pages, storage/gallery,"
 echo "      storage/applications, storage/settings"
 echo "   4. Create src/.env from ops/cpanel.env.template — fill DB creds, APP_KEY, API_SHARED_SECRET"
-echo "   5. Create public_html/storage/.htaccess with: Require all denied (security)"
+echo "   5. storage/.htaccess is packaged: directory listing and script handlers denied"
 echo "   6. Edit ops/bootstrap/migrate.php — set a random token"
 echo "   7. Upload migrate.php to /home/CPANEL_USER/public_html/migrate.php"
 echo "   8. Open https://YOURDOMAIN/migrate.php with header X-Bootstrap-Token: YOUR_TOKEN ONCE"

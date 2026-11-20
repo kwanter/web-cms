@@ -310,6 +310,12 @@ by browser-session cleanup. Do not copy tokens into a release package or logs.
    > Terminal alternative (when available): `php artisan sipp:push-token <NIP>`
    > from `web-cms/backend` on the production server.
 
+   > [!IMPORTANT]
+   > A leaked push token must be revoked and reissued, never reused. Revoke the
+   > `office-sync` row in `personal_access_tokens`, issue a fresh token, then
+   > update `SIPP_PUSH_TOKEN` in the runner env file. See
+   > `ops/SECURITY-ROTATION-2026-11-20.md`.
+
 2. **On the runner machine** — fill the runner's env file, then run once. The
    first run also stores the SIPP key in the runner's own settings, so later
    cron runs need no flags:

@@ -24,6 +24,7 @@ use App\Models\User;
 use App\Models\YoutubeItem;
 use App\Observers\AuditObserver;
 use App\Observers\PostObserver;
+use App\Observers\PostPdfReferenceObserver;
 use App\Observers\PublicCacheObserver;
 use App\Repositories\EloquentSystemUpdateRepository;
 use App\Support\AdminRole;
@@ -79,6 +80,7 @@ class AppServiceProvider extends ServiceProvider
         $this->assertUpdaterConfigCoherent();
 
         Post::observe(PostObserver::class);
+        Post::observe(PostPdfReferenceObserver::class);
         Application::observe(AuditObserver::class);
         Menu::observe(AuditObserver::class);
         PersonnelProfile::observe(AuditObserver::class);
