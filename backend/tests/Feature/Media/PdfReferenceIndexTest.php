@@ -47,6 +47,7 @@ final class PdfReferenceIndexTest extends TestCase
 
         $post->delete();
         $this->assertFalse(app(PdfPublicationAccess::class)->allows('attachments/a.pdf'));
+        $this->assertDatabaseMissing('post_pdf_references', ['post_id' => $post->id]);
     }
 
     public function test_deploy_migration_backfills_existing_rows(): void
