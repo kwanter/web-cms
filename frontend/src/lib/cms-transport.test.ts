@@ -3,6 +3,7 @@ import http from "node:http";
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { canonicalizeQuery } from "@/lib/canonical-query";
 import {
   ApiAuthError,
   ApiContractError,
@@ -138,11 +139,12 @@ function startStub(handler: (req: StubRequest) => StubResponse | Promise<StubRes
 function expectedSignature(rec: StubRequest, secret: string): string {
   const ts = String(rec.headers["x-api-timestamp"] ?? "");
   const method = rec.method.toUpperCase();
-  const reqPath = rec.url.split("?")[0];
+  const [reqPath, rawQuery = ""] = rec.url.split("?");
+  const canonicalQuery = canonicalizeQuery(rawQuery);
   const bodyHash = crypto.createHash("sha256").update(rec.body).digest("hex");
   return crypto
     .createHmac("sha256", secret)
-    .update([ts, method, reqPath, bodyHash].join("."))
+    .update([ts, method, reqPath, canonicalQuery, bodyHash].join("."))
     .digest("hex");
 }
 
@@ -171,15 +173,26 @@ afterEach(async () => {
 });
 
 describe("legacy runtime canonical string", () => {
-  it("joins timestamp.METHOD.path.bodyHash with dots", () => {
+  it("joins timestamp.METHOD.path.canonicalQuery.bodyHash with dots", () => {
     expect(
       buildRuntimeCanonicalString(
         "1000",
         "get",
         "/api/v1/public/navigation",
+        "",
         "abc",
       ),
-    ).toBe("1000.GET./api/v1/public/navigation.abc");
+    ).toBe("1000.GET./api/v1/public/navigation..abc");
+
+    expect(
+      buildRuntimeCanonicalString(
+        "1000",
+        "get",
+        "/api/v1/public/posts",
+        "category=x&page=2",
+        "abc",
+      ),
+    ).toBe("1000.GET./api/v1/public/posts.category=x&page=2.abc");
   });
 
   it("hashBody matches sha256 of the raw body (empty body included)", () => {
@@ -193,7 +206,7 @@ describe("legacy runtime canonical string", () => {
 });
 
 describe("signedCmsRequest — signing", () => {
-  it("sends a signature the backend (PHP logic) accepts; query is in URL only", async () => {
+  it("sends a signature the backend (PHP logic) accepts; query is bound", async () => {
     const stub = await startStub(() => ({
       status: 200,
       headers: { "content-type": "application/json" },
@@ -210,7 +223,7 @@ describe("signedCmsRequest — signing", () => {
     const rec = stub.requests[0];
     // Query reaches the URL...
     expect(rec.url).toBe("/api/v1/public/posts?category=x&page=2");
-    // ...and the signature validates against the path WITHOUT query.
+    // ...and the signature binds the canonical query.
     expect(rec.headers["x-api-signature"]).toBe(expectedSignature(rec, SECRET));
     expect(rec.headers["x-api-timestamp"]).toMatch(/^\d+$/);
   });

@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Support\Content\IframeAllowlist;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -58,6 +59,20 @@ class PurifierIframeAllowlistTest extends TestCase
         $cleaned = clean("<iframe src=\"https://{$host}/storage/media/1/video.mp4\"></iframe>", 'post-content');
 
         $this->assertStringContainsString('iframe', $cleaned);
+    }
+
+    public function test_loopback_iframe_is_stripped_when_loopback_is_not_allowed(): void
+    {
+        config([
+            'purifier.settings.post-content.URI.SafeIframeRegexp' => IframeAllowlist::regexp(
+                allowLoopback: false,
+                appUrl: (string) config('app.url'),
+            ),
+        ]);
+
+        $cleaned = clean('<iframe src="http://127.0.0.1:8080/storage/x"></iframe>', 'post-content');
+
+        $this->assertStringNotContainsString('iframe', $cleaned);
     }
 
     /**

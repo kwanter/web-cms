@@ -279,15 +279,26 @@ function isRetryable(error: unknown): boolean {
 
 /**
  * Build the legacy runtime canonical signature string:
- *     `timestamp.METHOD./api/v1/public/{path}.sha256(body)`
+ *     `timestamp.METHOD./api/v1/public/{path}.canonicalQuery.sha256(body)`
+ *
+ * The query segment is empty when the request has no query string. The
+ * backend accepts this bound form in `dual`/`on` mode and only accepts the
+ * historical unbound form while API_LEGACY_QUERY_BINDING is `off`/`dual`.
  */
 export function buildRuntimeCanonicalString(
   timestamp: string,
   method: string,
   signedPath: string,
+  canonicalQuery: string,
   bodyHash: string,
 ): string {
-  return [timestamp, method.toUpperCase(), signedPath, bodyHash].join(".");
+  return [
+    timestamp,
+    method.toUpperCase(),
+    signedPath,
+    canonicalQuery,
+    bodyHash,
+  ].join(".");
 }
 
 /**
@@ -354,7 +365,9 @@ interface SignatureParts {
 
 /**
  * Produce a fresh timestamp + signature for one attempt. Regenerated per retry.
- * build-v1 integrity-binds the canonical query; legacy ignores query.
+ * build-v1 integrity-binds the canonical query; legacy binds it too and the
+ * backend accepts the unbound form only while API_LEGACY_QUERY_BINDING is
+ * `off` or `dual`.
  */
 export function signAttempt(options: {
   secret: string;
@@ -393,10 +406,20 @@ export function signAttempt(options: {
       bodyHash,
     );
   } else {
+    let canonicalQuery = "";
+    try {
+      canonicalQuery = canonicalizeQuery(options.rawQuery ?? "");
+    } catch (err) {
+      if (err instanceof MalformedQueryError) {
+        throw new ApiConfigError("Malformed query string for runtime signature.");
+      }
+      throw err;
+    }
     canonical = buildRuntimeCanonicalString(
       timestamp,
       method,
       options.signedPath,
+      canonicalQuery,
       bodyHash,
     );
   }

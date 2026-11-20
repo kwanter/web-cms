@@ -1,5 +1,7 @@
 <?php
 
+use App\Support\Content\IframeAllowlist;
+
 /**
  * Ok, glad you are here
  * first we get a config instance, and set the settings
@@ -47,15 +49,14 @@ return [
         ],
         'post-content' => [
             'HTML.SafeIframe' => 'true',
-            // Self-hosted /storage iframes: dev (localhost:port) plus the
-            // deployed APP_URL host. No catch-all host pattern — an attacker
-            // domain must never match (was '[^/]+/storage/').
-            // YouTube/Vimeo hosts match the `youtube` profile: protocol-relative,
-            // no-www and youtube-nocookie variants.
-            'URI.SafeIframeRegexp' => '%^(https?://|//)(www\.youtube\.com/embed/|youtube\.com/embed/|www\.youtube-nocookie\.com/embed/|youtube-nocookie\.com/embed/|player\.vimeo\.com/video/|'.implode('|', [
-                '(?:localhost|127\.0\.0\.1):[0-9]+/storage/',
-                preg_quote((string) parse_url((string) env('APP_URL', 'http://localhost'), PHP_URL_HOST), '%').'(?::[0-9]+)?/storage/',
-            ]).')%',
+            // Approved embed providers plus the deployed APP_URL host for
+            // self-hosted /storage iframes. Loopback hosts are added only in
+            // local/testing by IframeAllowlist: production content must never
+            // frame the reader's own machine.
+            'URI.SafeIframeRegexp' => IframeAllowlist::regexp(
+                in_array(env('APP_ENV', 'production'), ['local', 'testing'], true),
+                (string) env('APP_URL', 'http://localhost'),
+            ),
             'HTML.Allowed' => 'p[class|style],br,strong[class|style],em[class|style],a[href|title|target|rel|style|class],ul[class|style],ol[class|style|start|type],li[class|style],code[class|style],pre[class|style],blockquote[class|style],h1[class|style],h2[class|style],h3[class|style],h4[class|style],h5[class|style],h6[class|style],section[class|data-title],iframe[src|width|height|style|title|class],img[src|srcset|alt|title|width|height|class|style|data-href|data-target|data-rel|data-caption|data-aspect-ratio|data-object-fit|data-object-position|data-border-radius],div[class|style|data-pdf-embed|data-file-name|data-file-size|data-file-mime|data-drag-handle|data-tabs|data-youtube-video],span[class|style],figure[class|style],figcaption[class|style],table[class|style|width|height],thead[class|style],tbody[class|style],tfoot[class|style],tr[class|style],th[class|style|colspan|rowspan|width|height],td[class|style|colspan|rowspan|width|height],caption[class|style],colgroup[class|style],col[class|style|span|width],sub[class|style],sup[class|style],mark[class|style],u[class|style],s[class|style],var[class|style],ins[class|style],del[class|style]',
             'AutoFormat.AutoParagraph' => true,
             'AutoFormat.RemoveEmpty' => true,

@@ -101,6 +101,13 @@ backend/database/database.sqlite
 # Credential-bearing SQL export; regenerate scrubbed before any recommit (A1).
 /dist/
 /cms-export.sql
+# Any populated database dump. The 2026-11-20 security audit found one tracked
+# at the repo root carrying bcrypt hashes and provider API keys. Treat every
+# dump name as credential-bearing by default; the tracked-secret gate enforces it.
+database-updated.sql
+database-updated*.sql
+*.sql.dump
+*.dump.sql
 
 __pycache__/
 

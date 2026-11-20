@@ -270,6 +270,7 @@ final class SystemUpdateContractTest extends TestCase
             (string) $timestamp,
             'GET',
             '/api/v1/health',
+            CanonicalQuery::canonicalize(''),
             hash('sha256', ''),
         ]), $secret), $headers['X-API-Signature']);
     }

@@ -8,6 +8,11 @@
 
 set -euo pipefail
 
+# Credential-dump gate. Runs before the lockfile check so an early `exit 0`
+# below can never skip it.
+repo_root=$(git rev-parse --show-toplevel)
+"$repo_root/ops/scripts/check-tracked-secrets.sh" --staged
+
 staged=$(git diff --cached --name-only)
 
 # Only care if frontend/package.json is in the staged set.
