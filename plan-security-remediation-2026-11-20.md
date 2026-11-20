@@ -7,7 +7,7 @@
 - Tasks 0, 1, 3, 4, 5, 6, 7, 8: done on `feature/security-remediation-2026-11-20`, gates green, PR #113.
 - Task 2: runbook written at `ops/SECURITY-ROTATION-2026-11-20.md`; execution is operator-only.
 - Task 9: not started, gated on explicit approval and a mirror backup.
-- Verification deviations from the written steps: PHPStan needs `--memory-limit=2G` on this host; `build:validation` ran with the documented validation-only env; review found the staged-gate and mode-validation gaps, fixed in `1d135882`.
+- Verification deviations from the written steps: PHPStan needs `--memory-limit=2G` on this host; `build:validation` ran with the documented validation-only env; review found the staged-gate and mode-validation gaps, fixed on PR #113.
 
 **Goal:** Close every finding from the 2026-11-20 security audit without regressing the existing auth, signature, sanitizer and updater contracts.
 
