@@ -2,6 +2,13 @@
 
 > **For agentic workers:** REQUIRED: use subagent-per-task execution (delegation rules) or the `plans` skill execute mode, task by task. Steps use checkbox (`- [ ]`) syntax. Do not start Task 9 (history purge) without explicit user approval.
 
+## Implementation Status (2026-11-20)
+
+- Tasks 0, 1, 3, 4, 5, 6, 7, 8: done on `feature/security-remediation-2026-11-20`, gates green (see `docs/audit-2026-11-20/security-remediation.md`).
+- Task 2: runbook written at `ops/SECURITY-ROTATION-2026-11-20.md`; execution is operator-only.
+- Task 9: not started, gated on explicit approval and a mirror backup.
+- Verification deviations from the written steps: PHPStan needs `--memory-limit=2G` on this host; `build:validation` ran with the documented validation-only env; review found the staged-gate and mode-validation gaps, fixed in `1d135882`.
+
 **Goal:** Close every finding from the 2026-11-20 security audit without regressing the existing auth, signature, sanitizer and updater contracts.
 
 **Architecture:** Six code/config changes (secret hygiene, dependency patch, packaging deny rule, purifier environment gate, query-bound legacy signature, indexed PDF access), one operational rotation runbook, one gated git-history purge. Each task is independently testable and commit-able; Task 9 is manual and irreversible.
