@@ -7,6 +7,7 @@ namespace App\Observers;
 use App\Models\Post;
 use App\Models\PostPdfReference;
 use App\Support\Media\PdfReferenceIndexer;
+use Illuminate\Support\Facades\DB;
 
 /**
  * Keeps post_pdf_references in sync with a post body.
@@ -23,13 +24,15 @@ final class PostPdfReferenceObserver
             return;
         }
 
-        PostPdfReference::query()->where('post_id', $post->id)->delete();
+        DB::transaction(function () use ($post): void {
+            PostPdfReference::query()->where('post_id', $post->id)->delete();
 
-        foreach (PdfReferenceIndexer::pathsFor($post->content) as $path) {
-            PostPdfReference::query()->create([
-                'post_id' => $post->id,
-                'path' => $path,
-            ]);
-        }
+            foreach (PdfReferenceIndexer::pathsFor($post->content) as $path) {
+                PostPdfReference::query()->create([
+                    'post_id' => $post->id,
+                    'path' => $path,
+                ]);
+            }
+        });
     }
 }
