@@ -4,6 +4,8 @@ namespace Tests\Feature;
 
 use App\Models\MediaFile;
 use App\Models\Post;
+use App\Models\PostPdfReference;
+use App\Support\Media\PdfReferenceIndexer;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -307,6 +309,20 @@ class PdfDeliveryTest extends TestCase
         $this->assertStringNotContainsString('%PDF', $response->getContent());
     }
 
+    /**
+     * Raw DB writes bypass model events, so the PDF reference index must be
+     * rebuilt from the stored content before asserting the access decision.
+     */
+    private function reindexPdfReferences(): void
+    {
+        $post = Post::query()->firstOrFail();
+        PostPdfReference::query()->where('post_id', $post->id)->delete();
+
+        foreach (PdfReferenceIndexer::pathsFor($post->content) as $path) {
+            PostPdfReference::query()->create(['post_id' => $post->id, 'path' => $path]);
+        }
+    }
+
     public function test_scheme_without_host_cannot_grant_pdf_access(): void
     {
         $this->seedPublishedPdf();
@@ -314,6 +330,7 @@ class PdfDeliveryTest extends TestCase
         DB::table('posts')->where('id', Post::query()->firstOrFail()->id)->update([
             'content' => '<a href="javascript:/storage/attachments/report.pdf">report</a>',
         ]);
+        $this->reindexPdfReferences();
 
         $response = $this->get('/storage/attachments/report.pdf');
 
@@ -328,6 +345,7 @@ class PdfDeliveryTest extends TestCase
         DB::table('posts')->where('id', Post::query()->firstOrFail()->id)->update([
             'content' => '<a href="//localhost/storage/attachments/report.pdf">report</a>',
         ]);
+        $this->reindexPdfReferences();
 
         $response = $this->get('/storage/attachments/report.pdf');
 
