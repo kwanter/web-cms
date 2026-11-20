@@ -23,6 +23,7 @@ class PostPdfReference extends Model
         'path',
     ];
 
+    /** @return BelongsTo<Post, $this> */
     public function post(): BelongsTo
     {
         return $this->belongsTo(Post::class);

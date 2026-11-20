@@ -26,7 +26,7 @@ final class IframeAllowlist
         'player\.vimeo\.com/video/',
     ];
 
-    public static function regexp(bool $allowLoopback, ?string $appUrl = null): string
+    public static function regexp(bool $allowLoopback, string $appUrl): string
     {
         $alternatives = self::EMBED_HOSTS;
 
@@ -34,7 +34,7 @@ final class IframeAllowlist
             $alternatives[] = '(?:localhost|127\.0\.0\.1):[0-9]+/storage/';
         }
 
-        $appHost = (string) parse_url($appUrl ?? (string) env('APP_URL', 'http://localhost'), PHP_URL_HOST);
+        $appHost = (string) parse_url($appUrl, PHP_URL_HOST);
         $alternatives[] = preg_quote($appHost, '%').'(?::[0-9]+)?/storage/';
 
         return '%^(https?://|//)('.implode('|', $alternatives).')%';

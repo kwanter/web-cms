@@ -15,7 +15,7 @@ final class PdfPublicationAccess
     {
         return PostPdfReference::query()
             ->where('path', $path)
-            ->whereHas('post', fn ($query) => $query->published())
+            ->whereIn('post_id', Post::query()->published()->select('id'))
             ->exists();
     }
 
