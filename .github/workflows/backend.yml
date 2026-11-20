@@ -132,6 +132,12 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
+      - name: Tracked-file secret gate
+        if: ${{ !cancelled() }}
+        # Filename-level gate: gitleaks matches content patterns, so a dump
+        # whose hashes/keys evade a rule still gets flagged by name.
+        run: bash ops/scripts/check-tracked-secrets.sh
+
       - name: Pint style check
         if: ${{ !cancelled() }}
         # Pint config (pint.json) lives in backend/. Running from the repo
