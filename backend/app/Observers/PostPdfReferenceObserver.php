@@ -14,7 +14,8 @@ use Illuminate\Support\Facades\DB;
  *
  * Rows are written for every saved post regardless of status, so scheduling a
  * future publish needs no second event: access control applies the published
- * scope at read time. Deleting a post cascades its rows.
+ * scope at read time. Deleting a post removes its rows explicitly: the table has
+ * no foreign key, because production posts.id predates this migration.
  */
 final class PostPdfReferenceObserver
 {
@@ -34,5 +35,10 @@ final class PostPdfReferenceObserver
                 ]);
             }
         });
+    }
+
+    public function deleted(Post $post): void
+    {
+        PostPdfReference::query()->where('post_id', $post->id)->delete();
     }
 }
