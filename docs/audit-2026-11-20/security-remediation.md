@@ -73,7 +73,7 @@ This repository checkout cannot deploy itself: it has no cPanel credentials, and
 
 - `web-cms-1.22.6.tar.gz` (75M) and `.zip` (85M) at the repo root, `VERSION` 1.22.6, split-domain layout.
 - Built with the release workflow inputs: `FRONTEND_URL=https://pn-tanahgrogot.go.id`, `CMS_FRONTEND_URL=https://admin.pn-tanahgrogot.go.id`, `NEXT_PUBLIC_BACKEND_API_BASE_URL=https://api.admin.pn-tanahgrogot.go.id/api/v1`, `NEXT_PUBLIC_PUBLIC_MEDIA_BASE_URL=https://api.pn-tanahgrogot.go.id`, `BACKEND_API_KEY_ID=build-v1`, `SESSION_COOKIE=web-cms-admin-session`.
-- `sha256` of the tarball: `91df9a76538ce484f2dddbabc40c1e2ce46f11ff65f704d45cbf0fdba64dc24d`.
+- `sha256` of the tarball: `c9cb71a6a8ecea0822dcd1e3ea74793a2c6c1dbff9ff456e1713bbacbdbde1fa` (rebuilt after merging the five Dependabot PRs #108, #109, #110, #112, #114).
 - **Unsigned.** No release signing key exists locally, so the in-app updater will reject it by design. Install manually, or sign it with `UPDATER_SIGNING_PRIVATE_KEY` before using CutoverControl.
 - Contents verified: `VERSION`, `manifest.json`, both PDF migrations, `backend/public/storage/.htaccess`.
 
