@@ -4,11 +4,8 @@ declare(strict_types=1);
 
 namespace App\Console\Commands;
 
-use App\Models\Post;
-use App\Models\PostPdfReference;
 use App\Support\Media\PdfReferenceIndexer;
 use Illuminate\Console\Command;
-use Illuminate\Support\Facades\DB;
 
 /**
  * Backfills post_pdf_references from existing post bodies.
@@ -24,26 +21,7 @@ class IndexPdfReferences extends Command
 
     public function handle(): int
     {
-        $indexed = 0;
-
-        Post::query()
-            ->select(['id', 'content'])
-            ->chunkById(200, function ($posts) use (&$indexed): void {
-                foreach ($posts as $post) {
-                    DB::transaction(function () use ($post): void {
-                        PostPdfReference::query()->where('post_id', $post->id)->delete();
-
-                        foreach (PdfReferenceIndexer::pathsFor($post->content) as $path) {
-                            PostPdfReference::query()->create([
-                                'post_id' => $post->id,
-                                'path' => $path,
-                            ]);
-                        }
-                    });
-
-                    $indexed++;
-                }
-            });
+        $indexed = PdfReferenceIndexer::rebuildAll();
 
         $this->info("Indexed PDF references for {$indexed} post(s).");
 
