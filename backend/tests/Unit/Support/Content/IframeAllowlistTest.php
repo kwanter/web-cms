@@ -24,7 +24,7 @@ final class IframeAllowlistTest extends TestCase
 
     public function test_local_and_testing_allow_loopback_hosts(): void
     {
-        $regex = IframeAllowlist::regexp(allowLoopback: true);
+        $regex = IframeAllowlist::regexp(allowLoopback: true, appUrl: 'http://localhost');
 
         $this->assertMatchesRegularExpression($regex, 'http://127.0.0.1:8080/storage/x');
         $this->assertMatchesRegularExpression($regex, 'http://localhost:8000/storage/x');
