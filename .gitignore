@@ -125,3 +125,6 @@ frontend/.vitest/
 
 # Extracted release packages (never commit build/vendor output)
 web-cms-*/
+
+# OpenCodeRAG local state (large, tool-managed)
+.opencode/
