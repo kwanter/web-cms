@@ -116,6 +116,22 @@ Verified against `https://api.pn-tanahgrogot.go.id`:
 
 Rollback: set `API_LEGACY_QUERY_BINDING=dual` and redeploy a pre-binding frontend only if also going to `off`; `dual` keeps the bound client working.
 
+## Git history purge (2026-11-21)
+
+`git filter-repo --invert-paths --path database-updated.sql --path cms-export.sql` rewrote 1,718 commits across 51 branches and 27 tags. A mirror backup was taken first at `/Users/macbook/Developer/php-web-cms-backup-2026-11-21.git`.
+
+Verified after rewrite and force-push:
+
+| Check | Result |
+|---|---|
+| local objects matching either dump path | 0 |
+| local commits adding `AIzaSy` / bcrypt in `*.sql` | 0 / 0 |
+| remote branch SHAs vs rewritten local | 0 mismatches |
+| fresh mirror clone: dump paths | **2, via `refs/pull/*` only** |
+| fresh mirror clone: branches/tags | 43 branches, 27 tags, clean |
+
+Residual: GitHub keeps read-only `refs/pull/*` for every PR, so old commits remain fetchable by PR ref even after the force-push. Only GitHub Support can purge PR refs and cached views. Until then, treat the keys as compromised and complete the rotation runbook. Every pre-purge clone and fork also keeps the blobs; collaborators must re-clone.
+
 ## Operational steps still required
 
 1. Execute `ops/SECURITY-ROTATION-2026-11-20.md`: rotate Google and SIPP keys, reset both admin passwords, revoke the `office-sync` token, fill the evidence table.
