@@ -100,6 +100,22 @@ Artifacts kept in `dist/`:
 
 No release signing key on this workstation, so this was a manual install, not an updater cutover.
 
+### Legacy signature flipped to bound-only
+
+On 2026-11-21 the production `backend/.env` gained `API_LEGACY_QUERY_BINDING=on` (backup `.env.bak-20261121-2244`, byte delta 29, no config cache present so it took effect immediately).
+
+Verified against `https://api.pn-tanahgrogot.go.id`:
+
+| Request | Result |
+|---|---|
+| bound `GET /api/v1/public/navigation` | 200 |
+| unbound signature, same path | 401 `Invalid signature` |
+| bound `GET /api/v1/public/search?q=pidana` | 200 |
+| same signature replayed with `q=perdata` | 401 `Invalid signature` |
+| frontend pages (`/`, `/berita`, `/cms/login`) | 200, no signature errors |
+
+Rollback: set `API_LEGACY_QUERY_BINDING=dual` and redeploy a pre-binding frontend only if also going to `off`; `dual` keeps the bound client working.
+
 ## Operational steps still required
 
 1. Execute `ops/SECURITY-ROTATION-2026-11-20.md`: rotate Google and SIPP keys, reset both admin passwords, revoke the `office-sync` token, fill the evidence table.
