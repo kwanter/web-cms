@@ -57,8 +57,8 @@ jobs:
         run: |
           set -euo pipefail
           FILE_VERSION=$(cat VERSION)
-          if [ "$FILE_VERSION" != "${{ github.event.inputs.source_version }}" ]; then
-            echo "::error::Version mismatch: VERSION=$FILE_VERSION dispatch=${{ github.event.inputs.source_version }}"
+          if [ "$FILE_VERSION" != "$SOURCE_VERSION" ]; then
+            echo "::error::Version mismatch: VERSION=$FILE_VERSION dispatch=$SOURCE_VERSION"
             exit 1
           fi
           echo "VERSION=$FILE_VERSION"
