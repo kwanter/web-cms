@@ -39,4 +39,11 @@ final class StorageHtaccessTemplateTest extends TestCase
             $script,
         );
     }
+
+    public function test_split_packager_installs_the_template(): void
+    {
+        $script = (string) file_get_contents($this->repoRoot().'/ops/scripts/cpanel-split-packages.py');
+        $this->assertStringContainsString('ops/bootstrap/storage-htaccess.txt', $script);
+        $this->assertStringContainsString('"public/storage/.htaccess"', $script);
+    }
 }

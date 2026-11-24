@@ -39,4 +39,18 @@ for artifact in public/hot "public/hot 2" storage/app/temp/download.zip storage/
   rm -rf "${TMP}/runtime" "${TMP}/runtime.zip"
 done
 
+mkdir -p "${TMP}/media/backend/public/storage"
+cp "${SCRIPT_DIR}/../bootstrap/storage-htaccess.txt" "${TMP}/media/backend/public/storage/.htaccess"
+( cd "${TMP}/media" && tar czf "${TMP}/media.tar.gz" . && zip -qr "${TMP}/media.zip" . )
+bash "${GUARD}" "${TMP}/media.tar.gz"
+bash "${GUARD}" "${TMP}/media.zip"
+
+for artifact in public/storage/shell.php public/storage/posts/a.jpg public/storage/.htaccess.bak; do
+  mkdir -p "${TMP}/media-dirty/$(dirname "${artifact}")"
+  echo x > "${TMP}/media-dirty/${artifact}"
+  ( cd "${TMP}/media-dirty" && zip -qr "${TMP}/media-dirty.zip" . )
+  if bash "${GUARD}" "${TMP}/media-dirty.zip"; then echo "FAIL: ${artifact} passed" >&2; exit 1; fi
+  rm -rf "${TMP}/media-dirty" "${TMP}/media-dirty.zip"
+done
+
 echo "check-artifact-forbidden tests OK"
