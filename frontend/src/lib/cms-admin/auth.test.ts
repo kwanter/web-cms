@@ -26,6 +26,7 @@ describe("changePassword", () => {
     if (typeof changePassword !== "function") return;
 
     const request = {
+      current_password: "OldStrongPass123",
       password: "NewStrongPass123",
       password_confirmation: "NewStrongPass123",
     };

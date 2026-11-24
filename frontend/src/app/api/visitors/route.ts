@@ -6,19 +6,49 @@ import { trackVisitor } from "@/lib/cms-client";
 // beacon cannot be spammed into the backend visitors table. Module-scoped map;
 // reset on process restart — adequate for an abuse throttle.
 const RATE_LIMIT_PER_MINUTE = 60;
+const MAX_TRACKED_IPS = 10_000;
+const PRUNE_INTERVAL_MS = 10_000;
 const hitsByIp = new Map<string, number[]>();
+let lastPruneAt = 0;
+
+function pruneStaleIps(windowStart: number): void {
+  for (const [key, timestamps] of hitsByIp) {
+    const active = timestamps.filter((t) => t > windowStart);
+    if (active.length === 0) {
+      hitsByIp.delete(key);
+    } else if (active.length !== timestamps.length) {
+      hitsByIp.set(key, active);
+    }
+  }
+}
 
 function rateLimited(ip: string): boolean {
   const now = Date.now();
   const windowStart = now - 60_000;
+
+  if (!hitsByIp.has(ip) && hitsByIp.size >= MAX_TRACKED_IPS) {
+    if (now - lastPruneAt >= PRUNE_INTERVAL_MS) {
+      pruneStaleIps(windowStart);
+      lastPruneAt = now;
+    }
+    while (hitsByIp.size >= MAX_TRACKED_IPS) {
+      const oldestKey = hitsByIp.keys().next().value;
+      if (oldestKey === undefined) break;
+      hitsByIp.delete(oldestKey);
+    }
+  }
+
   const hits = (hitsByIp.get(ip) ?? []).filter((t) => t > windowStart);
 
   if (hits.length >= RATE_LIMIT_PER_MINUTE) {
+    // Delete-before-set promotes active entries to LRU tail.
+    hitsByIp.delete(ip);
     hitsByIp.set(ip, hits);
     return true;
   }
 
   hits.push(now);
+  hitsByIp.delete(ip);
   hitsByIp.set(ip, hits);
   return false;
 }

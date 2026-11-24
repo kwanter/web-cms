@@ -63,6 +63,15 @@ class MediaFilePolicyEnhancedTest extends TestCase
         $this->assertTrue($this->policy->trash($admin, $file));
     }
 
+    public function test_staff_cannot_trash_others_files(): void
+    {
+        $user = User::factory()->staff()->create();
+        $otherUser = User::factory()->staff()->create();
+        $file = MediaFile::factory()->create(['uploaded_by' => $otherUser->id]);
+
+        $this->assertFalse($this->policy->trash($user, $file));
+    }
+
     public function test_users_can_restore_files(): void
     {
         $user = User::factory()->staff()->create();

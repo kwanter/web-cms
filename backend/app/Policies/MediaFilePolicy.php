@@ -7,8 +7,8 @@ use App\Models\User;
 use App\Support\AdminRole;
 
 /**
- * Mirrors routes/api.php: read/upload/trash/restore open to both tiers;
- * delete paths admin_it-only; update additionally scoped to the uploader.
+ * Mirrors routes/api.php: read/upload/restore open to both tiers;
+ * delete paths admin_it-only; update and trash scoped to the uploader or admin_it.
  */
 class MediaFilePolicy
 {
@@ -32,9 +32,9 @@ class MediaFilePolicy
         return AdminRole::isAdminIt($user);
     }
 
-    public function trash(User $user): bool
+    public function trash(User $user, MediaFile $file): bool
     {
-        return AdminRole::isContentRole($user);
+        return AdminRole::isAdminIt($user) || $file->uploaded_by === $user->id;
     }
 
     public function restore(User $user): bool

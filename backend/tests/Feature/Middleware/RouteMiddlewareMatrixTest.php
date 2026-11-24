@@ -108,7 +108,7 @@ class RouteMiddlewareMatrixTest extends TestCase
             $middleware = $route->gatherMiddleware();
 
             if (in_array($route->uri(), self::STATELESS_ADMIN_ROUTES, true)) {
-                foreach ([EnsureApiHost::class.':cms', 'auth:sanctum', 'admin.role:admin_it', 'throttle:api'] as $token) {
+                foreach ([EnsureApiHost::class.':cms', 'auth:sanctum', 'sipp.push.ability', 'admin.role:admin_it', 'throttle:api'] as $token) {
                     $this->assertContains($token, $middleware, $route->uri()." lost [{$token}].");
                 }
 
@@ -116,6 +116,12 @@ class RouteMiddlewareMatrixTest extends TestCase
                     'web',
                     $middleware,
                     $route->uri().' must stay stateless: a token-only client cannot satisfy CSRF.',
+                );
+
+                $this->assertNotContains(
+                    'session.only',
+                    $middleware,
+                    $route->uri().' must accept the office-LAN push token.',
                 );
 
                 $this->assertNotContains(
@@ -127,7 +133,7 @@ class RouteMiddlewareMatrixTest extends TestCase
                 continue;
             }
 
-            foreach ([EnsureApiHost::class.':cms', 'web', 'auth:sanctum', 'admin.role', 'admin.staff-area', 'throttle:api'] as $token) {
+            foreach ([EnsureApiHost::class.':cms', 'web', 'auth:sanctum', 'session.only', 'admin.role', 'admin.staff-area', 'throttle:api'] as $token) {
                 $this->assertContains($token, $middleware, $route->uri()." lost [{$token}].");
             }
 
@@ -308,14 +314,14 @@ class RouteMiddlewareMatrixTest extends TestCase
     {
         $cmsHost = EnsureApiHost::class.':cms';
         $publicHost = EnsureApiHost::class.':public';
-        $adminBase = [$cmsHost, 'web', 'auth:sanctum', 'admin.role', 'admin.staff-area', 'throttle:api'];
+        $adminBase = [$cmsHost, 'web', 'auth:sanctum', 'session.only', 'admin.role', 'admin.staff-area', 'throttle:api'];
         $adminIt = array_merge($adminBase, ['admin.role:admin_it']);
         // Stateless counterpart of $adminIt — no session, so no CSRF. See
         // STATELESS_ADMIN_ROUTES.
-        $statelessAdminIt = [$cmsHost, 'auth:sanctum', 'admin.role:admin_it', 'throttle:api'];
+        $statelessAdminIt = [$cmsHost, 'auth:sanctum', 'sipp.push.ability', 'admin.role:admin_it', 'throttle:api'];
         $signedRead = [$publicHost, 'throttle:public-read', 'cache.headers', 'api.signature'];
-        $adminForbidden = ['api.signature'];
-        $statelessAdminForbidden = array_merge($adminForbidden, ['web']);
+        $adminForbidden = ['api.signature', 'sipp.push.ability'];
+        $statelessAdminForbidden = ['api.signature', 'web', 'session.only'];
         $publicForbidden = ['auth:sanctum', 'admin.role'];
 
         $wpImport = array_merge($adminIt, ['wordpress-import.enabled']);
@@ -323,9 +329,9 @@ class RouteMiddlewareMatrixTest extends TestCase
         return [
             // ── Auth (stateful Sanctum SPA) ──────────────────────────────
             ['POST', 'v1/auth/login', [$cmsHost, 'web', 'throttle:api', 'throttle:login', 'throttle:login-ip'], $publicForbidden],
-            ['POST', 'v1/auth/logout', [$cmsHost, 'web', 'throttle:api', 'auth:sanctum'], $adminForbidden],
-            ['GET', 'v1/auth/user', [$cmsHost, 'web', 'throttle:api', 'auth:sanctum'], $adminForbidden],
-            ['PUT', 'v1/auth/password', [$cmsHost, 'web', 'throttle:api', 'auth:sanctum', 'admin.role'], $adminForbidden],
+            ['POST', 'v1/auth/logout', [$cmsHost, 'web', 'throttle:api', 'auth:sanctum', 'session.only'], $adminForbidden],
+            ['GET', 'v1/auth/user', [$cmsHost, 'web', 'throttle:api', 'auth:sanctum', 'session.only'], $adminForbidden],
+            ['PUT', 'v1/auth/password', [$cmsHost, 'web', 'throttle:api', 'auth:sanctum', 'session.only', 'admin.role'], $adminForbidden],
 
             // ── Admin: both tiers (auth + generic admin.role) ───────────
             ['GET', 'v1/admin/dashboard/stats', $adminBase, $adminForbidden],

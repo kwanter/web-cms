@@ -16,6 +16,7 @@ export type LoginRequest = {
 };
 
 export type PasswordChangeRequest = {
+  current_password: string;
   password: string;
   password_confirmation: string;
 };

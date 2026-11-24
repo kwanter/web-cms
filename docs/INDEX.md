@@ -48,6 +48,10 @@ Add your topic files in `docs/learnings/` and list them here with token estimate
 - `docs/audit-2026-11-20/security-remediation.md` — source audit of the auth, signature,
   upload, sanitizer, outbound and updater boundaries; remediation status per finding,
   including the storage-deny runbook correction and the pending history purge.
+- `docs/audit-2026-11-24/security-remediation.md`: follow-up security hardening for
+  Sanctum PAT vs browser-session isolation, secret setting audit redaction and scrub
+  migration, password re-auth and file-session invalidation, media trash ownership,
+  updater tar.gz/hardlink checks, and frontend/API resource hardening.
 - Active plans live at repo root as `plan-*.md` while executing; archive via
   `ops/scripts/archive-plan.sh`.
 - Dated audit outputs (`docs/audit-*/`) remain as historical evidence.

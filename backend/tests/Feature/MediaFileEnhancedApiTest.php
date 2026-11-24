@@ -45,7 +45,7 @@ class MediaFileEnhancedApiTest extends TestCase
     public function test_can_move_file_to_trash(): void
     {
         $user = User::factory()->create();
-        $file = MediaFile::factory()->create();
+        $file = MediaFile::factory()->create(['uploaded_by' => $user->id]);
 
         $this->actingAs($user);
 
@@ -59,7 +59,7 @@ class MediaFileEnhancedApiTest extends TestCase
     public function test_can_restore_file_from_trash(): void
     {
         $user = User::factory()->create();
-        $file = MediaFile::factory()->create();
+        $file = MediaFile::factory()->create(['uploaded_by' => $user->id]);
         $file->delete();
 
         $this->actingAs($user);

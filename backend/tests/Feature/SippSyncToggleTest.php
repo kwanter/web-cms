@@ -8,6 +8,7 @@ use App\Models\IntegrationRun;
 use App\Models\Setting;
 use App\Models\User;
 use App\Services\Integrations\IntegrationSettings;
+use App\Support\SippPushToken;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
@@ -93,7 +94,7 @@ class SippSyncToggleTest extends TestCase
         $this->setToggle('sipp_schedule_sync_enabled', 'false');
         $this->setToggle('sipp_statistics_sync_enabled', 'false');
 
-        $token = $this->admin()->createToken('office-sync')->plainTextToken;
+        $token = $this->admin()->createToken('office-sync', SippPushToken::abilities())->plainTextToken;
 
         $this->withHeader('Authorization', "Bearer {$token}")
             ->postJson('/api/v1/admin/sipp-schedules/import', [

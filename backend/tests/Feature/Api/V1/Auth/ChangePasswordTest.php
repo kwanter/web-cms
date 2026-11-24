@@ -17,19 +17,20 @@ class ChangePasswordTest extends TestCase
     public function test_guest_cannot_change_a_password(): void
     {
         $this->putJson('/api/v1/auth/password', [
+            'current_password' => 'OldStrongPass123',
             'password' => 'NewStrongPass123',
             'password_confirmation' => 'NewStrongPass123',
         ])->assertUnauthorized();
     }
 
-    public function test_staff_humas_can_change_password_and_browser_sessions_are_revoked(): void
+    public function test_staff_humas_can_change_password_and_browser_sessions_and_generic_tokens_are_revoked(): void
     {
         config(['session.driver' => 'database']);
 
         $staff = User::factory()->staff()->create(['password' => 'OldStrongPass123']);
         $otherUser = User::factory()->admin()->create();
         $otherUserPasswordHash = $otherUser->password;
-        $token = $staff->createToken('SIPP push');
+        $genericToken = $staff->createToken('generic-token');
 
         DB::table('sessions')->insert([
             $this->sessionRow('staff-session-one', $staff),
@@ -39,6 +40,7 @@ class ChangePasswordTest extends TestCase
 
         $this->actingAs($staff, 'web')
             ->putJson('/api/v1/auth/password', [
+                'current_password' => 'OldStrongPass123',
                 'password' => 'NewStrongPass123',
                 'password_confirmation' => 'NewStrongPass123',
                 'user_id' => $otherUser->id,
@@ -57,13 +59,9 @@ class ChangePasswordTest extends TestCase
         $this->app['auth']->forgetGuards();
         $this->getJson('/api/v1/auth/user')->assertUnauthorized();
 
-        $this->assertDatabaseHas('personal_access_tokens', [
-            'id' => $token->accessToken->id,
-            'tokenable_id' => $staff->id,
+        $this->assertDatabaseMissing('personal_access_tokens', [
+            'id' => $genericToken->accessToken->id,
         ]);
-        $this->withToken($token->plainTextToken)
-            ->getJson('/api/v1/auth/user')
-            ->assertOk();
 
         $this->postJson('/api/v1/auth/login', [
             'nip' => $staff->nip,
@@ -71,12 +69,30 @@ class ChangePasswordTest extends TestCase
         ])->assertOk();
     }
 
-    public function test_admin_it_can_change_password_without_the_current_password(): void
+    public function test_admin_it_must_provide_valid_current_password_to_change_password(): void
     {
         $admin = User::factory()->admin()->create(['password' => 'OldStrongPass123']);
 
         $this->actingAs($admin, 'web')
             ->putJson('/api/v1/auth/password', [
+                'password' => 'NewStrongPass123',
+                'password_confirmation' => 'NewStrongPass123',
+            ])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['current_password']);
+
+        $this->actingAs($admin, 'web')
+            ->putJson('/api/v1/auth/password', [
+                'current_password' => 'WrongPassword123',
+                'password' => 'NewStrongPass123',
+                'password_confirmation' => 'NewStrongPass123',
+            ])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['current_password']);
+
+        $this->actingAs($admin, 'web')
+            ->putJson('/api/v1/auth/password', [
+                'current_password' => 'OldStrongPass123',
                 'password' => 'NewStrongPass123',
                 'password_confirmation' => 'NewStrongPass123',
             ])
@@ -87,10 +103,11 @@ class ChangePasswordTest extends TestCase
 
     public function test_password_requires_minimum_length(): void
     {
-        $staff = User::factory()->staff()->create();
+        $staff = User::factory()->staff()->create(['password' => 'OldStrongPass123']);
 
         $this->actingAs($staff, 'web')
             ->putJson('/api/v1/auth/password', [
+                'current_password' => 'OldStrongPass123',
                 'password' => '1234567',
                 'password_confirmation' => '1234567',
             ])
@@ -100,10 +117,11 @@ class ChangePasswordTest extends TestCase
 
     public function test_password_accepts_the_eight_character_minimum(): void
     {
-        $staff = User::factory()->staff()->create();
+        $staff = User::factory()->staff()->create(['password' => 'OldStrongPass123']);
 
         $this->actingAs($staff, 'web')
             ->putJson('/api/v1/auth/password', [
+                'current_password' => 'OldStrongPass123',
                 'password' => '12345678',
                 'password_confirmation' => '12345678',
             ])
@@ -114,10 +132,11 @@ class ChangePasswordTest extends TestCase
 
     public function test_password_rejects_an_empty_value(): void
     {
-        $staff = User::factory()->staff()->create();
+        $staff = User::factory()->staff()->create(['password' => 'OldStrongPass123']);
 
         $this->actingAs($staff, 'web')
             ->putJson('/api/v1/auth/password', [
+                'current_password' => 'OldStrongPass123',
                 'password' => '',
                 'password_confirmation' => '',
             ])
@@ -127,10 +146,11 @@ class ChangePasswordTest extends TestCase
 
     public function test_password_requires_matching_confirmation(): void
     {
-        $staff = User::factory()->staff()->create();
+        $staff = User::factory()->staff()->create(['password' => 'OldStrongPass123']);
 
         $this->actingAs($staff, 'web')
             ->putJson('/api/v1/auth/password', [
+                'current_password' => 'OldStrongPass123',
                 'password' => 'NewStrongPass123',
                 'password_confirmation' => 'DifferentStrongPass123',
             ])
@@ -151,6 +171,7 @@ class ChangePasswordTest extends TestCase
 
         $this->actingAs($staff, 'web')
             ->putJson('/api/v1/auth/password', [
+                'current_password' => 'OldStrongPass123',
                 'password' => 'NewStrongPass123',
                 'password_confirmation' => 'NewStrongPass123',
             ])
@@ -192,6 +213,7 @@ class ChangePasswordTest extends TestCase
 
         $this->actingAs($staff, 'web')
             ->putJson('/api/v1/auth/password', [
+                'current_password' => 'OldStrongPass123',
                 'password' => 'NewStrongPass123',
                 'password_confirmation' => 'NewStrongPass123',
             ])

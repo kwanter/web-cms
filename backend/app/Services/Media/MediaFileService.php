@@ -507,6 +507,9 @@ class MediaFileService
             : null;
     }
 
+    /** Cumulative uncompressed size ceiling for a single bulk ZIP export. */
+    private const MAX_BULK_ZIP_BYTES = 250 * 1024 * 1024;
+
     /**
      * Build a ZIP archive of the supplied MediaFiles.
      *
@@ -515,6 +518,25 @@ class MediaFileService
      */
     public function buildBulkZip(Collection $files): array
     {
+        $totalBytes = 0;
+        $entries = [];
+        foreach ($files as $file) {
+            $filePath = Storage::disk($file->disk)->path($file->path);
+            if (! is_file($filePath)) {
+                continue;
+            }
+            $size = @filesize($filePath);
+            $totalBytes += is_int($size) ? $size : 0;
+            if ($totalBytes > self::MAX_BULK_ZIP_BYTES) {
+                return ['ok' => false, 'message' => 'Selected files exceed the maximum bulk download size limit (250 MB).', 'status' => 422];
+            }
+            $entries[] = [$filePath, SafeFilename::normalize($file->original_name)];
+        }
+
+        if ($entries === []) {
+            return ['ok' => false, 'message' => 'Selected files are missing from storage.', 'status' => 404];
+        }
+
         $tempDir = storage_path('app/temp');
         if (! is_dir($tempDir) && ! @mkdir($tempDir, 0o775, true) && ! is_dir($tempDir)) {
             return ['ok' => false, 'message' => 'Unable to create temp directory for bulk download.', 'status' => 500];
@@ -527,23 +549,10 @@ class MediaFileService
             return ['ok' => false, 'message' => 'Unable to create zip archive.', 'status' => 500];
         }
 
-        $added = 0;
-        foreach ($files as $file) {
-            $filePath = Storage::disk($file->disk)->path($file->path);
-            if (file_exists($filePath)) {
-                $zip->addFile($filePath, SafeFilename::normalize($file->original_name));
-                $added++;
-            }
+        foreach ($entries as [$filePath, $entryName]) {
+            $zip->addFile($filePath, $entryName);
         }
         $zip->close();
-
-        if ($added === 0) {
-            // No physical files on disk; remove the empty zip and surface a
-            // clear error instead of downloading a 22-byte empty archive.
-            @unlink($zipPath);
-
-            return ['ok' => false, 'message' => 'Selected files are missing from storage.', 'status' => 404];
-        }
 
         return ['ok' => true, 'path' => $zipPath];
     }

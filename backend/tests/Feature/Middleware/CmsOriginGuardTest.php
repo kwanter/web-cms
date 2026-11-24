@@ -10,6 +10,7 @@ use App\Models\CaseStatistic;
 use App\Models\IntegrationRun;
 use App\Models\SippSchedule;
 use App\Models\User;
+use App\Support\SippPushToken;
 use Illuminate\Auth\Middleware\Authenticate;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Request;
@@ -463,7 +464,7 @@ class CmsOriginGuardTest extends TestCase
     private function adminToken(): string
     {
         return User::query()->where('nip', self::ADMIN_NIP)->firstOrFail()
-            ->createToken('office-sync')->plainTextToken;
+            ->createToken('office-sync', SippPushToken::abilities())->plainTextToken;
     }
 
     /**

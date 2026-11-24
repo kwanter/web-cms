@@ -53,6 +53,10 @@ class SippPushTokenTest extends TestCase
             'php artisan sipp:push --target=https://api.admin.pn-tanahgrogot.go.id --token=',
         ), 'The generated command must use the CMS API target.');
 
+        // Clear the in-memory web session from the dashboard request above so
+        // the freshly issued Bearer token alone authenticates the push import.
+        $this->app['auth']->forgetGuards();
+
         // The freshly issued token authenticates a push import right away.
         $this->withHeader('Authorization', "Bearer {$token}")
             ->postJson('/api/v1/admin/sipp-schedules/import', [

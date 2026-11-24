@@ -4,6 +4,7 @@ namespace App\Services\Integrations;
 
 use App\Models\YoutubeItem;
 use App\Services\Cache\PublicCacheInvalidator;
+use App\Support\ExternalLink;
 use App\Support\Net\SafeOutboundUrl;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Http;
@@ -100,9 +101,11 @@ class YoutubeSyncService
         foreach (data_get($response->json(), 'items', []) as $item) {
             $videoId = trim((string) data_get($item, 'snippet.resourceId.videoId', ''));
 
-            if ($videoId === '') {
+            if (! self::isSafeVideoId($videoId)) {
                 continue;
             }
+
+            $fallbackThumbnail = "https://i.ytimg.com/vi/{$videoId}/hqdefault.jpg";
 
             YoutubeItem::query()->updateOrCreate(
                 ['video_id' => $videoId],
@@ -112,7 +115,10 @@ class YoutubeSyncService
                     'title' => trim((string) data_get($item, 'snippet.title', 'Untitled Video')),
                     'watch_url' => "https://www.youtube.com/watch?v={$videoId}",
                     'embed_url' => "https://www.youtube.com/embed/{$videoId}",
-                    'thumbnail_url' => trim((string) data_get($item, 'snippet.thumbnails.medium.url', "https://i.ytimg.com/vi/{$videoId}/hqdefault.jpg")),
+                    'thumbnail_url' => ExternalLink::normalizeHttpUrl(
+                        data_get($item, 'snippet.thumbnails.medium.url'),
+                        $fallbackThumbnail,
+                    ),
                     'summary' => trim((string) data_get($item, 'snippet.description', '')),
                     'published_at' => $this->normalizeDate((string) data_get($item, 'snippet.publishedAt')),
                     'is_active' => true,
@@ -158,11 +164,14 @@ class YoutubeSyncService
             $yt = isset($namespaces['yt']) ? $entry->children($namespaces['yt']) : null;
             $videoId = trim((string) ($yt?->videoId ?? ''));
 
-            if ($videoId === '') {
+            if (! self::isSafeVideoId($videoId)) {
                 continue;
             }
 
             $watchUrl = "https://www.youtube.com/watch?v={$videoId}";
+            $fallbackThumbnail = "https://i.ytimg.com/vi/{$videoId}/hqdefault.jpg";
+
+            $thumbnailAttr = $media?->group?->thumbnail?->attributes()?->url;
 
             YoutubeItem::query()->updateOrCreate(
                 ['video_id' => $videoId],
@@ -172,7 +181,10 @@ class YoutubeSyncService
                     'title' => trim((string) ($entry->title ?? 'Untitled Video')),
                     'watch_url' => $watchUrl,
                     'embed_url' => "https://www.youtube.com/embed/{$videoId}",
-                    'thumbnail_url' => trim((string) ($media?->group?->thumbnail?->attributes()->url ?? "https://i.ytimg.com/vi/{$videoId}/hqdefault.jpg")),
+                    'thumbnail_url' => ExternalLink::normalizeHttpUrl(
+                        $thumbnailAttr !== null ? (string) $thumbnailAttr : null,
+                        $fallbackThumbnail,
+                    ),
                     'summary' => trim((string) ($media?->group?->description ?? $entry->children('http://www.w3.org/2005/Atom')->content ?? '')),
                     'published_at' => $this->normalizeDate((string) ($entry->published ?? null)),
                     'is_active' => true,
@@ -190,6 +202,11 @@ class YoutubeSyncService
         $this->deactivateStaleItems($syncedIds);
 
         return $count;
+    }
+
+    private static function isSafeVideoId(string $videoId): bool
+    {
+        return preg_match('/^[A-Za-z0-9_-]{1,64}$/', $videoId) === 1;
     }
 
     /** @param list<string> $syncedIds */
