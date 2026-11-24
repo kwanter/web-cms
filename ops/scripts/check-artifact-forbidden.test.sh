@@ -53,4 +53,11 @@ for artifact in public/storage/shell.php public/storage/posts/a.jpg public/stora
   rm -rf "${TMP}/media-dirty" "${TMP}/media-dirty.zip"
 done
 
+mkdir -p "${TMP}/media-link/public"
+ln -s ../storage/app/public "${TMP}/media-link/public/storage"
+( cd "${TMP}/media-link" && tar czf "${TMP}/media-link.tar.gz" . && zip -yqr "${TMP}/media-link.zip" . )
+if bash "${GUARD}" "${TMP}/media-link.tar.gz"; then echo "FAIL: public/storage symlink tar.gz passed" >&2; exit 1; fi
+if bash "${GUARD}" "${TMP}/media-link.zip"; then echo "FAIL: public/storage symlink zip passed" >&2; exit 1; fi
+rm -rf "${TMP}/media-link" "${TMP}/media-link.tar.gz" "${TMP}/media-link.zip"
+
 echo "check-artifact-forbidden tests OK"
