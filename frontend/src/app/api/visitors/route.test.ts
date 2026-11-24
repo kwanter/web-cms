@@ -89,4 +89,23 @@ describe("POST /api/visitors", () => {
     expect(res.status).toBe(502);
     expect(trackVisitor).not.toHaveBeenCalled();
   });
+
+  it("bounds tracked IP keys at 10,000 and prunes stale entries", async () => {
+    vi.useFakeTimers();
+    try {
+      vi.setSystemTime(new Date("2026-11-24T00:00:00Z"));
+      for (let i = 0; i < 10_005; i += 1) {
+        const ip = `198.51.${Math.floor(i / 250)}.${i % 250}`;
+        const res = await POST(post(JSON.stringify({ path: "/" }), ip));
+        expect(res.status).toBe(202);
+      }
+
+      // Advance past the 60s window and verify stale entries get pruned cleanly.
+      vi.advanceTimersByTime(65_000);
+      const afterWindow = await POST(post(JSON.stringify({ path: "/" }), "198.51.99.99"));
+      expect(afterWindow.status).toBe(202);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
 });

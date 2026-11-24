@@ -2,8 +2,10 @@
 
 use App\Http\Middleware\EnsureApiHost;
 use App\Http\Middleware\EnsureWordPressImportEnabled;
+use App\Http\Middleware\RejectPersonalAccessTokens;
 use App\Http\Middleware\RequireAdminRole;
 use App\Http\Middleware\RequireCmsOrigin;
+use App\Http\Middleware\RequireSippPushAbility;
 use App\Http\Middleware\RequireStaffAdminArea;
 use App\Http\Middleware\SetCacheHeaders;
 use App\Http\Middleware\StripServerHeaders;
@@ -16,6 +18,7 @@ use Illuminate\Http\Request;
 use Illuminate\Session\Middleware\StartSession;
 use Illuminate\Support\Env;
 use Illuminate\Support\Facades\Artisan;
+use Laravel\Sanctum\Http\Middleware\AuthenticateSession;
 use Sentry\Laravel\Integration;
 
 return Application::configure(basePath: dirname(__DIR__))
@@ -64,7 +67,10 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         // Enforce backend-host and browser-Origin policy before session and
         // CSRF middleware, including Sanctum's vendor-registered CSRF route.
-        $middleware->web(prepend: [EnsureApiHost::class, RequireCmsOrigin::class]);
+        $middleware->web(
+            prepend: [EnsureApiHost::class, RequireCmsOrigin::class],
+            append: [AuthenticateSession::class],
+        );
         $middleware->prependToPriorityList(
             before: StartSession::class,
             prepend: EnsureApiHost::class,
@@ -97,6 +103,8 @@ return Application::configure(basePath: dirname(__DIR__))
             'admin.role' => RequireAdminRole::class,
             'admin.staff-area' => RequireStaffAdminArea::class,
             'api.signature' => ValidateApiSignature::class,
+            'session.only' => RejectPersonalAccessTokens::class,
+            'sipp.push.ability' => RequireSippPushAbility::class,
             'wordpress-import.enabled' => EnsureWordPressImportEnabled::class,
         ]);
     })

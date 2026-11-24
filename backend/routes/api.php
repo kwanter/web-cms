@@ -46,10 +46,14 @@ Route::prefix('v1/auth')->middleware([EnsureApiHost::class.':cms', 'web', 'throt
     Route::post('/login', LoginController::class)
         ->middleware(['throttle:login', 'throttle:login-ip'])
         ->name('api.v1.auth.login');
-    Route::post('/logout', LogoutController::class)->middleware('auth:sanctum')->name('api.v1.auth.logout');
-    Route::get('/user', MeController::class)->middleware('auth:sanctum')->name('api.v1.auth.user');
+    Route::post('/logout', LogoutController::class)
+        ->middleware(['auth:sanctum', 'session.only'])
+        ->name('api.v1.auth.logout');
+    Route::get('/user', MeController::class)
+        ->middleware(['auth:sanctum', 'session.only'])
+        ->name('api.v1.auth.user');
     Route::put('/password', ChangePasswordController::class)
-        ->middleware(['auth:sanctum', 'admin.role'])
+        ->middleware(['auth:sanctum', 'session.only', 'admin.role'])
         ->name('api.v1.auth.password');
 });
 
@@ -59,7 +63,7 @@ Route::prefix('v1/auth')->middleware([EnsureApiHost::class.':cms', 'web', 'throt
 // rest of the admin API depends on can never be satisfied — production answered
 // 419 CSRF mismatch for a valid token. Staying stateless also means a logged-in
 // admin's browser cannot drive these write endpoints cross-site.
-Route::prefix('v1/admin')->middleware([EnsureApiHost::class.':cms', 'auth:sanctum', 'throttle:api'])->group(function (): void {
+Route::prefix('v1/admin')->middleware([EnsureApiHost::class.':cms', 'auth:sanctum', 'sipp.push.ability', 'throttle:api'])->group(function (): void {
     Route::post('sipp-schedules/import', [AdminSippScheduleController::class, 'import'])
         ->middleware('admin.role:admin_it');
 
@@ -70,8 +74,8 @@ Route::prefix('v1/admin')->middleware([EnsureApiHost::class.':cms', 'auth:sanctu
         ->middleware('admin.role:admin_it');
 });
 
-// Admin API routes (requires Sanctum auth + admin role)
-Route::prefix('v1/admin')->middleware([EnsureApiHost::class.':cms', 'web', 'auth:sanctum', 'admin.role', 'admin.staff-area', 'throttle:api'])->group(function (): void {
+// Admin API routes (requires Sanctum session auth + admin role; PATs rejected)
+Route::prefix('v1/admin')->middleware([EnsureApiHost::class.':cms', 'web', 'auth:sanctum', 'session.only', 'admin.role', 'admin.staff-area', 'throttle:api'])->group(function (): void {
     // Dashboard
     Route::get('/dashboard/stats', [DashboardController::class, 'stats']);
 

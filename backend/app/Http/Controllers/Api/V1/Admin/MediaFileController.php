@@ -208,7 +208,7 @@ class MediaFileController extends Controller
 
     public function bulkDownload(Request $request): Response
     {
-        $request->validate(['ids' => ['required', 'array', 'min:1'], 'ids.*' => ['integer', 'exists:media_files,id']]);
+        $request->validate(['ids' => ['required', 'array', 'min:1', 'max:50'], 'ids.*' => ['integer', 'exists:media_files,id']]);
         $files = MediaFile::whereIn('id', $request->input('ids'))->get();
         if ($files->isEmpty()) {
             return response()->json(['message' => 'No files selected.'], 422);

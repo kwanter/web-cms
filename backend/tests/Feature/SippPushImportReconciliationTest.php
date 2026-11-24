@@ -8,6 +8,7 @@ use App\Enums\IntegrationRunStatus;
 use App\Models\IntegrationRun;
 use App\Models\SippSchedule;
 use App\Models\User;
+use App\Support\SippPushToken;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
 use Tests\TestCase;
@@ -37,7 +38,7 @@ class SippPushImportReconciliationTest extends TestCase
             'is_active' => true,
         ]);
 
-        return $admin->createToken('office-sync')->plainTextToken;
+        return $admin->createToken('office-sync', SippPushToken::abilities())->plainTextToken;
     }
 
     /**

@@ -3,6 +3,7 @@
 namespace Tests\Feature\Api\V1\Admin;
 
 use App\Models\User;
+use App\Support\SippPushToken;
 use Illuminate\Foundation\Http\Middleware\VerifyCsrfToken;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Routing\Middleware\ThrottleRequests;
@@ -61,17 +62,42 @@ class AdminRouteAuthMatrixTest extends TestCase
         }
 
         $this->app->make('auth')->forgetGuards();
-        $this->actingAs(User::factory()->admin()->create());
+        $this->flushSession();
+        $admin = User::factory()->admin()->create();
+        $this->actingAs($admin);
         // system-updates install/rollback additionally abort 403 when the
         // updater feature flag is off (config updater.enabled) — an auth-passed
         // feature gate, not a role failure. The role middleware itself is
         // proven by the staff phase above (unbound routes must 403 there).
         $configGated = ['POST /api/v1/admin/system-updates/install', 'POST /api/v1/admin/system-updates/rollback'];
+        $pushTokenRoutes = [
+            'POST /api/v1/admin/sipp-schedules/import',
+            'GET /api/v1/admin/case-statistics/import-capabilities',
+            'POST /api/v1/admin/case-statistics/import',
+        ];
         foreach ($routes as [$method, $path]) {
+            if (in_array("{$method} {$path}", $pushTokenRoutes, true)) {
+                continue;
+            }
             $status = $this->json($method, $path)->status();
             $allowed = in_array("{$method} {$path}", $configGated, true) ? [401] : [401, 403];
             if (in_array($status, $allowed, true)) {
                 $failures[] = "admin_it on {$method} {$path}: expected past auth, got {$status}";
+            }
+        }
+
+        // Stateless push-import routes intentionally reject browser sessions and
+        // require a SIPP push personal access token instead.
+        $this->app->make('auth')->forgetGuards();
+        $this->flushSession();
+        $pushToken = $admin->createToken('office-sync', SippPushToken::abilities())->plainTextToken;
+        foreach ($routes as [$method, $path]) {
+            if (! in_array("{$method} {$path}", $pushTokenRoutes, true)) {
+                continue;
+            }
+            $status = $this->withToken($pushToken)->json($method, $path)->status();
+            if (in_array($status, [401, 403], true)) {
+                $failures[] = "admin_it push token on {$method} {$path}: expected past auth, got {$status}";
             }
         }
 

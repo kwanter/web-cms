@@ -59,7 +59,7 @@ class SurveyController extends Controller
             'period' => ['required', 'string', 'max:255'],
             'score' => ['required', 'numeric'],
             'max_score' => ['nullable', 'numeric', 'min:0.01'],
-            'link_detail' => ['nullable', 'string', 'max:2048'],
+            'link_detail' => $this->linkDetailRules(),
             'summary' => ['nullable', 'string'],
             'respondents_total' => ['nullable', 'integer', 'min:0'],
             'respondents_male' => ['nullable', 'integer', 'min:0'],
@@ -104,7 +104,7 @@ class SurveyController extends Controller
             'period' => ['sometimes', 'required', 'string', 'max:255'],
             'score' => ['sometimes', 'required', 'numeric'],
             'max_score' => ['nullable', 'numeric', 'min:0.01'],
-            'link_detail' => ['nullable', 'string', 'max:2048'],
+            'link_detail' => $this->linkDetailRules(),
             'summary' => ['nullable', 'string'],
             'respondents_total' => ['nullable', 'integer', 'min:0'],
             'respondents_male' => ['nullable', 'integer', 'min:0'],
@@ -216,5 +216,44 @@ class SurveyController extends Controller
                 'period' => 'Periode ini sudah ada untuk tipe survei tersebut.',
             ]);
         }
+    }
+
+    /**
+     * @return list<string|\Closure(string, mixed, \Closure): void>
+     */
+    private function linkDetailRules(): array
+    {
+        return [
+            'nullable',
+            'string',
+            'max:2048',
+            static function (string $attribute, mixed $value, \Closure $fail): void {
+                if (! is_string($value)) {
+                    return;
+                }
+
+                if (preg_match('/[\s\x00-\x1f\x7f\\\\]/', $value) === 1) {
+                    $fail('Link detail tidak boleh mengandung spasi, karakter kontrol, atau backslash.');
+
+                    return;
+                }
+
+                if (str_starts_with($value, '/')) {
+                    if (preg_match('#^/(?![/\\\\])\S*$#', $value) !== 1) {
+                        $fail('Path relatif link detail tidak valid.');
+                    }
+
+                    return;
+                }
+
+                $scheme = strtolower((string) parse_url($value, PHP_URL_SCHEME));
+                $host = (string) parse_url($value, PHP_URL_HOST);
+                if (! in_array($scheme, ['http', 'https'], true)
+                    || $host === ''
+                    || filter_var($value, FILTER_VALIDATE_URL) === false) {
+                    $fail('Link detail harus berupa URL http(s) atau path relatif yang valid.');
+                }
+            },
+        ];
     }
 }

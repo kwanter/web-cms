@@ -9,6 +9,7 @@ use App\Models\IntegrationRun;
 use App\Models\Setting;
 use App\Models\SippSchedule;
 use App\Models\User;
+use App\Support\SippPushToken;
 use Illuminate\Foundation\Http\Middleware\ValidateCsrfToken;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Request;
@@ -47,7 +48,7 @@ class SippPushImportTest extends TestCase
             'is_active' => true,
         ]);
 
-        return $admin->createToken('office-sync')->plainTextToken;
+        return $admin->createToken('office-sync', SippPushToken::abilities())->plainTextToken;
     }
 
     private function schedulePayload(string $date = '2026-10-15'): array
@@ -133,7 +134,7 @@ class SippPushImportTest extends TestCase
             'is_active' => true,
         ]);
 
-        $this->withHeader('Authorization', 'Bearer '.$staff->createToken('staff')->plainTextToken)
+        $this->withHeader('Authorization', 'Bearer '.$staff->createToken('staff', SippPushToken::abilities())->plainTextToken)
             ->postJson('/api/v1/admin/sipp-schedules/import', $this->schedulePayload())
             ->assertStatus(403);
     }

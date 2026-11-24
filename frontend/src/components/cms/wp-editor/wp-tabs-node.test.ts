@@ -230,4 +230,14 @@ describe("editor tabs block (spec-feature-editor-tabs-block)", () => {
     expect(last.childCount).toBeGreaterThanOrEqual(1);
     expect(last.firstChild?.isTextblock).toBe(true);
   });
+
+  it("parses initial tabs HTML inertly without executing inline event handlers", () => {
+    const marker = "__wpTabsXssExecuted";
+    Reflect.set(window, marker, false);
+    const payload = `<img src="invalid-image" onerror="window.${marker}=true">`;
+    editor = makeEditor(tabsMarkup(panelMarkup("Judul A", `<p>${payload}</p>`) + panelMarkup("Judul B")));
+
+    expect(Reflect.get(window, marker)).toBe(false);
+    Reflect.deleteProperty(window, marker);
+  });
 });

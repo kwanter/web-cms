@@ -208,62 +208,54 @@ class ArtifactVerifier
         }
 
         foreach ($listing as $line) {
-            if (preg_match('/^([bclpsD])/', $line, $m)) {
+            if (preg_match('/^([bchlpsD])/', $line, $m)) {
                 throw new UpdaterException("Unsafe archive member type '{$m[1]}': {$line}");
             }
         }
     }
 
     /**
-     * Pure-PHP tar member-type check for hosts where exec() is disabled.
-     * Reads USTAR/PAX header blocks: type flag is the byte at offset 156.
-     * Regular file = '0' or "\0", dir = '5". Anything else (symlink,
-     * hardlink, char/block dev, FIFO) is rejected.
+     * Pure-PHP tar member-type check for hosts where exec() is disabled; gzopen
+     * handles both .tar.gz and plain .tar. Type flag is at offset 156: regular
+     * file = '0'/"\0", dir = '5', metadata = 'x'/'g'/'L'; links/devs/FIFOs fail.
      */
     private function assertNoUnsafeMemberTypesViaHeader(string $path): void
     {
-        $fh = @fopen($path, 'rb');
+        $fh = @gzopen($path, 'rb');
         if ($fh === false) {
             throw new UpdaterException('Cannot open artifact for tar header scan.');
         }
 
         try {
-            // Sequential chunked scan: read 64KB windows and walk 512-byte
-            // header blocks in memory, consuming member data by length. Never
-            // fseek per member — each seek flushes the stdio buffer, turning
-            // a node_modules-heavy release tarball into ~50k syscalls.
             $buffer = '';
             $headerPending = true;
             $skipBytes = 0;
 
             while (true) {
-                // Drain the buffered window before asking the stream for more,
-                // so a small archive that fits one chunk is fully scanned even
-                // though the stream hits EOF on the next fread.
+                // Drain buffered blocks before reading more so small archives pass before EOF.
                 if ($headerPending && strlen($buffer) >= 512) {
                     $header = substr($buffer, 0, 512);
                     $buffer = substr($buffer, 512);
 
                     if (trim($header, "\0") === '') {
-                        return; // end-of-archive marker
+                        return;
                     }
 
                     $typeFlag = $header[156];
-                    // Safe types: regular file ('0', "\0"), directory ('5'),
-                    // PAX extended headers ('x' local, 'g' global — metadata only).
-                    if (! in_array($typeFlag, ['0', "\0", '5', 'x', 'g'], true)) {
+                    if (! in_array($typeFlag, ['0', "\0", '5', 'x', 'g', 'L'], true)) {
                         $name = rtrim(substr($header, 0, 100), "\0");
                         throw new UpdaterException(
                             "Unsafe archive member type '{$typeFlag}' (0x".bin2hex($typeFlag)."): {$name}"
                         );
                     }
 
-                    // Size is octal at offset 124, 12 bytes; data is padded to
-                    // a 512-byte boundary.
                     $sizeField = trim(substr($header, 124, 12), "\0 ");
+                    if (preg_match('/^[0-7]*$/', $sizeField) !== 1) {
+                        throw new UpdaterException('Invalid tar member size header.');
+                    }
                     $size = octdec($sizeField ?: '0');
                     $skipBytes = $size + ((512 - ($size % 512)) % 512);
-                    $headerPending = $skipBytes === 0; // zero-length member: next block is already a header
+                    $headerPending = $skipBytes === 0;
 
                     continue;
                 }
@@ -285,15 +277,19 @@ class ArtifactVerifier
                     continue;
                 }
 
-                // Blocked on data: refill from the stream.
-                $chunk = fread($fh, 65536);
-                if ($chunk === false || $chunk === '') {
+                $chunk = gzread($fh, 65536);
+                if ($chunk === false) {
+                    throw new UpdaterException('Failed to read tar stream.');
+                }
+                if ($chunk === '') {
                     break;
                 }
                 $buffer .= $chunk;
             }
+
+            throw new UpdaterException('Truncated or malformed tar archive.');
         } finally {
-            fclose($fh);
+            gzclose($fh);
         }
     }
 }

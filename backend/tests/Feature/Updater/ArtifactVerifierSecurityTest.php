@@ -109,6 +109,170 @@ class ArtifactVerifierSecurityTest extends TestCase
         $this->addToAssertionCount(1);
     }
 
+    public function test_header_scanner_accepts_regular_only_tar_gz(): void
+    {
+        if (! function_exists('exec')) {
+            $this->markTestSkipped('exec unavailable');
+        }
+
+        file_put_contents($this->dir.'/payload.txt', 'hello');
+        mkdir($this->dir.'/subdir');
+        file_put_contents($this->dir.'/subdir/nested.txt', 'world');
+
+        exec('cd '.escapeshellarg($this->dir).' && tar -czf a.tar.gz payload.txt subdir 2>&1', $out, $code);
+        if ($code !== 0) {
+            $this->markTestSkipped('tar unavailable');
+        }
+
+        $verifier = new ArtifactVerifier;
+        $method = new \ReflectionMethod($verifier, 'assertNoUnsafeMemberTypesViaHeader');
+
+        $method->invoke($verifier, $this->dir.'/a.tar.gz');
+        $this->addToAssertionCount(1);
+    }
+
+    public function test_header_scanner_catches_symlink_in_tar_gz_without_exec(): void
+    {
+        if (! function_exists('exec')) {
+            $this->markTestSkipped('exec unavailable');
+        }
+
+        file_put_contents($this->dir.'/payload.txt', 'hello');
+        symlink('payload.txt', $this->dir.'/link.txt');
+
+        exec('cd '.escapeshellarg($this->dir).' && tar -czf a.tar.gz payload.txt link.txt 2>&1', $out, $code);
+        if ($code !== 0) {
+            $this->markTestSkipped('tar unavailable');
+        }
+
+        $verifier = new ArtifactVerifier;
+        $method = new \ReflectionMethod($verifier, 'assertNoUnsafeMemberTypesViaHeader');
+
+        $this->expectException(UpdaterException::class);
+        $this->expectExceptionMessage('Unsafe archive member type');
+        $method->invoke($verifier, $this->dir.'/a.tar.gz');
+    }
+
+    public function test_rejects_hardlink_member(): void
+    {
+        if (! function_exists('exec')) {
+            $this->markTestSkipped('exec unavailable');
+        }
+
+        file_put_contents($this->dir.'/payload.txt', 'hello');
+        link($this->dir.'/payload.txt', $this->dir.'/hardlink.txt');
+
+        exec('cd '.escapeshellarg($this->dir).' && tar -cf hardlink.tar payload.txt hardlink.txt 2>&1', $out, $code);
+        if ($code !== 0) {
+            $this->markTestSkipped('tar unavailable');
+        }
+
+        $this->expectException(UpdaterException::class);
+        $this->expectExceptionMessage('Unsafe archive member type');
+
+        (new ArtifactVerifier)->assertTarSafe($this->dir.'/hardlink.tar');
+    }
+
+    public function test_header_scanner_catches_hardlink_in_tar_gz_without_exec(): void
+    {
+        $tarGz = $this->dir.'/hardlink.tar.gz';
+        file_put_contents($tarGz, $this->buildTarGz([
+            ['name' => 'payload.txt', 'type' => '0', 'data' => 'hello'],
+            ['name' => 'hardlink.txt', 'type' => '1', 'data' => ''],
+        ]));
+
+        $verifier = new ArtifactVerifier;
+        $method = new \ReflectionMethod($verifier, 'assertNoUnsafeMemberTypesViaHeader');
+
+        $this->expectException(UpdaterException::class);
+        $this->expectExceptionMessage("Unsafe archive member type '1'");
+        $method->invoke($verifier, $tarGz);
+    }
+
+    public function test_header_scanner_accepts_gnu_longname_in_tar_gz(): void
+    {
+        $tarGz = $this->dir.'/longname.tar.gz';
+        file_put_contents($tarGz, $this->buildTarGz([
+            ['name' => '././@LongLink', 'type' => 'L', 'data' => str_repeat('a/', 60).'file.txt'."\0"],
+            ['name' => str_repeat('a/', 49).'f', 'type' => '0', 'data' => 'hello'],
+        ]));
+
+        $verifier = new ArtifactVerifier;
+        $method = new \ReflectionMethod($verifier, 'assertNoUnsafeMemberTypesViaHeader');
+        $method->invoke($verifier, $tarGz);
+        $this->addToAssertionCount(1);
+    }
+
+    public function test_header_scanner_rejects_malformed_size_and_truncated_stream(): void
+    {
+        $badSizeGz = $this->dir.'/badsize.tar.gz';
+        file_put_contents($badSizeGz, $this->buildTarGz([
+            ['name' => 'bad.txt', 'type' => '0', 'data' => '', 'sizeOverride' => 'zzzzzz'],
+        ]));
+
+        $verifier = new ArtifactVerifier;
+        $method = new \ReflectionMethod($verifier, 'assertNoUnsafeMemberTypesViaHeader');
+
+        try {
+            $method->invoke($verifier, $badSizeGz);
+            $this->fail('Expected UpdaterException for malformed size header.');
+        } catch (UpdaterException $e) {
+            $this->assertStringContainsString('Invalid tar member size', $e->getMessage());
+        }
+
+        $truncatedGz = $this->dir.'/truncated.tar.gz';
+        file_put_contents($truncatedGz, $this->buildTarGz([
+            ['name' => 'payload.txt', 'type' => '0', 'data' => 'hello'],
+        ], omitTrailer: true));
+
+        $this->expectException(UpdaterException::class);
+        $this->expectExceptionMessage('Truncated or malformed tar archive');
+        $method->invoke($verifier, $truncatedGz);
+    }
+
+    /**
+     * @param  list<array{name: string, type: string, data: string, sizeOverride?: string}>  $entries
+     */
+    private function buildTarGz(array $entries, bool $omitTrailer = false): string
+    {
+        $tar = '';
+        foreach ($entries as $entry) {
+            $data = $entry['data'];
+            $sizeOctal = $entry['sizeOverride'] ?? str_pad(decoct(strlen($data)), 11, '0', STR_PAD_LEFT);
+            $header = str_pad(substr($entry['name'], 0, 100), 100, "\0")
+                ."0000644\0"
+                ."0000000\0"
+                ."0000000\0"
+                .str_pad(substr($sizeOctal, 0, 11), 11, '0', STR_PAD_LEFT)."\0"
+                ."00000000000\0"
+                .'        '
+                .$entry['type']
+                .str_repeat("\0", 100)
+                ."ustar\0"
+                .'00'
+                .str_repeat("\0", 247);
+
+            $checksum = 0;
+            for ($i = 0; $i < 512; $i++) {
+                $checksum += ord($header[$i]);
+            }
+            $checksumField = str_pad(decoct($checksum), 6, '0', STR_PAD_LEFT)."\0 ";
+            $header = substr_replace($header, $checksumField, 148, 8);
+            $tar .= $header;
+
+            if ($data !== '') {
+                $pad = (512 - (strlen($data) % 512)) % 512;
+                $tar .= $data.str_repeat("\0", $pad);
+            }
+        }
+
+        if (! $omitTrailer) {
+            $tar .= str_repeat("\0", 1024);
+        }
+
+        return (string) gzencode($tar);
+    }
+
     public function test_verify_signature_skips_when_no_key_configured(): void
     {
         config(['updater.enabled' => false, 'updater.release_signing_public_key' => '']);

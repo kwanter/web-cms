@@ -22,18 +22,19 @@ afterEach(cleanup);
 describe("PasswordPage", () => {
   afterEach(() => vi.clearAllMocks());
 
-  it("changes the password without asking for the current one and ends the session", async () => {
+  it("requires the current password, submits the change, and ends the session", async () => {
     const user = userEvent.setup();
     mocks.changePassword.mockResolvedValue({ message: "Password berhasil diubah." });
 
     render(<PasswordPage />);
 
-    expect(screen.queryByLabelText(/password saat ini/i)).not.toBeInTheDocument();
+    await user.type(screen.getByLabelText("Password saat ini"), "OldStrongPass123");
     await user.type(screen.getByLabelText("Password baru"), "NewStrongPass123");
     await user.type(screen.getByLabelText("Konfirmasi password baru"), "NewStrongPass123");
     await user.click(screen.getByRole("button", { name: "Ubah Password" }));
 
     await waitFor(() => expect(mocks.changePassword).toHaveBeenCalledWith({
+      current_password: "OldStrongPass123",
       password: "NewStrongPass123",
       password_confirmation: "NewStrongPass123",
     }));
@@ -44,6 +45,7 @@ describe("PasswordPage", () => {
     mocks.changePassword.mockRejectedValue(new Error("Password confirmation does not match."));
 
     render(<PasswordPage />);
+    fireEvent.change(screen.getByLabelText("Password saat ini"), { target: { value: "OldStrongPass123" } });
     fireEvent.change(screen.getByLabelText("Password baru"), { target: { value: "NewStrongPass123" } });
     fireEvent.change(screen.getByLabelText("Konfirmasi password baru"), { target: { value: "NewStrongPass123" } });
     fireEvent.click(screen.getByRole("button", { name: "Ubah Password" }));

@@ -29,8 +29,10 @@ function passwordStrength(password: string): number {
 
 export default function PasswordPage() {
   const { clearAuthState } = useAuth();
+  const [currentPassword, setCurrentPassword] = useState("");
   const [password, setPassword] = useState("");
   const [confirmation, setConfirmation] = useState("");
+  const [showCurrentPassword, setShowCurrentPassword] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmation, setShowConfirmation] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -52,6 +54,7 @@ export default function PasswordPage() {
     setSubmitting(true);
     try {
       await changePassword({
+        current_password: currentPassword,
         password,
         password_confirmation: confirmation,
       });
@@ -87,6 +90,34 @@ export default function PasswordPage() {
               Setelah password diubah, <strong>semua sesi browser akan keluar</strong> dan Anda
               perlu login kembali.
             </p>
+          </div>
+
+          <div className="space-y-2">
+            <Label htmlFor="current-password" className="text-sm font-medium text-site-text">
+              Password saat ini
+            </Label>
+            <div className="relative">
+              <Input
+                id="current-password"
+                type={showCurrentPassword ? "text" : "password"}
+                value={currentPassword}
+                onChange={(event) => setCurrentPassword(event.target.value)}
+                autoComplete="current-password"
+                required
+                disabled={submitting}
+                placeholder="Masukkan password saat ini"
+                className="h-11 pr-10"
+              />
+              <button
+                type="button"
+                onClick={() => setShowCurrentPassword((visible) => !visible)}
+                className="absolute right-0 top-0 flex h-11 w-10 items-center justify-center rounded-r-md text-site-muted transition-colors hover:text-site-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                aria-label={showCurrentPassword ? "Sembunyikan password saat ini" : "Tampilkan password saat ini"}
+                tabIndex={-1}
+              >
+                {showCurrentPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+              </button>
+            </div>
           </div>
 
           <div className="space-y-2">

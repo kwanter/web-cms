@@ -8,9 +8,12 @@ use App\Http\Controllers\Controller;
 use App\Http\Resources\Api\V1\Admin\UserResource;
 use App\Models\User;
 use App\Support\LikePattern;
+use App\Support\SippPushToken;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Laravel\Sanctum\PersonalAccessToken;
 
 class UserController extends Controller
 {
@@ -104,7 +107,28 @@ class UserController extends Controller
             ], 422);
         }
 
+        $passwordChanged = isset($validated['password']);
+        $deactivated = isset($validated['is_active']) && ! $validated['is_active'];
+        $demoted = isset($validated['role']) && $validated['role'] !== $user->role && $validated['role'] !== 'admin_it';
+
         $user->update($validated);
+
+        if ($deactivated || $demoted) {
+            $user->tokens()->delete();
+        } elseif ($passwordChanged) {
+            $user->tokens()->each(static function (PersonalAccessToken $token): void {
+                if (! in_array(SippPushToken::ABILITY, (array) $token->abilities, true)) {
+                    $token->delete();
+                }
+            });
+        }
+
+        if (($passwordChanged || $deactivated || $demoted) && config('session.driver') === 'database') {
+            DB::connection(config('session.connection') ?: DB::getDefaultConnection())
+                ->table(config('session.table'))
+                ->where('user_id', $user->getAuthIdentifier())
+                ->delete();
+        }
 
         return response()->json(['data' => new UserResource($user)]);
     }

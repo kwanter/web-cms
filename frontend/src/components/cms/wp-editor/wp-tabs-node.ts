@@ -242,8 +242,9 @@ export const WpTabsInvariants = Extension.create({
   onBeforeCreate({ editor }) {
     const content = editor.options.content;
     if (typeof content !== "string") return;
-    const host = document.createElement("div");
-    host.innerHTML = content;
+    // Parse in an inert DOMParser document so inline event handlers never
+    // execute on the CMS origin if untrusted HTML ever enters the editor.
+    const host = new DOMParser().parseFromString(content, "text/html").body;
     const groups = host.querySelectorAll("div.wp-tabs[data-tabs]");
     let touched = false;
     groups.forEach((group) => {
