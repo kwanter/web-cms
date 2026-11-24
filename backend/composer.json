@@ -12,7 +12,7 @@
         "laravel/framework": "^12.60",
         "laravel/sanctum": "^4.3",
         "laravel/tinker": "^3.0.2",
-        "livewire/livewire": "^3.0",
+        "livewire/livewire": "^3.8.12",
         "mews/purifier": "^3.4",
         "sentry/sentry-laravel": "^4.0",
         "web-cms/updater": "@dev"
