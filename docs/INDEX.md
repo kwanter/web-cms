@@ -52,10 +52,13 @@ Add your topic files in `docs/learnings/` and list them here with token estimate
   Sanctum PAT vs browser-session isolation, secret setting audit redaction and scrub
   migration, password re-auth and file-session invalidation, media trash ownership,
   updater tar.gz/hardlink checks, and frontend/API resource hardening.
+- `docs/audit-2026-11-24/cve-assessment.md`: read-only CVE and ecosystem reachability
+  assessment at `e7b243c4` (`VERSION` 1.22.6) covering lockfiles, PHP/Node host runtimes,
+  GitHub Actions, Dependabot PRs, and Livewire/Laravel upstream security deltas.
 - Active plans live at repo root as `plan-*.md` while executing; archive via
   `ops/scripts/archive-plan.sh`.
 - Dated audit outputs (`docs/audit-*/`) remain as historical evidence.
 
 ---
 
-**Last Updated**: 2026-10-24
+**Last Updated**: 2026-11-24
