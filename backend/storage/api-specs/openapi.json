@@ -2,7 +2,7 @@
     "openapi": "3.1.0",
     "info": {
         "title": "Web-CMS",
-        "version": "1.22.5",
+        "version": "1.22.6",
         "description": "PN Tanah Grogot CMS \u2014 public + admin API. Public reads use HMAC-signed requests; admin endpoints use Sanctum bearer tokens."
     },
     "servers": [
@@ -2498,6 +2498,9 @@
                             "schema": {
                                 "type": "object",
                                 "properties": {
+                                    "current_password": {
+                                        "type": "string"
+                                    },
                                     "password": {
                                         "type": "string",
                                         "minLength": 8
@@ -2508,6 +2511,7 @@
                                     }
                                 },
                                 "required": [
+                                    "current_password",
                                     "password",
                                     "password_confirmation"
                                 ]
@@ -6839,7 +6843,8 @@
                                         "items": {
                                             "type": "integer"
                                         },
-                                        "minItems": 1
+                                        "minItems": 1,
+                                        "maxItems": 50
                                     }
                                 },
                                 "required": [

@@ -3886,6 +3886,7 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": {
+                    current_password: string;
                     password: string;
                     password_confirmation: string;
                 };
