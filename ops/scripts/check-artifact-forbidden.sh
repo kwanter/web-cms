@@ -18,7 +18,11 @@ case "${archive}" in
     *) echo "Unsupported archive type: ${archive}" >&2; exit 2 ;;
 esac
 
-if printf '%s\n' "${listing}" | grep -vE '(^|/)\.env\.example$' | grep -E "${forbidden}"; then
+# Exact paths that may ship despite a broader forbidden rule: the env template
+# and the public-disk hardening file (directory entry plus .htaccess only).
+allowed='(^|/)\.env\.example$|(^|/)public/storage/$|(^|/)public/storage/\.htaccess$'
+
+if printf '%s\n' "${listing}" | grep -vE "${allowed}" | grep -E "${forbidden}"; then
     echo "Forbidden files found in $(basename "${archive}")" >&2
     exit 1
 fi

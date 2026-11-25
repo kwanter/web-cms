@@ -52,6 +52,14 @@ def package_backend():
     rsync_cmd.extend([str(PROJECT_ROOT / "backend") + "/", str(backend_staging) + "/"])
     
     subprocess.run(rsync_cmd, check=True)
+
+    # Public-disk hardening, same template cpanel-package.sh ships. The rsync
+    # above excludes public/storage, so install only the .htaccess here.
+    storage_htaccess = backend_staging / "public/storage/.htaccess"
+    storage_htaccess.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copy2(PROJECT_ROOT / "ops/bootstrap/storage-htaccess.txt", storage_htaccess)
+    if storage_htaccess.stat().st_size == 0:
+        raise RuntimeError("storage hardening rule missing from backend package")
     
     # 2. Recreate empty storage/bootstrap folders
     (backend_staging / "storage/app/public").mkdir(parents=True, exist_ok=True)

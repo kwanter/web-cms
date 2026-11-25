@@ -9,10 +9,10 @@
         "php": "^8.3",
         "dedoc/scramble": "^0.13.40",
         "filament/filament": "^4.0",
-        "laravel/framework": "^12.60",
+        "laravel/framework": "^12.73",
         "laravel/sanctum": "^4.3",
         "laravel/tinker": "^3.0.2",
-        "livewire/livewire": "^3.0",
+        "livewire/livewire": "^3.8.12",
         "mews/purifier": "^3.4",
         "sentry/sentry-laravel": "^4.0",
         "web-cms/updater": "@dev"
