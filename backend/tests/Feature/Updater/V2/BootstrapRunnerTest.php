@@ -175,7 +175,7 @@ class BootstrapRunnerTest extends TestCase
         $this->assertSame(ClaimOutcome::AlreadyClaimed, $outcome2);
     }
 
-    public function test_token_claim_rejects_mismatch_and_invalidates(): void
+    public function test_token_claim_rejects_mismatch_until_threshold_then_invalidates(): void
     {
         $root = new ControlRoot($this->controlRoot, $this->paths);
         $root->ensure();
@@ -186,7 +186,12 @@ class BootstrapRunnerTest extends TestCase
         $operationId = 'bootstrap-test-2';
         $tokens->seed($operationId, bin2hex(random_bytes(32)));
 
-        $outcome = $tokens->claim($operationId, 'wrong-token');
+        for ($i = 1; $i < TokenClaim::MAX_FAILED_ATTEMPTS; $i++) {
+            $this->assertSame(ClaimOutcome::Mismatch, $tokens->claim($operationId, 'wrong-token-'.$i));
+            $this->assertSame(TokenState::Seeded, $tokens->state($operationId));
+        }
+
+        $outcome = $tokens->claim($operationId, 'wrong-token-final');
         $this->assertSame(ClaimOutcome::Mismatch, $outcome);
 
         $this->assertSame(TokenState::Invalidated, $tokens->state($operationId));

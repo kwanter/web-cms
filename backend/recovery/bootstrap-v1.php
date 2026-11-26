@@ -41,6 +41,7 @@ const BOOTSTRAP_PROTOCOL = 1;
 const MIN_PHP_VERSION = '8.2.0';
 const REQUIRED_DISK_MULTIPLIER = 2;
 const TOKEN_MIN_BYTES = 32;
+const MAX_FAILED_ATTEMPTS = 5;
 const CONTROL_ROOT_MODE = 0700;
 const SUBDIRS = ['locks', 'inbox', 'tokens', 'journal', 'identities', 'recovery'];
 
@@ -182,10 +183,10 @@ if (fflush($marker) === false || fsync($marker) === false) {
 fclose($marker);
 
 if (! hash_equals($expectedDigest, $submittedDigest)) {
-    $tokenClaim->invalidate($operationId, 'claim_token_mismatch');
     @unlink($markerPath);
+    $tokenClaim->record_failed_attempt($operationId, MAX_FAILED_ATTEMPTS);
     http_response_code(403);
-    echo "Token mismatch for operation {$operationId}; token has been invalidated.\n";
+    echo "Invalid recovery credentials.\n";
     exit;
 }
 
@@ -710,6 +711,26 @@ function make_token_claim(string $controlRoot, object $paths): object
             $record['invalidated_reason'] = $reason;
             $atomic = make_atomic_file();
             $atomic->writeJson($path, $record, 0600);
+        }
+
+        public function record_failed_attempt(string $operationId, int $maxAttempts): bool
+        {
+            $path = $this->controlRoot.'/tokens/'.$operationId.'.json';
+            if (! is_file($path)) {
+                return false;
+            }
+            $record = json_decode((string) file_get_contents($path), true);
+            $attempts = ((int) ($record['failed_attempts'] ?? 0)) + 1;
+            $record['failed_attempts'] = $attempts;
+            $invalidated = $attempts >= $maxAttempts;
+            if ($invalidated) {
+                $record['state'] = 'invalidated';
+                $record['invalidated_reason'] = 'claim_token_mismatch_limit';
+            }
+            $atomic = make_atomic_file();
+            $atomic->writeJson($path, $record, 0600);
+
+            return $invalidated;
         }
 
         public function transition_seeded_to_claimed(string $operationId): void

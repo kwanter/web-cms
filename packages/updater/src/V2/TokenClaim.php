@@ -18,6 +18,8 @@ namespace WebCms\Updater\V2;
  */
 final class TokenClaim
 {
+    public const MAX_FAILED_ATTEMPTS = 5;
+
     public function __construct(
         private readonly ControlRoot $root,
         private readonly AtomicFile $files,
@@ -67,6 +69,7 @@ final class TokenClaim
             'claimed_at' => null,
             'consumed_at' => null,
             'invalidated_reason' => null,
+            'failed_attempts' => (int) ($existing['failed_attempts'] ?? 0),
             'generation' => (int) ($existing['generation'] ?? 0),
         ], 0600);
     }
@@ -88,28 +91,22 @@ final class TokenClaim
             return ClaimOutcome::NotSeeded;
         }
 
-        // AUD-54: only a seeded token may be claimed. A consumed/invalidated
-        // record (with a deleted claim marker) must never authorize again.
         $currentState = TokenState::tryFrom((string) ($record['state'] ?? ''));
         if ($currentState !== TokenState::Seeded) {
             return ClaimOutcome::AlreadyClaimed;
         }
 
         $markerPath = $this->markerPath($operationId);
-
-        // Exclusive-create guard: exactly one claimant across concurrent POSTs.
+        // Exclusive-create guard: one claimant across concurrent POSTs.
         $marker = @fopen($markerPath, 'xb');
-
         if ($marker === false) {
             return ClaimOutcome::AlreadyClaimed;
         }
-
         if (fflush($marker) === false || fsync($marker) === false) {
             fclose($marker);
 
             throw new ControlPlaneException("Unable to persist token claim marker for operation {$operationId}.");
         }
-
         fclose($marker);
 
         $expected = (string) ($record['expected_digest'] ?? '');
@@ -117,9 +114,13 @@ final class TokenClaim
         $matched = $expected !== '' && hash_equals($expected, $submitted);
 
         if (! $matched) {
-            $this->transition($recordPath, $record, TokenState::Invalidated, [
-                'invalidated_reason' => 'claim_token_mismatch',
-            ]);
+            @unlink($markerPath);
+            $attempts = ((int) ($record['failed_attempts'] ?? 0)) + 1;
+            $limitReached = $attempts >= self::MAX_FAILED_ATTEMPTS;
+            $changes = $limitReached
+                ? ['failed_attempts' => $attempts, 'invalidated_reason' => 'claim_token_mismatch_limit']
+                : ['failed_attempts' => $attempts];
+            $this->transition($recordPath, $record, $limitReached ? TokenState::Invalidated : TokenState::Seeded, $changes);
 
             return ClaimOutcome::Mismatch;
         }

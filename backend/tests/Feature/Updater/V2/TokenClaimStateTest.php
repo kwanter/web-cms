@@ -12,6 +12,7 @@ use WebCms\Updater\V2\ControlPlaneException;
 use WebCms\Updater\V2\ControlRoot;
 use WebCms\Updater\V2\PathValidator;
 use WebCms\Updater\V2\TokenClaim;
+use WebCms\Updater\V2\TokenState;
 
 class TokenClaimStateTest extends TestCase
 {
@@ -83,5 +84,38 @@ class TokenClaimStateTest extends TestCase
         $this->expectException(ControlPlaneException::class);
         $this->expectExceptionMessage('minimum');
         $tokens->seed('token-min-test', 'short-token');
+    }
+
+    public function test_single_mismatch_does_not_lock_out_genuine_operator_before_retry_threshold(): void
+    {
+        $root = new ControlRoot($this->controlRoot, $this->paths);
+        $root->ensure();
+        $tokens = new TokenClaim($root, new AtomicFile);
+
+        $operationId = 'token-retry-test';
+        $token = bin2hex(random_bytes(32));
+        $tokens->seed($operationId, $token);
+
+        $this->assertSame(ClaimOutcome::Mismatch, $tokens->claim($operationId, 'wrong-token-attempt-1'));
+        $this->assertSame(TokenState::Seeded, $tokens->state($operationId));
+        $this->assertSame(ClaimOutcome::Won, $tokens->claim($operationId, $token));
+    }
+
+    public function test_reaching_mismatch_threshold_invalidates_token(): void
+    {
+        $root = new ControlRoot($this->controlRoot, $this->paths);
+        $root->ensure();
+        $tokens = new TokenClaim($root, new AtomicFile);
+
+        $operationId = 'token-threshold-test';
+        $token = bin2hex(random_bytes(32));
+        $tokens->seed($operationId, $token);
+
+        for ($i = 0; $i < TokenClaim::MAX_FAILED_ATTEMPTS; $i++) {
+            $this->assertSame(ClaimOutcome::Mismatch, $tokens->claim($operationId, 'wrong-token-'.$i));
+        }
+
+        $this->assertSame(TokenState::Invalidated, $tokens->state($operationId));
+        $this->assertSame(ClaimOutcome::AlreadyClaimed, $tokens->claim($operationId, $token));
     }
 }
