@@ -16,6 +16,46 @@ import { GT_PROVIDER_CSP_REQUIREMENTS } from "./gtranslate";
  */
 export type CspScope = "default" | "public" | "cms";
 
+const NONCE_VALUE_PATTERN = /^[A-Za-z0-9+/_-]+={0,2}$/;
+
+const NONCE_EXACT_OR_PREFIX_PATHS = [
+  "/cms",
+  "/maintenance",
+  "/pencarian",
+  "/jadwal-sidang",
+] as const;
+
+const NONCE_SUBTREE_PREFIXES = [
+  "/preview/posts/",
+  "/preview/pages/",
+] as const;
+
+/** Generates a 128-bit cryptographic nonce encoded as standard base64. */
+export function generateCspNonce(): string {
+  const bytes = new Uint8Array(16);
+  crypto.getRandomValues(bytes);
+  return btoa(String.fromCharCode(...bytes));
+}
+
+/**
+ * True for credentialed CMS routes and intentionally dynamic public/system
+ * routes that receive per-request nonce CSP in production. Static ISR public
+ * routes return false so Full Route Cache stays intact.
+ */
+export function isNonceCspPath(pathname: string): boolean {
+  for (const prefix of NONCE_EXACT_OR_PREFIX_PATHS) {
+    if (pathname === prefix || pathname.startsWith(`${prefix}/`)) {
+      return true;
+    }
+  }
+  for (const prefix of NONCE_SUBTREE_PREFIXES) {
+    if (pathname.startsWith(prefix)) {
+      return true;
+    }
+  }
+  return false;
+}
+
 /**
  * Origin the browser actually connects to (admin/auth/Sanctum). CSP connect-src
  * only needs to whitelist the browser-visible backend origin — server-only
@@ -78,7 +118,7 @@ export function defaultDenyContentSecurityPolicy(): string {
  */
 export function contentSecurityPolicy(
   isProduction: boolean,
-  options: { allowInPageTranslation?: boolean; scope?: CspScope } = {},
+  options: { allowInPageTranslation?: boolean; scope?: CspScope; nonce?: string } = {},
 ): string {
   const scope = options.scope ?? "default";
   // Dev-only backend origins must never appear in a production CSP (AUD-07).
@@ -87,7 +127,13 @@ export function contentSecurityPolicy(
   const connectSrc = isProduction
     ? ["'self'"]
     : ["'self'", "http://localhost:8000", "http://127.0.0.1:8000"];
-  const scriptSrc = ["'self'", "'unsafe-inline'", ...(isProduction ? [] : ["'unsafe-eval'"])];
+  const validNonce =
+    isProduction && options.nonce && NONCE_VALUE_PATTERN.test(options.nonce)
+      ? options.nonce
+      : null;
+  const scriptSrc = validNonce
+    ? ["'self'", `'nonce-${validNonce}'`, "'strict-dynamic'"]
+    : ["'self'", "'unsafe-inline'", ...(isProduction ? [] : ["'unsafe-eval'"])];
 
   const admin = adminApiOrigin();
   const media = publicMediaOrigin();

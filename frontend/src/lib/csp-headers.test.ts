@@ -1,6 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { contentSecurityPolicy, defaultDenyContentSecurityPolicy } from "./csp-headers";
+import {
+  contentSecurityPolicy,
+  defaultDenyContentSecurityPolicy,
+  generateCspNonce,
+  isNonceCspPath,
+} from "./csp-headers";
 import { EMBED_HOSTS } from "./embed-hosts";
 import { GT_PROVIDER_CSP_REQUIREMENTS } from "./gtranslate";
 
@@ -219,5 +224,82 @@ describe("CSP frame-src vs EMBED_HOSTS", () => {
     expect(frameSrc(contentSecurityPolicy(false, { scope: "public" }))).toBe(
       frameSrc(contentSecurityPolicy(true, { scope: "public" })),
     );
+  });
+});
+
+describe("ADR-004 tiered nonce CSP", () => {
+  it("generates unique 128-bit base64 nonces", () => {
+    const first = generateCspNonce();
+    const second = generateCspNonce();
+
+    expect(first).toMatch(/^[A-Za-z0-9+/]+={0,2}$/);
+    expect(second).toMatch(/^[A-Za-z0-9+/]+={0,2}$/);
+    expect(Buffer.from(first, "base64").byteLength).toBeGreaterThanOrEqual(16);
+    expect(first).not.toBe(second);
+  });
+
+  it("classifies CMS and dynamic routes for nonce CSP while keeping static ISR routes excluded", () => {
+    for (const path of [
+      "/cms",
+      "/cms/login",
+      "/cms/dashboard/posts",
+      "/maintenance",
+      "/maintenance/status",
+      "/pencarian",
+      "/jadwal-sidang",
+      "/preview/posts/42",
+      "/preview/pages/7",
+    ]) {
+      expect(isNonceCspPath(path), path).toBe(true);
+    }
+
+    for (const path of [
+      "/",
+      "/berita",
+      "/berita/putusan-terbaru",
+      "/status",
+      "/preview/404",
+      "/_next/static/chunk.js",
+      "/api/health",
+    ]) {
+      expect(isNonceCspPath(path), path).toBe(false);
+    }
+  });
+
+  it("replaces unsafe-inline with nonce and strict-dynamic in production when given a valid nonce", () => {
+    const nonce = "AbCdEf0123456789+/==";
+    const cmsPolicy = contentSecurityPolicy(true, { scope: "cms", nonce });
+    const cmsScripts = sources(cmsPolicy, "script-src");
+
+    expect(cmsScripts).toEqual(["'self'", `'nonce-${nonce}'`, "'strict-dynamic'"]);
+    expect(cmsScripts).not.toContain("'unsafe-inline'");
+    expect(cmsScripts).not.toContain("'unsafe-eval'");
+
+    const translatedDynamic = contentSecurityPolicy(true, {
+      scope: "public",
+      allowInPageTranslation: true,
+      nonce,
+    });
+    const publicScripts = sources(translatedDynamic, "script-src");
+    expect(publicScripts).toContain(`'nonce-${nonce}'`);
+    expect(publicScripts).toContain("'strict-dynamic'");
+    expect(publicScripts).toContain("https://cdn.gtranslate.net");
+    expect(publicScripts).not.toContain("'unsafe-inline'");
+  });
+
+  it("ignores malformed nonces and keeps unsafe-inline/unsafe-eval in development", () => {
+    const malformed = contentSecurityPolicy(true, {
+      scope: "cms",
+      nonce: "bad nonce; script-src 'unsafe-inline'",
+    });
+    expect(sources(malformed, "script-src")).not.toContain("'strict-dynamic'");
+    expect(sources(malformed, "script-src")).toContain("'unsafe-inline'");
+
+    const devPolicy = contentSecurityPolicy(false, {
+      scope: "cms",
+      nonce: "AbCdEf0123456789+/==",
+    });
+    expect(sources(devPolicy, "script-src")).toContain("'unsafe-inline'");
+    expect(sources(devPolicy, "script-src")).toContain("'unsafe-eval'");
   });
 });

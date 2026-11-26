@@ -25,10 +25,11 @@ nonce-based policies first-class for app-router inline scripts.
 - CSP regresses to defense-in-depth only for script injection; purifier +
   output escaping remain the primary controls.
 
-## Status — 2026-09-01
+## Status - 2026-11-26
 
-Re-open trigger met: stored-XSS findings in RSS `link_url` and staff-authored
-URLs (security audit 2026-09-01). Injection paths closed under
-plan-security-remediation-2026-09-01 (URL validation at ingest and render;
-`base-uri`, `form-action`, `object-src` added to the CSP). `unsafe-inline`
-remains in place pending ADR-004 (nonce-based CSP).
+Partially superseded by `docs/adr-004-csp-nonce.md`: `'unsafe-inline'` has been
+removed from all credentialed CMS routes (`/cms/*`) and dynamic public/system
+routes (`/maintenance*`, `/pencarian*`, `/jadwal-sidang*`, `/preview/posts/*`,
+`/preview/pages/*`) via per-request cryptographic nonce CSP (`'nonce-<value>' 'strict-dynamic'`).
+`'unsafe-inline'` remains scoped strictly to unauthenticated static ISR public
+routes to preserve 60s/30s Full Route Cache on cPanel shared hosting.
