@@ -572,7 +572,7 @@ class PublicWireShapeSnapshotTest extends TestCase
                 '*' => [
                     'id', 'external_id', 'hearing_date', 'hearing_time',
                     'case_number', 'agenda', 'courtroom', 'parties_summary',
-                    'source_url', 'raw_payload', 'is_active',
+                    'source_url', 'is_active',
                     'created_at', 'updated_at',
                     'last_seen_at', 'deactivated_at',
                 ],

@@ -84,7 +84,7 @@ class SippScheduleContractTest extends TestCase
             [
                 'agenda', 'case_number', 'courtroom', 'created_at', 'deactivated_at',
                 'external_id', 'hearing_date', 'hearing_time', 'id', 'is_active',
-                'last_seen_at', 'parties_summary', 'raw_payload', 'source_url',
+                'last_seen_at', 'parties_summary', 'source_url',
                 'updated_at',
             ],
             $this->sortedKeys($item),
