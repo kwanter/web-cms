@@ -130,9 +130,14 @@ class MediaFileService
      */
     public function forceDeleteTrashed(Collection $files): array
     {
-        $usedIds = $this->usageResolver->usedMediaFileIds(
-            $files->pluck('id')->map(fn ($id): int => (int) $id)->all()
-        );
+        $fileIds = $files->pluck('id')->map(fn ($id): int => (int) $id)->all();
+        $usedIds = $this->usageResolver->usedMediaFileIds($fileIds);
+
+        if ($fileIds !== []) {
+            foreach (GalleryItem::query()->whereIn('media_file_id', $fileIds)->pluck('media_file_id') as $linkedMediaId) {
+                $usedIds[(int) $linkedMediaId] = true;
+            }
+        }
 
         $protected = $files->filter(fn (MediaFile $file): bool => isset($usedIds[(int) $file->id]));
         $deletable = $files->reject(fn (MediaFile $file): bool => isset($usedIds[(int) $file->id]));
@@ -334,15 +339,19 @@ class MediaFileService
      */
     public function bulkRestore(Collection $files): int
     {
-        DB::transaction(function () use ($files): void {
-            foreach ($files as $file) {
+        $restorable = $files->filter(
+            fn (MediaFile $file): bool => Storage::disk($file->disk)->exists($file->path)
+        );
+
+        DB::transaction(function () use ($restorable): void {
+            foreach ($restorable as $file) {
                 $file->trash_expires_at = null;
                 // restore() fires the restored hook, cascading to gallery items.
                 $file->restore();
             }
         });
 
-        return $files->count();
+        return $restorable->count();
     }
 
     /**

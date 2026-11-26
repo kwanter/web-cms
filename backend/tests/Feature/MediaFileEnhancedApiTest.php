@@ -60,6 +60,7 @@ class MediaFileEnhancedApiTest extends TestCase
     {
         $user = User::factory()->create();
         $file = MediaFile::factory()->create(['uploaded_by' => $user->id]);
+        Storage::disk($file->disk)->put($file->path, 'restorable bytes');
         $file->delete();
 
         $this->actingAs($user);
@@ -73,14 +74,14 @@ class MediaFileEnhancedApiTest extends TestCase
 
     public function test_trashing_file_soft_deletes_linked_gallery_items(): void
     {
-        $user = User::factory()->create();
-        $file = MediaFile::factory()->create(['uploaded_by' => $user->id]);
+        $admin = User::factory()->create(['role' => 'admin_it']);
+        $file = MediaFile::factory()->create(['uploaded_by' => $admin->id]);
         $item = GalleryItem::factory()->create([
             'media_type' => 'image',
             'media_file_id' => $file->id,
         ]);
 
-        $this->actingAs($user);
+        $this->actingAs($admin);
 
         $this->postJson("/api/v1/admin/media-files/{$file->id}/trash")
             ->assertStatus(200);
@@ -95,14 +96,15 @@ class MediaFileEnhancedApiTest extends TestCase
 
     public function test_restoring_file_restores_linked_gallery_items(): void
     {
-        $user = User::factory()->create();
-        $file = MediaFile::factory()->create(['uploaded_by' => $user->id]);
+        $admin = User::factory()->create(['role' => 'admin_it']);
+        $file = MediaFile::factory()->create(['uploaded_by' => $admin->id]);
+        Storage::disk($file->disk)->put($file->path, 'restorable gallery bytes');
         $item = GalleryItem::factory()->create([
             'media_type' => 'image',
             'media_file_id' => $file->id,
         ]);
 
-        $this->actingAs($user);
+        $this->actingAs($admin);
 
         $this->postJson("/api/v1/admin/media-files/{$file->id}/trash")->assertStatus(200);
         $this->assertNotNull($item->fresh()->deleted_at);
