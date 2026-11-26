@@ -55,10 +55,14 @@ Add your topic files in `docs/learnings/` and list them here with token estimate
 - `docs/audit-2026-11-24/cve-assessment.md`: read-only CVE and ecosystem reachability
   assessment at `e7b243c4` (`VERSION` 1.22.6) covering lockfiles, PHP/Node host runtimes,
   GitHub Actions, Dependabot PRs, and Livewire/Laravel upstream security deltas.
+- `docs/audit-2026-11-24/REPORT.md` and `docs/audit-2026-11-24/findings.json`: redacted
+  `run-7` security audit record at `d193343e` (`VERSION` 1.22.6), covering 91 Wave 1
+  units across 15 priority groups with Docker sandbox checks and independent Phase 3/5
+  verification (6 deferred groups disclosed as gaps).
 - Active plans live at repo root as `plan-*.md` while executing; archive via
   `ops/scripts/archive-plan.sh`.
 - Dated audit outputs (`docs/audit-*/`) remain as historical evidence.
 
 ---
 
-**Last Updated**: 2026-11-24
+**Last Updated**: 2026-11-26

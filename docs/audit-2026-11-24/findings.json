@@ -1,0 +1,2653 @@
+[
+  {
+    "verdict": "confirmed",
+    "fingerprint": "admin-posts.cleanup-deletes-media-shared-with-duplicate",
+    "title": "Editing a duplicated post deletes shared physical media files still referenced by the original post",
+    "description": "When a post or page is duplicated via PostController::duplicate(), every PostMedia record is cloned onto the duplicate with the same file_path and disk as the original post. When the duplicate (or original) post content is later updated via PostController::update() to remove an embedded media reference, PostMediaCleanupService::cleanupOrphanedContentMedia() queries only the edited post's own PostMedia rows and unconditionally calls Storage::disk($media->disk)->delete($media->file_path) without checking whether other PostMedia rows or other models still reference that file. This permanently deletes physical media files still served by the original published post.",
+    "root_cause": "PostMediaCleanupService::findOrphansByFilePaths() scopes orphan detection solely to $post->media(), and PostMediaCleanupService::deleteMediaAndFile() unconditionally deletes the underlying storage file without reference-counting other PostMedia records or cross-table references.",
+    "intended_behavior": "Deleting a PostMedia row during orphan cleanup after editing a post must only remove the physical file from Storage when no other PostMedia row (or other content/gallery/media record) still references that disk and file_path.",
+    "trace": [
+      {
+        "kind": "entrypoint",
+        "file": "backend/app/Http/Controllers/Api/V1/Admin/PostController.php",
+        "line": 196,
+        "scope": "App\\Http\\Controllers\\Api\\V1\\Admin\\PostController::update",
+        "description": "Authenticated admin_it or owning staff_humas updates a duplicated post's content via PUT/PATCH /api/v1/admin/posts/{post} after PostController::duplicate() (lines 152-158) cloned PostMedia rows sharing the same file_path and disk."
+      },
+      {
+        "kind": "propagation",
+        "file": "backend/app/Http/Controllers/Api/V1/Admin/PostController.php",
+        "line": 214,
+        "scope": "App\\Http\\Controllers\\Api\\V1\\Admin\\PostController::update",
+        "description": "Invokes $this->mediaCleanup->cleanupOrphanedContentMedia($post, $oldContent) after saving updated post content."
+      },
+      {
+        "kind": "propagation",
+        "file": "backend/app/Services/PostMediaCleanupService.php",
+        "line": 26,
+        "scope": "App\\Services\\PostMediaCleanupService::cleanupOrphanedContentMedia",
+        "description": "Calls findOrphansByFilePaths($post, $filePaths) (lines 63-69), which filters only $post->media()->whereNotIn('file_path', $filePaths) and ignores shared references in other posts."
+      },
+      {
+        "kind": "sink",
+        "file": "backend/app/Services/PostMediaCleanupService.php",
+        "line": 77,
+        "scope": "App\\Services\\PostMediaCleanupService::deleteMediaAndFile",
+        "description": "Unconditionally executes Storage::disk($media->disk)->delete($media->file_path), deleting the physical file still referenced by the original post."
+      }
+    ],
+    "evidence": [
+      {
+        "file": "backend/app/Http/Controllers/Api/V1/Admin/PostController.php",
+        "line": 153,
+        "description": "PostController::duplicate() copies PostMedia attributes including file_path and disk onto the new draft copy without cloning the physical file."
+      },
+      {
+        "file": "backend/app/Http/Controllers/Api/V1/Admin/PostController.php",
+        "line": 214,
+        "description": "PostController::update() runs cleanupOrphanedContentMedia($post, $oldContent) on content edits."
+      },
+      {
+        "file": "backend/app/Services/PostMediaCleanupService.php",
+        "line": 65,
+        "description": "findOrphansByFilePaths() queries only $post->media()->whereNotIn('file_path', $filePaths) without checking other PostMedia rows."
+      },
+      {
+        "file": "backend/app/Services/PostMediaCleanupService.php",
+        "line": 77,
+        "description": "deleteMediaAndFile() unconditionally deletes the physical file via Storage::disk($media->disk)->delete($media->file_path)."
+      }
+    ],
+    "conditions": [
+      {
+        "kind": "authentication_level",
+        "description": "Requires an authenticated CMS session (admin_it for any post, or staff_humas for posts they authored per PostPolicy::update)."
+      },
+      {
+        "kind": "data_state",
+        "description": "A post or page with tracked PostMedia embedded in its content HTML is duplicated via POST /api/v1/admin/posts/{post}/duplicate and then either copy is updated to remove the embedded media URL."
+      }
+    ],
+    "execution": {
+      "attacker_perspective": "Authenticated admin_it or owning staff_humas using the standard post duplication and editing workflow on a post containing uploaded media.",
+      "payloads": [
+        "POST /api/v1/admin/posts/{originalId}/duplicate",
+        "PUT /api/v1/admin/posts/{duplicateId} with content excluding the original /storage/... media URL"
+      ],
+      "instructions": [
+        "Create a published post with a tracked PostMedia row referencing a file on the public disk and embed that /storage/... path in the post content.",
+        "Duplicate the post via POST /api/v1/admin/posts/{originalId}/duplicate.",
+        "Update the duplicate post's content via PUT /api/v1/admin/posts/{duplicateId} removing the embedded media URL.",
+        "Check whether the physical file still exists on Storage while the original post and its PostMedia row still reference it."
+      ],
+      "observed_result": "Parent sandbox PHPUnit probe (agents/h10-admin-content/artifacts/post-duplicate-media-cleanup.txt) passed (OK, 1 test, 5 assertions) and observed: RESULT: expected shared file preserved (exists=true), observed exists=false."
+    },
+    "remediation": {
+      "strategy": "Before deleting the physical file in PostMediaCleanupService::deleteMediaAndFile(), delete the PostMedia record first (or exclude $media->id) and verify that no other PostMedia row (and no other media/gallery/post featured image record) still references the same disk and file_path.",
+      "code_changes": [
+        {
+          "file_name": "backend/app/Services/PostMediaCleanupService.php",
+          "fixed_code": "public function deleteMediaAndFile(PostMedia $media): void\n{\n    $filePath = $media->file_path;\n    $disk = $media->disk;\n    $mediaId = $media->id;\n\n    $media->delete();\n\n    if (! $filePath || ! $disk) {\n        return;\n    }\n\n    $stillReferenced = PostMedia::query()\n        ->where('id', '!=', $mediaId)\n        ->where('disk', $disk)\n        ->where('file_path', $filePath)\n        ->exists();\n\n    if (! $stillReferenced) {\n        Storage::disk($disk)->delete($filePath);\n    }\n}"
+        }
+      ]
+    },
+    "severity": {
+      "likelihood": {
+        "score": "medium",
+        "reason": "Triggered through normal CMS editorial operations whenever an operator duplicates a post with embedded media and edits the copy's content."
+      },
+      "impact": {
+        "score": "medium",
+        "reason": "Causes irreversible deletion of physical media files on disk that are still referenced by live published posts and synced gallery items."
+      },
+      "overall_severity": "medium"
+    },
+    "confidence": {
+      "score": "high",
+      "reason": "Verified directly in PostController.php and PostMediaCleanupService.php and confirmed by a passing sandbox PHPUnit probe."
+    }
+  },
+  {
+    "verdict": "needs_validation",
+    "fingerprint": "auth/authenticate-session-missing-password-hash-on-login",
+    "title": "Login response may not populate password_hash_web before AuthenticateSession returns, leaving first-request sessions valid across password change on non-DB drivers",
+    "description": "Laravel\\Sanctum\\Http\\Middleware\\AuthenticateSession is appended to the web middleware group in backend/bootstrap/app.php and runs around POST /api/v1/auth/login while $request->user() is initially null before LoginController authenticates the session. Because Sanctum's AuthenticateSession returns early when $request->user() is null without writing password_hash_web on the response path, a newly minted session may lack password_hash_web until a second authenticated request occurs, potentially allowing survival across a password change on non-database session drivers.",
+    "claimed_root_cause": "AuthenticateSession runs before LoginController logs the user in and returns early when $request->user() is initially null without populating password_hash_web on the login response.",
+    "trace": [
+      {
+        "kind": "entrypoint",
+        "file": "backend/routes/api.php",
+        "line": 46,
+        "scope": "POST /api/v1/auth/login",
+        "description": "User authenticates via LoginController inside the web middleware group."
+      },
+      {
+        "kind": "propagation",
+        "file": "backend/bootstrap/app.php",
+        "line": 72,
+        "scope": "web middleware group",
+        "description": "Appends Laravel\\Sanctum\\Http\\Middleware\\AuthenticateSession to the web middleware group."
+      },
+      {
+        "kind": "sink",
+        "file": "backend/app/Http/Controllers/Api/V1/Auth/LoginController.php",
+        "line": 50,
+        "scope": "App\\Http\\Controllers\\Api\\V1\\Auth\\LoginController::__invoke",
+        "description": "Authenticates via Auth::guard('web')->attempt() and calls $request->session()->regenerate() without explicitly writing password_hash_web."
+      }
+    ],
+    "evidence": [
+      {
+        "file": "backend/bootstrap/app.php",
+        "line": 72,
+        "description": "Appends Laravel\\Sanctum\\Http\\Middleware\\AuthenticateSession to the web middleware group."
+      },
+      {
+        "file": "backend/tests/Feature/Security/SecurityHardening20261124Test.php",
+        "line": 375,
+        "description": "Existing file-driver regression test executes GET /api/v1/auth/user after login before changing the user's password."
+      },
+      {
+        "file": "backend/config/session.php",
+        "line": 19,
+        "description": "Default SESSION_DRIVER is 'database', where ChangePasswordController deletes session rows by user_id; non-database driver posture depends on deployment env."
+      }
+    ],
+    "blockers": [
+      "The bundled sandbox probe (agents/h03-auth/artifacts/auth-lifecycle-probe.txt) failed with 1 failure at AuthLifecycleProbeTest.php:63 (expected HTTP 200, received 401), so no passing runtime observation confirms whether password_hash_web is omitted on the login response path.",
+      "Production SESSION_DRIVER (database vs file) is a deployment-time configuration not present in source."
+    ],
+    "validation_plan": {
+      "local": "Run an isolated PHPUnit probe with config(['session.driver' => 'file']) that logs in via POST /api/v1/auth/login, immediately mutates the user's password without making an intervening GET /api/v1/auth/user request, forgets guards, and calls GET /api/v1/admin/posts to observe whether 401 or 200 is returned.",
+      "deployment": "Verify production SESSION_DRIVER in the deployed backend environment (database vs file/redis)."
+    }
+  },
+  {
+    "verdict": "needs_validation",
+    "fingerprint": "auth/session-mutable-nip-identity-reassignment",
+    "title": "Mutable user NIP auth identifier without session/token revocation enables stale session survival and cross-account session collision",
+    "description": "User::getAuthIdentifierName() returns the mutable 'nip' column while UserController::update() permits changing nip without revoking sessions or tokens. Additionally, UserController::update() calls $user->update($validated) before querying sessions WHERE user_id = $user->getAuthIdentifier(), so simultaneous nip + deactivation/demotion/password-reset updates delete rows matching the new nip rather than the previous nip. UserController::destroy() also calls $user->delete() without deleting sessions or personal_access_tokens.",
+    "claimed_root_cause": "User authenticates via mutable 'nip' instead of immutable primary key 'id', and UserController::update() and destroy() fail to revoke sessions and tokens keyed on the prior auth identifier before mutating or deleting the user.",
+    "trace": [
+      {
+        "kind": "entrypoint",
+        "file": "backend/routes/api.php",
+        "line": 154,
+        "scope": "apiResource('users', UserController::class)",
+        "description": "admin_it sends PUT/PATCH /api/v1/admin/users/{user} or DELETE /api/v1/admin/users/{user}."
+      },
+      {
+        "kind": "propagation",
+        "file": "backend/app/Models/User.php",
+        "line": 31,
+        "scope": "App\\Models\\User::getAuthIdentifierName",
+        "description": "Returns 'nip', causing SessionGuard and DatabaseSessionHandler to key sessions on the mutable nip column."
+      },
+      {
+        "kind": "propagation",
+        "file": "backend/app/Http/Controllers/Api/V1/Admin/UserController.php",
+        "line": 114,
+        "scope": "App\\Http\\Controllers\\Api\\V1\\Admin\\UserController::update",
+        "description": "Persists $validated (mutating $user->nip in memory) before session cleanup; nip-only changes skip token and session revocation entirely."
+      },
+      {
+        "kind": "sink",
+        "file": "backend/app/Http/Controllers/Api/V1/Admin/UserController.php",
+        "line": 129,
+        "scope": "App\\Http\\Controllers\\Api\\V1\\Admin\\UserController::update",
+        "description": "Deletes database sessions using post-update $user->getAuthIdentifier() (the new nip), leaving old-nip session rows intact; UserController::destroy() at line 156 omits session and token cleanup."
+      }
+    ],
+    "evidence": [
+      {
+        "file": "backend/app/Models/User.php",
+        "line": 31,
+        "description": "User::getAuthIdentifierName() returns 'nip' instead of immutable 'id'."
+      },
+      {
+        "file": "backend/app/Http/Controllers/Api/V1/Admin/UserController.php",
+        "line": 63,
+        "description": "Validation rules permit updating 'nip' on existing users."
+      },
+      {
+        "file": "backend/app/Http/Controllers/Api/V1/Admin/UserController.php",
+        "line": 114,
+        "description": "$user->update($validated) executes before database session deletion at lines 126-131, and nip-only edits do not trigger revocation."
+      },
+      {
+        "file": "backend/app/Http/Controllers/Api/V1/Admin/UserController.php",
+        "line": 156,
+        "description": "UserController::destroy() calls $user->delete() without deleting sessions or personal_access_tokens."
+      }
+    ],
+    "blockers": [
+      "The bundled sandbox probe (agents/h03-auth/artifacts/auth-lifecycle-probe.txt) failed with 1 failure at AuthLifecycleProbeTest.php:63 (expected HTTP 200, received 401), so no passing local runtime observation demonstrates stale-session survival or cross-account session resolution across nip reassignment or user deletion (including interaction with AuthenticateSession's password_hash_web check)."
+    ],
+    "validation_plan": {
+      "local": "Run an isolated PHPUnit probe in the backend sandbox testing (1) nip-only change + reuse of old nip on another account, (2) simultaneous nip change + deactivation/password reset on database session driver verifying old-nip session row survival, and (3) user destroy + session/PAT survival."
+    }
+  },
+  {
+    "verdict": "needs_validation",
+    "fingerprint": "auth/user-deactivation-demotion-non-db-session-not-revoked",
+    "title": "Admin deactivation and demotion do not invalidate non-database sessions, remember_token, or cross-connection sessions",
+    "description": "UserController::update() only deletes sessions when config('session.driver') === 'database', does not clear remember_token, and omits the transaction and session-connection mismatch check present in ChangePasswordController. Meanwhile, RequireAdminRole::handle() returns 403 Forbidden for inactive users on /api/v1/admin/* without logging out or invalidating the session (unlike MeController). On non-database session drivers (such as file), deactivating a user without changing their password leaves their session alive if they do not call /api/v1/auth/user, so a later reactivation restores access to the pre-deactivation session.",
+    "claimed_root_cause": "UserController::update() gates session deletion on session.driver === 'database', omits remember_token clearing and cross-connection checks, and RequireAdminRole returns 403 without invalidating inactive sessions while AuthenticateSession checks only password_hash_web.",
+    "trace": [
+      {
+        "kind": "entrypoint",
+        "file": "backend/routes/api.php",
+        "line": 154,
+        "scope": "apiResource('users', UserController::class)",
+        "description": "admin_it sends PUT/PATCH /api/v1/admin/users/{user} to deactivate (is_active: false) or demote (role: staff_humas) a user."
+      },
+      {
+        "kind": "propagation",
+        "file": "backend/app/Http/Controllers/Api/V1/Admin/UserController.php",
+        "line": 126,
+        "scope": "App\\Http\\Controllers\\Api\\V1\\Admin\\UserController::update",
+        "description": "Deletes sessions only when config('session.driver') === 'database', omitting non-DB session revocation, remember_token clearing, and cross-connection checks."
+      },
+      {
+        "kind": "sink",
+        "file": "backend/app/Http/Middleware/RequireAdminRole.php",
+        "line": 31,
+        "scope": "App\\Http\\Middleware\\RequireAdminRole::handle",
+        "description": "Returns 403 Forbidden for inactive users without calling Auth::guard('web')->logout() or $request->session()->invalidate()."
+      }
+    ],
+    "evidence": [
+      {
+        "file": "backend/app/Http/Controllers/Api/V1/Admin/UserController.php",
+        "line": 126,
+        "description": "Session deletion is gated on config('session.driver') === 'database' and runs outside a DB transaction."
+      },
+      {
+        "file": "backend/app/Http/Middleware/RequireAdminRole.php",
+        "line": 31,
+        "description": "Rejects inactive users with 403 without invalidating the session, unlike MeController.php:25-35."
+      },
+      {
+        "file": "backend/app/Http/Controllers/Api/V1/Auth/ChangePasswordController.php",
+        "line": 31,
+        "description": "ChangePasswordController checks sessionConnection !== userConnection and wraps revocation in a DB transaction, which UserController::update() omits."
+      },
+      {
+        "file": "backend/config/session.php",
+        "line": 19,
+        "description": "Default SESSION_DRIVER is 'database'; whether production uses a non-database driver or separate SESSION_CONNECTION is deployment-configured."
+      }
+    ],
+    "blockers": [
+      "The bundled sandbox probe (agents/h03-auth/artifacts/auth-lifecycle-probe.txt) failed with 1 failure at AuthLifecycleProbeTest.php:63 (expected HTTP 200, received 401), so file-driver session survival across deactivation and reactivation was not confirmed by a passing probe.",
+      "Production SESSION_DRIVER (database vs file) and SESSION_CONNECTION values are deployment-environment facts not present in source."
+    ],
+    "validation_plan": {
+      "local": "Run an isolated PHPUnit probe with config(['session.driver' => 'file']) demonstrating login -> admin deactivation -> GET /api/v1/admin/posts (403) -> admin reactivation -> GET /api/v1/admin/posts (200) using the original session cookie.",
+      "deployment": "Verify production SESSION_DRIVER and SESSION_CONNECTION environment variables on the deployed backend."
+    }
+  },
+  {
+    "verdict": "confirmed",
+    "fingerprint": "frontend.csp.unsafe-inline-script-src",
+    "title": "Production Content-Security-Policy permits script-src 'unsafe-inline' (SEC-10 deferred to ADR-004)",
+    "description": "In frontend/src/lib/csp-headers.ts, contentSecurityPolicy() unconditionally includes 'unsafe-inline' in the script-src directive even when isProduction is true. frontend/next.config.ts attaches this CSP header to all application routes across the default, public, and credentialed CMS origins (and frontend/src/proxy.ts emits it on maintenance rewrites). As documented in docs/adr-003-csp-unsafe-inline.md, the ADR-003 re-open trigger was met on 2026-09-01, but 'unsafe-inline' remains enabled in production pending nonce-based CSP (ADR-004), removing CSP script-execution defense-in-depth against inline XSS payloads.",
+    "root_cause": "contentSecurityPolicy() in frontend/src/lib/csp-headers.ts hardcodes \"'unsafe-inline'\" in scriptSrc for both development and production builds across all CSP scopes instead of using per-request nonces or script hashes.",
+    "intended_behavior": "Production Content-Security-Policy headers on both the public and credentialed CMS origins should disallow 'unsafe-inline' in script-src and authorize required Next.js inline bootstrap scripts via per-request cryptographic nonces or hashes.",
+    "trace": [
+      {
+        "kind": "entrypoint",
+        "file": "frontend/next.config.ts",
+        "line": 59,
+        "scope": "nextConfig.headers",
+        "description": "Defines HTTP security headers applied to /:path* on default, public, and cms hosts as well as /maintenance and translation routes."
+      },
+      {
+        "kind": "propagation",
+        "file": "frontend/next.config.ts",
+        "line": 66,
+        "scope": "securityHeadersFor",
+        "description": "Calls contentSecurityPolicy(IS_PRODUCTION, { scope, allowInPageTranslation }) to construct the Content-Security-Policy header value."
+      },
+      {
+        "kind": "sink",
+        "file": "frontend/src/lib/csp-headers.ts",
+        "line": 90,
+        "scope": "contentSecurityPolicy",
+        "description": "Builds scriptSrc = [\"'self'\", \"'unsafe-inline'\", ...(isProduction ? [] : [\"'unsafe-eval'\"])] and emits script-src containing 'unsafe-inline' at line 139 for all production responses."
+      }
+    ],
+    "evidence": [
+      {
+        "file": "frontend/src/lib/csp-headers.ts",
+        "line": 90,
+        "description": "scriptSrc unconditionally includes \"'unsafe-inline'\" regardless of isProduction."
+      },
+      {
+        "file": "frontend/src/lib/csp-headers.ts",
+        "line": 139,
+        "description": "Emits `script-src ${scriptSrc.join(\" \")}` into the Content-Security-Policy header string."
+      },
+      {
+        "file": "frontend/next.config.ts",
+        "line": 66,
+        "description": "Applies contentSecurityPolicy(IS_PRODUCTION, ...) to default, public, and cms host header rules (lines 108-154)."
+      },
+      {
+        "file": "docs/adr-003-csp-unsafe-inline.md",
+        "line": 30,
+        "description": "Acknowledges that the ADR-003 re-open trigger was met and 'unsafe-inline' remains active pending ADR-004."
+      }
+    ],
+    "conditions": [
+      {
+        "kind": "system_configuration",
+        "description": "Active by default in all production builds on default, public, and cms hosts."
+      }
+    ],
+    "execution": {
+      "attacker_perspective": "Any browser client or XSS payload evaluating scripts on the public site or credentialed CMS origin.",
+      "payloads": [
+        "GET / (public host) or GET /cms/login (CMS host) and inspect the Content-Security-Policy response header"
+      ],
+      "instructions": [
+        "Evaluate contentSecurityPolicy(true, { scope: 'public' }) and contentSecurityPolicy(true, { scope: 'cms' }), or issue an HTTP GET request to a production Next.js response.",
+        "Inspect the script-src directive in the returned Content-Security-Policy header."
+      ],
+      "observed_result": "Carried same-source confirmed from run-5 (frontend/next.config.ts and frontend/src/lib/csp-headers.ts unchanged in c591aa97..d193343e); production Content-Security-Policy emits script-src 'self' 'unsafe-inline' across default, public, and cms scopes."
+    },
+    "remediation": {
+      "strategy": "Implement per-request cryptographic nonce generation in frontend/src/proxy.ts (ADR-004), pass the nonce to Next.js Server Components/layouts, and replace 'unsafe-inline' in script-src with 'nonce-<value>' 'strict-dynamic' (or hashes for static scripts).",
+      "code_changes": [
+        {
+          "file_name": "frontend/src/lib/csp-headers.ts",
+          "fixed_code": "const scriptSrc = isProduction && options.nonce\n  ? [\"'self'\", `'nonce-${options.nonce}'`, \"'strict-dynamic'\"]\n  : [\"'self'\", \"'unsafe-inline'\", ...(isProduction ? [] : [\"'unsafe-eval'\"])];"
+        }
+      ]
+    },
+    "severity": {
+      "likelihood": {
+        "score": "low",
+        "reason": "Exploitation requires a separate HTML or script injection primitive; server-side HTMLPurifier and client-side sanitization remain primary controls."
+      },
+      "impact": {
+        "score": "medium",
+        "reason": "Removes CSP script-execution defense-in-depth on both the public court website and the credentialed CMS admin origin."
+      },
+      "overall_severity": "low"
+    },
+    "confidence": {
+      "score": "high",
+      "reason": "Directly verified in frontend/src/lib/csp-headers.ts and frontend/next.config.ts (unchanged from run-5 confirmed finding) and documented in docs/adr-003-csp-unsafe-inline.md."
+    }
+  },
+  {
+    "verdict": "confirmed",
+    "fingerprint": "frontend.proxy.protocol-relative-open-redirect",
+    "title": "Open redirect via protocol-relative or backslash-prefixed pathname in Next.js proxy host redirects",
+    "description": "In frontend/src/lib/host-policy.ts, publicHostUrl(pathname, search, policy) constructs redirect targets via new URL(`${pathname}${search}`, policy.publicOrigin) without rejecting or normalizing pathnames starting with '//' or '/\\'. When a request arrives on the CMS host (role === 'cms', where cmsHostRoute() returns 'redirect-public' for paths outside CMS/API prefixes) or on the www host (role === 'www') with a pathname such as //evil.test or /\\evil.test, WHATWG URL resolution overrides the base authority and resolves Location to https://evil.test/, returning a 307 (CMS host) or cacheable 308 (www host) open redirect to an arbitrary external host.",
+    "root_cause": "publicHostUrl() in frontend/src/lib/host-policy.ts passes raw request.nextUrl.pathname directly into new URL(`${pathname}${search}`, policy.publicOrigin) without verifying that the resolved URL's origin matches policy.publicOrigin or rejecting protocol-relative ('//') and backslash ('/\\') path prefixes.",
+    "intended_behavior": "Host canonicalization and CMS-to-public redirects in proxy.ts and host-policy.ts must always redirect strictly to policy.publicOrigin (or policy.cmsOrigin) and reject or normalize any pathname that would resolve to a different origin.",
+    "trace": [
+      {
+        "kind": "entrypoint",
+        "file": "frontend/src/proxy.ts",
+        "line": 196,
+        "scope": "proxy",
+        "description": "Reads pathname and search from request.nextUrl and classifies the raw Host header into 'www' or 'cms'."
+      },
+      {
+        "kind": "propagation",
+        "file": "frontend/src/proxy.ts",
+        "line": 247,
+        "scope": "proxy",
+        "description": "For role === 'www' (line 210) or role === 'cms' with route === 'redirect-public' (line 247), passes unvalidated pathname and search to publicHostUrl(pathname, search, policy)."
+      },
+      {
+        "kind": "propagation",
+        "file": "frontend/src/lib/host-policy.ts",
+        "line": 227,
+        "scope": "publicHostUrl",
+        "description": "Evaluates new URL(`${pathname}${search}`, policy.publicOrigin); when pathname starts with '//' or '/\\', WHATWG URL treats the remainder as an external authority and overrides policy.publicOrigin."
+      },
+      {
+        "kind": "sink",
+        "file": "frontend/src/proxy.ts",
+        "line": 171,
+        "scope": "temporaryDocumentRedirect",
+        "description": "Emits HTTP 307 (line 171, CMS host) or HTTP 308 (line 212, www host) via NextResponse.redirect() with Location set to the attacker-controlled external URL."
+      }
+    ],
+    "evidence": [
+      {
+        "file": "frontend/src/lib/host-policy.ts",
+        "line": 227,
+        "description": "publicHostUrl() executes new URL(`${pathname}${search}`, policy.publicOrigin) with no origin check or leading-slash validation."
+      },
+      {
+        "file": "frontend/src/lib/host-policy.ts",
+        "line": 240,
+        "description": "cmsHostUrl() uses the same unguarded new URL(`${pathname}${search}`, policy.cmsOrigin) pattern."
+      },
+      {
+        "file": "frontend/src/proxy.ts",
+        "line": 210,
+        "description": "www host canonicalization passes unvalidated pathname to publicHostUrl() and issues a 308 redirect at line 212."
+      },
+      {
+        "file": "frontend/src/proxy.ts",
+        "line": 247,
+        "description": "CMS host non-CMS route fallback passes unvalidated pathname to publicHostUrl() and issues a 307 redirect via temporaryDocumentRedirect()."
+      }
+    ],
+    "conditions": [
+      {
+        "kind": "network_routing",
+        "description": "Upstream HTTP server or reverse proxy forwards '//evil.test' or '/\\evil.test' without collapsing leading slashes prior to Next.js proxy() execution."
+      }
+    ],
+    "execution": {
+      "attacker_perspective": "Unauthenticated internet user sending a crafted link on the CMS host (admin.pn-tanahgrogot.go.id) or www host (www.pn-tanahgrogot.go.id) to redirect victims to an external phishing site.",
+      "payloads": [
+        "https://admin.pn-tanahgrogot.go.id//evil.test",
+        "https://www.pn-tanahgrogot.go.id//evil.test",
+        "https://admin.pn-tanahgrogot.go.id/\\evil.test"
+      ],
+      "instructions": [
+        "Invoke proxy() with GET //evil.test and Host: admin.pn-tanahgrogot.go.id.",
+        "Invoke proxy() with GET //evil.test and Host: www.pn-tanahgrogot.go.id.",
+        "Invoke proxy() with GET /\\evil.test and Host: admin.pn-tanahgrogot.go.id.",
+        "Inspect the HTTP status codes and Location response headers."
+      ],
+      "observed_result": "Parent sandbox Vitest probe (agents/h07-fe-handlers/artifacts/proxy-protocol-relative-open-redirect.txt) passed (1 test passed) and observed: RESULT: cms=307:https://evil.test/ www=308:https://evil.test/ backslash=307:https://evil.test/."
+    },
+    "remediation": {
+      "strategy": "Reject protocol-relative ('//') and backslash-prefixed ('/\\') pathnames in both publicHostUrl() and cmsHostUrl(), and assert that target.origin === origin before returning the URL (returning null so proxy() responds with restrictiveNotFound()).",
+      "code_changes": [
+        {
+          "file_name": "frontend/src/lib/host-policy.ts",
+          "fixed_code": "function safeOriginTarget(pathname: string, search: string, origin: string | null): URL | null {\n  if (!origin) return null;\n  if (!pathname.startsWith(\"/\") || pathname.startsWith(\"//\") || pathname.startsWith(\"/\\\\\")) {\n    return null;\n  }\n  const target = new URL(`${pathname}${search}`, origin);\n  return target.origin === origin ? target : null;\n}\n\nexport function publicHostUrl(pathname: string, search: string, policy: HostPolicy): URL | null {\n  return safeOriginTarget(pathname, search, policy.publicOrigin);\n}\n\nexport function cmsHostUrl(pathname: string, search: string, policy: HostPolicy): URL | null {\n  return safeOriginTarget(pathname, search, policy.cmsOrigin);\n}"
+        }
+      ]
+    },
+    "severity": {
+      "likelihood": {
+        "score": "medium",
+        "reason": "Trivial unauthenticated GET request on trusted court subdomains (www and admin), subject to whether an upstream reverse proxy collapses leading slashes before Node."
+      },
+      "impact": {
+        "score": "medium",
+        "reason": "Enables open redirects from trusted government court origins (including the credentialed admin subdomain and a cacheable 308 on www) to arbitrary phishing domains."
+      },
+      "overall_severity": "medium"
+    },
+    "confidence": {
+      "score": "high",
+      "reason": "Verified directly in frontend/src/proxy.ts and frontend/src/lib/host-policy.ts and confirmed by a passing sandbox Vitest probe."
+    }
+  },
+  {
+    "verdict": "confirmed",
+    "fingerprint": "frontend.status-page.unauthenticated-diagnostic-proxy",
+    "title": "Public /status page proxies token-authenticated /api/v1/status diagnostics and raw exception messages without authentication",
+    "description": "The backend /api/v1/status endpoint requires a shared secret in the X-Status-Token header (matching Setting::value('status_page_token')) before returning operational diagnostics from HealthCheckService::all(), including app version, environment, git deploy SHA, database/cache/queue drivers, pending/failed job counts, disk usage, and raw PHP Throwable exception messages (db.error, cache.error, disk.error). On the Next.js frontend, the unauthenticated public route /status under (public)/ calls fetchStatusState(), which unconditionally injects process.env.STATUS_PAGE_TOKEN into X-Status-Token on behalf of any anonymous visitor and renders those internal fields and raw exception strings directly into public HTML.",
+    "root_cause": "frontend/src/lib/status-fetch.ts unconditionally attaches process.env.STATUS_PAGE_TOKEN to /api/v1/status requests without verifying caller authentication, frontend/src/app/(public)/status/page.tsx renders internal operational metadata and raw error fields on a public unauthenticated ISR route, and backend/app/Services/SystemHealth/HealthCheckService.php returns raw $e->getMessage() strings in db.error, cache.error, and disk.error.",
+    "intended_behavior": "Token-protected operational diagnostics and raw backend exception details should only be accessible to authenticated operators or monitoring systems holding X-Status-Token. Any public status page should display only coarse, sanitized availability states without proxying privileged tokens or rendering raw exception messages and internal topology.",
+    "trace": [
+      {
+        "kind": "entrypoint",
+        "file": "frontend/src/app/(public)/status/page.tsx",
+        "line": 42,
+        "scope": "StatusPage",
+        "description": "Unauthenticated public route under (public)/ (not session-gated by frontend/src/proxy.ts) invokes fetchStatusState()."
+      },
+      {
+        "kind": "propagation",
+        "file": "frontend/src/lib/status-fetch.ts",
+        "line": 53,
+        "scope": "fetchStatusState",
+        "description": "Reads process.env.STATUS_PAGE_TOKEN and sends it in the X-Status-Token header to /api/v1/status for every caller with a 30s ISR cache."
+      },
+      {
+        "kind": "propagation",
+        "file": "backend/app/Http/Controllers/Api/V1/Public/StatusController.php",
+        "line": 25,
+        "scope": "StatusController::__invoke",
+        "description": "Validates X-Status-Token against status_page_token and returns HealthCheckService::all() including raw $e->getMessage() error strings."
+      },
+      {
+        "kind": "sink",
+        "file": "frontend/src/app/(public)/status/page.tsx",
+        "line": 112,
+        "scope": "StatusPage JSX rendering",
+        "description": "Renders app.version, app.environment, deploy.sha (line 112), db.driver/raw db.error (lines 123-127), cache.driver/raw cache.error (lines 138-140), queue.connection/pending/failed (lines 149-152), and disk capacity/raw disk.error (lines 161-175) into public HTML."
+      }
+    ],
+    "evidence": [
+      {
+        "file": "frontend/src/lib/status-fetch.ts",
+        "line": 58,
+        "description": "Unconditionally forwards STATUS_PAGE_TOKEN in the X-Status-Token header on server-side fetch to /api/v1/status."
+      },
+      {
+        "file": "frontend/src/app/(public)/status/page.tsx",
+        "line": 123,
+        "description": "Directly renders db.error, cache.error (line 138), disk.error (line 161), and deploy.sha (line 112) in public HTML."
+      },
+      {
+        "file": "backend/app/Http/Controllers/Api/V1/Public/StatusController.php",
+        "line": 28,
+        "description": "Enforces X-Status-Token authentication via hash_equals before returning HealthCheckService::all()."
+      },
+      {
+        "file": "backend/app/Services/SystemHealth/HealthCheckService.php",
+        "line": 103,
+        "description": "Populates db.error (line 103), cache.error (line 133), and disk.error (line 206) with raw $e->getMessage()."
+      }
+    ],
+    "conditions": [
+      {
+        "kind": "system_configuration",
+        "description": "Requires status_page_enabled=true and matching status_page_token / STATUS_PAGE_TOKEN configured in the backend and frontend environments."
+      },
+      {
+        "kind": "data_state",
+        "description": "Raw exception strings appear when database, cache, or disk health checks throw an exception; version, environment, deploy SHA, drivers, queue counts, and disk capacity are exposed whenever the status page is enabled."
+      }
+    ],
+    "execution": {
+      "attacker_perspective": "Unauthenticated remote visitor requesting GET /status on the public frontend origin.",
+      "payloads": [
+        "GET /status HTTP/1.1"
+      ],
+      "instructions": [
+        "Configure STATUS_PAGE_TOKEN in the frontend runtime environment matching the backend status_page_token with status_page_enabled=true.",
+        "Request GET /status as an unauthenticated client with no session cookie or X-Status-Token header.",
+        "Observe that the frontend server injects X-Status-Token automatically and returns HTML containing deploy.sha, driver/queue/disk details, and raw db.error/cache.error/disk.error strings."
+      ],
+      "observed_result": "Parent sandbox Vitest probe (agents/h08-fe-render/artifacts/status-page-disclosure.txt) passed (1 test passed): RESULT: token_sent=true leaks_db_error=true leaks_cache_error=true leaks_deploy_sha=true."
+    },
+    "remediation": {
+      "strategy": "Either move the detailed diagnostic status page behind CMS admin authentication (under /cms/dashboard) or strip sensitive operational fields (deploy.sha, drivers, queue counts, disk paths) and replace raw $e->getMessage() strings in HealthCheckService with generic error codes/labels so public visitors only see sanitized health status.",
+      "code_changes": [
+        {
+          "file_name": "backend/app/Services/SystemHealth/HealthCheckService.php",
+          "fixed_code": "// Log raw exception server-side and return a generic error label instead of $e->getMessage():\nreturn [\n    'status' => 'unhealthy',\n    'error' => 'Service check failed',\n];"
+        }
+      ]
+    },
+    "severity": {
+      "likelihood": {
+        "score": "medium",
+        "reason": "Exploitable by any unauthenticated visitor with a single GET /status request whenever the opt-in status page is enabled; raw exception leakage requires a transient backend health check failure."
+      },
+      "impact": {
+        "score": "medium",
+        "reason": "Bypasses X-Status-Token protection on /api/v1/status and exposes internal deployment metadata, infrastructure drivers, queue backlogs, and raw backend exception strings (which may include DB hostnames, SQL errors, or filesystem paths) to unauthenticated users."
+      },
+      "overall_severity": "medium"
+    },
+    "confidence": {
+      "score": "high",
+      "reason": "Complete source trace verified across frontend and backend with a passing parent sandbox Vitest probe confirming token injection and raw error/SHA rendering."
+    }
+  },
+  {
+    "verdict": "confirmed",
+    "fingerprint": "integrations.rss.cross-source-guid-overwrite",
+    "title": "Unscoped XML RSS item GUIDs allow cross-source record overwrite in RssSyncService",
+    "description": "RssSyncService::syncSource() persists XML RSS items using RssItem::query()->updateOrCreate(['guid' => $guid], ...) against the globally unique rss_items.guid column without scoping the GUID by the configured feed source_url. Any configured XML feed that emits a colliding <guid> (or an empty <guid></guid>, which evaluates to an empty string rather than falling back) overwrites another source's RssItem record—replacing its title, link_url, summary, published_at, source_name, and source_url—and evicts the original item from its source slot on the public homepage and /api/v1/public/rss.",
+    "root_cause": "In backend/app/Services/Integrations/RssSyncService.php:68-87, the XML sync path uses the raw feed-supplied <guid> directly as the unique lookup key against the globally unique rss_items.guid column instead of namespacing it with hash('sha256', $url) as syncWordPressItems() does at line 121. Empty <guid/> SimpleXMLElement nodes also stringify to '' without triggering the ?? fallback.",
+    "intended_behavior": "Each configured RSS feed source should be isolated in rss_items so that GUIDs emitted by one external feed cannot collide with or overwrite records belonging to another configured feed source.",
+    "trace": [
+      {
+        "kind": "entrypoint",
+        "file": "backend/routes/api.php",
+        "line": 240,
+        "scope": "POST /api/v1/admin/rss-feeds/sync",
+        "description": "Triggers AdminRssController::sync() (or hourly scheduled integrations:sync-rss at backend/bootstrap/app.php:49), calling RssSyncService::sync()."
+      },
+      {
+        "kind": "propagation",
+        "file": "backend/app/Services/Integrations/RssSyncService.php",
+        "line": 31,
+        "scope": "RssSyncService::sync",
+        "description": "Iterates all configured feed sources from IntegrationSettings::rssSources() and invokes syncSource($label, $url)."
+      },
+      {
+        "kind": "propagation",
+        "file": "backend/app/Services/Integrations/RssSyncService.php",
+        "line": 68,
+        "scope": "RssSyncService::syncSource",
+        "description": "Extracts raw feed-controlled <guid> without scoping by $url; empty <guid></guid> remains '' because SimpleXMLElement is non-null."
+      },
+      {
+        "kind": "sink",
+        "file": "backend/app/Services/Integrations/RssSyncService.php",
+        "line": 71,
+        "scope": "RssSyncService::syncSource",
+        "description": "Executes RssItem::query()->updateOrCreate(['guid' => $guid], ...) against globally unique rss_items.guid, overwriting existing rows from other sources."
+      }
+    ],
+    "evidence": [
+      {
+        "file": "backend/app/Services/Integrations/RssSyncService.php",
+        "line": 68,
+        "description": "Unscoped $guid extraction from $item->guid / $item->link without source URL hashing."
+      },
+      {
+        "file": "backend/app/Services/Integrations/RssSyncService.php",
+        "line": 71,
+        "description": "updateOrCreate(['guid' => $guid], ...) overwrites source_name, source_url, title, link_url, summary, and published_at on GUID collision."
+      },
+      {
+        "file": "backend/app/Services/Integrations/RssSyncService.php",
+        "line": 121,
+        "description": "Sibling JSON path syncWordPressItems() scopes guid as 'wp:'.hash('sha256', $url).':'.$post['id'], confirming the XML path lacks source isolation."
+      },
+      {
+        "file": "backend/database/migrations/2026_03_13_120000_create_rss_items_table.php",
+        "line": 15,
+        "description": "Global unique constraint $table->string('guid')->unique() with no source_url component."
+      },
+      {
+        "file": "backend/app/Services/HomepageService.php",
+        "line": 209,
+        "description": "Homepage queries RssItem::query()->public()->where('source_url', $url), so overwriting source_url evicts the victim source's item from its homepage slot."
+      }
+    ],
+    "conditions": [
+      {
+        "kind": "system_configuration",
+        "description": "At least two external XML RSS feed sources must be configured in IntegrationSettings::rssSources()."
+      },
+      {
+        "kind": "third_party_dependency",
+        "description": "One configured XML feed must emit a <guid> that collides with another source's <guid> (or both emit empty <guid></guid> elements)."
+      }
+    ],
+    "execution": {
+      "attacker_perspective": "Operator or compromise of one configured external XML RSS feed (Source B) overwriting syndicated records from another configured feed (Source A).",
+      "payloads": [
+        "<rss><channel><item><guid>shared-1</guid><title>Source B Hijack</title><link>https://source-b.example/hijack</link></item></channel></rss>"
+      ],
+      "instructions": [
+        "Configure two XML RSS sources (Source A and Source B) in RssSyncService::sync().",
+        "Have Source A emit an item with <guid>shared-1</guid> and Source B emit an item with the same <guid>shared-1</guid>.",
+        "Run RssSyncService::sync() and inspect rss_items count, source_name, and title."
+      ],
+      "observed_result": "Parent sandbox PHPUnit probe (agents/h14-integrations/artifacts/rss-cross-source-guid-overwrite.txt) passed (1 test, 3 assertions, exit=0): RSS_COUNT=1 SOURCE=Source B TITLE=Source B Hijack."
+    },
+    "remediation": {
+      "strategy": "Namespace XML RSS item GUIDs by hashing the configured feed source URL together with the normalized item identifier (falling back when trimmed guid/link is empty), matching the isolation pattern used in syncWordPressItems().",
+      "code_changes": [
+        {
+          "file_name": "backend/app/Services/Integrations/RssSyncService.php",
+          "fixed_code": "$rawGuid = trim((string) ($item->guid ?? ''));\nif ($rawGuid === '') {\n    $rawGuid = trim((string) ($item->link ?? ''));\n}\nif ($rawGuid === '') {\n    $rawGuid = Str::uuid()->toString();\n}\n$guid = 'rss:'.hash('sha256', $url.'|'.$rawGuid);"
+        }
+      ]
+    },
+    "severity": {
+      "likelihood": {
+        "score": "low",
+        "reason": "Requires multiple configured XML RSS sources and either a compromised/malicious external feed or accidental colliding/empty GUIDs across feeds."
+      },
+      "impact": {
+        "score": "low",
+        "reason": "Allows one external RSS feed to overwrite and evict another source's syndicated items on the homepage and public RSS feed; links remain http(s)-normalized and summaries are tag-stripped."
+      },
+      "overall_severity": "low"
+    },
+    "confidence": {
+      "score": "high",
+      "reason": "Verified directly in RssSyncService.php, migration schema, and HomepageService.php, and confirmed by a passing parent sandbox PHPUnit probe."
+    }
+  },
+  {
+    "verdict": "needs_validation",
+    "fingerprint": "media.bulk-download.interrupted-archive-retention",
+    "title": "Interrupted or non-streamed bulk-download ZIP archives accumulate in storage/app/temp without cleanup",
+    "description": "MediaFileService::buildBulkZip() writes temporary ZIP archives up to 250 MiB under storage_path('app/temp') and MediaFileController::bulkDownload() relies solely on Symfony BinaryFileResponse::deleteFileAfterSend(). Because deleteFileAfterSend() only unlinks the temporary archive after BinaryFileResponse::sendContent() completes, interrupted transfers or non-body responses (such as 416 Range Not Satisfiable) can leave archives on disk indefinitely, and no scheduled cleanup task in backend/bootstrap/app.php purges storage/app/temp.",
+    "claimed_root_cause": "MediaFileController::bulkDownload() delegates temporary ZIP deletion solely to BinaryFileResponse::deleteFileAfterSend() without exception/shutdown cleanup or periodic/opportunistic sweeping of expired bulk-download-*.zip files in storage/app/temp.",
+    "trace": [
+      {
+        "kind": "entrypoint",
+        "file": "backend/routes/api.php",
+        "line": 221,
+        "scope": "POST /api/v1/admin/media-files/bulk-download",
+        "description": "Authenticated admin_it or staff_humas requests a bulk ZIP download of up to 50 owned media files (up to 250 MiB total)."
+      },
+      {
+        "kind": "propagation",
+        "file": "backend/app/Services/Media/MediaFileService.php",
+        "line": 540,
+        "scope": "MediaFileService::buildBulkZip",
+        "description": "Creates storage_path('app/temp') and writes bulk-download-<time>-<rand>.zip (lines 546-555) with no cleanup sweep of aged archives."
+      },
+      {
+        "kind": "sink",
+        "file": "backend/app/Http/Controllers/Api/V1/Admin/MediaFileController.php",
+        "line": 228,
+        "scope": "MediaFileController::bulkDownload",
+        "description": "Returns response()->download($result['path'])->deleteFileAfterSend(), leaving the archive on disk if sendContent() does not complete normally."
+      }
+    ],
+    "evidence": [
+      {
+        "file": "backend/app/Services/Media/MediaFileService.php",
+        "line": 546,
+        "description": "Writes temporary archive to storage_path('app/temp') . '/bulk-download-' . time() . '-' . bin2hex(random_bytes(4)) . '.zip'."
+      },
+      {
+        "file": "backend/app/Http/Controllers/Api/V1/Admin/MediaFileController.php",
+        "line": 228,
+        "description": "Relies exclusively on BinaryFileResponse::deleteFileAfterSend() with no shutdown or exception cleanup."
+      },
+      {
+        "file": "backend/bootstrap/app.php",
+        "line": 31,
+        "description": "withSchedule() registers media:purge-expired-trash (line 47) and posts:cleanup-temp (line 64) but no cleanup command for storage/app/temp."
+      }
+    ],
+    "blockers": [
+      "Parent sandbox PHPUnit probe (agents/h11-media/artifacts/bulk-download-retention-probe.txt) errored with exit=2 (Call to undefined method Symfony\\Component\\HttpFoundation\\BinaryFileResponse::status() at BulkDownloadRetentionProbeTest.php:50) before proving retention.",
+      "Production web server client-abort termination behavior (PHP ignore_user_abort under Apache/LSAPI/PHP-FPM) and disk quota exhaustion impact require deployment verification."
+    ],
+    "validation_plan": {
+      "local": "Fix BulkDownloadRetentionProbeTest.php to use getStatusCode() on BinaryFileResponse (or TestResponse::assertStatus()) and re-run in the parent sandbox with an unsatisfiable Range header (416) and/or interrupted sendContent() to confirm bulk-download-*.zip files remain in storage_path('app/temp').",
+      "deployment": "Verify PHP ignore_user_abort behavior under the production cPanel SAPI when a client aborts an in-flight /api/v1/admin/media-files/bulk-download response and whether leftover ZIPs persist in storage/app/temp."
+    }
+  },
+  {
+    "verdict": "confirmed",
+    "fingerprint": "media/destroy-deletes-bytes-yet-allows-restore",
+    "title": "MediaFileService::destroy() and bulkDelete() delete physical bytes while leaving the row soft-deleted and restorable",
+    "description": "MediaFileService::destroy() (DELETE /api/v1/admin/media-files/{id}) and bulkDelete() (POST /api/v1/admin/media-files/bulk-delete) permanently unlink the backing file from Storage inside DB::transaction() and then soft-delete the MediaFile row with a 30-day trash_expires_at. Because MediaFilePolicy::restore() permits any staff_humas or admin_it user to restore any trashed MediaFile and MediaTrashAction::restore() / MediaFileService::bulkRestore() do not verify backing-file existence, a lower-privileged staff_humas user can restore an admin_it-destroyed MediaFile and cascade-restore its linked GalleryItems into live public visibility pointing to missing 404 storage bytes.",
+    "root_cause": "MediaFileService::destroy() (lines 85-98) and bulkDelete() (lines 284-304) perform irreversible physical storage deletion while only soft-deleting the database row, and MediaTrashAction::restore() / MediaFileService::bulkRestore() restore soft-deleted rows (triggering MediaFile::restored cascade to GalleryItems) without checking whether the backing file still exists on disk.",
+    "intended_behavior": "Destructive delete operations (destroy and bulkDelete) should either force-delete the MediaFile row once physical bytes are removed or preserve the physical bytes until permanent purge; restore operations should never resurrect MediaFile or GalleryItem records whose backing files have already been permanently deleted.",
+    "trace": [
+      {
+        "kind": "entrypoint",
+        "file": "backend/routes/api.php",
+        "line": 226,
+        "scope": "DELETE /api/v1/admin/media-files/{mediaFile} and POST /api/v1/admin/media-files/{mediaFile}/restore",
+        "description": "admin_it invokes destroy() (line 226) or bulkDelete() (line 216), after which staff_humas or admin_it invokes restore() (line 229) or bulkRestore() (line 218)."
+      },
+      {
+        "kind": "propagation",
+        "file": "backend/app/Services/Media/MediaFileService.php",
+        "line": 88,
+        "scope": "MediaFileService::destroy (and bulkDelete at line 291)",
+        "description": "Deletes physical bytes via Storage::disk($mediaFile->disk)->delete($mediaFile->path) and then soft-deletes the MediaFile row via $mediaFile->delete() (line 96 / line 299)."
+      },
+      {
+        "kind": "sink",
+        "file": "backend/app/Services/Media/Actions/MediaTrashAction.php",
+        "line": 38,
+        "scope": "MediaTrashAction::restore (and MediaFileService::bulkRestore at line 335)",
+        "description": "Restores the soft-deleted MediaFile without verifying file existence and triggers MediaFile::restored (backend/app/Models/MediaFile.php:138-144), resurrecting linked GalleryItems pointing to deleted bytes."
+      }
+    ],
+    "evidence": [
+      {
+        "file": "backend/app/Services/Media/MediaFileService.php",
+        "line": 89,
+        "description": "destroy() deletes physical storage bytes and then soft-deletes the MediaFile row at line 96."
+      },
+      {
+        "file": "backend/app/Services/Media/MediaFileService.php",
+        "line": 292,
+        "description": "bulkDelete() deletes physical storage bytes and then soft-deletes each MediaFile row at line 299."
+      },
+      {
+        "file": "backend/app/Policies/MediaFilePolicy.php",
+        "line": 40,
+        "description": "restore() returns AdminRole::isContentRole($user), allowing staff_humas to restore any trashed MediaFile."
+      },
+      {
+        "file": "backend/app/Models/MediaFile.php",
+        "line": 138,
+        "description": "static::restored clears deleted_at and trash_expires_at on all linked GalleryItems."
+      }
+    ],
+    "conditions": [
+      {
+        "kind": "authorization_role",
+        "description": "Requires admin_it to delete a MediaFile via destroy() or bulkDelete(), followed by any authenticated staff_humas or admin_it calling restore() or bulkRestore()."
+      }
+    ],
+    "execution": {
+      "attacker_perspective": "Authenticated staff_humas user restoring a MediaFile whose bytes were permanently deleted by admin_it via DELETE /api/v1/admin/media-files/{id}.",
+      "payloads": [
+        "DELETE /api/v1/admin/media-files/{id}",
+        "POST /api/v1/admin/media-files/{id}/restore",
+        "GET /api/v1/admin/media-files/{id}/download"
+      ],
+      "instructions": [
+        "Create a MediaFile backed by real disk bytes and link a live GalleryItem to it.",
+        "As admin_it, call DELETE /api/v1/admin/media-files/{id} (returns 204, deletes disk bytes, soft-deletes MediaFile and GalleryItem).",
+        "As staff_humas, call POST /api/v1/admin/media-files/{id}/restore (returns 200, resurrects MediaFile and linked GalleryItem).",
+        "Call GET /api/v1/admin/media-files/{id}/download and observe 404 while the MediaFile and GalleryItem are live."
+      ],
+      "observed_result": "Parent sandbox PHPUnit probe (agents/h11-media/artifacts/destroy-restore-orphan-probe.txt) passed (1 test, 7 assertions, exit=0): PROBE_DETAIL: destroy=204 restore=200 download=404 item_live=true."
+    },
+    "remediation": {
+      "strategy": "Either have destroy() and bulkDelete() call forceDelete() (removing the DB row permanently when bytes are deleted) or stop deleting physical bytes in destroy()/bulkDelete() so soft-deleted rows remain genuinely restorable until forceDeleteTrashed(). Additionally, guard restore() and bulkRestore() by verifying Storage::disk($file->disk)->exists($file->path).",
+      "code_changes": [
+        {
+          "file_name": "backend/app/Services/Media/MediaFileService.php",
+          "fixed_code": "// In destroy() and bulkDelete(), do not unlink physical bytes on soft-delete (leave physical removal to forceDeleteTrashed()), OR forceDelete() the row after unlinking."
+        }
+      ]
+    },
+    "severity": {
+      "likelihood": {
+        "score": "medium",
+        "reason": "Triggers whenever admin_it uses destroy/bulk-delete and any content user restores the item from trash."
+      },
+      "impact": {
+        "score": "low",
+        "reason": "Allows staff_humas to undo admin_it's destructive delete at the metadata layer, resurrecting orphaned MediaFile and live public GalleryItem records that serve broken 404 media."
+      },
+      "overall_severity": "low"
+    },
+    "confidence": {
+      "score": "high",
+      "reason": "Verified across MediaFileService, MediaTrashAction, MediaFilePolicy, and MediaFile::booted(), and confirmed by a passing parent sandbox PHPUnit probe."
+    }
+  },
+  {
+    "verdict": "confirmed",
+    "fingerprint": "media/force-delete-trashed-cascades-live-gallery-items",
+    "title": "MediaFileService::forceDeleteTrashed() cascade-hard-deletes live GalleryItems when a trashed MediaFile is purged",
+    "description": "When a MediaFile and its linked GalleryItem are soft-deleted together, GalleryItemPolicy::restore() allows staff_humas (or admin_it) to restore only the GalleryItem via POST /api/v1/admin/gallery/{id}/restore while the MediaFile stays in trash. When admin_it subsequently invokes POST /api/v1/admin/media-files/bulk-force-delete, POST /api/v1/admin/media-files/empty-trash, or the nightly media:purge-expired-trash scheduler runs, MediaFileService::forceDeleteTrashed() checks only MediaUsageResolver::usedMediaFileIds() (which ignores gallery_items) and calls $file->forceDelete(). MediaFile::booted() static::deleting captures live galleryItems() and static::deleted calls $item->forceDelete(), permanently hard-deleting the live GalleryItem.",
+    "root_cause": "MediaFileService::forceDeleteTrashed() omits the live GalleryItem link check that MediaFileService::purgeGalleryTrash() enforces at lines 257-265, and MediaFile::booted() static::deleted unconditionally force-deletes live GalleryItems when a MediaFile is force-deleted.",
+    "intended_behavior": "Purging trashed MediaFiles (via bulk-force-delete, empty-trash, or media:purge-expired-trash) should protect any MediaFile still referenced by a live GalleryItem—matching purgeGalleryTrash()—and never cascade a permanent hard delete onto live public GalleryItems.",
+    "trace": [
+      {
+        "kind": "entrypoint",
+        "file": "backend/routes/api.php",
+        "line": 217,
+        "scope": "POST /api/v1/admin/media-files/bulk-force-delete (and empty-trash at line 215)",
+        "description": "admin_it purges a trashed MediaFile (or scheduled media:purge-expired-trash runs) while a linked GalleryItem is live (e.g. restored via POST /api/v1/admin/gallery/{gallery_item}/restore at line 120)."
+      },
+      {
+        "kind": "propagation",
+        "file": "backend/app/Services/Media/MediaFileService.php",
+        "line": 133,
+        "scope": "MediaFileService::forceDeleteTrashed",
+        "description": "Checks only MediaUsageResolver::usedMediaFileIds() (which omits gallery_items) and proceeds to call $file->forceDelete() at line 146."
+      },
+      {
+        "kind": "sink",
+        "file": "backend/app/Models/MediaFile.php",
+        "line": 122,
+        "scope": "MediaFile::booted static::deleting and static::deleted",
+        "description": "Queries live $mediaFile->galleryItems()->get() at line 115 and executes $item->forceDelete() at line 122, permanently destroying the live GalleryItem."
+      }
+    ],
+    "evidence": [
+      {
+        "file": "backend/app/Services/Media/MediaFileService.php",
+        "line": 131,
+        "description": "forceDeleteTrashed() omits any GalleryItem::query()->where('media_file_id', ...)->exists() check, unlike purgeGalleryTrash() at lines 257-265."
+      },
+      {
+        "file": "backend/app/Support/Media/MediaUsageResolver.php",
+        "line": 103,
+        "description": "usedMediaFileIds() checks posts.media_items, collection_media, and homepage_slides, but does not check gallery_items."
+      },
+      {
+        "file": "backend/app/Models/MediaFile.php",
+        "line": 115,
+        "description": "static::deleting loads live galleryItems() and static::deleted calls $item->forceDelete() at line 122."
+      },
+      {
+        "file": "backend/app/Policies/GalleryItemPolicy.php",
+        "line": 52,
+        "description": "GalleryItemPolicy::restore() permits staff_humas to restore a trashed GalleryItem independently of its backing MediaFile."
+      }
+    ],
+    "conditions": [
+      {
+        "kind": "data_state",
+        "description": "A MediaFile must be in trash while a linked GalleryItem is live (for example, after staff_humas restores the GalleryItem via POST /api/v1/admin/gallery/{id}/restore)."
+      },
+      {
+        "kind": "authorization_role",
+        "description": "admin_it invokes bulk-force-delete or empty-trash, or the scheduled media:purge-expired-trash command executes after 30 days."
+      }
+    ],
+    "execution": {
+      "attacker_perspective": "Routine admin_it trash purge or scheduled expiry reaping permanently destroying a live GalleryItem that staff_humas restored.",
+      "payloads": [
+        "POST /api/v1/admin/gallery/{gallery_item}/restore",
+        "POST /api/v1/admin/media-files/bulk-force-delete {\"ids\":[media_file_id]}"
+      ],
+      "instructions": [
+        "Trash a MediaFile linked to a GalleryItem (soft-deleting both).",
+        "As staff_humas, call POST /api/v1/admin/gallery/{gallery_item}/restore to restore only the GalleryItem.",
+        "As admin_it, call POST /api/v1/admin/media-files/bulk-force-delete with the trashed MediaFile ID.",
+        "Observe the response reports deleted=1 and the live GalleryItem is permanently removed from gallery_items."
+      ],
+      "observed_result": "Parent sandbox PHPUnit probe (agents/h11-media/artifacts/force-delete-live-gallery-probe.txt) passed (1 test, 5 assertions, exit=0): PROBE_DETAIL: force_deleted=1 gallery_exists=false."
+    },
+    "remediation": {
+      "strategy": "In MediaFileService::forceDeleteTrashed(), query live GalleryItem rows referencing the candidate MediaFile IDs and treat them as protected (matching purgeGalleryTrash() lines 257-265), or have GalleryController::restore() also restore a trashed backing MediaFile.",
+      "code_changes": [
+        {
+          "file_name": "backend/app/Services/Media/MediaFileService.php",
+          "fixed_code": "$liveGalleryMediaIds = GalleryItem::query()\n    ->whereIn('media_file_id', $files->pluck('id'))\n    ->distinct()\n    ->pluck('media_file_id')\n    ->mapWithKeys(fn ($id): array => [(int) $id => true])\n    ->all();\n$protectedIds = $usedIds + $liveGalleryMediaIds;"
+        }
+      ]
+    },
+    "severity": {
+      "likelihood": {
+        "score": "low",
+        "reason": "Requires a GalleryItem to be restored independently while its backing MediaFile remains in trash, followed by manual or scheduled media trash purge."
+      },
+      "impact": {
+        "score": "medium",
+        "reason": "Causes irreversible permanent hard deletion of live public GalleryItem records and their backing files during routine trash maintenance."
+      },
+      "overall_severity": "low"
+    },
+    "confidence": {
+      "score": "high",
+      "reason": "Verified in MediaFileService.php, MediaUsageResolver.php, GalleryItemPolicy.php, and MediaFile.php, and confirmed by a passing parent sandbox PHPUnit probe."
+    }
+  },
+  {
+    "verdict": "confirmed",
+    "fingerprint": "media/single-trash-bypasses-gallery-trash-policy",
+    "title": "staff_humas can soft-delete linked GalleryItems by trashing their own MediaFile",
+    "description": "GalleryItemPolicy::trash() restricts soft-deleting gallery items strictly to admin_it, so direct DELETE /api/v1/admin/gallery/{gallery_item} returns 403 for staff_humas. However, MediaFilePolicy::trash() and MediaFilePolicy::update() allow staff_humas to trash any MediaFile they uploaded via POST /api/v1/admin/media-files/{id}/trash or POST /api/v1/admin/media-files/bulk-trash, MediaUsageResolver::isUsed() does not treat gallery_items links as blocking usage, and MediaFile::booted() static::deleted cascades soft-deletion (and a 30-day trash expiry) to every linked GalleryItem. A staff_humas user can therefore bypass GalleryItemPolicy::trash() to remove live gallery items—including items created by admin_it—from the public gallery and queue them for permanent purge.",
+    "root_cause": "MediaFileController::trash() and bulkTrash() only check MediaFilePolicy and MediaUsageResolver::isUsed() (which omits gallery_items), while MediaFile::booted() static::deleted unconditionally cascades $item->delete() to all linked GalleryItems without enforcing GalleryItemPolicy::trash.",
+    "intended_behavior": "A staff_humas user must not be able to soft-delete GalleryItems directly or indirectly via MediaFile trash/bulk-trash; trashing a MediaFile linked to active GalleryItems should either be blocked by MediaUsageResolver or require GalleryItemPolicy::trash (admin_it).",
+    "trace": [
+      {
+        "kind": "entrypoint",
+        "file": "backend/routes/api.php",
+        "line": 227,
+        "scope": "POST /api/v1/admin/media-files/{mediaFile}/trash and POST /api/v1/admin/media-files/bulk-trash (line 220)",
+        "description": "Accessible to staff_humas under admin.role and admin.staff-area middleware (RequireStaffAdminArea.php:45 allows media-files)."
+      },
+      {
+        "kind": "propagation",
+        "file": "backend/app/Http/Controllers/Api/V1/Admin/MediaFileController.php",
+        "line": 145,
+        "scope": "MediaFileController::trash (and bulkTrash at line 200)",
+        "description": "Authorizes only MediaFilePolicy::trash (or update in bulkTrash), which succeeds when uploaded_by === user->id, and MediaUsageResolver::isUsed() ignores gallery_items."
+      },
+      {
+        "kind": "propagation",
+        "file": "backend/app/Services/Media/Actions/MediaTrashAction.php",
+        "line": 29,
+        "scope": "MediaTrashAction::trash (and MediaFileService::bulkTrash at line 323)",
+        "description": "Calls $mediaFile->delete() inside DB::transaction without checking GalleryItemPolicy::trash on linked GalleryItems."
+      },
+      {
+        "kind": "sink",
+        "file": "backend/app/Models/MediaFile.php",
+        "line": 134,
+        "scope": "MediaFile::booted static::deleted",
+        "description": "Sets trash_expires_at (lines 130-132) and calls $item->delete() (line 134) on every linked GalleryItem captured at line 115, bypassing GalleryItemPolicy::trash."
+      }
+    ],
+    "evidence": [
+      {
+        "file": "backend/app/Policies/GalleryItemPolicy.php",
+        "line": 42,
+        "description": "GalleryItemPolicy::trash() returns AdminRole::isAdminIt($user), explicitly denying staff_humas."
+      },
+      {
+        "file": "backend/app/Policies/MediaFilePolicy.php",
+        "line": 35,
+        "description": "MediaFilePolicy::trash() (and update() at line 25) returns true when $file->uploaded_by === $user->id regardless of admin_it role."
+      },
+      {
+        "file": "backend/app/Support/Media/MediaUsageResolver.php",
+        "line": 103,
+        "description": "usedMediaFileIds() checks posts.media_items, collection_media, and homepage_slides, omitting gallery_items."
+      },
+      {
+        "file": "backend/app/Models/MediaFile.php",
+        "line": 134,
+        "description": "MediaFile::booted() static::deleted cascades soft-deletion and 30-day trash expiry to every linked GalleryItem."
+      },
+      {
+        "file": "backend/tests/Feature/Api/V1/Admin/GalleryCrudTest.php",
+        "line": 122,
+        "description": "test_staff_cannot_soft_delete_gallery_item asserts DELETE /api/v1/admin/gallery/{id} returns 403 for staff_humas."
+      }
+    ],
+    "conditions": [
+      {
+        "kind": "authorization_role",
+        "description": "Requires an authenticated staff_humas account."
+      },
+      {
+        "kind": "data_state",
+        "description": "Target GalleryItem must be linked to a MediaFile where uploaded_by equals the staff_humas user's ID (which occurs naturally when staff_humas uploads media or creates gallery items, or when admin_it links a staff-uploaded MediaFile into the gallery)."
+      }
+    ],
+    "execution": {
+      "attacker_perspective": "Authenticated staff_humas user bypassing GalleryItemPolicy::trash() by trashing their own MediaFile linked to an active GalleryItem.",
+      "payloads": [
+        "DELETE /api/v1/admin/gallery/{gallery_item_id}",
+        "POST /api/v1/admin/media-files/{media_file_1_id}/trash",
+        "POST /api/v1/admin/media-files/bulk-trash {\"ids\":[media_file_2_id]}"
+      ],
+      "instructions": [
+        "As staff_humas, own two MediaFiles each linked to an active GalleryItem.",
+        "Verify direct DELETE /api/v1/admin/gallery/{gallery_item_1_id} returns 403 Forbidden.",
+        "Call POST /api/v1/admin/media-files/{media_file_1_id}/trash and POST /api/v1/admin/media-files/bulk-trash with [media_file_2_id].",
+        "Observe 200 OK responses and both linked GalleryItem records soft-deleted with deleted_at and trash_expires_at populated."
+      ],
+      "observed_result": "Parent sandbox PHPUnit probe (agents/h11-media/artifacts/gallery-trash-bypass-probe.txt) passed (1 test, 5 assertions, exit=0): PROBE_DETAIL: direct=403 single=200 bulk=200 g1_trashed=true g2_trashed=true."
+    },
+    "remediation": {
+      "strategy": "In MediaFileController::trash() and MediaFileService::bulkTrash(), block trashing (or require admin_it / GalleryItemPolicy::trash) whenever a MediaFile is linked to any live GalleryItem, or include gallery_items in MediaUsageResolver for non-admin_it callers.",
+      "code_changes": [
+        {
+          "file_name": "backend/app/Http/Controllers/Api/V1/Admin/MediaFileController.php",
+          "fixed_code": "if (! AdminRole::isAdminIt($request->user()) && $mediaFile->galleryItems()->exists()) {\n    return response()->json(['message' => 'Only IT administrators can trash media files linked to active gallery items.'], 403);\n}"
+        }
+      ]
+    },
+    "severity": {
+      "likelihood": {
+        "score": "high",
+        "reason": "Any authenticated staff_humas user can immediately trigger both single trash and bulk-trash on any MediaFile they uploaded that backs a GalleryItem."
+      },
+      "impact": {
+        "score": "medium",
+        "reason": "Bypasses the admin_it-only authorization boundary enforced by GalleryItemPolicy::trash(), allowing staff_humas to remove live public gallery items (including admin_it-curated items) and queue them for 30-day permanent purge."
+      },
+      "overall_severity": "medium"
+    },
+    "confidence": {
+      "score": "high",
+      "reason": "Complete authorization-bypass trace verified across routes, middleware, policies, controllers, MediaUsageResolver, and MediaFile::booted(), and confirmed by a passing parent sandbox PHPUnit probe."
+    }
+  },
+  {
+    "verdict": "needs_validation",
+    "fingerprint": "media/usage-resolver-ignores-content-anchors",
+    "title": "MediaUsageResolver ignores post body HTML anchors (post_pdf_references), allowing deletion of live post attachments and PDFs",
+    "description": "Posts and pages created through the CMS editor store uploaded attachments and PDFs as <a href=\"/storage/...\"> and <img src=\"/storage/...\"> elements in posts.content without populating posts.media_items. PostPdfReferenceObserver indexes <a href=\"/storage/...\"> anchors into post_pdf_references, and PdfDeliveryController requires a live (non-trashed) MediaFile record on disk=local to serve published PDFs. Because MediaUsageResolver::referencingPosts() and usedMediaFileIds() only inspect posts.media_items, collection_media, and homepage_slides, delete/trash protection checks (usage, trash, bulkTrash, destroy, bulkDelete, bulkForceDelete, emptyTrash) do not detect PDFs or attachments referenced solely via post body HTML anchors.",
+    "claimed_root_cause": "MediaUsageResolver queries only posts.media_items JSON, collection_media, and homepage_slides for media usage and never queries post_pdf_references or path-based references in post body HTML.",
+    "trace": [
+      {
+        "kind": "entrypoint",
+        "file": "backend/routes/api.php",
+        "line": 226,
+        "scope": "admin-media-files trash/destroy/bulk delete endpoints",
+        "description": "Admin or staff invokes usage, trash, bulk-trash, destroy, bulk-delete, bulk-force-delete, or empty-trash on a MediaFile embedded via <a href=\"/storage/...\"> in a published post."
+      },
+      {
+        "kind": "propagation",
+        "file": "backend/app/Http/Controllers/Api/V1/Admin/MediaFileController.php",
+        "line": 100,
+        "scope": "MediaFileController::destroy (and trash at line 146; MediaFileService bulkDelete/bulkTrash/forceDeleteTrashed)",
+        "description": "Delegates delete-protection check to MediaUsageResolver::isSafeToDelete() / isUsed()."
+      },
+      {
+        "kind": "propagation",
+        "file": "backend/app/Support/Media/MediaUsageResolver.php",
+        "line": 117,
+        "scope": "MediaUsageResolver::usedMediaFileIds (and referencingPosts at line 29)",
+        "description": "Queries only posts.media_items, collection_media, and homepage_slides, ignoring post_pdf_references."
+      },
+      {
+        "kind": "sink",
+        "file": "backend/app/Services/Media/MediaFileService.php",
+        "line": 89,
+        "scope": "MediaFileService::destroy (and MediaTrashAction::trash, bulkDelete, forceDeleteTrashed)",
+        "description": "Deletes the physical file from Storage and/or soft-deletes the MediaFile, causing PdfDeliveryController (backend/app/Http/Controllers/PdfDeliveryController.php:25-30) to return 404 for public requests."
+      }
+    ],
+    "evidence": [
+      {
+        "file": "backend/app/Support/Media/MediaUsageResolver.php",
+        "line": 29,
+        "description": "referencingPosts() only inspects posts.media_items JSON."
+      },
+      {
+        "file": "backend/app/Support/Media/MediaUsageResolver.php",
+        "line": 103,
+        "description": "usedMediaFileIds() only checks posts.media_items, collection_media, and homepage_slides; post_pdf_references is never queried."
+      },
+      {
+        "file": "backend/app/Observers/PostPdfReferenceObserver.php",
+        "line": 22,
+        "description": "saved() indexes <a href=\"/storage/...\"> anchors from posts.content into post_pdf_references."
+      },
+      {
+        "file": "backend/app/Http/Controllers/PdfDeliveryController.php",
+        "line": 25,
+        "description": "Public PDF delivery requires a non-trashed MediaFile row matching path on disk=local; trashing or destroying the MediaFile denies public PDF access with 404."
+      }
+    ],
+    "blockers": [
+      "The parent-captured sandbox probe (agents/h11-media/artifacts/usage-resolver-anchors-probe.txt) failed with exit=2 due to a test-harness bug (Error: Call to undefined method Symfony\\Component\\HttpFoundation\\StreamedResponse::status() at UsageResolverAnchorsProbeTest.php:44), so no passing bounded local observation exists."
+    ],
+    "validation_plan": {
+      "local": "Fix UsageResolverAnchorsProbeTest to call getStatusCode() instead of status() on the StreamedResponse returned by PdfDeliveryController and rerun in the PHPUnit sandbox to confirm GET /storage/... returns 200 before trash, GET /api/v1/admin/media-files/{id}/usage returns safe_to_delete=true, POST /api/v1/admin/media-files/{id}/trash succeeds with 200, and GET /storage/... subsequently returns 404."
+    }
+  },
+  {
+    "verdict": "needs_validation",
+    "fingerprint": "ops.storage.htaccess-enforcement",
+    "title": "Apache/LiteSpeed enforcement and host deployment of public/storage/.htaccess cannot be verified from source alone",
+    "description": "ops/bootstrap/storage-htaccess.txt defines directory-index and script-handler denial for the public upload disk (PUBLIC_DISK_ROOT) and is packaged by cpanel-package.sh and cpanel-split-packages.py while check-artifact-forbidden.sh permits public/storage/.htaccess. However, whether the production cPanel Apache/LiteSpeed server enables AllowOverride for Options, RemoveHandler/RemoveType, and FilesMatch/mod_authz_core directives, and whether public/storage/.htaccess (or public_html/storage/.htaccess) exists on already-provisioned hosts where routine updates exclude public/storage, cannot be verified from repository source.",
+    "claimed_root_cause": "Protection of the public upload directory against directory enumeration and script execution depends on out-of-repo cPanel Apache/LiteSpeed AllowOverride settings and out-of-band presence of .htaccess inside PUBLIC_DISK_ROOT on existing hosts.",
+    "trace": [
+      {
+        "kind": "entrypoint",
+        "file": "ops/scripts/cpanel-package.sh",
+        "line": 261,
+        "scope": "package builder",
+        "description": "Installs ops/bootstrap/storage-htaccess.txt into storage/.htaccess (public-html) or backend/public/storage/.htaccess (split-domain); cpanel-split-packages.py:58 installs it into public/storage/.htaccess."
+      },
+      {
+        "kind": "propagation",
+        "file": "ops/UPDATE-SYSTEM.md",
+        "line": 186,
+        "scope": "updater copy rules",
+        "description": "Routine backend updates exclude public/storage, so already-provisioned hosts rely on initial provisioning having installed storage/.htaccess."
+      },
+      {
+        "kind": "sink",
+        "file": "ops/bootstrap/storage-htaccess.txt",
+        "line": 5,
+        "scope": "Apache .htaccess directives",
+        "description": "Relies on Apache/LiteSpeed honoring Options -Indexes -ExecCGI, RemoveHandler/RemoveType, and <FilesMatch> Require all denied."
+      }
+    ],
+    "evidence": [
+      {
+        "file": "ops/bootstrap/storage-htaccess.txt",
+        "line": 11,
+        "description": "Denies access to .(php[0-9]?|phtml|phar|cgi|pl|py|sh)$ via FilesMatch and disables Indexes/ExecCGI."
+      },
+      {
+        "file": "ops/scripts/cpanel-split-packages.py",
+        "line": 58,
+        "description": "Copies ops/bootstrap/storage-htaccess.txt into public/storage/.htaccess in the split backend package."
+      },
+      {
+        "file": "ops/scripts/check-artifact-forbidden.sh",
+        "line": 23,
+        "description": "Allows public/storage/$ and public/storage/.htaccess while rejecting any other files under public/storage."
+      },
+      {
+        "file": "backend/tests/Unit/Ops/StorageHtaccessTemplateTest.php",
+        "line": 16,
+        "description": "Unit test passes in sandbox (agents/h17-runners/artifacts/storage-htaccess-check.txt: 3 tests, 11 assertions), verifying template directives and packaging scripts."
+      }
+    ],
+    "blockers": [
+      "Live Apache/LiteSpeed AllowOverride configuration on the cPanel host (whether Options, RemoveHandler, RemoveType, FilesMatch, and mod_authz_core directives are enabled and enforced) is outside repository source.",
+      "Presence of PUBLIC_DISK_ROOT/.htaccess on already-provisioned hosts cannot be verified from source because routine updates exclude public/storage.",
+      "In agents/h17-runners/artifacts/storage-htaccess-check.txt, check-artifact-forbidden.test.sh exited 127 because zip is not installed in the sandbox container."
+    ],
+    "validation_plan": {
+      "local": "Run ops/scripts/check-artifact-forbidden.test.sh in an environment with zip/unzip installed alongside backend/tests/Unit/Ops/StorageHtaccessTemplateTest.php.",
+      "deployment": "Inspect PUBLIC_DISK_ROOT/.htaccess on the deployed cPanel host to verify it matches ops/bootstrap/storage-htaccess.txt, confirm Apache/LiteSpeed AllowOverride permits Options and FilesMatch denial, and verify HTTP GET to /storage/ returns 403/404 (no directory listing) and a harmless probe matching a denied extension returns 403."
+    }
+  },
+  {
+    "verdict": "confirmed",
+    "fingerprint": "public-api.user-resource.nip-role-disclosure",
+    "title": "PublicUserResource exposes staff NIP login identifiers, roles, and login timestamps on public content endpoints",
+    "description": "PublicPostResource embeds post and page authors via PublicUserResource, which projects sensitive User fields (nip, role, is_active, last_login_at) on GET /api/v1/public/posts, GET /api/v1/public/posts/{slug}, and GET /api/v1/public/pages/{slug}. Because User::getAuthIdentifierName() is 'nip', this exposes staff login usernames and admin_it privilege designations on public content payloads even though the frontend only consumes author.name.",
+    "root_cause": "PublicUserResource::toArray() projects all non-$hidden columns of User (id, nip, name, role, is_active, last_login_at, timestamps) instead of restricting the public author projection to display-only fields (id, name), even though nip is the primary login identifier for CMS authentication.",
+    "intended_behavior": "Public author embeds on public post and page endpoints should project only public display identity (id and name) and omit staff NIP login identifiers, privilege roles, account status flags, and last_login_at timestamps.",
+    "trace": [
+      {
+        "kind": "entrypoint",
+        "file": "backend/app/Http/Controllers/Api/V1/Public/PostController.php",
+        "line": 39,
+        "scope": "PostController::index (also PostController::show at line 60 and PageController::__invoke at line 24)",
+        "description": "Eager-loads author on published posts and pages and serializes via PublicPostResource."
+      },
+      {
+        "kind": "propagation",
+        "file": "backend/app/Http/Resources/Api/V1/Public/PublicPostResource.php",
+        "line": 44,
+        "scope": "PublicPostResource::toArray",
+        "description": "Embeds 'author' => PublicUserResource::make($this->whenLoaded('author'))."
+      },
+      {
+        "kind": "sink",
+        "file": "backend/app/Http/Resources/Api/V1/Public/PublicUserResource.php",
+        "line": 25,
+        "scope": "PublicUserResource::toArray",
+        "description": "Outputs 'nip' => $this->nip, 'role' => $this->role, 'is_active' => (bool) $this->is_active, and 'last_login_at' => $this->last_login_at."
+      }
+    ],
+    "evidence": [
+      {
+        "file": "backend/app/Http/Resources/Api/V1/Public/PublicUserResource.php",
+        "line": 23,
+        "description": "Returns nip, role, is_active, and last_login_at in the public API author projection."
+      },
+      {
+        "file": "backend/app/Models/User.php",
+        "line": 26,
+        "description": "Sets $authIdentifierName = 'nip' and getAuthIdentifierName() === 'nip' for CMS authentication."
+      },
+      {
+        "file": "frontend/src/lib/cms-types.ts",
+        "line": 396,
+        "description": "Comments that frontend mappers only read author.name, confirming nip, role, is_active, and last_login_at are unnecessary on the public wire."
+      }
+    ],
+    "conditions": [
+      {
+        "kind": "authentication_level",
+        "description": "Caller must be able to query signed /api/v1/public/{posts,pages} endpoints (holding API_SHARED_SECRET or targeting an instance with API_SIGNATURE_SKIP=true). Next.js SSR mappers strip the author object down to author.name before rendering public HTML."
+      }
+    ],
+    "execution": {
+      "attacker_perspective": "A signed public API consumer (or caller against a host with API_SIGNATURE_SKIP=true) enumerates staff NIP login usernames, admin_it privilege roles, account active status, and login timestamps from published posts and pages.",
+      "payloads": [
+        "GET /api/v1/public/posts",
+        "GET /api/v1/public/posts/{slug}",
+        "GET /api/v1/public/pages/{slug}"
+      ],
+      "instructions": [
+        "Create an admin_it user with a known NIP and a published post and page authored by that user.",
+        "Send signed GET requests to /api/v1/public/posts, /api/v1/public/posts/{slug}, and /api/v1/public/pages/{slug}.",
+        "Inspect the JSON author object for nip, role, is_active, and last_login_at."
+      ],
+      "observed_result": "Passing sandbox probe (agents/h04-public-proj/artifacts/probe-public-user-nip-disclosure.txt, 1 test, 8 assertions) confirmed signed public post and page responses disclosed author.nip=199001012020011001 and role=admin_it."
+    },
+    "remediation": {
+      "strategy": "Restrict PublicUserResource::toArray() to ['id' => $this->id, 'name' => $this->name] and update PublicPostContractTest, PublicWireShapeSnapshotTest, and frontend/src/lib/cms-types.ts ApiAuthor accordingly.",
+      "code_changes": [
+        {
+          "file_name": "backend/app/Http/Resources/Api/V1/Public/PublicUserResource.php",
+          "fixed_code": "public function toArray(Request $request): array\n{\n    return [\n        'id' => $this->id,\n        'name' => $this->name,\n    ];\n}"
+        }
+      ]
+    },
+    "severity": {
+      "likelihood": {
+        "score": "low",
+        "reason": "Direct /api/v1/public/* reads require HMAC signing with API_SHARED_SECRET (or API_SIGNATURE_SKIP=true), and Next.js SSR mappers do not forward author.nip or role to public HTML."
+      },
+      "impact": {
+        "score": "medium",
+        "reason": "Discloses staff NIP numbers that double as CMS login usernames along with admin_it role flags and last_login_at timestamps, aiding targeted credential attacks."
+      },
+      "overall_severity": "low"
+    },
+    "confidence": {
+      "score": "high",
+      "reason": "Directly verified in PublicUserResource::toArray() and User.php, and independently demonstrated by a passing PHPUnit sandbox probe."
+    }
+  },
+  {
+    "verdict": "needs_validation",
+    "fingerprint": "public-cache/database-version-key-uninitialized",
+    "title": "PublicCacheInvalidator fails to bump uninitialized public:cache:version on database cache store",
+    "description": "Public read endpoints wrapped by CachesPublicResponses::cachePublicly() derive cache keys from Cache::get('public:cache:version', 0) and cache responses for 60 seconds. PublicCacheInvalidator::invalidate() calls Cache::increment('public:cache:version') without initializing the key first. The sandbox probe confirmed that on the database cache driver (the code default in backend/config/cache.php), Cache::increment() on an absent key returns false and leaves public:cache:version NULL, whereas on the file cache driver (documented for production in ops/ENVIRONMENT.md:69) it increments normally (inc=1, ver=2). Note also that PostController::show() checks $post->isPublished() before cachePublicly(), so the probe observed after_unpublish=404 and after_delete=404 on posts:show; any stale-serving impact on the database driver would instead affect list endpoints such as posts:index or in-place edits of published posts.",
+    "claimed_root_cause": "PublicCacheInvalidator::invalidate() calls Cache::increment('public:cache:version') without ensuring the key exists first, which is a no-op on Laravel's database cache driver when the key is absent.",
+    "trace": [
+      {
+        "kind": "entrypoint",
+        "file": "backend/app/Http/Controllers/Api/V1/Public/PostController.php",
+        "line": 29,
+        "scope": "PostController::index (and PostController::show at line 58)",
+        "description": "Public GET /api/v1/public/posts caches published post listings via cachePublicly() (while show() caches published post detail payloads after checking isPublished())."
+      },
+      {
+        "kind": "propagation",
+        "file": "backend/app/Http/Controllers/Concerns/CachesPublicResponses.php",
+        "line": 26,
+        "scope": "CachesPublicResponses::cachePublicly",
+        "description": "Reads Cache::get('public:cache:version', 0) and stores payload under 'public:<resource>:0:<hash>' for 60 seconds without seeding the version key."
+      },
+      {
+        "kind": "propagation",
+        "file": "backend/app/Observers/PostObserver.php",
+        "line": 27,
+        "scope": "PostObserver::updated (and deleted at line 42)",
+        "description": "Invokes PublicCacheInvalidator::invalidate() when a post is updated or deleted."
+      },
+      {
+        "kind": "sink",
+        "file": "backend/app/Services/Cache/PublicCacheInvalidator.php",
+        "line": 28,
+        "scope": "PublicCacheInvalidator::invalidate",
+        "description": "Calls Cache::increment('public:cache:version'), which returns false on an uninitialized database cache store, leaving the version at 0."
+      }
+    ],
+    "evidence": [
+      {
+        "file": "backend/config/cache.php",
+        "line": 18,
+        "description": "Defaults CACHE_STORE to 'database' when unset in environment."
+      },
+      {
+        "file": "backend/app/Services/Cache/PublicCacheInvalidator.php",
+        "line": 28,
+        "description": "Calls Cache::increment('public:cache:version') without Cache::add() initialization."
+      },
+      {
+        "file": "backend/app/Http/Controllers/Concerns/CachesPublicResponses.php",
+        "line": 26,
+        "description": "Reads Cache::get('public:cache:version', 0) without creating the key in the store."
+      },
+      {
+        "file": "ops/ENVIRONMENT.md",
+        "line": 69,
+        "description": "Documents production CACHE_STORE as 'file' (noting app cache may use file or database), and the sandbox probe confirmed the file driver increments normally (inc=1, ver=2)."
+      }
+    ],
+    "blockers": [
+      "The sandbox probe (agents/h02-middleware/artifacts/public-cache-version-uninitialized.txt) only asserted PostController::show() after unpublish/delete, which returned 404 on both database and file drivers because abort_unless($post->isPublished(), 404) executes before cachePublicly(); stale payload serving on posts:index or edited published posts under the database driver has not yet been directly observed.",
+      "Effective production CACHE_STORE in backend/.env ('file' per ops/ENVIRONMENT.md:69 where increment works vs 'database' where increment returns false) is outside repository source."
+    ],
+    "validation_plan": {
+      "local": "Extend the PHPUnit probe on the database cache driver (without pre-seeding public:cache:version) to call GET /api/v1/public/posts (index) or edit a published post's title/content and verify whether stale cached JSON is still served for 60s after PostObserver::updated/deleted runs.",
+      "deployment": "Inspect backend/.env on the production host to determine whether CACHE_STORE is set to 'database' or 'file' (and whether public:cache:version exists in the cache table if using database)."
+    }
+  },
+  {
+    "verdict": "confirmed",
+    "fingerprint": "public-cache/set-cache-headers-caches-error-responses",
+    "title": "SetCacheHeaders marks unsigned 401 public API responses as publicly cacheable without Vary",
+    "description": "On /api/v1/public/*, SetCacheHeaders ('cache.headers') wraps ValidateApiSignature ('api.signature'). When an unauthenticated caller sends an unsigned GET request, ValidateApiSignature returns a 401 JsonResponse directly (rather than throwing), and SetCacheHeaders unconditionally stamps 'Cache-Control: public, max-age=60, s-maxage=300, stale-while-revalidate=300' without checking $response->isSuccessful() and without adding a Vary header for X-API-Signature, X-API-Timestamp, or X-API-Key-Id. (Thrown 404 exceptions bypass SetCacheHeaders and keep 'no-cache, private'.) Under RFC 9111, 'public' and 's-maxage=300' explicitly permit a shared cache or CDN in front of the public API host to cache the 401 response and serve it to subsequent legitimately signed Next.js requests.",
+    "root_cause": "SetCacheHeaders::handle() runs outside ValidateApiSignature in the v1/public middleware stack and unconditionally sets Cache-Control: public, max-age=60, s-maxage=300, stale-while-revalidate=300 on GET responses without checking $response->isSuccessful().",
+    "intended_behavior": "SetCacheHeaders should only apply public/shared-cache directives to successful (2xx) responses (or run inside api.signature and guard with $response->isSuccessful()), ensuring 401 authentication errors return private/no-store headers.",
+    "trace": [
+      {
+        "kind": "entrypoint",
+        "file": "backend/routes/api.php",
+        "line": 265,
+        "scope": "v1/public route group",
+        "description": "Registers middleware in order [EnsureApiHost::class.':public', 'throttle:public-read', 'cache.headers', 'api.signature'], placing SetCacheHeaders outside ValidateApiSignature."
+      },
+      {
+        "kind": "propagation",
+        "file": "backend/app/Http/Middleware/ValidateApiSignature.php",
+        "line": 96,
+        "scope": "ValidateApiSignature::handle",
+        "description": "Returns a 401 JsonResponse via $this->unauthorized() when signature headers are missing or invalid."
+      },
+      {
+        "kind": "sink",
+        "file": "backend/app/Http/Middleware/SetCacheHeaders.php",
+        "line": 16,
+        "scope": "SetCacheHeaders::handle",
+        "description": "Unconditionally sets Cache-Control: public, max-age=60, s-maxage=300, stale-while-revalidate=300 on the 401 response without checking status code or setting Vary."
+      }
+    ],
+    "evidence": [
+      {
+        "file": "backend/routes/api.php",
+        "line": 265,
+        "description": "Middleware order places 'cache.headers' before 'api.signature' on all /api/v1/public/* routes."
+      },
+      {
+        "file": "backend/app/Http/Middleware/SetCacheHeaders.php",
+        "line": 15,
+        "description": "Checks only $request->isMethod('GET') && ! str_contains($request->path(), 'previews') and omits $response->isSuccessful()."
+      },
+      {
+        "file": "ops/ENVIRONMENT.md",
+        "line": 86,
+        "description": "Documents optional reverse proxy or CDN (cPanel LiteSpeed/Apache, Cloudflare, nginx) fronting the backend."
+      }
+    ],
+    "conditions": [
+      {
+        "kind": "network_routing",
+        "description": "Exploitation as a cross-caller cache-poisoning DoS requires a shared HTTP cache, CDN, or reverse-proxy cache in front of the public API host that honors Cache-Control: public, s-maxage=300 on 401 responses."
+      }
+    ],
+    "execution": {
+      "attacker_perspective": "An unauthenticated external caller sends unsigned GET requests to /api/v1/public/navigation or /api/v1/public/posts, receiving HTTP 401 responses marked 'public, max-age=60, s-maxage=300, stale-while-revalidate=300' with no Vary header, poisoning any shared cache in front of the API against signed Next.js SSR fetches.",
+      "payloads": [
+        "GET /api/v1/public/navigation (without X-API-Signature / X-API-Timestamp headers)",
+        "GET /api/v1/public/posts (without X-API-Signature / X-API-Timestamp headers)"
+      ],
+      "instructions": [
+        "Send an unsigned GET request to /api/v1/public/navigation and /api/v1/public/posts against a backend with API_SHARED_SECRET configured.",
+        "Inspect the HTTP status code, Cache-Control header, and Vary header on the response."
+      ],
+      "observed_result": "Two passing sandbox probes (agents/h01-signature/artifacts/public-401-cache-control.txt, 1 test, 6 assertions; and agents/h02-middleware/artifacts/set-cache-headers-401-and-404.txt, 1 test, 3 assertions) confirmed unsigned GET /api/v1/public/navigation and /api/v1/public/posts returned status 401 with Cache-Control: max-age=60, public, s-maxage=300, stale-while-revalidate=300 and empty Vary header (whereas 404 returned no-cache, private)."
+    },
+    "remediation": {
+      "strategy": "Guard SetCacheHeaders::handle() with $response->isSuccessful() and place 'api.signature' before 'cache.headers' on the v1/public route group so error responses are never marked publicly cacheable.",
+      "code_changes": [
+        {
+          "file_name": "backend/app/Http/Middleware/SetCacheHeaders.php",
+          "fixed_code": "if ($request->isMethod('GET') && $response->isSuccessful() && ! str_contains($request->path(), 'previews')) {\n    $response->headers->set('Cache-Control', 'public, max-age=60, s-maxage=300, stale-while-revalidate=300');\n}"
+        }
+      ]
+    },
+    "severity": {
+      "likelihood": {
+        "score": "low",
+        "reason": "Cross-caller cache poisoning depends on a shared HTTP cache/CDN/LiteSpeed cache fronting the backend API host and caching 401 responses."
+      },
+      "impact": {
+        "score": "medium",
+        "reason": "When a shared cache honors s-maxage=300 on 401 without Vary, an unauthenticated caller can poison public API endpoints for 5+ minutes and break signed Next.js SSR fetches."
+      },
+      "overall_severity": "low"
+    },
+    "confidence": {
+      "score": "high",
+      "reason": "Directly verified in SetCacheHeaders.php and routes/api.php, and independently demonstrated by two passing PHPUnit sandbox probes."
+    }
+  },
+  {
+    "verdict": "needs_validation",
+    "fingerprint": "public-content/next-isr-unpublish-invalidation",
+    "title": "Public ISR routes lack on-demand revalidation on unpublish or delete, serving stale content for at least 60 seconds",
+    "description": "Public Next.js pages under the (public) route group inherit a 60-second ISR interval (export const revalidate = 60) with no on-demand revalidation endpoint or backend webhook. When an admin unpublishes or soft-deletes a post or static page, PostObserver invokes PublicCacheInvalidator::invalidate(), which only invalidates Laravel's cache and does not notify Next.js. Consequently, Next.js Full Route Cache continues serving the cached published page until the 60s window expires plus the first stale-while-revalidate request, and retains the stale entry longer if regeneration encounters a transient backend failure.",
+    "claimed_root_cause": "frontend/src/app/(public)/layout.tsx configures export const revalidate = 60 and frontend/src/lib/cms-transport.ts relies exclusively on Next.js Full Route Cache for persistence, while neither the frontend nor backend/app/Observers/PostObserver.php implements on-demand ISR invalidation (revalidatePath/revalidateTag) on unpublish or deletion.",
+    "trace": [
+      {
+        "kind": "entrypoint",
+        "file": "backend/app/Observers/PostObserver.php",
+        "line": 25,
+        "scope": "PostObserver::updated (and deleted at line 40)",
+        "description": "Unpublishing or soft-deleting a post or page triggers PublicCacheInvalidator::invalidate(), which clears only Laravel cache keys and emits no revalidation call to Next.js."
+      },
+      {
+        "kind": "propagation",
+        "file": "frontend/src/lib/cms-client.ts",
+        "line": 133,
+        "scope": "getPost (and getPage at line 152)",
+        "description": "Server-side fetches via signedCmsRequestWithRetry() populate Next.js Full Route Cache without on-demand revalidation tags or a webhook."
+      },
+      {
+        "kind": "sink",
+        "file": "frontend/src/app/(public)/layout.tsx",
+        "line": 11,
+        "scope": "PublicLayout revalidate = 60",
+        "description": "Public routes (create-post-detail-page.tsx, halaman/[slug]/page.tsx, homepage, listings) serve cached Full Route Cache HTML/RSC for up to 60s plus the first post-expiry SWR request, and retain prior cached pages on regeneration failure."
+      }
+    ],
+    "evidence": [
+      {
+        "file": "frontend/src/app/(public)/layout.tsx",
+        "line": 11,
+        "description": "Exports revalidate = 60 and documents that regeneration failures retain the prior cached page."
+      },
+      {
+        "file": "frontend/src/app/(public)/_shared/create-post-detail-page.tsx",
+        "line": 17,
+        "description": "On-demand ISR post detail pages inherit the 60s layout revalidate interval without on-demand invalidation."
+      },
+      {
+        "file": "frontend/src/app/(public)/halaman/[slug]/page.tsx",
+        "line": 17,
+        "description": "On-demand ISR static pages inherit the 60s layout revalidate interval without on-demand invalidation."
+      },
+      {
+        "file": "backend/app/Services/Cache/PublicCacheInvalidator.php",
+        "line": 24,
+        "description": "Only forgets Laravel homepage:payload/chrome:payload and increments public:cache:version."
+      }
+    ],
+    "blockers": [
+      "No sandbox probe was executed (probe_status=not_run); validating Full Route Cache stale-while-revalidate serving after backend unpublish requires a built Next.js production server (next build / next start).",
+      "Whether a production reverse proxy or CDN extends HTML caching beyond 60s, and whether immediate unpublish takedown is an operational requirement, is outside repository source."
+    ],
+    "validation_plan": {
+      "local": "Build and start the Next.js production server against a local mock backend; request /berita/<slug> while the mock returns 200, switch the mock to return 404 (unpublished), and verify repeated GET /berita/<slug> requests still return 200 with stale content during the 60s revalidate window and on the first post-60s SWR request.",
+      "deployment": "Verify whether any reverse proxy or CDN extends public HTML caching beyond Next.js 60s ISR and confirm whether the site's unpublish SLA requires a signed on-demand revalidation webhook."
+    }
+  },
+  {
+    "verdict": "confirmed",
+    "fingerprint": "public-settings.unvalidated-link-urls-xss-sink",
+    "title": "Unvalidated public Setting link URLs (social_links, footer_*_links, survey_form_url) bypass safeRemoteUrl and reach public DOM href sinks under unsafe-inline CSP",
+    "description": "SettingController::update() and SiteSettings::save() store arbitrary strings in social_links, footer_links, footer_aph_links, footer_layanan_links, and survey_form_url without URL scheme validation. Setting::publicMap() projects these values verbatim on /api/v1/public/homepage and /api/v1/public/chrome, and mapChromeViewModel() and mapSurveySidebar() forward them without safeRemoteUrl() (unlike mapContactScreenData()) into <a href> and <Link href> sinks in UtilityBar, SiteFooter, and SurveySidebarWidget while production CSP script-src allows 'unsafe-inline'.",
+    "root_cause": "Missing URL scheme validation on link-map and URL settings in SettingController::normalizeValue() and SiteSettings::save(), combined with missing safeRemoteUrl() sanitization in mapChromeViewModel() (frontend/src/lib/cms-mappers/chrome.ts) and mapSurveySidebar() (frontend/src/lib/cms-mappers/home-sections.ts) before binding values to <a href> and <Link href> in SiteFooter, UtilityBar, and SurveySidebarWidget.",
+    "intended_behavior": "Public link settings (social_links, footer_links, footer_aph_links, footer_layanan_links, survey_form_url) should reject non-http(s)/non-relative schemes on write and be filtered through safeRemoteUrl(..., { allowRelative: true }) in frontend mappers before reaching DOM href attributes.",
+    "trace": [
+      {
+        "kind": "entrypoint",
+        "file": "backend/app/Http/Controllers/Api/V1/Admin/SettingController.php",
+        "line": 170,
+        "scope": "SettingController::normalizeValue",
+        "description": "Falls through to return $value unchanged for social_links, footer_links, footer_aph_links, footer_layanan_links, and survey_form_url with no URL scheme check (mirrored by SiteSettings::save() at line 273)."
+      },
+      {
+        "kind": "propagation",
+        "file": "backend/app/Models/Setting.php",
+        "line": 62,
+        "scope": "Setting::publicMap",
+        "description": "Projects all is_public=true settings into HomepageService::make() (line 37) and ChromeController::__invoke() (line 23)."
+      },
+      {
+        "kind": "propagation",
+        "file": "frontend/src/lib/cms-mappers/chrome.ts",
+        "line": 65,
+        "scope": "mapChromeViewModel",
+        "description": "Extracts social_links (line 65), footer_links, footer_aph_links, footer_layanan_links (lines 72-75) via getRecordSetting() and survey_form_url (line 78; also home-sections.ts line 242) via getStringSetting() without calling safeRemoteUrl()."
+      },
+      {
+        "kind": "sink",
+        "file": "frontend/src/components/public/chrome/site-footer.tsx",
+        "line": 20,
+        "scope": "SiteFooter",
+        "description": "Renders unvalidated hrefs in <a href={href}> (lines 20, 72, 128, 179), <Link href={href}> (lines 55, 162), UtilityBar (utility-bar.tsx line 47), and SurveySidebarWidget (home-widgets.tsx line 134) under script-src 'self' 'unsafe-inline' (csp-headers.ts lines 90, 139)."
+      }
+    ],
+    "evidence": [
+      {
+        "file": "backend/app/Http/Controllers/Api/V1/Admin/SettingController.php",
+        "line": 170,
+        "description": "normalizeValue() returns $value verbatim for link-map and URL settings without scheme validation."
+      },
+      {
+        "file": "frontend/src/lib/cms-mappers/chrome.ts",
+        "line": 72,
+        "description": "mapChromeViewModel() reads footerLinks, footerAphLinks, footerLayananLinks, and socialLinks (line 65) via getRecordSetting() without safeRemoteUrl(), unlike contact.ts lines 11-17."
+      },
+      {
+        "file": "frontend/src/lib/cms-mappers/home-sections.ts",
+        "line": 242,
+        "description": "mapSurveySidebar() reads survey_form_url via getStringSetting() without safeRemoteUrl()."
+      },
+      {
+        "file": "frontend/src/components/public/chrome/utility-bar.tsx",
+        "line": 47,
+        "description": "UtilityBar binds settings.socialLinks values directly to <a href={href}>."
+      },
+      {
+        "file": "frontend/src/components/public/chrome/site-footer.tsx",
+        "line": 55,
+        "description": "SiteFooter binds settings.footerLinks, footerAphLinks, and footerLayananLinks directly to <Link href={href}> and <a href={href}>."
+      },
+      {
+        "file": "frontend/src/components/public/home-widgets.tsx",
+        "line": 134,
+        "description": "SurveySidebarWidget binds formUrl directly to <a href={href}>."
+      },
+      {
+        "file": "frontend/src/lib/csp-headers.ts",
+        "line": 90,
+        "description": "Production CSP script-src includes 'unsafe-inline', allowing inline/javascript: URI execution when rendered in the DOM."
+      }
+    ],
+    "conditions": [
+      {
+        "kind": "authorization_role",
+        "description": "Requires admin_it role to modify Setting rows via PUT /api/v1/admin/settings (backend/routes/api.php:186) or Filament SiteSettings (Gate manage-system)."
+      },
+      {
+        "kind": "user_interaction",
+        "description": "A public site visitor must click the rendered link in UtilityBar, SiteFooter, or SurveySidebarWidget."
+      }
+    ],
+    "execution": {
+      "attacker_perspective": "Compromised or malicious admin_it operator stores javascript: or data: URLs in public link settings (social_links, footer_links, footer_aph_links, footer_layanan_links, survey_form_url) to execute script or phishing payloads in public visitors' browsers.",
+      "payloads": [
+        "social_links: {\"x\": \"javascript:alert(1)\"}",
+        "footer_links: {\"bad\": \"javascript:alert(1)\"}",
+        "survey_form_url: \"javascript:alert(1)\"",
+        "data:text/html,<script>alert(1)</script>"
+      ],
+      "instructions": [
+        "Update existing public settings (social_links, footer_links, footer_aph_links, footer_layanan_links, survey_form_url) via PUT /api/v1/admin/settings with javascript: or data: URI values.",
+        "Fetch GET /api/v1/public/homepage and GET /api/v1/public/chrome and observe the dangerous URLs projected verbatim.",
+        "Pass the settings payload through mapChromeViewModel() and mapSurveySidebar() into UtilityBar, SiteFooter, and SurveySidebarWidget and inspect rendered anchor href attributes."
+      ],
+      "observed_result": "Both sandbox probes passed: (1) backend PHPUnit probe (agents/h04-public-proj/artifacts/probe-setting-xss-url-projection.txt: OK, 1 test, 9 assertions) confirmed SettingController::update accepted javascript: URLs and public homepage/chrome projected them verbatim; (2) frontend Vitest probe (agents/h08-fe-render/artifacts/unvalidated-settings-links.txt: 1 test passed) observed mapper_js=true, mapper_data=true, ssr_js=0, ssr_data=4, csr_js=4, csr_data=4, err=none across UtilityBar, SiteFooter, and SurveySidebarWidget."
+    },
+    "remediation": {
+      "strategy": "Validate all URL and link-map setting values server-side in SettingController::normalizeValue() and SiteSettings::form()/save() to permit only http://, https://, or safe relative / paths, and sanitize socialLinks, footerLinks, footerAphLinks, footerLayananLinks, sidebarLinks, and surveyFormUrl through safeRemoteUrl(..., { allowRelative: true }) in mapChromeViewModel() and mapSurveySidebar() (matching mapContactScreenData()).",
+      "code_changes": [
+        {
+          "file_name": "frontend/src/lib/cms-mappers/chrome.ts",
+          "fixed_code": "Filter socialLinks, footerLinks, footerAphLinks, footerLayananLinks, sidebarLinks, and surveyFormUrl through safeRemoteUrl(value, { allowRelative: true }), dropping entries that return null."
+        },
+        {
+          "file_name": "frontend/src/lib/cms-mappers/home-sections.ts",
+          "fixed_code": "formUrl: safeRemoteUrl(getStringSetting(homepage?.settings, \"survey_form_url\", \"\"), { allowRelative: true }) ?? \"\","
+        },
+        {
+          "file_name": "backend/app/Http/Controllers/Api/V1/Admin/SettingController.php",
+          "fixed_code": "Validate URL schemes (http, https, or leading single slash relative path) for social_links, footer_links, footer_aph_links, footer_layanan_links, sidebar_links, and survey_form_url in normalizeValue()."
+        }
+      ]
+    },
+    "severity": {
+      "likelihood": {
+        "score": "low",
+        "reason": "Requires admin_it privilege to write Setting rows plus a public visitor clicking the injected link."
+      },
+      "impact": {
+        "score": "medium",
+        "reason": "Enables stored XSS / dangerous navigation in the public site origin across all public pages (SiteFooter and UtilityBar) under unsafe-inline CSP, though CSP connect-src isolates the public origin from the CMS admin API."
+      },
+      "overall_severity": "low"
+    },
+    "confidence": {
+      "score": "high",
+      "reason": "End-to-end source trace verified across backend storage/projection and frontend mappers/components, backed by passing backend PHPUnit and frontend Vitest sandbox probes."
+    }
+  },
+  {
+    "verdict": "needs_validation",
+    "fingerprint": "release.split-packages.unsigned-manual-artifacts",
+    "title": "Official cPanel split ZIP release artifacts lack Ed25519 signatures and independent digest provenance",
+    "description": "The release workflow builds and publishes web-cms-backend-cpanel.zip and web-cms-frontend-cpanel.zip with only co-located .sha256 sidecars, omitting Ed25519 digest signing via ops/scripts/sign-release-digest.php and omitting split ZIP digests from build job outputs and release-provenance.json. In the secretless publish job, split ZIP integrity is checked only against the co-located .sha256 files from the same downloaded artifact bundle, and GitHub Releases distribute the .zip and .zip.sha256 files together without a .sig file. Whether manual cPanel operators verify digests out-of-band and what repository/release protections prevent asset tampering are outside repository source.",
+    "claimed_root_cause": "ops/scripts/cpanel-split-packages.py and .github/workflows/release.yml produce and publish web-cms-backend-cpanel.zip and web-cms-frontend-cpanel.zip with only co-located .sha256 checksums, omitting Ed25519 signing via ops/scripts/sign-release-digest.php and omitting split ZIP digests from build job outputs and release-provenance.json.",
+    "trace": [
+      {
+        "kind": "entrypoint",
+        "file": "ops/scripts/cpanel-split-packages.py",
+        "line": 128,
+        "scope": "package_backend / package_frontend",
+        "description": "Generates web-cms-backend-cpanel.zip and web-cms-frontend-cpanel.zip with only .sha256 sidecars (lines 128-129, 195-196) and no cryptographic signature."
+      },
+      {
+        "kind": "propagation",
+        "file": ".github/workflows/release.yml",
+        "line": 402,
+        "scope": "build job Sign artifact digest and Upload package artifact",
+        "description": "Signs only web-cms-$VERSION.tar.gz (.sig at line 422-423) and records only the monolith digest in build outputs (line 95) and release-provenance.json (line 454), uploading unsigned split ZIPs and .sha256 files (lines 435-438)."
+      },
+      {
+        "kind": "propagation",
+        "file": ".github/workflows/release.yml",
+        "line": 518,
+        "scope": "publish job Verify artifact integrity and Upload GitHub Release",
+        "description": "Verifies split ZIPs only against their co-located .sha256 files (lines 518-520) rather than an independent build output, then publishes both ZIPs and .sha256 sidecars to the GitHub Release (lines 546-549)."
+      },
+      {
+        "kind": "sink",
+        "file": "ops/CPANEL_DEPLOYMENT.md",
+        "line": 642,
+        "scope": "Manual cPanel upload documentation",
+        "description": "Documents web-cms-backend-cpanel.zip and web-cms-frontend-cpanel.zip as official manual-upload release artifacts with .sha256 sidecars (line 658) and no Ed25519 signature verification."
+      }
+    ],
+    "evidence": [
+      {
+        "file": "ops/scripts/cpanel-split-packages.py",
+        "line": 129,
+        "description": "Writes web-cms-backend-cpanel.zip.sha256 (and web-cms-frontend-cpanel.zip.sha256 at line 196) without any signature."
+      },
+      {
+        "file": ".github/workflows/release.yml",
+        "line": 422,
+        "description": "Sign artifact digest signs only $SHA256 of web-cms-$VERSION.tar.gz into web-cms-$VERSION.tar.gz.sig."
+      },
+      {
+        "file": ".github/workflows/release.yml",
+        "line": 454,
+        "description": "release-provenance.json records only artifactDigest for the monolith tarball."
+      },
+      {
+        "file": ".github/workflows/release.yml",
+        "line": 518,
+        "description": "publish job verifies split ZIPs only against their co-located .sha256 files before uploading them at lines 546-549."
+      },
+      {
+        "file": "ops/CPANEL_DEPLOYMENT.md",
+        "line": 658,
+        "description": "Documents split ZIPs as having .sha256 sidecars and no .sig signature for manual cPanel uploads."
+      }
+    ],
+    "blockers": [
+      "No local sandbox probe was executed for this candidate.",
+      "Manual operator verification practices for split ZIPs on cPanel (whether operators compare downloaded ZIP hashes against out-of-band build logs/provenance or rely solely on the co-located GitHub Release .sha256 asset) are outside repository source.",
+      "GitHub repository rulesets, tag protection, and release/artifact modification restrictions for actors with contents:write or actions:write are hosted repository settings not observable from source."
+    ],
+    "validation_plan": {
+      "local": "Verify in a dry-run script or workflow test that ops/scripts/sign-release-digest.php can produce and verify .sig files for both split ZIP SHA-256 digests without modifying production releases.",
+      "deployment": "Inspect GitHub repository rulesets/release immutability and operator SOP for manual split-ZIP verification; if co-located .sha256 on GitHub Releases is the only check, sign both split ZIPs with sign-release-digest.php in the protected build job and pass their digests in build outputs and release-provenance.json."
+    }
+  },
+  {
+    "verdict": "needs_validation",
+    "fingerprint": "rss-proxy-shared-public-read-rate-limit",
+    "title": "Unthrottled /api/public/* handlers share and can exhaust backend throttle:public-read via Next.js server IP",
+    "description": "The browser-facing GET handlers at /api/public/rss, /api/public/jadwal-sidang, and /api/public/case-statistics perform uncached (Cache-Control: private, no-store or no-store), un-rate-limited HMAC-signed server-to-server requests through cms-client.ts and signedCmsRequestWithRetry() to Laravel's /api/v1/public/* routes. Because Laravel's throttle:public-read rate limiter (300 requests/minute in production) keys solely by $request->ip(), browser-driven proxy traffic shares the single Next.js server IP bucket with SSR/ISR page renders and visitor tracking, and HTTP 429 responses are retried up to 3 times by signedCmsRequestWithRetry(). Additionally, /api/public/rss forwards unvalidated source strings and non-integer/unbounded page values into RssController::index()'s 300-second Cache::remember().",
+    "claimed_root_cause": "Browser-facing /api/public/{rss,jadwal-sidang,case-statistics} Next.js route handlers impose no per-client rate limit and force Cache-Control: no-store / private, no-store while forwarding every request through signedCmsRequestWithRetry() (which retries HTTP 429 up to 3 times) from the Next.js server IP into Laravel's single IP-keyed throttle:public-read bucket (300 req/min). In /api/public/rss, source is unvalidated and page/per_page only check Number.isFinite() rather than integer bounds.",
+    "trace": [
+      {
+        "kind": "entrypoint",
+        "file": "frontend/src/app/api/public/rss/route.ts",
+        "line": 12,
+        "scope": "GET /api/public/rss",
+        "description": "Unauthenticated browser GET handler reads arbitrary source, finite page, and per_page without per-client rate limiting or response caching."
+      },
+      {
+        "kind": "propagation",
+        "file": "frontend/src/lib/cms-client.ts",
+        "line": 267,
+        "scope": "getRssFeed",
+        "description": "Forwards params to readCms('rss'), which invokes signedCmsRequestWithRetry() over Node http/https bypassing Next Data Cache."
+      },
+      {
+        "kind": "propagation",
+        "file": "frontend/src/lib/cms-transport.ts",
+        "line": 846,
+        "scope": "signedCmsRequestWithRetry",
+        "description": "Retries HTTP 429 (ApiThrottledError, isRetryable at line 273) up to DEFAULT_MAX_ATTEMPTS = 3, amplifying throttled traffic against the backend."
+      },
+      {
+        "kind": "sink",
+        "file": "backend/app/Providers/AppServiceProvider.php",
+        "line": 127,
+        "scope": "RateLimiter::for('public-read')",
+        "description": "Applies Limit::perMinute(300)->by($request->ip()) on all /api/v1/public/* routes (backend/routes/api.php:265), causing the Next.js server IP to be throttled across SSR/ISR reads and sibling endpoints."
+      }
+    ],
+    "evidence": [
+      {
+        "file": "frontend/src/app/api/public/rss/route.ts",
+        "line": 22,
+        "description": "Uses Number.isFinite(page) / Number.isFinite(per_page) with no integer check, no upper bound on page, no validation on source, no per-IP throttle, and returns Cache-Control: private, no-store."
+      },
+      {
+        "file": "frontend/src/app/api/public/jadwal-sidang/route.ts",
+        "line": 38,
+        "description": "Calls getJadwalSidang() on every request with no per-client rate limit and returns Cache-Control: private, no-store."
+      },
+      {
+        "file": "frontend/src/app/api/public/case-statistics/route.ts",
+        "line": 65,
+        "description": "Calls getCaseStatistics(period) on every request with no per-client rate limit and returns Cache-Control: no-store."
+      },
+      {
+        "file": "frontend/src/lib/cms-transport.ts",
+        "line": 273,
+        "description": "isRetryable() treats ApiThrottledError (HTTP 429) as retryable up to DEFAULT_MAX_ATTEMPTS = 3."
+      },
+      {
+        "file": "backend/routes/api.php",
+        "line": 265,
+        "description": "All /api/v1/public/* routes share throttle:public-read middleware."
+      },
+      {
+        "file": "backend/app/Providers/AppServiceProvider.php",
+        "line": 125,
+        "description": "throttle:public-read allows 300 req/min in production (600 in local) keyed solely by $request->ip()."
+      },
+      {
+        "file": "backend/app/Http/Controllers/Api/V1/Public/RssController.php",
+        "line": 21,
+        "description": "RssController::index() stores a 300-second Cache::remember entry per hashed source, page, and per_page."
+      }
+    ],
+    "blockers": [
+      "The local frontend sandbox probe (agents/h07-fe-handlers/artifacts/public-proxy-throttle-exhaustion.txt) failed before executing any tests due to Vite import-analysis error: Failed to resolve import '../../scripts/build-ledger.mjs' from 'src/lib/cms-client.ts'.",
+      "Whether an external WAF, reverse proxy, or CDN enforces per-client rate limiting in front of Next.js /api/public/* in production is outside repository source."
+    ],
+    "validation_plan": {
+      "local": "Re-run the Vitest probe with frontend/scripts/build-ledger.mjs present (or mocked in the sandbox) against a local mock backend enforcing a 300 req/min per-IP throttle to observe /api/public/rss triggering 3x 429 retries and exhausting sibling cms-client reads.",
+      "deployment": "Verify whether the production reverse proxy/WAF enforces per-client rate limiting on /api/public/*; if not, add per-client throttling and short-TTL bounded caching on /api/public/{rss,jadwal-sidang,case-statistics} and disable 429 retries for interactive proxy calls."
+    }
+  },
+  {
+    "verdict": "confirmed",
+    "fingerprint": "sipp.public-jadwal-sidang.raw-payload-bypasses-parties-suppression",
+    "title": "Public SIPP schedule projection exposes raw_payload, bypassing party suppression",
+    "description": "PublicSippScheduleResource and HomepageService::integrationsSection() serialize the verbatim upstream raw_payload JSON column on GET /api/v1/public/jadwal-sidang (which Next.js also proxies directly to unauthenticated browsers via GET /api/public/jadwal-sidang) and GET /api/v1/public/homepage, bypassing the pihak_dipublikasikan suppression enforced on parties_summary.",
+    "root_cause": "SippApiRowMapper::toRow() gates parties_summary on ($item['pihak_dipublikasikan'] ?? false) === true, leaving parties_summary null when suppressed, yet unconditionally stores the entire upstream $item array in raw_payload. SippScheduleRepository persists raw_payload, and PublicSippScheduleResource::toArray() (plus raw SippSchedule serialization in HomepageService::integrationsSection()) exposes raw_payload on public endpoints even though Admin/SippScheduleResource omits it and the frontend never reads it.",
+    "intended_behavior": "Public SIPP schedule projections should emit only normalized, public-safe fields (omitting raw_payload) so withheld party details or extra upstream fields from SIPP cannot be disclosed on public API responses.",
+    "trace": [
+      {
+        "kind": "entrypoint",
+        "file": "backend/app/Services/Integrations/Sipp/SippApiRowMapper.php",
+        "line": 125,
+        "scope": "SippApiRowMapper::toRow",
+        "description": "Checks pihak_dipublikasikan === true before populating parties_summary, but unconditionally stores full upstream $item into raw_payload at line 143."
+      },
+      {
+        "kind": "propagation",
+        "file": "backend/app/Services/Integrations/Sipp/SippScheduleRepository.php",
+        "line": 132,
+        "scope": "SippScheduleRepository::prepareDateRows",
+        "description": "Retains raw_payload in normalized row attributes and persists it to sipp_schedules in writeDateRows() (lines 157-161)."
+      },
+      {
+        "kind": "propagation",
+        "file": "backend/app/Http/Controllers/Api/V1/Public/JadwalSidangController.php",
+        "line": 54,
+        "scope": "JadwalSidangController::__invoke",
+        "description": "Maps active public SippSchedule records through PublicSippScheduleResource (also proxied verbatim to anonymous browsers by frontend/src/app/api/public/jadwal-sidang/route.ts:38-44)."
+      },
+      {
+        "kind": "sink",
+        "file": "backend/app/Http/Resources/Api/V1/Public/PublicSippScheduleResource.php",
+        "line": 31,
+        "scope": "PublicSippScheduleResource::toArray",
+        "description": "Projects 'raw_payload' => $this->raw_payload into the public JSON response (and HomepageService::integrationsSection() at line 219 serializes raw SippSchedule models with raw_payload)."
+      }
+    ],
+    "evidence": [
+      {
+        "file": "backend/app/Services/Integrations/Sipp/SippApiRowMapper.php",
+        "line": 143,
+        "description": "Assigns 'raw_payload' => $item unconditionally while parties_summary is suppressed when pihak_dipublikasikan is not true (lines 125-132)."
+      },
+      {
+        "file": "backend/app/Http/Resources/Api/V1/Public/PublicSippScheduleResource.php",
+        "line": 31,
+        "description": "Exposes 'raw_payload' => $this->raw_payload in the public API resource."
+      },
+      {
+        "file": "backend/app/Services/HomepageService.php",
+        "line": 219,
+        "description": "Serializes SippSchedule::query()->public()->limit(5)->get() without a resource, also exposing raw_payload."
+      },
+      {
+        "file": "backend/app/Http/Resources/Api/V1/Admin/SippScheduleResource.php",
+        "line": 14,
+        "description": "Admin resource omits raw_payload, confirming it is not needed by the admin UI."
+      },
+      {
+        "file": "frontend/src/lib/cms-types.ts",
+        "line": 553,
+        "description": "ApiSippSchedule does not declare or consume raw_payload."
+      },
+      {
+        "file": "frontend/src/app/api/public/jadwal-sidang/route.ts",
+        "line": 44,
+        "description": "Returns the raw getJadwalSidang() response JSON directly to unauthenticated browsers without stripping raw_payload."
+      }
+    ],
+    "conditions": [
+      {
+        "kind": "third_party_dependency",
+        "description": "Upstream SIPP JSON API or push-import payload supplies withheld fields (such as pihak) alongside pihak_dipublikasikan: false."
+      }
+    ],
+    "execution": {
+      "attacker_perspective": "Unauthenticated public user querying GET /api/public/jadwal-sidang (which proxies GET /api/v1/public/jadwal-sidang) or any signed public API consumer reads raw_payload on rows where parties_summary was suppressed.",
+      "payloads": [
+        "GET /api/v1/public/jadwal-sidang",
+        "GET /api/v1/public/homepage",
+        "GET /api/public/jadwal-sidang"
+      ],
+      "instructions": [
+        "Ingest a SIPP API item with pihak_dipublikasikan: false and pihak: 'SUPPRESSED_DEFENDANT' via SippApiRowMapper::toRow() and SippScheduleRepository::upsertReturnedRows().",
+        "Request signed GET /api/v1/public/jadwal-sidang and GET /api/v1/public/homepage (or unauthenticated GET /api/public/jadwal-sidang through Next.js).",
+        "Inspect data[0].parties_summary (null) vs data[0].raw_payload.pihak and integrations.sipp_items[0].raw_payload.pihak."
+      ],
+      "observed_result": "Passed sandbox PHPUnit probe (agents/h04-public-proj/artifacts/probe-sipp-raw-payload.txt: OK, 1 test, 6 assertions) confirmed parties_summary=null while raw_payload.pihak=SUPPRESSED_DEFENDANT was returned on both /api/v1/public/jadwal-sidang and /api/v1/public/homepage."
+    },
+    "remediation": {
+      "strategy": "Remove raw_payload from PublicSippScheduleResource::toArray() (and update contract tests/snapshots accordingly), wrap HomepageService::integrationsSection() sipp_items with PublicSippScheduleResource, and scrub pihak/pihak_label from raw_payload when pihak_dipublikasikan !== true in SippApiRowMapper::toRow().",
+      "code_changes": [
+        {
+          "file_name": "backend/app/Http/Resources/Api/V1/Public/PublicSippScheduleResource.php",
+          "fixed_code": "Remove 'raw_payload' => $this->raw_payload from toArray()."
+        },
+        {
+          "file_name": "backend/app/Services/HomepageService.php",
+          "fixed_code": "Map sipp_items through PublicSippScheduleResource::collection(...) instead of serializing raw SippSchedule models."
+        },
+        {
+          "file_name": "backend/app/Services/Integrations/Sipp/SippApiRowMapper.php",
+          "fixed_code": "When ($item['pihak_dipublikasikan'] ?? false) !== true, unset $item['pihak'] and $item['pihak_label'] before storing raw_payload (or omit storing raw_payload)."
+        }
+      ]
+    },
+    "severity": {
+      "likelihood": {
+        "score": "medium",
+        "reason": "Reachable by unauthenticated visitors via /api/public/jadwal-sidang whenever upstream SIPP supplies pihak alongside pihak_dipublikasikan: false."
+      },
+      "impact": {
+        "score": "high",
+        "reason": "Discloses protected court party identities that were explicitly suppressed from public court schedules."
+      },
+      "overall_severity": "medium"
+    },
+    "confidence": {
+      "score": "high",
+      "reason": "Complete source trace verified across mapper, repository, public resource, homepage service, and Next.js proxy, confirmed by a passing 6-assertion PHPUnit sandbox probe."
+    }
+  },
+  {
+    "verdict": "needs_validation",
+    "fingerprint": "status-public-setting-homepage-token-disclosure",
+    "title": "Setting::publicMap() lacks a sensitive-key filter and exposes status_page_token on public homepage/chrome if stored with is_public=true",
+    "description": "Setting::publicMap() returns every setting with is_public=true into GET /api/v1/public/homepage and GET /api/v1/public/chrome, and Next.js forwards homepage.settings raw to client components HomeScreen and NewsDetailScreen. SiteSettings::save() includes a 'status_page_enabled', 'status_page_token' => 'status' match arm and hardcodes is_public=true, while StatusControllerTest models status_page_token with is_public=true. However, no active form field in SiteSettings::form(), migration, or seeder currently inserts status_page_token with is_public=true, so exploitability depends on deployment database state.",
+    "claimed_root_cause": "Setting::publicMap() filters solely on is_public = true without excluding keys matching AuditLogger::isSensitiveSettingKey(), and SiteSettings::save() hardcodes 'is_public' => true for all saved settings including the 'status_page_token' group arm.",
+    "trace": [
+      {
+        "kind": "entrypoint",
+        "file": "backend/app/Filament/Pages/SiteSettings.php",
+        "line": 270,
+        "scope": "SiteSettings::save",
+        "description": "Maps 'status_page_enabled', 'status_page_token' => 'status' and hardcodes 'is_public' => true at line 274."
+      },
+      {
+        "kind": "propagation",
+        "file": "backend/app/Models/Setting.php",
+        "line": 62,
+        "scope": "Setting::publicMap",
+        "description": "Selects all rows with where('is_public', true) without excluding secret keys such as status_page_token."
+      },
+      {
+        "kind": "propagation",
+        "file": "backend/app/Services/HomepageService.php",
+        "line": 37,
+        "scope": "HomepageService::make",
+        "description": "Embeds Setting::publicMap() into the public homepage payload (mirrored by ChromeController::__invoke() at line 23)."
+      },
+      {
+        "kind": "sink",
+        "file": "frontend/src/lib/cms-mappers/home.ts",
+        "line": 54,
+        "scope": "mapHomeScreenData",
+        "description": "Passes raw settings object into client component HomeScreen (and frontend/src/app/(public)/_shared/create-post-detail-page.tsx:64 passes raw homepage?.settings into NewsDetailScreen), exposing any is_public=true token to anonymous visitors who can then authenticate to GET /api/v1/status (StatusController.php:25-28)."
+      }
+    ],
+    "evidence": [
+      {
+        "file": "backend/app/Models/Setting.php",
+        "line": 65,
+        "description": "Setting::publicMap() filters only ->where('is_public', true) with no sensitive-key denylist."
+      },
+      {
+        "file": "backend/app/Filament/Pages/SiteSettings.php",
+        "line": 274,
+        "description": "Hardcodes 'is_public' => true on updateOrCreate alongside 'status_page_enabled', 'status_page_token' => 'status' at line 270, though SiteSettings::form() (lines 83-229) has no input for status_page_token."
+      },
+      {
+        "file": "backend/tests/Feature/StatusControllerTest.php",
+        "line": 26,
+        "description": "Tests create status_page_token with 'is_public' => true."
+      },
+      {
+        "file": "frontend/src/lib/cms-mappers/home.ts",
+        "line": 54,
+        "description": "Includes raw settings: settings ?? {} in HomeScreenData passed to client component HomeScreen."
+      },
+      {
+        "file": "frontend/src/app/(public)/_shared/create-post-detail-page.tsx",
+        "line": 64,
+        "description": "Passes raw homepage?.settings into NewsDetailScreen."
+      }
+    ],
+    "blockers": [
+      "No migration, seeder, or active field in SiteSettings::form() (backend/app/Filament/Pages/SiteSettings.php lines 83-229) currently inserts status_page_token with is_public = true.",
+      "Although the conditional local PHPUnit probe passed (agents/h04-public-proj/artifacts/probe-status-token-public-setting.txt: OK, 1 test, 5 assertions), whether the deployed production settings table contains status_page_token (or any other sensitive key matching AuditLogger::isSensitiveSettingKey()) with is_public = 1 is deployment database state outside source."
+    ],
+    "validation_plan": {
+      "local": "Local PHPUnit probe (agents/h04-public-proj/artifacts/probe-status-token-public-setting.txt) already confirmed Setting::publicMap() and /api/v1/public/{homepage,chrome} disclose status_page_token and unlock GET /api/v1/status when is_public = true.",
+      "deployment": "Query the production settings table (SELECT key, is_public FROM settings WHERE key IN ('status_page_token', 'sipp_api_key', 'youtube_api_key') OR key REGEXP '(^|_)(key|secret|token|password)(_|$)') to verify no secret-bearing setting has is_public = 1, and add an AuditLogger::isSensitiveSettingKey() exclusion to Setting::publicMap()."
+    }
+  },
+  {
+    "verdict": "confirmed",
+    "fingerprint": "updater.bootstrap.invalid-token-invalidates-recovery",
+    "title": "Unauthenticated invalid-token POST permanently invalidates armed bootstrap recovery token",
+    "description": "The web-exposed bootstrap recovery runner (backend/recovery/bootstrap-v1.php) permanently invalidates an armed operation's single-use token record (setting state to 'invalidated' with reason 'claim_token_mismatch') on the first mismatched token submission. Because the endpoint is unauthenticated, has no rate limiting, enforces no minimum entropy on operation_id, and returns distinct status codes for unarmed (400), non-seeded (409), and armed mismatch (403) operations, any unauthenticated caller who knows or guesses operation_id can deny recovery with one POST request until the operator re-seeds out of band.",
+    "root_cause": "backend/recovery/bootstrap-v1.php:184-190 and packages/updater/src/V2/TokenClaim.php:119-125 treat any single constant-time token mismatch as terminal invalidation of the seeded operation record rather than throttling/rejecting bad guesses or enforcing high-entropy unguessable operation IDs and uniform error responses before mutating durable token state.",
+    "intended_behavior": "Failed token guesses from unauthenticated HTTP clients should be rejected (and rate-limited or bound to high-entropy unguessable operation identifiers with uniform error responses) without allowing a single unauthenticated request to permanently lock out the legitimate operator's recovery operation.",
+    "trace": [
+      {
+        "kind": "entrypoint",
+        "file": "backend/recovery/bootstrap-v1.php",
+        "line": 97,
+        "scope": "global HTTP POST handler",
+        "description": "Reads unauthenticated POST parameters token (>=32 bytes) and operation_id (matching /^[A-Za-z0-9._-]{1,128}$/ at line 111, no entropy minimum)."
+      },
+      {
+        "kind": "propagation",
+        "file": "backend/recovery/bootstrap-v1.php",
+        "line": 166,
+        "scope": "global HTTP POST handler",
+        "description": "Verifies operation record is in state 'seeded' (line 159) and acquires exclusive claim marker $controlRoot/tokens/$operationId.json.claim."
+      },
+      {
+        "kind": "sink",
+        "file": "backend/recovery/bootstrap-v1.php",
+        "line": 185,
+        "scope": "global HTTP POST handler",
+        "description": "On hash_equals mismatch, calls $tokenClaim->invalidate($operationId, 'claim_token_mismatch'), rewriting $controlRoot/tokens/$operationId.json to state='invalidated' (lines 702-713) so all subsequent valid-token requests fail with HTTP 409 (line 159)."
+      }
+    ],
+    "evidence": [
+      {
+        "file": "backend/recovery/bootstrap-v1.php",
+        "line": 111,
+        "description": "operation_id validation allows any 1-128 character [A-Za-z0-9._-] string with no minimum entropy."
+      },
+      {
+        "file": "backend/recovery/bootstrap-v1.php",
+        "line": 141,
+        "description": "Unarmed operation_id returns HTTP 400 ('Token not armed'), whereas non-seeded returns 409 (line 159) and armed mismatch returns 403 (line 187), acting as an existence/state oracle."
+      },
+      {
+        "file": "backend/recovery/bootstrap-v1.php",
+        "line": 184,
+        "description": "First mismatched token calls $tokenClaim->invalidate($operationId, 'claim_token_mismatch') and returns 403; retry with the real token hits line 159 and returns 409."
+      },
+      {
+        "file": "packages/updater/src/V2/TokenClaim.php",
+        "line": 119,
+        "description": "TokenClaim::claim() mirrors the same immediate transition to TokenState::Invalidated on mismatch and leaves the .claim marker on disk."
+      }
+    ],
+    "conditions": [
+      {
+        "kind": "authentication_level",
+        "description": "Exploitable by an unauthenticated internet user while bootstrap-v1.php is uploaded and an operation token is in 'seeded' state."
+      },
+      {
+        "kind": "data_state",
+        "description": "Attacker must know or guess the armed operation_id (TokenClaim::seed() and bootstrap-v1.php impose no entropy floor on operator-chosen operation IDs)."
+      }
+    ],
+    "execution": {
+      "attacker_perspective": "Unauthenticated remote HTTP client sending a single POST request to /bootstrap-v1.php with a known or guessed operation_id and a dummy 32-character token.",
+      "payloads": [
+        "mode=install&operation_id=bootstrap-probe-1&token=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      ],
+      "instructions": [
+        "Arm a token record in $controlRoot/tokens/<operation_id>.json with state='seeded' and a 32+ byte expected token digest.",
+        "Send POST /bootstrap-v1.php with mode=install, the target operation_id, and any 32-character dummy token.",
+        "Observe HTTP 403 and token record state transitioning to 'invalidated'; subsequent POST with the genuine operator token fails with HTTP 409."
+      ],
+      "observed_result": "Passed sandbox PHPUnit probe test 1 in agents/h17-runners/artifacts/bootstrap-recovery-probe.txt (BootstrapRecoveryProbeTest test 1 passed, verifying invalid-token-invalidates transitions the seeded token record to invalidated and blocks subsequent valid-token claim)."
+    },
+    "remediation": {
+      "strategy": "Do not permanently invalidate a seeded operation token on the first unauthenticated mismatch; instead rate-limit failed attempts per operation/IP or enforce an unguessable high-entropy operation_id (in both TokenClaim::seed() and bootstrap-v1.php) alongside constant-time rejection with uniform 403 responses.",
+      "code_changes": [
+        {
+          "file_name": "backend/recovery/bootstrap-v1.php",
+          "fixed_code": "Enforce minimum operation_id entropy, return uniform HTTP 403 for unknown/invalid/already-claimed tokens, and rate-limit failed attempts rather than invalidating on the first mismatch."
+        },
+        {
+          "file_name": "packages/updater/src/V2/TokenClaim.php",
+          "fixed_code": "Enforce minimum operation_id entropy in seed() and avoid immediately transitioning to TokenState::Invalidated on a single unauthenticated mismatch."
+        }
+      ]
+    },
+    "severity": {
+      "likelihood": {
+        "score": "low",
+        "reason": "Requires bootstrap-v1.php to be actively deployed in seeded state and the attacker to know or guess the operation_id."
+      },
+      "impact": {
+        "score": "medium",
+        "reason": "Denies recovery/rollback execution for the armed operation until the operator manually re-seeds a new operation and token out of band."
+      },
+      "overall_severity": "low"
+    },
+    "confidence": {
+      "score": "high",
+      "reason": "Directly verified in backend/recovery/bootstrap-v1.php:111-190,702-713 and packages/updater/src/V2/TokenClaim.php:82-125, confirmed by passing test 1 in bootstrap-recovery-probe.txt."
+    }
+  },
+  {
+    "verdict": "needs_validation",
+    "fingerprint": "updater.bootstrap.public-html-stage-snapshot-in-docroot",
+    "title": "BootstrapService, StagePhase, ActivatePhase, and bootstrap-v1.php place stage, snapshot, and mutable-backup trees containing .env and storage inside public_html in public-html layout",
+    "description": "Although LayoutMap::updaterNamespace() (stageRootFor/snapshotRootFor/quarantineRootFor) defines an out-of-web-root release namespace (<parent-of-public_html>/.web-cms-releases) specifically so complete backend/vendor/secret trees never land under public_html, backend/recovery/bootstrap-v1.php, packages/updater/src/V2/BootstrapService.php, StagePhase::stageCombinedBackend(), and ActivatePhase::backendCutover() bypass LayoutMap::updaterNamespace() and compute dirname($backendPath). In the public-html layout (where backendPath is public_html/src and public_html/ is the web document root), these paths create backend-cutover-extract-*, backend.bootstrap-stage.<op>, backend.pre-bootstrap.<op>, backend.bootstrap-aside.<op>, backend.cutover-stage.<op>, backend.pre-cutover.<op>, and backend.rollback-mutable.<op> directly inside public_html/, copying .env and storage/ into directories not denied by ops/bootstrap/public-html-htaccess.txt.",
+    "claimed_root_cause": "backend/recovery/bootstrap-v1.php (lines 237, 293, 312, 423, 429), packages/updater/src/V2/BootstrapService.php (lines 167-169, 219-221, 342, 558-561, 611), packages/updater/src/V2/Phases/StagePhase.php (lines 650-651, 668), and packages/updater/src/V2/Phases/ActivatePhase.php (lines 146, 202, 271, 497) hardcode dirname($backendPath) for backend extract, stage, snapshot, aside, and mutable-backup directories instead of resolving LayoutMap::updaterNamespace(), while ops/bootstrap/public-html-htaccess.txt only denies ^src/, ^artisan, and ^composer.(json|lock)$.",
+    "trace": [
+      {
+        "kind": "entrypoint",
+        "file": "backend/recovery/bootstrap-v1.php",
+        "line": 237,
+        "scope": "install/rollback handler",
+        "description": "Sets $parent = dirname($backendPath), which in public-html layout (backendPath = <home>/public_html/src) resolves to the web document root <home>/public_html."
+      },
+      {
+        "kind": "propagation",
+        "file": "backend/recovery/bootstrap-v1.php",
+        "line": 293,
+        "scope": "install handler",
+        "description": "Creates $stageDir = $parent.'/backend.bootstrap-stage.'.$operationId inside public_html and calls copy_mutable_state() (line 303), copying .env and storage/ into $stageDir; also places backend.pre-bootstrap.<op> (line 312) and backend.bootstrap-aside.<op> (line 429) in $parent."
+      },
+      {
+        "kind": "propagation",
+        "file": "packages/updater/src/V2/BootstrapService.php",
+        "line": 167,
+        "scope": "BootstrapService::stage",
+        "description": "Computes $parent = $this->paths->normalize(dirname($backend)) in stage(), swap() (line 219), reconcileCombinedSwap() (line 342), and rollback() (lines 558, 611), mirrored by StagePhase::stageCombinedBackend() (lines 650-651, 668) and ActivatePhase::backendCutover() (lines 146, 202, 271, 497), placing backend extract, stage, snapshot, aside, and mutable-backup trees containing .env and storage/ directly inside public_html."
+      },
+      {
+        "kind": "sink",
+        "file": "ops/bootstrap/public-html-htaccess.txt",
+        "line": 27,
+        "scope": "public_html/.htaccess",
+        "description": "public_html/.htaccess only denies ^src/, ^artisan, and ^composer.(json|lock)$ (lines 9-11) and bypasses index.php for existing files (!-f, line 28), leaving backend.* stage/snapshot/aside/mutable-backup trees inside public_html unprotected by .htaccess."
+      }
+    ],
+    "evidence": [
+      {
+        "file": "packages/updater/src/V2/LayoutMap.php",
+        "line": 181,
+        "description": "LayoutMap::updaterNamespace() and publicHtmlReleaseNamespace() (lines 400-427) enforce that public-html stage/snapshot/quarantine trees live in <parent-of-public_html>/.web-cms-releases outside public_html."
+      },
+      {
+        "file": "backend/recovery/bootstrap-v1.php",
+        "line": 807,
+        "description": "copy_mutable_state() copies $backendPath/.env and $backendPath/storage into $stageDir under dirname($backendPath)."
+      },
+      {
+        "file": "packages/updater/src/V2/BootstrapService.php",
+        "line": 611,
+        "description": "BootstrapService::rollback() creates $parent.'/backend.rollback-mutable.'.$operationId and preserves .env and storage/ inside it."
+      },
+      {
+        "file": "packages/updater/src/V2/Phases/StagePhase.php",
+        "line": 650,
+        "description": "stageCombinedBackend() computes $parent = dirname($this->layout->backendPath()) for both $stageDir (line 651) and $extractRoot (line 668)."
+      },
+      {
+        "file": "ops/bootstrap/public-html-htaccess.txt",
+        "line": 9,
+        "description": "Root public_html .htaccess blocks only ^src/, ^artisan, and ^composer.(json|lock)$."
+      }
+    ],
+    "blockers": [
+      "Both linked sandbox probes failed (agents/h17-runners/artifacts/bootstrap-recovery-probe.txt failed at line 118 with exit=1 because uploads_root resolved to public_html/bootstrap-uploads instead of cpanel-home/bootstrap-uploads; agents/h16-updater-engine/artifacts/public-html-backend-staging.txt failed at line 98 with exit=1), so no passing sandbox probe currently exists to confirm locally."
+    ],
+    "validation_plan": {
+      "local": "Fix and re-run the PHPUnit sandbox probes (BootstrapRecoveryProbeTest and PublicHtmlBackendStagingProbeTest) so all assertions pass cleanly and demonstrate public-html stage, snapshot, aside, and mutable-backup directories with .env landing inside public_html/.",
+      "deployment": "Verify whether the production deployment uses the public-html layout (UPDATER_BACKEND_PATH=<home>/public_html/src) and whether Apache/LiteSpeed serves dotfiles or backend.* directories under public_html/."
+    }
+  },
+  {
+    "verdict": "needs_validation",
+    "fingerprint": "visitors.proxy.unbounded-rate-limit-keys",
+    "title": "POST /api/visitors trusts client-supplied CF-Connecting-IP and X-Forwarded-For headers without trusted-proxy verification",
+    "description": "Although hitsByIp in frontend/src/app/api/visitors/route.ts is bounded to MAX_TRACKED_IPS = 10_000 with LRU eviction, clientIp() unconditionally reads cf-connecting-ip, then the leftmost element of x-forwarded-for, then x-real-ip without checking whether the request arrived via a trusted reverse proxy. The passing local Vitest probe (visitors-header-spoofing-bypass.txt) confirmed that rotating cf-connecting-ip or leftmost x-forwarded-for bypasses the 60/min limit (returning 202 after fixed IP hit 429) and forwards spoofed clientIp values to trackVisitor() (which feeds backend VisitorStatsService::clientIp() via X-Visitor-IP). However, whether external clients can reach the Node origin without Cloudflare overwriting CF-Connecting-IP (or via an appending proxy without header stripping) is a deployment-time network configuration fact outside the repository.",
+    "claimed_root_cause": "clientIp() in frontend/src/app/api/visitors/route.ts (lines 59-67) trusts cf-connecting-ip, x-forwarded-for.split(',')[0], and x-real-ip unconditionally without verifying trusted-proxy provenance or reading the rightmost proxy-appended address.",
+    "trace": [
+      {
+        "kind": "entrypoint",
+        "file": "frontend/src/app/api/visitors/route.ts",
+        "line": 59,
+        "scope": "clientIp",
+        "description": "Reads cf-connecting-ip, then x-forwarded-for.split(',')[0], then x-real-ip without validating a trusted proxy peer."
+      },
+      {
+        "kind": "propagation",
+        "file": "frontend/src/app/api/visitors/route.ts",
+        "line": 25,
+        "scope": "rateLimited",
+        "description": "Keys the 60/min per-IP rate limiter and 10,000-entry LRU map directly by the unverified header value."
+      },
+      {
+        "kind": "propagation",
+        "file": "frontend/src/app/api/visitors/route.ts",
+        "line": 116,
+        "scope": "POST",
+        "description": "Forwards safeClientIp(ip) in X-Visitor-IP over signed trackVisitor() to the Laravel backend."
+      },
+      {
+        "kind": "sink",
+        "file": "backend/app/Services/Visitors/VisitorStatsService.php",
+        "line": 138,
+        "scope": "VisitorStatsService::clientIp",
+        "description": "Uses X-Visitor-IP (when valid IP syntax) to compute ipPseudonym() and sessionHash() for unique visitor counts."
+      }
+    ],
+    "evidence": [
+      {
+        "file": "frontend/src/app/api/visitors/route.ts",
+        "line": 59,
+        "description": "clientIp(request) prioritizes cf-connecting-ip -> x-forwarded-for[0] -> x-real-ip with no trusted proxy verification."
+      },
+      {
+        "file": "frontend/src/app/api/visitors/route.ts",
+        "line": 29,
+        "description": "Once hitsByIp.size >= 10_000, new distinct header keys evict oldest tracked entries (LRU)."
+      },
+      {
+        "file": "backend/app/Services/Visitors/VisitorStatsService.php",
+        "line": 138,
+        "description": "Backend trusts X-Visitor-IP from the signed Next.js request for sessionHash() (line 77) and ipPseudonym() (line 92)."
+      },
+      {
+        "file": "backend/routes/api.php",
+        "line": 285,
+        "description": "Backend POST /api/v1/public/visitors applies throttle:10,1 per backend-observed client IP (the Next.js server IP), bounding downstream write volume even if the Next.js limiter is bypassed."
+      }
+    ],
+    "blockers": [
+      "Deployed edge/reverse-proxy header stripping and origin firewall isolation (whether Cloudflare or cPanel/LiteSpeed overwrites CF-Connecting-IP and blocks direct-to-origin HTTP traffic on every reachable path) are outside the source repository; local Vitest probe (visitors-header-spoofing-bypass.txt) already passed."
+    ],
+    "validation_plan": {
+      "local": "Already verified via passing Vitest probe agents/h07-fe-handlers/artifacts/visitors-header-spoofing-bypass.txt (fixed_ip_61=429, spoofed_cf=202:198.51.100.1, spoofed_xff=202:198.51.100.2).",
+      "deployment": "Inspect edge/cPanel proxy rules and origin firewalling to verify whether direct-to-origin HTTP traffic is blocked and whether CF-Connecting-IP / X-Forwarded-For cannot be injected by external clients."
+    }
+  },
+  {
+    "verdict": "confirmed",
+    "fingerprint": "web-cms/status/health-check-raw-error-and-path-disclosure",
+    "title": "HealthCheckService leaks raw exception details and storage path via status payload",
+    "description": "HealthCheckService::checkDatabase(), checkCache(), and checkDisk() embed raw Throwable::getMessage() strings into the 'error' field (cached for 60 seconds), and checkDisk() returns the absolute server filesystem path from storage_path() in 'disk.path'. When the opt-in status page is enabled and STATUS_PAGE_TOKEN is configured, the unauthenticated public Next.js page /status automatically attaches STATUS_PAGE_TOKEN server-side via fetchStatusState() and renders db.error, cache.error, and disk.error verbatim into public HTML for anonymous visitors.",
+    "root_cause": "HealthCheckService::checkDatabase() (line 103), checkCache() (line 133), and checkDisk() (lines 178, 187, 195, 205-206) return raw $e->getMessage() exception strings and absolute storage_path() in the /api/v1/status JSON payload instead of restricting internal diagnostics to server logs, and frontend/src/app/(public)/status/page.tsx (lines 122-123, 137-138, 160-161) renders those error fields verbatim to unauthenticated visitors.",
+    "intended_behavior": "Public status responses and the /status page should expose only sanitized, generic health states (e.g. 'unhealthy' or a generic failure message) and omit internal exception messages and absolute server filesystem paths, keeping raw exception details in server-side logs only.",
+    "trace": [
+      {
+        "kind": "entrypoint",
+        "file": "backend/app/Http/Controllers/Api/V1/Public/StatusController.php",
+        "line": 35,
+        "scope": "StatusController::__invoke",
+        "description": "After checking status_page_enabled and X-Status-Token (supplied automatically by Next.js /status via STATUS_PAGE_TOKEN), returns HealthCheckService::all() as JSON."
+      },
+      {
+        "kind": "propagation",
+        "file": "backend/app/Services/SystemHealth/HealthCheckService.php",
+        "line": 103,
+        "scope": "HealthCheckService::checkDatabase",
+        "description": "Catches Throwable and embeds raw $e->getMessage() into cached db.error (same pattern in checkCache at line 133 and checkDisk at line 206, plus storage_path() in disk.path at lines 178, 187, 195, 205)."
+      },
+      {
+        "kind": "propagation",
+        "file": "frontend/src/lib/status-fetch.ts",
+        "line": 57,
+        "scope": "fetchStatusState",
+        "description": "Server-side fetch attaches process.env.STATUS_PAGE_TOKEN in X-Status-Token to GET /api/v1/status and returns the parsed StatusResponse to the public /status route."
+      },
+      {
+        "kind": "sink",
+        "file": "frontend/src/app/(public)/status/page.tsx",
+        "line": 123,
+        "scope": "StatusPage",
+        "description": "Renders db.error (line 123), cache.error (line 138), and disk.error (line 161) verbatim into unauthenticated public HTML."
+      }
+    ],
+    "evidence": [
+      {
+        "file": "backend/app/Services/SystemHealth/HealthCheckService.php",
+        "line": 103,
+        "description": "checkDatabase() returns 'error' => $e->getMessage() inside Cache::remember('status:db', 60, ...)."
+      },
+      {
+        "file": "backend/app/Services/SystemHealth/HealthCheckService.php",
+        "line": 133,
+        "description": "checkCache() returns 'error' => $e->getMessage() inside Cache::remember('status:cache', 60, ...)."
+      },
+      {
+        "file": "backend/app/Services/SystemHealth/HealthCheckService.php",
+        "line": 178,
+        "description": "checkDisk() sets $path = storage_path() and returns it in 'path' (lines 187, 195, 205) alongside raw $e->getMessage() (line 206)."
+      },
+      {
+        "file": "frontend/src/app/(public)/status/page.tsx",
+        "line": 122,
+        "description": "Public StatusPage renders {db.error}, {cache.error} (line 137), and {disk.error} (line 160) to unauthenticated users."
+      }
+    ],
+    "conditions": [
+      {
+        "kind": "system_configuration",
+        "description": "The opt-in status page feature is enabled (Setting status_page_enabled=true) with a matching status_page_token / STATUS_PAGE_TOKEN configured."
+      },
+      {
+        "kind": "environmental_dependency",
+        "description": "A database, cache, or disk check throws a Throwable during a health probe window (cached for 60 seconds) for raw error disclosure; disk.path is returned on every /api/v1/status call."
+      }
+    ],
+    "execution": {
+      "attacker_perspective": "Unauthenticated internet visitor requesting GET /status on the Next.js frontend during a DB/cache/disk failure, or a client with the status token querying GET /api/v1/status.",
+      "payloads": [
+        "GET /status",
+        "GET /api/v1/status with header X-Status-Token: <status_page_token>"
+      ],
+      "instructions": [
+        "Enable status_page_enabled=true and configure status_page_token.",
+        "Trigger a controlled DB query failure on SELECT 1 AS alive in HealthCheckService::checkDatabase().",
+        "Request GET /api/v1/status with X-Status-Token (or GET /status on the frontend) and observe the raw exception message in db.error and absolute storage_path() in disk.path."
+      ],
+      "observed_result": "Passing sandbox PHPUnit probe (agents/h05-public-misc/artifacts/status-error-disclosure-probe.txt, OK 1 test, 4 assertions) returned RESULT: db_status=unhealthy db_error_leaked=true disk_path=/target/backend/storage."
+    },
+    "remediation": {
+      "strategy": "Log raw exception messages server-side only (already done via Log::warning) and return generic error codes/messages (or omit 'error' and 'disk.path') from HealthCheckService and /status.",
+      "code_changes": [
+        {
+          "file_name": "backend/app/Services/SystemHealth/HealthCheckService.php",
+          "fixed_code": "Replace 'error' => $e->getMessage() in checkDatabase(), checkCache(), and checkDisk() with a generic message such as 'Database check failed', 'Cache check failed', and 'Disk check failed', and remove 'path' => $path from checkDisk() responses."
+        }
+      ]
+    },
+    "severity": {
+      "likelihood": {
+        "score": "low",
+        "reason": "Requires the opt-in status page to be enabled and a transient DB/cache/disk exception to occur for raw error disclosure."
+      },
+      "impact": {
+        "score": "low",
+        "reason": "Discloses internal backend exception messages (such as database host/driver/query details) to unauthenticated public visitors and leaks the absolute server storage path in the status API."
+      },
+      "overall_severity": "low"
+    },
+    "confidence": {
+      "score": "high",
+      "reason": "Verified directly in backend/frontend source and independently confirmed by the passing sandbox PHPUnit probe (4 assertions)."
+    }
+  },
+  {
+    "verdict": "confirmed",
+    "fingerprint": "wordpress-import:featured-media-public-disk-guard-gap",
+    "title": "WordPress featured media import writes un-sniffed bytes and blocklisted extensions to the public disk",
+    "description": "While WordPressMediaImporter::resolveMediaRef() sniffs magic bytes via finfo, routes verified PDFs to private local storage, and enforces isSafeStoredExtension(), the sibling method WordPressMediaImporter::downloadFeaturedMedia() omits body sniffing (calling extractImageMime with $body = null), falls back to the untrusted JSON _embedded.wp:featuredmedia.0.mime_type field, skips isSafeStoredExtension(), and writes arbitrary upstream bytes with an upstream-controlled filename extension (such as .svg, .html, or .php) directly to the web-served public disk. Even when ops/bootstrap/storage-htaccess.txt is deployed, it only denies server-side script extensions (.php, .phtml, .phar, .cgi, .pl, .py, .sh) and does not block .svg or .html, leaving stored XSS reachable from /storage/imports/wordpress/.",
+    "root_cause": "In backend/app/Support/Imports/WordPress/WordPressMediaImporter.php (lines 391-403), downloadFeaturedMedia() calls extractImageMime($response->header('Content-Type')) without passing $body (skipping finfo magic-byte sniffing in WordPressImportContext.php:160), falls back to untrusted JSON $meta['mime_type'], omits $this->ctx->isSafeStoredExtension($path), and writes directly to Storage::disk('public')->put($path, $body) without restricting featuredMediaUrl() to sourceHost via classifyUrlScope().",
+    "intended_behavior": "downloadFeaturedMedia() should enforce the same AUD-17 content-safety controls as resolveMediaRef(): sniff actual response bytes with finfo, reject non-image bodies and unsafe extensions (including .svg, .html, .php) via isSafeStoredExtension(), and avoid trusting upstream JSON mime_type or unverified extensions on the public disk.",
+    "trace": [
+      {
+        "kind": "entrypoint",
+        "file": "backend/routes/api.php",
+        "line": 175,
+        "scope": "POST /api/v1/admin/wordpress-import/import-media",
+        "description": "Dispatches ImportWordPressMedia job (or CLI wordpress:import-rest at ImportWordPressRestContent.php:31) with no_media=false when WORDPRESS_IMPORT_ENABLED=true."
+      },
+      {
+        "kind": "propagation",
+        "file": "backend/app/Support/Imports/WordPress/WordPressPostImporter.php",
+        "line": 163,
+        "scope": "WordPressPostImporter::importPost",
+        "description": "Extracts _embedded.wp:featuredmedia.0 URL via featuredMediaUrl() (without sourceHost scope filtering) and invokes downloadFeaturedMedia() with untrusted _embedded mime_type metadata."
+      },
+      {
+        "kind": "sink",
+        "file": "backend/app/Support/Imports/WordPress/WordPressMediaImporter.php",
+        "line": 401,
+        "scope": "WordPressMediaImporter::downloadFeaturedMedia",
+        "description": "Validates only Content-Type header or JSON mime_type (lines 391-392), skips finfo magic-byte sniffing and isSafeStoredExtension(), and writes raw upstream bytes with upstream extension directly to Storage::disk('public')->put($path, $body)."
+      }
+    ],
+    "evidence": [
+      {
+        "file": "backend/app/Support/Imports/WordPress/WordPressMediaImporter.php",
+        "line": 391,
+        "description": "extractImageMime($response->header('Content-Type')) omits the $body argument, bypassing finfo magic-byte verification."
+      },
+      {
+        "file": "backend/app/Support/Imports/WordPress/WordPressMediaImporter.php",
+        "line": 392,
+        "description": "Falls back to $meta['mime_type'] from untrusted WordPress JSON _embedded metadata."
+      },
+      {
+        "file": "backend/app/Support/Imports/WordPress/WordPressMediaImporter.php",
+        "line": 401,
+        "description": "Writes directly to Storage::disk('public')->put($path, $body) without calling isSafeStoredExtension($path)."
+      },
+      {
+        "file": "ops/bootstrap/storage-htaccess.txt",
+        "line": 11,
+        "description": "Public storage .htaccess blocks script extensions (.php, .phtml, .phar, .cgi, .pl, .py, .sh) but allows .svg and .html files to be served directly."
+      }
+    ],
+    "conditions": [
+      {
+        "kind": "system_configuration",
+        "description": "WORDPRESS_IMPORT_ENABLED=true (default false in backend/config/services.php:47) and media-enabled import is run via ImportWordPressMedia queue job or wordpress:import-rest CLI."
+      },
+      {
+        "kind": "authorization_role",
+        "description": "An admin_it operator triggers a media-enabled WordPress import against a compromised or untrusted WordPress REST endpoint or embedded featured-media host."
+      }
+    ],
+    "execution": {
+      "attacker_perspective": "Compromised WordPress REST source (or attacker-controlled host referenced in _embedded.wp:featuredmedia.0.source_url) serving malicious .svg/.html/.php payloads with a spoofed image/jpeg Content-Type or _embedded.mime_type during a media-enabled import.",
+      "payloads": [
+        "_embedded.wp:featuredmedia.0.source_url = https://source.example/wp-content/uploads/2026/08/payload.svg with Content-Type: image/jpeg and SVG+script body",
+        "_embedded.wp:featuredmedia.0.source_url = https://source.example/wp-content/uploads/2026/08/shell.php with Content-Type: image/jpeg and PHP body"
+      ],
+      "instructions": [
+        "Enable WORDPRESS_IMPORT_ENABLED=true and mock a WordPress REST post response whose _embedded.wp:featuredmedia.0 points to .svg and .php URLs returning non-image payloads with Content-Type: image/jpeg.",
+        "Run WordPressRestImporter::import() with no_media=false.",
+        "Inspect Storage::disk('public') and MediaFile records to verify both the .svg and .php files were written to the public disk."
+      ],
+      "observed_result": "Passing sandbox PHPUnit probe (agents/h14-integrations/artifacts/wp-featured-media-disk-guard.txt, OK 1 test, 2 assertions, phpunit_exit=0) output: SVG_PUBLIC=true PHP_PUBLIC=true MEDIA_COUNT=2."
+    },
+    "remediation": {
+      "strategy": "Apply the same content-validation and extension-denylist guards in downloadFeaturedMedia() as in resolveMediaRef(): pass $body to extractImageMime(), remove the untrusted $meta['mime_type'] fallback, reject unsafe extensions via isSafeStoredExtension($path) before writing to Storage::disk('public'), and restrict featured media URLs via classifyUrlScope().",
+      "code_changes": [
+        {
+          "file_name": "backend/app/Support/Imports/WordPress/WordPressMediaImporter.php",
+          "fixed_code": "In downloadFeaturedMedia(), read $body = $response->body() before MIME validation, call $mime = $this->ctx->extractImageMime($response->header('Content-Type'), $body) without falling back to $meta['mime_type'], and abort (return null) if $mime === null or ! $this->ctx->isSafeStoredExtension($path)."
+        }
+      ]
+    },
+    "severity": {
+      "likelihood": {
+        "score": "low",
+        "reason": "WordPress import is gated off by default (WORDPRESS_IMPORT_ENABLED=false), restricted to admin_it, and requires a compromised or malicious upstream WordPress response during a media-enabled import."
+      },
+      "impact": {
+        "score": "high",
+        "reason": "Writes arbitrary .svg/.html files directly to the web-served public disk (enabling stored XSS even with storage-htaccess.txt active) and writes .php files to the public disk (potential RCE on hosts where .htaccess is not enforced)."
+      },
+      "overall_severity": "medium"
+    },
+    "confidence": {
+      "score": "high",
+      "reason": "Verified directly in WordPressMediaImporter.php and WordPressImportContext.php and independently confirmed by the passing sandbox PHPUnit probe (SVG_PUBLIC=true, PHP_PUBLIC=true)."
+    }
+  },
+  {
+    "verdict": "needs_validation",
+    "fingerprint": "wordpress-import:unbounded-response-buffering",
+    "title": "WordPress REST and media importer buffers HTTP responses in memory and trusts unbounded X-WP-TotalPages pagination",
+    "description": "WordPressImportContext::http() issues buffered HTTP GET requests (timeout 60s, retry 2) with no stream, sink, Content-Length check, or CURLOPT_MAXFILESIZE cap. probeImage() performs a full GET instead of HEAD before resolveMediaRef() fetches the same canonical URL a second time, and both resolveMediaRef() and downloadFeaturedMedia() hold the full response body in PHP memory and write it to disk without enforcing a size cap. Additionally, WordPressRestImporter::import() loops until $page <= (int) $totalPages from the remote X-WP-TotalPages header when limit is omitted (allowed on /import-media), while ImportWordPressMedia holds a 1800s cache lock. The local PHPUnit probe (wp-unbounded-buffering.txt) passed (HAS_SIZE_BOUND=false, PAGES_REQUESTED=3), confirming the code-level absence of bounds, but actual OOM/disk-exhaustion impact depends on deployed PHP memory_limit, cPanel disk quota, and worker process isolation.",
+    "claimed_root_cause": "WordPressImportContext::http() (lines 48-57) and WordPressMediaImporter (lines 157-162, 344, 386-399) perform unstreamed, uncapped GET buffering via $response->body(), and WordPressRestImporter::import() (lines 156, 182, 201, 227) accepts arbitrary upstream X-WP-TotalPages values when $limit is null.",
+    "trace": [
+      {
+        "kind": "entrypoint",
+        "file": "backend/routes/api.php",
+        "line": 171,
+        "scope": "v1/admin/wordpress-import",
+        "description": "Admin IT triggers /analyze, /dry-run, /import, or /import-media (where limit is nullable at WordPressImportController.php:161) when WORDPRESS_IMPORT_ENABLED=true."
+      },
+      {
+        "kind": "propagation",
+        "file": "backend/app/Support/Imports/WordPressRestImporter.php",
+        "line": 156,
+        "scope": "WordPressRestImporter::import",
+        "description": "Reads untrusted X-WP-TotalPages header and loops while $page <= (int) $totalPages (line 182; pages loop at lines 201, 227) when $limit is null."
+      },
+      {
+        "kind": "propagation",
+        "file": "backend/app/Support/Imports/WordPress/WordPressMediaImporter.php",
+        "line": 344,
+        "scope": "WordPressMediaImporter::probeImage",
+        "description": "Fetches full response body via GET solely to inspect Content-Type, then discards body before resolveMediaRef() fetches it again."
+      },
+      {
+        "kind": "sink",
+        "file": "backend/app/Support/Imports/WordPress/WordPressImportContext.php",
+        "line": 52,
+        "scope": "WordPressImportContext::http",
+        "description": "Buffers full response body in memory without stream, sink, or CURLOPT_MAXFILESIZE, and retries twice on failure."
+      }
+    ],
+    "evidence": [
+      {
+        "file": "backend/app/Support/Imports/WordPress/WordPressImportContext.php",
+        "line": 52,
+        "description": "http() sets timeout(60) and retry(2, 250) with no stream, sink, Content-Length check, or CURLOPT_MAXFILESIZE."
+      },
+      {
+        "file": "backend/app/Support/Imports/WordPress/WordPressMediaImporter.php",
+        "line": 162,
+        "description": "resolveMediaRef() buffers full $response->body() into memory, passes it to finfo::buffer(), and writes to Storage without a size check."
+      },
+      {
+        "file": "backend/app/Support/Imports/WordPress/WordPressMediaImporter.php",
+        "line": 344,
+        "description": "probeImage() executes full GET rather than HEAD/streamed probe."
+      },
+      {
+        "file": "backend/app/Support/Imports/WordPressRestImporter.php",
+        "line": 182,
+        "description": "Pagination loop condition $page <= (int) $totalPages is driven by remote X-WP-TotalPages header when $limit is null."
+      },
+      {
+        "file": "backend/app/Jobs/ImportWordPressMedia.php",
+        "line": 43,
+        "description": "Holds Cache::lock('wordpress-media-import', 1800) across the import; a fatal OOM leaves the lock stuck until TTL expiry."
+      }
+    ],
+    "blockers": [
+      "While the local PHPUnit probe (agents/h14-integrations/artifacts/wp-unbounded-buffering.txt) passed and confirmed HAS_SIZE_BOUND=false and PAGES_REQUESTED=3, actual memory exhaustion, PHP-FPM/queue worker crash, and disk exhaustion thresholds depend on deployed PHP memory_limit, cPanel disk quota, and worker process isolation (outside source), plus WORDPRESS_IMPORT_ENABLED=true."
+    ],
+    "validation_plan": {
+      "local": "Already verified via passing PHPUnit probe agents/h14-integrations/artifacts/wp-unbounded-buffering.txt (HAS_SIZE_BOUND=false, PAGES_REQUESTED=3).",
+      "deployment": "Check production PHP memory_limit, cPanel account disk quota, and queue worker restart/supervision behavior during migration windows when WORDPRESS_IMPORT_ENABLED=true."
+    }
+  },
+  {
+    "verdict": "needs_validation",
+    "fingerprint": "wordpress-import:unpinned-outbound-fetch",
+    "title": "WordPress REST importer validates base_url and same-host media URLs without pinning resolved IPs via CURLOPT_RESOLVE",
+    "description": "WordPressImportController validates base_url using SafeOutboundUrl::validate() and discards the resolved IP addresses. All subsequent REST API requests in WordPressRestImporter/WordPressPostImporter (including deferred ImportWordPressMedia queue jobs) use WordPressImportContext::http(), which sets allow_redirects => false without CURLOPT_RESOLVE. Furthermore, WordPressImportContext::assertSafeMediaUrl() bypasses SafeOutboundUrl::fetchOptions() for URLs on sourceHost, enabling allow_redirects with an unpinned on_redirect DNS check and leaving a DNS-rebinding TOCTOU window open. The local PHPUnit probe (wp-unpinned-outbound-fetch.txt) passed (HTTP_PIN=false, SAME_HOST_PIN=false, SAME_HOST_REDIRECTS=true), confirming the missing pins in code, while actual DNS-rebinding SSRF exploitability depends on runtime DNS resolver caching, cPanel egress isolation, and WORDPRESS_IMPORT_ENABLED=true.",
+    "claimed_root_cause": "WordPressImportController::validateImportBaseUrl() (line 204) calls SafeOutboundUrl::validate() rather than passing CURLOPT_RESOLVE into WordPressRestImporter/ImportWordPressMedia, WordPressImportContext::http() (lines 48-57) never configures CURLOPT_RESOLVE, and WordPressImportContext::assertSafeMediaUrl() (lines 138-149) short-circuits before SafeOutboundUrl::fetchOptions() when the host matches $this->sourceHost.",
+    "trace": [
+      {
+        "kind": "entrypoint",
+        "file": "backend/routes/api.php",
+        "line": 170,
+        "scope": "v1/admin/wordpress-import",
+        "description": "Admin IT submits base_url to /analyze, /dry-run, /import, or /import-media (when WORDPRESS_IMPORT_ENABLED=true)."
+      },
+      {
+        "kind": "propagation",
+        "file": "backend/app/Http/Controllers/Api/V1/Admin/WordPressImportController.php",
+        "line": 204,
+        "scope": "WordPressImportController::validateImportBaseUrl",
+        "description": "Calls SafeOutboundUrl::validate($baseUrl) only for side-effect validation and discards resolved addresses; importMedia() dispatches ImportWordPressMedia for deferred execution."
+      },
+      {
+        "kind": "propagation",
+        "file": "backend/app/Support/Imports/WordPressRestImporter.php",
+        "line": 145,
+        "scope": "WordPressRestImporter::import",
+        "description": "Fetches /wp-json/wp/v2/posts (and categories/tags/pages in WordPressPostImporter) via $ctx->http() without CURLOPT_RESOLVE."
+      },
+      {
+        "kind": "sink",
+        "file": "backend/app/Support/Imports/WordPress/WordPressImportContext.php",
+        "line": 138,
+        "scope": "WordPressImportContext::assertSafeMediaUrl",
+        "description": "For same-host media URLs, returns allow_redirects with on_redirect => SafeOutboundUrl::validate() and omits CURLOPT_RESOLVE, leaving initial and redirected media connections unpinned."
+      }
+    ],
+    "evidence": [
+      {
+        "file": "backend/app/Http/Controllers/Api/V1/Admin/WordPressImportController.php",
+        "line": 204,
+        "description": "SafeOutboundUrl::validate($baseUrl) result is discarded; resolved IPs are not pinned for importer HTTP calls."
+      },
+      {
+        "file": "backend/app/Support/Imports/WordPress/WordPressImportContext.php",
+        "line": 52,
+        "description": "http() sets timeout, retry, acceptJson, and allow_redirects=false with no CURLOPT_RESOLVE."
+      },
+      {
+        "file": "backend/app/Support/Imports/WordPress/WordPressImportContext.php",
+        "line": 138,
+        "description": "assertSafeMediaUrl() skips SafeOutboundUrl::fetchOptions() when $host === $this->sourceHost and re-enables allow_redirects without pinning."
+      },
+      {
+        "file": "backend/app/Jobs/ImportWordPressMedia.php",
+        "line": 57,
+        "description": "Queued job re-runs importer->import($this->baseUrl) asynchronously without re-pinning resolved DNS from request time."
+      }
+    ],
+    "blockers": [
+      "While the local PHPUnit probe (agents/h14-integrations/artifacts/wp-unpinned-outbound-fetch.txt) passed and confirmed HTTP_PIN=false, SAME_HOST_PIN=false, and SAME_HOST_REDIRECTS=true, actual DNS-rebinding SSRF reachability depends on runtime DNS resolver caching/TTL, outbound egress isolation on cPanel, WORDPRESS_IMPORT_ENABLED=true (default false in backend/config/services.php:47), and an attacker-controlled DNS record or compromised sourceHost."
+    ],
+    "validation_plan": {
+      "local": "Already verified via passing PHPUnit probe agents/h14-integrations/artifacts/wp-unpinned-outbound-fetch.txt (HTTP_PIN=false, SAME_HOST_PIN=false, SAME_HOST_REDIRECTS=true).",
+      "deployment": "Verify whether WORDPRESS_IMPORT_ENABLED is enabled during migration windows and check outbound DNS resolver caching and egress isolation on cPanel."
+    }
+  },
+  {
+    "verdict": "needs_validation",
+    "fingerprint": "wordpress.import.arbitrary-user-ownership",
+    "title": "WordPress importer assigns imported posts, pages, and media to an arbitrary first database user, allowing staff_humas policy bypass on posts and media",
+    "description": "WordPressUserResolver::resolveAuthorId() and WordPressMediaImporter (resolveMediaRef and downloadFeaturedMedia) select author_id and uploaded_by via User::query()->value('id') without filtering by role='admin_it', is_active=true, deterministic ordering, or the invoking admin_it user. Although RequireStaffAdminArea (backend/app/Http/Middleware/RequireStaffAdminArea.php:45) blocks staff_humas from /api/v1/admin/pages/* with 403, staff_humas can access /api/v1/admin/posts/* and /api/v1/admin/media-files/*, where PostPolicy and MediaFilePolicy permit update, duplicate, preview, delete, rename, replace, and trash when author_id === user->id or uploaded_by === user->id. Consequently, if a staff_humas account is returned first by SELECT id FROM users LIMIT 1, it gains write/delete control over admin-imported posts and media files.",
+    "claimed_root_cause": "WordPressUserResolver::resolveAuthorId() (WordPressUserResolver.php:18) and WordPressMediaImporter (lines 218, 414) call User::query()->value('id') with no role/active filter and no authenticated actor parameter, transferring ownership of admin_it-imported Post and MediaFile records to whichever row sits first in users.",
+    "trace": [
+      {
+        "kind": "entrypoint",
+        "file": "backend/routes/api.php",
+        "line": 174,
+        "scope": "POST /api/v1/admin/wordpress-import/import",
+        "description": "Admin IT triggers WordPress import (or /import-media at line 175) as admin_it when WORDPRESS_IMPORT_ENABLED=true."
+      },
+      {
+        "kind": "propagation",
+        "file": "backend/app/Support/Imports/WordPressRestImporter.php",
+        "line": 129,
+        "scope": "WordPressRestImporter::import",
+        "description": "Calls $this->userResolver()->resolveAuthorId() without passing the invoking admin_it user."
+      },
+      {
+        "kind": "propagation",
+        "file": "backend/app/Support/Imports/WordPress/WordPressUserResolver.php",
+        "line": 18,
+        "scope": "WordPressUserResolver::resolveAuthorId",
+        "description": "Executes User::query()->value('id') with no role, active, or ordering filter; WordPressMediaImporter.php:218,414 repeats the same unfiltered query for uploaded_by."
+      },
+      {
+        "kind": "propagation",
+        "file": "backend/app/Support/Imports/WordPress/WordPressPostImporter.php",
+        "line": 195,
+        "scope": "WordPressPostImporter::importPost",
+        "description": "Persists 'author_id' => $authorId on imported posts (and line 304 on imported pages)."
+      },
+      {
+        "kind": "sink",
+        "file": "backend/app/Policies/PostPolicy.php",
+        "line": 46,
+        "scope": "PostPolicy::update",
+        "description": "Grants staff_humas update, preview, duplicate, and delete rights on posts when $post->author_id === $user->id (and MediaFilePolicy.php:27,37 grants update/trash when $file->uploaded_by === $user->id); pages are blocked for staff_humas by RequireStaffAdminArea.php:45."
+      }
+    ],
+    "evidence": [
+      {
+        "file": "backend/app/Support/Imports/WordPress/WordPressUserResolver.php",
+        "line": 18,
+        "description": "Unfiltered User::query()->value('id') returns arbitrary first user row regardless of role or is_active."
+      },
+      {
+        "file": "backend/app/Support/Imports/WordPress/WordPressMediaImporter.php",
+        "line": 218,
+        "description": "resolveMediaRef() hardcodes 'uploaded_by' => User::query()->value('id')."
+      },
+      {
+        "file": "backend/app/Support/Imports/WordPress/WordPressMediaImporter.php",
+        "line": 414,
+        "description": "downloadFeaturedMedia() hardcodes 'uploaded_by' => User::query()->value('id')."
+      },
+      {
+        "file": "backend/app/Policies/PostPolicy.php",
+        "line": 46,
+        "description": "staff_humas ownership check $post->author_id === $user->id governs update(), preview(), and delete()."
+      },
+      {
+        "file": "backend/app/Http/Middleware/RequireStaffAdminArea.php",
+        "line": 45,
+        "description": "Restricts staff_humas to posts, gallery, media-files, and collections (blocking /api/v1/admin/pages/* with 403)."
+      }
+    ],
+    "blockers": [
+      "The linked sandbox probe (agents/h14-integrations/artifacts/wp-arbitrary-user-ownership.txt) failed with exit=1 at line 90 (expected 204, received 403) because RequireStaffAdminArea blocks staff_humas on /api/v1/admin/pages/*, so a clean passing probe scoped to /api/v1/admin/posts/* and /api/v1/admin/media-files/* is required.",
+      "Exploitation requires a staff_humas user to be returned first by SELECT id FROM users LIMIT 1 when WordPress import runs (with WORDPRESS_IMPORT_ENABLED=true)."
+    ],
+    "validation_plan": {
+      "local": "Update and re-run WpArbitraryUserOwnershipProbeTest in the sandbox to assert staff_humas PUT/DELETE on imported posts (/api/v1/admin/posts/*) and PATCH/POST trash on imported media (/api/v1/admin/media-files/*), while asserting 403 on /api/v1/admin/pages/*.",
+      "deployment": "Check existing users table row order and author_id/uploaded_by on already-imported posts/media if WordPress migration was previously executed."
+    }
+  }
+]
