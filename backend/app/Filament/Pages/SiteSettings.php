@@ -3,6 +3,7 @@
 namespace App\Filament\Pages;
 
 use App\Models\Setting;
+use App\Support\ExternalLink;
 use Filament\Actions\Action;
 use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\KeyValue;
@@ -256,6 +257,8 @@ class SiteSettings extends Page
                     ->mapWithKeys(fn ($item) => [$item['key'] => $item['value']])
                     ->all();
             }
+
+            ExternalLink::validateLinkSettingValue($key, $value);
 
             Setting::query()->updateOrCreate(
                 ['key' => $key],
