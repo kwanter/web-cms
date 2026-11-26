@@ -222,10 +222,7 @@ class PublicWireShapeSnapshotTest extends TestCase
                             'caption', 'alt_text', 'embed_url',
                         ],
                     ],
-                    'author' => [
-                        'id', 'name', 'is_active', 'nip', 'role',
-                        'last_login_at', 'created_at', 'updated_at',
-                    ],
+                    'author' => ['id', 'name'],
                 ],
             ],
             'current_page',
@@ -263,10 +260,7 @@ class PublicWireShapeSnapshotTest extends TestCase
                         'caption', 'alt_text', 'embed_url',
                     ],
                 ],
-                'author' => [
-                    'id', 'name', 'is_active', 'nip', 'role',
-                    'last_login_at', 'created_at', 'updated_at',
-                ],
+                'author' => ['id', 'name'],
             ],
             'related' => [
                 '*' => [
@@ -305,10 +299,7 @@ class PublicWireShapeSnapshotTest extends TestCase
                         'caption', 'alt_text', 'embed_url',
                     ],
                 ],
-                'author' => [
-                    'id', 'name', 'is_active', 'nip', 'role',
-                    'last_login_at', 'created_at', 'updated_at',
-                ],
+                'author' => ['id', 'name'],
             ],
         ]);
 

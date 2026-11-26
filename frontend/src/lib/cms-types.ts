@@ -393,17 +393,10 @@ export type MaklumatScreenData = {
   assets: MaklumatAsset[];
 };
 
-// Full public author embed (PublicUserResource), pinned by
-// PublicPostContractTest — not just the { name } the mappers read today.
+// Public author embed (PublicUserResource), pinned by PublicPostContractTest.
 export type ApiAuthor = {
   id: number;
-  nip: string;
   name: string;
-  role: string;
-  is_active: boolean;
-  last_login_at: string | null;
-  created_at: string;
-  updated_at: string;
 };
 
 export type ApiPostMedia = {

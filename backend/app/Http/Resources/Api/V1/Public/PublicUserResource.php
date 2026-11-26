@@ -7,9 +7,9 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
 /**
- * Public-API wire shape for User (post author embed). Excludes
- * password/remember_token/email_verified_at — defensive against future
- * $hidden drift on the User model.
+ * Public-API wire shape for User (post/page author embed). Exposes only
+ * display-safe fields so staff NIP login identifiers, roles, and login
+ * timestamps never leak onto public endpoints.
  *
  * @mixin User
  */
@@ -22,13 +22,7 @@ class PublicUserResource extends JsonResource
     {
         return [
             'id' => $this->id,
-            'nip' => $this->nip,
             'name' => $this->name,
-            'role' => $this->role,
-            'is_active' => (bool) $this->is_active,
-            'last_login_at' => $this->last_login_at,
-            'created_at' => $this->created_at,
-            'updated_at' => $this->updated_at,
         ];
     }
 }
