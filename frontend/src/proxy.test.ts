@@ -679,4 +679,20 @@ describe("proxy host routing", () => {
     expect(location.pathname).toBe("/cms/login");
     expect(location.searchParams.get("redirect")).toBe("/cms/dashboard");
   });
+
+  it.each([
+    ["www host //evil.test", "https://www.pn-tanahgrogot.go.id", "//evil.test"],
+    ["cms host //evil.test", CMS_ORIGIN, "//evil.test"],
+    ["cms host /\\evil.test", CMS_ORIGIN, "/\\evil.test"],
+  ])("blocks open redirect on %s with fail-closed 404", async (_label, origin, rawPath) => {
+    const { proxy } = await import("@/proxy");
+    const req = new NextRequest(`${origin}${rawPath}`, {
+      headers: { host: new URL(origin).host },
+    });
+
+    const response = await proxy(req);
+
+    expect(response.status).toBe(404);
+    expect(response.headers.get("location")).toBeNull();
+  });
 });

@@ -214,30 +214,47 @@ export function cmsHostRoute(pathname: string): CmsHostRoute {
   return "redirect-public";
 }
 
+function safeOriginTarget(
+  pathname: string,
+  search: string,
+  origin: string | null,
+): URL | null {
+  if (!origin) return null;
+  if (!pathname.startsWith("/") || pathname.startsWith("//") || pathname.startsWith("/\\")) {
+    return null;
+  }
+  try {
+    const target = new URL(`${pathname}${search}`, origin);
+    return target.origin === origin ? target : null;
+  } catch {
+    return null;
+  }
+}
+
 /**
  * Build an absolute URL on the configured public origin. Null when no public
- * origin is configured (the caller must then fail closed).
+ * origin is configured or the target path resolves off-origin (the caller
+ * must then fail closed).
  */
 export function publicHostUrl(
   pathname: string,
   search: string,
   policy: HostPolicy,
 ): URL | null {
-  if (!policy.publicOrigin) return null;
-  return new URL(`${pathname}${search}`, policy.publicOrigin);
+  return safeOriginTarget(pathname, search, policy.publicOrigin);
 }
 
 /**
  * Build an absolute URL on the configured CMS origin. Null when no CMS origin
- * is configured (the caller must then fail closed).
+ * is configured or the target path resolves off-origin (the caller must then
+ * fail closed).
  */
 export function cmsHostUrl(
   pathname: string,
   search: string,
   policy: HostPolicy,
 ): URL | null {
-  if (!policy.cmsOrigin) return null;
-  return new URL(`${pathname}${search}`, policy.cmsOrigin);
+  return safeOriginTarget(pathname, search, policy.cmsOrigin);
 }
 
 /**
