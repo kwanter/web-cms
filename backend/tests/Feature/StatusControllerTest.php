@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\Setting;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
 class StatusControllerTest extends TestCase
@@ -63,8 +64,39 @@ class StatusControllerTest extends TestCase
                 'db' => ['status', 'latency_ms', 'driver'],
                 'cache' => ['status', 'driver'],
                 'queue' => ['connection', 'pending', 'failed'],
-                'disk' => ['status', 'path'],
+                'disk' => ['status'],
             ]);
+    }
+
+    public function test_status_redacts_raw_exception_messages_and_storage_path(): void
+    {
+        Setting::query()->updateOrCreate(['key' => 'status_page_enabled'], [
+            'group' => 'status', 'value' => '1', 'is_public' => true,
+        ]);
+        Setting::query()->updateOrCreate(['key' => 'status_page_token'], [
+            'group' => 'status', 'value' => 'test-token', 'is_public' => true,
+        ]);
+
+        // Warm Setting cache or resolve health check after StatusController reads settings.
+        $conn = \Mockery::mock(DB::connection())->makePartial();
+        $conn->shouldReceive('select')
+            ->with('SELECT 1 AS alive')
+            ->andThrow(new \RuntimeException('SQLSTATE[HY000] secret_db_host_leak'));
+        DB::partialMock()
+            ->shouldReceive('connection')
+            ->withNoArgs()
+            ->andReturn($conn);
+
+        $response = $this->withHeader('X-Status-Token', 'test-token')
+            ->getJson('/api/v1/status');
+
+        $response->assertOk();
+        $payload = $response->json();
+
+        $this->assertSame('unhealthy', $payload['db']['status']);
+        $this->assertSame('Service check failed', $payload['db']['error'] ?? null);
+        $this->assertStringNotContainsString('secret_db_host_leak', json_encode($payload));
+        $this->assertArrayNotHasKey('path', $payload['disk']);
     }
 
     public function test_status_accepts_header_token(): void
