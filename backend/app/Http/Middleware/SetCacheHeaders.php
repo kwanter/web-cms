@@ -12,7 +12,7 @@ class SetCacheHeaders
     {
         $response = $next($request);
 
-        if ($request->isMethod('GET') && ! str_contains($request->path(), 'previews')) {
+        if ($request->isMethod('GET') && $response->isSuccessful() && ! str_contains($request->path(), 'previews')) {
             $response->headers->set('Cache-Control', 'public, max-age=60, s-maxage=300, stale-while-revalidate=300');
         }
 

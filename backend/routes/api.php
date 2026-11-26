@@ -262,7 +262,7 @@ Route::get('v1/health', HealthController::class)->middleware([EnsureApiHost::cla
 
 // Status page (token-auth, cached, opt-in via Filament)
 Route::get('v1/status', StatusController::class)->name('api.v1.status')->middleware([EnsureApiHost::class.':public', 'throttle:30,1']);
-Route::prefix('v1/public')->middleware([EnsureApiHost::class.':public', 'throttle:public-read', 'cache.headers', 'api.signature'])->group(function (): void {
+Route::prefix('v1/public')->middleware([EnsureApiHost::class.':public', 'throttle:public-read', 'api.signature', 'cache.headers'])->group(function (): void {
     Route::get('/navigation', NavigationController::class);
     Route::get('/homepage', HomepageController::class);
     Route::get('/chrome', ChromeController::class);
