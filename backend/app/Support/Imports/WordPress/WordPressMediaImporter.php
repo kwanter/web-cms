@@ -359,8 +359,11 @@ class WordPressMediaImporter
         }
 
         try {
-            $ssrfOptions = $this->ctx->assertSafeMediaUrl($url);
             $canonicalUrl = $this->ctx->canonicalizeUrl($url) ?? $url;
+            if ($this->ctx->classifyUrlScope($canonicalUrl) !== 'upload') {
+                return null;
+            }
+            $ssrfOptions = $this->ctx->assertSafeMediaUrl($canonicalUrl);
 
             $mapping = ImportMapping::query()
                 ->where('source_type', 'wordpress-rest:media-url')
@@ -388,15 +391,17 @@ class WordPressMediaImporter
                 return null;
             }
 
-            $mime = $this->ctx->extractImageMime($response->header('Content-Type'))
-                ?? ($this->ctx->isDeclaredImageMime(($meta['mime_type'] ?? '')) ? Str::before((string) $meta['mime_type'], ';') : null);
+            $body = $response->body();
+            $mime = $this->ctx->extractImageMime($response->header('Content-Type'), $body);
 
             if ($mime === null) {
                 return null;
             }
 
             $path = $this->ctx->targetPathForUrl($canonicalUrl);
-            $body = $response->body();
+            if (! $this->ctx->isSafeStoredExtension($path)) {
+                return null;
+            }
 
             if (! Storage::disk('public')->put($path, $body)) {
                 return null;
