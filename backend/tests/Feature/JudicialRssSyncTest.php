@@ -105,7 +105,7 @@ class JudicialRssSyncTest extends TestCase
         $this->assertSame(3, $count);
         $this->assertSame(3, RssItem::query()->count());
         $this->assertDatabaseHas('rss_items', [
-            'guid' => 'bd-001',
+            'guid' => 'rss:'.hash('sha256', self::RSS_URL).':'.sha1('bd-001'),
             'title' => 'Agenda Badilum',
             'source_name' => 'Pengumuman Badilum',
             'source_url' => self::RSS_URL,

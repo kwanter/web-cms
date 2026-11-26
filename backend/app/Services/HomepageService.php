@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Http\Resources\Api\V1\Public\PublicSippScheduleResource;
 use App\Models\Application;
 use App\Models\CaseStatistic;
 use App\Models\GalleryItem;
@@ -200,7 +201,7 @@ class HomepageService
     }
 
     /**
-     * @return array{rss_items: Collection<int, RssItem>, youtube_items: Collection<int, YoutubeItem>, sipp_items: Collection<int, SippSchedule>, health: array{rss: ?IntegrationRun, youtube: ?IntegrationRun, sipp: ?IntegrationRun}}
+     * @return array{rss_items: Collection<int, RssItem>, youtube_items: Collection<int, YoutubeItem>, sipp_items: array<int, array<string, mixed>>, health: array{rss: ?IntegrationRun, youtube: ?IntegrationRun, sipp: ?IntegrationRun}}
      */
     public function integrationsSection(): array
     {
@@ -216,7 +217,9 @@ class HomepageService
         return [
             'rss_items' => $rssItems,
             'youtube_items' => YoutubeItem::query()->public()->limit(15)->get(),
-            'sipp_items' => SippSchedule::query()->public()->limit(5)->get(),
+            'sipp_items' => PublicSippScheduleResource::collection(
+                SippSchedule::query()->public()->limit(5)->get()
+            )->resolve(),
             'health' => [
                 'rss' => IntegrationRun::query()->latestFor('rss')->first(),
                 'youtube' => IntegrationRun::query()->latestFor('youtube')->first(),

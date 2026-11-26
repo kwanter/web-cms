@@ -6,6 +6,7 @@ namespace App\Http\Controllers\Api\V1\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Setting;
+use App\Support\ExternalLink;
 use Dedoc\Scramble\Attributes\BodyParameter;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -166,6 +167,8 @@ class SettingController extends Controller
 
             return json_encode(array_slice($selectors, 0, 20), JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
         }
+
+        ExternalLink::validateLinkSettingValue($key, $value);
 
         return $value;
     }

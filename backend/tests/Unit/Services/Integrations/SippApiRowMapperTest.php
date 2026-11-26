@@ -58,7 +58,11 @@ class SippApiRowMapperTest extends TestCase
         $this->assertSame($item['ruangan'] ?? null, $row['courtroom']);
         $this->assertSame($expectedParties, $row['parties_summary']);
         $this->assertSame('https://1.1.1.1/api/v1/jadwal-sidang', $row['source_url']);
-        $this->assertSame($item, $row['raw_payload']);
+        $expectedRawPayload = $item;
+        if (($item['pihak_dipublikasikan'] ?? false) !== true) {
+            unset($expectedRawPayload['pihak'], $expectedRawPayload['pihak_label']);
+        }
+        $this->assertSame($expectedRawPayload, $row['raw_payload']);
         $this->assertTrue($row['is_active']);
     }
 

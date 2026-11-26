@@ -679,4 +679,79 @@ describe("proxy host routing", () => {
     expect(location.pathname).toBe("/cms/login");
     expect(location.searchParams.get("redirect")).toBe("/cms/dashboard");
   });
+
+  it.each([
+    ["www host //evil.test", "https://www.pn-tanahgrogot.go.id", "//evil.test"],
+    ["cms host //evil.test", CMS_ORIGIN, "//evil.test"],
+    ["cms host /\\evil.test", CMS_ORIGIN, "/\\evil.test"],
+  ])("blocks open redirect on %s with fail-closed 404", async (_label, origin, rawPath) => {
+    const { proxy } = await import("@/proxy");
+    const req = new NextRequest(`${origin}${rawPath}`, {
+      headers: { host: new URL(origin).host },
+    });
+
+    const response = await proxy(req);
+
+    expect(response.status).toBe(404);
+    expect(response.headers.get("location")).toBeNull();
+  });
+
+  it("attaches per-request nonce CSP without unsafe-inline on CMS and dynamic routes in production", async () => {
+    vi.stubEnv("NODE_ENV", "production");
+    const { proxy } = await import("@/proxy");
+
+    const cmsLogin = await proxy(buildRequest("/cms/login", undefined, undefined, CMS_ORIGIN));
+    const cmsLoginSecond = await proxy(buildRequest("/cms/login", undefined, undefined, CMS_ORIGIN));
+    const cmsDashboard = await proxy(
+      buildRequest("/cms/dashboard", "web-cms-admin-session=1", undefined, CMS_ORIGIN),
+    );
+    const searchRes = await proxy(buildRequest("/pencarian", undefined, undefined, PUBLIC_ORIGIN));
+    const previewRes = await proxy(buildRequest("/preview/posts/12", undefined, undefined, PUBLIC_ORIGIN));
+    const staticPublic = await proxy(buildRequest("/berita", undefined, undefined, PUBLIC_ORIGIN));
+
+    for (const [label, res] of [
+      ["cms login", cmsLogin],
+      ["cms dashboard", cmsDashboard],
+      ["pencarian", searchRes],
+      ["preview", previewRes],
+    ] as const) {
+      const csp = res.headers.get("content-security-policy") ?? "";
+      const scriptSrc = csp.split("; ").find((d) => d.startsWith("script-src ")) ?? "";
+      expect(scriptSrc, label).toMatch(/'nonce-[A-Za-z0-9+/=]+'/);
+      expect(scriptSrc, label).toContain("'strict-dynamic'");
+      expect(scriptSrc, label).not.toContain("'unsafe-inline'");
+      expect(res.headers.get("x-middleware-request-content-security-policy"), label).toBe(csp);
+      expect(res.headers.get("x-middleware-request-x-nonce"), label).toBeTruthy();
+    }
+
+    expect(cmsLogin.headers.get("x-middleware-request-x-nonce")).not.toBe(
+      cmsLoginSecond.headers.get("x-middleware-request-x-nonce"),
+    );
+    expect(cmsDashboard.headers.get("content-security-policy")).not.toContain("cdn.gtranslate.net");
+    expect(previewRes.headers.get("content-security-policy")).not.toContain("cdn.gtranslate.net");
+    expect(searchRes.headers.get("content-security-policy")).toContain("cdn.gtranslate.net");
+    expect(staticPublic.headers.get("content-security-policy")).toBeNull();
+  });
+
+  it("applies strict nonce CSP without unsafe-inline on maintenance rewrites in production", async () => {
+    vi.stubEnv("NODE_ENV", "production");
+    process.env.BACKEND_API_BASE_URL = "http://backend.invalid/api/v1/public";
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => new Response(JSON.stringify({ maintenance: true }), { status: 200 })),
+    );
+
+    const { proxy } = await import("@/proxy");
+    const response = await proxy(buildRequest("/berita", undefined, undefined, PUBLIC_ORIGIN));
+
+    const csp = response.headers.get("content-security-policy") ?? "";
+    const scriptSrc = csp.split("; ").find((d) => d.startsWith("script-src ")) ?? "";
+    expect(scriptSrc).toMatch(/'nonce-[A-Za-z0-9+/=]+'/);
+    expect(scriptSrc).toContain("'strict-dynamic'");
+    expect(scriptSrc).not.toContain("'unsafe-inline'");
+    expect(csp).not.toContain("cdn.gtranslate.net");
+    expect(response.headers.get("x-middleware-request-content-security-policy")).toBe(csp);
+
+    vi.unstubAllGlobals();
+  });
 });

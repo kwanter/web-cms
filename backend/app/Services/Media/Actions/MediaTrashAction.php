@@ -6,6 +6,8 @@ namespace App\Services\Media\Actions;
 
 use App\Models\MediaFile;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\ValidationException;
 
 /**
  * Round-10 PR3: trash lifecycle transitions (extracted verbatim from
@@ -34,9 +36,17 @@ class MediaTrashAction
 
     /**
      * Restore a trashed MediaFile.
+     *
+     * @throws ValidationException
      */
     public function restore(MediaFile $mediaFile): MediaFile
     {
+        if (! Storage::disk($mediaFile->disk)->exists($mediaFile->path)) {
+            throw ValidationException::withMessages([
+                'media_file' => 'Cannot restore a media file whose backing file is missing from storage.',
+            ]);
+        }
+
         DB::transaction(function () use ($mediaFile): void {
             $mediaFile->trash_expires_at = null;
             // restore() fires the restored hook, cascading to gallery items.

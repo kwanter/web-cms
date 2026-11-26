@@ -16,6 +16,15 @@ import type {
   SiteSettingsView,
 } from "@/lib/cms-types";
 
+function sanitizeLinkRecord(record: Record<string, string>): Record<string, string> {
+  return Object.fromEntries(
+    Object.entries(record).flatMap(([label, href]) => {
+      const safeHref = safeRemoteUrl(href.trim(), { allowRelative: true });
+      return safeHref ? [[label, safeHref]] : [];
+    }),
+  );
+}
+
 /**
  * Maps homepage and navigation API data to the Chrome view model.
  *
@@ -62,20 +71,20 @@ export function mapChromeViewModel(
     officeHoursText: getStringSetting(settings, "office_hours_text", ""),
     sidebarNotes: getStringSetting(settings, "sidebar_notes", ""),
     waNumber: getStringSetting(settings, "wa_number", ""),
-    socialLinks: getRecordSetting(settings, "social_links"),
+    socialLinks: sanitizeLinkRecord(getRecordSetting(settings, "social_links")),
     integrityLogos: Object.fromEntries(
       Object.entries({
         WBK: resolvePublicMedia(safeRemoteUrl(getStringSetting(settings, "wbk_logo", "").trim(), { allowRelative: true }), ""),
         WBBM: resolvePublicMedia(safeRemoteUrl(getStringSetting(settings, "wbbm_logo", "").trim(), { allowRelative: true }), ""),
       }).filter(([, value]) => value !== ""),
     ),
-    footerLinks: getRecordSetting(settings, "footer_links"),
-    footerAphLinks: getRecordSetting(settings, "footer_aph_links"),
+    footerLinks: sanitizeLinkRecord(getRecordSetting(settings, "footer_links")),
+    footerAphLinks: sanitizeLinkRecord(getRecordSetting(settings, "footer_aph_links")),
     footerContactItems: getRecordSetting(settings, "footer_contact_items"),
-    footerLayananLinks: getRecordSetting(settings, "footer_layanan_links"),
+    footerLayananLinks: sanitizeLinkRecord(getRecordSetting(settings, "footer_layanan_links")),
     footerMapEmbed: getStringSetting(settings, "footer_map_embed", ""),
-    sidebarLinks: getRecordSetting(settings, "sidebar_links"),
-    surveyFormUrl: getStringSetting(settings, "survey_form_url", ""),
+    sidebarLinks: sanitizeLinkRecord(getRecordSetting(settings, "sidebar_links")),
+    surveyFormUrl: safeRemoteUrl(getStringSetting(settings, "survey_form_url", "").trim(), { allowRelative: true }) ?? "",
     maklumatAssets: Object.fromEntries(
       Object.entries({
         publik: getStringSetting(settings, "maklumat_publik_image", ""),

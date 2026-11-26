@@ -57,14 +57,7 @@ const nextConfig: NextConfig = {
   },
   allowedDevOrigins: process.env.NEXT_ALLOWED_DEV_ORIGIN ? [process.env.NEXT_ALLOWED_DEV_ORIGIN] : [],
   async headers() {
-    const securityHeadersFor = (
-      scope: CspScope,
-      allowInPageTranslation = false,
-    ) => [
-      {
-        key: "Content-Security-Policy",
-        value: contentSecurityPolicy(IS_PRODUCTION, { scope, allowInPageTranslation }),
-      },
+    const securityHeadersWithoutCsp = [
       { key: "X-Frame-Options", value: "SAMEORIGIN" },
       { key: "X-Content-Type-Options", value: "nosniff" },
       { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
@@ -76,6 +69,19 @@ const nextConfig: NextConfig = {
           : "max-age=0",
       },
     ];
+
+    const securityHeadersFor = (
+      scope: CspScope,
+      allowInPageTranslation = false,
+    ) => [
+      {
+        key: "Content-Security-Policy",
+        value: contentSecurityPolicy(IS_PRODUCTION, { scope, allowInPageTranslation }),
+      },
+      ...securityHeadersWithoutCsp,
+    ];
+
+    const noNonceCondition = { type: "header" as const, key: "x-nonce" };
 
     // Authoritative maintenance must be private/no-store at every proxy layer
     // (HTML, RSC, router-prefetch, HEAD). Applied to /maintenance and inherited
@@ -100,6 +106,7 @@ const nextConfig: NextConfig = {
       ? translationCspSourcePatterns().map((source) => ({
           source,
           has: [{ type: "host" as const, value: publicHostMatch }],
+          missing: [noNonceCondition],
           headers: securityHeadersFor("public", true),
         }))
       : [];
@@ -107,11 +114,11 @@ const nextConfig: NextConfig = {
     return [
       {
         source: "/maintenance",
-        headers: [...securityHeadersFor("default"), ...maintenanceNoStore],
+        headers: [...securityHeadersWithoutCsp, ...maintenanceNoStore],
       },
       {
         source: "/maintenance/:path*",
-        headers: [...securityHeadersFor("default"), ...maintenanceNoStore],
+        headers: [...securityHeadersWithoutCsp, ...maintenanceNoStore],
       },
       {
         // KL-002: the pdf.js worker must arrive with a JavaScript MIME type —
@@ -129,6 +136,7 @@ const nextConfig: NextConfig = {
         ...(otherHostMatch
           ? { has: [{ type: "host" as const, value: otherHostMatch }] }
           : {}),
+        missing: [noNonceCondition],
         headers: securityHeadersFor("default"),
       },
       ...(publicHostMatch
@@ -137,6 +145,7 @@ const nextConfig: NextConfig = {
               // The published public site: public media, never the CMS API.
               source: "/:path*",
               has: [{ type: "host" as const, value: publicHostMatch }],
+              missing: [noNonceCondition],
               headers: securityHeadersFor("public"),
             },
           ]
@@ -147,6 +156,7 @@ const nextConfig: NextConfig = {
               // The credentialed CMS: its own admin API, never the provider.
               source: "/:path*",
               has: [{ type: "host" as const, value: cmsHostMatch }],
+              missing: [noNonceCondition],
               headers: securityHeadersFor("cms"),
             },
           ]

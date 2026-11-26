@@ -9,7 +9,6 @@ use App\Support\Net\SafeOutboundUrl;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
-use Illuminate\Support\Str;
 use Throwable;
 
 class RssSyncService
@@ -65,7 +64,14 @@ class RssSyncService
         $count = 0;
 
         foreach ($items as $item) {
-            $guid = trim((string) ($item->guid ?? $item->link ?? Str::uuid()->toString()));
+            $rawGuid = trim((string) ($item->guid ?? ''));
+            if ($rawGuid === '') {
+                $rawGuid = trim((string) ($item->link ?? ''));
+            }
+            if ($rawGuid === '') {
+                $rawGuid = hash('sha256', trim((string) ($item->title ?? '')).'|'.trim((string) ($item->pubDate ?? '')).'|'.trim((string) ($item->description ?? '')));
+            }
+            $guid = 'rss:'.hash('sha256', $url).':'.sha1($rawGuid);
             $title = trim((string) ($item->title ?? 'Untitled RSS Item'));
 
             RssItem::query()->updateOrCreate(

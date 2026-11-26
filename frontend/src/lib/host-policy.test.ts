@@ -3,9 +3,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   classifyHost,
   cmsHostRoute,
+  cmsHostUrl,
   hostGroupMatchValue,
   normalizeHostHeader,
   publicCmsAction,
+  publicHostUrl,
   readHostPolicy,
 } from "@/lib/host-policy";
 
@@ -235,5 +237,19 @@ describe("CMS host path routing", () => {
     expect(cmsHostRoute("/cmsx")).toBe("redirect-public");
     expect(cmsHostRoute("/api/publicx/health")).toBe("redirect-public");
     expect(cmsHostRoute("/_nextx/static")).toBe("redirect-public");
+  });
+
+  it("rejects protocol-relative and backslash open-redirect targets", () => {
+    const policy = readHostPolicy();
+    for (const badPath of ["//evil.test", "/\\evil.test", "///evil.test", "https://evil.test"]) {
+      expect(publicHostUrl(badPath, "", policy), badPath).toBeNull();
+      expect(cmsHostUrl(badPath, "", policy), badPath).toBeNull();
+    }
+    expect(publicHostUrl("/berita", "?page=2", policy)?.toString()).toBe(
+      `${PUBLIC_ORIGIN}/berita?page=2`,
+    );
+    expect(cmsHostUrl("/cms/login", "", policy)?.toString()).toBe(
+      `${CMS_ORIGIN}/cms/login`,
+    );
   });
 });

@@ -64,26 +64,14 @@ export default async function StatusPage() {
 
   const { app, deploy, db, cache, queue, disk } = result.data;
 
-  const dbStatus = db.status === "healthy" ? "healthy" : "unhealthy";
-  const cacheStatus = cache.status === "healthy" ? "healthy" : "unhealthy";
-  const diskStatus =
-    disk.status === "healthy"
-      ? "healthy"
-      : disk.status === "unhealthy"
-        ? "unhealthy"
-        : "unknown";
-
-  const queuePendingWarn = (queue.pending ?? 0) > 50;
-  const queueStatus = queuePendingWarn ? "warn" : "healthy";
-
   return (
     <div className="mx-auto max-w-3xl px-4 py-10">
       <h1 className="mb-1 text-2xl font-bold text-site-text">
         Status Sistem
       </h1>
       <p className="mb-6 text-sm text-site-muted">
-        {app.name} &middot; v{app.version} &middot;{" "}
-        {app.environment === "production" ? "Produksi" : app.environment}
+        {app.name}
+        {app.version ? ` v${app.version}` : ""}
         {app.maintenance && (
           <span className="ml-2 rounded bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-800">
             Pemeliharaan
@@ -97,8 +85,8 @@ export default async function StatusPage() {
           status={app.maintenance ? "warn" : "healthy"}
           icon={<Activity className="h-4 w-4" />}
         >
-          <div>Versi {app.version}</div>
-          <div>Lingkungan: {app.environment}</div>
+          <div>{app.maintenance ? "Mode pemeliharaan aktif" : "Operasional normal"}</div>
+          {app.version && <div>Versi {app.version}</div>}
         </StatusTile>
 
         <StatusTile
@@ -107,73 +95,51 @@ export default async function StatusPage() {
           icon={<Clock className="h-4 w-4" />}
         >
           <div>{formatRelative(deploy.at)}</div>
-          {deploy.sha && (
-            <div className="mt-1 font-mono text-xs text-site-muted">
-              {deploy.sha}
-            </div>
-          )}
         </StatusTile>
 
         <StatusTile
           title="Basis data"
-          status={dbStatus}
+          status={db.status}
           icon={<Database className="h-4 w-4" />}
         >
-          {db.error ? (
-            <div className="text-red-600">{db.error}</div>
+          {db.status === "healthy" ? (
+            <div>Layanan aktif</div>
           ) : (
-            <>
-              <div>Driver: {db.driver}</div>
-              <div>Latensi: {db.latency_ms} ms</div>
-            </>
+            <div className="text-red-600">Pemeriksaan layanan gagal</div>
           )}
         </StatusTile>
 
         <StatusTile
           title="Cache"
-          status={cacheStatus}
+          status={cache.status}
           icon={<Server className="h-4 w-4" />}
         >
-          {cache.error ? (
-            <div className="text-red-600">{cache.error}</div>
+          {cache.status === "healthy" ? (
+            <div>Layanan aktif</div>
           ) : (
-            <div>Driver: {cache.driver}</div>
+            <div className="text-red-600">Pemeriksaan layanan gagal</div>
           )}
         </StatusTile>
 
         <StatusTile
           title="Antrian"
-          status={queueStatus}
+          status={queue.status}
           icon={<Radio className="h-4 w-4" />}
         >
-          <div>Koneksi: {queue.connection}</div>
           <div>
-            Tertunda: {queue.pending ?? "—"} | Gagal: {queue.failed}
+            {queue.status === "healthy" ? "Layanan aktif" : "Antrian memerlukan perhatian"}
           </div>
         </StatusTile>
 
         <StatusTile
           title="Diska"
-          status={diskStatus}
+          status={disk.status}
           icon={<HardDrive className="h-4 w-4" />}
         >
-          {disk.error ? (
-            <div className="text-red-600">{disk.error}</div>
-          ) : disk.percent_used !== undefined ? (
-            <>
-              <div>
-                {disk.free_gb} GB kosong / {disk.total_gb} GB
-              </div>
-              <div className="mt-1 h-2 w-full overflow-hidden rounded bg-site-surface-muted">
-                <div
-                  className={`h-full rounded ${disk.percent_used >= 90 ? "bg-red-600" : disk.percent_used >= 80 ? "bg-amber-700" : "bg-accent-green"}`}
-                  style={{ width: `${Math.min(disk.percent_used, 100)}%` }}
-                />
-              </div>
-              <div className="mt-0.5 text-xs text-site-muted">
-                {disk.percent_used}% terpakai
-              </div>
-            </>
+          {disk.status === "healthy" ? (
+            <div>Kapasitas normal</div>
+          ) : disk.status === "unhealthy" ? (
+            <div className="text-red-600">Kapasitas kritis atau pemeriksaan gagal</div>
           ) : (
             <div>Tidak tersedia</div>
           )}

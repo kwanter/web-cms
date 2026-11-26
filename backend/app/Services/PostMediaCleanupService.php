@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\MediaFile;
 use App\Models\Post;
 use App\Models\PostMedia;
 use Illuminate\Support\Facades\Storage;
@@ -69,13 +70,37 @@ class PostMediaCleanupService
     }
 
     /**
-     * Delete a PostMedia record AND its physical file from storage.
+     * Delete a PostMedia record and remove its physical file from storage only
+     * when no other PostMedia, MediaFile, or post featured image still references it.
      */
     public function deleteMediaAndFile(PostMedia $media): void
     {
-        if ($media->file_path && $media->disk) {
-            Storage::disk($media->disk)->delete($media->file_path);
-        }
+        $filePath = $media->file_path;
+        $disk = $media->disk;
+        $mediaId = $media->id;
+
         $media->delete();
+
+        if (! $filePath || ! $disk) {
+            return;
+        }
+
+        $stillReferenced = PostMedia::query()
+            ->where('id', '!=', $mediaId)
+            ->where('disk', $disk)
+            ->where('file_path', $filePath)
+            ->exists()
+            || MediaFile::withTrashed()
+                ->where('disk', $disk)
+                ->where('path', $filePath)
+                ->exists()
+            || Post::withTrashed()
+                ->where('featured_image_disk', $disk)
+                ->where('featured_image_path', $filePath)
+                ->exists();
+
+        if (! $stillReferenced) {
+            Storage::disk($disk)->delete($filePath);
+        }
     }
 }

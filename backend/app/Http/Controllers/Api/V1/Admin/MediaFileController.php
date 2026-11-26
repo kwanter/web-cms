@@ -14,6 +14,7 @@ use App\Http\Requests\Api\V1\Admin\ReplaceMediaFileRequest;
 use App\Http\Requests\Api\V1\Admin\UpdateMediaFileRequest;
 use App\Http\Resources\Api\V1\Admin\MediaFileResource;
 use App\Http\Resources\Api\V1\Admin\MediaFileStatsResource;
+use App\Models\GalleryItem;
 use App\Models\MediaFile;
 use App\Models\Post;
 use App\Services\Media\Actions\MediaReplaceAction;
@@ -143,6 +144,9 @@ class MediaFileController extends Controller
     public function trash(MediaFile $mediaFile): JsonResponse
     {
         Gate::authorize('trash', $mediaFile);
+        foreach ($mediaFile->galleryItems()->get() as $galleryItem) {
+            Gate::authorize('trash', $galleryItem);
+        }
         if ($this->usageResolver->isUsed($mediaFile)) {
             return response()->json(['message' => 'Cannot trash a media file that is still referenced by posts or collections.', 'safe_to_delete' => false, 'total_references' => $this->usageResolver->totalReferences($mediaFile)], 422);
         }
@@ -196,9 +200,20 @@ class MediaFileController extends Controller
 
     public function bulkTrash(BulkTrashRequest $request): JsonResponse
     {
-        // Per-file auth: same owner-or-admin_it boundary as bulkFavorite.
+        // Per-file auth: same owner-or-admin_it boundary as bulkFavorite, plus
+        // GalleryItemPolicy::trash when a file is linked to live gallery items.
         $authorized = $this->authorizedFiles($request);
-        if ($authorized === null) {
+        if ($authorized !== null) {
+            $linkedItems = GalleryItem::query()
+                ->whereIn('media_file_id', $authorized->pluck('id')->all())
+                ->get()
+                ->groupBy('media_file_id');
+            $authorized = $authorized->filter(
+                fn (MediaFile $file): bool => ($linkedItems->get($file->id) ?? collect())
+                    ->every(fn (GalleryItem $item): bool => Gate::allows('trash', $item))
+            );
+        }
+        if ($authorized === null || $authorized->isEmpty()) {
             return response()->json(['message' => 'No selected files may be modified by this account.'], 403);
         }
         $result = $this->service->bulkTrash($authorized);

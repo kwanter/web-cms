@@ -1,7 +1,13 @@
 import { NextResponse } from "next/server";
 
 import { getBackendOrigin, isServerApiConfigured } from "@/lib/api-config";
-import { contentSecurityPolicy, defaultDenyContentSecurityPolicy } from "@/lib/csp-headers";
+import {
+  contentSecurityPolicy,
+  defaultDenyContentSecurityPolicy,
+  generateCspNonce,
+  isNonceCspPath,
+} from "@/lib/csp-headers";
+import { isTranslationEligiblePath } from "@/lib/gtranslate";
 import {
   cmsHostRoute,
   cmsHostUrl,
@@ -11,6 +17,7 @@ import {
   readHostPolicy,
 } from "@/lib/host-policy";
 
+import type { CspScope } from "@/lib/csp-headers";
 import type { NextRequest } from "next/server";
 
 
@@ -192,6 +199,23 @@ function restrictiveNotFound(): NextResponse {
   });
 }
 
+function buildNonceHeaders(
+  request: NextRequest,
+  scope: CspScope,
+  allowInPageTranslation: boolean,
+): { requestHeaders: Headers; csp: string } {
+  const nonce = generateCspNonce();
+  const csp = contentSecurityPolicy(process.env.NODE_ENV === "production", {
+    scope,
+    allowInPageTranslation,
+    nonce,
+  });
+  const requestHeaders = new Headers(request.headers);
+  requestHeaders.set("content-security-policy", csp);
+  requestHeaders.set("x-nonce", nonce);
+  return { requestHeaders, csp };
+}
+
 export async function proxy(request: NextRequest) {
   const { pathname, search } = request.nextUrl;
   const policy = readHostPolicy();
@@ -256,13 +280,14 @@ export async function proxy(request: NextRequest) {
       // RSC, prefetch, and HEAD variants never poison an outer shared cache.
       const origin = role === "cms" ? policy.cmsOrigin : policy.publicOrigin;
       if (!origin) return restrictiveNotFound();
-      const response = NextResponse.rewrite(new URL(MAINTENANCE_PATH, origin));
+      const scope: CspScope = role === "cms" ? "cms" : "public";
       // The original path may be translation-eligible, but maintenance never
       // inherits the provider's permissions from that original document URL.
-      response.headers.set("Content-Security-Policy", contentSecurityPolicy(
-        process.env.NODE_ENV === "production",
-        { scope: role === "cms" ? "cms" : "public" },
-      ));
+      const { requestHeaders, csp } = buildNonceHeaders(request, scope, false);
+      const response = NextResponse.rewrite(new URL(MAINTENANCE_PATH, origin), {
+        request: { headers: requestHeaders },
+      });
+      response.headers.set("Content-Security-Policy", csp);
       return expireLegacyAuthCookies(
         applyMaintenanceNoStore(response),
         request,
@@ -285,7 +310,23 @@ export async function proxy(request: NextRequest) {
     }
   }
 
-  const response = NextResponse.next();
+  const useNonceCsp =
+    process.env.NODE_ENV === "production" &&
+    !pathname.startsWith("/_next") &&
+    !pathname.startsWith("/api") &&
+    !STATIC_EXTENSIONS.some((ext) => pathname.endsWith(ext)) &&
+    isNonceCspPath(pathname);
+
+  let response: NextResponse;
+  if (useNonceCsp) {
+    const scope: CspScope = role === "cms" || isCmsPath(pathname) ? "cms" : "public";
+    const allowInPageTranslation = scope === "public" && isTranslationEligiblePath(pathname);
+    const { requestHeaders, csp } = buildNonceHeaders(request, scope, allowInPageTranslation);
+    response = NextResponse.next({ request: { headers: requestHeaders } });
+    response.headers.set("Content-Security-Policy", csp);
+  } else {
+    response = NextResponse.next();
+  }
 
   if (isExcludedPath(pathname)) {
     return expireLegacyAuthCookies(response, request);

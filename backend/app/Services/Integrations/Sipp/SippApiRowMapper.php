@@ -121,6 +121,7 @@ class SippApiRowMapper
         $time = $rawTime !== null && $rawTime !== '' ? substr($rawTime, 0, 5) : null;
 
         $party = null;
+        $rawPayload = $item;
 
         if (($item['pihak_dipublikasikan'] ?? false) === true
             && isset($item['pihak']) && is_string($item['pihak']) && $item['pihak'] !== ''
@@ -129,6 +130,8 @@ class SippApiRowMapper
                 ? $item['pihak_label'].': '
                 : '';
             $party = $label.$item['pihak'];
+        } else {
+            unset($rawPayload['pihak'], $rawPayload['pihak_label']);
         }
 
         return [
@@ -140,7 +143,7 @@ class SippApiRowMapper
             'courtroom' => isset($item['ruangan']) && is_string($item['ruangan']) && $item['ruangan'] !== '' ? $item['ruangan'] : null,
             'parties_summary' => SippPartyText::normalize($party),
             'source_url' => $sourceUrl,
-            'raw_payload' => $item,
+            'raw_payload' => $rawPayload,
             'is_active' => true,
         ];
     }

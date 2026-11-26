@@ -100,7 +100,7 @@ class HealthCheckService
                 return [
                     'status' => 'unhealthy',
                     'driver' => config('database.default'),
-                    'error' => $e->getMessage(),
+                    'error' => 'Service check failed',
                 ];
             }
         });
@@ -130,7 +130,7 @@ class HealthCheckService
                 return [
                     'status' => 'unhealthy',
                     'driver' => $driver,
-                    'error' => $e->getMessage(),
+                    'error' => 'Service check failed',
                 ];
             }
         });
@@ -184,7 +184,6 @@ class HealthCheckService
                 if ($free === false || $total === false || $total === 0) {
                     return [
                         'status' => 'unknown',
-                        'path' => $path,
                     ];
                 }
 
@@ -192,7 +191,6 @@ class HealthCheckService
 
                 return [
                     'status' => $usedPercent >= 95 ? 'unhealthy' : 'healthy',
-                    'path' => $path,
                     'free_gb' => round($free / 1024 / 1024 / 1024, 2),
                     'total_gb' => round($total / 1024 / 1024 / 1024, 2),
                     'percent_used' => $usedPercent,
@@ -202,8 +200,7 @@ class HealthCheckService
 
                 return [
                     'status' => 'unknown',
-                    'path' => $path,
-                    'error' => $e->getMessage(),
+                    'error' => 'Service check failed',
                 ];
             }
         });

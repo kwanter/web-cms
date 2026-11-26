@@ -41,7 +41,7 @@ class IntegrationSyncTest extends TestCase
             ->assertSuccessful();
 
         $this->assertDatabaseHas('rss_items', [
-            'guid' => 'ma-001',
+            'guid' => 'rss:'.hash('sha256', 'https://1.1.1.1/?maripengumuman').':'.sha1('ma-001'),
             'title' => 'Agenda MA',
         ]);
 

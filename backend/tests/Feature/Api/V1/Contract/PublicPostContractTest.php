@@ -124,9 +124,9 @@ class PublicPostContractTest extends TestCase
             $this->sortedKeys($post),
         );
 
-        // author: raw User serialization (password/remember_token hidden).
+        // author: display-only projection (id, name); internal/login fields omitted.
         $this->assertSame(
-            ['created_at', 'id', 'is_active', 'last_login_at', 'name', 'nip', 'role', 'updated_at'],
+            ['id', 'name'],
             $this->sortedKeys($post['author']),
         );
 

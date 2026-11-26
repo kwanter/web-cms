@@ -28,7 +28,6 @@ class PublicSippScheduleResource extends JsonResource
             'courtroom' => $this->courtroom,
             'parties_summary' => $this->parties_summary,
             'source_url' => $this->source_url,
-            'raw_payload' => $this->raw_payload,
             'is_active' => (bool) $this->is_active,
             'last_seen_at' => $this->last_seen_at,
             'deactivated_at' => $this->deactivated_at,

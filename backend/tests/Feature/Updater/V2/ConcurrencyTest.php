@@ -77,17 +77,23 @@ class ConcurrencyTest extends TestCase
         $this->assertSame(ClaimOutcome::AlreadyClaimed->value, $second->value, 'a concurrent claim must not produce a second claimant');
     }
 
-    public function test_token_claim_rejects_mismatch_in_constant_time_and_invalidates(): void
+    public function test_token_claim_rejects_mismatch_in_constant_time_and_invalidates_at_threshold(): void
     {
         $claim = new TokenClaim($this->root, new AtomicFile);
         $operation = 'op-'.bin2hex(random_bytes(4));
+        $expectedToken = 'expected-token-'.bin2hex(random_bytes(16));
 
-        $claim->seed($operation, 'expected-token-'.bin2hex(random_bytes(16)));
+        $claim->seed($operation, $expectedToken);
 
-        $this->assertSame(ClaimOutcome::Mismatch->value, $claim->claim($operation, 'wrong-token-'.bin2hex(random_bytes(16)))->value);
+        for ($i = 0; $i < TokenClaim::MAX_FAILED_ATTEMPTS; $i++) {
+            $this->assertSame(
+                ClaimOutcome::Mismatch->value,
+                $claim->claim($operation, 'wrong-token-'.bin2hex(random_bytes(16)))->value,
+            );
+        }
 
-        // The failed attempt consumed the claim; a retry is already-claimed.
-        $this->assertSame(ClaimOutcome::AlreadyClaimed->value, $claim->claim($operation, 'expected-token')->value);
+        // Exhausting failed attempts invalidates the claim; even the valid token is rejected.
+        $this->assertSame(ClaimOutcome::AlreadyClaimed->value, $claim->claim($operation, $expectedToken)->value);
     }
 
     public function test_token_claim_reports_not_seeded_when_unarmed(): void

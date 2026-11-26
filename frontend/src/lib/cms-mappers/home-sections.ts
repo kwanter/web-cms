@@ -239,7 +239,7 @@ export function mapSurveySidebar(homepage: ApiHomepageResponse | null): SurveysS
               },
             },
     })),
-    formUrl: getStringSetting(homepage?.settings, "survey_form_url", ""),
+    formUrl: safeRemoteUrl(getStringSetting(homepage?.settings, "survey_form_url", "").trim(), { allowRelative: true }) ?? "",
   };
 }
 

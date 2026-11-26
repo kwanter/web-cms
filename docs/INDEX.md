@@ -59,6 +59,9 @@ Add your topic files in `docs/learnings/` and list them here with token estimate
   `run-7` security audit record at `d193343e` (`VERSION` 1.22.6), covering 91 Wave 1
   units across 15 priority groups with Docker sandbox checks and independent Phase 3/5
   verification (6 deferred groups disclosed as gaps).
+- `docs/archive/2026-11-26/plan-security-remediation-2026-11-26.md`: completed remediation
+  plan for the 15 confirmed `run-7` findings (`6 MEDIUM`, `9 LOW`), `league/csv`
+  advisory (`PKSA-kwst-yd6p-pksp`), and Tiered Nonce CSP (`ADR-004`).
 - Active plans live at repo root as `plan-*.md` while executing; archive via
   `ops/scripts/archive-plan.sh`.
 - Dated audit outputs (`docs/audit-*/`) remain as historical evidence.
