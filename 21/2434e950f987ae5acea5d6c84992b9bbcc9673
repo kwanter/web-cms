@@ -1,0 +1,21 @@
+ops/CPANEL_DEPLOYMENT.md
+  s_62bf7663d11e49::t_5196f7f6fa95d2 624-626
+ops/README.md
+  s_62bf7663d11e49::t_007bddda18b032 17
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "212434e950f987ae5acea5d6c84992b9bbcc9673",
+  "prompts": {},
+  "sessions": {
+    "s_62bf7663d11e49": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a259d2-eb30-7652-a19c-db635fb64bbb",
+        "model": "gpt-6-luna"
+      },
+      "human_author": "ragrin <kwanterpepen@gmail.com>"
+    }
+  }
+}
