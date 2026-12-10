@@ -14,6 +14,7 @@ Primary runbooks:
 - [Environment matrix](<repo-root>/ops/ENVIRONMENT.md)
 - [Credential rotation runbook 2026-11-20](<repo-root>/ops/SECURITY-ROTATION-2026-11-20.md)
 - [Deployment runbook](<repo-root>/ops/DEPLOYMENT.md)
+- [Cache and freshness](<repo-root>/ops/CACHE.md)
 - [Backup and restore](<repo-root>/ops/BACKUP-RESTORE.md)
 - [WordPress migration rehearsal](<repo-root>/ops/MIGRATION-REHEARSAL.md)
 - [Private PDF host cutover rehearsal](<repo-root>/ops/PDF_CUTOVER_REHEARSAL.md) (blocked: needs T00 host evidence + operator approval)

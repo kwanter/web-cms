@@ -1,0 +1,24 @@
+{
+  "_comment": "Desired state of the only enabled Cache Rule for the public API. Apply or roll back with the commands in ops/CACHE.md. No secrets in this file.",
+  "zone_id": "6d1b3653ed449a7d062cfe4dbd13b160",
+  "ruleset_id": "630007ed5d4e41b6bc970ec1d2205e5e",
+  "ruleset_phase": "http_request_cache_settings",
+  "rules": [
+    {
+      "action": "set_cache_settings",
+      "action_parameters": {
+        "cache": true,
+        "edge_ttl": {
+          "mode": "respect_origin"
+        }
+      },
+      "description": "Cache public CMS reads at the edge (honor Cloudflare-CDN-Cache-Control)",
+      "enabled": true,
+      "expression": "(http.host eq \"api.pn-tanahgrogot.go.id\" and http.request.method eq \"GET\" and starts_with(http.request.uri.path, \"/api/v1/public/\") and not starts_with(http.request.uri.path, \"/api/v1/public/previews/\"))",
+      "id": "6bdf23708e9840f9b6f7ffdbd66d58b4",
+      "last_updated": "2026-12-10T07:53:46.3967Z",
+      "ref": "6bdf23708e9840f9b6f7ffdbd66d58b4",
+      "version": "1"
+    }
+  ]
+}

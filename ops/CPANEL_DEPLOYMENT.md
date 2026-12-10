@@ -621,6 +621,9 @@ inputs fail closed in both monolith and split frontend packaging paths.
 
 ### Frontend replacement and rollback
 
+After the replace, warm the pages with `node ops/scripts/warm-crawl.mjs`. The caches
+involved and their rollback are in `CACHE.md`.
+
 1. Before replacing, download the current `frontend/` application root and its
    `.next/` assets out of band, and record the active Node.js application root
    and startup file.

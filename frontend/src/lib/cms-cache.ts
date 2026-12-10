@@ -8,7 +8,7 @@ import { cache } from "react";
  *
  * React's `cache()` only dedupes within one render; this spans renders, so a
  * rebuild of a listing page reuses the JSON instead of dialling the API again.
- * Kept well under the origin's `s-maxage=300` so a publish purge is not masked
+ * Kept well under the edge TTL of 300 seconds so a publish purge is not masked
  * by this layer for long.
  */
 export const PUBLIC_READ_REVALIDATE_SECONDS = 30;
