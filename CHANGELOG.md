@@ -32,6 +32,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Purge the Cloudflare edge copy of the public API after every content write,
+  so a publish is visible immediately instead of waiting out the origin's five
+  minute edge TTL. The purge runs after the transaction commits, collapses
+  bursts into one call per 15 seconds, and never fails a save.
+- Cache public CMS reads in the Next data cache for 30 seconds, with React's
+  request-scoped cache in front so a cold render shares one signed fetch
+  between `generateMetadata` and the page body. Preview reads stay uncached.
 - Raise the per-attempt wall-clock timeout for signed CMS reads from 5 to 8
   seconds, inside the unchanged 12 second logical request budget. A backend
   that is slow but still answering no longer times out every read and turns

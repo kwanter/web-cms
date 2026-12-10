@@ -41,6 +41,14 @@ return [
 
     'cms_api_url' => env('CMS_API_URL'),
 
+    // Edge copy of the public API. The origin sends s-maxage; Cloudflare holds
+    // it until this purge runs on a content write. Credentials absent = no-op.
+    'cloudflare' => [
+        'enabled' => env('CLOUDFLARE_PURGE_ENABLED', true),
+        'zone_id' => env('CLOUDFLARE_ZONE_ID'),
+        'api_token' => env('CLOUDFLARE_API_TOKEN'),
+    ],
+
     // Fossilized one-shot migration tooling (round-7): off by default in prod.
     // Enable only while a WordPress migration is actually running.
     'wordpress' => [

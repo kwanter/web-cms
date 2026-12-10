@@ -1,9 +1,8 @@
 import "server-only";
 
-import { cache } from "react";
-
 import { shouldEmitValidationFixture } from "@/lib/api-config";
-import { setDefaultAttemptObserver, signedCmsRequestWithRetry } from "@/lib/cms-transport";
+import { cachedPublicRead } from "@/lib/cms-cache";
+import { setDefaultAttemptObserver, signedCmsRequestWithRetry, rawQueryFromRecord } from "@/lib/cms-transport";
 
 import { createBudgetObserver } from "../../scripts/build-ledger.mjs";
 
@@ -95,8 +94,8 @@ async function getHomepageImpl(): Promise<ApiHomepageResponse | null> {
   return signedCmsRequestWithRetry<ApiHomepageResponse>({ path: "homepage" });
 }
 
-export const getNavigation = cache(getNavigationImpl);
-export const getHomepage = cache(getHomepageImpl);
+export const getNavigation = cachedPublicRead(() => ["navigation"], getNavigationImpl);
+export const getHomepage = cachedPublicRead(() => ["homepage"], getHomepageImpl);
 
 export type ChromePayload = {
   settings: ApiHomepageResponse["settings"];
@@ -116,21 +115,27 @@ async function getChromeImpl(): Promise<ChromePayload> {
   return signedCmsRequestWithRetry<ChromePayload>({ path: "chrome" });
 }
 
-export const getChrome = cache(getChromeImpl);
+export const getChrome = cachedPublicRead(() => ["chrome"], getChromeImpl);
 
-export async function getPosts(category?: string, page?: number) {
-  // A 200 with empty `data` is a valid published state and renders the
-  // intentional empty state; that path returns through `readCms` untouched.
-  // The `??` fallback fires only under the validation fixture gate.
-  return (
-    (await readCms<ApiPaginatedResponse<ApiPost>>("posts", {
-      query: { category, page },
-    })) ?? { data: [], current_page: 1, last_page: 1, total: 0 }
-  );
-}
+/** Listing query record: the cache key and the request are built from it. */
+const postsQuery = (category?: string, page?: number) => ({ category, page });
 
-// cache(): per-request dedupe so generateMetadata + page body share one fetch.
-export const getPost = cache(async (slug: string) => {
+export const getPosts = cachedPublicRead(
+  (category?: string, page?: number) => ["posts", rawQueryFromRecord(postsQuery(category, page))],
+  async (category?: string, page?: number) => {
+    // A 200 with empty `data` is a valid published state and renders the
+    // intentional empty state; that path returns through `readCms` untouched.
+    // The `??` fallback fires only under the validation fixture gate.
+    return (
+      (await readCms<ApiPaginatedResponse<ApiPost>>("posts", {
+        query: postsQuery(category, page),
+      })) ?? { data: [], current_page: 1, last_page: 1, total: 0 }
+    );
+  },
+);
+
+// Cached: generateMetadata and the page body share one data-cache entry.
+export const getPost = cachedPublicRead((slug: string) => ["post", slug], async (slug: string) => {
   // Detail fetcher: a 404 is a missing user-addressed resource → null, so the
   // caller invokes notFound(). Other failures throw.
   if (shouldEmitValidationFixture()) return null;
@@ -149,7 +154,7 @@ export async function getPreviewPost(id: string, signature: string, expires: str
   });
 }
 
-export const getPage = cache(async (slug: string) => {
+export const getPage = cachedPublicRead((slug: string) => ["page", slug], async (slug: string) => {
   if (shouldEmitValidationFixture()) return null;
   return signedCmsRequestWithRetry<ApiPageDetailResponse>({
     path: `pages/${slug}`,
