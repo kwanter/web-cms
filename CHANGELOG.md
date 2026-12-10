@@ -32,6 +32,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Serve the public API from the Cloudflare edge even when the origin fails:
+  successful public reads now send the edge policy in
+  `Cloudflare-CDN-Cache-Control` (`max-age=300`, `stale-while-revalidate=300`,
+  `stale-if-error=86400`), while browsers keep `Cache-Control: public,
+  max-age=60`. The old `s-maxage=300` disabled both stale directives at
+  Cloudflare, so an expired copy blocked on the origin and a backend stall
+  could still turn a cold page render into a `500`.
 - Publish is now visible on the next request instead of the next revalidate
   window: after the edge purge the backend calls `POST /api/revalidate`, which
   clears the Next data-cache tag and the ISR route cache. The endpoint answers

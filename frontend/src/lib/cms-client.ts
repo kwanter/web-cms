@@ -174,7 +174,7 @@ export async function getPreviewPage(id: string, signature: string, expires: str
 export async function getApplications(location?: string): Promise<ApiApplication[]> {
   const response = await readCms<{ data: ApiApplication[] }>("applications", {
     // `v` versions the shared-cache key past the bare-array wire shape
-    // (s-maxage=300): a pre-deploy cached array must never be unwrapped
+    // (edge TTL 300 seconds): a pre-deploy cached array must never be unwrapped
     // as {data}.
     query: { location, v: 2 },
   });
@@ -210,7 +210,7 @@ export async function getJadwalSidang(params?: { date?: string; keyword?: string
 export async function getCaseStatistics(period?: string, caseType?: string) {
   const response = await readCms<{ data: ApiCaseStatistic[] }>("case-statistics", {
     // `v` versions the shared-cache key past the bare-array wire shape
-    // (s-maxage=300): a pre-deploy cached array must never be unwrapped
+    // (edge TTL 300 seconds): a pre-deploy cached array must never be unwrapped
     // as {data}.
     query: { period, case_type: caseType, v: 2 },
   });

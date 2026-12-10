@@ -219,7 +219,7 @@ describe("shared-cache versioned fetchers", () => {
     const applications = await getApplications("homepage");
 
     // `v` versions the shared-cache key past the bare-array wire shape; the
-    // backend caches publicly for s-maxage=300, so dropping it would let a
+    // edge caches these reads publicly for 300 seconds, so dropping it would let a
     // pre-deploy array response reach the envelope unwrap.
     expect(seenUrl).toContain("location=homepage");
     expect(seenUrl).toContain("v=2");
