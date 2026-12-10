@@ -1,0 +1,32 @@
+CHANGELOG.md
+  h_00672522f4dbdd 35-38
+backend/.env.example
+  h_00672522f4dbdd 235-240
+backend/app/Services/Cache/FrontendRevalidator.php
+  h_00672522f4dbdd 1-57
+backend/app/Services/Cache/PublicCacheInvalidator.php
+  h_00672522f4dbdd 33-35
+backend/config/services.php
+  h_00672522f4dbdd 40-43
+backend/phpunit.xml
+  h_00672522f4dbdd 59-60,67-69
+backend/tests/Unit/Services/Cache/FrontendRevalidatorTest.php
+  h_00672522f4dbdd 1-141
+frontend/.env.production.example
+  h_00672522f4dbdd 14-18
+frontend/src/app/api/revalidate/route.test.ts
+  h_00672522f4dbdd 1-75
+frontend/src/app/api/revalidate/route.ts
+  h_00672522f4dbdd 1-40
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "9d06ac081ac6c44945ab418ee326cb009a2383b4",
+  "prompts": {},
+  "humans": {
+    "h_00672522f4dbdd": {
+      "author": "ragrin <kwanterpepen@gmail.com>"
+    }
+  }
+}
