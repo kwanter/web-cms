@@ -30,5 +30,8 @@ class PublicCacheInvalidator
         // Cloudflare holds a copy of the public API for the origin's s-maxage;
         // Laravel's own flush does not touch it.
         app(CloudflareEdgeCache::class)->purge();
+
+        // The Next data cache and the ISR route cache are a third copy.
+        app(FrontendRevalidator::class)->flush();
     }
 }

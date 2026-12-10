@@ -37,6 +37,10 @@ return [
 
     'frontend' => [
         'url' => env('FRONTEND_APP_URL', env('FRONTEND_URL', 'http://localhost:3000')),
+        // POST target that clears the Next data cache and ISR route cache on a
+        // content write. Empty secret = the call is skipped.
+        'revalidate_url' => env('FRONTEND_REVALIDATE_URL'),
+        'revalidate_secret' => env('FRONTEND_REVALIDATE_SECRET'),
     ],
 
     'cms_api_url' => env('CMS_API_URL'),

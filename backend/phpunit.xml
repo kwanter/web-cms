@@ -56,12 +56,17 @@
         <env name="CLOUDFLARE_PURGE_ENABLED" value="false" force="true"/>
         <env name="CLOUDFLARE_ZONE_ID" value="" force="true"/>
         <env name="CLOUDFLARE_API_TOKEN" value="" force="true"/>
+        <env name="FRONTEND_REVALIDATE_URL" value="" force="true"/>
+        <env name="FRONTEND_REVALIDATE_SECRET" value="" force="true"/>
         <env name="WORDPRESS_IMPORT_ENABLED" value="true"/>
         <env name="PUBLIC_DISK_URL" value="http://localhost:8000/storage"/>
         <!-- Laravel's Env repository reads $_SERVER as well as process and $_ENV values. -->
         <server name="FRONTEND_URL" value="https://pn-tanahgrogot.go.id"/>
         <server name="CMS_FRONTEND_URL" value="https://admin.pn-tanahgrogot.go.id"/>
         <server name="CMS_API_URL" value="https://api.admin.pn-tanahgrogot.go.id"/>
+        <!-- Env prefers $_SERVER, so these gates need a server mirror. -->
+        <server name="FRONTEND_REVALIDATE_URL" value=""/>
+        <server name="FRONTEND_REVALIDATE_SECRET" value=""/>
         <server name="SANCTUM_STATEFUL_DOMAINS" value="admin.pn-tanahgrogot.go.id,api.admin.pn-tanahgrogot.go.id"/>
         <server name="SESSION_DOMAIN" value=".admin.pn-tanahgrogot.go.id"/>
         <server name="SESSION_COOKIE" value="web-cms-admin-session"/>
