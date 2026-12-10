@@ -1,0 +1,20 @@
+CHANGELOG.md
+  h_00672522f4dbdd 35-38
+frontend/src/lib/cms-transport.test.ts
+  h_00672522f4dbdd 541-608
+frontend/src/lib/cms-transport.ts
+  h_00672522f4dbdd 61-66
+plan-transport-stall-hardening-2026-12-10.md
+  h_00672522f4dbdd 1-76
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "c6571c89f540399b82f97456bad90702f1e1cfa8",
+  "prompts": {},
+  "humans": {
+    "h_00672522f4dbdd": {
+      "author": "ragrin <kwanterpepen@gmail.com>"
+    }
+  }
+}
