@@ -133,17 +133,19 @@ Frontend or backend code: redeploy the previous release zip with the usual deplo
 Both invalidation services return early when their variables are empty, and an old frontend
 without the revalidate route only causes a logged warning.
 
-Edge rule, disable first and delete only if needed:
+Edge rule, disable first and delete only if needed. A single-rule PATCH needs the
+full rule body: a partial body such as `{"enabled": false}` is rejected with `400`.
 
 ```bash
 export CF_API_TOKEN=...
 ZONE=6d1b3653ed449a7d062cfe4dbd13b160
 RULESET=630007ed5d4e41b6bc970ec1d2205e5e
 RULE=6bdf23708e9840f9b6f7ffdbd66d58b4
+BODY="$(jq -c '.rules[0] | {action, action_parameters, description, expression, enabled}' ops/cloudflare/cache-rule.json)"
 
 curl -sS -X PATCH "https://api.cloudflare.com/client/v4/zones/$ZONE/rulesets/$RULESET/rules/$RULE" \
   -H "Authorization: Bearer $CF_API_TOKEN" -H "Content-Type: application/json" \
-  --data '{"enabled": false}'
+  --data "$(echo "$BODY" | jq -c '.enabled = false')"
 ```
 
 With the rule disabled every public read goes to the origin. Listing pages were measured at
@@ -154,7 +156,7 @@ Restore the rule from the desired state file:
 ```bash
 curl -sS -X PATCH "https://api.cloudflare.com/client/v4/zones/$ZONE/rulesets/$RULESET/rules/$RULE" \
   -H "Authorization: Bearer $CF_API_TOKEN" -H "Content-Type: application/json" \
-  --data @<(jq '.rules[0] | {action, action_parameters, description, expression, enabled}' ops/cloudflare/cache-rule.json)
+  --data "$BODY"
 ```
 
 ## Known gaps
