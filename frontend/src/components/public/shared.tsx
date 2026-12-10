@@ -49,19 +49,36 @@ export function SurfaceCard({
   children,
   compact,
   emphasis,
+  action,
 }: {
   title?: string;
   children: React.ReactNode;
   compact?: boolean;
   emphasis?: boolean;
+  /** "See all" link rendered beside the title. */
+  action?: { href: string; label: string };
 }) {
+  const heading = title ? (
+    <h2 className={emphasis ? "surface__title surface__title--primary" : "surface__title"}>
+      {title}
+    </h2>
+  ) : null;
+
   return (
     <section className={compact ? "surface surface--compact" : "surface"}>
-      {title ? (
-        <h2 className={emphasis ? "surface__title surface__title--primary" : "surface__title"}>
-          {title}
-        </h2>
-      ) : null}
+      {/* Only cards with an action get the header wrapper, so every other
+          card keeps its original DOM and spacing. */}
+      {action ? (
+        <div className="surface__head">
+          {heading}
+          <Link href={action.href} className="surface__more">
+            {action.label}
+            <span aria-hidden="true"> →</span>
+          </Link>
+        </div>
+      ) : (
+        heading
+      )}
       {children}
     </section>
   );

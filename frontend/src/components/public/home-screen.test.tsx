@@ -221,6 +221,25 @@ describe("home screen Lampiran II section order", () => {
     expect(screen.getByRole("tab", { name: "Kegiatan" })).toHaveAttribute("aria-selected", "true");
   });
 
+  it("links every topic section to its category listing page", () => {
+    renderRichHome();
+
+    expect(screen.getByRole("link", { name: "Lihat semua berita" })).toHaveAttribute("href", "/berita");
+    expect(screen.getByRole("link", { name: "Lihat semua pengumuman" })).toHaveAttribute("href", "/pengumuman");
+    expect(screen.getByRole("link", { name: "Lihat semua kegiatan" })).toHaveAttribute("href", "/kegiatan");
+  });
+
+  it("keeps the category listing links when the topics have no posts", () => {
+    render(
+      <PublicTranslationProvider>
+        <HomeScreen data={homeData} />
+      </PublicTranslationProvider>,
+    );
+
+    expect(screen.getByRole("link", { name: "Lihat semua berita" })).toHaveAttribute("href", "/berita");
+    expect(screen.getByRole("link", { name: "Lihat semua pengumuman" })).toHaveAttribute("href", "/pengumuman");
+  });
+
   it("renders dated announcement entries with day and month-year blocks", () => {
     renderRichHome();
 

@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Add a `Lihat semua <kategori>` link to the homepage topic cards (Berita
+  Terkini, Pengumuman, and the Kegiatan dan Relaas tabs) that opens the
+  category's full, paginated listing. The tab link follows the active tab, and
+  every link stays visible when the category has no posts yet.
 - Support nested bullet and numbered lists in the Page and Post editors:
   Tab/Shift-Tab (or the new **Indent/Outdent** buttons) nest an item under its
   previous sibling, and a **Mulai nomor dari** control sets the first number of
