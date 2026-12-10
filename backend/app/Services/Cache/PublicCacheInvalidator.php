@@ -26,5 +26,9 @@ class PublicCacheInvalidator
         Cache::forget('homepage:payload');
         Cache::forget('chrome:payload');
         Cache::increment('public:cache:version');
+
+        // Cloudflare holds a copy of the public API for the origin's s-maxage;
+        // Laravel's own flush does not touch it.
+        app(CloudflareEdgeCache::class)->purge();
     }
 }

@@ -53,6 +53,9 @@
         <env name="ADMIN_INITIAL_PASSWORD" value="Test-Admin-Pass-2026!"/>
         <env name="STAFF_INITIAL_PASSWORD" value="Test-Staff-Pass-2026!"/>
         <env name="PUBLIC_DISK_ROOT" value="storage/framework/testing/public"/>
+        <env name="CLOUDFLARE_PURGE_ENABLED" value="false" force="true"/>
+        <env name="CLOUDFLARE_ZONE_ID" value="" force="true"/>
+        <env name="CLOUDFLARE_API_TOKEN" value="" force="true"/>
         <env name="WORDPRESS_IMPORT_ENABLED" value="true"/>
         <env name="PUBLIC_DISK_URL" value="http://localhost:8000/storage"/>
         <!-- Laravel's Env repository reads $_SERVER as well as process and $_ENV values. -->

@@ -1,6 +1,13 @@
 import http from "node:http";
 
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+// The public readers are wrapped in Next's data cache. This suite drives the
+// real transport against a loopback stub, so the cache is a pass-through here;
+// cms-cache.test.ts owns the caching behaviour.
+vi.mock("next/cache", () => ({
+  unstable_cache: (load: unknown) => load,
+}));
 
 import {
   getApplications,
