@@ -16,9 +16,9 @@
       "enabled": true,
       "expression": "(http.host eq \"api.pn-tanahgrogot.go.id\" and http.request.method eq \"GET\" and starts_with(http.request.uri.path, \"/api/v1/public/\") and not starts_with(http.request.uri.path, \"/api/v1/public/previews/\"))",
       "id": "6bdf23708e9840f9b6f7ffdbd66d58b4",
-      "last_updated": "2026-12-10T07:53:46.3967Z",
+      "last_updated": "2026-12-10T12:29:46.915219Z",
       "ref": "6bdf23708e9840f9b6f7ffdbd66d58b4",
-      "version": "1"
+      "version": "3"
     }
   ]
 }
