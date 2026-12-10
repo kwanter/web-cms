@@ -1,0 +1,26 @@
+CHANGELOG.md
+  h_00672522f4dbdd 12-15
+frontend/src/app/globals.css
+  h_00672522f4dbdd 2355-2392,4092-4095
+frontend/src/components/home-tabs.test.tsx
+  h_00672522f4dbdd 75-84
+frontend/src/components/home-tabs.tsx
+  h_00672522f4dbdd 6-7,131-135
+frontend/src/components/public/home-screen.test.tsx
+  h_00672522f4dbdd 224-242
+frontend/src/components/public/home-screen.tsx
+  h_00672522f4dbdd 29,307-310,314-317
+frontend/src/components/public/shared.tsx
+  h_00672522f4dbdd 52,58-59,61-66,69-81
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "33fad586aa08b747333b113ae50fa29e68beffcd",
+  "prompts": {},
+  "humans": {
+    "h_00672522f4dbdd": {
+      "author": "ragrin <kwanterpepen@gmail.com>"
+    }
+  }
+}
