@@ -1,0 +1,22 @@
+CHANGELOG.md
+  h_00672522f4dbdd 104-109
+backend/app/Models/Post.php
+  h_00672522f4dbdd 39,44-54
+backend/app/Support/Imports/WordPress/WordPressPostImporter.php
+  h_00672522f4dbdd 507-510
+backend/tests/Feature/AdminPostContentSanitizationTest.php
+  h_00672522f4dbdd 8,70-95
+backend/tests/Feature/WordPressRestImportTest.php
+  h_00672522f4dbdd 17,422-457
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "19a902b8f67f895794131780fe7c37e3ae67cddc",
+  "prompts": {},
+  "humans": {
+    "h_00672522f4dbdd": {
+      "author": "ragrin <kwanterpepen@gmail.com>"
+    }
+  }
+}
