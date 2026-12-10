@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { useRef, useState, type KeyboardEvent } from "react";
 
+import { categoryRoute } from "@/lib/cms-mappers/shared";
+
 import type { ListItem, TopicTab } from "@/lib/cms-types";
 
 const ITEMS_PER_PAGE = 3;
@@ -126,6 +128,11 @@ export function HomeTabs({ tabs }: { tabs: TopicTab[] }) {
           </button>
         </nav>
       ) : null}
+
+      <Link href={categoryRoute(activeTab.id)} className="surface__more tabbed-module__more">
+        Lihat semua {activeTab.label.toLowerCase()}
+        <span aria-hidden="true"> →</span>
+      </Link>
     </div>
   );
 }

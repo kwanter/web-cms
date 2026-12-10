@@ -72,4 +72,14 @@ describe("HomeTabs", () => {
     expect(screen.queryByRole("button", { name: "Item berikutnya" })).not.toBeInTheDocument();
     expect(screen.queryByText(/Halaman/)).not.toBeInTheDocument();
   });
+
+  it("links to the active tab's category listing page", () => {
+    render(<HomeTabs tabs={paginatedTabs} />);
+
+    expect(screen.getByRole("link", { name: "Lihat semua berita" })).toHaveAttribute("href", "/berita");
+
+    fireEvent.click(screen.getByRole("tab", { name: "Pengumuman" }));
+
+    expect(screen.getByRole("link", { name: "Lihat semua pengumuman" })).toHaveAttribute("href", "/pengumuman");
+  });
 });

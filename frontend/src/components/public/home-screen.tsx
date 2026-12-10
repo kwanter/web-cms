@@ -26,7 +26,7 @@ import {
 } from "@/components/public/supporting";
 import { YoutubeCarousel } from "@/components/youtube-carousel";
 import { resolveBrowserMediaUrl } from "@/lib/api-config";
-import { getRecordSetting } from "@/lib/cms-mappers/shared";
+import { categoryRoute, getRecordSetting } from "@/lib/cms-mappers/shared";
 
 import type {
   HomeScreenData,
@@ -304,11 +304,17 @@ export function HomeScreen({
             <KetuaGreetingCard data={data.ketuaGreeting} />
           </div>
 
-          <SurfaceCard title="Berita Terkini">
+          <SurfaceCard
+            title="Berita Terkini"
+            action={{ href: categoryRoute("berita"), label: "Lihat semua berita" }}
+          >
             <NewsGrid items={pickTopicItems(data.latestTopicTabs, "berita")} />
           </SurfaceCard>
 
-          <SurfaceCard title="Pengumuman">
+          <SurfaceCard
+            title="Pengumuman"
+            action={{ href: categoryRoute("pengumuman"), label: "Lihat semua pengumuman" }}
+          >
             <AnnouncementList items={pickTopicItems(data.latestTopicTabs, "pengumuman")} />
           </SurfaceCard>
 
