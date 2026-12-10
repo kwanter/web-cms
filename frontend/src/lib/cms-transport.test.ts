@@ -538,3 +538,71 @@ describe("signedCmsRequestWithRetry — monotonic 12s budget", () => {
   });
 });
 
+describe("signedCmsRequest — default per-attempt timeout", () => {
+  // The stub answers over real loopback I/O, so yield to the event loop instead
+  // of advancing the (faked) clock.
+  const flushIo = async () => {
+    for (let i = 0; i < 5; i++) {
+      await new Promise<void>((resolve) => setImmediate(resolve));
+    }
+  };
+
+  const settle = <T,>(promise: Promise<T>) =>
+    promise.then(
+      (value) => ({ ok: true as const, value }),
+      (error: unknown) => ({ ok: false as const, error }),
+    );
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("keeps waiting for a slow-but-alive backend instead of failing at 5s", async () => {
+    const stub = await startStub(() => ({
+      status: 200,
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ ok: true }),
+      delayMs: 7_000,
+    }));
+    envFor(stub);
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "performance"] });
+
+    const outcome = settle(signedCmsRequest<{ ok: boolean }>({ path: "posts" }));
+    await flushIo();
+    await vi.advanceTimersByTimeAsync(7_000);
+    await flushIo();
+
+    await expect(outcome).resolves.toEqual({ ok: true, value: { ok: true } });
+  });
+
+  it("times out a silent backend at 8s, leaving one retry inside the 12s budget", async () => {
+    const stub = await startStub(() => ({
+      status: 200,
+      headers: { "content-type": "application/json" },
+      body: "{}",
+      delayMs: 60_000,
+    }));
+    envFor(stub);
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "performance"] });
+
+    const attempts: number[] = [];
+    const outcome = settle(
+      signedCmsRequestWithRetry<{ ok: boolean }>({
+        path: "navigation",
+        onAttempt: (observation) => {
+          attempts.push(observation.attempt);
+        },
+      }),
+    );
+    await vi.advanceTimersByTimeAsync(12_500);
+
+    const result = await outcome;
+    expect(result.ok).toBe(false);
+    expect(result.ok ? null : result.error).toBeInstanceOf(ApiTransportError);
+    expect(String(result.ok ? "" : result.error)).toMatch(
+      /timed out after \d+(\.\d+)?ms/,
+    );
+    expect(attempts).toEqual([1, 2]);
+  });
+});
+
