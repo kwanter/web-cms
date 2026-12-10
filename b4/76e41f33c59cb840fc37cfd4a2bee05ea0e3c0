@@ -1,0 +1,34 @@
+CHANGELOG.md
+  h_00672522f4dbdd 35-41
+backend/.env.example
+  h_00672522f4dbdd 228-234
+backend/app/Services/Cache/CloudflareEdgeCache.php
+  h_00672522f4dbdd 1-69
+backend/app/Services/Cache/PublicCacheInvalidator.php
+  h_00672522f4dbdd 29-32
+backend/config/services.php
+  h_00672522f4dbdd 44-51
+backend/phpunit.xml
+  h_00672522f4dbdd 56-58
+backend/tests/Unit/Services/Cache/CloudflareEdgeCacheTest.php
+  h_00672522f4dbdd 1-186
+frontend/src/lib/cms-cache.test.ts
+  h_00672522f4dbdd 1-96
+frontend/src/lib/cms-cache.ts
+  h_00672522f4dbdd 1-39
+frontend/src/lib/cms-client.test.ts
+  h_00672522f4dbdd 3-10
+frontend/src/lib/cms-client.ts
+  h_00672522f4dbdd 4-5,97-98,118-135,137-138,157
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "b476e41f33c59cb840fc37cfd4a2bee05ea0e3c0",
+  "prompts": {},
+  "humans": {
+    "h_00672522f4dbdd": {
+      "author": "ragrin <kwanterpepen@gmail.com>"
+    }
+  }
+}
