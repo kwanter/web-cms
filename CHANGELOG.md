@@ -32,6 +32,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Publish is now visible on the next request instead of the next revalidate
+  window: after the edge purge the backend calls `POST /api/revalidate`, which
+  clears the Next data-cache tag and the ISR route cache. The endpoint answers
+  only to a request carrying the shared secret and fails closed when unset.
 - Purge the Cloudflare edge copy of the public API after every content write,
   so a publish is visible immediately instead of waiting out the origin's five
   minute edge TTL. The purge runs after the transaction commits, collapses
