@@ -1,0 +1,18 @@
+frontend/src/lib/cms-transport.ts
+  h_00672522f4dbdd 61-66
+frontend/src/lib/cms-transport.test.ts
+  h_00672522f4dbdd 541-608
+CHANGELOG.md
+  h_00672522f4dbdd 35-38
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "bfd8f44f4b6c5b043f9193f6411c36b68d195d77",
+  "prompts": {},
+  "humans": {
+    "h_00672522f4dbdd": {
+      "author": "ragrin <kwanterpepen@gmail.com>"
+    }
+  }
+}
