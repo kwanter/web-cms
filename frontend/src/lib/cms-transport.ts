@@ -58,7 +58,12 @@ export const BUILD_V1_PAST_SECONDS = 120;
 export const BUILD_V1_FUTURE_SECONDS = 30;
 export const BUILD_V1_KEY_ID = "build-v1";
 
-const DEFAULT_TIMEOUT_MS = 5_000;
+/**
+ * Wall-clock limit for one physical attempt. Healthy signed reads measured
+ * 0.8-2.8s in production (2026-12-10); 8s tolerates a slow-but-alive backend
+ * and leaves 12_000 - 8_000 - 250 = 3.75s for a second attempt.
+ */
+const DEFAULT_TIMEOUT_MS = 8_000;
 const DEFAULT_MAX_ATTEMPTS = 3;
 /** Hard cap on a single response body. CMS payloads are small JSON. */
 const DEFAULT_MAX_RESPONSE_BYTES = 2_000_000;

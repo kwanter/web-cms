@@ -32,6 +32,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Raise the per-attempt wall-clock timeout for signed CMS reads from 5 to 8
+  seconds, inside the unchanged 12 second logical request budget. A backend
+  that is slow but still answering no longer times out every read and turns
+  each dynamic listing page into an error page.
 - Stop the trash purge, file rename, metadata save, RSS source save, and PDF
   preview from starting twice. Each now runs its write through the shared
   action machine, so two clicks in the same frame send one request.
