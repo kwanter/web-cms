@@ -1,4 +1,4 @@
-import { HomeScreen } from "@/components/public-pages";
+import { HomeScreen } from "@/components/public/home-screen";
 import { getHomepage } from "@/lib/cms-client";
 import { mapHomeScreenData } from "@/lib/cms-mappers";
 import { extractRecordLinks, extractVisitorStats } from "@/lib/public-supporting";

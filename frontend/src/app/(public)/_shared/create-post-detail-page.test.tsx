@@ -20,7 +20,7 @@ vi.mock("@/lib/cms-client", () => ({
 
 vi.mock("@/lib/cms-mappers", async (importOriginal) => ({
   ...(await importOriginal<object>()),
-  mapPostDetailScreenData: (): PostDetailScreenData => ({
+  mapPostDetailScreenData: (_post: unknown, { sidebar }: { sidebar: { surveyItems: PostDetailScreenData["sidebarSurveyItems"] } }): PostDetailScreenData => ({
     breadcrumb: "Berita",
     categoryLabel: "Berita",
     crumbs: [{ label: "Berita", href: "/berita" }],
@@ -32,7 +32,7 @@ vi.mock("@/lib/cms-mappers", async (importOriginal) => ({
     relatedItems: [],
     heroImage: null,
     sidebarLatestItems: [{ title: "Berita lain", meta: "Berita", href: "/berita/lain" }],
-    sidebarSurveyItems: [],
+    sidebarSurveyItems: sidebar.surveyItems,
     sidebarSurveyFormUrl: "",
     pdfViewerEnabled: false,
   }),
@@ -62,6 +62,50 @@ function renderDetailFactory() {
 
 describe("createPostDetailPage supporting carry-through (SK-127)", () => {
   afterEach(cleanup);
+
+  it("renders every service and the survey without reading homepage feeds", async () => {
+    getPostMock.mockResolvedValue({ post: { id: 1 } });
+    getPostsMock.mockResolvedValue({ data: [] });
+    getHomepageMock.mockResolvedValue({
+      ...homepagePayload,
+      hero: {
+        ...homepagePayload.hero,
+        image: "https://media.test/banner.jpg",
+        quick_links: Array.from({ length: 8 }, (_, i) => ({ name: `Service ${i}`, url_link: `/service/${i}` })),
+      },
+      sidebar: {
+        ...homepagePayload.sidebar,
+        survey_links: [{ survey_type: "ikm", score: 91, period: "2026" }],
+      },
+      get integrations() {
+        throw new Error("Article rendering must not traverse RSS feeds");
+      },
+    });
+
+    const { props } = await renderDetailFactory();
+    expect(props.frame.bannerImage).toBe("https://media.test/banner.jpg");
+    expect(props.frame.services).toHaveLength(8);
+    expect(props.frame.services[7]).toMatchObject({ title: "Service 7", href: "/service/7" });
+    expect(props.data.sidebarSurveyItems[0].title).toBe("IKM 91");
+  });
+
+  it("keeps the default banner and no services when the homepage is absent", async () => {
+    getPostMock.mockResolvedValue({ post: { id: 1 } });
+    getPostsMock.mockResolvedValue({ data: [] });
+    getHomepageMock.mockResolvedValue(null);
+
+    const { props } = await renderDetailFactory();
+    expect(props.frame.bannerImage).toBe("/assets/hero-cleaner.jpg");
+    expect(props.frame.services).toEqual([]);
+  });
+
+  it("returns the not-found boundary for a missing post", async () => {
+    getPostMock.mockResolvedValue(null);
+    getPostsMock.mockResolvedValue({ data: [] });
+    getHomepageMock.mockResolvedValue(homepagePayload);
+
+    await expect(renderDetailFactory()).rejects.toThrow("NEXT_HTTP_ERROR_FALLBACK;404");
+  });
 
   it("passes existing homepage data into the detail supporting sidebar", async () => {
     getPostMock.mockResolvedValue({ post: { id: 1 } });

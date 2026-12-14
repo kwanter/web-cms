@@ -151,16 +151,19 @@ export function toPlainExcerpt(primary: string | null | undefined, fallback?: st
   return `${clipped || text.slice(0, maxLength).trim()}…`;
 }
 
+let publicationDate: Intl.DateTimeFormat | undefined;
+
 export function formatDate(value: string | null | undefined) {
   if (!value) {
     return "Belum dipublikasikan";
   }
 
-  return new Intl.DateTimeFormat("id-ID", {
+  publicationDate ??= new Intl.DateTimeFormat("id-ID", {
     day: "numeric",
     month: "long",
     year: "numeric",
-  }).format(new Date(value));
+  });
+  return publicationDate.format(new Date(value));
 }
 
 export function categoryLabel(category: string | null | undefined) {

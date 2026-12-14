@@ -4,7 +4,7 @@ import { ChevronLeft, ChevronRight } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 
-import { ScheduleCardList } from "@/components/public-pages";
+import { ScheduleCardList } from "@/components/public/schedule-card-list";
 import { getJadwalSidang } from "@/lib/cms-browser-client";
 import { mapScheduleScreenData } from "@/lib/cms-mappers";
 

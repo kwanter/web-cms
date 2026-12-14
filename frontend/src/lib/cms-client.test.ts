@@ -1,3 +1,4 @@
+import { createHmac } from "node:crypto";
 import http from "node:http";
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -12,12 +13,13 @@ vi.mock("next/cache", () => ({
 import {
   getApplications,
   getCaseStatistics,
+  getGallery,
   getHomepage,
   getNavigation,
   getPost,
   getPosts,
 } from "@/lib/cms-client";
-import { ApiAuthError } from "@/lib/cms-transport";
+import { ApiAuthError, hashBody } from "@/lib/cms-transport";
 
 const SECRET = "test-secret";
 
@@ -34,9 +36,9 @@ interface Stub {
 
 const stubs: Stub[] = [];
 
-function startStub(handler: (url: string) => StubResponse): Promise<Stub> {
+function startStub(handler: (url: string, headers: http.IncomingHttpHeaders) => StubResponse): Promise<Stub> {
   const server = http.createServer((req, res) => {
-    const r = handler(req.url ?? "");
+    const r = handler(req.url ?? "", req.headers);
     try {
       res.writeHead(r.status, {
         "content-type": "application/json",
@@ -72,6 +74,8 @@ async function closedPort(): Promise<number> {
 const ENV_KEYS = [
   "BACKEND_API_BASE_URL",
   "BACKEND_API_SHARED_SECRET",
+  "BACKEND_API_KEY_ID",
+  "BACKEND_API_BUILD_SHARED_SECRET",
   "NEXT_PHASE",
   "CI",
   "CI_ALLOW_EMPTY_CMS_PRERENDER",
@@ -201,6 +205,32 @@ describe("required-resource error propagation", () => {
     const posts = await getPosts();
     expect(posts.data).toEqual([]);
     expect(posts.total).toBe(0);
+  });
+});
+
+describe("gallery queries", () => {
+  it("signs canonical first-page tabs and preserves deeper pages", async () => {
+    const urls: string[] = [];
+    const stub = await startStub((url, headers) => {
+      urls.push(url);
+      const [path, query] = url.split("?");
+      const canonical = [headers["x-api-timestamp"], "GET", path, query, hashBody("")].join(".");
+      const expected = createHmac("sha256", SECRET).update(canonical).digest("hex");
+      if (headers["x-api-signature"] !== expected) return { status: 401, body: "{}" };
+      return { status: 200, body: JSON.stringify({ data: [], total: 0 }) };
+    });
+    pointAt(stub);
+
+    await getGallery();
+    await getGallery(1, "all");
+    await getGallery(1, "photo");
+    await getGallery(2, "video");
+    expect(urls).toEqual([
+      "/api/v1/public/gallery?page=1",
+      "/api/v1/public/gallery?page=1",
+      "/api/v1/public/gallery?page=1&type=photo",
+      "/api/v1/public/gallery?page=2&type=video",
+    ]);
   });
 });
 

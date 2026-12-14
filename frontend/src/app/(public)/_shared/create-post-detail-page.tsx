@@ -2,7 +2,7 @@ import { notFound } from "next/navigation";
 
 import { NewsDetailScreen } from "@/components/public-pages";
 import { getHomepage, getPost, getPosts } from "@/lib/cms-client";
-import { mapHomeScreenData, mapPostDetailScreenData, mapSurveySidebar } from "@/lib/cms-mappers";
+import { mapHeroSection, mapPostDetailScreenData, mapSurveySidebar } from "@/lib/cms-mappers";
 import { extractRecordLinks, extractVisitorStats } from "@/lib/public-supporting";
 import { buildPostMetadata } from "@/lib/seo";
 
@@ -51,7 +51,7 @@ export function createPostDetailPage(pathPrefix: string) {
     // homepage payload already fetched above (no new requests, no wire-type
     // changes). Null homepage falls back to the mapper defaults, matching
     // the home screen's own fallbacks.
-    const homeFrame = mapHomeScreenData(homepage);
+    const homeFrame = mapHeroSection(homepage, { applicationSlideLimit: "all" });
 
     return (
       <NewsDetailScreen

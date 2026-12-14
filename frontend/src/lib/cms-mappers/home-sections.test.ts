@@ -266,6 +266,35 @@ describe("mapGallerySection", () => {
 });
 
 describe("mapIntegrationsSection", () => {
+  it("sends only displayed RSS fields to the homepage but keeps video descriptions", () => {
+    const data = mapHomeScreenData(emptyHomepage({
+      integrations: {
+        rss_items: [{
+          title: "Court news",
+          link_url: "https://court.example/news",
+          source_name: "Court",
+          published_at: "2026-09-01T12:00:00",
+          summary: "unused RSS text".repeat(400),
+        }],
+        youtube_items: [{
+          title: "Video",
+          watch_url: "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
+          embed_url: "https://www.youtube.com/embed/dQw4w9WgXcQ",
+          thumbnail_url: null,
+          summary: "Visible caption",
+          published_at: null,
+        }],
+        sipp_items: [],
+      },
+    }));
+
+    expect(JSON.stringify(data).includes("unused RSS text")).toBe(false);
+    expect(data.rssItems).toEqual([{
+      title: "Court news", href: "https://court.example/news", meta: "Court • 1 September 2026",
+    }]);
+    expect(data.youtubeItems[0].description).toBe("Visible caption");
+  });
+
   it("drops RSS items with unsafe links", () => {
     const section = mapIntegrationsSection(
       emptyHomepage({

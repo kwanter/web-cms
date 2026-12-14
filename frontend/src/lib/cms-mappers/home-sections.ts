@@ -151,7 +151,6 @@ export function mapIntegrationsSection(homepage: ApiHomepageResponse | null): In
     rssItems: (homepage?.integrations?.rss_items ?? [])
       .map((item) => ({
         title: item.title,
-        description: item.summary ?? undefined,
         meta: [item.source_name, formatDate(item.published_at)].filter(Boolean).join(" • "),
         href: safeRemoteUrl(item.link_url),
       }))
