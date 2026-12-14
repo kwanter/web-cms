@@ -1,7 +1,8 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { mapContactScreenData } from "@/lib/cms-mappers/contact";
 import {
+  formatDate,
   getBooleanSetting,
   getNumberSetting,
   getRecordSetting,
@@ -15,6 +16,23 @@ import {
 } from "@/lib/cms-mappers/shared";
 
 import type { ApiApplication, ApiMenu, SiteSettingsView } from "@/lib/cms-types";
+
+describe("formatDate", () => {
+  it("reuses the Indonesian date format across a local day boundary", () => {
+    const midnight = new Date(2026, 0, 1);
+    const previous = new Date(midnight.getTime() - 1);
+    const constructors = vi.spyOn(Intl, "DateTimeFormat");
+    try {
+      expect(formatDate(null)).toBe("Belum dipublikasikan");
+      expect(formatDate(previous.toISOString())).toBe("31 Desember 2025");
+      expect(formatDate(midnight.toISOString())).toBe("1 Januari 2026");
+      expect(formatDate(midnight.toISOString())).toBe("1 Januari 2026");
+      expect(constructors.mock.calls.length).toBeLessThanOrEqual(1);
+    } finally {
+      constructors.mockRestore();
+    }
+  });
+});
 
 describe("safeRemoteUrl", () => {
   it("returns null for empty/relative/unsafe schemes", () => {

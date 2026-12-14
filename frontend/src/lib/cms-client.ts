@@ -185,7 +185,18 @@ export async function getApplications(location?: string): Promise<ApiApplication
   return response === null ? [] : response.data;
 }
 
+// Only three first-page keys. Arbitrary page numbers must not grow the data cache.
+const getFirstGalleryPage = cachedPublicRead(
+  (type: GalleryType) => ["gallery", type],
+  (type: GalleryType) => readGallery(1, type),
+);
+
 export async function getGallery(page?: number, type?: GalleryType) {
+  const tab = type === "photo" || type === "video" ? type : "all";
+  return page === undefined || page === 1 ? getFirstGalleryPage(tab) : readGallery(page, tab);
+}
+
+async function readGallery(page: number, type: GalleryType) {
   return (
     (await readCms<ApiGalleryResponse>("gallery", {
       query: { page, type: type === "all" ? undefined : type },

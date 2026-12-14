@@ -16,7 +16,7 @@ vi.mock("@/lib/cms-transport", async () => {
 });
 
 import { cachedPublicRead, PUBLIC_READ_REVALIDATE_SECONDS } from "@/lib/cms-cache";
-import { getChrome, getPosts, getPreviewPost } from "@/lib/cms-client";
+import { getChrome, getGallery, getPosts, getPreviewPost } from "@/lib/cms-client";
 
 describe("cachedPublicRead", () => {
   beforeEach(() => {
@@ -85,6 +85,48 @@ describe("public readers use the Next data cache", () => {
     expect(transportSpy).toHaveBeenCalledWith(
       expect.objectContaining({ path: "posts", query: { category: "berita", page: 2 } }),
     );
+  });
+
+  it("shares the first gallery page per tab until public invalidation", async () => {
+    const entries = new Map<string, unknown>();
+    unstableCacheSpy.mockImplementation((load, keys) => async () => {
+      const key = JSON.stringify(keys);
+      if (!entries.has(key)) entries.set(key, await (load as () => Promise<unknown>)());
+      return entries.get(key);
+    });
+    const empty = { data: [], total: 0 };
+    const photo = { data: [{ title: "Photo" }], total: 1 };
+    transportSpy.mockResolvedValueOnce(photo).mockResolvedValueOnce(empty).mockResolvedValueOnce(photo);
+
+    expect(await getGallery(1, "photo")).toEqual(photo);
+    expect(await getGallery(1, "photo")).toEqual(photo);
+    expect(await getGallery(1, "video")).toEqual(empty);
+    expect(await getGallery(1, "video")).toEqual(empty);
+    expect(await getGallery(1, "all")).toEqual(photo);
+    expect(await getGallery()).toEqual(photo);
+    expect(transportSpy).toHaveBeenCalledTimes(3);
+    expect(entries.size).toBe(3);
+    for (const [, , options] of unstableCacheSpy.mock.calls) {
+      expect(options).toEqual({ revalidate: 30, tags: ["cms-public"] });
+    }
+
+    entries.clear();
+    transportSpy.mockResolvedValueOnce(empty);
+    expect(await getGallery(1, "photo")).toEqual(empty);
+    expect(transportSpy).toHaveBeenCalledTimes(4);
+  });
+
+  it("bypasses the gallery cache on deeper pages", async () => {
+    await getGallery(2, "video");
+    await getGallery(2, "video");
+    expect(unstableCacheSpy).not.toHaveBeenCalled();
+    expect(transportSpy).toHaveBeenCalledTimes(2);
+  });
+
+  it("propagates gallery failures and retries the next read", async () => {
+    transportSpy.mockRejectedValueOnce(new Error("offline")).mockResolvedValueOnce({ data: [] });
+    await expect(getGallery(1, "all")).rejects.toThrow("offline");
+    await expect(getGallery(1, "all")).resolves.toEqual({ data: [] });
   });
 
   it("never caches a signed preview read", async () => {
