@@ -189,7 +189,8 @@ output and were not used to claim speedups.
 
 Use the same script on both revisions, the same saved homepage fetch-cache
 file, and a fresh process per command. Run from `frontend/`. Set `ENTRY` to
-the absolute path of the homepage entry. Compare the input hashes first.
+the absolute path of the homepage entry. Node 22.18+ or 24+ runs the
+TypeScript imports without a flag. Compare the input hashes first.
 On the baseline use `full` and `full-json`. On the candidate use `hero` and
 `hero-json`. Use `home` on both. The 404 check requires a webpack build.
 

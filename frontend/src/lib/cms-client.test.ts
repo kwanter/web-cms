@@ -74,6 +74,8 @@ async function closedPort(): Promise<number> {
 const ENV_KEYS = [
   "BACKEND_API_BASE_URL",
   "BACKEND_API_SHARED_SECRET",
+  "BACKEND_API_KEY_ID",
+  "BACKEND_API_BUILD_SHARED_SECRET",
   "NEXT_PHASE",
   "CI",
   "CI_ALLOW_EMPTY_CMS_PRERENDER",

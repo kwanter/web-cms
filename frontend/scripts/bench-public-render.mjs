@@ -1,4 +1,4 @@
-// Node 22.15+ with native TypeScript. Run each mode in a fresh process:
+// Node 22.18+ or 24+ with native TypeScript. Run each mode in a fresh process:
 // node --expose-gc scripts/bench-public-render.mjs <mode> <homepage fetch-cache file>
 // node scripts/bench-public-render.mjs check-404 .next
 import assert from "node:assert/strict";
