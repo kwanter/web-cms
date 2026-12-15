@@ -91,6 +91,9 @@ class OpenApiSpecShapeTest extends TestCase
         $schema = $this->schemaFor('/public/jadwal-sidang');
         $props = $schema['properties'] ?? [];
         $this->assertArrayHasKey('data', $props);
+        $fields = $props['data']['items']['properties'] ?? [];
+        $this->assertArrayHasKey('case_number', $fields);
+        $this->assertArrayNotHasKey('raw_payload', $fields);
     }
 
     #[Test]

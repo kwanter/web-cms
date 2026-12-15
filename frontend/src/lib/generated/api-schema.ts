@@ -2430,29 +2430,6 @@ export interface components {
             published_at: string | null;
             created_at: string | null;
         };
-        /** SippSchedule */
-        SippSchedule: {
-            id: number;
-            external_id: string;
-            /** Format: date-time */
-            hearing_date: string | null;
-            hearing_time: string | null;
-            case_number: string;
-            agenda: string | null;
-            courtroom: string | null;
-            parties_summary: string | null;
-            source_url: string;
-            raw_payload: unknown[] | null;
-            is_active: boolean;
-            /** Format: date-time */
-            created_at: string | null;
-            /** Format: date-time */
-            updated_at: string | null;
-            /** Format: date-time */
-            last_seen_at: string | null;
-            /** Format: date-time */
-            deactivated_at: string | null;
-        };
         /** SippScheduleResource */
         SippScheduleResource: {
             id: number;
@@ -4841,7 +4818,7 @@ export interface operations {
                         integrations: {
                             rss_items: string[];
                             youtube_items: components["schemas"]["YoutubeItem"][];
-                            sipp_items: components["schemas"]["SippSchedule"][];
+                            sipp_items: unknown[];
                             health: {
                                 rss: components["schemas"]["IntegrationRun"] | null;
                                 youtube: components["schemas"]["IntegrationRun"] | null;
@@ -5253,7 +5230,6 @@ export interface operations {
                             courtroom: string | null;
                             parties_summary: string | null;
                             source_url: string;
-                            raw_payload: unknown[] | null;
                             is_active: boolean;
                             last_seen_at: string | null;
                             deactivated_at: string | null;
@@ -6002,6 +5978,7 @@ export interface operations {
             401: components["responses"]["AuthenticationException"];
             403: components["responses"]["AuthorizationException"];
             404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
         };
     };
     "mediaFile.usage": {
@@ -7450,7 +7427,8 @@ export interface operations {
                             /** @constant */
                             status: "unhealthy";
                             driver: string;
-                            error: string;
+                            /** @constant */
+                            error: "Service check failed";
                         } | {
                             /** @constant */
                             status: "healthy";
@@ -7461,7 +7439,8 @@ export interface operations {
                             /** @constant */
                             status: "unhealthy";
                             driver: string;
-                            error: string;
+                            /** @constant */
+                            error: "Service check failed";
                         } | {
                             /** @enum {string} */
                             status: "healthy" | "unhealthy";
@@ -7475,19 +7454,17 @@ export interface operations {
                         disk: {
                             /** @constant */
                             status: "unknown";
-                            path: string;
-                            error: string;
+                            /** @constant */
+                            error: "Service check failed";
                         } | {
                             /** @enum {string} */
                             status: "unhealthy" | "healthy";
-                            path: string;
                             free_gb: number;
                             total_gb: number;
                             percent_used: number;
                         } | {
                             /** @constant */
                             status: "unknown";
-                            path: string;
                         };
                     };
                 };

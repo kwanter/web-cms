@@ -18,7 +18,7 @@ class JadwalSidangController extends Controller
      * Flat LengthAwarePaginator::toArray() envelope; items are
      * PublicSippScheduleResource.
      *
-     * @return array{current_page: int, data: array<int, array{id: int, external_id: string, hearing_date: ?string, hearing_time: ?string, case_number: string, agenda: ?string, courtroom: ?string, parties_summary: ?string, source_url: string, raw_payload: ?array<mixed>, is_active: bool, last_seen_at: ?string, deactivated_at: ?string, created_at: ?string, updated_at: ?string}>, first_page_url: string, from: ?int, last_page: int, last_page_url: string, links: array<int, array{url: ?string, label: string, page: ?int, active: bool}>, next_page_url: ?string, path: string, per_page: int, prev_page_url: ?string, to: ?int, total: int}
+     * @response array{current_page: int, data: array<int, array{id: int, external_id: string, hearing_date: ?string, hearing_time: ?string, case_number: string, agenda: ?string, courtroom: ?string, parties_summary: ?string, source_url: string, is_active: bool, last_seen_at: ?string, deactivated_at: ?string, created_at: ?string, updated_at: ?string}>, first_page_url: string, from: ?int, last_page: int, last_page_url: string, links: array<int, array{url: ?string, label: string, page: ?int, active: bool}>, next_page_url: ?string, path: string, per_page: int, prev_page_url: ?string, to: ?int, total: int}
      */
     public function __invoke(Request $request): JsonResponse
     {

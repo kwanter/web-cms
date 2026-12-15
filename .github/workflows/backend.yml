@@ -136,6 +136,7 @@ jobs:
         if: ${{ !cancelled() }}
         # Filename-level gate: gitleaks matches content patterns, so a dump
         # whose hashes/keys evade a rule still gets flagged by name.
+        working-directory: .
         run: bash ops/scripts/check-tracked-secrets.sh
 
       - name: Pint style check
@@ -270,7 +271,9 @@ jobs:
       - name: Summary
         if: always()
         run: |
-          echo "## Backend CI (Validation Only)" >> "$GITHUB_STEP_SUMMARY"
-          echo "PHP ${{ matrix.php-version }} / ${{ matrix.db }}: composer audit, Pint, artisan caches, PHPUnit." >> "$GITHUB_STEP_SUMMARY"
-          echo "" >> "$GITHUB_STEP_SUMMARY"
-          echo "> ℹ️ No deployable artifact produced. Use the Release workflow for production builds." >> "$GITHUB_STEP_SUMMARY"
+          {
+            echo "## Backend CI (Validation Only)"
+            echo "PHP ${{ matrix.php-version }} / ${{ matrix.db }}: composer audit, Pint, artisan caches, PHPUnit."
+            echo ""
+            echo "> ℹ️ No deployable artifact produced. Use the Release workflow for production builds."
+          } >> "$GITHUB_STEP_SUMMARY"

@@ -5014,9 +5014,7 @@
                                                 },
                                                 "sipp_items": {
                                                     "type": "array",
-                                                    "items": {
-                                                        "$ref": "#/components/schemas/SippSchedule"
-                                                    }
+                                                    "items": {}
                                                 },
                                                 "health": {
                                                     "type": "object",
@@ -5957,13 +5955,6 @@
                                                     "source_url": {
                                                         "type": "string"
                                                     },
-                                                    "raw_payload": {
-                                                        "type": [
-                                                            "array",
-                                                            "null"
-                                                        ],
-                                                        "items": {}
-                                                    },
                                                     "is_active": {
                                                         "type": "boolean"
                                                     },
@@ -6002,7 +5993,6 @@
                                                     "courtroom",
                                                     "parties_summary",
                                                     "source_url",
-                                                    "raw_payload",
                                                     "is_active",
                                                     "last_seen_at",
                                                     "deactivated_at",
@@ -7583,6 +7573,9 @@
                     },
                     "403": {
                         "$ref": "#/components/responses/AuthorizationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
                     },
                     "404": {
                         "$ref": "#/components/responses/ModelNotFoundException"
@@ -11348,7 +11341,8 @@
                                                             "type": "string"
                                                         },
                                                         "error": {
-                                                            "type": "string"
+                                                            "type": "string",
+                                                            "const": "Service check failed"
                                                         }
                                                     },
                                                     "required": [
@@ -11392,7 +11386,8 @@
                                                             "type": "string"
                                                         },
                                                         "error": {
-                                                            "type": "string"
+                                                            "type": "string",
+                                                            "const": "Service check failed"
                                                         }
                                                     },
                                                     "required": [
@@ -11450,16 +11445,13 @@
                                                             "type": "string",
                                                             "const": "unknown"
                                                         },
-                                                        "path": {
-                                                            "type": "string"
-                                                        },
                                                         "error": {
-                                                            "type": "string"
+                                                            "type": "string",
+                                                            "const": "Service check failed"
                                                         }
                                                     },
                                                     "required": [
                                                         "status",
-                                                        "path",
                                                         "error"
                                                     ]
                                                 },
@@ -11473,9 +11465,6 @@
                                                                 "healthy"
                                                             ]
                                                         },
-                                                        "path": {
-                                                            "type": "string"
-                                                        },
                                                         "free_gb": {
                                                             "type": "number"
                                                         },
@@ -11488,7 +11477,6 @@
                                                     },
                                                     "required": [
                                                         "status",
-                                                        "path",
                                                         "free_gb",
                                                         "total_gb",
                                                         "percent_used"
@@ -11500,14 +11488,10 @@
                                                         "status": {
                                                             "type": "string",
                                                             "const": "unknown"
-                                                        },
-                                                        "path": {
-                                                            "type": "string"
                                                         }
                                                     },
                                                     "required": [
-                                                        "status",
-                                                        "path"
+                                                        "status"
                                                     ]
                                                 }
                                             ]
@@ -15530,110 +15514,6 @@
                     "created_at"
                 ],
                 "title": "RssItemResource"
-            },
-            "SippSchedule": {
-                "type": "object",
-                "properties": {
-                    "id": {
-                        "type": "integer"
-                    },
-                    "external_id": {
-                        "type": "string"
-                    },
-                    "hearing_date": {
-                        "type": [
-                            "string",
-                            "null"
-                        ],
-                        "format": "date-time"
-                    },
-                    "hearing_time": {
-                        "type": [
-                            "string",
-                            "null"
-                        ]
-                    },
-                    "case_number": {
-                        "type": "string"
-                    },
-                    "agenda": {
-                        "type": [
-                            "string",
-                            "null"
-                        ]
-                    },
-                    "courtroom": {
-                        "type": [
-                            "string",
-                            "null"
-                        ]
-                    },
-                    "parties_summary": {
-                        "type": [
-                            "string",
-                            "null"
-                        ]
-                    },
-                    "source_url": {
-                        "type": "string"
-                    },
-                    "raw_payload": {
-                        "type": [
-                            "array",
-                            "null"
-                        ],
-                        "items": {}
-                    },
-                    "is_active": {
-                        "type": "boolean"
-                    },
-                    "created_at": {
-                        "type": [
-                            "string",
-                            "null"
-                        ],
-                        "format": "date-time"
-                    },
-                    "updated_at": {
-                        "type": [
-                            "string",
-                            "null"
-                        ],
-                        "format": "date-time"
-                    },
-                    "last_seen_at": {
-                        "type": [
-                            "string",
-                            "null"
-                        ],
-                        "format": "date-time"
-                    },
-                    "deactivated_at": {
-                        "type": [
-                            "string",
-                            "null"
-                        ],
-                        "format": "date-time"
-                    }
-                },
-                "required": [
-                    "id",
-                    "external_id",
-                    "hearing_date",
-                    "hearing_time",
-                    "case_number",
-                    "agenda",
-                    "courtroom",
-                    "parties_summary",
-                    "source_url",
-                    "raw_payload",
-                    "is_active",
-                    "created_at",
-                    "updated_at",
-                    "last_seen_at",
-                    "deactivated_at"
-                ],
-                "title": "SippSchedule"
             },
             "SippScheduleResource": {
                 "type": "object",

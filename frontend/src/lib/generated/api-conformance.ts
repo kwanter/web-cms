@@ -86,7 +86,7 @@ type _YoutubeItem = AssertAssignable<Schema<"YoutubeItem">, ApiYoutubeItem>;
 type _IntegrationRun = AssertAssignable<Schema<"IntegrationRun">, ApiIntegrationRun>;
 
 // ── Schedule ────────────────────────────────────────────────────────────────
-type _SippSchedule = AssertAssignable<Schema<"SippSchedule">, ApiSippSchedule>;
+type _SippSchedule = AssertAssignable<ItemOf<Get200<"/public/jadwal-sidang">["data"]>, ApiSippSchedule>;
 
 // ── Admin: integration feeds ────────────────────────────────────────────────
 type _AdminRssItem = AssertAssignable<Schema<"RssItemResource">, AdminRssItem>;

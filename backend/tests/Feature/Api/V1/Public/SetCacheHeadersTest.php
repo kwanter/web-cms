@@ -54,7 +54,7 @@ class SetCacheHeadersTest extends TestCase
         $preview = parse_url((string) URL::temporarySignedRoute(
             'api.v1.public.previews.posts',
             now()->addMinutes(10),
-            ['post' => Post::factory()->create()->id],
+            ['post' => Post::factory()->create(['post_type' => 'post'])->id],
         ));
 
         $response = $this->signedGetJson($preview['path'].'?'.$preview['query']);
