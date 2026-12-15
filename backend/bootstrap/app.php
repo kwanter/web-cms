@@ -10,6 +10,7 @@ use App\Http\Middleware\RequireStaffAdminArea;
 use App\Http\Middleware\SetCacheHeaders;
 use App\Http\Middleware\StripServerHeaders;
 use App\Http\Middleware\ValidateApiSignature;
+use App\Support\AuthOriginConfig;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -20,6 +21,7 @@ use Illuminate\Support\Env;
 use Illuminate\Support\Facades\Artisan;
 use Laravel\Sanctum\Http\Middleware\AuthenticateSession;
 use Sentry\Laravel\Integration;
+use Symfony\Component\HttpKernel\Exception\MethodNotAllowedHttpException;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -109,6 +111,21 @@ return Application::configure(basePath: dirname(__DIR__))
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
+        // Compiled routes reject dot segments before PdfDeliveryController can return its private 400.
+        $exceptions->render(function (MethodNotAllowedHttpException $e, Request $request) {
+            if (! in_array($request->method(), ['GET', 'HEAD'], true)
+                || ! $request->is('storage/*')
+                || $request->getHost() !== AuthOriginConfig::publicApiHost()
+                || array_intersect(['.', '..'], $request->segments()) === []) {
+                return null;
+            }
+
+            return response('', 400, [
+                'Cache-Control' => 'private, no-store',
+                'X-Content-Type-Options' => 'nosniff',
+            ]);
+        });
+
         // Sentry captures exceptions when DSN is configured.
         // No-op when package not installed or DSN empty.
         $exceptions->reportable(function (Throwable $e): void {

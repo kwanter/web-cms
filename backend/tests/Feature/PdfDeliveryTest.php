@@ -7,7 +7,9 @@ use App\Models\Post;
 use App\Models\PostPdfReference;
 use App\Support\Media\PdfReferenceIndexer;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Routing\RouteCollection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
@@ -135,6 +137,24 @@ class PdfDeliveryTest extends TestCase
         $response = $this->get('/storage/attachments/%2e%2e/report.pdf');
 
         $response->assertStatus(400);
+    }
+
+    public function test_compiled_routes_reject_storage_dot_segments_only_for_read_methods(): void
+    {
+        $routes = Route::getRoutes();
+        if ($routes instanceof RouteCollection) {
+            Route::setCompiledRoutes($routes->compile());
+        }
+
+        $path = '/storage/attachments/%2e%2e/report.pdf';
+        foreach (['GET', 'HEAD'] as $method) {
+            $response = $this->call($method, $path);
+            $response->assertStatus(400)->assertContent('')->assertHeader('X-Content-Type-Options', 'nosniff');
+            $this->assertStringContainsString('private', $response->headers->get('Cache-Control', ''));
+            $this->assertStringContainsString('no-store', $response->headers->get('Cache-Control', ''));
+        }
+
+        $this->post($path)->assertStatus(405);
     }
 
     public function test_draft_denial_includes_private_no_store_without_pdf_bytes(): void
