@@ -248,12 +248,14 @@ describe("adminBlobRequest", () => {
   });
 
   it("returns the blob with CSRF preflight on POST", async () => {
-    const blob = new Blob(["zip-bytes"], { type: "application/zip" });
     const fetchMock = vi.fn<
       (url: RequestInfo | URL, init?: RequestInit) => Promise<Response>
     >(async (target) => {
       if (String(target).includes("csrf-cookie")) return jsonResponse({});
-      return new Response(blob, { status: 200 });
+      // Node 22 expects Blob.stream(), which jsdom does not implement.
+      return new Response("zip-bytes", {
+        headers: { "Content-Type": "application/zip" },
+      });
     });
 
     vi.stubGlobal("fetch", fetchMock);
@@ -263,9 +265,9 @@ describe("adminBlobRequest", () => {
       method: "POST",
       body: { ids: [1, 2] },
     });
-    // happy-dom's Blob lacks .text() and mangles the MIME type; payload
-    // presence plus the transport assertions below are the contract.
     expect(result.size).toBeGreaterThan(0);
+    expect(result.type).toBe("application/zip");
+    expect(await result.text()).toBe("zip-bytes");
 
     const endpointCall = fetchMock.mock.calls.find(
       ([target]) => !String(target).includes("csrf-cookie"),
