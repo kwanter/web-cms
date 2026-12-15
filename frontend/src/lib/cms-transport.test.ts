@@ -154,7 +154,7 @@ function envFor(stub: Stub) {
 }
 
 const ORIGINAL_ENV: Record<string, string | undefined> = {};
-const ENV_KEYS = ["BACKEND_API_BASE_URL", "BACKEND_API_SHARED_SECRET"];
+const ENV_KEYS = ["BACKEND_API_BASE_URL", "BACKEND_API_SHARED_SECRET", "BACKEND_API_RESOLVE"];
 
 beforeEach(() => {
   for (const k of ENV_KEYS) ORIGINAL_ENV[k] = process.env[k];
@@ -440,6 +440,56 @@ describe("signedCmsRequest — sanitized error taxonomy", () => {
     );
     // Signed reads must never go through Next's global fetch.
     expect(fetchSpy).not.toHaveBeenCalled();
+  });
+});
+
+describe("BACKEND_API_RESOLVE (DNS bypass for the API host)", () => {
+  it("reaches the backend through the pinned IP without resolving the API hostname", async () => {
+    const stub = await startStub(() => ({
+      status: 200,
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ ok: true }),
+    }));
+    envFor(stub);
+    // No resolver answers for this name; only the pinned IP can reach the stub.
+    process.env.BACKEND_API_BASE_URL = `http://backend.invalid:${stub.port}/api/v1/public`;
+    process.env.BACKEND_API_RESOLVE = "127.0.0.1";
+
+    await signedCmsRequest<{ ok: boolean }>({ path: "navigation" });
+
+    expect(stub.requests).toHaveLength(1);
+    expect(stub.requests[0].url).toBe("/api/v1/public/navigation");
+  });
+
+  it("still goes through DNS when unset, so an unresolvable host fails as a transport error", async () => {
+    const stub = await startStub(() => ({
+      status: 200,
+      headers: { "content-type": "application/json" },
+      body: "{}",
+    }));
+    envFor(stub);
+    process.env.BACKEND_API_BASE_URL = `http://backend.invalid:${stub.port}/api/v1/public`;
+
+    await expect(signedCmsRequest({ path: "navigation", timeoutMs: 1_500 })).rejects.toBeInstanceOf(
+      ApiTransportError,
+    );
+    expect(stub.requests).toHaveLength(0);
+  });
+
+  it("rejects a value that is not an IP literal without echoing it", async () => {
+    const stub = await startStub(() => ({
+      status: 200,
+      headers: { "content-type": "application/json" },
+      body: "{}",
+    }));
+    envFor(stub);
+    process.env.BACKEND_API_RESOLVE = "api.pn-tanahgrogot.go.id";
+
+    const attempt = signedCmsRequest({ path: "navigation" });
+
+    await expect(attempt).rejects.toThrow(/BACKEND_API_RESOLVE must be an IP literal/);
+    await expect(attempt).rejects.not.toThrow(/pn-tanahgrogot/);
+    expect(stub.requests).toHaveLength(0);
   });
 });
 

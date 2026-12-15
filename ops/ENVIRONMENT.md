@@ -27,6 +27,7 @@ of truth. This is not authorization to change production configuration or revoke
 | `NEXT_PUBLIC_BACKEND_API_BASE_URL` | frontend build | yes | `https://api.admin.pn-tanahgrogot.go.id/api/v1` | Credentialed browser API; never derive from public reads. |
 | `NEXT_PUBLIC_PUBLIC_MEDIA_BASE_URL` | frontend build | yes | `https://api.pn-tanahgrogot.go.id` | Public media without a path. |
 | `BACKEND_API_BASE_URL` | frontend | yes | `https://api.pn-tanahgrogot.go.id/api/v1/public` | Public API base consumed by the Next.js frontend. |
+| `BACKEND_API_RESOLVE` | frontend runtime | no | `104.21.76.100` | IP literal that replaces DNS for the `BACKEND_API_BASE_URL` host (shared hosting with an unreliable resolver). Hostname still used for TLS and `Host`. Unset once the host DNS is trustworthy. |
 | `SENTRY_LARAVEL_DSN` | backend | no | Sentry project DSN (EU region) | Empty = error tracking off. Set on prod only; local/CI stay empty. Verify with `php artisan sentry:test`. |
 | `SENTRY_ERROR_SAMPLE_RATE` | backend | no | `1.0` | Fraction of errors reported (1.0 = all). |
 | `SENTRY_TRACES_SAMPLE_RATE` | backend | no | `0.1` | Performance-trace sampling; keep low on shared hosting. |

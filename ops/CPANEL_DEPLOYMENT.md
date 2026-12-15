@@ -1006,6 +1006,8 @@ NEXT_PUBLIC_PUBLIC_MEDIA_BASE_URL=https://api.pn-tanahgrogot.go.id
 BACKEND_API_BASE_URL=https://api.pn-tanahgrogot.go.id/api/v1/public
 BACKEND_API_SHARED_SECRET=SAME_64_HEX_VALUE_AS_BACKEND_API_SHARED_SECRET_FROM_ENV
 SESSION_COOKIE=web-cms-admin-session
+# Optional, only when the server resolver is unreliable (IP literal):
+# BACKEND_API_RESOLVE=104.21.76.100
 ```
 
 *Note: Do not set `PORT` (Passenger assigns it dynamically). Do not set `HOSTNAME=127.0.0.1` (use `0.0.0.0` to avoid connection issues).*
@@ -1013,6 +1015,8 @@ SESSION_COOKIE=web-cms-admin-session
 `BACKEND_API_SHARED_SECRET` must exactly match backend `.env` `API_SHARED_SECRET`.
 
 `SESSION_COOKIE` is server-only and must equal the backend `SESSION_COOKIE`. The proxy resolves it once at process startup, so after changing the value, restart the Node.js App from the cPanel UI so the cookie gate reloads it — no rebuild is needed for a value-only change.
+
+`BACKEND_API_RESOLVE` is optional. Set it to an IP literal (for example the Cloudflare edge IP the API hostname resolves to) when the hosting server resolver is unreliable: server-side signed reads then connect to that IP for the API host while the hostname still serves TLS verification and the `Host` header. Restart the Node.js App after changing it, and remove it once the server DNS is trustworthy.
 
 
 ---

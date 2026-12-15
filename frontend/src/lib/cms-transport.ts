@@ -30,8 +30,10 @@
 import "server-only";
 
 import { createHash, createHmac } from "node:crypto";
+import dns from "node:dns";
 import http from "node:http";
 import https from "node:https";
+import { isIP, type LookupFunction } from "node:net";
 
 import { ApiConfigError, getServerApiBase } from "@/lib/api-config";
 import {
@@ -453,6 +455,26 @@ interface RawResponse {
   body: Buffer;
 }
 
+/**
+ * DNS bypass for the API host. When BACKEND_API_RESOLVE holds an IP literal,
+ * lookups of the API hostname resolve to it instead of the host's resolver,
+ * which on shared hosting can stop answering while the site itself is fine.
+ * The Host header and TLS SNI stay the hostname, so the backend sees the same
+ * request as before.
+ * shortcut: one pinned IP per host, unset BACKEND_API_RESOLVE once the host's DNS is trustworthy.
+ */
+function pinnedLookup(apiHostname: string): LookupFunction | undefined {
+  const pinned = (process.env.BACKEND_API_RESOLVE ?? "").trim();
+  if (!pinned) {
+    return undefined;
+  }
+  if (isIP(pinned) === 0) {
+    throw new ApiTransportError("BACKEND_API_RESOLVE must be an IP literal.");
+  }
+  return (hostname, options, callback) =>
+    dns.lookup(hostname === apiHostname ? pinned : hostname, options, callback);
+}
+
 function nodeRequest(
   url: URL,
   method: string,
@@ -492,7 +514,7 @@ function nodeRequest(
       resolve(res);
     };
 
-    const req = transport(url, { method, headers }, (res) => {
+    const req = transport(url, { method, headers, lookup: pinnedLookup(url.hostname) }, (res) => {
       const chunks: Buffer[] = [];
       res.on("data", (chunk: Buffer) => {
         if (settled) return;
