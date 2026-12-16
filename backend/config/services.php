@@ -43,6 +43,12 @@ return [
         'revalidate_secret' => env('FRONTEND_REVALIDATE_SECRET'),
     ],
 
+    'rss' => [
+        'dns_fallback' => [
+            'rss.pt-yogyakarta.go.id' => env('RSS_DNS_FALLBACK_IPS', ''),
+        ],
+    ],
+
     'cms_api_url' => env('CMS_API_URL'),
 
     // Edge copy of the public API. The origin sends s-maxage; Cloudflare holds

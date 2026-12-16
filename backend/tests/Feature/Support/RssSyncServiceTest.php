@@ -18,6 +18,45 @@ class RssSyncServiceTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_unresolved_rss_host_uses_only_its_configured_public_ips(): void
+    {
+        $url = 'https://feed.invalid/?mari';
+        config(['services.rss.dns_fallback' => ['feed.invalid' => '104.21.49.108, 172.67.189.193']]);
+        Http::fake(function (Request $request, array $options) use ($url) {
+            $this->assertSame($url, $request->url());
+            $this->assertSame(['feed.invalid:443:104.21.49.108,172.67.189.193'], $options['curl'][CURLOPT_RESOLVE]);
+            $this->assertFalse($options['allow_redirects']);
+            $this->assertTrue($options['verify']);
+
+            return Http::response('<rss><channel><item><title>Recovered</title></item></channel></rss>');
+        });
+
+        $this->assertSame(1, (new RssSyncService)->sync(['MA' => $url]));
+        $this->assertDatabaseHas('rss_items', ['source_url' => $url, 'title' => 'Recovered']);
+    }
+
+    public function test_fallback_rejects_untrusted_origins_and_unsafe_ip_lists(): void
+    {
+        Http::fake();
+        foreach ([
+            ['https://other.invalid/', '1.1.1.1'],
+            ['http://feed.invalid/', '1.1.1.1'],
+            ['https://feed.invalid:8443/', '1.1.1.1'],
+            ['https://feed.invalid/', '1.1.1.1,127.0.0.1'],
+            ['https://feed.invalid/', '10.0.0.1'],
+            ['https://feed.invalid/', '1.1.1.1,invalid'],
+            ['https://feed.invalid/', ''],
+        ] as [$url, $ips]) {
+            config(['services.rss.dns_fallback' => ['feed.invalid' => $ips]]);
+            try {
+                (new RssSyncService)->sync(['MA' => $url]);
+                $this->fail("Unexpected fallback for {$url}");
+            } catch (InvalidArgumentException) {
+                Http::assertNothingSent();
+            }
+        }
+    }
+
     public function test_rejects_private_host_before_any_request(): void
     {
         Http::fake();

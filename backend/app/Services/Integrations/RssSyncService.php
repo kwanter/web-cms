@@ -42,7 +42,7 @@ class RssSyncService
         // SSRF guard: reject private/internal/reserved hosts and pin
         // DNS to prevent rebinding between validate and fetch.
         $response = Http::timeout(20)
-            ->withOptions(SafeOutboundUrl::fetchOptions((string) $url))
+            ->withOptions(SafeOutboundUrl::fetchOptions($url, dnsFallback: config('services.rss.dns_fallback', [])))
             ->withHeaders(['Accept' => 'application/xml, text/xml;q=0.9, */*;q=0.8'])
             ->get($url);
 

@@ -8,6 +8,16 @@ use PHPUnit\Framework\TestCase;
 
 class SafeOutboundUrlTest extends TestCase
 {
+    public function test_fallback_never_replaces_an_existing_address_or_rescues_a_forbidden_one(): void
+    {
+        $fallback = ['1.1.1.1' => '8.8.8.8', '127.0.0.1' => '8.8.8.8'];
+        $options = SafeOutboundUrl::fetchOptions('https://1.1.1.1/feed', dnsFallback: $fallback);
+        $this->assertSame(['1.1.1.1:443:1.1.1.1'], $options['curl'][CURLOPT_RESOLVE]);
+
+        $this->expectException(InvalidArgumentException::class);
+        SafeOutboundUrl::fetchOptions('https://127.0.0.1/feed', dnsFallback: $fallback);
+    }
+
     public function test_rejects_ipv6_loopback_literal(): void
     {
         $this->expectException(InvalidArgumentException::class);

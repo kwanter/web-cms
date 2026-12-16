@@ -17,14 +17,15 @@ final class SafeOutboundUrl
      * pinned via CURLOPT_RESOLVE, closing the DNS-rebinding TOCTOU window
      * between validation and fetch (AUD-39).
      *
+     * @param  array<string, string>  $dnsFallback  public IPv4 lists keyed by HTTPS hostname
      * @param  list<string>  $allowedPrivateHosts  exact hostnames exempt from the private-range rejection
      * @return array{allow_redirects: false, curl: array<int, list<string>>}
      *
      * @throws InvalidArgumentException when the URL must not be fetched
      */
-    public static function fetchOptions(string $url, array $allowedPrivateHosts = []): array
+    public static function fetchOptions(string $url, array $allowedPrivateHosts = [], array $dnsFallback = []): array
     {
-        $result = self::validate($url, false, $allowedPrivateHosts);
+        $result = self::validate($url, false, $allowedPrivateHosts, $dnsFallback);
 
         $scheme = strtolower((string) parse_url($url, PHP_URL_SCHEME));
         // Pin the exact connect target: an explicit URL port, else the scheme
@@ -92,13 +93,14 @@ final class SafeOutboundUrl
      * per-host, so one allowlisted name never widens the policy for others.
      * Reserved space (loopback, link-local) is never exemptible.
      *
+     * @param  array<string, string>  $dnsFallback  public IPv4 lists keyed by HTTPS hostname
      * @param  list<string>  $allowedPrivateHosts  exact hostnames exempt from the private-range rejection
      * @return array{host: string, addresses: list<string>} lowercased host and
      *                                                      its resolved addresses (never empty — unresolvable hosts are rejected)
      *
      * @throws InvalidArgumentException when the URL must not be fetched
      */
-    public static function validate(string $url, bool $requireHttps = false, array $allowedPrivateHosts = []): array
+    public static function validate(string $url, bool $requireHttps = false, array $allowedPrivateHosts = [], array $dnsFallback = []): array
     {
         $allowedPrivateHosts = self::normalizeHostAllowlist($allowedPrivateHosts);
         $parts = parse_url($url);
@@ -152,6 +154,18 @@ final class SafeOutboundUrl
                 : [];
             if ($decoded !== []) {
                 $addresses = $decoded;
+            }
+        }
+
+        // Never replace a DNS answer, including one that fails the policy below.
+        if ($addresses === [] && $scheme === 'https' && ($parts['port'] ?? 443) === 443
+            && ! isset($parts['user']) && ! empty($dnsFallback[$host])) {
+            foreach (explode(',', $dnsFallback[$host]) as $ip) {
+                $ip = trim($ip);
+                if (! filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_IPV4 | FILTER_FLAG_GLOBAL_RANGE)) {
+                    throw new InvalidArgumentException('DNS fallback requires public IPv4 addresses.');
+                }
+                $addresses[] = $ip;
             }
         }
 
