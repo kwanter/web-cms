@@ -76,6 +76,20 @@ describe("CSP GTranslate origins", () => {
 });
 
 describe("CSP host scopes", () => {
+  it("allows the Cloudflare beacon only as a script on static public production pages", () => {
+    const beacon = "https://static.cloudflareinsights.com";
+    for (const allowInPageTranslation of [false, true]) {
+      const policy = contentSecurityPolicy(true, { scope: "public", allowInPageTranslation });
+      expect(sources(policy, "script-src")).toContain(beacon);
+      expect(directive(policy, "connect-src")).not.toContain("cloudflareinsights.com");
+    }
+
+    expect(contentSecurityPolicy(false, { scope: "public" })).not.toContain(beacon);
+    expect(contentSecurityPolicy(true, { scope: "public", nonce: generateCspNonce() })).not.toContain(beacon);
+    expect(contentSecurityPolicy(true, { scope: "cms" })).not.toContain(beacon);
+    expect(contentSecurityPolicy(true, { scope: "default" })).not.toContain(beacon);
+  });
+
   it("keeps the public connect-src free of the CMS admin API origin", () => {
     const policy = contentSecurityPolicy(true, { scope: "public" });
     const connect = sources(policy, "connect-src");

@@ -152,6 +152,11 @@ export function contentSecurityPolicy(
     connectSrc.push(...GT_PROVIDER_CSP_REQUIREMENTS.connectSrc);
   }
 
+  // Cloudflare uses the page nonce when present and reports to same-origin /cdn-cgi/rum.
+  if (isProduction && scope === "public" && !validNonce) {
+    scriptSrc.push("https://static.cloudflareinsights.com");
+  }
+
   const frameSrc = ["'self'", ...[...EMBED_HOSTS].map((host) => `https://${host}`).sort()];
   // Direct public PDF iframe previews load from the public media origin; the
   // CMS additionally frames admin-API media for its own previews.
