@@ -25,13 +25,23 @@ class RssSyncService
         $sources ??= IntegrationSettings::rssSources();
 
         $synced = 0;
+        $firstFailure = null;
 
         foreach ($sources as $label => $url) {
-            $synced += $this->runs->run('rss', (string) $url, fn (): int => $this->syncSource((string) $label, $url));
+            try {
+                $synced += $this->runs->run('rss', (string) $url, fn (): int => $this->syncSource((string) $label, $url));
+            } catch (Throwable $exception) {
+                // The coordinator records each failure. Notify the caller after all feeds run.
+                $firstFailure ??= $exception;
+            }
         }
 
         if ($synced > 0) {
             app(PublicCacheInvalidator::class)->invalidate();
+        }
+
+        if ($firstFailure !== null) {
+            throw $firstFailure;
         }
 
         return $synced;

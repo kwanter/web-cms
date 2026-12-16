@@ -5,6 +5,7 @@ namespace Tests\Feature\Support;
 use App\Services\Integrations\RssSyncService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use InvalidArgumentException;
 use RuntimeException;
@@ -17,6 +18,39 @@ use Tests\TestCase;
 class RssSyncServiceTest extends TestCase
 {
     use RefreshDatabase;
+
+    public function test_each_feed_host_has_an_independent_fallback_setting(): void
+    {
+        $this->assertSame([
+            'rss.pt-yogyakarta.go.id',
+            'badilum.mahkamahagung.go.id',
+            'pt-samarinda.go.id',
+        ], array_keys(config('services.rss.dns_fallback')));
+    }
+
+    public function test_failed_source_does_not_block_later_writes_or_cache_invalidation(): void
+    {
+        Cache::put('homepage:payload', 'stale');
+        Http::fake([
+            'https://1.1.1.1/feed' => Http::response('<rss><channel><item><title>Later</title></item></channel></rss>'),
+        ]);
+
+        try {
+            (new RssSyncService)->sync([
+                'Blocked' => 'https://127.0.0.1/feed',
+                'Healthy' => 'https://1.1.1.1/feed',
+            ]);
+            $this->fail('The batch must report the source failure to the scheduler.');
+        } catch (InvalidArgumentException $e) {
+            $this->assertStringContainsString('privat/internal', $e->getMessage());
+        }
+
+        $this->assertDatabaseHas('integration_runs', ['source' => 'https://127.0.0.1/feed', 'status' => 'failed']);
+        $this->assertDatabaseHas('integration_runs', ['source' => 'https://1.1.1.1/feed', 'status' => 'success']);
+        $this->assertDatabaseHas('rss_items', ['title' => 'Later']);
+        $this->assertFalse(Cache::has('homepage:payload'));
+        Http::assertSentCount(1);
+    }
 
     public function test_unresolved_rss_host_uses_only_its_configured_public_ips(): void
     {

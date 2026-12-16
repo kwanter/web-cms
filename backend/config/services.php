@@ -46,6 +46,8 @@ return [
     'rss' => [
         'dns_fallback' => [
             'rss.pt-yogyakarta.go.id' => env('RSS_DNS_FALLBACK_IPS', ''),
+            'badilum.mahkamahagung.go.id' => env('RSS_BADILUM_DNS_FALLBACK_IPS', ''),
+            'pt-samarinda.go.id' => env('RSS_PT_SAMARINDA_DNS_FALLBACK_IPS', ''),
         ],
     ],
 
