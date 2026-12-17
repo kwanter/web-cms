@@ -53,6 +53,56 @@ class PublicPostContractTest extends TestCase
         ]);
     }
 
+    public function test_lead_only_and_empty_archives_have_no_phantom_page(): void
+    {
+        $this->signedGetJson('/api/v1/public/posts?category=berita')
+            ->assertOk()->assertJsonCount(1, 'data')->assertJsonPath('last_page', 1)
+            ->assertJsonPath('from', 1)->assertJsonPath('to', 1)
+            ->assertJsonPath('next_page_url', null);
+        $this->signedGetJson('/api/v1/public/posts?category=berita&page=2')
+            ->assertOk()->assertJsonCount(0, 'data')->assertJsonPath('last_page', 1)
+            ->assertJsonPath('from', null)->assertJsonPath('to', null);
+        $this->signedGetJson('/api/v1/public/posts?category=pengumuman')
+            ->assertOk()->assertJsonCount(0, 'data')->assertJsonPath('total', 0)
+            ->assertJsonPath('last_page', 1)->assertJsonPath('next_page_url', null);
+    }
+
+    public function test_public_grids_fill_rows_without_repeating_or_losing_posts(): void
+    {
+        foreach (['berita', 'pengumuman', 'kegiatan', 'artikel', 'liputan', 'ucapan', 'relaas', 'prestasi'] as $category) {
+            $lead = in_array($category, ['relaas', 'prestasi'], true) ? 0 : 1;
+            $posts = Post::factory()->count(24 + $lead)->create([
+                'post_type' => 'post',
+                'type_category' => $category,
+                'status' => 'published',
+                'published_at' => now()->startOfHour(),
+                'author_id' => $this->author->id,
+            ]);
+            $total = $posts->count() + ($category === 'berita' ? 1 : 0);
+            $seen = [];
+            foreach ([1, 2] as $page) {
+                $count = $page === 1 ? 12 + $lead : 12;
+                $response = $this->signedGetJson("/api/v1/public/posts?category={$category}&page={$page}")
+                    ->assertOk()
+                    ->assertJsonCount($count, 'data')
+                    ->assertJsonPath('per_page', $count)
+                    ->assertJsonPath('total', $total)
+                    ->assertJsonPath('last_page', $category === 'berita' ? 3 : 2)
+                    ->assertJsonPath('from', count($seen) + 1)
+                    ->assertJsonPath('to', count($seen) + $count);
+                array_push($seen, ...array_column($response->json('data'), 'id'));
+            }
+            $this->assertSame($posts->reverse()->values()->modelKeys(), $seen);
+        }
+
+        $this->signedGetJson('/api/v1/public/posts?category=berita&page=3')
+            ->assertOk()->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.id', $this->post->id)
+            ->assertJsonPath('from', 26)->assertJsonPath('to', 26)
+            ->assertJsonPath('next_page_url', null);
+        $this->signedGetJson('/api/v1/public/posts')->assertJsonPath('per_page', 9);
+    }
+
     /**
      * Pins the public + preview wire contract for the pdf viewer toggle
      * (spec spec-feature-pdf-viewer-toggle §3.1 REQ-003, §5 AC-006).

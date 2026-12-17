@@ -8,10 +8,16 @@ use App\Http\Resources\Api\V1\Public\PublicPostResource;
 use App\Models\Post;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Pagination\LengthAwarePaginator;
 
 class PostController extends Controller
 {
     use CachesPublicResponses;
+
+    // Twelve cards fill the public grid at every breakpoint (1–4 columns).
+    private const GRID_SIZE = 12;
+
+    private const LEAD_CATEGORIES = ['berita', 'pengumuman', 'kegiatan', 'artikel', 'liputan', 'ucapan'];
 
     /**
      * Flat LengthAwarePaginator::toArray() envelope; items are
@@ -26,23 +32,46 @@ class PostController extends Controller
             'category' => $request->string('category')->value(),
         ];
 
-        $posts = $this->cachePublicly('posts:index', function () use ($request) {
-            $paginator = Post::query()
+        $posts = $this->cachePublicly('posts:index', function () use ($params) {
+            $category = $params['category'];
+            $query = Post::query()
                 ->published()
                 ->where('post_type', 'post')
                 ->when(
-                    $request->string('category')->isNotEmpty(),
+                    $category !== '',
                     fn ($query) => $query->where(fn ($q) => $q
-                        ->where('type_category', $request->string('category')->value())
-                        ->orWhereHas('categories', fn ($c) => $c->where('name', $request->string('category')->value())))
+                        ->where('type_category', $category)
+                        ->orWhereHas('categories', fn ($c) => $c->where('name', $category)))
                 )
                 ->with(['media', 'author'])
                 ->latest('published_at')
-                ->paginate(9);
+                ->orderByDesc('id');
 
+            if (! in_array($category, self::LEAD_CATEGORIES, true)) {
+                $size = in_array($category, ['relaas', 'prestasi'], true) ? self::GRID_SIZE : 9;
+
+                return $query->paginate($size)->appends($category === '' ? [] : ['category' => $category])
+                    ->through(fn (Post $post) => PublicPostResource::make($post))->toArray();
+            }
+
+            // Page one includes a separate lead. Count only grid cards for page links.
+            $page = LengthAwarePaginator::resolveCurrentPage();
+            $total = $query->count();
+            $size = self::GRID_SIZE + ($page === 1 ? 1 : 0);
+            $offset = $page === 1 ? 0 : min($total, 1 + ($page - 1) * self::GRID_SIZE);
+            $items = $query->offset($offset)->limit($size)->get();
+            $paginator = new LengthAwarePaginator($items, max(0, $total - 1), self::GRID_SIZE, $page, [
+                'path' => LengthAwarePaginator::resolveCurrentPath(),
+            ]);
+            $paginator->appends(['category' => $category]);
             $paginator->through(fn (Post $post) => PublicPostResource::make($post));
 
-            return $paginator->toArray();
+            return array_replace($paginator->toArray(), [
+                'total' => $total,
+                'per_page' => $size,
+                'from' => $items->isEmpty() ? null : $offset + 1,
+                'to' => $items->isEmpty() ? null : $offset + $items->count(),
+            ]);
         }, $params);
 
         return response()->json($posts);

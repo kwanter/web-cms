@@ -109,7 +109,18 @@ Lists published posts with optional category filter.
 | `category` | query | string | No | Filter by `type_category` (e.g. `berita`, `pengumuman`, `relaas`) or `Category` name |
 | `page` | query | integer | No | Page number (default 1) |
 
-**Response** `200`: Laravel paginated JSON. Each post includes `media` and `author` relations. 9 per page.
+A successful response (HTTP 200) includes paginated JSON with `media`
+and `author` relations. Page sizes depend on the category.
+
+- `berita`, `pengumuman`, `kegiatan`, `artikel`, `liputan` and `ucapan`
+  return one lead post plus up to 12 cards on page one. Later pages
+  return up to 12 cards. The lead counts toward `total` and the first
+  page's `per_page` value of 13.
+- `relaas` and `prestasi` return up to 12 cards on every page.
+- Other categories and unfiltered requests return up to 9 posts.
+
+Use `last_page` for navigation. Posts with equal publication times
+are ordered by descending ID.
 
 ```json
 {
@@ -129,7 +140,7 @@ Lists published posts with optional category filter.
       "media": [ { "id": 1, "file_path": "...", "media_type": "image", "sort_order": 0 } ]
     }
   ],
-  "last_page": 5,
+  "last_page": 4,
   "total": 42
 }
 ```
