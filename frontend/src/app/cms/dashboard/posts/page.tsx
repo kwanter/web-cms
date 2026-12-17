@@ -16,6 +16,7 @@ import { Suspense } from "react";
 import { AdminListShell } from "@/components/cms/admin-list-shell";
 import { Pagination } from "@/components/cms/pagination";
 import { ResourceDeleteDialog } from "@/components/cms/resource-delete-dialog";
+import { WP_POST_CATEGORY_OPTIONS } from "@/components/cms/wp-editor/wp-editor-types";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -26,11 +27,19 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { TableCell, TableHead, TableRow } from "@/components/ui/table";
 import { useAuth } from "@/hooks/use-auth";
 import { usePaginatedList } from "@/hooks/use-paginated-list";
 import { useResourceActions } from "@/hooks/use-resource-actions";
 import { adminList } from "@/lib/cms-admin-client";
+import { toPlainText } from "@/lib/cms-mappers/text-utils";
 
 import type { AdminPaginatedResponse, AdminPost } from "@/lib/cms-admin-types";
 
@@ -45,6 +54,10 @@ const STATUS_LABEL: Record<string, string> = {
   draft: "Draf",
   scheduled: "Dijadwalkan",
 };
+
+const CATEGORY_LABEL: Record<string, string> = Object.fromEntries(
+  WP_POST_CATEGORY_OPTIONS.map((option) => [option.value, option.label]),
+);
 
 export default function PostsPage() {
   return (
@@ -69,6 +82,7 @@ function PostsContent() {
     filters,
     setPage,
     setSearch,
+    setFilter,
     setParams,
   } = usePaginatedList<AdminPost>({
     fetcher: (params, signal) =>
@@ -76,17 +90,20 @@ function PostsContent() {
         page: params.page,
         search: params.search || undefined,
         status: params.status || undefined,
+        type_category: params.type_category || undefined,
         trashed: params.trashed || undefined,
       }, signal),
   });
 
   const actions = useResourceActions<AdminPost>({ basePath: "admin/posts", refetch });
   const statusFilter = filters.status ?? "";
+  const categoryFilter = filters.type_category ?? "";
+  const selectedCategory = categoryFilter && categoryFilter in CATEGORY_LABEL ? categoryFilter : "all";
   const isTrash = filters.trashed === "1";
   const total = meta.total;
   // Trash mode has its own empty reason — new posts never appear there.
   const emptyHint =
-    search || statusFilter
+    search || statusFilter || categoryFilter
       ? "Coba ubah filter pencarian"
       : isTrash
         ? "Berita yang dihapus akan muncul di sini"
@@ -119,7 +136,7 @@ function PostsContent() {
         )
       }
       filters={
-        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+        <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-2.5">
           <div className="relative w-full sm:max-w-xs">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
             <Input
@@ -131,6 +148,27 @@ function PostsContent() {
               className="pl-9"
             />
           </div>
+          <Select
+            value={selectedCategory}
+            onValueChange={(value) =>
+              setFilter("type_category", value === "all" ? undefined : value)
+            }
+          >
+            <SelectTrigger
+              aria-label="Filter kategori"
+              className="w-full sm:w-44 bg-background"
+            >
+              <SelectValue placeholder="Semua Kategori" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">Semua Kategori</SelectItem>
+              {WP_POST_CATEGORY_OPTIONS.map((option) => (
+                <SelectItem key={option.value} value={option.value}>
+                  {option.label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
           <div className="flex gap-1 flex-wrap">
             {["", "draft", "published", "scheduled"].map((s) => (
               <Button
@@ -171,96 +209,68 @@ function PostsContent() {
       columns={5}
       tableHead={
         <TableRow>
-          <TableHead className="w-[40%]">Judul</TableHead>
-          <TableHead>Status</TableHead>
-          <TableHead>Kategori</TableHead>
-          <TableHead>Dibuat</TableHead>
-          <TableHead className="w-12" />
+          <TableHead className="px-3">Judul</TableHead>
+          <TableHead className="w-28 px-2">Status</TableHead>
+          <TableHead className="w-28 px-2">Kategori</TableHead>
+          <TableHead className="w-28 px-2">Dibuat</TableHead>
+          <TableHead className={isTrash && canRestore ? "w-32 px-2" : "w-12 px-2"} />
         </TableRow>
       }
-      rows={posts.map((post) => (
-        <TableRow key={post.id} className="hover:bg-muted/50 transition-colors">
-          <TableCell>
-            {isTrash ? (
-              <span className="font-medium">{post.title}</span>
-            ) : (
-              <Link href={`/cms/dashboard/posts/${post.id}/edit`} className="font-medium hover:underline">
-                {post.title}
-              </Link>
-            )}
-            {post.excerpt && (
-              <p className="text-xs text-muted-foreground mt-0.5 line-clamp-1">{post.excerpt}</p>
-            )}
-          </TableCell>
-          <TableCell>
-            <Badge variant={STATUS_VARIANT[post.status] ?? "secondary"}>{STATUS_LABEL[post.status] ?? post.status}</Badge>
-          </TableCell>
-          <TableCell className="text-sm text-muted-foreground">{post.type_category ?? "—"}</TableCell>
-          <TableCell className="text-sm text-muted-foreground">
-            {new Date((isTrash ? post.deleted_at : post.created_at) ?? "").toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric" })}
-          </TableCell>
-          <TableCell>
-            {isTrash ? (
-              canRestore ? (
-                <Button size="sm" variant="outline" disabled={actions.restoringIds.has(post.id)} onClick={() => actions.restore(post)}>
-                  <RotateCcw className="mr-2 h-4 w-4" />
-                  {actions.restoringIds.has(post.id) ? "Memulihkan..." : "Pulihkan"}
-                </Button>
+      rows={posts.map((post) => {
+        const plainExcerpt = toPlainText(post.excerpt);
+        const categoryName = post.type_category
+          ? (CATEGORY_LABEL[post.type_category] ?? post.type_category)
+          : "—";
+
+        return (
+          <TableRow key={post.id} className="hover:bg-muted/50 transition-colors">
+            <TableCell className="max-w-0 whitespace-normal px-3 py-2 align-middle">
+              {isTrash ? (
+                <span title={post.title} className="block truncate text-sm font-medium leading-snug">
+                  {post.title}
+                </span>
               ) : (
-                <span className="text-xs text-muted-foreground">—</span>
-              )
-            ) : (
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <Button variant="ghost" size="icon" className="h-8 w-8">
-                    <MoreHorizontal className="h-4 w-4" />
-                  </Button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="end">
-                  <DropdownMenuItem asChild>
-                    <Link href={`/cms/dashboard/posts/${post.id}/edit`}><PenLine className="mr-2 h-4 w-4" />Edit</Link>
-                  </DropdownMenuItem>
-                  <DropdownMenuItem disabled={actions.duplicatingIds.has(post.id)} onClick={() => actions.duplicate(post)}>
-                    <Copy className="mr-2 h-4 w-4" />{actions.duplicatingIds.has(post.id) ? "Menyalin..." : "Duplikat"}
-                  </DropdownMenuItem>
-                  <DropdownMenuItem className="text-destructive focus:text-destructive" onClick={() => actions.requestDelete(post)}>
-                    <Trash2 className="mr-2 h-4 w-4" />Hapus
-                  </DropdownMenuItem>
-                </DropdownMenuContent>
-              </DropdownMenu>
-            )}
-          </TableCell>
-        </TableRow>
-      ))}
-      cards={posts.map((post) => (
-        <Card key={post.id} className="p-4 hover:bg-muted/30 transition-colors">
-          <div className="flex items-start justify-between gap-2">
-            {isTrash ? (
-              <div className="flex-1 min-w-0">
-                <p className="font-medium truncate">{post.title}</p>
-                {post.excerpt && <p className="text-xs text-muted-foreground mt-0.5 line-clamp-1">{post.excerpt}</p>}
-                <p className="text-xs text-muted-foreground mt-1">{post.type_category ?? "—"} · {new Date((post.deleted_at ?? post.created_at) ?? "").toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric" })}</p>
-              </div>
-            ) : (
-              <Link href={`/cms/dashboard/posts/${post.id}/edit`} className="flex-1 min-w-0">
-                <p className="font-medium truncate">{post.title}</p>
-                {post.excerpt && <p className="text-xs text-muted-foreground mt-0.5 line-clamp-1">{post.excerpt}</p>}
-                <p className="text-xs text-muted-foreground mt-1">{post.type_category ?? "—"} · {new Date(post.created_at ?? "").toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric" })}</p>
-              </Link>
-            )}
-            <div className="flex items-center gap-2 shrink-0">
-              <Badge variant={STATUS_VARIANT[post.status] ?? "secondary"} className="text-xs">{STATUS_LABEL[post.status] ?? post.status}</Badge>
+                <Link
+                  href={`/cms/dashboard/posts/${post.id}/edit`}
+                  title={post.title}
+                  className="block truncate text-sm font-medium leading-snug hover:underline"
+                >
+                  {post.title}
+                </Link>
+              )}
+              {plainExcerpt && (
+                <p className="mt-0.5 truncate text-xs text-muted-foreground" title={plainExcerpt}>
+                  {plainExcerpt}
+                </p>
+              )}
+            </TableCell>
+            <TableCell className="px-2 py-2">
+              <Badge variant={STATUS_VARIANT[post.status] ?? "secondary"} className="text-xs">
+                {STATUS_LABEL[post.status] ?? post.status}
+              </Badge>
+            </TableCell>
+            <TableCell className="truncate px-2 py-2 text-xs text-muted-foreground" title={categoryName}>
+              {categoryName}
+            </TableCell>
+            <TableCell className="px-2 py-2 text-xs text-muted-foreground">
+              {new Date((isTrash ? post.deleted_at : post.created_at) ?? "").toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric" })}
+            </TableCell>
+            <TableCell className="px-2 py-2 text-right">
               {isTrash ? (
                 canRestore ? (
-                  <Button size="sm" variant="outline" disabled={actions.restoringIds.has(post.id)} onClick={() => actions.restore(post)}>
-                    <RotateCcw className="mr-2 h-4 w-4" />
+                  <Button size="sm" variant="outline" className="h-7 px-2 text-xs" disabled={actions.restoringIds.has(post.id)} onClick={() => actions.restore(post)}>
+                    <RotateCcw className="mr-1.5 h-3.5 w-3.5" />
                     {actions.restoringIds.has(post.id) ? "Memulihkan..." : "Pulihkan"}
                   </Button>
-                ) : null
+                ) : (
+                  <span className="text-xs text-muted-foreground">—</span>
+                )
               ) : (
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild>
-                    <Button variant="ghost" size="icon" className="h-7 w-7"><MoreHorizontal className="h-4 w-4" /></Button>
+                    <Button variant="ghost" size="icon" className="h-7 w-7">
+                      <MoreHorizontal className="h-4 w-4" />
+                    </Button>
                   </DropdownMenuTrigger>
                   <DropdownMenuContent align="end">
                     <DropdownMenuItem asChild>
@@ -275,10 +285,64 @@ function PostsContent() {
                   </DropdownMenuContent>
                 </DropdownMenu>
               )}
+            </TableCell>
+          </TableRow>
+        );
+      })}
+      cards={posts.map((post) => {
+        const plainExcerpt = toPlainText(post.excerpt);
+        const categoryName = post.type_category
+          ? (CATEGORY_LABEL[post.type_category] ?? post.type_category)
+          : "—";
+
+        return (
+          <Card key={post.id} className="p-3 overflow-hidden hover:bg-muted/30 transition-colors">
+            <div className="flex items-start justify-between gap-2">
+              {isTrash ? (
+                <div className="flex-1 min-w-0">
+                  <p className="font-medium text-sm truncate" title={post.title}>{post.title}</p>
+                  {plainExcerpt && <p className="text-xs text-muted-foreground mt-0.5 truncate" title={plainExcerpt}>{plainExcerpt}</p>}
+                  <p className="text-xs text-muted-foreground mt-1">{categoryName} · {new Date((post.deleted_at ?? post.created_at) ?? "").toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric" })}</p>
+                </div>
+              ) : (
+                <Link href={`/cms/dashboard/posts/${post.id}/edit`} className="flex-1 min-w-0">
+                  <p className="font-medium text-sm truncate" title={post.title}>{post.title}</p>
+                  {plainExcerpt && <p className="text-xs text-muted-foreground mt-0.5 truncate" title={plainExcerpt}>{plainExcerpt}</p>}
+                  <p className="text-xs text-muted-foreground mt-1">{categoryName} · {new Date(post.created_at ?? "").toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric" })}</p>
+                </Link>
+              )}
+              <div className="flex items-center gap-2 shrink-0">
+                <Badge variant={STATUS_VARIANT[post.status] ?? "secondary"} className="text-xs">{STATUS_LABEL[post.status] ?? post.status}</Badge>
+                {isTrash ? (
+                  canRestore ? (
+                    <Button size="sm" variant="outline" className="h-7 px-2 text-xs" disabled={actions.restoringIds.has(post.id)} onClick={() => actions.restore(post)}>
+                      <RotateCcw className="mr-1.5 h-3.5 w-3.5" />
+                      {actions.restoringIds.has(post.id) ? "Memulihkan..." : "Pulihkan"}
+                    </Button>
+                  ) : null
+                ) : (
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                      <Button variant="ghost" size="icon" className="h-7 w-7"><MoreHorizontal className="h-4 w-4" /></Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="end">
+                      <DropdownMenuItem asChild>
+                        <Link href={`/cms/dashboard/posts/${post.id}/edit`}><PenLine className="mr-2 h-4 w-4" />Edit</Link>
+                      </DropdownMenuItem>
+                      <DropdownMenuItem disabled={actions.duplicatingIds.has(post.id)} onClick={() => actions.duplicate(post)}>
+                        <Copy className="mr-2 h-4 w-4" />{actions.duplicatingIds.has(post.id) ? "Menyalin..." : "Duplikat"}
+                      </DropdownMenuItem>
+                      <DropdownMenuItem className="text-destructive focus:text-destructive" onClick={() => actions.requestDelete(post)}>
+                        <Trash2 className="mr-2 h-4 w-4" />Hapus
+                      </DropdownMenuItem>
+                    </DropdownMenuContent>
+                  </DropdownMenu>
+                )}
+              </div>
             </div>
-          </div>
-        </Card>
-      ))}
+          </Card>
+        );
+      })}
       pagination={
         <Pagination
           currentPage={page}

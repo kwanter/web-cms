@@ -54,6 +54,73 @@ class PostCrudTest extends TestCase
         $this->assertCount(2, $response->json('data'));
     }
 
+    public function test_can_filter_posts_by_type_category(): void
+    {
+        $this->actingAs($this->admin, 'sanctum');
+
+        Post::factory()->count(2)->create([
+            'post_type' => 'post',
+            'type_category' => 'pengumuman',
+            'status' => 'published',
+        ]);
+        Post::factory()->create([
+            'post_type' => 'post',
+            'type_category' => 'pengumuman',
+            'status' => 'draft',
+        ]);
+        Post::factory()->create([
+            'post_type' => 'post',
+            'type_category' => 'berita',
+            'status' => 'published',
+        ]);
+
+        $response = $this->getJson('/api/v1/admin/posts?type_category=pengumuman');
+
+        $response->assertOk();
+        $this->assertCount(3, $response->json('data'));
+        foreach ($response->json('data') as $item) {
+            $this->assertSame('pengumuman', $item['type_category']);
+        }
+        $this->assertSame([
+            'published' => 2,
+            'draft' => 1,
+            'scheduled' => 0,
+        ], $response->json('meta.counts'));
+    }
+
+    public function test_can_combine_type_category_and_status_filters(): void
+    {
+        $this->actingAs($this->admin, 'sanctum');
+
+        Post::factory()->count(2)->create([
+            'post_type' => 'post',
+            'type_category' => 'pengumuman',
+            'status' => 'published',
+        ]);
+        Post::factory()->create([
+            'post_type' => 'post',
+            'type_category' => 'pengumuman',
+            'status' => 'draft',
+        ]);
+        Post::factory()->create([
+            'post_type' => 'post',
+            'type_category' => 'berita',
+            'status' => 'published',
+        ]);
+
+        $response = $this->getJson('/api/v1/admin/posts?type_category=pengumuman&status=draft');
+
+        $response->assertOk();
+        $this->assertCount(1, $response->json('data'));
+        $this->assertSame('pengumuman', $response->json('data.0.type_category'));
+        $this->assertSame('draft', $response->json('data.0.status'));
+        $this->assertSame([
+            'published' => 2,
+            'draft' => 1,
+            'scheduled' => 0,
+        ], $response->json('meta.counts'));
+    }
+
     public function test_can_search_posts(): void
     {
         $this->actingAs($this->admin, 'sanctum');

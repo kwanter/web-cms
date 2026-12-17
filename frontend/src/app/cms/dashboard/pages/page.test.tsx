@@ -172,4 +172,33 @@ describe("PagesPage", () => {
       expect(adminRestore).toHaveBeenCalledWith("admin/pages", pageFixture.id),
     );
   });
+
+  it("renders compact non-overflowing rows with HTML-stripped excerpts", async () => {
+    const longTitle =
+      "Informasi Profil Pengadilan Negeri Tanah Grogot dengan Judul Halaman yang Sangat Panjang";
+    vi.mocked(adminList).mockResolvedValue(
+      paginated([
+        {
+          ...pageFixture,
+          title: longTitle,
+          excerpt: "<p>Ringkasan halaman &amp; info</p>",
+        },
+      ]),
+    );
+
+    render(<PagesPage />);
+
+    const table = await screen.findByRole("table");
+    const titleLink = within(table).getByRole("link", { name: longTitle });
+    expect(titleLink).toHaveClass("truncate");
+    expect(titleLink).toHaveAttribute("title", longTitle);
+
+    const titleCell = titleLink.closest("td");
+    expect(titleCell).not.toBeNull();
+    expect(titleCell).toHaveClass("max-w-0", "whitespace-normal");
+
+    const excerptEl = within(table).getByText("Ringkasan halaman & info");
+    expect(excerptEl).toHaveClass("truncate");
+    expect(within(table).queryByText(/<p>/)).toBeNull();
+  });
 });

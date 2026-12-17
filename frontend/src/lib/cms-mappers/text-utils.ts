@@ -18,3 +18,9 @@ export function decodeBasicHtmlEntities(text: string) {
     .replace(/&#(\d+);/g, (_match, code: string) => String.fromCodePoint(Number(code)))
     .replace(/&#x([\da-f]+);/gi, (_match, code: string) => String.fromCodePoint(Number.parseInt(code, 16)));
 }
+
+export function toPlainText(html: string | null | undefined) {
+  return decodeBasicHtmlEntities(stripHtml(html))
+    .replace(/\s+/g, " ")
+    .trim();
+}

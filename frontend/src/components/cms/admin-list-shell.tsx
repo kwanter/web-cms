@@ -91,7 +91,7 @@ export function AdminListShell({
   const showEmptyState = isEmpty && !error;
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-4 min-w-0">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
           <h1 className="text-2xl font-bold tracking-tight">{title}</h1>
@@ -114,33 +114,31 @@ export function AdminListShell({
         <div className="p-4 bg-destructive/10 text-destructive rounded-lg">{error}</div>
       )}
 
-      <div className="hidden md:block border rounded-lg">
-        <div className="overflow-x-auto">
-          <Table>
-            <TableHeader>{tableHead}</TableHeader>
-            <TableBody>
-              {loading ? (
-                Array.from({ length: 5 }).map((_, i) => (
-                  <TableRow key={i}>
-                    <TableCell colSpan={columns}>
-                      <Skeleton className="h-8 w-full" />
-                    </TableCell>
-                  </TableRow>
-                ))
-              ) : showEmptyState ? (
-                <TableRow>
+      <div className="hidden md:block border rounded-lg overflow-hidden">
+        <Table className="table-fixed w-full">
+          <TableHeader>{tableHead}</TableHeader>
+          <TableBody>
+            {loading ? (
+              Array.from({ length: 5 }).map((_, i) => (
+                <TableRow key={i}>
                   <TableCell colSpan={columns}>
-                    <div className="py-8">
-                      <EmptyState icon={emptyIcon} title={emptyTitle} hint={emptyHint} />
-                    </div>
+                    <Skeleton className="h-8 w-full" />
                   </TableCell>
                 </TableRow>
-              ) : (
-                rows
-              )}
-            </TableBody>
-          </Table>
-        </div>
+              ))
+            ) : showEmptyState ? (
+              <TableRow>
+                <TableCell colSpan={columns} className="whitespace-normal">
+                  <div className="py-8">
+                    <EmptyState icon={emptyIcon} title={emptyTitle} hint={emptyHint} />
+                  </div>
+                </TableCell>
+              </TableRow>
+            ) : (
+              rows
+            )}
+          </TableBody>
+        </Table>
       </div>
 
       <div className="md:hidden space-y-3">

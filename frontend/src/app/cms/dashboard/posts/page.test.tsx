@@ -67,6 +67,20 @@ describe("PostsPage", () => {
   beforeEach(() => {
     replaceMock.mockClear();
     searchParams = new URLSearchParams("");
+    window.history.replaceState({}, "", "/cms/dashboard/posts");
+    if (!Element.prototype.scrollIntoView) {
+      Element.prototype.scrollIntoView = vi.fn() as unknown as typeof Element.prototype.scrollIntoView;
+    }
+    const pointerProto = Element.prototype as unknown as Record<string, unknown>;
+    if (typeof pointerProto["hasPointerCapture"] !== "function") {
+      pointerProto["hasPointerCapture"] = vi.fn(() => false);
+    }
+    if (typeof pointerProto["setPointerCapture"] !== "function") {
+      pointerProto["setPointerCapture"] = vi.fn();
+    }
+    if (typeof pointerProto["releasePointerCapture"] !== "function") {
+      pointerProto["releasePointerCapture"] = vi.fn();
+    }
     vi.mocked(adminList).mockReset();
     vi.mocked(adminDelete).mockReset();
     vi.mocked(adminRestore).mockReset();
@@ -169,5 +183,91 @@ describe("PostsPage", () => {
       (await screen.findAllByText("Berita yang dihapus akan muncul di sini")).length,
     ).toBeGreaterThan(0);
     expect(screen.queryByText("Tulis berita baru untuk memulai")).toBeNull();
+  });
+
+  it("forwards type_category from the URL to adminList", async () => {
+    searchParams = new URLSearchParams("type_category=pengumuman");
+    vi.mocked(adminList).mockResolvedValue(paginated([{ ...post, type_category: "pengumuman" }]));
+
+    render(<PostsPage />);
+
+    await waitFor(() =>
+      expect(adminList).toHaveBeenCalledWith(
+        "admin/posts",
+        expect.objectContaining({ page: 1, type_category: "pengumuman" }),
+        expect.any(AbortSignal),
+      ),
+    );
+  });
+
+  it("updates URL when selecting and clearing the category filter", async () => {
+    searchParams = new URLSearchParams("status=draft&page=2");
+    window.history.replaceState({}, "", "/cms/dashboard/posts?status=draft&page=2");
+    vi.mocked(adminList).mockResolvedValue(paginated([post]));
+
+    const user = userEvent.setup();
+    const { rerender } = render(<PostsPage />);
+
+    await screen.findByRole("table");
+    await user.click(screen.getByRole("combobox", { name: "Filter kategori" }));
+    await user.click(await screen.findByRole("option", { name: "Pengumuman" }));
+
+    expect(replaceMock).toHaveBeenCalledWith(
+      "/cms/dashboard/posts?status=draft&type_category=pengumuman",
+      { scroll: false },
+    );
+
+    searchParams = new URLSearchParams("status=draft&type_category=pengumuman");
+    window.history.replaceState({}, "", "/cms/dashboard/posts?status=draft&type_category=pengumuman");
+    rerender(<PostsPage />);
+
+    await user.click(screen.getByRole("combobox", { name: "Filter kategori" }));
+    await user.click(await screen.findByRole("option", { name: "Semua Kategori" }));
+
+    expect(replaceMock).toHaveBeenCalledWith("/cms/dashboard/posts?status=draft", {
+      scroll: false,
+    });
+  });
+
+  it("shows filter empty hint when only type_category is active", async () => {
+    searchParams = new URLSearchParams("type_category=lelang");
+    vi.mocked(adminList).mockResolvedValue(paginated([]));
+
+    render(<PostsPage />);
+
+    expect((await screen.findAllByText("Coba ubah filter pencarian")).length).toBeGreaterThan(0);
+    expect(screen.queryByText("Tulis berita baru untuk memulai")).toBeNull();
+  });
+
+  it("renders compact non-overflowing rows with HTML-stripped excerpts and formatted category", async () => {
+    const longTitle =
+      "Briefing Petugas Pelayanan Terpadu Satu Pintu Pengadilan Negeri Tanah Grogot dengan Judul Sangat Panjang";
+    vi.mocked(adminList).mockResolvedValue(
+      paginated([
+        {
+          ...post,
+          title: longTitle,
+          excerpt: "<p>Ringkasan panjang &amp; detail</p>",
+          type_category: "berita",
+        },
+      ]),
+    );
+
+    render(<PostsPage />);
+
+    const table = await screen.findByRole("table");
+    const titleLink = within(table).getByRole("link", { name: longTitle });
+    expect(titleLink).toHaveClass("truncate");
+    expect(titleLink).toHaveAttribute("title", longTitle);
+
+    const titleCell = titleLink.closest("td");
+    expect(titleCell).not.toBeNull();
+    expect(titleCell).toHaveClass("max-w-0", "whitespace-normal");
+
+    const excerptEl = within(table).getByText("Ringkasan panjang & detail");
+    expect(excerptEl).toHaveClass("truncate");
+    expect(within(table).queryByText(/<p>/)).toBeNull();
+
+    expect(within(table).getByText("Berita")).toBeInTheDocument();
   });
 });

@@ -21,6 +21,7 @@ import { useAuth } from "@/hooks/use-auth";
 import { usePaginatedList } from "@/hooks/use-paginated-list";
 import { useResourceActions } from "@/hooks/use-resource-actions";
 import { adminList } from "@/lib/cms-admin-client";
+import { toPlainText } from "@/lib/cms-mappers/text-utils";
 
 import type { AdminPaginatedResponse, AdminPost } from "@/lib/cms-admin-types";
 
@@ -100,98 +101,59 @@ function PagesContent() {
       columns={4}
       tableHead={
         <TableRow>
-          <TableHead className="w-[50%]">Judul</TableHead>
-          <TableHead>Status</TableHead>
-          <TableHead>Tanggal Terbit</TableHead>
-          <TableHead className="w-12" />
+          <TableHead className="px-3">Judul</TableHead>
+          <TableHead className="w-28 px-2">Status</TableHead>
+          <TableHead className="w-32 px-2">Tanggal Terbit</TableHead>
+          <TableHead className={isTrash && canRestore ? "w-32 px-2" : "w-12 px-2"} />
         </TableRow>
       }
-      rows={pages.map((p) => (
-        <TableRow key={p.id}>
-          <TableCell>
-            {isTrash ? (
-              <span className="font-medium">{p.title}</span>
-            ) : (
-              <Link href={`/cms/dashboard/pages/${p.id}/edit`} className="font-medium hover:underline">
-                {p.title}
-              </Link>
-            )}
-            {p.excerpt && (
-              <p className="text-xs text-muted-foreground mt-0.5 line-clamp-1">{p.excerpt}</p>
-            )}
-          </TableCell>
-          <TableCell>
-            <Badge variant={STATUS_VARIANT[p.status] ?? "secondary"}>{p.status}</Badge>
-          </TableCell>
-          <TableCell className="text-sm text-muted-foreground">
-            {new Date((isTrash ? p.deleted_at : p.published_at ?? p.created_at) ?? "").toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric" })}
-          </TableCell>
-          <TableCell>
-            {isTrash ? (
-              canRestore ? (
-                <Button size="sm" variant="outline" disabled={actions.restoringIds.has(p.id)} onClick={() => actions.restore(p)}>
-                  <RotateCcw className="mr-2 h-4 w-4" />
-                  {actions.restoringIds.has(p.id) ? "Memulihkan..." : "Pulihkan"}
-                </Button>
+      rows={pages.map((p) => {
+        const plainExcerpt = toPlainText(p.excerpt);
+
+        return (
+          <TableRow key={p.id}>
+            <TableCell className="max-w-0 whitespace-normal px-3 py-2 align-middle">
+              {isTrash ? (
+                <span title={p.title} className="block truncate text-sm font-medium leading-snug">
+                  {p.title}
+                </span>
               ) : (
-                <span className="text-xs text-muted-foreground">—</span>
-              )
-            ) : (
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <Button variant="ghost" size="sm">...</Button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="end">
-                  <DropdownMenuItem asChild>
-                    <Link href={`/cms/dashboard/pages/${p.id}/edit`}>Edit</Link>
-                  </DropdownMenuItem>
-                  <DropdownMenuItem disabled={actions.duplicatingIds.has(p.id)} onClick={() => actions.duplicate(p)}>
-                    <Copy className="mr-2 h-4 w-4" />{actions.duplicatingIds.has(p.id) ? "Menyalin..." : "Duplikat"}
-                  </DropdownMenuItem>
-                  <DropdownMenuItem className="text-destructive" onClick={() => actions.requestDelete(p)}>Hapus</DropdownMenuItem>
-                </DropdownMenuContent>
-              </DropdownMenu>
-            )}
-          </TableCell>
-        </TableRow>
-      ))}
-      cards={pages.map((p) => (
-        <div key={p.id} className="border rounded-lg p-4 hover:bg-muted/30 transition-colors">
-          <div className="flex items-start justify-between gap-2">
-            {isTrash ? (
-              <div className="flex-1 min-w-0">
-                <p className="font-medium truncate">{p.title}</p>
-                {p.excerpt && <p className="text-xs text-muted-foreground mt-0.5 line-clamp-1">{p.excerpt}</p>}
-                <p className="text-xs text-muted-foreground mt-1">
-                  {p.published_at
-                    ? new Date(p.published_at).toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric" })
-                    : "Tanpa tanggal"}
+                <Link
+                  href={`/cms/dashboard/pages/${p.id}/edit`}
+                  title={p.title}
+                  className="block truncate text-sm font-medium leading-snug hover:underline"
+                >
+                  {p.title}
+                </Link>
+              )}
+              {plainExcerpt && (
+                <p className="mt-0.5 truncate text-xs text-muted-foreground" title={plainExcerpt}>
+                  {plainExcerpt}
                 </p>
-              </div>
-            ) : (
-              <Link href={`/cms/dashboard/pages/${p.id}/edit`} className="flex-1 min-w-0">
-                <p className="font-medium truncate">{p.title}</p>
-                {p.excerpt && <p className="text-xs text-muted-foreground mt-0.5 line-clamp-1">{p.excerpt}</p>}
-                <p className="text-xs text-muted-foreground mt-1">
-                  {p.published_at
-                    ? new Date(p.published_at).toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric" })
-                    : "Tanpa tanggal"}
-                </p>
-              </Link>
-            )}
-            <div className="flex items-center gap-2 shrink-0">
-              <Badge variant={STATUS_VARIANT[p.status] ?? "secondary"} className="text-xs">{p.status}</Badge>
+              )}
+            </TableCell>
+            <TableCell className="px-2 py-2">
+              <Badge variant={STATUS_VARIANT[p.status] ?? "secondary"} className="text-xs">
+                {p.status}
+              </Badge>
+            </TableCell>
+            <TableCell className="px-2 py-2 text-xs text-muted-foreground">
+              {new Date((isTrash ? p.deleted_at : p.published_at ?? p.created_at) ?? "").toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric" })}
+            </TableCell>
+            <TableCell className="px-2 py-2 text-right">
               {isTrash ? (
                 canRestore ? (
-                  <Button size="sm" variant="outline" disabled={actions.restoringIds.has(p.id)} onClick={() => actions.restore(p)}>
-                    <RotateCcw className="mr-2 h-4 w-4" />
+                  <Button size="sm" variant="outline" className="h-7 px-2 text-xs" disabled={actions.restoringIds.has(p.id)} onClick={() => actions.restore(p)}>
+                    <RotateCcw className="mr-1.5 h-3.5 w-3.5" />
                     {actions.restoringIds.has(p.id) ? "Memulihkan..." : "Pulihkan"}
                   </Button>
-                ) : null
+                ) : (
+                  <span className="text-xs text-muted-foreground">—</span>
+                )
               ) : (
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild>
-                    <Button variant="ghost" size="sm" className="px-2">···</Button>
+                    <Button variant="ghost" size="sm" className="h-7 px-2">...</Button>
                   </DropdownMenuTrigger>
                   <DropdownMenuContent align="end">
                     <DropdownMenuItem asChild>
@@ -204,10 +166,67 @@ function PagesContent() {
                   </DropdownMenuContent>
                 </DropdownMenu>
               )}
+            </TableCell>
+          </TableRow>
+        );
+      })}
+      cards={pages.map((p) => {
+        const plainExcerpt = toPlainText(p.excerpt);
+
+        return (
+          <div key={p.id} className="border rounded-lg p-3 overflow-hidden hover:bg-muted/30 transition-colors">
+            <div className="flex items-start justify-between gap-2">
+              {isTrash ? (
+                <div className="flex-1 min-w-0">
+                  <p className="font-medium text-sm truncate" title={p.title}>{p.title}</p>
+                  {plainExcerpt && <p className="text-xs text-muted-foreground mt-0.5 truncate" title={plainExcerpt}>{plainExcerpt}</p>}
+                  <p className="text-xs text-muted-foreground mt-1">
+                    {p.published_at
+                      ? new Date(p.published_at).toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric" })
+                      : "Tanpa tanggal"}
+                  </p>
+                </div>
+              ) : (
+                <Link href={`/cms/dashboard/pages/${p.id}/edit`} className="flex-1 min-w-0">
+                  <p className="font-medium text-sm truncate" title={p.title}>{p.title}</p>
+                  {plainExcerpt && <p className="text-xs text-muted-foreground mt-0.5 truncate" title={plainExcerpt}>{plainExcerpt}</p>}
+                  <p className="text-xs text-muted-foreground mt-1">
+                    {p.published_at
+                      ? new Date(p.published_at).toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric" })
+                      : "Tanpa tanggal"}
+                  </p>
+                </Link>
+              )}
+              <div className="flex items-center gap-2 shrink-0">
+                <Badge variant={STATUS_VARIANT[p.status] ?? "secondary"} className="text-xs">{p.status}</Badge>
+                {isTrash ? (
+                  canRestore ? (
+                    <Button size="sm" variant="outline" className="h-7 px-2 text-xs" disabled={actions.restoringIds.has(p.id)} onClick={() => actions.restore(p)}>
+                      <RotateCcw className="mr-1.5 h-3.5 w-3.5" />
+                      {actions.restoringIds.has(p.id) ? "Memulihkan..." : "Pulihkan"}
+                    </Button>
+                  ) : null
+                ) : (
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                      <Button variant="ghost" size="sm" className="h-7 px-2">···</Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="end">
+                      <DropdownMenuItem asChild>
+                        <Link href={`/cms/dashboard/pages/${p.id}/edit`}>Edit</Link>
+                      </DropdownMenuItem>
+                      <DropdownMenuItem disabled={actions.duplicatingIds.has(p.id)} onClick={() => actions.duplicate(p)}>
+                        <Copy className="mr-2 h-4 w-4" />{actions.duplicatingIds.has(p.id) ? "Menyalin..." : "Duplikat"}
+                      </DropdownMenuItem>
+                      <DropdownMenuItem className="text-destructive" onClick={() => actions.requestDelete(p)}>Hapus</DropdownMenuItem>
+                    </DropdownMenuContent>
+                  </DropdownMenu>
+                )}
+              </div>
             </div>
           </div>
-        </div>
-      ))}
+        );
+      })}
       filters={
         <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
           <Input

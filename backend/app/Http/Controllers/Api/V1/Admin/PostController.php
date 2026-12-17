@@ -73,6 +73,10 @@ class PostController extends Controller
 
         $counts = Post::query()
             ->where('post_type', 'post')
+            ->when(
+                $request->filled('type_category'),
+                fn ($query) => $query->where('type_category', $request->string('type_category')->value())
+            )
             ->groupBy('status')
             ->pluck(DB::raw('COUNT(*)'), 'status');
 

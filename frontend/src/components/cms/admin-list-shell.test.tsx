@@ -67,4 +67,10 @@ describe("AdminListShell", () => {
     expect(screen.queryByText("Tidak ada berita")).toBeNull();
     expect(screen.queryByText("Coba ubah filter pencarian")).toBeNull();
   });
+
+  it("renders the desktop table with fixed layout to prevent horizontal overflow", () => {
+    render(<AdminListShell {...base} />);
+
+    expect(screen.getByRole("table")).toHaveClass("table-fixed", "w-full");
+  });
 });

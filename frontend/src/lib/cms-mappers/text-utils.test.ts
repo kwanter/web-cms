@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { decodeBasicHtmlEntities, stripHtml } from "@/lib/cms-mappers/text-utils";
+import { decodeBasicHtmlEntities, stripHtml, toPlainText } from "@/lib/cms-mappers/text-utils";
 
 describe("stripHtml", () => {
   it("removes tags and normalizes whitespace", () => {
@@ -27,5 +27,22 @@ describe("decodeBasicHtmlEntities", () => {
 
   it("decodes apostrophes and quotes", () => {
     expect(decodeBasicHtmlEntities("it&#039;s &quot;quoted&quot;")).toBe('it\'s "quoted"');
+  });
+});
+
+describe("toPlainText", () => {
+  it("strips HTML tags and decodes entities", () => {
+    expect(toPlainText("<p>Halo&nbsp;&amp;&nbsp;dunia</p>")).toBe("Halo & dunia");
+  });
+
+  it("collapses extra whitespace", () => {
+    expect(toPlainText("<p>Baris   pertama</p>\n\n<p>  kedua </p>")).toBe("Baris pertama kedua");
+  });
+
+  it("returns empty string for null, undefined, empty, or whitespace-only HTML", () => {
+    expect(toPlainText(null)).toBe("");
+    expect(toPlainText(undefined)).toBe("");
+    expect(toPlainText("")).toBe("");
+    expect(toPlainText("<p>&nbsp;</p>")).toBe("");
   });
 });
