@@ -34,15 +34,22 @@ export function createPostDetailPage(pathPrefix: string) {
     // getPost is request-cached (generateMetadata + body share one fetch);
     // homepage/posts feed the detail sidebar (Pengumuman/Survei/Berita
     // Terbaru) and reuse the 60s backend + ISR cache like every public read.
+    const routeCategory = pathPrefix.replace(/^\/+/, "") || undefined;
     const [post, postsFeed, homepage] = await Promise.all([
       getPost(slug),
-      getPosts(),
+      getPosts(routeCategory),
       getHomepage(),
     ]);
 
     if (!post) {
       notFound();
     }
+
+    const postCategory = post.post?.type_category ?? undefined;
+    const latestPostsFeed =
+      postCategory && postCategory !== routeCategory
+        ? await getPosts(postCategory)
+        : postsFeed;
 
     const surveySidebar = mapSurveySidebar(homepage);
 
@@ -69,7 +76,7 @@ export function createPostDetailPage(pathPrefix: string) {
         }}
         data={mapPostDetailScreenData(post, {
           sidebar: {
-            latestPosts: postsFeed.data,
+            latestPosts: latestPostsFeed.data,
             surveyItems: surveySidebar.items,
             surveyFormUrl: surveySidebar.formUrl,
           },

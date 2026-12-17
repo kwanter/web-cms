@@ -178,7 +178,7 @@ export function mapPostDetailScreenData(
     })(),
     sidebarLatestItems: (options.sidebar?.latestPosts ?? [])
       .filter((item) => item.slug !== post.slug && item.type_category === post.type_category)
-      .slice(0, 5)
+      .slice(0, 6)
       .map((item) => mapPostListItem(item, categoryRoute(item.type_category))),
     sidebarSurveyItems: options.sidebar?.surveyItems ?? [],
     sidebarSurveyFormUrl: options.sidebar?.surveyFormUrl ?? "",

@@ -61,40 +61,61 @@ class HomepageSectionBuildersTest extends TestCase
         $this->assertCount(0, $topics['relaas']);
     }
 
-    /**
-     * Pins the kegiatan topic slice (spec spec-feature-home-topics-kegiatan
-     * §3 REQ-001, §5 AC-001): same query shape as the sibling categories —
-     * published only, latest first, max 5 — and positioned between berita and
-     * pengumuman in the payload key order.
-     */
-    public function test_latest_topics_section_includes_kegiatan_latest_first_max_five(): void
+    public function test_latest_topics_section_returns_six_latest_published_posts_per_category(): void
     {
-        $kegiatanIds = Post::factory()->count(6)->sequence(fn ($sequence) => [
-            'published_at' => now()->subMinutes(70 - $sequence->index),
-        ])->create([
-            'post_type' => 'post',
-            'type_category' => 'kegiatan',
-            'status' => 'published',
-        ])->sortByDesc('published_at')->values()->pluck('id');
+        $categories = ['berita', 'kegiatan', 'pengumuman', 'relaas'];
+        $expectedIds = [];
+        $draftIds = [];
+        $tiedAt = now()->subMinutes(10);
 
-        $draftKegiatan = Post::factory()->create([
-            'post_type' => 'post',
-            'type_category' => 'kegiatan',
-            'status' => 'draft',
-        ]);
+        foreach ($categories as $category) {
+            $earlier = Post::factory()->count(5)->sequence(fn ($sequence) => [
+                'published_at' => now()->subMinutes(70 - $sequence->index),
+            ])->create([
+                'post_type' => 'post',
+                'type_category' => $category,
+                'status' => 'published',
+            ]);
+
+            $tiedFirst = Post::factory()->create([
+                'post_type' => 'post',
+                'type_category' => $category,
+                'status' => 'published',
+                'published_at' => $tiedAt,
+            ]);
+
+            $tiedSecond = Post::factory()->create([
+                'post_type' => 'post',
+                'type_category' => $category,
+                'status' => 'published',
+                'published_at' => $tiedAt,
+            ]);
+
+            $draft = Post::factory()->create([
+                'post_type' => 'post',
+                'type_category' => $category,
+                'status' => 'draft',
+            ]);
+
+            $expectedIds[$category] = [
+                $tiedSecond->id,
+                $tiedFirst->id,
+                ...$earlier->sortByDesc('published_at')->take(4)->pluck('id')->all(),
+            ];
+            $draftIds[$category] = $draft->id;
+        }
 
         $topics = app(HomepageService::class)->latestTopicsSection();
 
-        $this->assertSame(
-            ['berita', 'kegiatan', 'pengumuman', 'relaas'],
-            array_keys($topics),
-        );
-        $this->assertCount(5, $topics['kegiatan']);
-        $this->assertSame(
-            $kegiatanIds->take(5)->all(),
-            collect($topics['kegiatan'])->pluck('id')->all(),
-        );
-        $this->assertNotContains($draftKegiatan->id, collect($topics['kegiatan'])->pluck('id'));
+        $this->assertSame($categories, array_keys($topics));
+
+        foreach ($categories as $category) {
+            $returnedIds = collect($topics[$category])->pluck('id')->all();
+
+            $this->assertCount(6, $topics[$category]);
+            $this->assertSame($expectedIds[$category], $returnedIds);
+            $this->assertNotContains($draftIds[$category], $returnedIds);
+        }
     }
 
     public function test_sidebar_section_omits_blank_office_panels_and_limits_lists(): void

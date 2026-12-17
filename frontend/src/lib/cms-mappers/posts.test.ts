@@ -258,14 +258,25 @@ describe("mapPostDetailScreenData sidebar", () => {
     ]);
   });
 
-  it("caps the latest list at five items", () => {
+  it("caps the latest list at six items and excludes the current post", () => {
     const data = mapPostDetailScreenData(payload, {
       sidebar: {
-        latestPosts: ["a", "b", "c", "d", "e", "f", "g"].map((s) => sidebarPost(`slug-${s}`)),
+        latestPosts: [
+          sidebarPost("berita-lampiran"),
+          ...["a", "b", "c", "d", "e", "f", "g"].map((s) => sidebarPost(`slug-${s}`)),
+        ],
       },
     });
 
-    expect(data.sidebarLatestItems).toHaveLength(5);
+    expect(data.sidebarLatestItems).toHaveLength(6);
+    expect(data.sidebarLatestItems.map((item) => item.href)).toEqual([
+      "/berita/slug-a",
+      "/berita/slug-b",
+      "/berita/slug-c",
+      "/berita/slug-d",
+      "/berita/slug-e",
+      "/berita/slug-f",
+    ]);
   });
 
   it("passes survey items and form URL through", () => {

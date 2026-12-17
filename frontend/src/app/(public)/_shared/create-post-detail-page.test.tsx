@@ -6,10 +6,11 @@ import { PublicTranslationProvider } from "@/components/public/translation/publi
 
 import type { PostDetailScreenData } from "@/lib/cms-types";
 
-const { getPostMock, getPostsMock, getHomepageMock } = vi.hoisted(() => ({
+const { getPostMock, getPostsMock, getHomepageMock, mapPostDetailScreenDataMock } = vi.hoisted(() => ({
   getPostMock: vi.fn(),
   getPostsMock: vi.fn(),
   getHomepageMock: vi.fn(),
+  mapPostDetailScreenDataMock: vi.fn(),
 }));
 
 vi.mock("@/lib/cms-client", () => ({
@@ -20,22 +21,28 @@ vi.mock("@/lib/cms-client", () => ({
 
 vi.mock("@/lib/cms-mappers", async (importOriginal) => ({
   ...(await importOriginal<object>()),
-  mapPostDetailScreenData: (_post: unknown, { sidebar }: { sidebar: { surveyItems: PostDetailScreenData["sidebarSurveyItems"] } }): PostDetailScreenData => ({
-    breadcrumb: "Berita",
-    categoryLabel: "Berita",
-    crumbs: [{ label: "Berita", href: "/berita" }],
-    title: "Sidang perdana berjalan tertib",
-    description: "Ringkasan.",
-    metaItems: [],
-    bodyHtml: "<p>Isi berita.</p>",
-    mediaItems: [],
-    relatedItems: [],
-    heroImage: null,
-    sidebarLatestItems: [{ title: "Berita lain", meta: "Berita", href: "/berita/lain" }],
-    sidebarSurveyItems: sidebar.surveyItems,
-    sidebarSurveyFormUrl: "",
-    pdfViewerEnabled: false,
-  }),
+  mapPostDetailScreenData: (
+    post: unknown,
+    options: { sidebar: { latestPosts?: unknown[]; surveyItems: PostDetailScreenData["sidebarSurveyItems"] } },
+  ): PostDetailScreenData => {
+    mapPostDetailScreenDataMock(post, options);
+    return {
+      breadcrumb: "Berita",
+      categoryLabel: "Berita",
+      crumbs: [{ label: "Berita", href: "/berita" }],
+      title: "Sidang perdana berjalan tertib",
+      description: "Ringkasan.",
+      metaItems: [],
+      bodyHtml: "<p>Isi berita.</p>",
+      mediaItems: [],
+      relatedItems: [],
+      heroImage: null,
+      sidebarLatestItems: [{ title: "Berita lain", meta: "Berita", href: "/berita/lain" }],
+      sidebarSurveyItems: options.sidebar.surveyItems,
+      sidebarSurveyFormUrl: "",
+      pdfViewerEnabled: false,
+    };
+  },
 }));
 
 const homepagePayload = {
@@ -61,7 +68,10 @@ function renderDetailFactory() {
 }
 
 describe("createPostDetailPage supporting carry-through (SK-127)", () => {
-  afterEach(cleanup);
+  afterEach(() => {
+    cleanup();
+    vi.clearAllMocks();
+  });
 
   it("renders every service and the survey without reading homepage feeds", async () => {
     getPostMock.mockResolvedValue({ post: { id: 1 } });
@@ -131,5 +141,46 @@ describe("createPostDetailPage supporting carry-through (SK-127)", () => {
     // Existing sidebar sections are retained.
     expect(container.querySelector('form[role="search"]')).not.toBeNull();
     expect(screen.getByText("Berita lain")).toBeInTheDocument();
+  });
+
+  it("fetches category-scoped posts for the detail sidebar", async () => {
+    const pengumumanFeed = { data: [{ id: 11, slug: "p-2", type_category: "pengumuman" }] };
+    getPostMock.mockResolvedValue({ post: { id: 10, slug: "p-1", type_category: "pengumuman" }, related: [] });
+    getPostsMock.mockResolvedValue(pengumumanFeed);
+    getHomepageMock.mockResolvedValue(homepagePayload);
+
+    const { default: DetailPage } = createPostDetailPage("/pengumuman");
+    await DetailPage({ params: Promise.resolve({ slug: "p-1" }) });
+
+    expect(getPostsMock).toHaveBeenCalledTimes(1);
+    expect(getPostsMock).toHaveBeenCalledWith("pengumuman");
+    expect(mapPostDetailScreenDataMock).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({
+        sidebar: expect.objectContaining({ latestPosts: pengumumanFeed.data }),
+      }),
+    );
+  });
+
+  it("refetches latest posts for the post's actual category when the route prefix differs", async () => {
+    const beritaFeed = { data: [{ id: 21, slug: "b-1", type_category: "berita" }] };
+    const pengumumanFeed = { data: [{ id: 22, slug: "p-2", type_category: "pengumuman" }] };
+    getPostMock.mockResolvedValue({ post: { id: 20, slug: "p-1", type_category: "pengumuman" }, related: [] });
+    getPostsMock.mockImplementation(async (category?: string) =>
+      category === "pengumuman" ? pengumumanFeed : beritaFeed,
+    );
+    getHomepageMock.mockResolvedValue(homepagePayload);
+
+    const { default: DetailPage } = createPostDetailPage("/berita");
+    await DetailPage({ params: Promise.resolve({ slug: "p-1" }) });
+
+    expect(getPostsMock).toHaveBeenNthCalledWith(1, "berita");
+    expect(getPostsMock).toHaveBeenNthCalledWith(2, "pengumuman");
+    expect(mapPostDetailScreenDataMock).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({
+        sidebar: expect.objectContaining({ latestPosts: pengumumanFeed.data }),
+      }),
+    );
   });
 });

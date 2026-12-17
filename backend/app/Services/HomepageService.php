@@ -239,13 +239,14 @@ class HomepageService
             ->all();
     }
 
-    public function latestPosts(string $category, int $limit = 5): array
+    public function latestPosts(string $category, int $limit = 6): array
     {
         return Post::query()
             ->published()
             ->where('type_category', $category)
             ->with('media')
             ->latest('published_at')
+            ->orderByDesc('id')
             ->limit($limit)
             ->get()
             ->toArray();

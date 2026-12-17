@@ -82,4 +82,33 @@ describe("HomeTabs", () => {
 
     expect(screen.getByRole("link", { name: "Lihat semua pengumuman" })).toHaveAttribute("href", "/pengumuman");
   });
+
+  it("renders two full pages of three items when a tab receives six items", () => {
+    const sixItemTabs: TopicTab[] = [
+      {
+        id: "kegiatan",
+        label: "Kegiatan",
+        items: Array.from({ length: 6 }, (_, index) => ({
+          title: `Kegiatan ${index + 1}`,
+          description: `Ringkasan ${index + 1}`,
+          meta: "Kegiatan",
+          href: `/kegiatan/${index + 1}`,
+        })),
+      },
+    ];
+
+    render(<HomeTabs tabs={sixItemTabs} />);
+
+    expect(screen.getByText("Kegiatan 1")).toBeInTheDocument();
+    expect(screen.getByText("Kegiatan 3")).toBeInTheDocument();
+    expect(screen.queryByText("Kegiatan 4")).not.toBeInTheDocument();
+    expect(screen.getByText("Halaman 1 dari 2")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Item berikutnya" }));
+
+    expect(screen.getByText("Kegiatan 4")).toBeInTheDocument();
+    expect(screen.getByText("Kegiatan 5")).toBeInTheDocument();
+    expect(screen.getByText("Kegiatan 6")).toBeInTheDocument();
+    expect(screen.getByText("Halaman 2 dari 2")).toBeInTheDocument();
+  });
 });
