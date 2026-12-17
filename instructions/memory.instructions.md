@@ -577,3 +577,40 @@
 <!-- checkpoint-tail: Design B dossier redesign committed (2c7a5616) and pushed; cPanel backend+frontend ZIPs built (frontend from Linux amd64 Docker build) and fully verified; deployment, migration, and release/tag remain operator-gated. -->
 
 ---
+
+## Session Checkpoint: 2026-12-17: Six-Item Public Homepage Topics and Post Detail Sidebar
+
+- **Active Memory Path:** `instructions/memory.instructions.md`
+- **Current SDLC Phase:** TDD implementation and local verification complete; pushing to `master`, awaiting CI, and deploying backend + frontend to cPanel.
+- **Active Artifacts:**
+  - Branch `master`, commit `1224064f` (parent `8a2b948e`).
+  - Seven scoped files:
+    - `backend/app/Services/HomepageService.php`
+    - `backend/tests/Feature/HomepageSectionBuildersTest.php`
+    - `frontend/src/lib/cms-mappers/posts.ts`
+    - `frontend/src/lib/cms-mappers/posts.test.ts`
+    - `frontend/src/app/(public)/_shared/create-post-detail-page.tsx`
+    - `frontend/src/app/(public)/_shared/create-post-detail-page.test.tsx`
+    - `frontend/src/components/home-tabs.test.tsx`
+- **Achieved Milestones:**
+  - `HomepageService::latestPosts()` default limit increased from 5 to 6 with deterministic `->orderByDesc('id')` tie-breaker for `berita`, `kegiatan`, `pengumuman`, and `relaas`.
+  - `posts.ts` `sidebarLatestItems` slice increased from 5 to 6 (excluding current post by `slug`).
+  - `create-post-detail-page.tsx` fetches `getPosts(routeCategory)` in parallel with `getPost(slug)` and `getHomepage()`, with cross-category refetch when `postCategory !== routeCategory`.
+  - Verified via strict RED→GREEN TDD: Backend PHPUnit 1,807 passed (10,301 assertions), Pint clean, PHPStan 297/297 clean; Frontend Vitest 185 files / 1,909 passed, typecheck 0 errors, lint 0 errors, client-boundary OK (170 files), Floor-Guard clean.
+- **Dead-Ends (Do NOT Repeat):**
+  - **Attempted:** Exclude current post in sidebar using `id` or uncategorized `getPosts()`.
+  - **Reason:** In `posts.test.ts`, `sidebarPost(slug)` sets `id: slug.length`, so distinct slugs of equal length share `id`; also, uncategorized `getPosts()` can starve same-category sidebar items when newer posts exist in other categories.
+  - **Note:** Always exclude the current post by `slug` (`item.slug !== post.slug`) and fetch category-scoped posts via `getPosts(routeCategory)` (with fallback to `postCategory`).
+- **Updated Files:**
+  - `backend/app/Services/HomepageService.php`, `backend/tests/Feature/HomepageSectionBuildersTest.php`, `frontend/src/lib/cms-mappers/posts.ts`, `frontend/src/lib/cms-mappers/posts.test.ts`, `frontend/src/app/(public)/_shared/create-post-detail-page.tsx`, `frontend/src/app/(public)/_shared/create-post-detail-page.test.tsx`, `frontend/src/components/home-tabs.test.tsx` — committed in `1224064f`.
+  - `instructions/memory.instructions.md` — this checkpoint.
+- **Decisions Made:**
+  - Shipped via strict TDD while keeping public archive pagination at 12 cards (`8a2b948e`).
+  - Surgical single-file backend deploy (`HomepageService.php`) precedes the frontend production build so live `/` prerendering receives the 6-item `latest_topics` payload; frontend deploys as a slim transport ZIP (`server.js` + `.next/*`) once `node_modules/`, `public/`, and `package.json` match the live `331a7868` build byte-for-byte.
+- **Next Action / Pending:**
+  - Push `master` to origin and verify both **Backend CI** and **Frontend CI** pass green on GitHub Actions.
+  - Execute surgical backend deploy (`HomepageService.php`) + cache invalidation (`homepage:payload`), build frontend release + slim ZIP, rehearse under both `ZipArchive` and `DEPLOY_NO_ZIPARCHIVE=1`, deploy to all three cPanel roots, verify live 6-item homepage & detail sidebar + warm crawl, and clean up server helpers.
+
+<!-- checkpoint-tail: Six-item homepage topics and category-scoped detail sidebar committed in 1224064f (1807 backend + 1909 frontend tests green); checkpoint recorded; proceeding to push, CI verification, and cPanel deploy. -->
+
+---
