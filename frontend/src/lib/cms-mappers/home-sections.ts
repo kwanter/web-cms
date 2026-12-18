@@ -97,6 +97,7 @@ export function mapTopicTabsSection(homepage: ApiHomepageResponse | null): Topic
       mapTopicTab("kegiatan", "Kegiatan", homepage?.latest_topics?.kegiatan),
       mapTopicTab("pengumuman", "Pengumuman", homepage?.latest_topics?.pengumuman),
       mapTopicTab("relaas", "Relaas", homepage?.latest_topics?.relaas),
+      mapTopicTab("artikel", "Artikel", homepage?.latest_topics?.artikel),
     ].filter((tab): tab is TopicTab => tab !== null),
   };
 }

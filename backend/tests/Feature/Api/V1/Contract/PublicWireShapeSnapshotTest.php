@@ -328,7 +328,7 @@ class PublicWireShapeSnapshotTest extends TestCase
             ],
             'hero' => ['title', 'tagline', 'image', 'quick_links'],
             'homepage_slider' => ['autoplay', 'interval_ms', 'items'],
-            'latest_topics' => ['berita', 'kegiatan', 'pengumuman', 'relaas'],
+            'latest_topics' => ['berita', 'kegiatan', 'pengumuman', 'relaas', 'artikel'],
             'sidebar' => [
                 'office_panels' => ['*' => ['title', 'description', 'meta']],
                 'personnel_profiles' => ['*' => ['id', 'category', 'name', 'position', 'period', 'photo_url', 'href']],

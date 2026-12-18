@@ -173,10 +173,11 @@ describe("mapTopicTabsSection", () => {
     expect(section.latestTopicTabs.map((tab) => tab.label)).toEqual(["Berita"]);
   });
 
-  it("orders tabs berita, kegiatan, pengumuman, relaas when all are populated (REQ-002, AC-002)", () => {
+  it("orders tabs berita, kegiatan, pengumuman, relaas, artikel when all are populated (REQ-002, AC-002)", () => {
     const section = mapTopicTabsSection(
       emptyHomepage({
         latest_topics: {
+          artikel: [post("a-1", "artikel")],
           relaas: [post("r-1", "relaas")],
           pengumuman: [post("p-1", "pengumuman")],
           kegiatan: [post("k-1", "kegiatan")],
@@ -190,7 +191,9 @@ describe("mapTopicTabsSection", () => {
       "kegiatan",
       "pengumuman",
       "relaas",
+      "artikel",
     ]);
+    expect(section.latestTopicTabs[4].items[0].href).toBe("/artikel/a-1");
     expect(section.latestTopicTabs[1].label).toBe("Kegiatan");
     expect(section.latestTopicTabs[1].items).toHaveLength(1);
   });

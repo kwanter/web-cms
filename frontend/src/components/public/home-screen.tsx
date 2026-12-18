@@ -44,7 +44,7 @@ function pickTopicItems(tabs: TopicTab[], id: string): ListItem[] {
 }
 
 /** Remaining topics that have no dedicated Lampiran II section (kegiatan,
- * relaas) stay reachable through the existing tabbed panel. */
+ * relaas, artikel) stay reachable through the existing tabbed panel. */
 function remainingTopics(tabs: TopicTab[]): TopicTab[] {
   const dedicated = new Set(["berita", "pengumuman"]);
   return tabs.filter((tab) => !dedicated.has(tab.id));
@@ -343,7 +343,7 @@ export function HomeScreen({
           </SurfaceCard>
 
           {remainingTopics(data.latestTopicTabs).length > 0 && (
-            <SurfaceCard title="Kegiatan dan Relaas" emphasis>
+            <SurfaceCard title="Kegiatan, Relaas, dan Artikel" emphasis>
               <HomeTabs tabs={remainingTopics(data.latestTopicTabs)} />
             </SurfaceCard>
           )}

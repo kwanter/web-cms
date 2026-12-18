@@ -1,4 +1,4 @@
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { HomeScreen } from "@/components/public/home-screen";
@@ -135,6 +135,8 @@ const richHomeData: HomeScreenData = {
       ],
     },
     { id: "kegiatan", label: "Kegiatan", items: [{ title: "Kegiatan utama", meta: "Kegiatan", href: "/kegiatan/k1" }] },
+    { id: "relaas", label: "Relaas", items: [{ title: "Relaas 1", href: "/relaas/r1" }] },
+    { id: "artikel", label: "Artikel", items: [{ title: "Artikel 1", href: "/artikel/a1" }] },
   ],
   rssItems: [
     { title: "Kabar MA 1", meta: "Mahkamah Agung RI • 12 Maret 2026", href: "https://mahkamahagung.go.id/a" },
@@ -248,8 +250,18 @@ describe("home screen Lampiran II section order", () => {
 
     // Berita and pengumuman are independent sections now; kegiatan stays tabbed.
     const tabs = screen.getAllByRole("tab").map((tab) => tab.textContent);
-    expect(tabs).toEqual(["Kegiatan"]);
+    expect(tabs).toEqual(["Kegiatan", "Relaas", "Artikel"]);
+    expect(screen.getByRole("heading", { name: "Kegiatan, Relaas, dan Artikel" })).toBeInTheDocument();
     expect(screen.getByRole("tab", { name: "Kegiatan" })).toHaveAttribute("aria-selected", "true");
+  });
+
+  it("opens Artikel next to Relaas and links to the article archive", () => {
+    renderRichHome();
+    fireEvent.click(screen.getByRole("tab", { name: "Relaas" }));
+    fireEvent.click(screen.getByRole("tab", { name: "Artikel" }));
+    expect(screen.queryByText("Relaas 1")).not.toBeInTheDocument();
+    expect(screen.getByText("Artikel 1").closest("a")).toHaveAttribute("href", "/artikel/a1");
+    expect(screen.getByRole("link", { name: "Lihat semua artikel" })).toHaveAttribute("href", "/artikel");
   });
 
   it("links every topic section to its category listing page", () => {

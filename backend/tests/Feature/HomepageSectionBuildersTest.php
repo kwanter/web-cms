@@ -63,7 +63,7 @@ class HomepageSectionBuildersTest extends TestCase
 
     public function test_latest_topics_section_returns_six_latest_published_posts_per_category(): void
     {
-        $categories = ['berita', 'kegiatan', 'pengumuman', 'relaas'];
+        $categories = ['berita', 'kegiatan', 'pengumuman', 'relaas', 'artikel'];
         $expectedIds = [];
         $draftIds = [];
         $tiedAt = now()->subMinutes(10);

@@ -135,6 +135,7 @@ class HomepageService
             'kegiatan' => $this->latestPosts('kegiatan'),
             'pengumuman' => $this->latestPosts('pengumuman'),
             'relaas' => $this->latestPosts('relaas'),
+            'artikel' => $this->latestPosts('artikel'),
         ];
     }
 
