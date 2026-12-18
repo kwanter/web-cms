@@ -212,7 +212,7 @@ export function VisitorStatsWidget({ stats }: { stats?: PublicVisitorStats | nul
   if (!visible || stats === undefined) return null;
 
   return (
-    <SurfaceCard title="Statistik Pengunjung">
+    <SurfaceCard title="Statistik Pengunjung Website">
       {stats === null ? (
         <p className="home-section-empty">Statistik pengunjung belum tersedia.</p>
       ) : (

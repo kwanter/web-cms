@@ -130,7 +130,7 @@ describe("createPostDetailPage supporting carry-through (SK-127)", () => {
     expect(screen.getByText("Tautan Resmi")).toBeInTheDocument();
     expect(screen.getByText("Mahkamah Agung RI")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: /youtube/i })).toBeInTheDocument();
-    expect(screen.getByText("Statistik Pengunjung")).toBeInTheDocument();
+    expect(screen.getByText("Statistik Pengunjung Website")).toBeInTheDocument();
     const todayRow = screen.getByText("Hari ini").closest("div");
     expect(todayRow?.textContent).toContain("0");
 

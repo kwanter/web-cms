@@ -395,7 +395,7 @@ describe("home screen Lampiran II section order", () => {
 
     expect(screen.getByRole("link", { name: /Mahkamah Agung RI/ })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: /youtube/i })).toBeInTheDocument();
-    expect(screen.getByText("Statistik Pengunjung")).toBeInTheDocument();
+    expect(screen.getByText("Statistik Pengunjung Website")).toBeInTheDocument();
   });
 
   it("keeps a real zero visitor statistic visible and missing ones explicit", () => {
@@ -429,7 +429,7 @@ describe("home screen Lampiran II section order", () => {
       </PublicTranslationProvider>,
     );
 
-    expect(screen.queryByText("Statistik Pengunjung")).not.toBeInTheDocument();
+    expect(screen.queryByText("Statistik Pengunjung Website")).not.toBeInTheDocument();
     expect(screen.queryByText("Tautan Resmi")).not.toBeInTheDocument();
     expect(container.querySelector('form[role="search"]')).toBeNull();
     expect(container.querySelector('a[href="https://youtube.test/@pn"]')).toBeNull();

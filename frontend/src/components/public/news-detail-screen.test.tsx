@@ -127,7 +127,7 @@ describe("news detail shared public frame continuity (SK-127)", () => {
     expect(screen.getByText("Tautan Resmi")).toBeInTheDocument();
     expect(screen.getByText("Mahkamah Agung RI")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: /youtube/i })).toBeInTheDocument();
-    expect(screen.getByText("Statistik Pengunjung")).toBeInTheDocument();
+    expect(screen.getByText("Statistik Pengunjung Website")).toBeInTheDocument();
     // Real zero from the payload stays visible.
     const todayRow = screen.getByText("Hari ini").closest("div");
     expect(todayRow?.textContent).toContain("0");
@@ -145,7 +145,7 @@ describe("news detail shared public frame continuity (SK-127)", () => {
     expect(container.querySelector('form[role="search"]')).not.toBeNull();
     // Data-dependent extras stay out until the frame carries them.
     expect(screen.queryByText("Tautan Resmi")).not.toBeInTheDocument();
-    expect(screen.queryByText("Statistik Pengunjung")).not.toBeInTheDocument();
+    expect(screen.queryByText("Statistik Pengunjung Website")).not.toBeInTheDocument();
     expect(document.querySelector(".supporting-social")).toBeNull();
   });
 });
