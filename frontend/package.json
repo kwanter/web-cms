@@ -81,6 +81,7 @@
     "postcss": "8.5.23",
     "nanoid": "3.3.18",
     "eslint-plugin-react-hooks": "7.1.1",
+    "minimatch@^10.0.0": "11.0.18",
     "nwsapi": "2.2.23"
   },
   "allowScripts": {
