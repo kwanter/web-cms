@@ -46,6 +46,7 @@ class HomepageService
                 'latest_topics' => $this->latestTopicsSection(),
                 'sidebar' => $this->sidebarSection($settings),
                 'statistics' => $this->statisticsSection($settings),
+                /** @var array{video_category: string, title: string, media_type: string, file_path: ?string, file_url: string, thumbnail_path: ?string, embed_url: ?string, is_featured: bool, published_at: ?string}[] */
                 'gallery' => $this->gallerySection(),
                 'surveys' => $this->surveysSection(),
                 'integrations' => $this->integrationsSection(),

@@ -2072,36 +2072,12 @@ export interface components {
             created_at: string | null;
             updated_at: string | null;
         };
-        /** GalleryItem */
-        GalleryItem: {
-            id: number;
-            title: string;
-            media_type: string;
-            file_path: string | null;
-            disk: string;
-            thumbnail_path: string | null;
-            embed_url: string | null;
-            source_post_id: number | null;
-            is_featured: boolean;
-            is_active: boolean;
-            /** Format: date-time */
-            published_at: string | null;
-            sort_order: number;
-            /** Format: date-time */
-            created_at: string | null;
-            /** Format: date-time */
-            updated_at: string | null;
-            media_file_id: number | null;
-            /** Format: date-time */
-            deleted_at: string | null;
-            /** Format: date-time */
-            trash_expires_at: string | null;
-        };
         /** GalleryItemResource */
         GalleryItemResource: {
             id: number;
             title: string;
             media_type: string;
+            video_category: string | null;
             file_path: string | null;
             disk: string;
             thumbnail_path: string | null;
@@ -4444,6 +4420,8 @@ export interface operations {
                      */
                     thumbnail_file?: string | null;
                     media_file_id?: number | null;
+                    /** @enum {string|null} */
+                    video_category?: "ptsp" | "zona_integritas" | null;
                     source_post_id?: number | null;
                     is_featured?: boolean | null;
                     /** Format: date-time */
@@ -4524,6 +4502,8 @@ export interface operations {
                      */
                     thumbnail_file?: string | null;
                     media_file_id?: string;
+                    /** @enum {string|null} */
+                    video_category?: "ptsp" | "zona_integritas" | null;
                     source_post_id?: number | null;
                     is_featured?: boolean | null;
                     /** Format: date-time */
@@ -4813,7 +4793,17 @@ export interface operations {
                         statistics: {
                             highlights: components["schemas"]["CaseStatistic"][];
                         };
-                        gallery: components["schemas"]["GalleryItem"][];
+                        gallery: {
+                            video_category: string;
+                            title: string;
+                            media_type: string;
+                            file_path: string | null;
+                            file_url: string;
+                            thumbnail_path: string | null;
+                            embed_url: string | null;
+                            is_featured: boolean;
+                            published_at: string | null;
+                        }[];
                         surveys: components["schemas"]["Survey"][];
                         integrations: {
                             rss_items: string[];

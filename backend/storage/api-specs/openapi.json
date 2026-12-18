@@ -3890,6 +3890,17 @@
                                             "null"
                                         ]
                                     },
+                                    "video_category": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "enum": [
+                                            "ptsp",
+                                            "zona_integritas",
+                                            null
+                                        ]
+                                    },
                                     "source_post_id": {
                                         "type": [
                                             "integer",
@@ -4062,6 +4073,17 @@
                                     },
                                     "media_file_id": {
                                         "type": "string"
+                                    },
+                                    "video_category": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "enum": [
+                                            "ptsp",
+                                            "zona_integritas",
+                                            null
+                                        ]
                                     },
                                     "source_post_id": {
                                         "type": [
@@ -4988,7 +5010,59 @@
                                         "gallery": {
                                             "type": "array",
                                             "items": {
-                                                "$ref": "#/components/schemas/GalleryItem"
+                                                "type": "object",
+                                                "properties": {
+                                                    "video_category": {
+                                                        "type": "string"
+                                                    },
+                                                    "title": {
+                                                        "type": "string"
+                                                    },
+                                                    "media_type": {
+                                                        "type": "string"
+                                                    },
+                                                    "file_path": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "file_url": {
+                                                        "type": "string"
+                                                    },
+                                                    "thumbnail_path": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "embed_url": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "is_featured": {
+                                                        "type": "boolean"
+                                                    },
+                                                    "published_at": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    }
+                                                },
+                                                "required": [
+                                                    "video_category",
+                                                    "title",
+                                                    "media_type",
+                                                    "file_path",
+                                                    "file_url",
+                                                    "thumbnail_path",
+                                                    "embed_url",
+                                                    "is_featured",
+                                                    "published_at"
+                                                ]
                                             }
                                         },
                                         "surveys": {
@@ -14000,117 +14074,6 @@
                 ],
                 "title": "CollectionResource"
             },
-            "GalleryItem": {
-                "type": "object",
-                "properties": {
-                    "id": {
-                        "type": "integer"
-                    },
-                    "title": {
-                        "type": "string"
-                    },
-                    "media_type": {
-                        "type": "string"
-                    },
-                    "file_path": {
-                        "type": [
-                            "string",
-                            "null"
-                        ]
-                    },
-                    "disk": {
-                        "type": "string"
-                    },
-                    "thumbnail_path": {
-                        "type": [
-                            "string",
-                            "null"
-                        ]
-                    },
-                    "embed_url": {
-                        "type": [
-                            "string",
-                            "null"
-                        ]
-                    },
-                    "source_post_id": {
-                        "type": [
-                            "integer",
-                            "null"
-                        ]
-                    },
-                    "is_featured": {
-                        "type": "boolean"
-                    },
-                    "is_active": {
-                        "type": "boolean"
-                    },
-                    "published_at": {
-                        "type": [
-                            "string",
-                            "null"
-                        ],
-                        "format": "date-time"
-                    },
-                    "sort_order": {
-                        "type": "integer"
-                    },
-                    "created_at": {
-                        "type": [
-                            "string",
-                            "null"
-                        ],
-                        "format": "date-time"
-                    },
-                    "updated_at": {
-                        "type": [
-                            "string",
-                            "null"
-                        ],
-                        "format": "date-time"
-                    },
-                    "media_file_id": {
-                        "type": [
-                            "integer",
-                            "null"
-                        ]
-                    },
-                    "deleted_at": {
-                        "type": [
-                            "string",
-                            "null"
-                        ],
-                        "format": "date-time"
-                    },
-                    "trash_expires_at": {
-                        "type": [
-                            "string",
-                            "null"
-                        ],
-                        "format": "date-time"
-                    }
-                },
-                "required": [
-                    "id",
-                    "title",
-                    "media_type",
-                    "file_path",
-                    "disk",
-                    "thumbnail_path",
-                    "embed_url",
-                    "source_post_id",
-                    "is_featured",
-                    "is_active",
-                    "published_at",
-                    "sort_order",
-                    "created_at",
-                    "updated_at",
-                    "media_file_id",
-                    "deleted_at",
-                    "trash_expires_at"
-                ],
-                "title": "GalleryItem"
-            },
             "GalleryItemResource": {
                 "type": "object",
                 "properties": {
@@ -14122,6 +14085,12 @@
                     },
                     "media_type": {
                         "type": "string"
+                    },
+                    "video_category": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
                     },
                     "file_path": {
                         "type": [
@@ -14214,6 +14183,7 @@
                     "id",
                     "title",
                     "media_type",
+                    "video_category",
                     "file_path",
                     "disk",
                     "thumbnail_path",
