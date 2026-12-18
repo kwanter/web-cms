@@ -77,9 +77,9 @@ async function throwAdminApiError(response: Response, path: string): Promise<nev
   }
 
   if (response.status === 419) {
-    // CSRF mismatch: the cached bootstrap is stale. Drop it so the next write
-    // bootstraps a fresh token instead of failing every write from now on.
-    csrfPromise = null;
+    // CSRF mismatch: the cached token is stale. Drop it so the next write
+    // fetches a fresh token instead of failing every write from now on.
+    resetCsrfToken();
   }
 
   // Only log unexpected server errors (5xx) or unexpected client errors (4xx except common auth/status codes)
@@ -124,58 +124,59 @@ export function resolveBackendBaseUrl(): string {
 // ── CSRF ────────────────────────────────────────────────────
 
 export let csrfPromise: Promise<void> | null = null;
+let cachedCsrfToken: string | null = null;
 
-/**
- * Cookie presence check without the warning `getCsrfTokenFromCookie()` logs on
- * every miss. On the server we cannot tell, so the cache is kept.
- */
-function hasXsrfCookie(): boolean {
-  if (typeof document === "undefined") return true;
-  return /(?:^|;\s*)XSRF-TOKEN=/.test(document.cookie);
+export function getCsrfToken(): string | null {
+  return cachedCsrfToken;
+}
+
+export function resetCsrfToken(): void {
+  cachedCsrfToken = null;
+  csrfPromise = null;
 }
 
 export async function ensureCsrfToken(): Promise<void> {
-  if (csrfPromise) {
-    // A cached bootstrap whose cookie is gone (expired, cleared by the browser,
-    // or rotated by another tab) is useless: every write would answer 419.
-    // Refetch instead of reusing it.
-    if (hasXsrfCookie()) return csrfPromise;
-    csrfPromise = null;
-  }
+  if (cachedCsrfToken) return;
+  if (csrfPromise) return csrfPromise;
 
-  const promise = fetch(`${resolveBackendBaseUrl()}/sanctum/csrf-cookie`, {
+  const baseUrl = ADMIN_API_BASE.endsWith("/")
+    ? ADMIN_API_BASE
+    : `${ADMIN_API_BASE}/`;
+  const url = new URL("auth/csrf-token", baseUrl);
+
+  const promise = fetch(url.toString(), {
     method: "GET",
     credentials: "include",
     headers: { Accept: "application/json" },
-  }).then(async (response) => {
-    // Note: In browser, we can't access Set-Cookie headers directly
-    // The cookie will be set automatically by the browser
-    // We verify by checking document.cookie after this call
-    return undefined;
-  });
-
-  // A rejected bootstrap must not poison every later call — reset so the
-  // next request retries the cookie fetch instead of awaiting the dead
-  // promise forever. Callers still see the original rejection.
-  promise.catch(() => {
-    csrfPromise = null;
-  });
+    cache: "no-store",
+  })
+    .then(async (response) => {
+      if (!response.ok) {
+        throw new Error(`CSRF token bootstrap failed (${response.status})`);
+      }
+      const payload = (await response.json()) as { csrf_token?: unknown };
+      const token =
+        typeof payload?.csrf_token === "string"
+          ? payload.csrf_token.trim()
+          : "";
+      if (!token) {
+        throw new Error("CSRF token bootstrap returned an empty token");
+      }
+      cachedCsrfToken = token;
+    })
+    .catch((error) => {
+      resetCsrfToken();
+      throw error;
+    });
 
   csrfPromise = promise;
   return csrfPromise;
 }
 
-export function getCsrfTokenFromCookie(): string | null {
-  if (typeof document === "undefined") return null;
-
-  const match = document.cookie.match(/XSRF-TOKEN=([^;]+)/);
-  if (!match) {
-    if (SHOULD_LOG_ERRORS) {
-      console.warn("[CSRF] XSRF-TOKEN cookie not found");
-    }
-    return null;
-  }
-  return decodeURIComponent(match[1]);
+async function csrfRequestHeaders(): Promise<Record<string, string>> {
+  await ensureCsrfToken();
+  const csrfToken = getCsrfToken();
+  return csrfToken ? { "X-CSRF-TOKEN": csrfToken } : {};
 }
 
 // ── Error types ─────────────────────────────────────────────
@@ -228,11 +229,7 @@ export async function adminRequest<T>(
   // For state-changing requests, ensure CSRF token is present
   let csrfHeaders: Record<string, string> = {};
   if (method !== "GET" && method !== "HEAD") {
-    await ensureCsrfToken();
-    const csrfToken = getCsrfTokenFromCookie();
-    if (csrfToken) {
-      csrfHeaders = { "X-XSRF-TOKEN": csrfToken };
-    }
+    csrfHeaders = await csrfRequestHeaders();
   }
 
   let response: Response;
@@ -296,11 +293,7 @@ export async function adminBlobRequest(
 
   let csrfHeaders: Record<string, string> = {};
   if (method !== "GET" && method !== "HEAD") {
-    await ensureCsrfToken();
-    const csrfToken = getCsrfTokenFromCookie();
-    if (csrfToken) {
-      csrfHeaders = { "X-XSRF-TOKEN": csrfToken };
-    }
+    csrfHeaders = await csrfRequestHeaders();
   }
 
   let response: Response;
@@ -432,11 +425,7 @@ export async function adminFormRequest<T>(
     }
   });
 
-  await ensureCsrfToken();
-  const csrfToken = getCsrfTokenFromCookie();
-  const csrfHeaders: Record<string, string> = csrfToken
-    ? { "X-XSRF-TOKEN": csrfToken }
-    : {};
+  const csrfHeaders = await csrfRequestHeaders();
 
   const method = options.method ?? "POST";
   // Laravel method spoofing: real PUT/PATCH/DELETE → POST + _method
@@ -499,6 +488,9 @@ export function resolveAdminAssetUrl(path: string | null | undefined): string | 
 // are read-only from sibling modules.
 export async function logout(): Promise<void> {
   // adminRequest handles CSRF token automatically for POST requests
-  await adminRequest<{ message: string }>("auth/logout", { method: "POST" });
-  csrfPromise = null;
+  try {
+    await adminRequest<{ message: string }>("auth/logout", { method: "POST" });
+  } finally {
+    resetCsrfToken();
+  }
 }

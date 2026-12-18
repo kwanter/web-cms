@@ -20,7 +20,7 @@ for file in ops/ENVIRONMENT.md ops/DEPLOYMENT.md; do
 done
 
 for file in ops/ENVIRONMENT.md ops/DEPLOYMENT.md ops/CPANEL_DEPLOYMENT.md; do
-    if grep -Eq '^SESSION_COOKIE=web-cms-session$|^SESSION_DOMAIN=\.pn-tanahgrogot\.go\.id$|^SANCTUM_STATEFUL_DOMAINS=.*(test\.pn-tanahgrogot\.go\.id|,api\.pn-tanahgrogot\.go\.id)|response sets the `web-cms-session`' "$ROOT_DIR/$file"; then
+    if grep -Eq '^SESSION_COOKIE=web-cms-session$|^SESSION_DOMAIN=\.pn-tanahgrogot\.go\.id$|^SESSION_DOMAIN=\.admin\.pn-tanahgrogot\.go\.id$|^SANCTUM_STATEFUL_DOMAINS=.*(test\.pn-tanahgrogot\.go\.id|,api\.pn-tanahgrogot\.go\.id)|response sets the `web-cms-session`' "$ROOT_DIR/$file"; then
         printf 'FAIL: %s contains an active legacy/public session configuration example\n' "$file" >&2
         exit 1
     fi
@@ -43,6 +43,8 @@ web-cms-session
 XSRF-TOKEN
 web-cms-admin-session
 .admin.pn-tanahgrogot.go.id
+admin-api.pn-tanahgrogot.go.id
+host-only
 forced CMS re-login
 translation only after browser verification
 Never restore revoked session IDs

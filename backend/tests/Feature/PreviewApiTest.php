@@ -34,8 +34,8 @@ class PreviewApiTest extends TestCase
     /** Public API origin — the canonical public read/preview host. */
     private const PUBLIC_API_ORIGIN = 'https://api.pn-tanahgrogot.go.id';
 
-    /** CMS API origin — the nested admin-only alias the CMS browser talks to. */
-    private const CMS_API_ORIGIN = 'https://api.admin.pn-tanahgrogot.go.id';
+    /** CMS API origin — the isolated admin-only alias the CMS browser talks to. */
+    private const CMS_API_ORIGIN = 'https://admin-api.pn-tanahgrogot.go.id';
 
     /** Public website origin — canonical pages and preview pages live here. */
     private const PUBLIC_FRONTEND_ORIGIN = 'https://pn-tanahgrogot.go.id';

@@ -54,7 +54,7 @@ class RouteMiddlewareMatrixTest extends TestCase
     private const PUBLIC_API_HOST = 'api.pn-tanahgrogot.go.id';
 
     /** The nested admin API host: the whole CMS browser-session surface. */
-    private const ADMIN_API_HOST = 'api.admin.pn-tanahgrogot.go.id';
+    private const ADMIN_API_HOST = 'admin-api.pn-tanahgrogot.go.id';
 
     /** The credentialed CMS SPA origin (the only valid browser origin). */
     private const CMS_ORIGIN = 'https://admin.pn-tanahgrogot.go.id';
@@ -68,6 +68,7 @@ class RouteMiddlewareMatrixTest extends TestCase
      * @var list<array{0: string, 1: string, 2: string, 3: bool, 4: int}>
      */
     private const HOST_BOUNDARY_SURFACE = [
+        ['json csrf token', 'GET', '/api/v1/auth/csrf-token', true, 200],
         ['auth api', 'GET', '/api/v1/auth/user', true, 401],
         ['admin api', 'GET', '/api/v1/admin/posts', true, 401],
         ['sanctum csrf cookie', 'GET', '/sanctum/csrf-cookie', false, 204],
@@ -328,6 +329,7 @@ class RouteMiddlewareMatrixTest extends TestCase
 
         return [
             // ── Auth (stateful Sanctum SPA) ──────────────────────────────
+            ['GET', 'v1/auth/csrf-token', [$cmsHost, 'web', 'throttle:api'], array_merge($adminForbidden, ['auth:sanctum', 'admin.role'])],
             ['POST', 'v1/auth/login', [$cmsHost, 'web', 'throttle:api', 'throttle:login', 'throttle:login-ip'], $publicForbidden],
             ['POST', 'v1/auth/logout', [$cmsHost, 'web', 'throttle:api', 'auth:sanctum', 'session.only'], $adminForbidden],
             ['GET', 'v1/auth/user', [$cmsHost, 'web', 'throttle:api', 'auth:sanctum', 'session.only'], $adminForbidden],

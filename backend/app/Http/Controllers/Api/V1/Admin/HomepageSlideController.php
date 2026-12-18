@@ -37,8 +37,8 @@ class HomepageSlideController extends Controller
      * Create a homepage slide for Admin IT.
      *
      * Use a Sanctum cookie session on the CMS API host with the exact CMS Origin.
-     * First obtain /sanctum/csrf-cookie, then echo the decoded XSRF-TOKEN cookie
-     * in X-XSRF-TOKEN. An invalid CSRF token returns 419 without a write.
+     * First fetch GET /api/v1/auth/csrf-token, then send the returned token in
+     * X-CSRF-TOKEN. An invalid CSRF token returns 419 without a write.
      * Select an existing non-trashed public JPEG, PNG, or WebP; animated or
      * indeterminate PNG/WebP returns 422. Media is referenced, not uploaded here.
      * Supply both CTA fields or clear both. Destinations must be a safe same-site
@@ -48,7 +48,7 @@ class HomepageSlideController extends Controller
      */
     #[HeaderParameter('Origin', description: 'Exact CMS frontend origin configured by CMS_FRONTEND_URL.', required: true, type: 'string')]
     #[CookieParameter('web-cms-admin-session', description: 'Sanctum SPA session cookie (SESSION_COOKIE deployment setting). Used instead of a bearer token by the CMS SPA.', type: 'string')]
-    #[HeaderParameter('X-XSRF-TOKEN', description: 'Decoded XSRF-TOKEN cookie obtained from /sanctum/csrf-cookie; required for cookie-session mutations.', required: true, type: 'string')]
+    #[HeaderParameter('X-CSRF-TOKEN', description: 'Session CSRF token obtained from GET /api/v1/auth/csrf-token; required for cookie-session mutations.', required: true, type: 'string')]
     #[ApiResponse(status: 403, description: 'The user is not Admin IT, or the CMS Origin is invalid.', type: 'array{message: string}')]
     #[ApiResponse(status: 419, description: 'Cookie-session CSRF token mismatch.', type: 'array{message: string}')]
     public function store(UpsertHomepageSlideRequest $request): JsonResponse
@@ -87,7 +87,7 @@ class HomepageSlideController extends Controller
      * are not accepted. Use the CMS Origin, session cookie, and CSRF header.
      */
     #[HeaderParameter('Origin', description: 'Exact CMS frontend origin configured by CMS_FRONTEND_URL.', required: true, type: 'string')]
-    #[HeaderParameter('X-XSRF-TOKEN', description: 'Decoded XSRF-TOKEN cookie from /sanctum/csrf-cookie.', required: true, type: 'string')]
+    #[HeaderParameter('X-CSRF-TOKEN', description: 'Session CSRF token obtained from GET /api/v1/auth/csrf-token.', required: true, type: 'string')]
     #[ApiResponse(status: 403, description: 'The user is not Admin IT, or the CMS Origin is invalid.', type: 'array{message: string}')]
     #[ApiResponse(status: 419, description: 'Cookie-session CSRF token mismatch.', type: 'array{message: string}')]
     public function update(UpsertHomepageSlideRequest $request, HomepageSlide $homepageSlide): HomepageSlideResource
@@ -104,7 +104,7 @@ class HomepageSlideController extends Controller
      * Only the slide record is deleted; shared media rows and bytes remain.
      */
     #[HeaderParameter('Origin', description: 'Exact CMS frontend origin configured by CMS_FRONTEND_URL.', required: true, type: 'string')]
-    #[HeaderParameter('X-XSRF-TOKEN', description: 'Decoded XSRF-TOKEN cookie from /sanctum/csrf-cookie.', required: true, type: 'string')]
+    #[HeaderParameter('X-CSRF-TOKEN', description: 'Session CSRF token obtained from GET /api/v1/auth/csrf-token.', required: true, type: 'string')]
     #[ApiResponse(status: 403, description: 'The user is not Admin IT, or the CMS Origin is invalid.', type: 'array{message: string}')]
     #[ApiResponse(status: 419, description: 'Cookie-session CSRF token mismatch.', type: 'array{message: string}')]
     public function destroy(HomepageSlide $homepageSlide): Response

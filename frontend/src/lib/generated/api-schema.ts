@@ -555,6 +555,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/auth/csrf-token": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["v1.auth.csrf-token"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/dashboard/stats": {
         parameters: {
             query?: never;
@@ -774,8 +790,8 @@ export interface paths {
         /**
          * Create a homepage slide for Admin IT
          * @description Use a Sanctum cookie session on the CMS API host with the exact CMS Origin.
-         *     First obtain /sanctum/csrf-cookie, then echo the decoded XSRF-TOKEN cookie
-         *     in X-XSRF-TOKEN. An invalid CSRF token returns 419 without a write.
+         *     First fetch GET /api/v1/auth/csrf-token, then send the returned token in
+         *     X-CSRF-TOKEN. An invalid CSRF token returns 419 without a write.
          *     Select an existing non-trashed public JPEG, PNG, or WebP; animated or
          *     indeterminate PNG/WebP returns 422. Media is referenced, not uploaded here.
          *     Supply both CTA fields or clear both. Destinations must be a safe same-site
@@ -814,7 +830,7 @@ export interface paths {
          *     repair and deactivation without selecting media. Explicit null media IDs
          *     are not accepted. Use the CMS Origin, session cookie, and CSRF header.
          */
-        put: operations["v1.admin.homepageSlide.update_50"];
+        put: operations["v1.admin.homepageSlide.update_51"];
         post?: never;
         /**
          * Delete the slide while retaining shared media
@@ -834,7 +850,7 @@ export interface paths {
          *     repair and deactivation without selecting media. Explicit null media IDs
          *     are not accepted. Use the CMS Origin, session cookie, and CSRF header.
          */
-        patch: operations["v1.admin.homepageSlide.update_51"];
+        patch: operations["v1.admin.homepageSlide.update_52"];
         trace?: never;
     };
     "/public/jadwal-sidang": {
@@ -1350,7 +1366,7 @@ export interface paths {
         get: operations["posts.show"];
         put: operations["posts.update"];
         post?: never;
-        delete: operations["v1.admin.post.destroy_12"];
+        delete: operations["v1.admin.post.destroy_13"];
         options?: never;
         head?: never;
         patch?: never;
@@ -1369,7 +1385,7 @@ export interface paths {
          * Restore a soft-deleted post; PostObserver::restored re-cascades the
          *     gallery items soft-deleted with it
          */
-        post: operations["v1.admin.post.restore_13"];
+        post: operations["v1.admin.post.restore_14"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1405,7 +1421,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["v1.admin.post.preview_15"];
+        get: operations["v1.admin.post.preview_16"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1440,7 +1456,7 @@ export interface paths {
         get: operations["pages.show"];
         put: operations["pages.update"];
         post?: never;
-        delete: operations["v1.admin.post.destroy_22"];
+        delete: operations["v1.admin.post.destroy_23"];
         options?: never;
         head?: never;
         patch?: never;
@@ -1459,7 +1475,7 @@ export interface paths {
          * Restore a soft-deleted post; PostObserver::restored re-cascades the
          *     gallery items soft-deleted with it
          */
-        post: operations["v1.admin.post.restore_23"];
+        post: operations["v1.admin.post.restore_24"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1495,7 +1511,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["v1.admin.post.preview_25"];
+        get: operations["v1.admin.post.preview_26"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2031,17 +2047,17 @@ export interface components {
             period: string;
             case_type: string;
             classification: string;
-            /** Format: date-time */
-            created_at: string | null;
-            /** Format: date-time */
-            updated_at: string | null;
+            sipp_classification_id: number | null;
             sisa_bulan_lalu: number;
             perkara_masuk: number;
             putus: number;
             minutasi: number;
             belum_minutasi: number;
             sisa: number;
-            sipp_classification_id: number | null;
+            /** Format: date-time */
+            created_at: string | null;
+            /** Format: date-time */
+            updated_at: string | null;
         };
         /** CaseStatisticResource */
         CaseStatisticResource: {
@@ -2202,11 +2218,6 @@ export interface components {
             size: number;
             disk: string;
             path: string;
-            uploaded_by: number | null;
-            /** Format: date-time */
-            created_at: string | null;
-            /** Format: date-time */
-            updated_at: string | null;
             alt_text: string | null;
             description: string | null;
             is_favorite: boolean;
@@ -2214,6 +2225,11 @@ export interface components {
             deleted_at: string | null;
             /** Format: date-time */
             trash_expires_at: string | null;
+            uploaded_by: number | null;
+            /** Format: date-time */
+            created_at: string | null;
+            /** Format: date-time */
+            updated_at: string | null;
         };
         /** MediaFileResource */
         MediaFileResource: {
@@ -2291,6 +2307,7 @@ export interface components {
             slug: string;
             excerpt: string | null;
             content: string | null;
+            media_items: unknown[] | null;
             post_type: string;
             type_category: string | null;
             status: string;
@@ -2300,21 +2317,20 @@ export interface components {
             video_url: string | null;
             sync_to_gallery: boolean;
             is_featured: boolean;
+            pdf_viewer_enabled: boolean;
             seo_title: string | null;
             seo_description: string | null;
             /** Format: date-time */
             published_at: string | null;
+            is_temporary: boolean;
+            /** Format: date-time */
+            temp_expires_at: string | null;
             /** Format: date-time */
             created_at: string | null;
             /** Format: date-time */
             updated_at: string | null;
             /** Format: date-time */
             deleted_at: string | null;
-            is_temporary: boolean;
-            /** Format: date-time */
-            temp_expires_at: string | null;
-            media_items: unknown[] | null;
-            pdf_viewer_enabled: boolean;
         };
         /** PostResource */
         PostResource: {
@@ -2462,14 +2478,10 @@ export interface components {
             survey_type: string;
             period: string;
             score: string | number | null;
+            max_score: string | number | null;
             link_detail: string | null;
             summary: string | null;
-            /** Format: date-time */
-            created_at: string | null;
-            /** Format: date-time */
-            updated_at: string | null;
             respondents_total: number | null;
-            respondents_male: number | null;
             respondents_female: number | null;
             edu_tidak_sekolah: number | null;
             edu_sd: number | null;
@@ -2482,7 +2494,11 @@ export interface components {
             edu_s1: number | null;
             edu_s2: number | null;
             edu_s3: number | null;
-            max_score: string | number | null;
+            respondents_male: number | null;
+            /** Format: date-time */
+            created_at: string | null;
+            /** Format: date-time */
+            updated_at: string | null;
         };
         /** SurveyResource */
         SurveyResource: {
@@ -4189,6 +4205,27 @@ export interface operations {
             422: components["responses"]["ValidationException"];
         };
     };
+    "v1.auth.csrf-token": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        csrf_token: string;
+                    };
+                };
+            };
+        };
+    };
     "dashboard.stats": {
         parameters: {
             query?: never;
@@ -4927,8 +4964,8 @@ export interface operations {
             header: {
                 /** @description Exact CMS frontend origin configured by CMS_FRONTEND_URL. */
                 Origin: string;
-                /** @description Decoded XSRF-TOKEN cookie obtained from /sanctum/csrf-cookie; required for cookie-session mutations. */
-                "X-XSRF-TOKEN": string;
+                /** @description Session CSRF token obtained from GET /api/v1/auth/csrf-token; required for cookie-session mutations. */
+                "X-CSRF-TOKEN": string;
             };
             path?: never;
             cookie?: {
@@ -5023,14 +5060,14 @@ export interface operations {
             404: components["responses"]["ModelNotFoundException"];
         };
     };
-    "v1.admin.homepageSlide.update_50": {
+    "v1.admin.homepageSlide.update_51": {
         parameters: {
             query?: never;
             header: {
                 /** @description Exact CMS frontend origin configured by CMS_FRONTEND_URL. */
                 Origin: string;
-                /** @description Decoded XSRF-TOKEN cookie from /sanctum/csrf-cookie. */
-                "X-XSRF-TOKEN": string;
+                /** @description Session CSRF token obtained from GET /api/v1/auth/csrf-token. */
+                "X-CSRF-TOKEN": string;
             };
             path: {
                 /** @description The homepage slide ID */
@@ -5088,8 +5125,8 @@ export interface operations {
             header: {
                 /** @description Exact CMS frontend origin configured by CMS_FRONTEND_URL. */
                 Origin: string;
-                /** @description Decoded XSRF-TOKEN cookie from /sanctum/csrf-cookie. */
-                "X-XSRF-TOKEN": string;
+                /** @description Session CSRF token obtained from GET /api/v1/auth/csrf-token. */
+                "X-CSRF-TOKEN": string;
             };
             path: {
                 /** @description The homepage slide ID */
@@ -5132,14 +5169,14 @@ export interface operations {
             };
         };
     };
-    "v1.admin.homepageSlide.update_51": {
+    "v1.admin.homepageSlide.update_52": {
         parameters: {
             query?: never;
             header: {
                 /** @description Exact CMS frontend origin configured by CMS_FRONTEND_URL. */
                 Origin: string;
-                /** @description Decoded XSRF-TOKEN cookie from /sanctum/csrf-cookie. */
-                "X-XSRF-TOKEN": string;
+                /** @description Session CSRF token obtained from GET /api/v1/auth/csrf-token. */
+                "X-CSRF-TOKEN": string;
             };
             path: {
                 /** @description The homepage slide ID */
@@ -6668,7 +6705,7 @@ export interface operations {
             422: components["responses"]["ValidationException"];
         };
     };
-    "v1.admin.post.destroy_12": {
+    "v1.admin.post.destroy_13": {
         parameters: {
             query?: never;
             header?: never;
@@ -6692,7 +6729,7 @@ export interface operations {
             404: components["responses"]["ModelNotFoundException"];
         };
     };
-    "v1.admin.post.restore_13": {
+    "v1.admin.post.restore_14": {
         parameters: {
             query?: never;
             header?: never;
@@ -6755,7 +6792,7 @@ export interface operations {
             404: components["responses"]["ModelNotFoundException"];
         };
     };
-    "v1.admin.post.preview_15": {
+    "v1.admin.post.preview_16": {
         parameters: {
             query?: never;
             header?: never;
@@ -6906,7 +6943,7 @@ export interface operations {
             422: components["responses"]["ValidationException"];
         };
     };
-    "v1.admin.post.destroy_22": {
+    "v1.admin.post.destroy_23": {
         parameters: {
             query?: never;
             header?: never;
@@ -6930,7 +6967,7 @@ export interface operations {
             404: components["responses"]["ModelNotFoundException"];
         };
     };
-    "v1.admin.post.restore_23": {
+    "v1.admin.post.restore_24": {
         parameters: {
             query?: never;
             header?: never;
@@ -6993,7 +7030,7 @@ export interface operations {
             404: components["responses"]["ModelNotFoundException"];
         };
     };
-    "v1.admin.post.preview_25": {
+    "v1.admin.post.preview_26": {
         parameters: {
             query?: never;
             header?: never;

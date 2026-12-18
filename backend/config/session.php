@@ -146,12 +146,12 @@ return [
     |--------------------------------------------------------------------------
     |
     | This value determines the domain and subdomains the session cookie is
-    | available to. In production, scope it to `.admin.pn-tanahgrogot.go.id`
-    | so the CMS frontend and API share it without exposing it to public hosts.
+    | available to. Leave it empty/null in production so the CMS session cookie
+    | remains host-only on `admin-api.pn-tanahgrogot.go.id` (never `.pn-tanahgrogot.go.id`).
     |
     */
 
-    'domain' => env('SESSION_DOMAIN'),
+    'domain' => env('SESSION_DOMAIN') ?: null,
 
     /*
     |--------------------------------------------------------------------------

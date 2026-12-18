@@ -189,13 +189,36 @@ domain_list_contains() {
     [[ "$list" == *",$host,"* ]]
 }
 
+domain_covers_host() {
+    local domain="$1"
+    local host="$2"
+    [[ "$host" == "$domain" || "$host" == *".$domain" ]]
+}
+
+# Backend identities are origins only. Never publish office-runner instructions
+# for APP_URL: the public API deliberately rejects all CMS/token-import routes.
+cms_api_url=$(grep '^CMS_API_URL=' "$ENV_FILE" 2>/dev/null | cut -d= -f2- || true)
+cms_api_host=""
+if [[ "$cms_api_url" =~ ^https://([[:alnum:].-]+)(:[0-9]+)?/?$ ]] \
+    && [ -n "$public_host" ] && domain_covers_host "$public_host" "${BASH_REMATCH[1]}" \
+    && [ "${BASH_REMATCH[1]}" != "$public_host" ] \
+    && [ "${BASH_REMATCH[1]}" != "api.$public_host" ] \
+    && [ "${BASH_REMATCH[1]}" != "$cms_host" ] \
+    && { [ -z "$cms_host" ] || ! domain_covers_host "$cms_host" "${BASH_REMATCH[1]}"; }; then
+    cms_api_host="${BASH_REMATCH[1]}"
+    ok "CMS_API_URL targets the single-level CMS API ($cms_api_url)"
+else
+    fail "CMS_API_URL must target an isolated single-level HTTPS CMS API origin"
+fi
+
 if [ -n "$cms_host" ]; then
-    cms_api_host="api.$cms_host"
     if domain_list_contains "$stateful_domains" "$cms_host"; then
         ok "SANCTUM_STATEFUL_DOMAINS includes the CMS frontend host"
     else
         fail "SANCTUM_STATEFUL_DOMAINS must include the CMS frontend host '$cms_host'"
     fi
+fi
+if [ -n "$cms_api_host" ]; then
     if domain_list_contains "$stateful_domains" "$cms_api_host"; then
         ok "SANCTUM_STATEFUL_DOMAINS includes the CMS API host"
     else
@@ -205,22 +228,15 @@ fi
 
 session_domain=$(grep '^SESSION_DOMAIN=' "$ENV_FILE" 2>/dev/null | cut -d= -f2- || true)
 cookie_domain="${session_domain#.}"
-domain_covers_host() {
-    local domain="$1"
-    local host="$2"
-    [[ "$host" == "$domain" || "$host" == *".$domain" ]]
-}
 
-if [ -z "$cookie_domain" ]; then
-    fail "SESSION_DOMAIN is unset — CMS cookies must be scoped to the admin host tree"
-elif [ -n "$cms_host" ] && ! domain_covers_host "$cookie_domain" "$cms_host"; then
-    fail "SESSION_DOMAIN must cover the CMS frontend host '$cms_host'"
-elif [ -n "$cms_host" ] && ! domain_covers_host "$cookie_domain" "api.$cms_host"; then
-    fail "SESSION_DOMAIN must cover the CMS API host 'api.$cms_host'"
+if [ -z "$cookie_domain" ] || [ "$cookie_domain" = "null" ]; then
+    ok "SESSION_DOMAIN is unset (host-only CMS session cookies)"
 elif [ -n "$public_host" ] && domain_covers_host "$cookie_domain" "$public_host"; then
     fail "SESSION_DOMAIN must not cover the public frontend host '$public_host'"
+elif [ -n "$cms_api_host" ] && ! domain_covers_host "$cookie_domain" "$cms_api_host"; then
+    fail "SESSION_DOMAIN must cover the CMS API host '$cms_api_host' (or be left empty for host-only cookies)"
 else
-    ok "SESSION_DOMAIN covers CMS hosts and excludes the public host"
+    ok "SESSION_DOMAIN covers the CMS API host and excludes the public host"
 fi
 
 session_cookie=$(grep '^SESSION_COOKIE=' "$ENV_FILE" 2>/dev/null | cut -d= -f2- || true)
@@ -230,18 +246,10 @@ else
     fail "SESSION_COOKIE must be web-cms-admin-session; legacy cookie names are not accepted"
 fi
 
-# Backend identities are origins only. Never publish office-runner instructions
-# for APP_URL: the public API deliberately rejects all CMS/token-import routes.
-cms_api_url=$(grep '^CMS_API_URL=' "$ENV_FILE" 2>/dev/null | cut -d= -f2- || true)
-if [[ "$cms_api_url" =~ ^https://([[:alnum:].-]+)(:[0-9]+)?/?$ ]] \
-    && [ -n "$cms_host" ] && [ "${BASH_REMATCH[1]}" = "api.$cms_host" ]; then
-    ok "CMS_API_URL targets the nested CMS API"
-else
-    fail "CMS_API_URL must target the nested CMS API origin using HTTPS without path or credentials"
-fi
 app_url=$(grep '^APP_URL=' "$ENV_FILE" 2>/dev/null | cut -d= -f2- || true)
 if [[ "$app_url" =~ ^https://([[:alnum:].-]+)(:[0-9]+)?/?$ ]] \
     && [ -n "$public_host" ] && [ "${BASH_REMATCH[1]}" = "api.$public_host" ] \
+    && [ "${BASH_REMATCH[1]}" != "$cms_api_host" ] \
     && ! domain_covers_host "$cms_host" "${BASH_REMATCH[1]}"; then
     ok "APP_URL retains the public API identity"
 else

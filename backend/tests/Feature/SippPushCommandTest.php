@@ -40,7 +40,7 @@ class SippPushCommandTest extends TestCase
 
         config([
             'app.url' => 'https://api.pn-tanahgrogot.go.id',
-            'services.cms_api_url' => 'https://api.admin.pn-tanahgrogot.go.id',
+            'services.cms_api_url' => 'https://admin-api.pn-tanahgrogot.go.id',
             'sipp_statistics.published_ids' => [1],
             'sipp_statistics.suppressed_ids' => [],
         ]);
@@ -484,7 +484,7 @@ class SippPushCommandTest extends TestCase
         ]);
 
         $this->artisan('sipp:push-token', ['nip' => '198710102010011001'])
-            ->expectsOutputToContain('--target=https://api.admin.pn-tanahgrogot.go.id')
+            ->expectsOutputToContain('--target=https://admin-api.pn-tanahgrogot.go.id')
             ->assertSuccessful();
 
         $this->assertSame(1, $admin->tokens()->count());
@@ -533,7 +533,7 @@ class SippPushCommandTest extends TestCase
         $this->artisan('sipp:push', [
             '--token' => 'test-token',
             '--skip-statistics' => true,
-        ])->expectsOutputToContain('Gagal mengirim ke https://api.admin.pn-tanahgrogot.go.id/api/v1/admin/sipp-schedules/import: fixture transport stopped')
+        ])->expectsOutputToContain('Gagal mengirim ke https://admin-api.pn-tanahgrogot.go.id/api/v1/admin/sipp-schedules/import: fixture transport stopped')
             ->assertFailed();
     }
 

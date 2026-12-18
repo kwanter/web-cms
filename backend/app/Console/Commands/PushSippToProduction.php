@@ -19,7 +19,7 @@ use Throwable;
  * then pushes the staged rows to the production CMS, whose own outbound
  * connection to SIPP is refused by the network path.
  *
- *   php artisan sipp:push --target=https://api.admin.pn-tanahgrogot.go.id --token=…
+ *   php artisan sipp:push --target=https://admin-api.pn-tanahgrogot.go.id --token=…
  *
  * The token comes from `php artisan sipp:push-token <nip>` run once on
  * production (Sanctum personal access token, admin_it user).
@@ -27,7 +27,7 @@ use Throwable;
 class PushSippToProduction extends Command
 {
     protected $signature = 'sipp:push
-        {--target= : Base URL of the production CMS API, e.g. https://api.admin.pn-tanahgrogot.go.id}
+        {--target= : Base URL of the production CMS API, e.g. https://admin-api.pn-tanahgrogot.go.id}
         {--token= : Sanctum token issued from the dashboard or `sipp:push-token`}
         {--sipp-api-key= : SIPP API key; persisted in this runner\'s settings when given}
         {--month= : Statistics month (01-12). Defaults to the current month}

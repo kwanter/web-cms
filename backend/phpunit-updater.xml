@@ -26,9 +26,9 @@
         <env name="APP_URL" value="http://localhost" force="true"/>
         <env name="FRONTEND_URL" value="https://pn-tanahgrogot.go.id" force="true"/>
         <env name="CMS_FRONTEND_URL" value="https://admin.pn-tanahgrogot.go.id" force="true"/>
-        <env name="CMS_API_URL" value="https://api.admin.pn-tanahgrogot.go.id" force="true"/>
-        <env name="SANCTUM_STATEFUL_DOMAINS" value="admin.pn-tanahgrogot.go.id,api.admin.pn-tanahgrogot.go.id" force="true"/>
-        <env name="SESSION_DOMAIN" value=".admin.pn-tanahgrogot.go.id" force="true"/>
+        <env name="CMS_API_URL" value="https://admin-api.pn-tanahgrogot.go.id" force="true"/>
+        <env name="SANCTUM_STATEFUL_DOMAINS" value="admin.pn-tanahgrogot.go.id,admin-api.pn-tanahgrogot.go.id" force="true"/>
+        <env name="SESSION_DOMAIN" value="" force="true"/>
         <env name="SESSION_COOKIE" value="web-cms-admin-session" force="true"/>
         <env name="APP_MAINTENANCE_DRIVER" value="file"/>
         <env name="BCRYPT_ROUNDS" value="4"/>
@@ -52,9 +52,9 @@
         <env name="PUBLIC_DISK_URL" value="http://localhost:8000/storage"/>
         <server name="FRONTEND_URL" value="https://pn-tanahgrogot.go.id"/>
         <server name="CMS_FRONTEND_URL" value="https://admin.pn-tanahgrogot.go.id"/>
-        <server name="CMS_API_URL" value="https://api.admin.pn-tanahgrogot.go.id"/>
-        <server name="SANCTUM_STATEFUL_DOMAINS" value="admin.pn-tanahgrogot.go.id,api.admin.pn-tanahgrogot.go.id"/>
-        <server name="SESSION_DOMAIN" value=".admin.pn-tanahgrogot.go.id"/>
+        <server name="CMS_API_URL" value="https://admin-api.pn-tanahgrogot.go.id"/>
+        <server name="SANCTUM_STATEFUL_DOMAINS" value="admin.pn-tanahgrogot.go.id,admin-api.pn-tanahgrogot.go.id"/>
+        <server name="SESSION_DOMAIN" value=""/>
         <server name="SESSION_COOKIE" value="web-cms-admin-session"/>
     </php>
 </phpunit>

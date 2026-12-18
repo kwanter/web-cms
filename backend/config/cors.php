@@ -30,6 +30,7 @@ return [
         'X-API-Key-Id',
         'X-API-Signature',
         'X-API-Timestamp',
+        'X-CSRF-TOKEN',
         'X-Requested-With',
         'X-XSRF-TOKEN',
     ],

@@ -51,7 +51,7 @@ function endpointCalls(
   fetchMock: ReturnType<typeof vi.fn<typeof fetch>>,
 ): Array<[RequestInfo | URL, RequestInit | undefined]> {
   return fetchMock.mock.calls.filter(
-    ([target]) => !String(target).includes("csrf-cookie"),
+    ([target]) => !String(target).includes("auth/csrf-token"),
   ) as Array<[RequestInfo | URL, RequestInit | undefined]>;
 }
 
@@ -59,22 +59,23 @@ function csrfCalls(
   fetchMock: ReturnType<typeof vi.fn<typeof fetch>>,
 ): Array<[RequestInfo | URL, RequestInit | undefined]> {
   return fetchMock.mock.calls.filter(([target]) =>
-    String(target).includes("csrf-cookie"),
+    String(target).includes("auth/csrf-token"),
   ) as Array<[RequestInfo | URL, RequestInit | undefined]>;
 }
 
 describe("pingSippServer", () => {
-  beforeEach(() => {
-    vi.stubGlobal("document", { cookie: "XSRF-TOKEN=token" });
-  });
-
   afterEach(() => {
     vi.unstubAllGlobals();
     vi.restoreAllMocks();
   });
 
   it("sends the reachability probe as a POST", async () => {
-    const fetchMock = vi.fn<typeof fetch>(async () => jsonResponse(PING_PAYLOAD));
+    const fetchMock = vi.fn<typeof fetch>(async (target) => {
+      if (String(target).includes("auth/csrf-token")) {
+        return jsonResponse({ csrf_token: "token" });
+      }
+      return jsonResponse(PING_PAYLOAD);
+    });
     vi.stubGlobal("fetch", fetchMock);
 
     const { pingSippServer } = await importSipp();
@@ -92,9 +93,11 @@ describe("pingSippServer", () => {
     expect(calls[0]?.[1]?.method).toBe("POST");
   });
 
-  it("bootstraps the CSRF cookie and sends the token header on the POST probe", async () => {
+  it("bootstraps the CSRF token and sends the header on the POST probe", async () => {
     const fetchMock = vi.fn<typeof fetch>(async (target) => {
-      if (String(target).includes("csrf-cookie")) return jsonResponse({});
+      if (String(target).includes("auth/csrf-token")) {
+        return jsonResponse({ csrf_token: "token" });
+      }
       return jsonResponse(PING_PAYLOAD);
     });
     vi.stubGlobal("fetch", fetchMock);
@@ -103,17 +106,22 @@ describe("pingSippServer", () => {
 
     await pingSippServer();
 
-    // A POST needs the CSRF cookie first, then the token header.
+    // A POST needs the JSON CSRF bootstrap first, then the X-CSRF-TOKEN header.
     expect(csrfCalls(fetchMock)).toHaveLength(1);
 
     const calls = endpointCalls(fetchMock);
     expect(calls).toHaveLength(1);
     expect(calls[0]?.[1]?.method).toBe("POST");
-    expect(new Headers(calls[0]?.[1]?.headers).get("X-XSRF-TOKEN")).toBe("token");
+    expect(new Headers(calls[0]?.[1]?.headers).get("X-CSRF-TOKEN")).toBe("token");
   });
 
   it("returns the ping envelope unchanged", async () => {
-    const fetchMock = vi.fn<typeof fetch>(async () => jsonResponse(PING_PAYLOAD));
+    const fetchMock = vi.fn<typeof fetch>(async (target) => {
+      if (String(target).includes("auth/csrf-token")) {
+        return jsonResponse({ csrf_token: "token" });
+      }
+      return jsonResponse(PING_PAYLOAD);
+    });
     vi.stubGlobal("fetch", fetchMock);
 
     const { pingSippServer } = await importSipp();
@@ -123,10 +131,6 @@ describe("pingSippServer", () => {
 });
 
 describe("getSippScheduleStatus", () => {
-  beforeEach(() => {
-    vi.stubGlobal("document", { cookie: "XSRF-TOKEN=token" });
-  });
-
   afterEach(() => {
     vi.unstubAllGlobals();
     vi.restoreAllMocks();
@@ -151,6 +155,6 @@ describe("getSippScheduleStatus", () => {
     expect(calls).toHaveLength(1);
     expect(String(calls[0]?.[0])).toContain("admin/sipp-schedules/status");
     expect(calls[0]?.[1]?.method ?? "GET").toBe("GET");
-    expect(new Headers(calls[0]?.[1]?.headers).get("X-XSRF-TOKEN")).toBeNull();
+    expect(new Headers(calls[0]?.[1]?.headers).get("X-CSRF-TOKEN")).toBeNull();
   });
 });

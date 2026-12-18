@@ -21,7 +21,7 @@ beforeEach(() => {
   pdfModuleLoadedMock.mockReset();
   // The CMS/admin browser API origin and the PUBLIC media origin are two
   // separate configured origins after the origin-isolation split.
-  vi.stubEnv("NEXT_PUBLIC_BACKEND_API_BASE_URL", "https://api.admin.pn-tanahgrogot.go.id/api/v1");
+  vi.stubEnv("NEXT_PUBLIC_BACKEND_API_BASE_URL", "https://admin-api.pn-tanahgrogot.go.id/api/v1");
   vi.stubEnv("NEXT_PUBLIC_PUBLIC_MEDIA_BASE_URL", "https://api.pn-tanahgrogot.go.id");
 });
 
@@ -156,7 +156,7 @@ describe("attachmentProxyUrl", () => {
 
   it("rewrites absolute URLs on the configured CMS admin API origin", () => {
     expect(
-      attachmentProxyUrl("https://api.admin.pn-tanahgrogot.go.id/storage/attachments/report.pdf"),
+      attachmentProxyUrl("https://admin-api.pn-tanahgrogot.go.id/storage/attachments/report.pdf"),
     ).toBe("/api/attachment/attachments/report.pdf");
   });
 

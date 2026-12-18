@@ -18,8 +18,9 @@ class AuthOriginConfigTest extends TestCase
      */
     private function configureAuthOrigins(
         ?string $cmsFrontend = self::CMS_FRONTEND,
-        ?string $sessionDomain = '.admin.pn-tanahgrogot.go.id',
-        ?array $statefulDomains = ['admin.pn-tanahgrogot.go.id', 'api.admin.pn-tanahgrogot.go.id'],
+        ?string $sessionDomain = null,
+        ?array $statefulDomains = ['admin.pn-tanahgrogot.go.id', 'admin-api.pn-tanahgrogot.go.id'],
+        ?string $cmsApiUrl = 'https://admin-api.pn-tanahgrogot.go.id',
     ): void {
         config([
             'app.url' => 'https://api.pn-tanahgrogot.go.id',
@@ -27,6 +28,7 @@ class AuthOriginConfigTest extends TestCase
             'cors.cms_frontend_url' => $cmsFrontend,
             'sanctum.stateful' => $statefulDomains,
             'session.domain' => $sessionDomain,
+            'services.cms_api_url' => $cmsApiUrl,
         ]);
     }
 
@@ -51,12 +53,15 @@ class AuthOriginConfigTest extends TestCase
     {
         $this->configureAuthOrigins(
             cmsFrontend: 'https://admin.pn-tanahgrogot.go.id:8443',
-            statefulDomains: ['admin.pn-tanahgrogot.go.id:8443', 'api.admin.pn-tanahgrogot.go.id:9443'],
+            statefulDomains: ['admin.pn-tanahgrogot.go.id:8443', 'admin-api.pn-tanahgrogot.go.id:9443'],
+            cmsApiUrl: 'https://admin-api.pn-tanahgrogot.go.id:9443',
         );
         config(['cors.frontend_url' => 'https://pn-tanahgrogot.go.id:8443']);
 
         $this->assertSame([], AuthOriginConfig::validate(requireHttps: true));
         $this->assertSame('admin.pn-tanahgrogot.go.id:8443', AuthOriginConfig::cmsFrontendHost());
+        $this->assertSame('admin-api.pn-tanahgrogot.go.id:9443', AuthOriginConfig::cmsApiHostWithPort());
+        $this->assertSame('admin-api.pn-tanahgrogot.go.id', AuthOriginConfig::cmsApiHost());
 
         config(['session.domain' => '.pn-tanahgrogot.go.id']);
         $this->assertStringContainsString(
@@ -65,8 +70,8 @@ class AuthOriginConfigTest extends TestCase
         );
 
         config([
-            'session.domain' => '.admin.pn-tanahgrogot.go.id',
-            'sanctum.stateful' => ['admin.pn-tanahgrogot.go.id', 'api.admin.pn-tanahgrogot.go.id'],
+            'session.domain' => null,
+            'sanctum.stateful' => ['admin.pn-tanahgrogot.go.id', 'admin-api.pn-tanahgrogot.go.id'],
         ]);
         $this->assertStringContainsString(
             'SANCTUM_STATEFUL_DOMAINS must include',
@@ -77,9 +82,9 @@ class AuthOriginConfigTest extends TestCase
     public function test_explicit_cms_api_origin_is_normalized_without_using_public_app_url(): void
     {
         $this->configureAuthOrigins();
-        config(['services.cms_api_url' => 'https://API.ADMIN.PN-TANAHGROGOT.GO.ID:8443/']);
+        config(['services.cms_api_url' => 'https://ADMIN-API.PN-TANAHGROGOT.GO.ID:8443/']);
 
-        $this->assertSame('https://api.admin.pn-tanahgrogot.go.id:8443', AuthOriginConfig::cmsApiUrl());
+        $this->assertSame('https://admin-api.pn-tanahgrogot.go.id:8443', AuthOriginConfig::cmsApiUrl());
     }
 
     public function test_loopback_cms_api_origin_is_available_for_local_development(): void
@@ -106,7 +111,7 @@ class AuthOriginConfigTest extends TestCase
         $this->configureAuthOrigins();
 
         $this->assertSame('api.pn-tanahgrogot.go.id', AuthOriginConfig::publicApiHost());
-        $this->assertSame('api.admin.pn-tanahgrogot.go.id', AuthOriginConfig::cmsApiHost());
+        $this->assertSame('admin-api.pn-tanahgrogot.go.id', AuthOriginConfig::cmsApiHost());
     }
 
     public function test_local_cms_api_host_uses_the_local_backend_host(): void
@@ -120,11 +125,14 @@ class AuthOriginConfigTest extends TestCase
 
     public function test_api_host_derivation_normalizes_canonical_origin_hosts(): void
     {
-        $this->configureAuthOrigins(cmsFrontend: 'https://ADMIN.PN-TANAHGROGOT.GO.ID');
+        $this->configureAuthOrigins(
+            cmsFrontend: 'https://ADMIN.PN-TANAHGROGOT.GO.ID',
+            cmsApiUrl: 'https://ADMIN-API.PN-TANAHGROGOT.GO.ID',
+        );
         config(['app.url' => 'https://API.PN-TANAHGROGOT.GO.ID']);
 
         $this->assertSame('api.pn-tanahgrogot.go.id', AuthOriginConfig::publicApiHost());
-        $this->assertSame('api.admin.pn-tanahgrogot.go.id', AuthOriginConfig::cmsApiHost());
+        $this->assertSame('admin-api.pn-tanahgrogot.go.id', AuthOriginConfig::cmsApiHost());
     }
 
     public function test_local_cms_api_host_uses_the_local_backend_host_when_frontend_uses_localhost(): void
@@ -183,7 +191,7 @@ class AuthOriginConfigTest extends TestCase
         $this->configureAuthOrigins(
             statefulDomains: [
                 'admin.pn-tanahgrogot.go.id',
-                'api.admin.pn-tanahgrogot.go.id',
+                'admin-api.pn-tanahgrogot.go.id',
                 'pn-tanahgrogot.go.id:443',
                 'api.pn-tanahgrogot.go.id:443',
             ],
@@ -225,5 +233,47 @@ class AuthOriginConfigTest extends TestCase
 
         $this->assertStringContainsString('SESSION_DOMAIN', implode(' ', $errors));
         $this->assertStringContainsString('public', strtolower(implode(' ', $errors)));
+    }
+
+    public function test_nested_admin_session_domain_is_rejected_for_single_level_cms_api(): void
+    {
+        $this->configureAuthOrigins(sessionDomain: '.admin.pn-tanahgrogot.go.id');
+
+        $errors = AuthOriginConfig::validate(requireHttps: true);
+
+        $this->assertStringContainsString('SESSION_DOMAIN', implode(' ', $errors));
+        $this->assertStringContainsString('admin-api.pn-tanahgrogot.go.id', implode(' ', $errors));
+    }
+
+    public function test_empty_session_domain_is_valid_for_host_only_cookies(): void
+    {
+        $this->configureAuthOrigins(sessionDomain: '');
+
+        $this->assertSame([], AuthOriginConfig::validate(requireHttps: true));
+    }
+
+    public function test_cms_api_host_must_be_in_sanctum_stateful_domains(): void
+    {
+        $this->configureAuthOrigins(statefulDomains: ['admin.pn-tanahgrogot.go.id']);
+
+        $errors = AuthOriginConfig::validate(requireHttps: true);
+
+        $this->assertStringContainsString('SANCTUM_STATEFUL_DOMAINS', implode(' ', $errors));
+        $this->assertStringContainsString('admin-api.pn-tanahgrogot.go.id', implode(' ', $errors));
+    }
+
+    public function test_cms_api_url_rejects_unrelated_or_colliding_domains(): void
+    {
+        foreach ([
+            'https://evil.example.com',
+            'https://api.pn-tanahgrogot.go.id',
+            'https://admin.pn-tanahgrogot.go.id',
+            'https://pn-tanahgrogot.go.id',
+        ] as $invalidUrl) {
+            $this->configureAuthOrigins(cmsApiUrl: $invalidUrl);
+
+            $errors = AuthOriginConfig::validate(requireHttps: true);
+            $this->assertNotSame([], $errors, "Expected {$invalidUrl} to fail AuthOriginConfig validation.");
+        }
     }
 }

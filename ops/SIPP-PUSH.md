@@ -30,7 +30,7 @@ that:
 
 * resolves `sipp.pn-tanahgrogot.go.id` to the LAN address and reaches it on
   port 443, and
-* has outbound internet to `api.admin.pn-tanahgrogot.go.id`, and
+* has outbound internet to `admin-api.pn-tanahgrogot.go.id`, and
 * runs **PHP 8.3+ CLI** with `curl`, `mbstring`, `openssl`, `json`, plus a PDO
   driver for its staging database (`pdo_mysql` or `pdo_sqlite`),
 * runs the backend's **production Composer dependency set**
@@ -237,7 +237,7 @@ process list while the command runs — see the token warning below.
 >    (keep mode `600`, owner `sipprunner`) and leave the target, SIPP key and
 >    CA bundle untouched.
 > 3. `sudo -u sipprunner /opt/web-cms-runner/sipp-push.sh` and confirm the log
->    line `Jadwal: N baris ... dikirim ke https://api.admin.pn-tanahgrogot.go.id.`
+>    line `Jadwal: N baris ... dikirim ke https://admin-api.pn-tanahgrogot.go.id.`
 >
 > **Store the token without its `id|` prefix.** `sipp-push.env` is *sourced* by
 > `sipp-push.sh`, not parsed, so `SIPP_PUSH_TOKEN=3|webcms_…` reads the tail as
@@ -294,7 +294,7 @@ database warning above).
 ## One-time setup
 
 After the origin-isolation release, set `CMS_API_URL` on both the production
-backend and the office runner to `https://api.admin.pn-tanahgrogot.go.id`.
+backend and the office runner to `https://admin-api.pn-tanahgrogot.go.id`.
 Generated instructions and an omitted `--target` use this setting, never the
 public `APP_URL`. Existing explicit `--target` overrides remain supported; update
 the runner's `SIPP_PUSH_TARGET` as well. Missing or invalid configured CMS targets
@@ -322,7 +322,7 @@ by browser-session cleanup. Do not copy tokens into a release package or logs.
 
    ```bash
    # /opt/web-cms-runner/sipp-push.env
-   SIPP_PUSH_TARGET=https://api.admin.pn-tanahgrogot.go.id
+   SIPP_PUSH_TARGET=https://admin-api.pn-tanahgrogot.go.id
    SIPP_PUSH_TOKEN=<token-from-step-1>
    SIPP_API_KEY=<sipp_…>
    ```
@@ -478,7 +478,7 @@ or a log.
 
 ```bash
 # /opt/web-cms-runner/sipp-push.env  (mode 600, runner user only)
-SIPP_PUSH_TARGET=https://api.admin.pn-tanahgrogot.go.id
+SIPP_PUSH_TARGET=https://admin-api.pn-tanahgrogot.go.id
 SIPP_PUSH_TOKEN=<token>
 SIPP_API_KEY=<sipp_…>
 ```
@@ -496,7 +496,7 @@ Expected output:
 
 ```text
 Fetching SIPP snapshot for 2026-10-15 from the office network...
-Validated snapshot: 2026-10-15, 12 rows. Target: https://api.admin.pn-tanahgrogot.go.id
+Validated snapshot: 2026-10-15, 12 rows. Target: https://admin-api.pn-tanahgrogot.go.id
 Dry run: production unchanged; local staging may have changed. Use --apply only after operator approval.
 ```
 
@@ -530,9 +530,9 @@ Expected output:
 
 ```text
 Fetching SIPP snapshot for 2026-10-15 from the office network...
-Validated snapshot: 2026-10-15, 12 rows. Target: https://api.admin.pn-tanahgrogot.go.id
+Validated snapshot: 2026-10-15, 12 rows. Target: https://admin-api.pn-tanahgrogot.go.id
 Applying snapshot for 2026-10-15: missing production rows for this date will be permanently deleted.
-Date 2026-10-15: 12 validated rows pushed to https://api.admin.pn-tanahgrogot.go.id
+Date 2026-10-15: 12 validated rows pushed to https://admin-api.pn-tanahgrogot.go.id
 ```
 
 ### What the command refuses

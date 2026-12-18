@@ -164,7 +164,7 @@ class AppServiceProvider extends ServiceProvider
             })
             ->withDocumentTransformers(function (OpenApi $document): void {
                 $document->components->addSecurityScheme('homepageSlideSession', SecurityScheme::apiKey('cookie', 'web-cms-admin-session')
-                    ->setDescription('Sanctum CMS session. SESSION_COOKIE may override the deployment cookie name. Mutations also require X-XSRF-TOKEN; all requests require the exact CMS Origin.'));
+                    ->setDescription('Sanctum CMS session. SESSION_COOKIE may override the deployment cookie name. Mutations also require X-CSRF-TOKEN from GET /api/v1/auth/csrf-token; all requests require the exact CMS Origin.'));
 
                 $create = $document->components->hasSchema(UpsertHomepageSlideRequest::class)
                     ? $document->components->getSchema(UpsertHomepageSlideRequest::class)->type
@@ -192,7 +192,7 @@ class AppServiceProvider extends ServiceProvider
 
                 // Like scramble.servers, published documentation uses pinned
                 // production origins rather than the export machine's APP_URL.
-                $operation->servers([Server::make('https://api.admin.pn-tanahgrogot.go.id/api/v1')]);
+                $operation->servers([Server::make('https://admin-api.pn-tanahgrogot.go.id/api/v1')]);
                 $operation->security = [new SecurityRequirement(['homepageSlideSession' => []])];
                 if ($operation->method === 'get') {
                     $operation->addSecurity(new SecurityRequirement(['http' => []]));

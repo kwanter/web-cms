@@ -10,7 +10,7 @@ import { EMBED_HOSTS } from "./embed-hosts";
 import { GT_PROVIDER_CSP_REQUIREMENTS } from "./gtranslate";
 
 const PUBLIC_MEDIA_ORIGIN = "https://api.pn-tanahgrogot.go.id";
-const ADMIN_API_ORIGIN = "https://api.admin.pn-tanahgrogot.go.id";
+const ADMIN_API_ORIGIN = "https://admin-api.pn-tanahgrogot.go.id";
 
 beforeEach(() => {
   vi.stubEnv("NEXT_PUBLIC_PUBLIC_MEDIA_BASE_URL", PUBLIC_MEDIA_ORIGIN);

@@ -25,7 +25,7 @@ class SippPushTokenTest extends TestCase
         parent::setUp();
         config([
             'app.url' => 'https://api.pn-tanahgrogot.go.id',
-            'services.cms_api_url' => 'https://api.admin.pn-tanahgrogot.go.id',
+            'services.cms_api_url' => 'https://admin-api.pn-tanahgrogot.go.id',
         ]);
     }
 
@@ -50,7 +50,7 @@ class SippPushTokenTest extends TestCase
         $this->assertStringContainsString($token, (string) $response->json('command'));
         $this->assertTrue(str_starts_with(
             (string) $response->json('command'),
-            'php artisan sipp:push --target=https://api.admin.pn-tanahgrogot.go.id --token=',
+            'php artisan sipp:push --target=https://admin-api.pn-tanahgrogot.go.id --token=',
         ), 'The generated command must use the CMS API target.');
 
         // Clear the in-memory web session from the dashboard request above so
@@ -102,10 +102,10 @@ class SippPushTokenTest extends TestCase
             'missing' => [null],
             'public API' => ['https://api.pn-tanahgrogot.go.id'],
             'wrong CMS host' => ['https://unrelated.example.test'],
-            'path' => ['https://api.admin.pn-tanahgrogot.go.id/api/v1'],
-            'query' => ['https://api.admin.pn-tanahgrogot.go.id?credential=private'],
-            'credentials' => ['https://operator:private@api.admin.pn-tanahgrogot.go.id'],
-            'insecure' => ['http://api.admin.pn-tanahgrogot.go.id'],
+            'path' => ['https://admin-api.pn-tanahgrogot.go.id/api/v1'],
+            'query' => ['https://admin-api.pn-tanahgrogot.go.id?credential=private'],
+            'credentials' => ['https://operator:private@admin-api.pn-tanahgrogot.go.id'],
+            'insecure' => ['http://admin-api.pn-tanahgrogot.go.id'],
         ];
     }
 

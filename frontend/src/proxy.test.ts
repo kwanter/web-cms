@@ -4,14 +4,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 const PUBLIC_ORIGIN = "https://pn-tanahgrogot.go.id";
 const CMS_ORIGIN = "https://admin.pn-tanahgrogot.go.id";
 
-const ORIGINAL_SESSION_COOKIE = process.env.SESSION_COOKIE;
 const ORIGINAL_BACKEND_API_BASE_URL = process.env.BACKEND_API_BASE_URL;
 const ORIGINAL_FRONTEND_URL = process.env.FRONTEND_URL;
 const ORIGINAL_CMS_FRONTEND_URL = process.env.CMS_FRONTEND_URL;
 
 /**
  * Build a NextRequest as the Next 16 middleware runtime would receive it.
- * Omitting `cookie` simulates a browser session with no session cookie set.
  *
  * The raw `Host` header is always set: host-based routing reads it directly
  * (never a forwarded-host value), so a request without one is an unknown
@@ -29,15 +27,9 @@ function buildRequest(
   return new NextRequest(new URL(pathname, origin), { headers });
 }
 
-/**
- * The cookie constant is resolved at module load, so every case resets the
- * module registry (and the SESSION_COOKIE env) and re-imports the proxy. This
- * is the same restart requirement operators hit at runtime.
- */
 beforeEach(() => {
   vi.resetModules();
-  delete process.env.SESSION_COOKIE;
-  // Keep the maintenance check out of the cookie-gate tests: with no backend
+  // Keep the maintenance check out of the host-routing tests: with no backend
   // URL configured it short-circuits to "not maintenance" without a fetch.
   delete process.env.BACKEND_API_BASE_URL;
   process.env.FRONTEND_URL = PUBLIC_ORIGIN;
@@ -46,11 +38,6 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.unstubAllEnvs();
-  if (ORIGINAL_SESSION_COOKIE === undefined) {
-    delete process.env.SESSION_COOKIE;
-  } else {
-    process.env.SESSION_COOKIE = ORIGINAL_SESSION_COOKIE;
-  }
   if (ORIGINAL_BACKEND_API_BASE_URL === undefined) {
     delete process.env.BACKEND_API_BASE_URL;
   } else {
@@ -68,43 +55,20 @@ afterEach(() => {
   }
 });
 
-describe("proxy session-cookie gate", () => {
-  it("redirects to /cms/login with redirect=/cms/dashboard when the cookie is missing", async () => {
+describe("proxy client-authoritative CMS gate & legacy cookie cleanup", () => {
+  it("allows uncookied requests to /cms/dashboard through on the CMS host", async () => {
     const { proxy } = await import("@/proxy");
 
     const response = await proxy(buildRequest("/cms/dashboard", undefined, undefined, CMS_ORIGIN));
 
-    expect(response.status).toBe(307);
-    const location = response.headers.get("location") ?? "";
-    expect(location).toContain("/cms/login");
-    // searchParams encodes the value, so assert the decoded contract.
-    expect(new URL(location).searchParams.get("redirect")).toBe(
-      "/cms/dashboard",
-    );
-  });
-
-  it("allows the request through with the default admin session cookie", async () => {
-    const { proxy } = await import("@/proxy");
-
-    const response = await proxy(
-      buildRequest("/cms/dashboard", "web-cms-admin-session=1", undefined, CMS_ORIGIN),
-    );
-
+    expect(response.status).toBe(200);
     expect(response.headers.get("location")).toBeNull();
-  });
-
-  it("rejects the legacy parent-domain session cookie", async () => {
-    const { proxy } = await import("@/proxy");
-
-    const response = await proxy(
-      buildRequest("/cms/dashboard", "web-cms-session=legacy", undefined, CMS_ORIGIN),
+    expect(response.headers.get("cache-control")).toBe(
+      "private, no-store, max-age=0, must-revalidate",
     );
-
-    expect(response.status).toBe(307);
-    expect(response.headers.get("location") ?? "").toContain("/cms/login");
   });
 
-  it("expires legacy cookies on a CMS document redirect", async () => {
+  it("expires legacy apex and .admin cookies on /cms/dashboard document navigation without redirecting", async () => {
     const { proxy } = await import("@/proxy");
 
     const response = await proxy(buildRequest(
@@ -114,23 +78,20 @@ describe("proxy session-cookie gate", () => {
       CMS_ORIGIN,
     ));
     const setCookie = (response.headers.get("set-cookie") ?? "").toLowerCase();
-
-    expect(response.status).toBe(307);
-    expect(setCookie.match(/web-cms-session=;/g)).toHaveLength(2);
-    expect(setCookie.match(/xsrf-token=;/g)).toHaveLength(2);
-    expect(setCookie).not.toContain("web-cms-admin-session=");
-  });
-
-  it("never treats the legacy cookie as the active session when configured", async () => {
-    process.env.SESSION_COOKIE = "web-cms-session";
-    const { proxy } = await import("@/proxy");
-
-    const response = await proxy(
-      buildRequest("/cms/dashboard", "web-cms-session=legacy", undefined, CMS_ORIGIN),
+    const cookies = setCookie.split(/, (?=[!#$%&'*+\-.^_`|~0-9a-z]+=)/i);
+    const adminCookies = cookies.filter((cookie) =>
+      cookie.startsWith("web-cms-admin-session="),
     );
+    const xsrfCookies = cookies.filter((cookie) => cookie.startsWith("xsrf-token="));
 
-    expect(response.status).toBe(307);
-    expect(response.headers.get("location") ?? "").toContain("/cms/login");
+    expect(response.status).toBe(200);
+    expect(response.headers.get("location")).toBeNull();
+    expect(setCookie.match(/web-cms-session=;/g)).toHaveLength(2);
+    expect(adminCookies).toHaveLength(1);
+    expect(adminCookies[0]).toContain("domain=.admin.pn-tanahgrogot.go.id");
+    expect(adminCookies[0]).toContain("max-age=0");
+    expect(xsrfCookies).toHaveLength(3);
+    expect(xsrfCookies.some((cookie) => cookie.includes("domain=.admin.pn-tanahgrogot.go.id"))).toBe(true);
   });
 
   it("serves public requests sent to a configured public alias", async () => {
@@ -146,17 +107,14 @@ describe("proxy session-cookie gate", () => {
     expect(response.headers.get("location")).toBeNull();
   });
 
-  it.each([
-    ["public", "https://pn-tanahgrogot.go.id", "/"],
-    ["CMS", "https://admin.pn-tanahgrogot.go.id", "/cms/login"],
-  ])("expires legacy session and XSRF cookies on %s responses", async (_host, origin, pathname) => {
+  it("expires legacy session and XSRF cookies on public responses without leaking admin cookie names", async () => {
     const { proxy } = await import("@/proxy");
 
     const response = await proxy(buildRequest(
-      pathname,
+      "/",
       undefined,
       { accept: "text/html", "sec-fetch-dest": "document" },
-      origin,
+      "https://pn-tanahgrogot.go.id",
     ));
     const setCookie = (response.headers.get("set-cookie") ?? "").toLowerCase();
     const cookies = setCookie.split(/, (?=[!#$%&'*+\-.^_`|~0-9a-z]+=)/i);
@@ -176,6 +134,31 @@ describe("proxy session-cookie gate", () => {
     expect(xsrfCookies.some((cookie) => !cookie.includes("domain="))).toBe(true);
     expect(sessionCookies.every((cookie) => cookie.includes("path=/") && cookie.includes("secure"))).toBe(true);
     expect(xsrfCookies.every((cookie) => cookie.includes("path=/") && cookie.includes("secure"))).toBe(true);
+  });
+
+  it("expires legacy public and .admin cookies on CMS document responses", async () => {
+    const { proxy } = await import("@/proxy");
+
+    const response = await proxy(buildRequest(
+      "/cms/login",
+      undefined,
+      { accept: "text/html", "sec-fetch-dest": "document" },
+      CMS_ORIGIN,
+    ));
+    const setCookie = (response.headers.get("set-cookie") ?? "").toLowerCase();
+    const cookies = setCookie.split(/, (?=[!#$%&'*+\-.^_`|~0-9a-z]+=)/i);
+    const sessionCookies = cookies.filter((cookie) => cookie.startsWith("web-cms-session="));
+    const adminCookies = cookies.filter((cookie) => cookie.startsWith("web-cms-admin-session="));
+    const xsrfCookies = cookies.filter((cookie) => cookie.startsWith("xsrf-token="));
+
+    expect(sessionCookies).toHaveLength(2);
+    expect(adminCookies).toHaveLength(1);
+    expect(xsrfCookies).toHaveLength(3);
+    expect(adminCookies[0]).toContain("domain=.admin.pn-tanahgrogot.go.id");
+    expect(adminCookies[0]).toContain("httponly");
+    expect(adminCookies[0]).toContain("secure");
+    expect(adminCookies[0]).toContain("max-age=0");
+    expect(xsrfCookies.some((cookie) => cookie.includes("domain=.admin.pn-tanahgrogot.go.id"))).toBe(true);
   });
 
   it("does not add legacy cookie cleanup headers to static assets", async () => {
@@ -202,43 +185,6 @@ describe("proxy session-cookie gate", () => {
     ));
 
     expect(response.headers.get("set-cookie")).toBeNull();
-  });
-
-  it("uses the canonical cookie when SESSION_COOKIE is noncanonical", async () => {
-    process.env.SESSION_COOKIE = "custom-session";
-    const { proxy } = await import("@/proxy");
-
-    const response = await proxy(
-      buildRequest("/cms/dashboard", "web-cms-admin-session=1", undefined, CMS_ORIGIN),
-    );
-
-    expect(response.headers.get("location")).toBeNull();
-  });
-
-  it("rejects a noncanonical configured session cookie", async () => {
-    process.env.SESSION_COOKIE = "custom-session";
-    const { proxy } = await import("@/proxy");
-
-    const response = await proxy(
-      buildRequest("/cms/dashboard", "custom-session=1", undefined, CMS_ORIGIN),
-    );
-
-    expect(response.status).toBe(307);
-    expect(response.headers.get("location") ?? "").toContain("/cms/login");
-  });
-
-  it("binds the cookie name at module load, so later env changes require a module reset", async () => {
-    // Imported while SESSION_COOKIE is unset → binds to the admin-cookie fallback.
-    const { proxy } = await import("@/proxy");
-
-    // Mutating the env after import has no effect until the module is reloaded.
-    process.env.SESSION_COOKIE = "custom-session";
-
-    const response = await proxy(
-      buildRequest("/cms/dashboard", "web-cms-admin-session=1", undefined, CMS_ORIGIN),
-    );
-
-    expect(response.headers.get("location")).toBeNull();
   });
 });
 
@@ -365,9 +311,7 @@ describe("proxy public cache headers", () => {
     expect(response.headers.get("cache-control")).toBeNull();
   });
 
-  // /cms/dashboard without a session cookie 307s to login before headers
-  // are applied, so it is not part of this table.
-  it.each(["/cms", "/cms/login"])(
+  it.each(["/cms", "/cms/login", "/cms/dashboard"])(
     "sets private no-store on CMS path %s (AUD-46)",
     async (pathname) => {
       const { proxy } = await import("@/proxy");
@@ -666,18 +610,18 @@ describe("proxy host routing", () => {
     expect(response.headers.get("content-security-policy")).toContain("default-src 'none'");
   });
 
-  it("keeps the CMS session gate on the CMS host after the host split", async () => {
+  it("passes /cms/dashboard through on the CMS host for client auth verification", async () => {
     const { proxy } = await import("@/proxy");
 
     const response = await proxy(
       buildRequest("/cms/dashboard", undefined, undefined, CMS_ORIGIN),
     );
 
-    expect(response.status).toBe(307);
-    const location = new URL(response.headers.get("location") ?? "");
-    expect(location.origin).toBe(CMS_ORIGIN);
-    expect(location.pathname).toBe("/cms/login");
-    expect(location.searchParams.get("redirect")).toBe("/cms/dashboard");
+    expect(response.status).toBe(200);
+    expect(response.headers.get("location")).toBeNull();
+    expect(response.headers.get("cache-control")).toBe(
+      "private, no-store, max-age=0, must-revalidate",
+    );
   });
 
   it.each([
@@ -703,7 +647,7 @@ describe("proxy host routing", () => {
     const cmsLogin = await proxy(buildRequest("/cms/login", undefined, undefined, CMS_ORIGIN));
     const cmsLoginSecond = await proxy(buildRequest("/cms/login", undefined, undefined, CMS_ORIGIN));
     const cmsDashboard = await proxy(
-      buildRequest("/cms/dashboard", "web-cms-admin-session=1", undefined, CMS_ORIGIN),
+      buildRequest("/cms/dashboard", undefined, undefined, CMS_ORIGIN),
     );
     const searchRes = await proxy(buildRequest("/pencarian", undefined, undefined, PUBLIC_ORIGIN));
     const previewRes = await proxy(buildRequest("/preview/posts/12", undefined, undefined, PUBLIC_ORIGIN));

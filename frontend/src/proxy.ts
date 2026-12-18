@@ -15,28 +15,19 @@ import {
   publicCmsAction,
   publicHostUrl,
   readHostPolicy,
+  type FrontendHostRole,
 } from "@/lib/host-policy";
 
 import type { CspScope } from "@/lib/csp-headers";
 import type { NextRequest } from "next/server";
 
 
-const CMS_DASHBOARD_PATTERN = /^\/cms\/dashboard(?:\/|$)/;
 const CMS_LOGIN_PATH = "/cms/login";
 const MAINTENANCE_PATH = "/maintenance";
 const LEGACY_SESSION_COOKIE_NAME = "web-cms-session";
 const LEGACY_COOKIE_DOMAIN = ".pn-tanahgrogot.go.id";
-const CMS_SESSION_COOKIE_NAME = "web-cms-admin-session";
-
-// Canonical session-cookie name. Resolved from the server-only SESSION_COOKIE
-// env so Laravel and the proxy share one value. Bound at module load — restart
-// the Node process after changing SESSION_COOKIE so this re-resolves. The
-// contract has one canonical CMS cookie; stale or custom values fail closed.
-const CONFIGURED_SESSION_COOKIE_NAME = process.env.SESSION_COOKIE?.trim();
-const SESSION_COOKIE_NAME =
-  CONFIGURED_SESSION_COOKIE_NAME === CMS_SESSION_COOKIE_NAME
-    ? CONFIGURED_SESSION_COOKIE_NAME
-    : CMS_SESSION_COOKIE_NAME;
+const LEGACY_CMS_SESSION_COOKIE_NAME = "web-cms-admin-session";
+const LEGACY_CMS_COOKIE_DOMAIN = ".admin.pn-tanahgrogot.go.id";
 
 function isDocumentRequest(request: NextRequest): boolean {
   if (request.headers.get("sec-fetch-dest") === "document") return true;
@@ -50,6 +41,7 @@ function isDocumentRequest(request: NextRequest): boolean {
 function expireLegacyAuthCookies(
   response: NextResponse,
   request: NextRequest,
+  role?: FrontendHostRole,
 ): NextResponse {
   if (!isDocumentRequest(request)) return response;
 
@@ -64,6 +56,25 @@ function expireLegacyAuthCookies(
         "Expires=Thu, 01 Jan 1970 00:00:00 GMT",
         "Max-Age=0",
         ...(domain ? [`Domain=${domain}`] : []),
+        ...(request.nextUrl.protocol === "https:" ? ["Secure"] : []),
+        ...(cookie.httpOnly ? ["HttpOnly"] : []),
+        "SameSite=Lax",
+      ];
+      response.headers.append("Set-Cookie", attributes.join("; "));
+    }
+  }
+
+  if (role === "cms") {
+    for (const cookie of [
+      { name: LEGACY_CMS_SESSION_COOKIE_NAME, httpOnly: true },
+      { name: "XSRF-TOKEN", httpOnly: false },
+    ]) {
+      const attributes = [
+        `${cookie.name}=`,
+        "Path=/",
+        "Expires=Thu, 01 Jan 1970 00:00:00 GMT",
+        "Max-Age=0",
+        `Domain=${LEGACY_CMS_COOKIE_DOMAIN}`,
         ...(request.nextUrl.protocol === "https:" ? ["Secure"] : []),
         ...(cookie.httpOnly ? ["HttpOnly"] : []),
         "SameSite=Lax",
@@ -174,10 +185,14 @@ function applyPublicProxyNoStore(response: NextResponse): NextResponse {
 }
 
 /** Host-boundary redirects remain reversible during cutover and rollback. */
-function temporaryDocumentRedirect(target: URL, request: NextRequest): NextResponse {
+function temporaryDocumentRedirect(
+  target: URL,
+  request: NextRequest,
+  role?: FrontendHostRole,
+): NextResponse {
   const response = NextResponse.redirect(target, 307);
   response.headers.set("Cache-Control", "private, no-store, max-age=0");
-  return expireLegacyAuthCookies(applyPublicProxyNoStore(response), request);
+  return expireLegacyAuthCookies(applyPublicProxyNoStore(response), request, role);
 }
 
 /**
@@ -233,7 +248,7 @@ export async function proxy(request: NextRequest) {
     // Canonicalize the www alias to the public apex before Next serves it.
     const apex = publicHostUrl(pathname, search, policy);
     if (!apex) return restrictiveNotFound();
-    return expireLegacyAuthCookies(NextResponse.redirect(apex, 308), request);
+    return expireLegacyAuthCookies(NextResponse.redirect(apex, 308), request, role);
   }
 
   if (role === "public") {
@@ -249,7 +264,7 @@ export async function proxy(request: NextRequest) {
       // destination host.
       const target = cmsHostUrl(pathname, search, policy);
       if (!target) return restrictiveNotFound();
-      return temporaryDocumentRedirect(target, request);
+      return temporaryDocumentRedirect(target, request, role);
     }
   }
 
@@ -258,7 +273,7 @@ export async function proxy(request: NextRequest) {
       // The CMS host root is the CMS entry point, not a public content route.
       const target = cmsHostUrl(CMS_LOGIN_PATH, "", policy);
       if (!target) return restrictiveNotFound();
-      return temporaryDocumentRedirect(target, request);
+      return temporaryDocumentRedirect(target, request, role);
     }
 
     const route = cmsHostRoute(pathname);
@@ -270,7 +285,7 @@ export async function proxy(request: NextRequest) {
       // Public content never renders on the CMS host.
       const target = publicHostUrl(pathname, search, policy);
       if (!target) return restrictiveNotFound();
-      return temporaryDocumentRedirect(target, request);
+      return temporaryDocumentRedirect(target, request, role);
     }
   }
 
@@ -291,22 +306,8 @@ export async function proxy(request: NextRequest) {
       return expireLegacyAuthCookies(
         applyMaintenanceNoStore(response),
         request,
+        role,
       );
-    }
-  }
-
-  if (CMS_DASHBOARD_PATTERN.test(pathname)) {
-    const hasSession = request.cookies.has(SESSION_COOKIE_NAME);
-    if (!hasSession) {
-      // The login target is built from the CONFIGURED origin of the host that
-      // serves the CMS — never from the request URL, which a proxy may have
-      // derived from an untrusted forwarded-host value.
-      const origin = role === "cms" ? policy.cmsOrigin : policy.publicOrigin;
-      if (!origin) return restrictiveNotFound();
-      const loginUrl = new URL(CMS_LOGIN_PATH, origin);
-      // Preserve query params — losing them dropped filters/context post-login.
-      loginUrl.searchParams.set("redirect", pathname + search);
-      return expireLegacyAuthCookies(NextResponse.redirect(loginUrl), request);
     }
   }
 
@@ -329,7 +330,7 @@ export async function proxy(request: NextRequest) {
   }
 
   if (isExcludedPath(pathname)) {
-    return expireLegacyAuthCookies(response, request);
+    return expireLegacyAuthCookies(response, request, role);
   }
 
   if (isCmsPath(pathname)) {
@@ -340,10 +341,10 @@ export async function proxy(request: NextRequest) {
       "private, no-store, max-age=0, must-revalidate",
     );
 
-    return expireLegacyAuthCookies(response, request);
+    return expireLegacyAuthCookies(response, request, role);
   }
 
-  return expireLegacyAuthCookies(applyPublicProxyNoStore(response), request);
+  return expireLegacyAuthCookies(applyPublicProxyNoStore(response), request, role);
 }
 
 export const middleware = proxy;

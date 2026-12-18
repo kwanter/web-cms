@@ -25,7 +25,7 @@ Use split domains/subdomains:
 https://pn-tanahgrogot.go.id/        -> shared Next.js frontend Node app
 https://admin.pn-tanahgrogot.go.id/  -> same Next.js app/root/process
 https://api.pn-tanahgrogot.go.id/    -> Laravel backend public dir
-https://api.admin.pn-tanahgrogot.go.id/admin -> Filament admin
+https://admin-api.pn-tanahgrogot.go.id/admin -> Filament admin
 ```
 
 The frontend lives in `public_html/test.pn-tanahgrogot.go.id` as a cPanel subdomain
@@ -115,9 +115,9 @@ DB_PASSWORD=STRONG_PASSWORD
 
 SESSION_DRIVER=file
 SESSION_ENCRYPT=true
-SESSION_DOMAIN=.admin.pn-tanahgrogot.go.id
+SESSION_DOMAIN=
 SESSION_SECURE_COOKIE=true
-SANCTUM_STATEFUL_DOMAINS=admin.pn-tanahgrogot.go.id,api.admin.pn-tanahgrogot.go.id
+SANCTUM_STATEFUL_DOMAINS=admin.pn-tanahgrogot.go.id,admin-api.pn-tanahgrogot.go.id
 
 CACHE_STORE=database
 QUEUE_CONNECTION=database
@@ -125,7 +125,7 @@ FILESYSTEM_DISK=public
 
 API_SHARED_SECRET=GENERATE_64_CHAR_RANDOM_SECRET
 CMS_FRONTEND_URL=https://admin.pn-tanahgrogot.go.id
-CMS_API_URL=https://api.admin.pn-tanahgrogot.go.id
+CMS_API_URL=https://admin-api.pn-tanahgrogot.go.id
 ```
 
 ### Storage without symlinks
@@ -279,17 +279,14 @@ NODE_ENV=production
 HOSTNAME=127.0.0.1
 PORT=3000
 FRONTEND_URL=https://pn-tanahgrogot.go.id
-NEXT_PUBLIC_BACKEND_API_BASE_URL=https://api.admin.pn-tanahgrogot.go.id/api/v1
+NEXT_PUBLIC_BACKEND_API_BASE_URL=https://admin-api.pn-tanahgrogot.go.id/api/v1
 CMS_FRONTEND_URL=https://admin.pn-tanahgrogot.go.id
 NEXT_PUBLIC_PUBLIC_MEDIA_BASE_URL=https://api.pn-tanahgrogot.go.id
 BACKEND_API_BASE_URL=https://api.pn-tanahgrogot.go.id/api/v1/public
 BACKEND_API_SHARED_SECRET=SAME_64_CHAR_SECRET_AS_BACKEND
-SESSION_COOKIE=web-cms-admin-session
 ```
 
 If cPanel injects its own `PORT`, use the cPanel-provided value.
-
-`SESSION_COOKIE` is server-only (do not prefix it with `NEXT_PUBLIC_`). It must equal the backend `SESSION_COOKIE` so the proxy recognizes the Laravel session cookie. The proxy reads it once at process startup, so after changing the value, restart the Node.js App from the cPanel UI — no rebuild is needed for a value-only change. Source-code changes to the proxy still require a rebuild and redeploy.
 
 ## cPanel cron
 
@@ -395,7 +392,7 @@ Backend:
 ```bash
 curl -I https://api.pn-tanahgrogot.go.id
 curl https://api.pn-tanahgrogot.go.id/api/v1/health
-curl -I https://api.admin.pn-tanahgrogot.go.id/admin/login
+curl -I https://admin-api.pn-tanahgrogot.go.id/admin/login
 ```
 
 Frontend:
@@ -421,19 +418,19 @@ Manual checks:
 
 ### CMS session authentication
 
-Run this after any deploy that touches session handling or the `SESSION_COOKIE` value. Use one browser session with a single cookie jar:
+Run this after any deploy that touches session handling, CORS, or CSRF bootstrap:
 
-1. Confirm the backend Laravel process and the frontend Node process both receive `SESSION_COOKIE=web-cms-admin-session`.
-2. Log in on the CMS host and confirm the response sets the `web-cms-admin-session`
-   cookie for `.admin.pn-tanahgrogot.go.id`, never for the public host family.
+1. Confirm the backend Laravel `.env` configures `SESSION_COOKIE=web-cms-admin-session`, empty `SESSION_DOMAIN=` (host-only), `CMS_API_URL=https://admin-api.pn-tanahgrogot.go.id`, and `SANCTUM_STATEFUL_DOMAINS=admin.pn-tanahgrogot.go.id,admin-api.pn-tanahgrogot.go.id`.
+2. Log in on `https://admin.pn-tanahgrogot.go.id/cms/login` and confirm:
+   - `GET /api/v1/auth/csrf-token` returns JSON `{ "csrf_token": ... }` with `Cache-Control: private, no-store` and sets host-only cookies on `admin-api.pn-tanahgrogot.go.id` (no `Domain=` attribute).
+   - `POST /api/v1/auth/login` carries `X-CSRF-TOKEN` and issues a host-only `web-cms-admin-session` cookie for `admin-api.pn-tanahgrogot.go.id`, never for `admin.` or the public host family.
 3. Through the CMS browser client, confirm `GET /api/v1/auth/user` on
-   `https://api.admin.pn-tanahgrogot.go.id` carries the CMS Origin and returns
+   `https://admin-api.pn-tanahgrogot.go.id` carries the CMS Origin and returns
    `200` with the logged-in user. A public-origin or missing-Origin browser
    request must not authenticate.
-4. Confirm `GET /cms/dashboard` on the CMS frontend returns `200` rather than
-   a `307` redirect to the CMS login page.
-5. Remove or expire the `web-cms-admin-session` cookie and confirm
-   `GET /cms/dashboard` on the CMS host redirects to the CMS login page.
+4. Confirm `GET /cms/dashboard` on the CMS frontend serves the private no-store shell (`200`), and in an authenticated browser stays on the dashboard rather than bouncing back to `/cms/login`.
+5. Clear site cookies/session for `admin-api.pn-tanahgrogot.go.id` and confirm
+   visiting `/cms/dashboard` redirects client-side to `/cms/login` after `GET /api/v1/auth/user` answers `401`.
 
 If `GET /api/v1/auth/user` returns `401`, treat it as a separate Sanctum or session-configuration blocker — not part of the proxy cookie gate.
 

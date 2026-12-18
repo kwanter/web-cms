@@ -132,11 +132,14 @@ Record pass/fail per line in the results table at the bottom.
       `"$RHE_PUBLIC_API/api/v1/auth/user"` is `404`.
 - [ ] C5 Real CMS login (staging account) reaches `/cms/dashboard`; DevTools
       shows `web-cms-admin-session` with `Secure`, `HttpOnly`, `SameSite=Lax`,
-      `Domain=.admin.<test-domain>` and **no** CMS cookie on public hosts.
+      host-only on `admin-api.<test-domain>` (empty Domain attribute) and **no**
+      CMS cookie on public hosts.
 - [ ] C6 Origin enforcement: from a browser console on the public host,
       `fetch("$RHE_CMS_API/api/v1/auth/user", {credentials:"include"})` fails
       (`403`); the same call from the CMS dashboard succeeds (`200`).
-- [ ] C7 CSRF: any authenticated browser POST without a token returns `419`.
+- [ ] C7 CSRF: `/api/v1/auth/csrf-token` returns JSON on `CMS_FRONTEND_URL`
+      Origin; any authenticated browser POST without `X-CSRF-TOKEN` returns
+      `419`.
 - [ ] C8 Public→CMS navigation: `"$RHE_PUBLIC/cms/…"` answers `307` with
       `Cache-Control: private, no-store` and preserves the query string; the
       stable `www` redirect (if used) stays `308`.
@@ -150,7 +153,7 @@ Record pass/fail per line in the results table at the bottom.
 - [ ] C11 CSP intersection: public responses carry a policy that permits the
       translation provider **only if** that feature is enabled; CMS responses
       never include the translator and never include `'unsafe-eval'`; the CMS
-      policy allows exactly `https://api.admin.<domain>` on `connect-src`.
+      policy allows exactly `https://admin-api.<domain>` on `connect-src`.
 - [ ] C12 Media: public images load from `https://api.<domain>/storage/…`
       (never from the CMS API host); one representative video/PDF/document
       opens.

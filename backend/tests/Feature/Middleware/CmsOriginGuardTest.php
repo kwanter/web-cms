@@ -46,7 +46,7 @@ class CmsOriginGuardTest extends TestCase
 {
     use RefreshDatabase;
 
-    private const ADMIN_API_HOST = 'api.admin.pn-tanahgrogot.go.id';
+    private const ADMIN_API_HOST = 'admin-api.pn-tanahgrogot.go.id';
 
     private const PUBLIC_API_HOST = 'api.pn-tanahgrogot.go.id';
 
@@ -155,6 +155,39 @@ class CmsOriginGuardTest extends TestCase
             ->get('https://'.self::ADMIN_API_HOST.'/sanctum/csrf-cookie');
 
         $this->assertOriginDenied($response, 'sanctum/csrf-cookie without an Origin header');
+    }
+
+    public function test_json_csrf_token_endpoint_rejects_missing_and_public_origins(): void
+    {
+        $missing = $this->withoutHeader('Origin')
+            ->getJson('https://'.self::ADMIN_API_HOST.'/api/v1/auth/csrf-token');
+        $this->assertOriginDenied($missing, 'api/v1/auth/csrf-token without an Origin header');
+
+        $publicOrigin = $this->withHeader('Origin', self::PUBLIC_ORIGIN)
+            ->getJson('https://'.self::ADMIN_API_HOST.'/api/v1/auth/csrf-token');
+        $this->assertOriginDenied($publicOrigin, 'api/v1/auth/csrf-token from the public origin');
+
+        $foreignOrigin = $this->withHeader('Origin', 'https://evil.example.com')
+            ->getJson('https://'.self::ADMIN_API_HOST.'/api/v1/auth/csrf-token');
+        $this->assertOriginDenied($foreignOrigin, 'api/v1/auth/csrf-token from a foreign origin');
+
+        $this->withHeader('Origin', self::CMS_ORIGIN)
+            ->getJson('https://'.self::PUBLIC_API_HOST.'/api/v1/auth/csrf-token')
+            ->assertNotFound();
+    }
+
+    public function test_json_csrf_token_endpoint_accepts_the_exact_cms_origin(): void
+    {
+        $response = $this->withHeader('Origin', self::CMS_ORIGIN)
+            ->getJson('https://'.self::ADMIN_API_HOST.'/api/v1/auth/csrf-token');
+
+        $response->assertOk()
+            ->assertJsonStructure(['csrf_token']);
+        $this->assertNotSame('', (string) $response->json('csrf_token'));
+        $this->assertSame(
+            self::CMS_ORIGIN,
+            $response->headers->get('Access-Control-Allow-Origin'),
+        );
     }
 
     public function test_csrf_cookie_endpoint_rejects_the_public_frontend_origin(): void

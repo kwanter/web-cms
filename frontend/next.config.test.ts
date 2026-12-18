@@ -10,7 +10,7 @@ import {
 const PUBLIC_HOST = "pn-tanahgrogot.go.id";
 const CMS_HOST = "admin.pn-tanahgrogot.go.id";
 const PUBLIC_MEDIA_ORIGIN = "https://api.pn-tanahgrogot.go.id";
-const ADMIN_API_ORIGIN = "https://api.admin.pn-tanahgrogot.go.id";
+const ADMIN_API_ORIGIN = "https://admin-api.pn-tanahgrogot.go.id";
 
 type HeaderRule = {
   source: string;

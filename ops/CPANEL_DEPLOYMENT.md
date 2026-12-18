@@ -69,8 +69,8 @@ zip
 https://pn-tanahgrogot.go.id/   -> Next.js frontend Node app (public_html/test.pn-tanahgrogot.go.id)
 https://admin.pn-tanahgrogot.go.id/ -> same Next.js root and process
 https://api.pn-tanahgrogot.go.id/    -> Laravel backend public dir
-https://api.admin.pn-tanahgrogot.go.id/ -> same Laravel public dir, CMS-only surface
-https://api.admin.pn-tanahgrogot.go.id/admin -> Filament admin
+https://admin-api.pn-tanahgrogot.go.id/ -> same Laravel public dir, CMS-only surface
+https://admin-api.pn-tanahgrogot.go.id/admin -> Filament admin
 ```
 
 Frontend lives in `public_html/test.pn-tanahgrogot.go.id` as a cPanel subdomain document root
@@ -106,7 +106,7 @@ manifest.json
 The frontend in that archive must be built with the production browser API base:
 
 ```env
-NEXT_PUBLIC_BACKEND_API_BASE_URL=https://api.admin.pn-tanahgrogot.go.id/api/v1
+NEXT_PUBLIC_BACKEND_API_BASE_URL=https://admin-api.pn-tanahgrogot.go.id/api/v1
 FRONTEND_URL=https://pn-tanahgrogot.go.id
 FRONTEND_PUBLIC_HOST_ALIASES=test.pn-tanahgrogot.go.id,new.pn-tanahgrogot.go.id,pn.tanahgrogot.go.id,web.pn-tanahgrogot.go.id
 CMS_FRONTEND_URL=https://admin.pn-tanahgrogot.go.id
@@ -208,7 +208,7 @@ UPDATER_STAGING_PATH=/home/CPANEL_USER/web-cms/backend/storage/app/updates/stagi
 UPDATER_BACKUP_PATH=/home/CPANEL_USER/web-cms/backend/storage/app/updates/backups
 UPDATER_SMOKE_BASE_URL=https://pn-tanahgrogot.go.id
 CMS_FRONTEND_URL=https://admin.pn-tanahgrogot.go.id
-CMS_API_URL=https://api.admin.pn-tanahgrogot.go.id
+CMS_API_URL=https://admin-api.pn-tanahgrogot.go.id
 UPDATER_V2_VERIFY_HOMEPAGE_CONTENT_MARKER="Pengadilan Negeri Tanah Grogot"
 UPDATER_V2_VERIFY_STATIC_ASSET_PATH=/assets/pn-tanah-grogot-logo.png
 UPDATER_V2_NONCE_CACHE_STORE=database
@@ -354,7 +354,7 @@ credentials). After it succeeds, create the initial admin/staff accounts:
 
 Then, before considering the install complete:
 
-1. Open `https://api.admin.pn-tanahgrogot.go.id/admin/login`.
+1. Open `https://admin-api.pn-tanahgrogot.go.id/admin/login`.
 2. Log in with each created account.
 3. Change all initial passwords immediately.
 4. Remove or disable accounts that are not needed in production.
@@ -427,7 +427,7 @@ Open:
 
 ```text
 https://api.pn-tanahgrogot.go.id/api/v1/health
-https://api.admin.pn-tanahgrogot.go.id/admin/login
+https://admin-api.pn-tanahgrogot.go.id/admin/login
 https://pn-tanahgrogot.go.id/
 https://pn-tanahgrogot.go.id/berita
 ```
@@ -532,7 +532,7 @@ cd ..
 cd frontend
 rm -rf .next
 npm install
-NEXT_PUBLIC_BACKEND_API_BASE_URL=https://api.admin.pn-tanahgrogot.go.id/api/v1 \
+NEXT_PUBLIC_BACKEND_API_BASE_URL=https://admin-api.pn-tanahgrogot.go.id/api/v1 \
 FRONTEND_URL=https://pn-tanahgrogot.go.id \
 CMS_FRONTEND_URL=https://admin.pn-tanahgrogot.go.id \
 NEXT_PUBLIC_PUBLIC_MEDIA_BASE_URL=https://api.pn-tanahgrogot.go.id \
@@ -763,11 +763,11 @@ SESSION_DRIVER=file
 SESSION_LIFETIME=120
 SESSION_ENCRYPT=true
 SESSION_PATH=/
-SESSION_DOMAIN=.admin.pn-tanahgrogot.go.id
+SESSION_DOMAIN=
 SESSION_SECURE_COOKIE=true
 SESSION_COOKIE=web-cms-admin-session
 
-SANCTUM_STATEFUL_DOMAINS=admin.pn-tanahgrogot.go.id,api.admin.pn-tanahgrogot.go.id
+SANCTUM_STATEFUL_DOMAINS=admin.pn-tanahgrogot.go.id,admin-api.pn-tanahgrogot.go.id
 
 CACHE_STORE=database
 QUEUE_CONNECTION=database
@@ -786,7 +786,7 @@ API_SHARED_SECRET=GENERATE_64_CHAR_HEX_SECRET
 MYSQLDUMP_BINARY=/usr/bin/mysqldump
 BACKUP_RETENTION_DAYS=7
 CMS_FRONTEND_URL=https://admin.pn-tanahgrogot.go.id
-CMS_API_URL=https://api.admin.pn-tanahgrogot.go.id
+CMS_API_URL=https://admin-api.pn-tanahgrogot.go.id
 ```
 
 Generate API secret locally:
@@ -797,7 +797,7 @@ openssl rand -hex 32
 
 Use the same value in frontend `BACKEND_API_SHARED_SECRET`. It must exactly match backend `.env` `API_SHARED_SECRET`.
 
-`SESSION_COOKIE` pins the canonical session-cookie name so production does not derive it from `APP_NAME`. It must equal the frontend Node app `SESSION_COOKIE`. After changing it, refresh the cached config so Laravel picks up the new cookie name:
+`SESSION_COOKIE` pins the canonical session-cookie name so production does not derive it from `APP_NAME`. After changing it, refresh the cached config so Laravel picks up the new cookie name:
 
 ```bash
 cd /home/CPANEL_USER/web-cms/backend
@@ -1000,7 +1000,7 @@ server.js
 NODE_ENV=production
 HOSTNAME=0.0.0.0
 FRONTEND_URL=https://pn-tanahgrogot.go.id
-NEXT_PUBLIC_BACKEND_API_BASE_URL=https://api.admin.pn-tanahgrogot.go.id/api/v1
+NEXT_PUBLIC_BACKEND_API_BASE_URL=https://admin-api.pn-tanahgrogot.go.id/api/v1
 CMS_FRONTEND_URL=https://admin.pn-tanahgrogot.go.id
 NEXT_PUBLIC_PUBLIC_MEDIA_BASE_URL=https://api.pn-tanahgrogot.go.id
 BACKEND_API_BASE_URL=https://api.pn-tanahgrogot.go.id/api/v1/public
@@ -1014,7 +1014,7 @@ SESSION_COOKIE=web-cms-admin-session
 
 `BACKEND_API_SHARED_SECRET` must exactly match backend `.env` `API_SHARED_SECRET`.
 
-`SESSION_COOKIE` is server-only and must equal the backend `SESSION_COOKIE`. The proxy resolves it once at process startup, so after changing the value, restart the Node.js App from the cPanel UI so the cookie gate reloads it — no rebuild is needed for a value-only change.
+`SESSION_COOKIE=web-cms-admin-session` is still documented for environment consistency, while `/cms/dashboard` authorization is enforced client-side against `admin-api.pn-tanahgrogot.go.id` (host-only `SESSION_DOMAIN=` cookies are not sent to Next.js).
 
 `BACKEND_API_RESOLVE` is optional. Set it to an IP literal (for example the Cloudflare edge IP the API hostname resolves to) when the hosting server resolver is unreliable: server-side signed reads then connect to that IP for the API host while the hostname still serves TLS verification and the `Host` header. Restart the Node.js App after changing it, and remove it once the server DNS is trustworthy.
 
@@ -1228,7 +1228,7 @@ Backend:
 ```bash
 curl -I https://api.pn-tanahgrogot.go.id
 curl https://api.pn-tanahgrogot.go.id/api/v1/health
-curl -I https://api.admin.pn-tanahgrogot.go.id/admin/login
+curl -I https://admin-api.pn-tanahgrogot.go.id/admin/login
 ```
 
 Frontend:
@@ -1452,8 +1452,8 @@ Check backend env:
 ```env
 API_SHARED_SECRET=GENERATE_64_CHAR_HEX_SECRET
 FRONTEND_URL=https://pn-tanahgrogot.go.id
-SANCTUM_STATEFUL_DOMAINS=admin.pn-tanahgrogot.go.id,api.admin.pn-tanahgrogot.go.id
-SESSION_DOMAIN=.admin.pn-tanahgrogot.go.id
+SANCTUM_STATEFUL_DOMAINS=admin.pn-tanahgrogot.go.id,admin-api.pn-tanahgrogot.go.id
+SESSION_DOMAIN=
 ```
 
 ### Build fails with `ENOTEMPTY .next/server`
@@ -1620,16 +1620,16 @@ The following non-secret identities must match the selected build and runtime:
 | Public Next frontend (`FRONTEND_URL`) | `https://pn-tanahgrogot.go.id` |
 | CMS Next frontend (`CMS_FRONTEND_URL`) | `https://admin.pn-tanahgrogot.go.id` |
 | Public Laravel identity (`APP_URL`) and public media origin | `https://api.pn-tanahgrogot.go.id` |
-| CMS Laravel/Filament and `CMS_API_URL` | `https://api.admin.pn-tanahgrogot.go.id` |
-| Browser admin build base | `https://api.admin.pn-tanahgrogot.go.id/api/v1` |
+| CMS Laravel/Filament and `CMS_API_URL` | `https://admin-api.pn-tanahgrogot.go.id` |
+| Browser admin build base | `https://admin-api.pn-tanahgrogot.go.id/api/v1` |
 | `NEXT_PUBLIC_PUBLIC_MEDIA_BASE_URL` | `https://api.pn-tanahgrogot.go.id` |
 | Node signed-read base | `https://api.pn-tanahgrogot.go.id/api/v1/public` |
 
 Both frontend hosts use the same Node root/process and immutable build. Both API
 hosts use the same Laravel deployment; do not create a second session store.
 `SANCTUM_STATEFUL_DOMAINS` contains only the CMS frontend/API hosts.
-`SESSION_COOKIE=web-cms-admin-session`, `SESSION_DOMAIN=.admin.pn-tanahgrogot.go.id`,
-and secure/encrypted cookies must be effective. App cache may be file or database;
+`SESSION_COOKIE=web-cms-admin-session`, empty `SESSION_DOMAIN=` (host-only on
+`admin-api.pn-tanahgrogot.go.id`), and secure/encrypted cookies must be effective. App cache may be file or database;
 queue and `UPDATER_V2_NONCE_CACHE_STORE` must independently be database.
 
 Require valid DNS and TLS for all four hosts. Preserve the actual Host and HTTPS
@@ -1738,8 +1738,9 @@ parent-domain cookies (including `.pn-tanahgrogot.go.id`, Path `/`). A response
 cannot delete another host's host-only cookie: navigate to each host that issued
 one and verify expiry there. Remove stale public/API host cookies as applicable;
 do not create replacement CMS cookies on public hosts. Verify the new
-`web-cms-admin-session` and new XSRF cookie belong only to the CMS cookie family
-`.admin.pn-tanahgrogot.go.id`. Require **forced CMS re-login**, even if an old tab
+`web-cms-admin-session` cookie is host-only on `admin-api.pn-tanahgrogot.go.id`
+(empty `SESSION_DOMAIN`) and legacy cookies on `.admin.pn-tanahgrogot.go.id` and
+`.pn-tanahgrogot.go.id` are expired. Require **forced CMS re-login**, even if an old tab
 still appears authenticated. Do not treat cookie expiry alone as server-side
 revocation.
 

@@ -14,12 +14,10 @@ function jsonResponse(body: unknown): Response {
 beforeEach(() => {
   vi.resetModules();
   process.env.NEXT_PUBLIC_BACKEND_API_BASE_URL = "http://backend.test/api/v1";
-  document.cookie = "XSRF-TOKEN=test-token";
 });
 
 afterEach(() => {
   process.env.NEXT_PUBLIC_BACKEND_API_BASE_URL = ORIGINAL_BASE_URL;
-  document.cookie = "XSRF-TOKEN=; Max-Age=0";
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
 });
@@ -40,7 +38,7 @@ describe("WordPress import admin client", () => {
         });
       }
 
-      return jsonResponse({});
+      return jsonResponse({ csrf_token: "test-token" });
     });
     vi.stubGlobal("fetch", fetchMock);
 
@@ -60,6 +58,7 @@ describe("WordPress import admin client", () => {
 
     expect(String(url)).toBe("http://backend.test/api/v1/admin/wordpress-import/import-media");
     expect(init?.method).toBe("POST");
+    expect(new Headers(init?.headers).get("X-CSRF-TOKEN")).toBe("test-token");
     expect(JSON.parse(String(init?.body))).toEqual({
       base_url: "https://old.test",
       page: 3,

@@ -7,8 +7,8 @@ Recommended origins:
 - Public frontend: `https://pn-tanahgrogot.go.id/`
 - CMS frontend: `https://admin.pn-tanahgrogot.go.id/`
 - Public API/media: `https://api.pn-tanahgrogot.go.id/`
-- CMS API/Filament: `https://api.admin.pn-tanahgrogot.go.id/`
-- Filament admin: `https://api.admin.pn-tanahgrogot.go.id/admin`
+- CMS API/Filament: `https://admin-api.pn-tanahgrogot.go.id/`
+- Filament admin: `https://admin-api.pn-tanahgrogot.go.id/admin`
 - Public API base: `https://api.pn-tanahgrogot.go.id/api/v1/public`
 
 For this deployment, follow the [CMS origin isolation cutover](CPANEL_DEPLOYMENT.md#cms-origin-isolation-cutover).
@@ -23,8 +23,8 @@ of truth. This is not authorization to change production configuration or revoke
 | `FRONTEND_URL` | backend, frontend | yes | `https://pn-tanahgrogot.go.id` | Public frontend; also a build-time host/CSP input. |
 | `FRONTEND_PUBLIC_HOST_ALIASES` | frontend build + runtime | no | `test.pn-tanahgrogot.go.id` | Comma-separated extra public hostnames (e.g. staging rehearsal). Baked into CSP rules at build and classified as public at runtime. |
 | `CMS_FRONTEND_URL` | backend, frontend | yes | `https://admin.pn-tanahgrogot.go.id` | CMS host/CSP input at build and runtime; exact credentialed CORS origin. |
-| `CMS_API_URL` | backend/runner | yes | `https://api.admin.pn-tanahgrogot.go.id` | Clean CMS origin for token instructions and default SIPP push target. |
-| `NEXT_PUBLIC_BACKEND_API_BASE_URL` | frontend build | yes | `https://api.admin.pn-tanahgrogot.go.id/api/v1` | Credentialed browser API; never derive from public reads. |
+| `CMS_API_URL` | backend/runner | yes | `https://admin-api.pn-tanahgrogot.go.id` | Clean CMS origin for token instructions and default SIPP push target. |
+| `NEXT_PUBLIC_BACKEND_API_BASE_URL` | frontend build | yes | `https://admin-api.pn-tanahgrogot.go.id/api/v1` | Credentialed browser API; never derive from public reads. |
 | `NEXT_PUBLIC_PUBLIC_MEDIA_BASE_URL` | frontend build | yes | `https://api.pn-tanahgrogot.go.id` | Public media without a path. |
 | `BACKEND_API_BASE_URL` | frontend | yes | `https://api.pn-tanahgrogot.go.id/api/v1/public` | Public API base consumed by the Next.js frontend. |
 | `BACKEND_API_RESOLVE` | frontend runtime | no | `104.21.76.100` | IP literal that replaces DNS for the `BACKEND_API_BASE_URL` host (shared hosting with an unreliable resolver). Hostname still used for TLS and `Host`. Unset once the host DNS is trustworthy. |
@@ -62,10 +62,10 @@ token, see the [credential rotation runbook](SECURITY-ROTATION-2026-11-20.md).
 | `DB_PASSWORD` | `change-me` | Strong production database password. |
 | `SESSION_DRIVER` | `file` | Operator-confirmed production value; verify effective config before any cutover. |
 | `SESSION_ENCRYPT` | `true` | Required production hardening. |
-| `SESSION_DOMAIN` | `.admin.pn-tanahgrogot.go.id` | Scopes the CMS session to admin hosts; must not cover public hosts. |
+| `SESSION_DOMAIN` | _(empty / host-only)_ | Leave unset so `web-cms-admin-session` stays host-only on `admin-api.pn-tanahgrogot.go.id`; must not cover public hosts. |
 | `SESSION_SECURE_COOKIE` | `true` | HTTPS-only cookies. |
-| `SESSION_COOKIE` | `web-cms-admin-session` | CMS-only session-cookie name. Must equal the frontend `SESSION_COOKIE`. After changing it, refresh the config cache (`php artisan config:cache`). |
-| `SANCTUM_STATEFUL_DOMAINS` | `admin.pn-tanahgrogot.go.id,api.admin.pn-tanahgrogot.go.id` | Required for Sanctum SPA auth. Do not include public hosts. |
+| `SESSION_COOKIE` | `web-cms-admin-session` | CMS-only session-cookie name. After changing it, refresh the config cache (`php artisan config:cache`). |
+| `SANCTUM_STATEFUL_DOMAINS` | `admin.pn-tanahgrogot.go.id,admin-api.pn-tanahgrogot.go.id` | Required for Sanctum SPA auth. Do not include public hosts. |
 | `TRUSTED_PROXIES` | `127.0.0.1,10.0.0.0/8` | Comma-separated proxy IPs/CIDRs terminating client connections. Required when a proxy/CDN fronts the host — see [Behind a proxy/CDN](#behind-a-proxycdn). |
 | `CACHE_STORE` | `file` | App cache may use file or database; independent of sessions and nonce rate limits. |
 | `UPDATER_V2_NONCE_CACHE_STORE` | `database` | Required production nonce rate-limit store even when app cache is file. |
@@ -106,15 +106,14 @@ log `$request->ip()` from a temporary middleware.
 | `HOSTNAME` | `127.0.0.1` | Keep standalone server bound to localhost unless cPanel requires otherwise. |
 | `FRONTEND_URL` | `https://pn-tanahgrogot.go.id` | Public frontend origin. |
 | `CMS_FRONTEND_URL` | `https://admin.pn-tanahgrogot.go.id` | Must match the origin pinned in the build receipt. |
-| `NEXT_PUBLIC_BACKEND_API_BASE_URL` | `https://api.admin.pn-tanahgrogot.go.id/api/v1` | Build-time; changing runtime env cannot change browser chunks. |
+| `NEXT_PUBLIC_BACKEND_API_BASE_URL` | `https://admin-api.pn-tanahgrogot.go.id/api/v1` | Build-time; changing runtime env cannot change browser chunks. |
 | `NEXT_PUBLIC_PUBLIC_MEDIA_BASE_URL` | `https://api.pn-tanahgrogot.go.id` | Build-time; public media must stay outside the CMS cookie family. |
 | `BACKEND_API_BASE_URL` | `https://api.pn-tanahgrogot.go.id/api/v1/public` | Public API base. |
 | `BACKEND_API_SHARED_SECRET` | same as backend secret | Must match backend `API_SHARED_SECRET`. |
-| `SESSION_COOKIE` | `web-cms-admin-session` | Server-only. Must equal backend `SESSION_COOKIE`; the proxy gates `/cms/dashboard` on this cookie's presence. A value change only needs a Node process restart — no rebuild. |
 
-### `SESSION_COOKIE` equality requirement
+### Session boundary (`admin-api` + client gate)
 
-The backend `SESSION_COOKIE` and the frontend Node `SESSION_COOKIE` must be the same string. The Laravel session cookie and the Next.js proxy cookie gate must agree, or `/cms/dashboard` redirects to the login page even when the user is authenticated. Source-code changes to the proxy require a frontend rebuild/redeploy; runtime value changes require a backend `php artisan config:cache` refresh and a frontend Node process restart.
+The backend session cookie (`web-cms-admin-session`) is host-only on `admin-api.pn-tanahgrogot.go.id` (`SESSION_DOMAIN=` empty), so the Next.js server on `admin.pn-tanahgrogot.go.id` never receives it. `/cms/dashboard` passes through the proxy with `private, no-store` headers and verifies the session client-side via `GET /api/v1/auth/user` and JSON CSRF tokens from `GET /api/v1/auth/csrf-token`.
 
 ## Updater Variables
 
@@ -185,8 +184,8 @@ to diagnose.
 | `FRONTEND_URL` | backend | Public frontend identity for canonical and preview URLs. It is not the credentialed CMS CORS origin. |
 | `CMS_FRONTEND_URL` | backend | Exact CMS SPA origin and the only credentialed CORS origin. Must be `https` in production; if unset, cross-origin credentialed requests are denied (fail closed). |
 | `SANCTUM_STATEFUL_DOMAINS` | backend | Comma-separated CMS frontend/API host list. Include both admin hosts and exclude public hosts. |
-| `SESSION_COOKIE` | backend + frontend | The backend and frontend must use the CMS-only cookie name `web-cms-admin-session`; the proxy must never accept the legacy `web-cms-session` name. |
-| `SESSION_DOMAIN` | backend | `.admin.pn-tanahgrogot.go.id` covers the CMS frontend and nested API without covering public hosts. |
+| `SESSION_COOKIE` | backend | Must use the CMS-only cookie name `web-cms-admin-session` (never legacy `web-cms-session`). |
+| `SESSION_DOMAIN` | backend | Empty/host-only on `admin-api.pn-tanahgrogot.go.id`; must not cover public hosts. |
 
 ### Example (split-domain production)
 
@@ -194,9 +193,10 @@ to diagnose.
 APP_URL=https://api.pn-tanahgrogot.go.id
 FRONTEND_URL=https://pn-tanahgrogot.go.id
 CMS_FRONTEND_URL=https://admin.pn-tanahgrogot.go.id
-SANCTUM_STATEFUL_DOMAINS=admin.pn-tanahgrogot.go.id,api.admin.pn-tanahgrogot.go.id
-SESSION_COOKIE=web-cms-admin-session    # frontend SESSION_COOKIE must equal this
-SESSION_DOMAIN=.admin.pn-tanahgrogot.go.id
+CMS_API_URL=https://admin-api.pn-tanahgrogot.go.id
+SANCTUM_STATEFUL_DOMAINS=admin.pn-tanahgrogot.go.id,admin-api.pn-tanahgrogot.go.id
+SESSION_COOKIE=web-cms-admin-session
+SESSION_DOMAIN=
 ```
 
 ### Enforcement

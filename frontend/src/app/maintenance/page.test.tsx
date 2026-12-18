@@ -68,6 +68,7 @@ describe("maintenance page retry", () => {
     expect(target).toBe("/api/health");
     expect(target.startsWith("http")).toBe(false);
     expect(target).not.toContain("api.admin");
+    expect(target).not.toContain("admin-api");
   });
 
   it("reloads the page when the handler reports the API is available", async () => {

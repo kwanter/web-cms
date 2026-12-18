@@ -18,9 +18,10 @@ class AuthDoctorCommandTest extends TestCase
         config([
             'cors.frontend_url' => self::PUBLIC_FRONTEND,
             'cors.cms_frontend_url' => self::CMS_FRONTEND,
-            'sanctum.stateful' => ['admin.pn-tanahgrogot.go.id', 'api.admin.pn-tanahgrogot.go.id'],
+            'services.cms_api_url' => 'https://admin-api.pn-tanahgrogot.go.id',
+            'sanctum.stateful' => ['admin.pn-tanahgrogot.go.id', 'admin-api.pn-tanahgrogot.go.id'],
             'session.cookie' => 'web-cms-admin-session',
-            'session.domain' => '.admin.pn-tanahgrogot.go.id',
+            'session.domain' => null,
         ]);
 
         $exitCode = Artisan::call('auth:doctor');
@@ -31,6 +32,9 @@ class AuthDoctorCommandTest extends TestCase
         $this->assertStringContainsString(self::PUBLIC_FRONTEND, $output);
         $this->assertStringContainsString('CMS_FRONTEND_URL', $output);
         $this->assertStringContainsString(self::CMS_FRONTEND, $output);
+        $this->assertStringContainsString('CMS_API_URL', $output);
+        $this->assertStringContainsString('admin-api.pn-tanahgrogot.go.id', $output);
+        $this->assertStringContainsString('(host-only)', $output);
         $this->assertStringContainsString('Cross-origin auth configuration is aligned.', $output);
     }
 
@@ -39,6 +43,7 @@ class AuthDoctorCommandTest extends TestCase
         config([
             'cors.frontend_url' => self::PUBLIC_FRONTEND,
             'cors.cms_frontend_url' => null,
+            'services.cms_api_url' => null,
             'sanctum.stateful' => ['pn-tanahgrogot.go.id'],
             'session.cookie' => 'web-cms-admin-session',
             'session.domain' => '.admin.pn-tanahgrogot.go.id',

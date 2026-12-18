@@ -1,14 +1,16 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const { adminRequestMock } = vi.hoisted(() => ({ adminRequestMock: vi.fn() }));
+const { adminRequestMock, resetCsrfTokenMock } = vi.hoisted(() => ({
+  adminRequestMock: vi.fn(),
+  resetCsrfTokenMock: vi.fn(),
+}));
 
 vi.mock("./core", () => ({
   adminRequest: adminRequestMock,
   AdminApiError: class extends Error {
     status = 0;
   },
-  ensureCsrfToken: vi.fn(),
-  getCsrfTokenFromCookie: vi.fn(() => null),
+  resetCsrfToken: resetCsrfTokenMock,
 }));
 
 import * as authApi from "./auth";
@@ -37,5 +39,30 @@ describe("changePassword", () => {
       method: "PUT",
       body: request,
     });
+  });
+});
+
+describe("login", () => {
+  beforeEach(() => {
+    adminRequestMock.mockReset();
+    resetCsrfTokenMock.mockReset();
+    adminRequestMock.mockResolvedValue({
+      user: { id: 1, name: "Admin", nip: "199309172020121010", role: "admin_it" },
+    });
+  });
+
+  it("posts credentials via adminRequest and resets the cached CSRF token afterward", async () => {
+    const credentials = {
+      nip: "199309172020121010",
+      password: "Password123!",
+    };
+
+    await authApi.login(credentials);
+
+    expect(adminRequestMock).toHaveBeenCalledWith("auth/login", {
+      method: "POST",
+      body: credentials,
+    });
+    expect(resetCsrfTokenMock).toHaveBeenCalledTimes(1);
   });
 });

@@ -13,7 +13,8 @@
 export {
   csrfPromise,
   ensureCsrfToken,
-  getCsrfTokenFromCookie,
+  getCsrfToken,
+  resetCsrfToken,
   AdminApiError,
   ValidationError,
   adminRequest,

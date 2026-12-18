@@ -3312,6 +3312,35 @@
                 }
             }
         },
+        "/auth/csrf-token": {
+            "get": {
+                "operationId": "v1.auth.csrf-token",
+                "tags": [
+                    "CsrfToken"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "csrf_token": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": [
+                                        "csrf_token"
+                                    ]
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": []
+            }
+        },
         "/admin/dashboard/stats": {
             "get": {
                 "operationId": "dashboard.stats",
@@ -5413,12 +5442,12 @@
             },
             "servers": [
                 {
-                    "url": "https://api.admin.pn-tanahgrogot.go.id/api/v1"
+                    "url": "https://admin-api.pn-tanahgrogot.go.id/api/v1"
                 }
             ],
             "post": {
                 "operationId": "homepage-slides.store",
-                "description": "Use a Sanctum cookie session on the CMS API host with the exact CMS Origin.\nFirst obtain /sanctum/csrf-cookie, then echo the decoded XSRF-TOKEN cookie\nin X-XSRF-TOKEN. An invalid CSRF token returns 419 without a write.\nSelect an existing non-trashed public JPEG, PNG, or WebP; animated or\nindeterminate PNG/WebP returns 422. Media is referenced, not uploaded here.\nSupply both CTA fields or clear both. Destinations must be a safe same-site\nroot-relative path or an HTTP(S) URL without credentials. New slides default\nto inactive with sort_order 0. Validation failures retain the usual field\nerror envelope and do not persist a partial record.",
+                "description": "Use a Sanctum cookie session on the CMS API host with the exact CMS Origin.\nFirst fetch GET /api/v1/auth/csrf-token, then send the returned token in\nX-CSRF-TOKEN. An invalid CSRF token returns 419 without a write.\nSelect an existing non-trashed public JPEG, PNG, or WebP; animated or\nindeterminate PNG/WebP returns 422. Media is referenced, not uploaded here.\nSupply both CTA fields or clear both. Destinations must be a safe same-site\nroot-relative path or an HTTP(S) URL without credentials. New slides default\nto inactive with sort_order 0. Validation failures retain the usual field\nerror envelope and do not persist a partial record.",
                 "summary": "Create a homepage slide for Admin IT",
                 "tags": [
                     "HomepageSlide"
@@ -5442,10 +5471,10 @@
                         }
                     },
                     {
-                        "name": "X-XSRF-TOKEN",
+                        "name": "X-CSRF-TOKEN",
                         "in": "header",
                         "required": true,
-                        "description": "Decoded XSRF-TOKEN cookie obtained from /sanctum/csrf-cookie; required for cookie-session mutations.",
+                        "description": "Session CSRF token obtained from GET /api/v1/auth/csrf-token; required for cookie-session mutations.",
                         "schema": {
                             "type": "string"
                         }
@@ -5621,11 +5650,11 @@
             },
             "servers": [
                 {
-                    "url": "https://api.admin.pn-tanahgrogot.go.id/api/v1"
+                    "url": "https://admin-api.pn-tanahgrogot.go.id/api/v1"
                 }
             ],
             "put": {
-                "operationId": "v1.admin.homepageSlide.update_50",
+                "operationId": "v1.admin.homepageSlide.update_51",
                 "description": "Both PUT and PATCH preserve omitted fields. Send both CTA fields as null\nto clear the destination; a half-cleared pair or unsafe URL returns 422\nwithout writes. Replacing an image or activating an inactive slide requires\neligible public media, including confirmed static PNG or WebP; animated or\nindeterminate images return 422. Existing image-less records permit text\nrepair and deactivation without selecting media. Explicit null media IDs\nare not accepted. Use the CMS Origin, session cookie, and CSRF header.",
                 "summary": "Update a slide using merged-state validation",
                 "tags": [
@@ -5651,10 +5680,10 @@
                         }
                     },
                     {
-                        "name": "X-XSRF-TOKEN",
+                        "name": "X-CSRF-TOKEN",
                         "in": "header",
                         "required": true,
-                        "description": "Decoded XSRF-TOKEN cookie from /sanctum/csrf-cookie.",
+                        "description": "Session CSRF token obtained from GET /api/v1/auth/csrf-token.",
                         "schema": {
                             "type": "string"
                         }
@@ -5741,7 +5770,7 @@
                 ]
             },
             "patch": {
-                "operationId": "v1.admin.homepageSlide.update_51",
+                "operationId": "v1.admin.homepageSlide.update_52",
                 "description": "Both PUT and PATCH preserve omitted fields. Send both CTA fields as null\nto clear the destination; a half-cleared pair or unsafe URL returns 422\nwithout writes. Replacing an image or activating an inactive slide requires\neligible public media, including confirmed static PNG or WebP; animated or\nindeterminate images return 422. Existing image-less records permit text\nrepair and deactivation without selecting media. Explicit null media IDs\nare not accepted. Use the CMS Origin, session cookie, and CSRF header.",
                 "summary": "Update a slide using merged-state validation",
                 "tags": [
@@ -5767,10 +5796,10 @@
                         }
                     },
                     {
-                        "name": "X-XSRF-TOKEN",
+                        "name": "X-CSRF-TOKEN",
                         "in": "header",
                         "required": true,
-                        "description": "Decoded XSRF-TOKEN cookie from /sanctum/csrf-cookie.",
+                        "description": "Session CSRF token obtained from GET /api/v1/auth/csrf-token.",
                         "schema": {
                             "type": "string"
                         }
@@ -5883,10 +5912,10 @@
                         }
                     },
                     {
-                        "name": "X-XSRF-TOKEN",
+                        "name": "X-CSRF-TOKEN",
                         "in": "header",
                         "required": true,
-                        "description": "Decoded XSRF-TOKEN cookie from /sanctum/csrf-cookie.",
+                        "description": "Session CSRF token obtained from GET /api/v1/auth/csrf-token.",
                         "schema": {
                             "type": "string"
                         }
@@ -9363,7 +9392,7 @@
                 }
             },
             "delete": {
-                "operationId": "v1.admin.post.destroy_12",
+                "operationId": "v1.admin.post.destroy_13",
                 "tags": [
                     "Post"
                 ],
@@ -9396,7 +9425,7 @@
         },
         "/admin/posts/{post}/restore": {
             "post": {
-                "operationId": "v1.admin.post.restore_13",
+                "operationId": "v1.admin.post.restore_14",
                 "summary": "Restore a soft-deleted post; PostObserver::restored re-cascades the\ngallery items soft-deleted with it",
                 "tags": [
                     "Post"
@@ -9514,7 +9543,7 @@
         },
         "/admin/posts/{post}/preview": {
             "get": {
-                "operationId": "v1.admin.post.preview_15",
+                "operationId": "v1.admin.post.preview_16",
                 "tags": [
                     "Post"
                 ],
@@ -9835,7 +9864,7 @@
                 }
             },
             "delete": {
-                "operationId": "v1.admin.post.destroy_22",
+                "operationId": "v1.admin.post.destroy_23",
                 "tags": [
                     "Post"
                 ],
@@ -9868,7 +9897,7 @@
         },
         "/admin/pages/{post}/restore": {
             "post": {
-                "operationId": "v1.admin.post.restore_23",
+                "operationId": "v1.admin.post.restore_24",
                 "summary": "Restore a soft-deleted post; PostObserver::restored re-cascades the\ngallery items soft-deleted with it",
                 "tags": [
                     "Post"
@@ -9986,7 +10015,7 @@
         },
         "/admin/pages/{post}/preview": {
             "get": {
-                "operationId": "v1.admin.post.preview_25",
+                "operationId": "v1.admin.post.preview_26",
                 "tags": [
                     "Post"
                 ],
@@ -13522,7 +13551,7 @@
         "securitySchemes": {
             "homepageSlideSession": {
                 "type": "apiKey",
-                "description": "Sanctum CMS session. SESSION_COOKIE may override the deployment cookie name. Mutations also require X-XSRF-TOKEN; all requests require the exact CMS Origin.",
+                "description": "Sanctum CMS session. SESSION_COOKIE may override the deployment cookie name. Mutations also require X-CSRF-TOKEN from GET /api/v1/auth/csrf-token; all requests require the exact CMS Origin.",
                 "in": "cookie",
                 "name": "web-cms-admin-session"
             },
@@ -13893,19 +13922,11 @@
                     "classification": {
                         "type": "string"
                     },
-                    "created_at": {
+                    "sipp_classification_id": {
                         "type": [
-                            "string",
+                            "integer",
                             "null"
-                        ],
-                        "format": "date-time"
-                    },
-                    "updated_at": {
-                        "type": [
-                            "string",
-                            "null"
-                        ],
-                        "format": "date-time"
+                        ]
                     },
                     "sisa_bulan_lalu": {
                         "type": "integer"
@@ -13925,11 +13946,19 @@
                     "sisa": {
                         "type": "integer"
                     },
-                    "sipp_classification_id": {
+                    "created_at": {
                         "type": [
-                            "integer",
+                            "string",
                             "null"
-                        ]
+                        ],
+                        "format": "date-time"
+                    },
+                    "updated_at": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "format": "date-time"
                     }
                 },
                 "required": [
@@ -13937,15 +13966,15 @@
                     "period",
                     "case_type",
                     "classification",
-                    "created_at",
-                    "updated_at",
+                    "sipp_classification_id",
                     "sisa_bulan_lalu",
                     "perkara_masuk",
                     "putus",
                     "minutasi",
                     "belum_minutasi",
                     "sisa",
-                    "sipp_classification_id"
+                    "created_at",
+                    "updated_at"
                 ],
                 "title": "CaseStatistic"
             },
@@ -14589,26 +14618,6 @@
                     "path": {
                         "type": "string"
                     },
-                    "uploaded_by": {
-                        "type": [
-                            "integer",
-                            "null"
-                        ]
-                    },
-                    "created_at": {
-                        "type": [
-                            "string",
-                            "null"
-                        ],
-                        "format": "date-time"
-                    },
-                    "updated_at": {
-                        "type": [
-                            "string",
-                            "null"
-                        ],
-                        "format": "date-time"
-                    },
                     "alt_text": {
                         "type": [
                             "string",
@@ -14637,6 +14646,26 @@
                             "null"
                         ],
                         "format": "date-time"
+                    },
+                    "uploaded_by": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ]
+                    },
+                    "created_at": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "format": "date-time"
+                    },
+                    "updated_at": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "format": "date-time"
                     }
                 },
                 "required": [
@@ -14647,14 +14676,14 @@
                     "size",
                     "disk",
                     "path",
-                    "uploaded_by",
-                    "created_at",
-                    "updated_at",
                     "alt_text",
                     "description",
                     "is_favorite",
                     "deleted_at",
-                    "trash_expires_at"
+                    "trash_expires_at",
+                    "uploaded_by",
+                    "created_at",
+                    "updated_at"
                 ],
                 "title": "MediaFile"
             },
@@ -14981,6 +15010,13 @@
                             "null"
                         ]
                     },
+                    "media_items": {
+                        "type": [
+                            "array",
+                            "null"
+                        ],
+                        "items": {}
+                    },
                     "post_type": {
                         "type": "string"
                     },
@@ -15020,6 +15056,9 @@
                     "is_featured": {
                         "type": "boolean"
                     },
+                    "pdf_viewer_enabled": {
+                        "type": "boolean"
+                    },
                     "seo_title": {
                         "type": [
                             "string",
@@ -15033,6 +15072,16 @@
                         ]
                     },
                     "published_at": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "format": "date-time"
+                    },
+                    "is_temporary": {
+                        "type": "boolean"
+                    },
+                    "temp_expires_at": {
                         "type": [
                             "string",
                             "null"
@@ -15059,26 +15108,6 @@
                             "null"
                         ],
                         "format": "date-time"
-                    },
-                    "is_temporary": {
-                        "type": "boolean"
-                    },
-                    "temp_expires_at": {
-                        "type": [
-                            "string",
-                            "null"
-                        ],
-                        "format": "date-time"
-                    },
-                    "media_items": {
-                        "type": [
-                            "array",
-                            "null"
-                        ],
-                        "items": {}
-                    },
-                    "pdf_viewer_enabled": {
-                        "type": "boolean"
                     }
                 },
                 "required": [
@@ -15087,6 +15116,7 @@
                     "slug",
                     "excerpt",
                     "content",
+                    "media_items",
                     "post_type",
                     "type_category",
                     "status",
@@ -15096,16 +15126,15 @@
                     "video_url",
                     "sync_to_gallery",
                     "is_featured",
+                    "pdf_viewer_enabled",
                     "seo_title",
                     "seo_description",
                     "published_at",
-                    "created_at",
-                    "updated_at",
-                    "deleted_at",
                     "is_temporary",
                     "temp_expires_at",
-                    "media_items",
-                    "pdf_viewer_enabled"
+                    "created_at",
+                    "updated_at",
+                    "deleted_at"
                 ],
                 "title": "Post"
             },
@@ -15760,6 +15789,19 @@
                             }
                         ]
                     },
+                    "max_score": {
+                        "anyOf": [
+                            {
+                                "type": "string"
+                            },
+                            {
+                                "type": "number"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ]
+                    },
                     "link_detail": {
                         "type": [
                             "string",
@@ -15772,27 +15814,7 @@
                             "null"
                         ]
                     },
-                    "created_at": {
-                        "type": [
-                            "string",
-                            "null"
-                        ],
-                        "format": "date-time"
-                    },
-                    "updated_at": {
-                        "type": [
-                            "string",
-                            "null"
-                        ],
-                        "format": "date-time"
-                    },
                     "respondents_total": {
-                        "type": [
-                            "integer",
-                            "null"
-                        ]
-                    },
-                    "respondents_male": {
                         "type": [
                             "integer",
                             "null"
@@ -15870,18 +15892,25 @@
                             "null"
                         ]
                     },
-                    "max_score": {
-                        "anyOf": [
-                            {
-                                "type": "string"
-                            },
-                            {
-                                "type": "number"
-                            },
-                            {
-                                "type": "null"
-                            }
+                    "respondents_male": {
+                        "type": [
+                            "integer",
+                            "null"
                         ]
+                    },
+                    "created_at": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "format": "date-time"
+                    },
+                    "updated_at": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "format": "date-time"
                     }
                 },
                 "required": [
@@ -15889,12 +15918,10 @@
                     "survey_type",
                     "period",
                     "score",
+                    "max_score",
                     "link_detail",
                     "summary",
-                    "created_at",
-                    "updated_at",
                     "respondents_total",
-                    "respondents_male",
                     "respondents_female",
                     "edu_tidak_sekolah",
                     "edu_sd",
@@ -15907,7 +15934,9 @@
                     "edu_s1",
                     "edu_s2",
                     "edu_s3",
-                    "max_score"
+                    "respondents_male",
+                    "created_at",
+                    "updated_at"
                 ],
                 "title": "Survey"
             },

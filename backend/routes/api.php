@@ -18,6 +18,7 @@ use App\Http\Controllers\Api\V1\Admin\UploadController;
 use App\Http\Controllers\Api\V1\Admin\UserController;
 use App\Http\Controllers\Api\V1\Admin\WordPressImportController;
 use App\Http\Controllers\Api\V1\Auth\ChangePasswordController;
+use App\Http\Controllers\Api\V1\Auth\CsrfTokenController;
 use App\Http\Controllers\Api\V1\Auth\LoginController;
 use App\Http\Controllers\Api\V1\Auth\LogoutController;
 use App\Http\Controllers\Api\V1\Auth\MeController;
@@ -43,6 +44,8 @@ use Illuminate\Support\Facades\Route;
 
 // Auth routes (stateful Sanctum SPA authentication - requires web middleware for sessions)
 Route::prefix('v1/auth')->middleware([EnsureApiHost::class.':cms', 'web', 'throttle:api'])->group(function (): void {
+    Route::get('/csrf-token', CsrfTokenController::class)
+        ->name('api.v1.auth.csrf-token');
     Route::post('/login', LoginController::class)
         ->middleware(['throttle:login', 'throttle:login-ip'])
         ->name('api.v1.auth.login');

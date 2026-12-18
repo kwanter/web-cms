@@ -25,7 +25,7 @@ function jsonResponse(status: number, body: unknown): Response {
 beforeEach(() => {
   fetchMock.mockReset();
   vi.stubEnv("BACKEND_API_BASE_URL", `${PUBLIC_API_ORIGIN}/api/v1/public`);
-  vi.stubEnv("NEXT_PUBLIC_BACKEND_API_BASE_URL", "https://api.admin.pn-tanahgrogot.go.id/api/v1");
+  vi.stubEnv("NEXT_PUBLIC_BACKEND_API_BASE_URL", "https://admin-api.pn-tanahgrogot.go.id/api/v1");
   vi.stubGlobal("fetch", fetchMock);
 });
 

@@ -12,9 +12,10 @@ return [
     |--------------------------------------------------------------------------
     |
     | Requests from the following domains / hosts will receive stateful API
-    | authentication cookies. Production must list the CMS frontend and nested
-    | CMS API hosts; do not include public hosts. Local hosts remain available
-    | for development, while production must configure an explicit allowlist.
+    | authentication cookies. Production must list the CMS frontend and CMS
+    | API hosts (e.g. admin and admin-api); do not include public hosts. Local
+    | hosts remain available for development, while production must configure an
+    | explicit allowlist.
     |
     */
 

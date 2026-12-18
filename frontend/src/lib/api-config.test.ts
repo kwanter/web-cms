@@ -229,12 +229,12 @@ describe("resolveMediaUrl matrix", () => {
 describe("public media base resolver", () => {
   it("resolves public storage paths through the explicit public media base, never the CMS admin API base", () => {
     process.env.NEXT_PUBLIC_BACKEND_API_BASE_URL =
-      "https://api.admin.example.com/api/v1";
+      "https://admin-api.example.com/api/v1";
     process.env.NEXT_PUBLIC_PUBLIC_MEDIA_BASE_URL = "https://api.pn.example.com";
 
     // The CMS/admin browser API stays on the admin origin ...
-    expect(getBrowserApiBase()).toBe("https://api.admin.example.com/api/v1");
-    expect(getBrowserBackendOrigin()).toBe("https://api.admin.example.com");
+    expect(getBrowserApiBase()).toBe("https://admin-api.example.com/api/v1");
+    expect(getBrowserBackendOrigin()).toBe("https://admin-api.example.com");
     // ... while public media resolves on the public media origin.
     expect(getPublicMediaOrigin()).toBe("https://api.pn.example.com");
     expect(resolveBrowserMediaUrl("posts/a.jpg")).toBe(

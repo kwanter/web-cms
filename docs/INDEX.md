@@ -31,6 +31,8 @@ Add your topic files in `docs/learnings/` and list them here with token estimate
   `docs/adr-*.md` files at the docs root.
 - `docs/adr/0010-cms-origin-isolation.md` — isolate CMS authentication from
   public translation scripts.
+- `docs/adr/0011-single-level-cms-api-host.md` — single-level `admin-api` CMS
+  API host with host-only cookies, JSON CSRF bootstrap, and client auth gate.
 
 ## Archives
 
@@ -68,4 +70,4 @@ Add your topic files in `docs/learnings/` and list them here with token estimate
 
 ---
 
-**Last Updated**: 2026-11-26
+**Last Updated**: 2026-12-18

@@ -332,10 +332,10 @@ class HomepageSliderContractTest extends TestCase
             $operation = $document['paths'][$path][$method];
             $this->assertSame([['homepageSlideSession' => []]], $operation['security']);
             $servers = $operation['servers'] ?? $document['paths'][$path]['servers'] ?? $document['servers'];
-            $this->assertSame([['url' => 'https://api.admin.pn-tanahgrogot.go.id/api/v1']], $servers);
+            $this->assertSame([['url' => 'https://admin-api.pn-tanahgrogot.go.id/api/v1']], $servers);
             $parameters = array_column($operation['parameters'], null, 'name');
             $this->assertTrue($parameters['Origin']['required']);
-            $this->assertTrue($parameters['X-XSRF-TOKEN']['required']);
+            $this->assertTrue($parameters['X-CSRF-TOKEN']['required']);
             foreach (['401', '403', '404', '419'] as $status) {
                 $this->assertArrayHasKey($status, $operation['responses']);
             }
@@ -419,13 +419,13 @@ class HomepageSliderContractTest extends TestCase
         foreach ([['/admin/homepage-slides', 'get'], ['/admin/homepage-slides', 'post'], ['/admin/homepage-slides/{homepageSlide}', 'get']] as [$path, $method]) {
             $operation = $document['paths'][$path][$method];
             $servers = $operation['servers'] ?? $document['paths'][$path]['servers'] ?? $document['servers'];
-            $this->assertSame([['url' => 'https://api.admin.pn-tanahgrogot.go.id/api/v1']], $servers);
+            $this->assertSame([['url' => 'https://admin-api.pn-tanahgrogot.go.id/api/v1']], $servers);
             $expectedSecurity = $method === 'get' ? [$session, ['http' => []]] : [$session];
             $this->assertSame($expectedSecurity, $operation['security'] ?? null, "{$method} {$path}");
             $parameters = array_column($operation['parameters'], null, 'name');
             $this->assertTrue($parameters['Origin']['required']);
             if ($method === 'post') {
-                $this->assertTrue($parameters['X-XSRF-TOKEN']['required']);
+                $this->assertTrue($parameters['X-CSRF-TOKEN']['required']);
                 $this->assertArrayHasKey('419', $operation['responses']);
             }
         }

@@ -34,10 +34,12 @@ class AuthDoctorCommand extends Command
                 ['public frontend host', AuthOriginConfig::frontendHost() ?? '(unset)'],
                 ['CMS_FRONTEND_URL', AuthOriginConfig::cmsFrontendUrl() ?? '(unset)'],
                 ['CMS frontend host', AuthOriginConfig::cmsFrontendHost() ?? '(unset)'],
+                ['CMS_API_URL', is_string($cmsApi = config('services.cms_api_url')) && trim($cmsApi) !== '' ? trim($cmsApi) : '(unset)'],
+                ['CMS API host', AuthOriginConfig::cmsApiHost() ?? '(unset)'],
                 ['CORS allowed origins', implode(', ', AuthOriginConfig::allowedOrigins()) ?: '(empty)'],
                 ['SANCTUM_STATEFUL_DOMAINS', implode(', ', AuthOriginConfig::statefulDomains()) ?: '(empty)'],
                 ['SESSION_COOKIE', AuthOriginConfig::sessionCookie()],
-                ['SESSION_DOMAIN', AuthOriginConfig::sessionDomain() ?? '(unset)'],
+                ['SESSION_DOMAIN', AuthOriginConfig::sessionDomain() ?? '(host-only)'],
                 ['APP_ENV', (string) app()->environment()],
             ],
         );

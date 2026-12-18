@@ -671,7 +671,7 @@ class CutoverHttpTest extends TestCase
         // this context override local to the test and prove console rejection.
         $consoleMode = new \ReflectionProperty($this->app, 'isRunningInConsole');
         $previousConsoleMode = $consoleMode->getValue($this->app);
-        $adminApi = 'https://api.admin.pn-tanahgrogot.go.id';
+        $adminApi = 'https://admin-api.pn-tanahgrogot.go.id';
 
         try {
             $this->app['env'] = 'production';

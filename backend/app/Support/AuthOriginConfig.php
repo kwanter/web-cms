@@ -87,8 +87,8 @@ final class AuthOriginConfig
     }
 
     /**
-     * Host that serves the CMS Laravel API. Production follows the nested
-     * `api.<CMS frontend host>` convention; local loopback uses APP_URL's host.
+     * Host that serves the CMS Laravel API, derived from CMS_API_URL in
+     * non-local deployments; local loopback uses APP_URL's host.
      */
     public static function cmsApiHost(): ?string
     {
@@ -102,7 +102,63 @@ final class AuthOriginConfig
             return self::publicApiHost() ?? $cmsHost;
         }
 
-        return 'api.'.$cmsHost;
+        $rawCmsApiUrl = config('services.cms_api_url');
+
+        return self::hostnameFor(is_string($rawCmsApiUrl) ? $rawCmsApiUrl : null);
+    }
+
+    /** Host[:port] that serves the CMS Laravel API for Sanctum stateful checks. */
+    public static function cmsApiHostWithPort(): ?string
+    {
+        $cmsHost = self::hostnameFor(self::cmsFrontendUrl());
+
+        if ($cmsHost === null) {
+            return null;
+        }
+
+        if (in_array($cmsHost, ['localhost', '127.0.0.1', '::1'], true)) {
+            $appUrl = config('app.url');
+
+            return self::hostFor(is_string($appUrl) ? $appUrl : null) ?? $cmsHost;
+        }
+
+        $rawCmsApiUrl = config('services.cms_api_url');
+
+        return self::hostFor(is_string($rawCmsApiUrl) ? $rawCmsApiUrl : null);
+    }
+
+    /** Base registrable site domain derived from configured origins. */
+    private static function siteBaseDomain(): ?string
+    {
+        $cmsHost = self::hostnameFor(self::cmsFrontendUrl());
+        if ($cmsHost === null) {
+            return null;
+        }
+
+        if ($cmsHost === 'localhost' || filter_var($cmsHost, FILTER_VALIDATE_IP) !== false) {
+            return $cmsHost;
+        }
+
+        $publicHost = self::hostnameFor(self::frontendUrl());
+        if ($publicHost !== null && ($cmsHost === $publicHost || str_ends_with($cmsHost, '.'.$publicHost))) {
+            return $publicHost;
+        }
+
+        $labels = explode('.', $cmsHost);
+        if (count($labels) < 3) {
+            return $cmsHost;
+        }
+
+        $candidate = implode('.', array_slice($labels, 1));
+        $candidateLabels = explode('.', $candidate);
+        // Never strip a multi-label domain down to a public second-level registry like go.id or co.uk.
+        if (count($candidateLabels) === 2
+            && strlen($candidateLabels[1]) === 2
+            && strlen($candidateLabels[0]) <= 3) {
+            return $cmsHost;
+        }
+
+        return $candidate;
     }
 
     /** Explicit origin used by generated office-runner commands, never APP_URL. */
@@ -122,8 +178,26 @@ final class AuthOriginConfig
         $scheme = strtolower($parts['scheme'] ?? '');
         $local = app()->environment(['local', 'testing'])
             && in_array($host, ['localhost', '127.0.0.1', '[::1]'], true);
-        if ((! $local && ($scheme !== 'https' || $host !== self::cmsApiHost() || $host === self::publicApiHost()))
-            || ($local && ! in_array($scheme, ['http', 'https'], true))) {
+        if ($local) {
+            if (! in_array($scheme, ['http', 'https'], true)) {
+                throw new \InvalidArgumentException($error);
+            }
+
+            return $scheme.'://'.$host.(isset($parts['port']) ? ':'.$parts['port'] : '');
+        }
+
+        $baseDomain = self::siteBaseDomain();
+        $isSameSiteSubdomain = $baseDomain !== null
+            && ! in_array($baseDomain, ['localhost', '127.0.0.1', '::1'], true)
+            && self::cookieDomainCoversHost($baseDomain, $host)
+            && $host !== $baseDomain;
+
+        if ($scheme !== 'https'
+            || in_array($host, ['localhost', '127.0.0.1', '[::1]'], true)
+            || $host === self::publicApiHost()
+            || $host === self::hostnameFor(self::frontendUrl())
+            || $host === self::hostnameFor(self::cmsFrontendUrl())
+            || ! $isSameSiteSubdomain) {
             throw new \InvalidArgumentException($error);
         }
 
@@ -249,12 +323,37 @@ final class AuthOriginConfig
             return $errors;
         }
 
+        if ($requireHttps) {
+            $rawCmsApiUrl = config('services.cms_api_url');
+            if (! is_string($rawCmsApiUrl) || trim($rawCmsApiUrl) === '') {
+                $errors[] = 'CMS_API_URL must be configured as the isolated CMS API origin.';
+            } else {
+                $apiScheme = strtolower((string) parse_url(trim($rawCmsApiUrl), PHP_URL_SCHEME));
+                if ($apiScheme !== 'https') {
+                    $errors[] = 'CMS_API_URL must use HTTPS in production.';
+                } else {
+                    try {
+                        self::cmsApiUrl();
+                    } catch (\InvalidArgumentException $e) {
+                        $errors[] = $e->getMessage();
+                    }
+                }
+            }
+        }
+
         $stateful = self::statefulDomains();
+        $cmsApiHostWithPort = self::cmsApiHostWithPort();
 
         if ($stateful === []) {
             $errors[] = 'SANCTUM_STATEFUL_DOMAINS is empty. Stateful SPA auth requires the CMS frontend host to be listed.';
-        } elseif (! in_array($host, $stateful, true)) {
-            $errors[] = "SANCTUM_STATEFUL_DOMAINS must include the CMS_FRONTEND_URL host \"{$host}\"; otherwise stateful cookie auth silently fails (401/419). Configured: [".implode(', ', $stateful).'].';
+        } else {
+            if (! in_array($host, $stateful, true)) {
+                $errors[] = "SANCTUM_STATEFUL_DOMAINS must include the CMS_FRONTEND_URL host \"{$host}\"; otherwise stateful cookie auth silently fails (401/419). Configured: [".implode(', ', $stateful).'].';
+            }
+
+            if ($requireHttps && $cmsApiHostWithPort !== null && ! in_array($cmsApiHostWithPort, $stateful, true)) {
+                $errors[] = "SANCTUM_STATEFUL_DOMAINS must include the CMS_API_URL host \"{$cmsApiHostWithPort}\"; otherwise stateful cookie auth silently fails (401/419). Configured: [".implode(', ', $stateful).'].';
+            }
         }
 
         if ($requireHttps) {
@@ -291,16 +390,20 @@ final class AuthOriginConfig
                 ? null
                 : strtolower(ltrim($sessionDomain, '.'));
 
-            if ($normalizedDomain === null || $normalizedDomain === '') {
-                $errors[] = 'SESSION_DOMAIN must be configured for the admin-only session cookie.';
-            } else {
-                if (! self::cookieDomainCoversHost($normalizedDomain, self::hostnameFor($cmsFrontend) ?? $host)) {
-                    $errors[] = "SESSION_DOMAIN must cover CMS_FRONTEND_URL host \"{$host}\".";
+            if ($normalizedDomain !== null && $normalizedDomain !== '') {
+                $cmsApiHost = self::cmsApiHost();
+                if ($cmsApiHost !== null && ! self::cookieDomainCoversHost($normalizedDomain, $cmsApiHost)) {
+                    $errors[] = "SESSION_DOMAIN must cover CMS_API_URL host \"{$cmsApiHost}\" (or be left empty for host-only cookies).";
                 }
 
                 $publicHost = self::hostnameFor($publicFrontend);
                 if ($publicHost !== null && self::cookieDomainCoversHost($normalizedDomain, $publicHost)) {
                     $errors[] = "SESSION_DOMAIN must not cover the public FRONTEND_URL host \"{$publicHost}\".";
+                }
+
+                $publicApiHost = self::publicApiHost();
+                if ($publicApiHost !== null && self::cookieDomainCoversHost($normalizedDomain, $publicApiHost)) {
+                    $errors[] = "SESSION_DOMAIN must not cover the public APP_URL host \"{$publicApiHost}\".";
                 }
             }
         }

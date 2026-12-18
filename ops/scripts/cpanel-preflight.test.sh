@@ -30,7 +30,7 @@ TRUSTED_PROXIES=127.0.0.1
 FRONTEND_URL=https://pn-tanahgrogot.go.id
 APP_URL=https://api.pn-tanahgrogot.go.id
 CMS_FRONTEND_URL=$cms_frontend_url
-CMS_API_URL=https://api.admin.pn-tanahgrogot.go.id
+CMS_API_URL=https://admin-api.pn-tanahgrogot.go.id
 SESSION_DOMAIN=$session_domain
 SESSION_COOKIE=$session_cookie
 SANCTUM_STATEFUL_DOMAINS=$stateful_domains
@@ -79,8 +79,8 @@ assert_template_contains() {
 
 write_env \
     'https://admin.pn-tanahgrogot.go.id' \
-    'admin.pn-tanahgrogot.go.id,api.admin.pn-tanahgrogot.go.id' \
-    '.admin.pn-tanahgrogot.go.id'
+    'admin.pn-tanahgrogot.go.id,admin-api.pn-tanahgrogot.go.id' \
+    ''
 run_preflight
 [[ "$PREFLIGHT_EXIT_CODE" -eq 0 ]] || {
     printf 'FAIL: valid CMS auth origins were rejected\n%s\n' "$PREFLIGHT_OUTPUT" >&2
@@ -88,52 +88,65 @@ run_preflight
 }
 assert_contains 'CMS_FRONTEND_URL is set'
 assert_contains 'SANCTUM_STATEFUL_DOMAINS includes the CMS frontend host'
-assert_contains 'SESSION_DOMAIN covers CMS hosts and excludes the public host'
+assert_contains 'SANCTUM_STATEFUL_DOMAINS includes the CMS API host'
+assert_contains 'SESSION_DOMAIN is unset (host-only CMS session cookies)'
 assert_contains 'SESSION_COOKIE uses the CMS-specific cookie name'
-assert_contains 'CMS_API_URL targets the nested CMS API'
+assert_contains 'CMS_API_URL targets the single-level CMS API'
 assert_contains 'UPDATER_SMOKE_BASE_URL targets the public frontend'
 
 write_env '' \
-    'admin.pn-tanahgrogot.go.id,api.admin.pn-tanahgrogot.go.id' \
-    '.admin.pn-tanahgrogot.go.id'
+    'admin.pn-tanahgrogot.go.id,admin-api.pn-tanahgrogot.go.id' \
+    ''
 run_preflight
 assert_rejected 'CMS_FRONTEND_URL must be an HTTPS origin'
 
 write_env 'http://admin.pn-tanahgrogot.go.id' \
-    'admin.pn-tanahgrogot.go.id,api.admin.pn-tanahgrogot.go.id' \
-    '.admin.pn-tanahgrogot.go.id'
+    'admin.pn-tanahgrogot.go.id,admin-api.pn-tanahgrogot.go.id' \
+    ''
 run_preflight
 assert_rejected 'CMS_FRONTEND_URL must be an HTTPS origin'
 
 write_env 'https://admin.pn-tanahgrogot.go.id/cms' \
-    'admin.pn-tanahgrogot.go.id,api.admin.pn-tanahgrogot.go.id' \
-    '.admin.pn-tanahgrogot.go.id'
+    'admin.pn-tanahgrogot.go.id,admin-api.pn-tanahgrogot.go.id' \
+    ''
 run_preflight
 assert_rejected 'CMS_FRONTEND_URL must be an HTTPS origin without a path'
 
 write_env 'https://admin.pn-tanahgrogot.go.id' \
     'pn-tanahgrogot.go.id,api.pn-tanahgrogot.go.id' \
-    '.admin.pn-tanahgrogot.go.id'
+    ''
 run_preflight
 assert_rejected 'SANCTUM_STATEFUL_DOMAINS must include the CMS frontend host'
 
 write_env 'https://admin.pn-tanahgrogot.go.id' \
-    'admin.pn-tanahgrogot.go.id,api.admin.pn-tanahgrogot.go.id' \
+    'admin.pn-tanahgrogot.go.id' \
+    ''
+run_preflight
+assert_rejected 'SANCTUM_STATEFUL_DOMAINS must include the CMS API host'
+
+write_env 'https://admin.pn-tanahgrogot.go.id' \
+    'admin.pn-tanahgrogot.go.id,admin-api.pn-tanahgrogot.go.id' \
     '.pn-tanahgrogot.go.id'
 run_preflight
 assert_rejected 'SESSION_DOMAIN must not cover the public frontend host'
 
 write_env 'https://admin.pn-tanahgrogot.go.id' \
-    'admin.pn-tanahgrogot.go.id,api.admin.pn-tanahgrogot.go.id' \
-    '.admin.pn-tanahgrogot.go.id' \
+    'admin.pn-tanahgrogot.go.id,admin-api.pn-tanahgrogot.go.id' \
+    '.admin.pn-tanahgrogot.go.id'
+run_preflight
+assert_rejected 'SESSION_DOMAIN must cover the CMS API host'
+
+write_env 'https://admin.pn-tanahgrogot.go.id' \
+    'admin.pn-tanahgrogot.go.id,admin-api.pn-tanahgrogot.go.id' \
+    '' \
     'web-cms-session'
 run_preflight
 assert_rejected 'SESSION_COOKIE must be web-cms-admin-session; legacy cookie names are not accepted'
 
 while IFS='|' read -r key value expected; do
     write_env 'https://admin.pn-tanahgrogot.go.id' \
-        'admin.pn-tanahgrogot.go.id,api.admin.pn-tanahgrogot.go.id' \
-        '.admin.pn-tanahgrogot.go.id'
+        'admin.pn-tanahgrogot.go.id,admin-api.pn-tanahgrogot.go.id' \
+        ''
     python3 - "$ENV_FILE" "$key" "$value" <<'PY'
 import sys
 from pathlib import Path
@@ -144,8 +157,10 @@ PY
     run_preflight
     assert_rejected "$expected"
 done <<'EOF'
-CMS_API_URL|https://api.pn-tanahgrogot.go.id|CMS_API_URL must target the nested CMS API origin
-CMS_API_URL|http://api.admin.pn-tanahgrogot.go.id|CMS_API_URL must target the nested CMS API origin
+CMS_API_URL|https://api.pn-tanahgrogot.go.id|CMS_API_URL must target an isolated single-level HTTPS CMS API origin
+CMS_API_URL|https://api.admin.pn-tanahgrogot.go.id|CMS_API_URL must target an isolated single-level HTTPS CMS API origin
+CMS_API_URL|http://admin-api.pn-tanahgrogot.go.id|CMS_API_URL must target an isolated single-level HTTPS CMS API origin
+APP_URL|https://admin-api.pn-tanahgrogot.go.id|APP_URL must identify the public API outside the CMS host family
 APP_URL|https://api.admin.pn-tanahgrogot.go.id|APP_URL must identify the public API outside the CMS host family
 UPDATER_SMOKE_BASE_URL|https://api.pn-tanahgrogot.go.id|UPDATER_SMOKE_BASE_URL must match FRONTEND_URL
 UPDATER_V2_VERIFY_HOMEPAGE_CONTENT_MARKER||UPDATER_V2_VERIFY_HOMEPAGE_CONTENT_MARKER must be configured
