@@ -21,7 +21,7 @@ export function SurveyScreen({ data }: { data: SurveyScreenData }) {
       />
       <section className="shell-inner two-column-grid">
         <div className="content-column">
-          <SurfaceCard title="KPI cards: SKM, IPK, SPKP">
+          <SurfaceCard title="KPI cards: SKM, IPAK, SPKP">
             <StatGrid items={data.kpis} />
           </SurfaceCard>
           <SurfaceCard title="Grafik tren survei">

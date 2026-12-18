@@ -5,6 +5,7 @@ import {
   mapHomeScreenData,
   mapPostDetailScreenData,
   mapStaticPageScreenData,
+  mapSurveyScreenData,
 } from "@/lib/cms-mappers";
 
 import type { ApiHomepageResponse, ApiNavigationResponse, ApiPageDetailResponse, ApiPostDetailResponse } from "@/lib/cms-types";
@@ -278,6 +279,11 @@ describe("cms mappers", () => {
         ],
       },
     };
+
+    const ipk = { ...homepage.sidebar.survey_links[0], survey_type: "ipk" };
+    const survey = mapSurveyScreenData({ ipk });
+    expect(survey.kpis[0].label).toBe("IPAK");
+    expect(survey.chartPoints[0].label).toBe("IPAK");
 
     const home = mapHomeScreenData(homepage);
 

@@ -2,6 +2,8 @@
 
 import Link from "next/link";
 
+import { surveyLabel } from "@/lib/cms-mappers/survey";
+
 import type { ListItem } from "@/lib/cms-types";
 
 const EDU_LABELS: Array<[key: string, label: string]> = [
@@ -20,7 +22,7 @@ const EDU_LABELS: Array<[key: string, label: string]> = [
 
 const SURVEY_NAMES: Record<string, string> = {
   "SKM": "Survei Kepuasan Masyarakat",
-  "IPK": "Indeks Persepsi Korupsi",
+  "IPAK": "Indeks Persepsi Anti Korupsi",
   "SPKP": "Survei Persepsi Kualitas Pelayanan",
 };
 
@@ -34,7 +36,7 @@ type SurveyTone = "skm" | "ipk" | "spkp" | "default";
 function surveyTone(title: string): SurveyTone {
   const lower = title.toLowerCase();
   if (lower.includes("skm")) return "skm";
-  if (lower.includes("ipk")) return "ipk";
+  if (lower.includes("ipk") || lower.includes("ipak")) return "ipk";
   if (lower.includes("spkp")) return "spkp";
   return "default";
 }
@@ -59,7 +61,8 @@ export function SurveySidebarWidget({ items, formUrl }: { items: ListItem[]; for
       {items.map((item, i) => {
         const tone = surveyTone(item.title);
         const score = surveyScore(item.title);
-        const name = tone === "default" ? item.title.slice(0, 32) : SURVEY_NAMES[tone.toUpperCase()];
+        const badge = tone === "default" ? item.title.slice(0, 6) : surveyLabel(tone);
+        const name = tone === "default" ? item.title.slice(0, 32) : SURVEY_NAMES[badge];
         const max = item.scoreMax ?? 100;
         const pct =
           score === null || max <= 0
@@ -73,7 +76,7 @@ export function SurveySidebarWidget({ items, formUrl }: { items: ListItem[]; for
             <a href={item.href ?? "/survei"} className="survey-widget__card-link">
               <span className="survey-widget__head">
                 <span className="survey-widget__badge">
-                  {tone === "default" ? item.title.slice(0, 6) : tone.toUpperCase()}
+                  {badge}
                 </span>
                 <span className="survey-widget__name">{name}</span>
               </span>

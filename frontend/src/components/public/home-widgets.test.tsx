@@ -38,6 +38,14 @@ describe("homepage Sidebar labels", () => {
     expect(screen.queryByText("Prestasi", { selector: ".achievement-widget__meta" })).not.toBeInTheDocument();
   });
 
+  it.each(["IPK", "IPAK"])("displays %s as IPAK without changing its score", (code) => {
+    render(<SurveySidebarWidget items={[{ title: `${code} 3.90`, scoreMax: 4 }]} />);
+
+    expect(screen.getByText("IPAK")).toBeInTheDocument();
+    expect(screen.getByText("Indeks Persepsi Anti Korupsi")).toBeInTheDocument();
+    expect(screen.getByLabelText("Nilai 3.90 dari 4")).toBeInTheDocument();
+  });
+
   it("labels the survey total as respondents", () => {
     const items: ListItem[] = [{
       title: "SKM 3.90",
