@@ -49,6 +49,22 @@ export function normalizeBase(raw) {
   return `${url.origin}${url.pathname}`.replace(/\/+$/, "");
 }
 
+export function siteBaseDomain(publicHost, cmsHost) {
+  if (cmsHost === publicHost || cmsHost.endsWith(`.${publicHost}`)) {
+    return publicHost;
+  }
+  const labels = cmsHost.split(".");
+  if (labels.length < 3) {
+    return cmsHost;
+  }
+  const candidate = labels.slice(1).join(".");
+  const candidateLabels = candidate.split(".");
+  if (candidateLabels.length === 2 && candidateLabels[1].length === 2 && candidateLabels[0].length <= 3) {
+    return cmsHost;
+  }
+  return candidate;
+}
+
 export function readReleaseOrigins(env) {
   const publicFrontendOrigin = normalizeOrigin(env.FRONTEND_URL, "FRONTEND_URL");
   const cmsFrontendOrigin = normalizeOrigin(env.CMS_FRONTEND_URL, "CMS_FRONTEND_URL");
@@ -62,14 +78,29 @@ export function readReleaseOrigins(env) {
   const publicHost = new URL(publicFrontendOrigin).hostname;
   const cmsHost = new URL(cmsFrontendOrigin).hostname;
   const adminHost = new URL(base).hostname;
-  if (publicHost === cmsHost || publicHost.endsWith(`.${cmsHost}`)) {
-    throw invalid("CMS_FRONTEND_URL", "must isolate the CMS cookie host family from FRONTEND_URL");
+  const baseDomain = siteBaseDomain(publicHost, cmsHost);
+  const suffix = `.${baseDomain}`;
+  const cmsLabel = cmsHost.endsWith(suffix) ? cmsHost.slice(0, -suffix.length) : "";
+  if (!cmsLabel || cmsLabel.includes(".") || publicHost === cmsHost || publicHost.endsWith(`.${cmsHost}`)) {
+    throw invalid("CMS_FRONTEND_URL", "must isolate a single-level CMS host from FRONTEND_URL");
   }
-  if (adminHost !== `api.${cmsHost}` || new URL(base).origin === publicApi.origin) {
-    throw invalid("NEXT_PUBLIC_BACKEND_API_BASE_URL", "must target the nested CMS API, never the public API");
+  const expectedAdminHost = `${cmsLabel}-api.${baseDomain}`;
+  if (
+    adminHost !== expectedAdminHost
+    || new URL(base).origin === publicApi.origin
+    || adminHost === publicApi.hostname
+    || adminHost === publicHost
+  ) {
+    throw invalid("NEXT_PUBLIC_BACKEND_API_BASE_URL", "must target the isolated single-level CMS API, never the public API");
   }
   const mediaHost = new URL(publicMediaOrigin).hostname;
-  if (publicMediaOrigin !== publicApi.origin || mediaHost === cmsHost || mediaHost.endsWith(`.${cmsHost}`)) {
+  if (
+    publicMediaOrigin !== publicApi.origin
+    || mediaHost === cmsHost
+    || mediaHost.endsWith(`.${cmsHost}`)
+    || mediaHost === adminHost
+    || mediaHost.endsWith(`.${adminHost}`)
+  ) {
     throw invalid("NEXT_PUBLIC_PUBLIC_MEDIA_BASE_URL", "must match the public API origin outside the CMS cookie host family");
   }
   return { base, publicMediaOrigin, cmsFrontendOrigin, publicFrontendOrigin };

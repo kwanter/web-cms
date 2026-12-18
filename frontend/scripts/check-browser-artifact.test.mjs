@@ -43,7 +43,7 @@ test("accepts public HTTPS bases and trims trailing slashes", () => {
 const selected = {
   FRONTEND_URL: "https://public.example.test",
   CMS_FRONTEND_URL: "https://cms.example.test",
-  NEXT_PUBLIC_BACKEND_API_BASE_URL: "https://api.cms.example.test/api/v1",
+  NEXT_PUBLIC_BACKEND_API_BASE_URL: "https://cms-api.example.test/api/v1",
   NEXT_PUBLIC_PUBLIC_MEDIA_BASE_URL: "https://api.public.example.test",
   PRODUCTION_API_URL: "https://api.public.example.test/api/v1/public",
 };
@@ -64,7 +64,7 @@ function artifact(options = {}) {
   const host = options.cmsHost || "cms.example.test";
   const headers = [
     { source: "/:path*", has: [{ type: "host", value: "public\\.example\\.test" }], headers: [{ key: "Content-Security-Policy", value: "connect-src 'self'; media-src https://api.public.example.test" }] },
-    { source: "/:path*", has: [{ type: "host", value: host.replaceAll(".", "\\.") }], headers: [{ key: "Content-Security-Policy", value: options.cmsPolicy || "connect-src 'self' https://api.cms.example.test" }] },
+    { source: "/:path*", has: [{ type: "host", value: host.replaceAll(".", "\\.") }], headers: [{ key: "Content-Security-Policy", value: options.cmsPolicy || "connect-src 'self' https://cms-api.example.test" }] },
   ];
   writeFileSync(join(root, ".next/routes-manifest.json"), JSON.stringify({ headers }));
   return root;
@@ -95,7 +95,7 @@ test("records all selected non-secret origins and the serialized host headers", 
 test.each([
   ["compiled public media mismatch", { media: "https://wrong.example.test" }],
   ["compiled CMS header mismatch", { cmsHost: "wrong.example.test" }],
-  ["CMS API missing from connect-src", { cmsPolicy: "connect-src 'self'; media-src https://api.cms.example.test" }],
+  ["CMS API missing from connect-src", { cmsPolicy: "connect-src 'self'; media-src https://cms-api.example.test" }],
 ])("refuses to certify %s", (_, options) => {
   const root = artifact(options);
   try {

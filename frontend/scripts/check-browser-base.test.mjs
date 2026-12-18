@@ -10,7 +10,7 @@ const script = join(dirname(fileURLToPath(import.meta.url)), "check-browser-base
 const selected = {
   FRONTEND_URL: "https://public.example.test",
   CMS_FRONTEND_URL: "https://cms.example.test",
-  NEXT_PUBLIC_BACKEND_API_BASE_URL: "https://api.cms.example.test/api/v1",
+  NEXT_PUBLIC_BACKEND_API_BASE_URL: "https://cms-api.example.test/api/v1",
   NEXT_PUBLIC_PUBLIC_MEDIA_BASE_URL: "https://api.public.example.test",
   PRODUCTION_API_URL: "https://api.public.example.test/api/v1/public",
 };
@@ -31,6 +31,17 @@ function run(overrides = {}, files = {}) {
 
 test("accepts the complete explicit split-origin release target", () => {
   expect(run().status).toBe(0);
+});
+
+test("accepts the production single-level admin-api topology", () => {
+  const result = run({
+    FRONTEND_URL: "https://pn-tanahgrogot.go.id",
+    CMS_FRONTEND_URL: "https://admin.pn-tanahgrogot.go.id",
+    NEXT_PUBLIC_BACKEND_API_BASE_URL: "https://admin-api.pn-tanahgrogot.go.id/api/v1",
+    NEXT_PUBLIC_PUBLIC_MEDIA_BASE_URL: "https://api.pn-tanahgrogot.go.id",
+    PRODUCTION_API_URL: "https://api.pn-tanahgrogot.go.id/api/v1/public",
+  });
+  expect(result.status).toBe(0);
 });
 
 test("the release workflow passes explicit split origins without deriving the admin API", () => {
@@ -54,7 +65,9 @@ test.each([
   ["CMS_FRONTEND_URL", "https://public.example.test"],
   ["CMS_FRONTEND_URL", "https://other.example.test"],
   ["NEXT_PUBLIC_BACKEND_API_BASE_URL", "https://api.public.example.test/api/v1"],
-  ["NEXT_PUBLIC_PUBLIC_MEDIA_BASE_URL", "https://api.cms.example.test"],
+  ["NEXT_PUBLIC_BACKEND_API_BASE_URL", "https://api.cms.example.test/api/v1"],
+  ["NEXT_PUBLIC_BACKEND_API_BASE_URL", "https://cms.example.test/api/v1"],
+  ["NEXT_PUBLIC_PUBLIC_MEDIA_BASE_URL", "https://cms-api.example.test"],
   ["NEXT_PUBLIC_PUBLIC_MEDIA_BASE_URL", "https://unrelated.example.test"],
 ])("rejects inconsistent %s", (key, value) => {
   expect(run({ [key]: value }).status).not.toBe(0);
@@ -65,7 +78,7 @@ test.each([
   ["CMS_FRONTEND_URL", "https://cms.example.test/cms"],
   ["CMS_FRONTEND_URL", "https://operator:private@cms.example.test"],
   ["CMS_FRONTEND_URL", "https://cms.example.test?token=private"],
-  ["NEXT_PUBLIC_BACKEND_API_BASE_URL", "https://api.cms.example.test/api/v1/public"],
+  ["NEXT_PUBLIC_BACKEND_API_BASE_URL", "https://cms-api.example.test/api/v1/public"],
   ["NEXT_PUBLIC_PUBLIC_MEDIA_BASE_URL", "https://api.public.example.test/storage"],
 ])("rejects malformed %s without echoing credentials", (key, value) => {
   const result = run({ [key]: value });

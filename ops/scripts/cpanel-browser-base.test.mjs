@@ -15,7 +15,7 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const require = createRequire(join(root, "frontend/package.json"));
 const ts = require("typescript");
 const { webpack } = require("next/dist/compiled/webpack/webpack");
-const expectedBase = "https://api.cms.example.test/api/v1";
+const expectedBase = "https://cms-api.example.test/api/v1";
 const selectedEnv = {
   FRONTEND_URL: "https://public.example.test",
   CMS_FRONTEND_URL: "https://cms.example.test",
@@ -195,13 +195,13 @@ test("packaging rejects a compiled HTTPS target different from the selected targ
 
 test("packaging never replaces the explicit target with a same-host receipt target", async (t) => {
   const directory = fixture(t);
-  await compileAuth(directory, "https://api.cms.example.test:8443/api/v1");
+  await compileAuth(directory, "https://cms-api.example.test:8443/api/v1");
   assertRejected(directory, packageFrontend(directory));
 });
 
 test("split frontend ZIP rejects a receipt for a different selected target", async (t) => {
   const directory = fixture(t);
-  await compileAuth(directory, "https://api.cms.example.test:8443/api/v1");
+  await compileAuth(directory, "https://cms-api.example.test:8443/api/v1");
   const result = splitFrontend(directory);
   assert.notEqual(result.status, 0, "split packager accepted a wrong-target receipt");
   assert.equal(existsSync(join(directory, "web-cms-frontend-cpanel.zip")), false);
@@ -259,7 +259,7 @@ test("production dotenv guard rejects .env.local loopback and accepts explicit p
   delete env.__NEXT_PROCESSED_ENV;
   for (const [override, status, pattern] of [
     [undefined, 1, /FAIL:.*NEXT_PUBLIC_BACKEND_API_BASE_URL.*\.env\.local/],
-    [expectedBase, 0, /OK: https:\/\/api\.cms\.example\.test\/api\/v1/],
+    [expectedBase, 0, /OK: https:\/\/cms-api\.example\.test\/api\/v1/],
   ]) {
     const result = spawnSync(process.execPath, [join(frontend, "scripts/check-browser-base.mjs")], {
       cwd: frontend,
