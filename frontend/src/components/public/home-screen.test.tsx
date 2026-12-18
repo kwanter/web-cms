@@ -3,8 +3,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { HomeScreen } from "@/components/public/home-screen";
 import { PublicTranslationProvider } from "@/components/public/translation/public-translation";
+import { mapGallerySection } from "@/lib/cms-mappers/home-sections";
 
-import type { HomeScreenData } from "@/lib/cms-types";
+import type { ApiHomepageResponse, HomeScreenData } from "@/lib/cms-types";
 
 const nav = vi.hoisted(() => ({ pathname: "/" }));
 
@@ -161,7 +162,37 @@ describe("home screen Lampiran II section order", () => {
   });
   afterEach(cleanup);
 
-  it("orders banner before services, maklumat, news, announcements, RSS, schedule and gallery", () => {
+  it("plays the two categorized gallery videos in their own slots, ignoring photos and unrelated videos", () => {
+    const photo = { title: "PTSP", media_type: "image", thumbnail_path: null, file_path: null, embed_url: null };
+    const gallery = [
+      photo, photo, photo, photo,
+      { ...photo, title: "Berita", media_type: "video_upload", file_path: "/other.mp4" },
+      { ...photo, title: "Film", video_category: "zona_integritas", media_type: "youtube_embed", embed_url: "https://youtu.be/abcdefghijk" },
+      { ...photo, title: "Layanan", video_category: "ptsp", media_type: "video_upload", file_url: "https://example.org/ptsp.mp4" },
+    ];
+    const section = mapGallerySection({ gallery } as ApiHomepageResponse);
+    render(
+      <PublicTranslationProvider>
+        <HomeScreen data={{ ...homeData, ...section }} />
+      </PublicTranslationProvider>,
+    );
+    expect(screen.getByRole("heading", { name: "Video PTSP" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Video Pembangunan Zona Integritas" })).toBeInTheDocument();
+    const ptsp = screen.getByLabelText("Video PTSP");
+    expect(ptsp).toHaveAttribute("controls");
+    expect(ptsp).toHaveAttribute("src", "https://example.org/ptsp.mp4");
+    expect(screen.getByTitle("Video Pembangunan Zona Integritas")).toHaveAttribute(
+      "src", "https://www.youtube-nocookie.com/embed/abcdefghijk",
+    );
+    expect(screen.queryByText("Galeri Foto/Video")).toBeNull();
+  });
+
+  it("keeps both headings without broken players when sources are missing", () => {
+    renderRichHome();
+    expect(screen.getAllByText("Video belum tersedia.")).toHaveLength(2);
+  });
+
+  it("orders banner before services, maklumat, news, announcements, RSS, schedule and videos", () => {
     const { container } = renderRichHome();
 
     const order = [
@@ -171,7 +202,7 @@ describe("home screen Lampiran II section order", () => {
       ["pengumuman", ".home-announcements"],
       ["rss", ".home-rss-groups"],
       ["jadwal", ".home-schedule-section"],
-      ["galeri", ".media-grid"],
+      ["videos", ".home-videos"],
     ].map(([name, selector]) => {
       const node = container.querySelector(selector);
       if (!node) throw new Error(`home section "${name}" (${selector}) is missing`);

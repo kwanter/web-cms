@@ -4,6 +4,7 @@ namespace Tests\Feature\Api\V1\Admin;
 
 use App\Models\GalleryItem;
 use App\Models\User;
+use App\Services\HomepageService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -21,6 +22,41 @@ class GalleryCrudTest extends TestCase
             'role' => 'admin_it',
             'password' => bcrypt('password'),
         ]);
+    }
+
+    public function test_homepage_video_categories(): void
+    {
+        $this->actingAs($this->user, 'sanctum');
+        $payload = [
+            'title' => 'Film', 'media_type' => 'youtube_embed', 'is_active' => true,
+            'video_category' => 'ptsp', 'embed_url' => 'https://youtu.be/abcdefghijk',
+        ];
+        foreach ([['media_type' => 'image'], ['video_category' => 'unknown']] as $invalid) {
+            $this->postJson('/api/v1/admin/gallery', $invalid + $payload)
+                ->assertUnprocessable()->assertJsonValidationErrors('video_category');
+        }
+        $this->postJson('/api/v1/admin/gallery', $payload)->assertCreated()->assertJsonPath('video_category', 'ptsp');
+        $item = GalleryItem::firstOrFail();
+        GalleryItem::factory()->count(9)->create(['is_active' => true, 'is_featured' => true]);
+        $upload = GalleryItem::create([
+            'title' => 'Upload', 'media_type' => 'video_upload', 'is_active' => true,
+            'file_path' => 'film.mp4', 'video_category' => 'zona_integritas',
+        ]);
+        GalleryItem::create(['is_active' => false, 'is_featured' => true, 'title' => 'Hidden'] + $payload);
+        GalleryItem::create(['published_at' => now()->addDay(), 'is_featured' => true, 'title' => 'Future'] + $payload);
+        GalleryItem::create(['sort_order' => 10, 'title' => 'Second choice'] + $payload);
+
+        $videos = app(HomepageService::class)->make()['gallery'];
+        $this->assertCount(2, $videos);
+        $this->assertSame('Film', $videos[0]['title']);
+        $this->assertSame('ptsp', $videos[0]['video_category']);
+        $this->assertSame($upload->url, $videos[1]['file_url']);
+        $this->putJson("/api/v1/admin/gallery/{$item->id}", ['title' => 'Edited'])
+            ->assertOk()->assertJsonPath('video_category', 'ptsp');
+        $this->putJson("/api/v1/admin/gallery/{$item->id}", ['video_category' => null])
+            ->assertOk()->assertJsonPath('video_category', null);
+        $this->putJson("/api/v1/admin/gallery/{$upload->id}", ['media_type' => 'image'])
+            ->assertOk()->assertJsonPath('video_category', null);
     }
 
     public function test_can_list_gallery_items(): void

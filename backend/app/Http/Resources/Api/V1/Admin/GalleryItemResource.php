@@ -18,6 +18,7 @@ class GalleryItemResource extends JsonResource
             'id' => $this->id,
             'title' => $this->title,
             'media_type' => $this->media_type,
+            'video_category' => $this->resource->video_category,
             'file_path' => $this->file_path,
             'disk' => $this->disk,
             'thumbnail_path' => $this->thumbnail_path,

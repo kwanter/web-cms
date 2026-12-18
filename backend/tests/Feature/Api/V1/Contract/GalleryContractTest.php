@@ -44,7 +44,7 @@ class GalleryContractTest extends TestCase
                 'created_at', 'deleted_at', 'disk', 'embed_url', 'file_path', 'id',
                 'is_active', 'is_featured', 'media_file_id', 'media_type', 'mime_type',
                 'published_at', 'size', 'sort_order', 'source_post_id', 'thumbnail_path',
-                'title', 'trash_expires_at', 'updated_at', 'url',
+                'title', 'trash_expires_at', 'updated_at', 'url', 'video_category',
             ],
             $this->sortedKeys($item),
         );

@@ -19,6 +19,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Validation\Rule;
 use Symfony\Component\HttpFoundation\Response;
 use Throwable;
 
@@ -65,6 +66,10 @@ class GalleryController extends Controller
             'thumbnail_path' => $this->thumbnailPathRules(),
             'thumbnail_file' => ['nullable', 'file', 'mimes:jpg,jpeg,png,webp', 'mimetypes:image/jpeg,image/png,image/webp', 'extensions:jpg,jpeg,png,webp', 'max:2048'],
             'media_file_id' => $this->mediaFileIdRules($request, 'image'),
+            'video_category' => [
+                'nullable', Rule::in(GalleryItem::VIDEO_CATEGORIES),
+                Rule::prohibitedIf($request->input('media_type', 'image') === 'image'),
+            ],
             'source_post_id' => ['nullable', 'integer', 'exists:posts,id'],
             'is_featured' => ['nullable', 'boolean'],
             'published_at' => ['nullable', 'date'],
@@ -97,6 +102,7 @@ class GalleryController extends Controller
                 return GalleryItem::query()->create([
                     'title' => $validated['title'],
                     'media_type' => $validated['media_type'],
+                    'video_category' => $validated['video_category'] ?? null,
                     'is_active' => $validated['is_active'],
                     'embed_url' => $validated['embed_url'] ?? null,
                     'thumbnail_path' => $storedThumbnailPath ?? ($validated['thumbnail_path'] ?? null),
@@ -134,6 +140,10 @@ class GalleryController extends Controller
             'thumbnail_path' => $this->thumbnailPathRules(),
             'thumbnail_file' => ['nullable', 'file', 'mimes:jpg,jpeg,png,webp', 'mimetypes:image/jpeg,image/png,image/webp', 'extensions:jpg,jpeg,png,webp', 'max:2048'],
             'media_file_id' => $this->mediaFileIdRules($request, $gallery_item->media_type),
+            'video_category' => [
+                'nullable', Rule::in(GalleryItem::VIDEO_CATEGORIES),
+                Rule::prohibitedIf($request->input('media_type', $gallery_item->media_type) === 'image'),
+            ],
             'source_post_id' => ['nullable', 'integer', 'exists:posts,id'],
             'is_featured' => ['nullable', 'boolean'],
             'published_at' => ['nullable', 'date'],
@@ -154,6 +164,9 @@ class GalleryController extends Controller
                 $data = [
                     'title' => $validated['title'] ?? $gallery_item->title,
                     'media_type' => $validated['media_type'] ?? $gallery_item->media_type,
+                    'video_category' => ($validated['media_type'] ?? $gallery_item->media_type) === 'image'
+                        ? null
+                        : $request->input('video_category', $gallery_item->video_category),
                     'is_active' => $validated['is_active'] ?? $gallery_item->is_active,
                     'embed_url' => $validated['embed_url'] ?? $gallery_item->embed_url,
                     'thumbnail_path' => $validated['thumbnail_path'] ?? $gallery_item->thumbnail_path,

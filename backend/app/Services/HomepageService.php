@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Http\Resources\Api\V1\Public\PublicGalleryItemResource;
 use App\Http\Resources\Api\V1\Public\PublicSippScheduleResource;
 use App\Models\Application;
 use App\Models\CaseStatistic;
@@ -185,11 +186,20 @@ class HomepageService
     }
 
     /**
-     * @return Collection<int, GalleryItem>
+     * @return list<array<string, mixed>>
      */
-    public function gallerySection(): Collection
+    public function gallerySection(): array
     {
-        return GalleryItem::query()->public()->limit(8)->get();
+        $videos = [];
+        foreach (GalleryItem::VIDEO_CATEGORIES as $category) {
+            $item = GalleryItem::query()->public()->ofType('video')
+                ->where('video_category', $category)->latest('id')->first();
+            if ($item !== null) {
+                $videos[] = ['video_category' => $category] + PublicGalleryItemResource::make($item)->resolve();
+            }
+        }
+
+        return $videos;
     }
 
     /**

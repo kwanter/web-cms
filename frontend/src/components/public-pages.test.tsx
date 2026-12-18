@@ -63,7 +63,7 @@ describe("public page screens", () => {
           caseStatisticsHighlights: [{ label: "Perkara Masuk", value: "148", helper: "2026-03" }],
           caseStatisticsChart: [{ label: "Perkara Masuk", value: 148, helper: "2026-03" }],
           caseStatisticGroups: { keys: [], stats: {} },
-          galleryItems: [{ title: "Galeri", image: "/assets/quick-galeri.jpg" }],
+          galleryItems: [],
           rssItems: [{ title: "RSS Placeholder" }],
           youtubeItems: [
             {

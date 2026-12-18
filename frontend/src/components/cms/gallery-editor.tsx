@@ -27,6 +27,7 @@ import {
   resolveAdminAssetUrl,
   ValidationError,
 } from "@/lib/cms-admin-client";
+import { youtubePlayerUrl } from "@/lib/embed-hosts";
 import { captureVideoPoster } from "@/lib/video-poster";
 
 import type {
@@ -102,6 +103,7 @@ export default function GalleryEditor({ galleryId }: GalleryEditorProps) {
               return {
                 title: item.title,
                 media_type: item.media_type,
+                video_category: item.video_category,
                 embed_url: item.embed_url ?? "",
                 is_active: item.is_active,
                 sort_order: item.sort_order,
@@ -142,6 +144,7 @@ export default function GalleryEditor({ galleryId }: GalleryEditorProps) {
     setForm((prev) => ({
       ...prev,
       media_type: type,
+      video_category: type === "image" ? null : prev.video_category,
       // Clear embed_url when switching away from youtube
       embed_url: type !== "youtube_embed" ? "" : prev.embed_url,
     }));
@@ -233,6 +236,11 @@ export default function GalleryEditor({ galleryId }: GalleryEditorProps) {
       return;
     }
 
+    if (form.media_type === "youtube_embed" && form.video_category && !youtubePlayerUrl(form.embed_url ?? null)) {
+      setError("Masukkan tautan video YouTube yang valid.");
+      return;
+    }
+
     if (form.media_type === "youtube_embed" && !form.embed_url?.trim()) {
       setError("URL YouTube harus diisi untuk tipe YouTube Embed");
       return;
@@ -262,6 +270,7 @@ export default function GalleryEditor({ galleryId }: GalleryEditorProps) {
         const formData = new FormData();
         formData.append("title", form.title);
         formData.append("media_type", form.media_type);
+        formData.append("video_category", form.video_category ?? "");
         if (form.embed_url) formData.append("embed_url", form.embed_url);
         // Laravel boolean validation accepts integer 1/0 natively
         formData.append("is_active", form.is_active ? "1" : "0");
@@ -369,7 +378,7 @@ export default function GalleryEditor({ galleryId }: GalleryEditorProps) {
                   handleMediaTypeChange(val as MediaType)
                 }
               >
-                <SelectTrigger>
+                <SelectTrigger aria-label="Tipe Media">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -381,6 +390,31 @@ export default function GalleryEditor({ galleryId }: GalleryEditorProps) {
                 </SelectContent>
               </Select>
             </div>
+
+            {form.media_type !== "image" && (
+              <div className="space-y-2">
+                <Label htmlFor="video_category">Kategori video beranda</Label>
+                <select
+                  id="video_category"
+                  className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm"
+                  value={form.video_category ?? ""}
+                  onChange={(event) => {
+                    const value = event.target.value;
+                    setForm((prev) => ({
+                      ...prev,
+                      video_category: value === "ptsp" || value === "zona_integritas" ? value : null,
+                    }));
+                  }}
+                >
+                  <option value="">Tidak ditampilkan di beranda</option>
+                  <option value="ptsp">Video PTSP</option>
+                  <option value="zona_integritas">Video Pembangunan Zona Integritas</option>
+                </select>
+                <p className="text-xs text-muted-foreground">
+                  Beranda menampilkan satu video aktif per kategori sesuai urutan Galeri.
+                </p>
+              </div>
+            )}
 
             {/* YouTube embed URL */}
             {showEmbedField && (

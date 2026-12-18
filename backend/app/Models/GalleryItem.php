@@ -12,6 +12,7 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * @property int $id
+ * @property string|null $video_category
  * @property-read MediaFile|null $mediaFile
  */
 class GalleryItem extends Model
@@ -36,7 +37,10 @@ class GalleryItem extends Model
      */
     public const VIDEO_MEDIA_TYPES = ['video_upload', 'youtube_embed'];
 
+    public const VIDEO_CATEGORIES = ['ptsp', 'zona_integritas'];
+
     protected $fillable = [
+        'video_category',
         'title',
         'media_type',
         'file_path',

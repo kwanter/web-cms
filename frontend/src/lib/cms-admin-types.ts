@@ -276,6 +276,7 @@ export type AdminPostFormData = {
 // ── Admin Gallery Item ─────────────────────────────────────
 
 export type AdminGalleryItem = {
+  video_category?: import("./cms-types").VideoCategory | null;
   id: number;
   title: string;
   media_type: "image" | "video_upload" | "youtube_embed";
@@ -299,6 +300,7 @@ export type AdminGalleryItem = {
 };
 
 export type AdminGalleryFormData = {
+  video_category?: import("./cms-types").VideoCategory | null;
   title: string;
   media_type: "image" | "video_upload" | "youtube_embed";
   embed_url?: string;

@@ -182,6 +182,34 @@ describe("GalleryEditor", () => {
     expect(pushMock).toHaveBeenCalledWith("/cms/dashboard/gallery");
   });
 
+  it("rejects an invalid YouTube source for a homepage video", async () => {
+    const user = userEvent.setup();
+    render(<GalleryEditor />);
+    await user.type(screen.getByLabelText("Judul"), "Film");
+    await user.click(screen.getByRole("combobox", { name: "Tipe Media" }));
+    await user.click(await screen.findByRole("option", { name: "YouTube Embed" }));
+    await user.selectOptions(screen.getByLabelText("Kategori video beranda"), "zona_integritas");
+    await user.type(screen.getByLabelText("URL YouTube"), "https://example.org/watch?v=abcdefghijk");
+    await user.click(screen.getByRole("button", { name: "Simpan" }));
+    expect(await screen.findByText("Masukkan tautan video YouTube yang valid.")).toBeInTheDocument();
+    expect(adminCreate).not.toHaveBeenCalled();
+  });
+
+  it("loads and clears a YouTube homepage category", async () => {
+    vi.mocked(adminShow).mockResolvedValue({ data: {
+      ...gallery, media_type: "youtube_embed", video_category: "zona_integritas", embed_url: "https://youtu.be/abcdefghijk",
+    } });
+    const user = userEvent.setup();
+    render(<GalleryEditor galleryId={gallery.id} />);
+    const category = await screen.findByLabelText("Kategori video beranda");
+    expect(category).toHaveValue("zona_integritas");
+    await user.selectOptions(category, "");
+    await user.click(screen.getByRole("button", { name: "Simpan" }));
+    await waitFor(() => expect(adminUpdate).toHaveBeenCalledWith(
+      "admin/gallery", gallery.id, expect.objectContaining({ video_category: null }),
+    ));
+  });
+
   async function selectVideoUpload(user: ReturnType<typeof userEvent.setup>) {
     await user.click(screen.getByRole("combobox"));
     await user.click(
@@ -209,6 +237,7 @@ describe("GalleryEditor", () => {
 
     await user.type(screen.getByLabelText("Judul"), "Galeri Video");
     await selectVideoUpload(user);
+    await user.selectOptions(screen.getByLabelText("Kategori video beranda"), "ptsp");
 
     const video = new File(["video-bytes"], "clip.mp4", {
       type: "video/mp4",
@@ -227,6 +256,7 @@ describe("GalleryEditor", () => {
     expect(path).toBe("admin/gallery");
     const formData = formDataOf(vi.mocked(adminFormRequest));
     expect(formData.get("file")).toBe(video);
+    expect(formData.get("video_category")).toBe("ptsp");
     expect(formData.get("thumbnail_file")).toBe(poster);
   });
 
@@ -352,8 +382,9 @@ describe("GalleryEditor", () => {
     );
     await waitFor(() => expect(captureVideoPoster).toHaveBeenCalledOnce());
 
-    await user.click(screen.getByRole("combobox"));
+    await user.click(screen.getByRole("combobox", { name: "Tipe Media" }));
     await user.click(await screen.findByRole("option", { name: "Gambar" }));
+    expect(screen.queryByLabelText("Kategori video beranda")).toBeNull();
     const image = new File(["image"], "court.jpg", { type: "image/jpeg" });
     await user.upload(screen.getByLabelText("Gambar"), image);
 

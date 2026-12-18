@@ -53,6 +53,17 @@ export function toPrivacyEnhancedYoutubeEmbed(src: string | undefined): string |
   return url.toString();
 }
 
+export function youtubePlayerUrl(value: string | null): string | undefined {
+  if (!value || !isYoutubeEditorInputHost(value)) return;
+  const url = new URL(value.startsWith("//") ? `https:${value}` : value);
+  const id = url.hostname === "youtu.be"
+    ? url.pathname.slice(1)
+    : url.pathname === "/watch"
+      ? url.searchParams.get("v")
+      : url.pathname.match(/^\/(?:embed|shorts|live)\/([\w-]+)\/?$/)?.[1];
+  if (id && /^[\w-]{11}$/.test(id)) return `https://www.youtube-nocookie.com/embed/${id}`;
+}
+
 export function isYoutubeEditorInputHost(src: string | undefined): boolean {
   if (!src) return false;
 

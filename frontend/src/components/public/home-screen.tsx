@@ -32,7 +32,7 @@ import type {
   HomeScreenData,
   ListItem,
   MaklumatCard,
-  MediaCard,
+  HomepageVideo,
   TopicTab,
 } from "@/lib/cms-types";
 import type { PublicSupporting } from "@/lib/public-supporting";
@@ -180,19 +180,43 @@ function RssFeedGroups({ items, sources }: { items: ListItem[]; sources: string[
   );
 }
 
-function MediaGrid({ items }: { items: MediaCard[] }) {
+const videoSections = [
+  { category: "ptsp", title: "Video PTSP" },
+  { category: "zona_integritas", title: "Video Pembangunan Zona Integritas" },
+] as const;
+
+function HomeVideos({ items }: { items: HomepageVideo[] }) {
   return (
-    <div className="media-grid media-grid--large">
-      {items.map((item, index) => (
-        <CardWrapper
-          key={`gallery-${index}-${item.title}`}
-          href={item.href}
-          className="gallery-card"
-        >
-          <Image src={item.image} alt={item.title} fill sizes="25vw" />
-          <span>{item.title}</span>
-        </CardWrapper>
-      ))}
+    <div className="home-videos grid min-w-0 gap-4 lg:grid-cols-2">
+      {videoSections.map(({ category, title }) => {
+        const video = items.find((item) => item.category === category);
+        return (
+          <SurfaceCard key={category} title={title}>
+            {!video ? (
+              <p>Video belum tersedia.</p>
+            ) : video.type === "video_upload" ? (
+              <video
+                className="aspect-video w-full rounded-lg bg-black"
+                aria-label={title}
+                src={video.src}
+                poster={video.poster}
+                controls
+                playsInline
+                preload="metadata"
+              />
+            ) : (
+              <iframe
+                className="aspect-video w-full rounded-lg"
+                title={title}
+                src={video.src}
+                loading="lazy"
+                allow="encrypted-media; picture-in-picture; fullscreen"
+                allowFullScreen
+              />
+            )}
+          </SurfaceCard>
+        );
+      })}
     </div>
   );
 }
@@ -346,9 +370,7 @@ export function HomeScreen({
             </SurfaceCard>
           </div>
 
-          <SurfaceCard title="Galeri Foto/Video">
-            <MediaGrid items={data.galleryItems} />
-          </SurfaceCard>
+          <HomeVideos items={data.galleryItems} />
 
           <SurfaceCard title="Video terbaru kanal resmi">
             <YoutubeCarousel items={data.youtubeItems} />

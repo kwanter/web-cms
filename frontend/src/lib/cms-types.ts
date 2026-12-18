@@ -203,7 +203,7 @@ export type HomeScreenData = {
   caseStatisticsHighlights: StatItem[];
   caseStatisticsChart: ChartDatum[];
   caseStatisticGroups: GroupedStats;
-  galleryItems: MediaCard[];
+  galleryItems: HomepageVideo[];
   rssItems: ListItem[];
   youtubeItems: VideoCard[];
   scheduleItems: SippScheduleItem[];
@@ -454,7 +454,17 @@ export type ApiGalleryResponse = ApiPaginatedResponse<ApiGalleryItem> & {
   counts?: GalleryCounts;
 };
 
+export type VideoCategory = "ptsp" | "zona_integritas";
+
+export type HomepageVideo = {
+  category: VideoCategory;
+  src: string;
+  type: "video_upload" | "youtube_embed";
+  poster?: string;
+};
+
 export type ApiGalleryItem = {
+  video_category?: VideoCategory | null;
   title: string;
   file_path: string | null;
   /** Optional while cached public-gallery responses from the previous wire shape expire. */

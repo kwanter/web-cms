@@ -1,4 +1,4 @@
-import { toPrivacyEnhancedYoutubeEmbed } from "@/lib/embed-hosts";
+import { toPrivacyEnhancedYoutubeEmbed, youtubePlayerUrl } from "@/lib/embed-hosts";
 
 import {
   categoryRoute,
@@ -26,7 +26,7 @@ import type {
   GroupedStats,
   ListItem,
   MaklumatCard,
-  MediaCard,
+  HomepageVideo,
   PersonnelProfile,
   QuickLink,
   SidebarSlide,
@@ -122,20 +122,25 @@ export function mapStatisticsSection(homepage: ApiHomepageResponse | null): Stat
 // ── Gallery ─────────────────────────────────────────────────
 
 export type GallerySection = {
-  galleryItems: MediaCard[];
+  galleryItems: HomepageVideo[];
 };
 
 export function mapGallerySection(homepage: ApiHomepageResponse | null): GallerySection {
-  return {
-    galleryItems: (homepage?.gallery ?? []).slice(0, 4).map((item, index) => ({
-      title: item.title,
-      image: resolvePublicMedia(
-        item.thumbnail_path ?? item.file_path,
-        galleryFallbackImages[index % galleryFallbackImages.length],
-      ),
-      href: "/galeri",
-    })),
-  };
+  const galleryItems: HomepageVideo[] = [];
+  for (const item of homepage?.gallery ?? []) {
+    const category = item.video_category;
+    if (!category) continue;
+    if (item.media_type === "youtube_embed") {
+      const src = youtubePlayerUrl(item.embed_url);
+      if (src) galleryItems.push({ category, type: item.media_type, src });
+    } else if (item.media_type === "video_upload") {
+      const path = safeRemoteUrl(item.file_url?.trim() || item.file_path, { allowRelative: true });
+      const src = resolvePublicMedia(path, "");
+      const poster = resolvePublicMedia(item.thumbnail_path, "") || undefined;
+      if (src) galleryItems.push({ category, type: item.media_type, src, poster });
+    }
+  }
+  return { galleryItems };
 }
 
 // ── Integrations ────────────────────────────────────────────

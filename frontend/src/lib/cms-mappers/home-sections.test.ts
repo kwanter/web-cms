@@ -245,7 +245,23 @@ describe("mapStatisticsSection", () => {
 });
 
 describe("mapGallerySection", () => {
-  it("caps at four cards and falls back to a stock image", () => {
+  it("accepts YouTube watch links and ignores unsafe or uncategorized sources", () => {
+    const video = {
+      title: "Film", media_type: "youtube_embed", video_category: "ptsp" as const,
+      embed_url: "https://www.youtube.com/watch?v=abcdefghijk&list=test", file_path: null, thumbnail_path: null,
+    };
+    const section = mapGallerySection(emptyHomepage({ gallery: [
+      video,
+      { ...video, video_category: null },
+      { ...video, embed_url: "https://example.org/embed/abcdefghijk" },
+      { ...video, media_type: "video_upload", file_path: "javascript:alert(1)" },
+    ] }));
+    expect(section.galleryItems).toEqual([
+      { category: "ptsp", type: "youtube_embed", src: "https://www.youtube-nocookie.com/embed/abcdefghijk" },
+    ]);
+  });
+
+  it("excludes photos from homepage players", () => {
     const section = mapGallerySection(
       emptyHomepage({
         gallery: [1, 2, 3, 4, 5].map((i) => ({
@@ -259,9 +275,7 @@ describe("mapGallerySection", () => {
       }),
     );
 
-    expect(section.galleryItems).toHaveLength(4);
-    expect(section.galleryItems[0].image).toContain("/assets/");
-    expect(section.galleryItems.every((card) => card.href === "/galeri")).toBe(true);
+    expect(section.galleryItems).toEqual([]);
   });
 });
 
