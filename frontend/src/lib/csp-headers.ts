@@ -176,6 +176,8 @@ export function contentSecurityPolicy(
     mediaSrc.push(media);
   }
   if (scope === "cms") {
+    // Gallery poster capture loads the selected file into a local video element.
+    mediaSrc.push("blob:");
     if (media && !mediaSrc.includes(media)) mediaSrc.push(media);
     if (admin && !mediaSrc.includes(admin)) mediaSrc.push(admin);
   }

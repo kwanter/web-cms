@@ -206,6 +206,18 @@ describe("next.config host-scoped CSP matrix", () => {
     expect(sources(policy, "frame-src")).toContain(PUBLIC_MEDIA_ORIGIN);
   });
 
+  it("allows local video blobs for poster capture only on the CMS host", async () => {
+    const rules = await loadRules();
+    const path = "/cms/dashboard/gallery/new-single";
+    const cms = effectivePolicy(rules, CMS_HOST, path);
+
+    expect(sources(cms, "media-src")).toContain("blob:");
+    expect(sources(cms, "script-src")).not.toContain("blob:");
+    for (const host of [PUBLIC_HOST, "unknown.test"]) {
+      expect(sources(effectivePolicy(rules, host, path), "media-src")).not.toContain("blob:");
+    }
+  });
+
   it("allows the CMS host to preview public media and admin-API media", async () => {
     const rules = await loadRules();
     const policy = effectivePolicy(rules, CMS_HOST, "/cms/dashboard");
