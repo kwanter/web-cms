@@ -186,7 +186,12 @@ export class AdminApiError extends Error {
     public status: number,
     public data: AdminErrorResponse | null,
   ) {
-    super(data?.message ?? `API error ${status}`);
+    const message =
+      data?.message ??
+      (status === 413
+        ? "Ukuran berkas melebihi batas unggahan server (maksimal 100 MB)."
+        : `API error ${status}`);
+    super(message);
     this.name = "AdminApiError";
   }
 }
@@ -412,6 +417,7 @@ export async function adminFormRequest<T>(
     searchParams?: Record<string, string | number | undefined>;
     headers?: Record<string, string>;
     timeoutMs?: number;
+    signal?: AbortSignal;
   },
 ): Promise<T> {
   const baseUrl = ADMIN_API_BASE.endsWith("/")
@@ -448,6 +454,7 @@ export async function adminFormRequest<T>(
         body: options.formData,
       },
       options.timeoutMs ?? ADMIN_FORM_TIMEOUT_MS,
+      options.signal,
     );
   } catch (error) {
     if (SHOULD_LOG_ERRORS) {

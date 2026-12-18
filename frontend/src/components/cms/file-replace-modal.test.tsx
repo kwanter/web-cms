@@ -262,4 +262,38 @@ describe("FileReplaceModal local preview", () => {
 
     expect(screen.queryByRole("alert")).toBeNull();
   });
+
+  it("reports upload progress and rejects replacements above 100 MiB client-side", async () => {
+    const pending = deferredReplace();
+    vi.mocked(replaceMediaFile).mockReturnValueOnce(pending.promise);
+
+    const user = userEvent.setup();
+    render(renderModal());
+
+    const input = screen.getByLabelText("Berkas Baru");
+    const huge = new File(["x"], "huge.mp4", { type: "video/mp4" });
+    Object.defineProperty(huge, "size", { value: 100 * 1024 * 1024 + 1 });
+
+    await user.upload(input, huge);
+    await user.click(screen.getByRole("button", { name: "Ganti" }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("100 MB");
+    expect(replaceMediaFile).not.toHaveBeenCalled();
+
+    const valid = new File(["x"], "ok.png", { type: "image/png" });
+    await user.upload(input, valid);
+    await user.click(screen.getByRole("button", { name: "Ganti" }));
+    await waitFor(() => expect(replaceMediaFile).toHaveBeenCalledTimes(1));
+
+    const onProgress = vi.mocked(replaceMediaFile).mock.calls[0]?.[3]?.onProgress;
+    expect(onProgress).toBeTypeOf("function");
+    await act(async () => {
+      onProgress?.(64);
+    });
+    expect(document.querySelector('[role="progressbar"]')).toHaveAttribute("aria-valuenow", "64");
+
+    await act(async () => {
+      pending.resolve(undefined);
+    });
+  });
 });

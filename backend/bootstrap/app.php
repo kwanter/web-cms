@@ -64,6 +64,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $register('database:backup')->dailyAt('01:30');
 
         $register('posts:cleanup-temp')->everyFiveMinutes();
+        $register('media:cleanup-chunked-uploads')->hourly();
         $register('updater:auto-check')->everySixHours()->when(fn () => (bool) config('updater.enabled'));
     })
     ->withMiddleware(function (Middleware $middleware): void {

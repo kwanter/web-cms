@@ -118,6 +118,12 @@ class AppServiceProvider extends ServiceProvider
         });
 
         RateLimiter::for('api', function (object $request): Limit {
+            if ($request instanceof Request
+                && $request->is('api/v1/admin/media-files/uploads/*/chunks/*')
+                && $request->user() !== null) {
+                return Limit::perMinute(240)->by($request->user()->id.'|'.$request->ip());
+            }
+
             return Limit::perMinute(60)->by($request->ip());
         });
 

@@ -1,9 +1,26 @@
 import {
+  CHUNK_UPLOAD_THRESHOLD_BYTES,
+  MAX_MEDIA_UPLOAD_BYTES,
+  type ChunkUploadContext,
+  type ChunkUploadOptions,
+  uploadFileChunked,
+  validateMediaUploadSize,
+} from "./chunked-upload";
+import {
   adminBlobRequest,
   adminBytesRequest,
   adminFormRequest,
   adminRequest,
 } from "./core";
+
+export {
+  CHUNK_UPLOAD_THRESHOLD_BYTES,
+  MAX_MEDIA_UPLOAD_BYTES,
+  type ChunkUploadContext,
+  type ChunkUploadOptions,
+  uploadFileChunked,
+  validateMediaUploadSize,
+};
 
 import type {
   AdminErrorResponse,
@@ -48,14 +65,28 @@ export async function getMediaFile(id: number): Promise<AdminResourceResponse<Ad
   return adminRequest<AdminResourceResponse<AdminMediaFile>>(`admin/media-files/${id}`);
 }
 
-export async function uploadMediaFile(file: File): Promise<AdminMediaFile> {
+export async function uploadMediaFile(
+  file: File,
+  options?: { onProgress?: (percent: number) => void; signal?: AbortSignal },
+): Promise<AdminMediaFile> {
+  validateMediaUploadSize(file);
+
+  if (file.size > CHUNK_UPLOAD_THRESHOLD_BYTES) {
+    return uploadFileChunked(file, {
+      context: "library",
+      onProgress: options?.onProgress,
+      signal: options?.signal,
+    });
+  }
+
   const formData = new FormData();
   formData.append("file", file);
 
   const res = await adminFormRequest<AdminResourceResponse<AdminMediaFile>>(
     "admin/media-files",
-    { formData },
+    { formData, signal: options?.signal },
   );
+  options?.onProgress?.(100);
   return res.data;
 }
 
@@ -195,12 +226,34 @@ export async function renameMediaFile(id: number, filename: string): Promise<voi
   });
 }
 
-export async function replaceMediaFile(id: number, file: File, keepMetadata: boolean): Promise<void> {
+export async function replaceMediaFile(
+  id: number,
+  file: File,
+  keepMetadata: boolean,
+  options?: { onProgress?: (percent: number) => void; signal?: AbortSignal },
+): Promise<void> {
+  validateMediaUploadSize(file);
+
+  if (file.size > CHUNK_UPLOAD_THRESHOLD_BYTES) {
+    await uploadFileChunked(file, {
+      context: "replace",
+      replaceMediaFileId: id,
+      keepMetadata,
+      onProgress: options?.onProgress,
+      signal: options?.signal,
+    });
+    return;
+  }
+
   const formData = new FormData();
   formData.append('file', file);
   formData.append('keep_metadata', keepMetadata.toString());
 
-  await adminFormRequest<void>(`admin/media-files/${id}/replace`, { formData });
+  await adminFormRequest<void>(`admin/media-files/${id}/replace`, {
+    formData,
+    signal: options?.signal,
+  });
+  options?.onProgress?.(100);
 }
 
 export async function downloadMediaFile(id: number, filename: string): Promise<void> {

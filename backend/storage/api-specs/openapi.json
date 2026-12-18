@@ -2699,6 +2699,362 @@
                 "security": []
             }
         },
+        "/admin/media-files/uploads": {
+            "post": {
+                "operationId": "chunkedMediaUpload.init",
+                "tags": [
+                    "ChunkedMediaUpload"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "filename": {
+                                        "type": "string",
+                                        "maxLength": 255
+                                    },
+                                    "size": {
+                                        "type": "integer",
+                                        "minimum": 1,
+                                        "maximum": 104857600
+                                    },
+                                    "context": {
+                                        "type": "string",
+                                        "enum": [
+                                            "library",
+                                            "gallery",
+                                            "gallery_batch",
+                                            "replace"
+                                        ]
+                                    },
+                                    "replace_media_file_id": {
+                                        "type": [
+                                            "integer",
+                                            "null"
+                                        ]
+                                    }
+                                },
+                                "required": [
+                                    "filename",
+                                    "size",
+                                    "context"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "upload_id": {
+                                                    "type": "string"
+                                                },
+                                                "chunk_size": {
+                                                    "type": "integer"
+                                                },
+                                                "total_chunks": {
+                                                    "type": "integer"
+                                                },
+                                                "max_file_size": {
+                                                    "type": "integer",
+                                                    "const": 104857600
+                                                },
+                                                "expires_at": {
+                                                    "type": "string"
+                                                }
+                                            },
+                                            "required": [
+                                                "upload_id",
+                                                "chunk_size",
+                                                "total_chunks",
+                                                "max_file_size",
+                                                "expires_at"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/admin/media-files/uploads/{uploadId}/chunks/{chunkIndex}": {
+            "post": {
+                "operationId": "chunkedMediaUpload.uploadChunk",
+                "tags": [
+                    "ChunkedMediaUpload"
+                ],
+                "parameters": [
+                    {
+                        "name": "uploadId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "chunkIndex",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "multipart/form-data": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "chunk": {
+                                        "type": "string",
+                                        "format": "binary",
+                                        "contentMediaType": "application/octet-stream"
+                                    }
+                                },
+                                "required": [
+                                    "chunk"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "upload_id": {
+                                                    "type": "string"
+                                                },
+                                                "chunk_index": {
+                                                    "type": "integer"
+                                                },
+                                                "received_bytes": {
+                                                    "type": "integer"
+                                                }
+                                            },
+                                            "required": [
+                                                "upload_id",
+                                                "chunk_index",
+                                                "received_bytes"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/admin/media-files/uploads/{uploadId}/complete": {
+            "post": {
+                "operationId": "chunkedMediaUpload.complete",
+                "tags": [
+                    "ChunkedMediaUpload"
+                ],
+                "parameters": [
+                    {
+                        "name": "uploadId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "alt_text": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "maxLength": 255
+                                    },
+                                    "description": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "maxLength": 1000
+                                    },
+                                    "sync_to_gallery": {
+                                        "type": [
+                                            "boolean",
+                                            "null"
+                                        ]
+                                    },
+                                    "gallery_title": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "maxLength": 255
+                                    },
+                                    "keep_metadata": {
+                                        "type": [
+                                            "boolean",
+                                            "null"
+                                        ]
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "`MediaFileResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/MediaFileResource"
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "const": "File replaced"
+                                        },
+                                        "file": {
+                                            "$ref": "#/components/schemas/MediaFile"
+                                        }
+                                    },
+                                    "required": [
+                                        "message",
+                                        "file"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/admin/media-files/uploads/{uploadId}": {
+            "delete": {
+                "operationId": "chunkedMediaUpload.abort",
+                "tags": [
+                    "ChunkedMediaUpload"
+                ],
+                "parameters": [
+                    {
+                        "name": "uploadId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "No content"
+                    },
+                    "404": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "const": "Upload session not found."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
         "/admin/collections": {
             "get": {
                 "operationId": "collection.index",
@@ -3963,7 +4319,7 @@
                                         ],
                                         "format": "binary",
                                         "contentMediaType": "application/octet-stream",
-                                        "description": "Maximum file size: 51200 kilobytes."
+                                        "description": "Maximum file size: 102400 kilobytes."
                                     }
                                 },
                                 "required": [
@@ -4147,7 +4503,7 @@
                                         ],
                                         "format": "binary",
                                         "contentMediaType": "application/octet-stream",
-                                        "description": "Maximum file size: 51200 kilobytes."
+                                        "description": "Maximum file size: 102400 kilobytes."
                                     }
                                 }
                             }
@@ -4255,7 +4611,7 @@
                                             "type": "string",
                                             "format": "binary",
                                             "contentMediaType": "application/octet-stream",
-                                            "description": "Maximum file size: 51200 kilobytes."
+                                            "description": "Maximum file size: 102400 kilobytes."
                                         },
                                         "minItems": 1,
                                         "maxItems": 20
@@ -7353,7 +7709,7 @@
                                         "type": "string",
                                         "format": "binary",
                                         "contentMediaType": "application/octet-stream",
-                                        "description": "Maximum file size: 51200 kilobytes."
+                                        "description": "Maximum file size: 102400 kilobytes."
                                     },
                                     "alt_text": {
                                         "type": [
@@ -13922,11 +14278,19 @@
                     "classification": {
                         "type": "string"
                     },
-                    "sipp_classification_id": {
+                    "created_at": {
                         "type": [
-                            "integer",
+                            "string",
                             "null"
-                        ]
+                        ],
+                        "format": "date-time"
+                    },
+                    "updated_at": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "format": "date-time"
                     },
                     "sisa_bulan_lalu": {
                         "type": "integer"
@@ -13946,19 +14310,11 @@
                     "sisa": {
                         "type": "integer"
                     },
-                    "created_at": {
+                    "sipp_classification_id": {
                         "type": [
-                            "string",
+                            "integer",
                             "null"
-                        ],
-                        "format": "date-time"
-                    },
-                    "updated_at": {
-                        "type": [
-                            "string",
-                            "null"
-                        ],
-                        "format": "date-time"
+                        ]
                     }
                 },
                 "required": [
@@ -13966,15 +14322,15 @@
                     "period",
                     "case_type",
                     "classification",
-                    "sipp_classification_id",
+                    "created_at",
+                    "updated_at",
                     "sisa_bulan_lalu",
                     "perkara_masuk",
                     "putus",
                     "minutasi",
                     "belum_minutasi",
                     "sisa",
-                    "created_at",
-                    "updated_at"
+                    "sipp_classification_id"
                 ],
                 "title": "CaseStatistic"
             },
@@ -14618,6 +14974,26 @@
                     "path": {
                         "type": "string"
                     },
+                    "uploaded_by": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ]
+                    },
+                    "created_at": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "format": "date-time"
+                    },
+                    "updated_at": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "format": "date-time"
+                    },
                     "alt_text": {
                         "type": [
                             "string",
@@ -14646,26 +15022,6 @@
                             "null"
                         ],
                         "format": "date-time"
-                    },
-                    "uploaded_by": {
-                        "type": [
-                            "integer",
-                            "null"
-                        ]
-                    },
-                    "created_at": {
-                        "type": [
-                            "string",
-                            "null"
-                        ],
-                        "format": "date-time"
-                    },
-                    "updated_at": {
-                        "type": [
-                            "string",
-                            "null"
-                        ],
-                        "format": "date-time"
                     }
                 },
                 "required": [
@@ -14676,14 +15032,14 @@
                     "size",
                     "disk",
                     "path",
+                    "uploaded_by",
+                    "created_at",
+                    "updated_at",
                     "alt_text",
                     "description",
                     "is_favorite",
                     "deleted_at",
-                    "trash_expires_at",
-                    "uploaded_by",
-                    "created_at",
-                    "updated_at"
+                    "trash_expires_at"
                 ],
                 "title": "MediaFile"
             },
@@ -15010,13 +15366,6 @@
                             "null"
                         ]
                     },
-                    "media_items": {
-                        "type": [
-                            "array",
-                            "null"
-                        ],
-                        "items": {}
-                    },
                     "post_type": {
                         "type": "string"
                     },
@@ -15056,9 +15405,6 @@
                     "is_featured": {
                         "type": "boolean"
                     },
-                    "pdf_viewer_enabled": {
-                        "type": "boolean"
-                    },
                     "seo_title": {
                         "type": [
                             "string",
@@ -15072,16 +15418,6 @@
                         ]
                     },
                     "published_at": {
-                        "type": [
-                            "string",
-                            "null"
-                        ],
-                        "format": "date-time"
-                    },
-                    "is_temporary": {
-                        "type": "boolean"
-                    },
-                    "temp_expires_at": {
                         "type": [
                             "string",
                             "null"
@@ -15108,6 +15444,26 @@
                             "null"
                         ],
                         "format": "date-time"
+                    },
+                    "is_temporary": {
+                        "type": "boolean"
+                    },
+                    "temp_expires_at": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "format": "date-time"
+                    },
+                    "media_items": {
+                        "type": [
+                            "array",
+                            "null"
+                        ],
+                        "items": {}
+                    },
+                    "pdf_viewer_enabled": {
+                        "type": "boolean"
                     }
                 },
                 "required": [
@@ -15116,7 +15472,6 @@
                     "slug",
                     "excerpt",
                     "content",
-                    "media_items",
                     "post_type",
                     "type_category",
                     "status",
@@ -15126,15 +15481,16 @@
                     "video_url",
                     "sync_to_gallery",
                     "is_featured",
-                    "pdf_viewer_enabled",
                     "seo_title",
                     "seo_description",
                     "published_at",
-                    "is_temporary",
-                    "temp_expires_at",
                     "created_at",
                     "updated_at",
-                    "deleted_at"
+                    "deleted_at",
+                    "is_temporary",
+                    "temp_expires_at",
+                    "media_items",
+                    "pdf_viewer_enabled"
                 ],
                 "title": "Post"
             },
@@ -15789,19 +16145,6 @@
                             }
                         ]
                     },
-                    "max_score": {
-                        "anyOf": [
-                            {
-                                "type": "string"
-                            },
-                            {
-                                "type": "number"
-                            },
-                            {
-                                "type": "null"
-                            }
-                        ]
-                    },
                     "link_detail": {
                         "type": [
                             "string",
@@ -15814,7 +16157,27 @@
                             "null"
                         ]
                     },
+                    "created_at": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "format": "date-time"
+                    },
+                    "updated_at": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "format": "date-time"
+                    },
                     "respondents_total": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ]
+                    },
+                    "respondents_male": {
                         "type": [
                             "integer",
                             "null"
@@ -15892,25 +16255,18 @@
                             "null"
                         ]
                     },
-                    "respondents_male": {
-                        "type": [
-                            "integer",
-                            "null"
+                    "max_score": {
+                        "anyOf": [
+                            {
+                                "type": "string"
+                            },
+                            {
+                                "type": "number"
+                            },
+                            {
+                                "type": "null"
+                            }
                         ]
-                    },
-                    "created_at": {
-                        "type": [
-                            "string",
-                            "null"
-                        ],
-                        "format": "date-time"
-                    },
-                    "updated_at": {
-                        "type": [
-                            "string",
-                            "null"
-                        ],
-                        "format": "date-time"
                     }
                 },
                 "required": [
@@ -15918,10 +16274,12 @@
                     "survey_type",
                     "period",
                     "score",
-                    "max_score",
                     "link_detail",
                     "summary",
+                    "created_at",
+                    "updated_at",
                     "respondents_total",
+                    "respondents_male",
                     "respondents_female",
                     "edu_tidak_sekolah",
                     "edu_sd",
@@ -15934,9 +16292,7 @@
                     "edu_s1",
                     "edu_s2",
                     "edu_s3",
-                    "respondents_male",
-                    "created_at",
-                    "updated_at"
+                    "max_score"
                 ],
                 "title": "Survey"
             },

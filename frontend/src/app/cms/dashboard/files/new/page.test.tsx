@@ -193,4 +193,27 @@ describe("NewFilePage local previews", () => {
     expect(uploadMediaFile).toHaveBeenCalledTimes(1);
     expect(screen.getAllByText("Selesai")).toHaveLength(1);
   });
+
+  it("updates upload progress and shows specific error message on failure", async () => {
+    const deferred = deferredUpload();
+    vi.mocked(uploadMediaFile).mockReturnValueOnce(deferred.promise);
+
+    const user = userEvent.setup();
+    const { container } = render(<NewFilePage />);
+    await user.upload(picker(container), [png]);
+    await user.click(screen.getByRole("button", { name: "Unggah Semua" }));
+
+    const progressCallback = vi.mocked(uploadMediaFile).mock.calls[0]?.[1]?.onProgress;
+    expect(progressCallback).toBeTypeOf("function");
+
+    await act(async () => {
+      progressCallback?.(55);
+    });
+    expect(screen.getByRole("progressbar")).toHaveAttribute("aria-valuenow", "55");
+
+    await act(async () => {
+      deferred.reject(new Error("Ukuran berkas melebihi batas maksimal 100 MB."));
+    });
+    expect(await screen.findByText("Ukuran berkas melebihi batas maksimal 100 MB.")).toBeInTheDocument();
+  });
 });

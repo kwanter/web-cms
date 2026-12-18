@@ -56,7 +56,7 @@ class MediaFileController extends Controller
             'file' => [
                 'required',
                 'file',
-                'max:51200',
+                'max:'.AllowedUploads::MAX_MEDIA_UPLOAD_KB,
                 ...AllowedUploads::rules('library'),
             ],
             'alt_text' => ['nullable', 'string', 'max:255'],

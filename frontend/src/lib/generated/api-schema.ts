@@ -507,6 +507,70 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/admin/media-files/uploads": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["chunkedMediaUpload.init"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/media-files/uploads/{uploadId}/chunks/{chunkIndex}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["chunkedMediaUpload.uploadChunk"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/media-files/uploads/{uploadId}/complete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["chunkedMediaUpload.complete"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/media-files/uploads/{uploadId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: operations["chunkedMediaUpload.abort"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/collections": {
         parameters: {
             query?: never;
@@ -2047,17 +2111,17 @@ export interface components {
             period: string;
             case_type: string;
             classification: string;
-            sipp_classification_id: number | null;
+            /** Format: date-time */
+            created_at: string | null;
+            /** Format: date-time */
+            updated_at: string | null;
             sisa_bulan_lalu: number;
             perkara_masuk: number;
             putus: number;
             minutasi: number;
             belum_minutasi: number;
             sisa: number;
-            /** Format: date-time */
-            created_at: string | null;
-            /** Format: date-time */
-            updated_at: string | null;
+            sipp_classification_id: number | null;
         };
         /** CaseStatisticResource */
         CaseStatisticResource: {
@@ -2218,6 +2282,11 @@ export interface components {
             size: number;
             disk: string;
             path: string;
+            uploaded_by: number | null;
+            /** Format: date-time */
+            created_at: string | null;
+            /** Format: date-time */
+            updated_at: string | null;
             alt_text: string | null;
             description: string | null;
             is_favorite: boolean;
@@ -2225,11 +2294,6 @@ export interface components {
             deleted_at: string | null;
             /** Format: date-time */
             trash_expires_at: string | null;
-            uploaded_by: number | null;
-            /** Format: date-time */
-            created_at: string | null;
-            /** Format: date-time */
-            updated_at: string | null;
         };
         /** MediaFileResource */
         MediaFileResource: {
@@ -2307,7 +2371,6 @@ export interface components {
             slug: string;
             excerpt: string | null;
             content: string | null;
-            media_items: unknown[] | null;
             post_type: string;
             type_category: string | null;
             status: string;
@@ -2317,20 +2380,21 @@ export interface components {
             video_url: string | null;
             sync_to_gallery: boolean;
             is_featured: boolean;
-            pdf_viewer_enabled: boolean;
             seo_title: string | null;
             seo_description: string | null;
             /** Format: date-time */
             published_at: string | null;
-            is_temporary: boolean;
-            /** Format: date-time */
-            temp_expires_at: string | null;
             /** Format: date-time */
             created_at: string | null;
             /** Format: date-time */
             updated_at: string | null;
             /** Format: date-time */
             deleted_at: string | null;
+            is_temporary: boolean;
+            /** Format: date-time */
+            temp_expires_at: string | null;
+            media_items: unknown[] | null;
+            pdf_viewer_enabled: boolean;
         };
         /** PostResource */
         PostResource: {
@@ -2478,10 +2542,14 @@ export interface components {
             survey_type: string;
             period: string;
             score: string | number | null;
-            max_score: string | number | null;
             link_detail: string | null;
             summary: string | null;
+            /** Format: date-time */
+            created_at: string | null;
+            /** Format: date-time */
+            updated_at: string | null;
             respondents_total: number | null;
+            respondents_male: number | null;
             respondents_female: number | null;
             edu_tidak_sekolah: number | null;
             edu_sd: number | null;
@@ -2494,11 +2562,7 @@ export interface components {
             edu_s1: number | null;
             edu_s2: number | null;
             edu_s3: number | null;
-            respondents_male: number | null;
-            /** Format: date-time */
-            created_at: string | null;
-            /** Format: date-time */
-            updated_at: string | null;
+            max_score: string | number | null;
         };
         /** SurveyResource */
         SurveyResource: {
@@ -3930,6 +3994,167 @@ export interface operations {
             };
         };
     };
+    "chunkedMediaUpload.init": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    filename: string;
+                    size: number;
+                    /** @enum {string} */
+                    context: "library" | "gallery" | "gallery_batch" | "replace";
+                    replace_media_file_id?: number | null;
+                };
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            upload_id: string;
+                            chunk_size: number;
+                            total_chunks: number;
+                            /** @constant */
+                            max_file_size: 104857600;
+                            expires_at: string;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "chunkedMediaUpload.uploadChunk": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                uploadId: string;
+                chunkIndex: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": {
+                    /** Format: binary */
+                    chunk: string;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            upload_id: string;
+                            chunk_index: number;
+                            received_bytes: number;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "chunkedMediaUpload.complete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                uploadId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": {
+                    alt_text?: string | null;
+                    description?: string | null;
+                    sync_to_gallery?: boolean | null;
+                    gallery_title?: string | null;
+                    keep_metadata?: boolean | null;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        message: "File replaced";
+                        file: components["schemas"]["MediaFile"];
+                    };
+                };
+            };
+            /** @description `MediaFileResource` */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["MediaFileResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "chunkedMediaUpload.abort": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                uploadId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["AuthenticationException"];
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        message: "Upload session not found.";
+                    };
+                };
+            };
+        };
+    };
     "collection.index": {
         parameters: {
             query?: never;
@@ -4466,7 +4691,7 @@ export interface operations {
                     sort_order?: number | null;
                     /**
                      * Format: binary
-                     * @description Maximum file size: 51200 kilobytes.
+                     * @description Maximum file size: 102400 kilobytes.
                      */
                     file?: string | null;
                 };
@@ -4548,7 +4773,7 @@ export interface operations {
                     sort_order?: number | null;
                     /**
                      * Format: binary
-                     * @description Maximum file size: 51200 kilobytes.
+                     * @description Maximum file size: 102400 kilobytes.
                      */
                     file?: string | null;
                 };
@@ -5821,7 +6046,7 @@ export interface operations {
                 "multipart/form-data": {
                     /**
                      * Format: binary
-                     * @description Maximum file size: 51200 kilobytes.
+                     * @description Maximum file size: 102400 kilobytes.
                      */
                     file: string;
                     alt_text?: string | null;

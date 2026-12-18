@@ -16,6 +16,7 @@ vi.mock("@/lib/cms-admin-client", async () => {
     ...actual,
     adminFormRequest: vi.fn(),
     adminRequest: vi.fn(),
+    uploadFileChunked: vi.fn(),
   };
 });
 
@@ -49,7 +50,13 @@ vi.mock("@/components/cms/media-library-browser", () => ({
     ) : null,
 }));
 
-import { adminFormRequest, adminRequest } from "@/lib/cms-admin-client";
+import {
+  adminFormRequest,
+  adminRequest,
+  CHUNK_UPLOAD_THRESHOLD_BYTES,
+  MAX_MEDIA_UPLOAD_BYTES,
+  uploadFileChunked,
+} from "@/lib/cms-admin-client";
 
 import GalleryBatchEditor from "./gallery-batch-editor";
 
@@ -66,6 +73,7 @@ describe("GalleryBatchEditor local preview lifetime", () => {
     pushMock.mockClear();
     vi.mocked(adminFormRequest).mockReset();
     vi.mocked(adminRequest).mockReset();
+    vi.mocked(uploadFileChunked).mockReset();
     minted = 0;
     createObjectURL = vi.fn(() => {
       minted += 1;
@@ -207,5 +215,71 @@ describe("GalleryBatchEditor local preview lifetime", () => {
       await pending.promise;
     });
     await waitFor(() => expect(pushMock).toHaveBeenCalledTimes(1));
+  });
+
+  it("uploads large batch files sequentially via chunked upload and creates gallery items", async () => {
+    vi.mocked(uploadFileChunked).mockResolvedValue({
+      id: 301,
+      filename: "clip.mp4",
+      original_name: "clip.mp4",
+      mime_type: "video/mp4",
+      size: CHUNK_UPLOAD_THRESHOLD_BYTES + 100,
+      disk: "public",
+      path: "media/clip.mp4",
+      url: "/storage/media/clip.mp4",
+      is_favorite: false,
+      uploaded_by: 1,
+      created_at: "2026-12-18T00:00:00Z",
+      updated_at: "2026-12-18T00:00:00Z",
+    });
+    vi.mocked(adminRequest).mockResolvedValue({ data: {} });
+
+    const user = userEvent.setup();
+    render(<GalleryBatchEditor />);
+
+    const bigVideo = new File(["video"], "clip.mp4", { type: "video/mp4" });
+    Object.defineProperty(bigVideo, "size", {
+      value: CHUNK_UPLOAD_THRESHOLD_BYTES + 100,
+    });
+
+    await user.type(screen.getByLabelText(/Judul/), "Batch Besar");
+    await user.upload(screen.getByLabelText("Tambah File"), bigVideo);
+    await user.click(screen.getByRole("button", { name: /Simpan/ }));
+
+    await waitFor(() => expect(uploadFileChunked).toHaveBeenCalledTimes(1));
+    expect(uploadFileChunked).toHaveBeenCalledWith(
+      bigVideo,
+      expect.objectContaining({ context: "gallery_batch" }),
+    );
+    await waitFor(() => expect(adminRequest).toHaveBeenCalledTimes(1));
+    expect(adminRequest).toHaveBeenCalledWith(
+      "admin/gallery",
+      expect.objectContaining({
+        method: "POST",
+        body: expect.objectContaining({
+          media_type: "video_upload",
+          media_file_id: 301,
+        }),
+      }),
+    );
+    expect(adminFormRequest).not.toHaveBeenCalled();
+  });
+
+  it("rejects oversized files above 100 MiB client-side", async () => {
+    const user = userEvent.setup();
+    render(<GalleryBatchEditor />);
+
+    const hugeFile = new File(["x"], "huge.mp4", { type: "video/mp4" });
+    Object.defineProperty(hugeFile, "size", {
+      value: MAX_MEDIA_UPLOAD_BYTES + 1,
+    });
+
+    await user.type(screen.getByLabelText(/Judul/), "Batch Oversize");
+    await user.upload(screen.getByLabelText("Tambah File"), hugeFile);
+    await user.click(screen.getByRole("button", { name: /Simpan/ }));
+
+    expect(await screen.findByText(/melebihi batas maksimal 100 MB/i)).toBeInTheDocument();
+    expect(uploadFileChunked).not.toHaveBeenCalled();
+    expect(adminFormRequest).not.toHaveBeenCalled();
   });
 });

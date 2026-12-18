@@ -110,16 +110,27 @@ export default function NewFilePage() {
   const uploadFile = async ({ file, id }: FileItem) => {
     try {
       setFiles((prev) =>
-        prev.map((item) => (item.id === id ? { ...item, progress: 10 } : item))
+        prev.map((item) => (item.id === id ? { ...item, progress: 5 } : item))
       );
-      await uploadMediaFile(file);
+      await uploadMediaFile(file, {
+        onProgress: (progress) => {
+          if (!activeItemIds.current.has(id)) return;
+          setFiles((prev) =>
+            prev.map((item) => (item.id === id ? { ...item, progress } : item))
+          );
+        },
+      });
+      if (!activeItemIds.current.has(id)) return;
       setFiles((prev) =>
         prev.map((item) => (item.id === id ? { ...item, progress: 100, completed: true } : item))
       );
-    } catch {
+    } catch (caught) {
+      if (!activeItemIds.current.has(id)) return;
+      const message =
+        caught instanceof Error && caught.message ? caught.message : "Gagal mengunggah";
       setFiles((prev) =>
         prev.map((item) =>
-          item.id === id ? { ...item, error: "Gagal mengunggah", progress: 0 } : item
+          item.id === id ? { ...item, error: message, progress: 0 } : item
         )
       );
     }

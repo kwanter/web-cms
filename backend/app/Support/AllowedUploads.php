@@ -11,6 +11,17 @@ namespace App\Support;
  */
 final class AllowedUploads
 {
+    public const MAX_MEDIA_UPLOAD_KB = 102400; // 100 MiB
+
+    public const MAX_MEDIA_UPLOAD_BYTES = self::MAX_MEDIA_UPLOAD_KB * 1024;
+
+    public const DEFAULT_CHUNK_BYTES = 5 * 1024 * 1024;
+
+    public const MIN_CHUNK_BYTES = 512 * 1024;
+
+    /** @var list<string> */
+    public const REPLACE_EXTENSIONS = ['jpg', 'jpeg', 'png', 'gif', 'webp', 'mp4', 'pdf', 'doc', 'docx'];
+
     /** @var array<string, array{mimes: string, mimetypes: string}> */
     private const SETS = [
         'image' => [
@@ -46,5 +57,36 @@ final class AllowedUploads
         $mimetypes = $allowMov ? $set['mimetypes'].',video/quicktime' : $set['mimetypes'];
 
         return ['mimes:'.$mimes, 'mimetypes:'.$mimetypes];
+    }
+
+    /**
+     * @return list<string>
+     */
+    public static function extensions(string $kind, bool $allowMov = false): array
+    {
+        $set = self::SETS[$kind] ?? throw new \InvalidArgumentException("Unknown upload allowlist kind [{$kind}].");
+        $extensions = explode(',', $set['mimes']);
+
+        if ($allowMov) {
+            $extensions[] = 'mov';
+        }
+
+        return $extensions;
+    }
+
+    /**
+     * @return list<string>
+     */
+    public static function replaceExtensions(): array
+    {
+        return self::REPLACE_EXTENSIONS;
+    }
+
+    /**
+     * @return array{0: string}
+     */
+    public static function replaceRules(): array
+    {
+        return ['mimes:'.implode(',', self::REPLACE_EXTENSIONS)];
     }
 }

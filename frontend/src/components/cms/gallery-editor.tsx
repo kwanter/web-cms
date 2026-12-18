@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Progress } from "@/components/ui/progress";
 import {
   Select,
   SelectContent,
@@ -24,7 +25,10 @@ import {
   adminFormRequest,
   adminShow,
   adminUpdate,
+  CHUNK_UPLOAD_THRESHOLD_BYTES,
+  MAX_MEDIA_UPLOAD_BYTES,
   resolveAdminAssetUrl,
+  uploadFileChunked,
   ValidationError,
 } from "@/lib/cms-admin-client";
 import { youtubePlayerUrl } from "@/lib/embed-hosts";
@@ -74,6 +78,7 @@ export default function GalleryEditor({ galleryId }: GalleryEditorProps) {
   const [libraryBrowserOpen, setLibraryBrowserOpen] = useState(false);
   const [existingFileUrl, setExistingFileUrl] = useState<string | null>(null);
   const [existingMediaFileId, setExistingMediaFileId] = useState<number | null>(null);
+  const [uploadProgress, setUploadProgress] = useState<number | null>(null);
   const { create: createObjectUrl, revoke: revokeObjectUrl } = useObjectUrlPool();
 
   const { form, setForm, loading, saving, error, setError, submit } =
@@ -260,8 +265,56 @@ export default function GalleryEditor({ galleryId }: GalleryEditorProps) {
       return;
     }
 
+    if (
+      currentFile &&
+      (form.media_type === "image" || form.media_type === "video_upload") &&
+      currentFile.size > MAX_MEDIA_UPLOAD_BYTES
+    ) {
+      setError("Ukuran berkas melebihi batas maksimal 100 MB.");
+      return;
+    }
+
     await submit(async () => {
-      if (
+      const shouldChunkUpload =
+        currentFile !== null &&
+        (form.media_type === "image" || form.media_type === "video_upload") &&
+        currentFile.size > CHUNK_UPLOAD_THRESHOLD_BYTES;
+
+      if (shouldChunkUpload) {
+        setUploadProgress(0);
+        try {
+          const uploaded = await uploadFileChunked(currentFile, {
+            context: "gallery",
+            onProgress: (pct) => setUploadProgress(pct),
+          });
+
+          if (thumbnailFile) {
+            const formData = new FormData();
+            formData.append("title", form.title);
+            formData.append("media_type", form.media_type);
+            formData.append("video_category", form.video_category ?? "");
+            if (form.embed_url) formData.append("embed_url", form.embed_url);
+            formData.append("is_active", form.is_active ? "1" : "0");
+            formData.append("sort_order", String(form.sort_order ?? 0));
+            formData.append("media_file_id", String(uploaded.id));
+            formData.append("thumbnail_file", thumbnailFile);
+
+            await adminFormRequest(
+              `admin/gallery${isEditing ? `/${galleryId}` : ""}`,
+              { method: isEditing ? "PUT" : "POST", formData },
+            );
+          } else {
+            const payload = { ...form, media_file_id: uploaded.id };
+            if (isEditing) {
+              await adminUpdate("admin/gallery", galleryId!, payload);
+            } else {
+              await adminCreate("admin/gallery", payload);
+            }
+          }
+        } finally {
+          setUploadProgress(null);
+        }
+      } else if (
         (currentFile && (form.media_type === "image" || form.media_type === "video_upload")) ||
         thumbnailFile
       ) {
@@ -469,10 +522,23 @@ export default function GalleryEditor({ galleryId }: GalleryEditorProps) {
                     File dipilih: {currentFile.name}
                   </p>
                 )}
+                {saving && uploadProgress !== null && (
+                  <div className="space-y-1">
+                    <Progress value={uploadProgress} />
+                    <p className="text-xs text-muted-foreground">
+                      Mengunggah berkas... {uploadProgress}%
+                    </p>
+                  </div>
+                )}
+                {form.media_type === "image" && (
+                  <p className="text-xs text-muted-foreground">
+                    Ukuran maksimum: 100 MB. Format yang didukung: JPG, PNG, GIF, WebP
+                  </p>
+                )}
                 {form.media_type === "video_upload" && (
                   <>
                     <p className="text-xs text-muted-foreground">
-                      Ukuran maksimum: 50MB. Format yang didukung: MP4, MOV, AVI
+                      Ukuran maksimum: 100 MB. Format yang didukung: MP4, WebM
                     </p>
                     <div className="space-y-2">
                       <Label htmlFor="poster">Poster</Label>

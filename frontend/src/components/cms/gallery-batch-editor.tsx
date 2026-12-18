@@ -9,12 +9,16 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Progress } from "@/components/ui/progress";
 import { Textarea } from "@/components/ui/textarea";
 import { useAsyncAction } from "@/hooks/use-async-action";
 import { useObjectUrlPool } from "@/hooks/use-object-url-pool";
 import {
   adminFormRequest,
   adminRequest,
+  CHUNK_UPLOAD_THRESHOLD_BYTES,
+  MAX_MEDIA_UPLOAD_BYTES,
+  uploadFileChunked,
 } from "@/lib/cms-admin-client";
 
 import type { AdminMediaFile } from "@/lib/cms-admin-types";
@@ -42,6 +46,11 @@ function GalleryBatchEditor() {
   const error = submit.status === "failed" ? submit.message : null;
   const [fileInputKey, setFileInputKey] = useState(0);
   const [libraryBrowserOpen, setLibraryBrowserOpen] = useState(false);
+  const [batchProgress, setBatchProgress] = useState<{
+    current: number;
+    total: number;
+    percent: number;
+  } | null>(null);
   // Server URLs are not pool URLs, so `revokeObjectUrl` leaves library picks
   // untouched; unmounting releases whatever local previews are still held.
   const { create: createObjectUrl, revoke: revokeObjectUrl } = useObjectUrlPool();
@@ -85,6 +94,16 @@ function GalleryBatchEditor() {
       fail("Pilih setidaknya satu file untuk diunggah");
       return;
     }
+    if (selectedFiles.length > 20) {
+      fail("Maksimum 20 file sekaligus");
+      return;
+    }
+    for (const item of selectedFiles) {
+      if (!item.isLibraryFile && item.file.size > MAX_MEDIA_UPLOAD_BYTES) {
+        fail(`Ukuran berkas ${item.file.name} melebihi batas maksimal 100 MB.`);
+        return;
+      }
+    }
     if (!title.trim()) {
       fail("Judul harus diisi");
       return;
@@ -114,21 +133,48 @@ function GalleryBatchEditor() {
         }
       }
 
-      // Handle upload files via batch endpoint
+      // Handle upload files via direct batch for small payloads, or sequential chunked upload above 4 MiB
       if (uploadFiles.length > 0) {
-        const formData = new FormData();
-        uploadFiles.forEach(({ file }) => formData.append("files[]", file));
-        formData.append("title", title.trim());
-        if (description.trim()) formData.append("description", description.trim());
-        formData.append("is_active", isActive ? "1" : "0");
+        const totalUploadBytes = uploadFiles.reduce((sum, item) => sum + item.file.size, 0);
+        if (totalUploadBytes <= CHUNK_UPLOAD_THRESHOLD_BYTES) {
+          const formData = new FormData();
+          uploadFiles.forEach(({ file }) => formData.append("files[]", file));
+          formData.append("title", title.trim());
+          if (description.trim()) formData.append("description", description.trim());
+          formData.append("is_active", isActive ? "1" : "0");
 
-        await adminFormRequest("admin/gallery/batch", { method: "POST", formData });
+          await adminFormRequest("admin/gallery/batch", { method: "POST", formData });
+        } else {
+          for (let i = 0; i < uploadFiles.length; i++) {
+            const item = uploadFiles[i];
+            setBatchProgress({ current: i + 1, total: uploadFiles.length, percent: 0 });
+            const uploaded = await uploadFileChunked(item.file, {
+              context: "gallery_batch",
+              onProgress: (pct) =>
+                setBatchProgress({ current: i + 1, total: uploadFiles.length, percent: pct }),
+            });
+            const itemTitle =
+              uploadFiles.length === 1 ? title.trim() : `${title.trim()} (${i + 1})`;
+            await adminRequest("admin/gallery", {
+              method: "POST",
+              body: {
+                title: itemTitle,
+                description: description.trim() || undefined,
+                media_type: uploaded.mime_type?.startsWith("video/") ? "video_upload" : "image",
+                media_file_id: uploaded.id,
+                is_active: isActive ? 1 : 0,
+              },
+            });
+          }
+        }
       }
 
       succeed();
       router.push("/cms/dashboard/gallery");
     } catch (err) {
       fail(err instanceof Error ? err.message : "Gagal mengunggah");
+    } finally {
+      setBatchProgress(null);
     }
   };
 
@@ -158,6 +204,17 @@ function GalleryBatchEditor() {
         <Card className="border-destructive">
           <CardContent className="pt-6">
             <p className="text-destructive text-sm">{error}</p>
+          </CardContent>
+        </Card>
+      )}
+
+      {uploading && batchProgress !== null && (
+        <Card>
+          <CardContent className="pt-6 space-y-2">
+            <Progress value={batchProgress.percent} />
+            <p className="text-xs text-muted-foreground">
+              Mengunggah berkas {batchProgress.current} dari {batchProgress.total} ({batchProgress.percent}%)
+            </p>
           </CardContent>
         </Card>
       )}
@@ -232,7 +289,7 @@ function GalleryBatchEditor() {
                 </Button>
               </div>
               <p className="text-xs text-muted-foreground">
-                Maksimum 20 file sekaligus. Format: JPG, PNG, GIF, WebP, MP4, MOV
+                Maksimum 20 file sekaligus, hingga 100 MB per file. Format: JPG, PNG, GIF, WebP, MP4, WebM, MOV
               </p>
             </div>
 

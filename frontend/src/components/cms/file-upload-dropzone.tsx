@@ -53,7 +53,7 @@ export function FileUploadDropzone({
             {isDragging ? "Lepaskan berkas di sini" : "Seret berkas ke sini atau klik untuk memilih"}
           </p>
           <p className="text-xs text-muted-foreground">
-            Maksimal 50MB per berkas
+            Maksimal 100 MB per berkas
           </p>
         </div>
       </div>

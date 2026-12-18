@@ -12,8 +12,9 @@ import {
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Progress } from '@/components/ui/progress';
 import { useObjectUrlPool } from '@/hooks/use-object-url-pool';
-import { replaceMediaFile } from '@/lib/cms-admin-client';
+import { MAX_MEDIA_UPLOAD_BYTES, replaceMediaFile } from '@/lib/cms-admin-client';
 
 import type { AdminMediaFile } from '@/lib/cms-admin-types';
 
@@ -35,6 +36,7 @@ export function FileReplaceModal({ file, isOpen, onClose, onUpdate }: FileReplac
   // A failed swap used to reach console.error only: the dialog re-enabled with
   // no explanation. The message now renders above the footer.
   const [error, setError] = useState<string | null>(null);
+  const [uploadProgress, setUploadProgress] = useState<number | null>(null);
   // Mirrors `localPreview` for the async paths, which may run after a re-render.
   const localPreviewRef = useRef<string | null>(null);
   // Invalidates an in-flight replacement when the dialog closes or the pick
@@ -57,6 +59,7 @@ export function FileReplaceModal({ file, isOpen, onClose, onUpdate }: FileReplac
     requestId.current += 1;
     setPendingRequestId(null);
     setError(null);
+    setUploadProgress(null);
     setPreview(next && next.type.startsWith('image/') ? createObjectUrl(next) : null);
     setSelectedFile(next);
   };
@@ -64,12 +67,22 @@ export function FileReplaceModal({ file, isOpen, onClose, onUpdate }: FileReplac
   const handleReplace = async () => {
     if (!selectedFile) return;
 
+    if (selectedFile.size > MAX_MEDIA_UPLOAD_BYTES) {
+      setError('Ukuran berkas melebihi batas maksimal 100 MB.');
+      return;
+    }
+
     const activeRequest = requestId.current + 1;
     requestId.current = activeRequest;
     setPendingRequestId(activeRequest);
+    setUploadProgress(0);
     setError(null);
     try {
-      await replaceMediaFile(file.id, selectedFile, keepMetadata);
+      await replaceMediaFile(file.id, selectedFile, keepMetadata, {
+        onProgress: (pct) => {
+          if (requestId.current === activeRequest) setUploadProgress(pct);
+        },
+      });
       // The swap happened on the server, so the caller still needs a refresh.
       onUpdate();
       if (requestId.current !== activeRequest) return;
@@ -87,6 +100,7 @@ export function FileReplaceModal({ file, isOpen, onClose, onUpdate }: FileReplac
       // Only the newest request may unlock the dialog; an abandoned one leaves
       // the state owned by whatever replaced it.
       setPendingRequestId((current) => (current === activeRequest ? null : current));
+      setUploadProgress(null);
     }
   };
 
@@ -96,6 +110,7 @@ export function FileReplaceModal({ file, isOpen, onClose, onUpdate }: FileReplac
     requestId.current += 1;
     setPendingRequestId(null);
     setError(null);
+    setUploadProgress(null);
     setPreview(null);
     setSelectedFile(null);
     onClose();
@@ -118,6 +133,13 @@ export function FileReplaceModal({ file, isOpen, onClose, onUpdate }: FileReplac
               onChange={(e) => handleSelectFile(e.target.files?.[0] || null)}
               accept="image/*,video/*,.pdf,.doc,.docx"
             />
+            <p className="mt-1 text-xs text-muted-foreground">Maksimal 100 MB.</p>
+            {isReplacing && uploadProgress !== null ? (
+              <div className="mt-2 space-y-1">
+                <Progress value={uploadProgress} />
+                <p className="text-xs text-muted-foreground">Mengunggah... {uploadProgress}%</p>
+              </div>
+            ) : null}
             {localPreview ? (
               <img
                 src={localPreview}

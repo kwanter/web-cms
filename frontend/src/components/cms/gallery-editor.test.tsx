@@ -18,6 +18,7 @@ vi.mock("@/lib/cms-admin-client", async () => {
     adminFormRequest: vi.fn(),
     adminShow: vi.fn(),
     adminUpdate: vi.fn(),
+    uploadFileChunked: vi.fn(),
   };
 });
 
@@ -63,6 +64,9 @@ import {
   adminFormRequest,
   adminShow,
   adminUpdate,
+  CHUNK_UPLOAD_THRESHOLD_BYTES,
+  MAX_MEDIA_UPLOAD_BYTES,
+  uploadFileChunked,
 } from "@/lib/cms-admin-client";
 import { captureVideoPoster } from "@/lib/video-poster";
 
@@ -117,6 +121,7 @@ describe("GalleryEditor", () => {
     vi.mocked(adminFormRequest).mockReset();
     vi.mocked(adminShow).mockReset();
     vi.mocked(adminUpdate).mockReset();
+    vi.mocked(uploadFileChunked).mockReset();
     vi.mocked(captureVideoPoster).mockReset();
     createObjectURLSpy.mockClear();
     revokeObjectURLSpy.mockClear();
@@ -421,5 +426,71 @@ describe("GalleryEditor", () => {
 
     expect(createObjectURLSpy).not.toHaveBeenCalled();
     expect(revokeObjectURLSpy).not.toHaveBeenCalled();
+  });
+
+  it("uploads a large video (> 4 MiB) via uploadFileChunked and submits media_file_id with poster", async () => {
+    const poster = new File(["poster-bytes"], "video-poster.jpg", {
+      type: "image/jpeg",
+    });
+    vi.mocked(captureVideoPoster).mockResolvedValue(poster);
+    vi.mocked(uploadFileChunked).mockResolvedValue({
+      id: 901,
+      filename: "ptsp-100mb.mp4",
+      original_name: "ptsp-100mb.mp4",
+      mime_type: "video/mp4",
+      size: CHUNK_UPLOAD_THRESHOLD_BYTES + 1024,
+      disk: "public",
+      path: "media/ptsp-100mb.mp4",
+      url: "/storage/media/ptsp-100mb.mp4",
+      is_favorite: false,
+      uploaded_by: 1,
+      created_at: "2026-12-18T00:00:00Z",
+      updated_at: "2026-12-18T00:00:00Z",
+    });
+    vi.mocked(adminFormRequest).mockResolvedValue({ data: gallery });
+
+    const user = userEvent.setup();
+    render(<GalleryEditor />);
+
+    await user.type(screen.getByLabelText("Judul"), "Video PTSP Besar");
+    await selectVideoUpload(user);
+
+    const largeVideo = new File(["v"], "ptsp-100mb.mp4", { type: "video/mp4" });
+    Object.defineProperty(largeVideo, "size", {
+      value: CHUNK_UPLOAD_THRESHOLD_BYTES + 1024,
+    });
+    await user.upload(screen.getByLabelText("Video"), largeVideo);
+
+    await waitFor(() => expect(captureVideoPoster).toHaveBeenCalledWith(largeVideo));
+    await user.click(screen.getByRole("button", { name: "Simpan" }));
+
+    await waitFor(() => expect(uploadFileChunked).toHaveBeenCalledTimes(1));
+    expect(uploadFileChunked).toHaveBeenCalledWith(
+      largeVideo,
+      expect.objectContaining({ context: "gallery" }),
+    );
+    await waitFor(() => expect(adminFormRequest).toHaveBeenCalledTimes(1));
+    const formData = formDataOf(vi.mocked(adminFormRequest));
+    expect(formData.get("media_file_id")).toBe("901");
+    expect(formData.get("thumbnail_file")).toBe(poster);
+    expect(formData.get("file")).toBeNull();
+  });
+
+  it("blocks saving a gallery file above 100 MiB on the client without API calls", async () => {
+    const user = userEvent.setup();
+    render(<GalleryEditor />);
+
+    await user.type(screen.getByLabelText("Judul"), "Terlalu Besar");
+    const oversizedImage = new File(["img"], "huge.png", { type: "image/png" });
+    Object.defineProperty(oversizedImage, "size", {
+      value: MAX_MEDIA_UPLOAD_BYTES + 1,
+    });
+    await user.upload(screen.getByLabelText("Gambar"), oversizedImage);
+    await user.click(screen.getByRole("button", { name: "Simpan" }));
+
+    expect(await screen.findByText(/melebihi batas maksimal 100 MB/i)).toBeInTheDocument();
+    expect(uploadFileChunked).not.toHaveBeenCalled();
+    expect(adminFormRequest).not.toHaveBeenCalled();
+    expect(adminCreate).not.toHaveBeenCalled();
   });
 });

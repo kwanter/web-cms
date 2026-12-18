@@ -5,6 +5,7 @@ use App\Http\Controllers\Api\V1\Admin\AdminSippScheduleController;
 use App\Http\Controllers\Api\V1\Admin\AdminVisitorController;
 use App\Http\Controllers\Api\V1\Admin\AdminYoutubeFeedController;
 use App\Http\Controllers\Api\V1\Admin\AuditLogController;
+use App\Http\Controllers\Api\V1\Admin\ChunkedMediaUploadController;
 use App\Http\Controllers\Api\V1\Admin\CollectionController;
 use App\Http\Controllers\Api\V1\Admin\DashboardController;
 use App\Http\Controllers\Api\V1\Admin\HomepageSlideController;
@@ -224,6 +225,11 @@ Route::prefix('v1/admin')->middleware([EnsureApiHost::class.':cms', 'web', 'auth
     Route::post('media-files/bulk-download', [MediaFileController::class, 'bulkDownload']);
     Route::post('media-files/bulk-rename', [MediaFileController::class, 'bulkRename']);
     Route::get('media-files/resolve-pdf', [MediaFileController::class, 'resolvePdf']);
+    Route::post('media-files/uploads', [ChunkedMediaUploadController::class, 'init']);
+    Route::post('media-files/uploads/{uploadId}/chunks/{chunkIndex}', [ChunkedMediaUploadController::class, 'uploadChunk'])
+        ->whereNumber('chunkIndex');
+    Route::post('media-files/uploads/{uploadId}/complete', [ChunkedMediaUploadController::class, 'complete']);
+    Route::delete('media-files/uploads/{uploadId}', [ChunkedMediaUploadController::class, 'abort']);
     Route::apiResource('media-files', MediaFileController::class)->only(['index', 'store', 'show'])->except(['destroy']);
     Route::patch('media-files/{mediaFile}', [MediaFileController::class, 'update']);
     Route::delete('media-files/{mediaFile}', [MediaFileController::class, 'destroy'])->middleware('admin.role:admin_it');

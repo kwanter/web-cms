@@ -80,7 +80,7 @@ class GalleryController extends Controller
                 'file',
                 // AUD-15: extension + magic-byte allowlist; SVG/HTML/PHP excluded
                 ...AllowedUploads::rules('gallery'),
-                'max:51200',
+                'max:'.AllowedUploads::MAX_MEDIA_UPLOAD_KB,
             ],
         ]);
 
@@ -153,7 +153,7 @@ class GalleryController extends Controller
                 'file',
                 // AUD-15: extension + magic-byte allowlist; SVG/HTML/PHP excluded
                 ...AllowedUploads::rules('gallery'),
-                'max:51200',
+                'max:'.AllowedUploads::MAX_MEDIA_UPLOAD_KB,
             ],
         ]);
 
@@ -301,7 +301,7 @@ class GalleryController extends Controller
     {
         $validated = $request->validate([
             'files' => ['required', 'array', 'max:20'],
-            'files.*' => ['required', 'file', ...AllowedUploads::rules('gallery', allowMov: true), 'max:51200'],
+            'files.*' => ['required', 'file', ...AllowedUploads::rules('gallery', allowMov: true), 'max:'.AllowedUploads::MAX_MEDIA_UPLOAD_KB],
             'title' => ['required', 'string', 'max:255'],
             'is_active' => ['required', 'boolean'],
             'is_featured' => ['nullable', 'boolean'],
