@@ -176,12 +176,12 @@ describe("home screen Lampiran II section order", () => {
         <HomeScreen data={{ ...homeData, ...section }} />
       </PublicTranslationProvider>,
     );
-    expect(screen.getByRole("heading", { name: "Video PTSP" })).toBeInTheDocument();
-    expect(screen.getByRole("heading", { name: "Video Pembangunan Zona Integritas" })).toBeInTheDocument();
-    const ptsp = screen.getByLabelText("Video PTSP");
+    expect(screen.getByRole("heading", { name: "Pelayanan Terpadu Satu Pintu" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Pembangunan Zona Integritas" })).toBeInTheDocument();
+    const ptsp = screen.getByLabelText("Pelayanan Terpadu Satu Pintu");
     expect(ptsp).toHaveAttribute("controls");
     expect(ptsp).toHaveAttribute("src", "https://example.org/ptsp.mp4");
-    expect(screen.getByTitle("Video Pembangunan Zona Integritas")).toHaveAttribute(
+    expect(screen.getByTitle("Pembangunan Zona Integritas")).toHaveAttribute(
       "src", "https://www.youtube-nocookie.com/embed/abcdefghijk",
     );
     expect(screen.queryByText("Galeri Foto/Video")).toBeNull();

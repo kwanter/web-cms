@@ -181,8 +181,8 @@ function RssFeedGroups({ items, sources }: { items: ListItem[]; sources: string[
 }
 
 const videoSections = [
-  { category: "ptsp", title: "Video PTSP" },
-  { category: "zona_integritas", title: "Video Pembangunan Zona Integritas" },
+  { category: "ptsp", title: "Pelayanan Terpadu Satu Pintu" },
+  { category: "zona_integritas", title: "Pembangunan Zona Integritas" },
 ] as const;
 
 function HomeVideos({ items }: { items: HomepageVideo[] }) {
