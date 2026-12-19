@@ -253,10 +253,18 @@ class HomepageService
 
     public function latestPosts(string $category, int $limit = 6): array
     {
-        return Post::query()
-            ->published()
-            ->where('type_category', $category)
-            ->with('media')
+        $query = Post::query()->published();
+
+        if ($category === 'pengumuman') {
+            $query->where('post_type', 'post')
+                ->where(fn (Builder $posts) => $posts
+                    ->where('type_category', $category)
+                    ->orWhereHas('categories', fn (Builder $categories) => $categories->where('name', $category)));
+        } else {
+            $query->where('type_category', $category);
+        }
+
+        return $query->with('media')
             ->latest('published_at')
             ->orderByDesc('id')
             ->limit($limit)

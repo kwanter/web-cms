@@ -67,6 +67,34 @@ class PublicPostContractTest extends TestCase
             ->assertJsonPath('last_page', 1)->assertJsonPath('next_page_url', null);
     }
 
+    public function test_homepage_announcements_match_the_six_latest_archive_posts(): void
+    {
+        $posts = Post::factory()->state([
+            'post_type' => 'post',
+            'type_category' => 'lelang',
+            'status' => 'published',
+            'published_at' => now()->subHour(),
+        ]);
+        $primary = $posts->count(6)->create([
+            'type_category' => 'pengumuman',
+            'published_at' => now()->subDay(),
+        ]);
+        $primary->last()->syncTaxonomy(['pengumuman'], []);
+        $auction = $posts->create();
+        $auction->syncTaxonomy(['pengumuman', 'berita'], []);
+        $posts->create();
+        $posts->create(['status' => 'draft'])->syncTaxonomy(['pengumuman'], []);
+        $posts->create(['published_at' => now()->addDay()])->syncTaxonomy(['pengumuman'], []);
+        $posts->create(['post_type' => 'page'])->syncTaxonomy(['pengumuman'], []);
+
+        $archive = $this->signedGetJson('/api/v1/public/posts?category=pengumuman')->assertOk()->json('data');
+        $topics = $this->signedGetJson('/api/v1/public/homepage')->assertOk()->json('latest_topics');
+
+        $this->assertSame([$auction->id, ...$primary->reverse()->modelKeys()], array_column($archive, 'id'));
+        $this->assertSame(array_slice(array_column($archive, 'id'), 0, 6), array_column($topics['pengumuman'], 'id'));
+        $this->assertSame([$this->post->id], array_column($topics['berita'], 'id'));
+    }
+
     public function test_public_grids_fill_rows_without_repeating_or_losing_posts(): void
     {
         foreach (['berita', 'pengumuman', 'kegiatan', 'artikel', 'liputan', 'ucapan', 'relaas', 'prestasi'] as $category) {
