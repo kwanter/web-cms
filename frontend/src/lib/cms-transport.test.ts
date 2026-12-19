@@ -127,7 +127,10 @@ function startStub(handler: (req: StubRequest) => StubResponse | Promise<StubRes
         port,
         requests,
         close: () =>
-          new Promise<void>((r) => server.close(() => r())),
+          new Promise<void>((resolve) => {
+            server.close(() => resolve());
+            server.closeAllConnections();
+          }),
       };
       stubs.push(stub);
       resolve(stub);
@@ -589,14 +592,6 @@ describe("signedCmsRequestWithRetry — monotonic 12s budget", () => {
 });
 
 describe("signedCmsRequest — default per-attempt timeout", () => {
-  // The stub answers over real loopback I/O, so yield to the event loop instead
-  // of advancing the (faked) clock.
-  const flushIo = async () => {
-    for (let i = 0; i < 5; i++) {
-      await new Promise<void>((resolve) => setImmediate(resolve));
-    }
-  };
-
   const settle = <T,>(promise: Promise<T>) =>
     promise.then(
       (value) => ({ ok: true as const, value }),
@@ -608,20 +603,19 @@ describe("signedCmsRequest — default per-attempt timeout", () => {
   });
 
   it("keeps waiting for a slow-but-alive backend instead of failing at 5s", async () => {
-    const stub = await startStub(() => ({
-      status: 200,
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ ok: true }),
-      delayMs: 7_000,
-    }));
+    const stub = await startStub(() => {
+      // Simulate backend latency only after the real loopback request arrives.
+      vi.advanceTimersByTime(7_000);
+      return {
+        status: 200,
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ ok: true }),
+      };
+    });
     envFor(stub);
     vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "performance"] });
 
     const outcome = settle(signedCmsRequest<{ ok: boolean }>({ path: "posts" }));
-    await flushIo();
-    await vi.advanceTimersByTimeAsync(7_000);
-    await flushIo();
-
     await expect(outcome).resolves.toEqual({ ok: true, value: { ok: true } });
   });
 
