@@ -109,7 +109,7 @@ function AnnouncementList({ items }: { items: ListItem[] }) {
   }
 
   return (
-    <ul className="home-announcements">
+    <ul className="home-announcements home-announcements--sidebar">
       {items.map((item, index) => {
         const date = parseAnnouncementDate(item.meta);
         return (
@@ -335,13 +335,6 @@ export function HomeScreen({
             <NewsGrid items={pickTopicItems(data.latestTopicTabs, "berita")} />
           </SurfaceCard>
 
-          <SurfaceCard
-            title="Pengumuman"
-            action={{ href: categoryRoute("pengumuman"), label: "Lihat semua pengumuman" }}
-          >
-            <AnnouncementList items={pickTopicItems(data.latestTopicTabs, "pengumuman")} />
-          </SurfaceCard>
-
           {remainingTopics(data.latestTopicTabs).length > 0 && (
             <SurfaceCard title="Kegiatan, Relaas, dan Artikel" emphasis>
               <HomeTabs tabs={remainingTopics(data.latestTopicTabs)} />
@@ -390,6 +383,13 @@ export function HomeScreen({
           <SurveySidebarWidget items={data.surveyItems} formUrl={data.surveyFormUrl} />
           <SurfaceCard compact>
             <UcapanWidget items={data.pengumumanItems} />
+          </SurfaceCard>
+          <SurfaceCard
+            compact
+            title="Pengumuman"
+            action={{ href: categoryRoute("pengumuman"), label: "Lihat semua pengumuman" }}
+          >
+            <AnnouncementList items={pickTopicItems(data.latestTopicTabs, "pengumuman")} />
           </SurfaceCard>
           <SurfaceCard compact>
             <p className="home-sidebar-stack__label">Inovasi &amp; Program</p>

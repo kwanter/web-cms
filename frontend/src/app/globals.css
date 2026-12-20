@@ -10346,6 +10346,26 @@ body[data-motion="reduce"] .public-services__tile:focus-visible {
  color: var(--muted, #765947);
 }
 
+/* Sidebar placement (directly under "Ucapan Terkini"): each entry gets its
+   own tile and a real gap. Hairline separators read as cramped in the narrow
+   column as soon as a title wraps. */
+.public-shell .home-announcements--sidebar {
+ display: flex;
+ flex-direction: column;
+ gap: 10px;
+}
+
+.public-shell .home-announcements--sidebar li+li {
+ border-top: 0;
+}
+
+.public-shell .home-announcements--sidebar .home-announcements__row {
+ padding: 12px;
+ background: var(--surface-strong, #fffaf5);
+ border: 1px solid var(--line, rgba(115, 74, 45, 0.12));
+ border-radius: 8px;
+}
+
 /* ── Grouped RSS ────────────────────────────────────────────────────── */
 .home-rss-groups {
  display: grid;

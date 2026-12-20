@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { HomeScreen } from "@/components/public/home-screen";
@@ -194,14 +194,13 @@ describe("home screen Lampiran II section order", () => {
     expect(screen.getAllByText("Video belum tersedia.")).toHaveLength(2);
   });
 
-  it("orders banner before services, maklumat, news, announcements, RSS, schedule and videos", () => {
+  it("orders banner before services, maklumat, news, RSS, schedule and videos", () => {
     const { container } = renderRichHome();
 
     const order = [
       ["services", ".public-services"],
       ["maklumat", ".maklumat-widget"],
       ["berita", ".home-news-grid"],
-      ["pengumuman", ".home-announcements"],
       ["rss", ".home-rss-groups"],
       ["jadwal", ".home-schedule-section"],
       ["videos", ".home-videos"],
@@ -226,6 +225,24 @@ describe("home screen Lampiran II section order", () => {
     const firstSection = order[0];
     if (!banner || !firstSection) throw new Error("home frame sections missing");
     expect(banner.compareDocumentPosition(firstSection) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it("places the announcement card directly below Ucapan Terkini in the sidebar", () => {
+    const { container } = renderRichHome();
+
+    const sidebar = container.querySelector("aside.sidebar-column");
+    if (!sidebar) throw new Error("home sidebar is missing");
+    const list = sidebar.querySelector("ul.home-announcements.home-announcements--sidebar");
+    const card = list?.closest("section.surface");
+    const ucapanCard = sidebar.querySelector(".ucapan-widget")?.closest("section.surface");
+
+    expect(card).not.toBeNull();
+    expect(ucapanCard?.nextElementSibling).toBe(card);
+    expect(container.querySelector(".content-column .home-announcements")).toBeNull();
+    expect(list?.querySelectorAll("li")).toHaveLength(2);
+    expect(within(card as HTMLElement).getByRole("heading", { name: "Pengumuman" })).toBeInTheDocument();
+    expect(within(card as HTMLElement).getByRole("link", { name: "Lihat semua pengumuman" })).toHaveAttribute("href", "/pengumuman");
+    expect(list?.querySelectorAll(".home-announcements__date")).toHaveLength(2);
   });
 
   it("shows every configured service at once in the services grid", () => {
