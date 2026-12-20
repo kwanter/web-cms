@@ -5034,6 +5034,7 @@ export interface operations {
                             kegiatan: unknown[];
                             pengumuman: unknown[];
                             relaas: unknown[];
+                            artikel: unknown[];
                         };
                         sidebar: {
                             office_panels: unknown[];

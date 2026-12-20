@@ -5290,13 +5290,18 @@
                                                 "relaas": {
                                                     "type": "array",
                                                     "items": {}
+                                                },
+                                                "artikel": {
+                                                    "type": "array",
+                                                    "items": {}
                                                 }
                                             },
                                             "required": [
                                                 "berita",
                                                 "kegiatan",
                                                 "pengumuman",
-                                                "relaas"
+                                                "relaas",
+                                                "artikel"
                                             ]
                                         },
                                         "sidebar": {
