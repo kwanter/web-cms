@@ -153,7 +153,7 @@ export function ProcurementScreen({ data }: { data: ListingScreenData }) {
         title={data.title}
         description={data.description}
       />
-      <section className="shell-inner">
+      <section className="shell-inner listing-columns">
         {data.featured ? (
           <SurfaceCard title="Lelang terbaru">
             <DataRows items={[data.featured]} />

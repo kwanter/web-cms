@@ -19,6 +19,11 @@ export function decodeBasicHtmlEntities(text: string) {
     .replace(/&#x([\da-f]+);/gi, (_match, code: string) => String.fromCodePoint(Number.parseInt(code, 16)));
 }
 
+/** Pasted WordPress prose can have non-breaking spaces between every word. */
+export function toBreakableText(text: string) {
+  return text.replaceAll("\u00a0", " ");
+}
+
 export function toPlainText(html: string | null | undefined) {
   return decodeBasicHtmlEntities(stripHtml(html))
     .replace(/\s+/g, " ")

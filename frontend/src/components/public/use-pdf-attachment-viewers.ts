@@ -31,5 +31,47 @@ export function usePdfAttachmentViewers(
     upgradeAttachmentBlocks(el, { pdfViewerEnabled, previewProof });
     upgradeTabsBlocks(el);
     void renderPdfViewers(el);
+
+    const selector = "pre, .article-table-scroll";
+    const blocks = el.querySelectorAll<HTMLElement>(selector);
+    if (!blocks.length) return;
+
+    const updateFocus = (block: HTMLElement) => {
+      const scrollable = block.scrollWidth > block.clientWidth;
+      if (scrollable === (block.tabIndex === 0)) return;
+      if (scrollable) {
+        const caption = block.querySelector(":scope > table > caption");
+        block.tabIndex = 0;
+        block.setAttribute("role", "group");
+        block.setAttribute("aria-label", caption?.textContent?.trim() ||
+          (block.tagName === "PRE" ? "Teks terformat" : "Tabel"));
+      } else {
+        block.removeAttribute("tabindex");
+        block.removeAttribute("role");
+        block.removeAttribute("aria-label");
+      }
+    };
+    const refresh = () => blocks.forEach(updateFocus);
+    const onLoad = ({ target }: Event) => {
+      if (!(target instanceof Element)) return;
+      const block = target.closest<HTMLElement>(selector);
+      if (block && el.contains(block)) updateFocus(block);
+    };
+    refresh();
+    const observer = new ResizeObserver((entries) => {
+      for (const { target } of entries) {
+        const block = target.closest<HTMLElement>(selector);
+        if (block) updateFocus(block);
+      }
+    });
+    blocks.forEach((block) => observer.observe(block));
+    el.querySelectorAll(".article-table-scroll > table").forEach((table) => observer.observe(table));
+    document.fonts?.addEventListener("loadingdone", refresh);
+    el.addEventListener("load", onLoad, true);
+    return () => {
+      observer.disconnect();
+      document.fonts?.removeEventListener("loadingdone", refresh);
+      el.removeEventListener("load", onLoad, true);
+    };
   }, [articleRef, bodyHtml, pdfViewerEnabled, previewProof]);
 }

@@ -1,5 +1,6 @@
 import sanitize from 'sanitize-html';
 
+import { toBreakableText } from './cms-mappers/text-utils';
 import { EMBED_HOSTS, isYoutubeEmbedSrc } from './embed-hosts';
 import { buildImageStyle, mergeImageStyle } from './image-style';
 
@@ -48,8 +49,17 @@ function withImageStyle(attribs: Record<string, string>): Record<string, string>
 export function sanitizeHtml(dirty: string | null | undefined): string {
     if (!dirty) return "";
 
-    return sanitize(dirty, {
+    // textFilter sees only the immediate parent, including spans inside code.
+    let verbatimDepth = 0;
+    const clean = sanitize(dirty, {
         allowedTags: ALLOWED_TAGS,
+        onOpenTag(tag) {
+            if (tag === 'pre' || tag === 'code') verbatimDepth++;
+        },
+        onCloseTag(tag) {
+            if (tag === 'pre' || tag === 'code') verbatimDepth--;
+        },
+        textFilter: (text) => verbatimDepth > 0 ? text : toBreakableText(text),
         allowedAttributes: {
             'a': ['href', 'target', 'title', 'rel', 'class', 'style'],
             'div': ['data-youtube-video'],
@@ -102,4 +112,9 @@ export function sanitizeHtml(dirty: string | null | undefined): string {
         exclusiveFilter: (frame) => frame.tag === "iframe" && !isAllowedIframeSrc(frame.attribs.src),
         allowVulnerableTags: false,
     });
+
+    // Only serialized tags remain literal here. Wrap before mount so embeds never move.
+    return clean
+        .replace(/<table(?=[ >])/g, '<div class="article-table-scroll"><table')
+        .replaceAll('</table>', '</table></div>');
 }

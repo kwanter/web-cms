@@ -5237,6 +5237,7 @@ body[data-contrast="yellow_black"] .ketua-page__profile-copy p:not(.ketua-page__
 
 .screen-intro {
  flex-direction: column;
+ overflow-wrap: anywhere;
  padding-top: 6px;
  padding-bottom: 24px;
  border-bottom: 1px solid var(--line);
@@ -5589,6 +5590,27 @@ body[data-contrast="yellow_black"] .ketua-page__profile-copy p:not(.ketua-page__
 
 .listing-pagination__btn:hover {
  background-color: var(--surface-alt, #f5f0eb);
+}
+
+@media (max-width: 480px) {
+ .listing-pagination {
+  flex-wrap: wrap;
+  gap: 8px;
+ }
+
+ .listing-pagination__info {
+  order: -1;
+  flex-basis: 100%;
+  min-width: 0;
+ }
+
+ .listing-pagination__btn {
+  flex: 1 1 auto;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+ }
 }
 
 /* -- Contact page: editorial -- */
@@ -6159,6 +6181,31 @@ body[data-contrast="yellow_black"] .ketua-page__profile-copy p:not(.ketua-page__
 
 .article-body h6 {
  font-size: 0.95em;
+}
+
+.article-body :is(pre, .article-table-scroll):focus-visible,
+.stats-table-wrapper:focus-visible {
+ outline: 2px solid var(--focus-ring);
+ outline-offset: 2px;
+}
+
+.article-body pre {
+ max-width: 100%;
+ overflow-x: auto;
+}
+
+.article-body iframe {
+ max-width: 100%;
+}
+
+.article-body iframe[width="640"][height="480"] {
+ aspect-ratio: 4 / 3;
+ height: auto;
+}
+
+.article-body .article-table-scroll {
+ max-width: 100%;
+ overflow-x: auto;
 }
 
 .article-body table {
@@ -7947,6 +7994,11 @@ body[data-contrast="yellow_black"] .ketua-page__profile-copy p:not(.ketua-page__
   grid-template-columns: 1fr;
  }
 
+ /* The stats table must scroll in its wrapper, not widen the stacked column. */
+ .two-column-grid {
+  align-items: stretch;
+ }
+
  .dashboard-grid,
  .dashboard-grid--nested,
  .two-column-grid,
@@ -8007,6 +8059,23 @@ body[data-contrast="yellow_black"] .ketua-page__profile-copy p:not(.ketua-page__
 @media (max-width: 768px) {
  .shell-inner {
   width: min(calc(100vw - 20px), 100%);
+ }
+
+ .listing-columns {
+  flex-direction: column;
+  overflow-wrap: anywhere;
+ }
+
+ .listing-columns :is(.row-card, .list-card) {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+ }
+
+ .article-body .wp-attachment-card {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
  }
 
  .featured-story,
@@ -9517,6 +9586,7 @@ body[data-contrast="yellow_black"] .maklumat-lightbox-header h2 {
 
 /* Article Body Typography for Reading */
 .article-body {
+ overflow-wrap: anywhere;
  display: flex;
  flex-direction: column;
  gap: 20px;

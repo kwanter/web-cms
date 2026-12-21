@@ -24,7 +24,7 @@ type StatsTableRow = {
 
 function StatisticsTable({ rows }: { rows: StatsTableRow[] }) {
   return (
-    <div className="stats-table-wrapper">
+    <div className="stats-table-wrapper" role="region" aria-label="Tabel Rincian Perkara" tabIndex={0}>
       <table className="stats-table">
         <thead>
           <tr>

@@ -1,6 +1,8 @@
 import { describe, expect, it, vi } from "vitest";
 
 import { mapPostDetailScreenData } from "@/lib/cms-mappers/posts";
+import { mapPostListItem } from "@/lib/cms-mappers/shared";
+import { sanitizeHtml } from "@/lib/sanitize-html";
 
 import type { ApiPost, ApiPostDetailResponse } from "@/lib/cms-types";
 
@@ -300,5 +302,37 @@ describe("mapPostDetailScreenData pdf viewer toggle (spec-feature-pdf-viewer-tog
 
   it("falls back to enabled on the missing-payload branch", () => {
     expect(mapPostDetailScreenData(null).pdfViewerEnabled).toBe(true);
+  });
+});
+
+describe("mapPostDetailScreenData text wrapping", () => {
+  const pasted = {
+    ...payload,
+    post: {
+      ...payload.post,
+      title: "Konstruksi\u00a0Hukum\u00a0Pembuktian",
+      content: "<p>Pasal\u00a0184 KUHAP</p>",
+      media: [],
+    },
+  };
+
+  it("replaces non-breaking spaces in the title, crumb and body so they can wrap", () => {
+    const data = mapPostDetailScreenData(pasted);
+
+    expect(data.title).toBe("Konstruksi Hukum Pembuktian");
+    expect(data.crumbs[1]?.label).toBe("Konstruksi Hukum Pembuktian");
+    expect(data.bodyHtml).toBe(pasted.post.content);
+    expect(sanitizeHtml(data.bodyHtml)).toBe("<p>Pasal 184 KUHAP</p>");
+  });
+
+  it("preserves link targets, file metadata and code when making prose breakable", () => {
+    const content = '<a href="/a\u00a0b" data-file-name="a\u00a0b">a&#160;b</a><code>a\u00a0b</code>';
+    const data = mapPostDetailScreenData({ ...payload, post: { ...payload.post, content } });
+
+    expect(sanitizeHtml(data.bodyHtml)).toBe(content.replace("a&#160;b", "a b"));
+  });
+
+  it("lets list card titles wrap between the same words", () => {
+    expect(mapPostListItem(pasted.post).title).toBe("Konstruksi Hukum Pembuktian");
   });
 });

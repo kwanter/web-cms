@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { mapStaticPageScreenData } from "@/lib/cms-mappers/pages";
+import { sanitizeHtml } from "@/lib/sanitize-html";
 
 import type { ApiPageDetailResponse } from "@/lib/cms-types";
 
@@ -60,5 +61,20 @@ describe("mapStaticPageScreenData ketua profile", () => {
     const profile = { image: "https://api.example/storage/ketua/p.jpg", name: "Andi Hardiansyah" };
 
     expect(mapStaticPageScreenData(pagePayload(true), profile).ketuaProfile).toBeNull();
+  });
+});
+
+describe("mapStaticPageScreenData text wrapping", () => {
+  it("replaces non-breaking spaces in the title and body so they can wrap", () => {
+    const page = {
+      ...pagePayload(true).page,
+      title: "Sejarah\u00a0Pengadilan",
+      content: "<p>Lintang 0\u00a00&nbsp;45</p>",
+    };
+    const data = mapStaticPageScreenData({ page });
+
+    expect(data.title).toBe("Sejarah Pengadilan");
+    expect(data.bodyHtml).toBe(page.content);
+    expect(sanitizeHtml(data.bodyHtml)).toBe("<p>Lintang 0 0 45</p>");
   });
 });

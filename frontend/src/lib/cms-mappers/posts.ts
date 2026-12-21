@@ -8,6 +8,7 @@ import {
   safeRemoteUrl,
   toPlainExcerpt,
 } from "./shared";
+import { toBreakableText } from "./text-utils";
 
 import type {
   ApiPost,
@@ -110,6 +111,7 @@ export function mapPostDetailScreenData(
 
   const { post, related } = payload;
 
+  const title = toBreakableText(post.title);
   const media = post.media ?? [];
 
   return {
@@ -117,9 +119,9 @@ export function mapPostDetailScreenData(
     categoryLabel: categoryLabel(post.type_category),
     crumbs: [
       { label: categoryLabel(post.type_category), href: categoryRoute(post.type_category) },
-      { label: post.title },
+      { label: title },
     ],
-    title: post.title,
+    title,
     // Preview surfaces pass introDescription: false — the excerpt line under
     // the title would duplicate the full body rendered right below it.
     description:

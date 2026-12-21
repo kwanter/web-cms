@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { decodeBasicHtmlEntities, stripHtml, toPlainText } from "@/lib/cms-mappers/text-utils";
+import { decodeBasicHtmlEntities, stripHtml, toBreakableText, toPlainText } from "@/lib/cms-mappers/text-utils";
 
 describe("stripHtml", () => {
   it("removes tags and normalizes whitespace", () => {
@@ -44,5 +44,13 @@ describe("toPlainText", () => {
     expect(toPlainText(undefined)).toBe("");
     expect(toPlainText("")).toBe("");
     expect(toPlainText("<p>&nbsp;</p>")).toBe("");
+  });
+});
+
+describe("toBreakableText", () => {
+  it("turns non-breaking spaces into ordinary spaces without touching markup", () => {
+    expect(toBreakableText("Konstruksi\u00a0Hukum")).toBe("Konstruksi Hukum");
+    expect(toBreakableText("<p>Pasal\u00a0184</p>")).toBe("<p>Pasal 184</p>");
+    expect(toBreakableText("")).toBe("");
   });
 });

@@ -202,6 +202,51 @@ describe("homepage topic CSS contract", () => {
   });
 });
 
+describe("phone overflow CSS contract", () => {
+  // A selector can own several rules; every declaration must live in one of them.
+  const bodies = (source: CssRule[], selector: string) =>
+    source
+      .filter((rule) => rule.selector.replace(/\/\*[\s\S]*?\*\//g, "").trim() === selector)
+      .map((rule) => rule.body)
+      .join("\n");
+  const mediaBody = (query: string, selector: string) => {
+    const blocks = css.match(new RegExp("@media \\(" + query + "\\) \\{[\\s\\S]*?\\n\\}", "g")) ?? [];
+    return bodies(blocks.flatMap(parseRules), selector);
+  };
+
+  it("lets pasted text, code blocks and embeds wrap or scroll inside the reading column", () => {
+    expect(bodies(rules, ".article-body")).toContain("overflow-wrap: anywhere");
+    expect(bodies(rules, ".article-body pre")).toContain("overflow-x: auto");
+    const embed = bodies(rules, ".article-body iframe");
+    expect(embed).toContain("max-width: 100%");
+    expect(embed).not.toContain("aspect-ratio: 16 / 9");
+    expect(mediaBody("max-width: 768px", ".article-body .wp-attachment-card")).toContain("flex-direction: column");
+    expect(bodies(rules, ".article-body .article-table-scroll")).toContain("overflow-x: auto");
+    expect(mediaBody("max-width: 768px", ".article-body table")).not.toContain("display: block");
+  });
+
+  it("keeps screen titles breakable", () => {
+    expect(bodies(rules, ".screen-intro")).toContain("overflow-wrap: anywhere");
+  });
+
+  it("stacks the lelang listing columns on phones", () => {
+    expect(mediaBody("max-width: 768px", ".listing-columns")).toContain("flex-direction: column");
+    expect(mediaBody("max-width: 768px", ".listing-columns :is(.row-card, .list-card)")).toContain("flex-direction: column");
+  });
+
+  it("stretches stacked page columns so wide tables scroll inside their wrapper", () => {
+    expect(mediaBody("max-width: 1024px", ".two-column-grid")).toContain("align-items: stretch");
+    expect(bodies(rules, ".stats-table-wrapper")).toContain("overflow-x: auto");
+  });
+
+  it("wraps archive pagination on narrow phones", () => {
+    expect(mediaBody("max-width: 480px", ".listing-pagination")).toContain("flex-wrap: wrap");
+    expect(mediaBody("max-width: 480px", ".listing-pagination__info")).toContain("flex-basis: 100%");
+    expect(mediaBody("max-width: 480px", ".listing-pagination__info")).toContain("order: -1");
+    expect(mediaBody("max-width: 480px", ".listing-pagination__btn")).toContain("min-height: 44px");
+  });
+});
+
 describe("homepage schedule party summary CSS contract", () => {
   const normalizeSelector = (selector: string): string =>
     selector.replace(/\/\*[\s\S]*?\*\//g, "").trim().replace(/\s*([+>~])\s*/g, " $1 ");

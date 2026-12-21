@@ -9,7 +9,7 @@
 import { resolveBrowserMediaUrl } from "@/lib/api-config";
 import { EMBED_HOSTS } from "@/lib/embed-hosts";
 
-import { decodeBasicHtmlEntities, stripHtml } from "./text-utils";
+import { decodeBasicHtmlEntities, stripHtml, toBreakableText } from "./text-utils";
 
 import type {
   ApiApplication,
@@ -294,7 +294,7 @@ export function mapPostListItem(post: ApiPost, prefix = "/berita"): ListItem {
       : `${(prefix || categoryRoute(post.type_category))}/${post.slug}`.replace("//", "/");
 
   return {
-    title: post.title,
+    title: toBreakableText(post.title),
     description: toPlainExcerpt(post.excerpt, post.content, 160),
     meta: mapPostMeta(post),
     href,

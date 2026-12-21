@@ -1,4 +1,5 @@
 import { formatDate } from "./shared";
+import { toBreakableText } from "./text-utils";
 
 import type { ApiPageDetailResponse, KetuaProfile, StaticPageScreenData } from "@/lib/cms-types";
 
@@ -13,7 +14,7 @@ export function mapStaticPageScreenData(
   return {
     variant: isKetuaPage ? "ketua" : "default",
     breadcrumb: isKetuaPage ? "Pengantar Ketua" : "Halaman",
-    title: page.title,
+    title: toBreakableText(page.title),
     // Static pages render their full body directly below the heading, so an
     // auto-truncated excerpt here only repeats the content.
     description: "",
