@@ -105,7 +105,8 @@ first (deletes `bootstrap/cache/*.php`); secrets injected by `phpunit.xml`
 
 13 commands — full frequency table lives in repo `AGENTS.md`. Highlights:
 `posts:publish-scheduled` (1 min), `integrations:sync-sipp` (30 min),
-`database:backup` (01:30, in-process fallback when `proc_open` disabled on cPanel),
+`database:backup` (01:00, `App\Support\MySqlDump` streams base tables when
+`proc_open` or `mysqldump` is unavailable),
 `updater:auto-check` (6 h, gated `UPDATER_ENABLED`).
 
 ## 4. Queues

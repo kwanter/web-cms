@@ -3,10 +3,12 @@
 namespace App\Console\Commands;
 
 use App\Support\Heartbeat;
+use App\Support\MySqlDump;
 use App\Support\Net\SafeOutboundUrl;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Http;
+use Symfony\Component\Process\ExecutableFinder;
 use Symfony\Component\Process\Process;
 
 class BackupDatabase extends Command
@@ -15,18 +17,27 @@ class BackupDatabase extends Command
 
     protected $description = 'Create a real database backup with retention handling for SQLite or MySQL.';
 
+    public static function directoryFor(string $storage): string
+    {
+        // cPanel can place the entire Laravel tree under the apex document root.
+        $root = strstr($storage, '/public_html/', true);
+
+        return $root === false ? $storage.'/app/backups' : $root.'/web-cms-backups';
+    }
+
     public function handle(): int
     {
-        $backupDirectory = storage_path('app/backups');
-
-        if (! File::isDirectory($backupDirectory)) {
-            File::makeDirectory($backupDirectory, recursive: true);
-        }
+        $backupDirectory = self::directoryFor(storage_path());
+        File::ensureDirectoryExists(dirname(self::lastRunPath()), 0700);
 
         $connection = config('database.default');
         $timestamp = now()->format('Ymd-His');
 
         try {
+            File::ensureDirectoryExists($backupDirectory, 0700);
+            if (is_link($backupDirectory) || ! is_writable($backupDirectory)) {
+                throw new \RuntimeException('Unsafe or unavailable backup directory.');
+            }
             $target = match ($connection) {
                 'sqlite' => $this->backupSqlite($backupDirectory, $timestamp),
                 'mysql' => $this->backupMysql($backupDirectory, $timestamp),
@@ -97,8 +108,15 @@ class BackupDatabase extends Command
         }
 
         $target = $backupDirectory."/database-{$timestamp}.sql";
+        $binary = (string) config('backup.mysqldump_binary');
+        if (! function_exists('proc_open') || (! is_executable($binary) && (new ExecutableFinder)->find($binary) === null)) {
+            $this->info('Using native PHP dump for MySQL base tables.');
+
+            return $this->backupNative($target);
+        }
+
         $command = [
-            config('backup.mysqldump_binary'),
+            $binary,
             '--host='.($connection['host'] ?? '127.0.0.1'),
             '--port='.($connection['port'] ?? '3306'),
             '--user='.$username,
@@ -128,6 +146,39 @@ class BackupDatabase extends Command
         return $target;
     }
 
+    protected function nativeDumper(): MySqlDump
+    {
+        return MySqlDump::connect(config('database.connections.mysql'));
+    }
+
+    private function backupNative(string $target): string
+    {
+        $temporary = $target.'.part';
+        $stream = fopen($temporary, 'xb');
+        if ($stream === false) {
+            throw new \RuntimeException('Cannot create the temporary SQL backup.');
+        }
+
+        try {
+            if (! chmod($temporary, 0600) || file_exists($target)) {
+                throw new \RuntimeException('Cannot secure a new SQL backup.');
+            }
+            $this->nativeDumper()->writeTo($stream);
+            if (! fflush($stream) || ! fclose($stream) || ! rename($temporary, $target)) {
+                throw new \RuntimeException('Cannot finalize the SQL backup.');
+            }
+        } finally {
+            if (is_resource($stream)) {
+                fclose($stream);
+            }
+            if (is_file($temporary)) {
+                unlink($temporary);
+            }
+        }
+
+        return $target;
+    }
+
     protected function pruneOldBackups(string $backupDirectory): void
     {
         $retentionDays = max((int) config('backup.retention_days', 7), 1);
@@ -135,7 +186,7 @@ class BackupDatabase extends Command
 
         foreach (File::files($backupDirectory) as $file) {
             // Never prune the status marker — a stale marker must stay visible.
-            if ($file->getFilename() === 'last-run.json') {
+            if ($file->isLink() || ! preg_match('/^database-\d{8}-\d{6}\.(sql|sqlite)$/D', $file->getFilename())) {
                 continue;
             }
             if ($file->getMTime() < $cutoff->timestamp) {

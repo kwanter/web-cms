@@ -1094,7 +1094,7 @@ visitors:purge                   daily at 03:00
 integrations:sync-rss            hourly
 integrations:sync-sipp           every 30 minutes
 integrations:sync-youtube        every 6 hours
-database:backup                  daily at 01:30
+database:backup                  daily at 01:00
 posts:cleanup-temp               every 5 minutes
 ```
 

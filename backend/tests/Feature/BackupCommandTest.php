@@ -3,10 +3,14 @@
 namespace Tests\Feature;
 
 use App\Console\Commands\BackupDatabase;
+use App\Support\MySqlDump;
+use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Http;
+use PDO;
+use PDOStatement;
 use Symfony\Component\Process\Process;
 use Tests\TestCase;
 
@@ -210,6 +214,75 @@ class BackupCommandTest extends TestCase
         $this->assertSame('failed', $this->readLastRunMarker()['remote_status']);
     }
 
+    public function test_mysql_backup_falls_back_to_native_dump_when_mysqldump_cannot_run(): void
+    {
+        Config::set('database.default', 'mysql');
+        Config::set('database.connections.mysql', [
+            'driver' => 'mysql',
+            'host' => '127.0.0.1',
+            'port' => '3306',
+            'database' => 'cms',
+            'username' => 'backup_user',
+            'password' => 'secret',
+        ]);
+        Config::set('backup.mysqldump_binary', storage_path('app/testing/no-such-mysqldump'));
+
+        $this->bindNativeDumper($this->fakeMySqlPdo());
+
+        $this->artisan('database:backup')
+            ->expectsOutputToContain('native PHP dump')
+            ->assertSuccessful();
+
+        $marker = $this->readLastRunMarker();
+        $this->assertSame('success', $marker['status']);
+        $sql = File::get($marker['path']);
+
+        $this->assertStringContainsString('/*!50503 SET NAMES utf8mb4 */;', $sql);
+        $this->assertStringContainsString("SET TIME_ZONE='+00:00'", $sql);
+        $this->assertStringContainsString("-- Server version\t8.0.46-cll-lve", $sql);
+        $this->assertStringContainsString("DROP TABLE IF EXISTS `posts`;\n/*!40101 SET @saved_cs_client", $sql);
+        // Generated columns are excluded; ON UPDATE timestamps are kept.
+        $this->assertStringContainsString("INSERT INTO `posts` (`id`, `title`, `updated_at`) VALUES\n(1, 'It''s live', '2026-12-21 13:00:00'),\n(2, NULL, '2026-12-21 13:00:01');\n", $sql);
+        $this->assertStringContainsString('-- Dumping data for table `empty`', $sql);
+        $this->assertStringNotContainsString('INSERT INTO `empty`', $sql);
+        $this->assertStringNotContainsString('v_posts', $sql);
+        $this->assertMatchesRegularExpression('/-- Dump completed on \d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}\n$/', $sql);
+        $this->assertSame(0600, fileperms($marker['path']) & 0777);
+    }
+
+    public function test_cpanel_backup_directory_is_outside_the_shared_document_root(): void
+    {
+        $this->assertSame('/home/account/web-cms-backups', BackupDatabase::directoryFor('/home/account/public_html/web-cms/backend/storage'));
+        $this->assertSame('/srv/cms/storage/app/backups', BackupDatabase::directoryFor('/srv/cms/storage'));
+    }
+
+    public function test_native_failure_does_not_publish_a_partial_dump(): void
+    {
+        Config::set('database.default', 'mysql');
+        Config::set('database.connections.mysql.database', 'cms');
+        Config::set('database.connections.mysql.username', 'backup_user');
+        Config::set('backup.mysqldump_binary', storage_path('app/testing/no-such-mysqldump'));
+        $pdo = $this->createMock(PDO::class);
+        $pdo->method('query')->willReturn(false);
+        $this->bindNativeDumper($pdo);
+
+        $this->artisan('database:backup')->assertFailed();
+        $this->assertSame('failure', $this->readLastRunMarker()['status']);
+        $this->assertSame([], glob(storage_path('app/backups/database-*')));
+    }
+
+    public function test_backup_runs_on_the_hour_so_the_cpanel_hourly_cron_catches_it(): void
+    {
+        $this->artisan('schedule:list')->assertSuccessful();
+        $events = collect($this->app->make(Schedule::class)->events())
+            ->filter(fn ($event) => $event->description === 'database:backup' || str_contains((string) $event->command, 'database:backup'));
+        $this->assertCount(1, $events);
+        $event = $events->first();
+
+        $this->assertNotNull($event);
+        $this->assertSame('0 1 * * *', $event->expression);
+    }
+
     public function test_backup_failure_pings_heartbeat_fail_url(): void
     {
         Config::set('database.default', 'mysql');
@@ -229,5 +302,77 @@ class BackupCommandTest extends TestCase
 
         Http::assertSent(fn (Request $request) => $request->method() === 'GET'
             && $request->url() === 'https://example.com/hb/fail');
+    }
+
+    private function bindNativeDumper(PDO $pdo): void
+    {
+        $this->app->instance(BackupDatabase::class, new class($pdo) extends BackupDatabase
+        {
+            public function __construct(private readonly PDO $pdo)
+            {
+                parent::__construct();
+            }
+
+            protected function nativeDumper(): MySqlDump
+            {
+                return new MySqlDump($this->pdo);
+            }
+        });
+    }
+
+    /**
+     * A PDO that answers the exact statements MySqlDump issues for a two-table
+     * database: `posts` (one virtual column, one empty-table sibling, one view).
+     */
+    private function fakeMySqlPdo(): PDO
+    {
+        $statement = function (array $rows) {
+            $mock = $this->createMock(PDOStatement::class);
+            $mock->method('fetchAll')->willReturn($rows);
+            $mock->method('closeCursor')->willReturn(true);
+            $mock->method('fetch')->willReturnOnConsecutiveCalls(...[...$rows, false]);
+
+            return $mock;
+        };
+
+        $pdo = $this->createMock(PDO::class);
+        $pdo->method('exec')->willReturn(0);
+        $pdo->method('quote')->willReturnCallback(fn (string $value) => "'".str_replace("'", "''", $value)."'");
+        $pdo->method('query')->willReturnCallback(
+            fn (string $sql): PDOStatement => match (true) {
+                $sql === 'SELECT DATABASE()' => $statement([['DATABASE()' => 'cms']]),
+                $sql === 'SELECT VERSION()' => $statement([['VERSION()' => '8.0.46-cll-lve']]),
+                str_starts_with($sql, 'SHOW FULL TABLES') => $statement([
+                    ['Tables_in_cms' => 'posts', 'Table_type' => 'BASE TABLE'],
+                    ['Tables_in_cms' => 'empty', 'Table_type' => 'BASE TABLE'],
+                    ['Tables_in_cms' => 'v_posts', 'Table_type' => 'VIEW'],
+                ]),
+                $sql === 'SHOW COLUMNS FROM `posts`' => $statement([
+                    ['Field' => 'id', 'Type' => 'bigint unsigned', 'Null' => 'NO', 'Key' => 'PRI', 'Default' => null, 'Extra' => 'auto_increment'],
+                    ['Field' => 'title', 'Type' => 'varchar(255)', 'Null' => 'NO', 'Key' => '', 'Default' => null, 'Extra' => ''],
+                    ['Field' => 'sort', 'Type' => 'varchar(255)', 'Null' => 'YES', 'Key' => '', 'Default' => null, 'Extra' => 'VIRTUAL GENERATED'],
+                    ['Field' => 'updated_at', 'Type' => 'timestamp', 'Null' => 'YES', 'Key' => '', 'Default' => null, 'Extra' => 'DEFAULT_GENERATED on update CURRENT_TIMESTAMP'],
+                ]),
+                $sql === 'SHOW COLUMNS FROM `empty`' => $statement([
+                    ['Field' => 'id', 'Type' => 'int', 'Null' => 'NO', 'Key' => 'PRI', 'Default' => null, 'Extra' => 'auto_increment'],
+                ]),
+                $sql === 'SHOW CREATE TABLE `posts`' => $statement([[
+                    'Table' => 'posts',
+                    'Create Table' => "CREATE TABLE `posts` (\n  `id` bigint unsigned PRIMARY KEY AUTO_INCREMENT,\n  `title` varchar(255),\n  `updated_at` timestamp NULL,\n  `sort` varchar(255) GENERATED ALWAYS AS (upper(`title`)) VIRTUAL\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci",
+                ]]),
+                $sql === 'SHOW CREATE TABLE `empty`' => $statement([[
+                    'Table' => 'empty',
+                    'Create Table' => "CREATE TABLE `empty` (\n  `id` int PRIMARY KEY AUTO_INCREMENT\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci",
+                ]]),
+                $sql === 'SELECT `id`, `title`, `updated_at` FROM `posts`' => $statement([
+                    ['id' => 1, 'title' => "It's live", 'updated_at' => '2026-12-21 13:00:00'],
+                    ['id' => 2, 'title' => null, 'updated_at' => '2026-12-21 13:00:01'],
+                ]),
+                $sql === 'SELECT `id` FROM `empty`' => $statement([]),
+                default => throw new \RuntimeException("Unexpected query: {$sql}"),
+            },
+        );
+
+        return $pdo;
     }
 }

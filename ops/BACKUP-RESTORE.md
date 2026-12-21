@@ -13,9 +13,24 @@ cd /home/CPANEL_USER/web-cms/backend
 php artisan database:backup
 ```
 
-Backup artifacts are written to:
+`database:backup` runs daily at 01:00 in the application timezone.
+Check `php artisan schedule:list` and confirm that cron runs the scheduler
+on the hour. The usual artifact directory is `storage/app/backups`. When
+Laravel storage is under `/home/CPANEL_USER/public_html/`, artifacts go to
+`/home/CPANEL_USER/web-cms-backups/` instead. The status marker stays in
+`storage/app/backups/last-run.json` in both layouts.
 
-- `/home/CPANEL_USER/web-cms/backend/storage/app/backups`
+When PHP cannot start a process or the dump binary is missing, the MySQL
+command uses a dedicated PDO connection and an InnoDB consistent snapshot.
+The native SQL file covers base tables and their data only. It does not
+include views, triggers, routines or events. Check for these objects before
+relying on this backup. Avoid schema changes during the dump. An error from
+a running `mysqldump` still fails the command.
+
+Before a manual SIPP import, copy the completed `.sql` file off the host,
+verify its checksum against the source, then restore to an isolated MySQL
+database. Compare table counts, schedule dates and monthly statistics. A
+success marker alone does not verify a restore.
 
 File naming:
 
@@ -112,7 +127,7 @@ Run this drill at least once per production host so the restore path is
 known-good before it is needed under pressure. No Terminal/SSH required.
 
 1. **Download the dump.** In cPanel → File Manager, navigate to
-   `backend/storage/app/backups/` (or the `BACKUP_OFFHOST_PATH` target),
+   the artifact directory above (or the `BACKUP_OFFHOST_PATH` target),
    select the newest `database-YYYYmmdd-His.sql`, and Download it locally.
 2. **Snapshot current state.** Via phpMyAdmin, export the live
    `web_cms` database (gzip, quick) as a safety copy before importing over

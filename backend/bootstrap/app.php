@@ -56,12 +56,8 @@ return Application::configure(basePath: dirname(__DIR__))
         // display period (active_case_period) forward, never backward.
         $register('sync:sipp-statistics --auto')->dailyAt('02:30')->withoutOverlapping(60);
 
-        // Registered unconditionally: on proc_open-disabled hosts the
-        // in-process fallback still runs it. MySQL dumps shell out to
-        // mysqldump via Symfony Process and will fail there without
-        // proc_open — the failure is recorded in last-run.json so the
-        // health widget surfaces it instead of the cron silently dying.
-        $register('database:backup')->dailyAt('01:30');
+        // cPanel runs schedule:run only on the hour. The PHP dump needs no subprocess.
+        $register('database:backup')->dailyAt('01:00');
 
         $register('posts:cleanup-temp')->everyFiveMinutes();
         $register('media:cleanup-chunked-uploads')->hourly();
