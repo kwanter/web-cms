@@ -643,6 +643,7 @@ describe("signedCmsRequest — default per-attempt timeout", () => {
     const result = await outcome;
     expect(result.ok).toBe(false);
     expect(result.ok ? null : result.error).toBeInstanceOf(ApiTransportError);
+    expect(result.ok ? null : result.error).toMatchObject({ code: "ETIMEDOUT" });
     expect(String(result.ok ? "" : result.error)).toMatch(
       /timed out after \d+(\.\d+)?ms/,
     );

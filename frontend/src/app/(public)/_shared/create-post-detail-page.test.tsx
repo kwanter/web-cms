@@ -1,8 +1,9 @@
 import { cleanup, render, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { createPostDetailPage } from "@/app/(public)/_shared/create-post-detail-page";
 import { PublicTranslationProvider } from "@/components/public/translation/public-translation";
+import { ApiAuthError, ApiPayloadError, ApiServerError, ApiTransportError } from "@/lib/cms-transport";
 
 import type { PostDetailScreenData } from "@/lib/cms-types";
 
@@ -66,6 +67,98 @@ function renderDetailFactory() {
   const { default: DetailPage } = createPostDetailPage("/berita");
   return DetailPage({ params: Promise.resolve({ slug: "contoh" }) });
 }
+
+describe("public post detail during an API timeout", () => {
+  const page = createPostDetailPage("/artikel");
+  const params = Promise.resolve({ slug: "pilar-hukum" });
+  const article = {
+    id: 977,
+    slug: "pilar-hukum",
+    title: "Pilar Hukum",
+    content: "<p>Pasal 1338</p>",
+    post_type: "post",
+    type_category: "artikel",
+    status: "published",
+    published_at: "2020-07-09T00:47:29Z",
+    deleted_at: null,
+    seo_title: "Perikatan",
+  };
+  const timeout = new ApiTransportError("Timed out", "ETIMEDOUT");
+  const edgeTimeout = new ApiServerError("GET", "/posts/pilar-hukum", 522, null);
+  const freshFeed = (data: unknown[]) => ({ data, detailFreshUntil: Date.now() + 30_000 });
+
+  beforeEach(() => {
+    getHomepageMock.mockResolvedValue(homepagePayload);
+    getPostsMock.mockResolvedValue(freshFeed([article]));
+  });
+
+  afterEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it.each([timeout, edgeTimeout])("recovers the article and its metadata on $message", async (error) => {
+    const related = [1, 2, 3, 4].map((id) => ({ ...article, id, slug: `post-${id}` }));
+    getPostMock.mockRejectedValue(error);
+    getPostsMock.mockResolvedValue(freshFeed([related[0], article, ...related.slice(1)]));
+
+    const [metadata] = await Promise.all([page.generateMetadata({ params }), page.default({ params })]);
+
+    expect(metadata.title).toBe("Perikatan");
+    expect(getPostsMock).toHaveBeenCalledWith("artikel");
+    expect(mapPostDetailScreenDataMock).toHaveBeenCalledWith(
+      { post: article, related: related.slice(0, 3) },
+      expect.anything(),
+    );
+  });
+
+  it("prefers a successful detail over a conflicting listing", async () => {
+    const detail = { post: { ...article, content: "<p>Updated</p>", seo_title: "Updated" }, related: [] };
+    getPostMock.mockResolvedValue(detail);
+
+    await page.default({ params });
+    expect(mapPostDetailScreenDataMock).toHaveBeenCalledWith(detail, expect.anything());
+    expect((await page.generateMetadata({ params })).title).toBe("Updated");
+  });
+
+  it.each([undefined, Date.now() - 1])("rejects a listing without a current deadline (%s)", async (detailFreshUntil) => {
+    getPostMock.mockRejectedValue(timeout);
+    getPostsMock.mockResolvedValue({ data: [article], detailFreshUntil });
+
+    await expect(page.default({ params })).rejects.toBe(timeout);
+    await expect(page.generateMetadata({ params })).rejects.toBe(timeout);
+  });
+
+  it.each([
+    { slug: "other" }, { type_category: "berita" }, { post_type: "page" },
+    { status: "draft" }, { status: "scheduled" }, { deleted_at: "2026-07-10T00:00:00Z" },
+    { published_at: "2999-01-01T00:00:00Z" }, { published_at: "invalid" }, { content: " " },
+  ])("keeps the timeout when the listing match is unsafe or absent (%j)", async (change) => {
+    getPostMock.mockRejectedValue(timeout);
+    getPostsMock.mockResolvedValue(freshFeed([{ ...article, ...change }]));
+
+    await expect(page.default({ params })).rejects.toBe(timeout);
+    await expect(page.generateMetadata({ params })).rejects.toBe(timeout);
+  });
+
+  it.each([
+    new ApiAuthError("GET", "/posts/pilar-hukum"),
+    new ApiPayloadError("Invalid JSON"),
+    new ApiTransportError("Oversized response"),
+    new ApiServerError("GET", "/posts/pilar-hukum", 500, null),
+  ])("preserves non-timeout failures on $message", async (error) => {
+    getPostMock.mockRejectedValue(error);
+
+    await expect(page.default({ params })).rejects.toBe(error);
+    await expect(page.generateMetadata({ params })).rejects.toBe(error);
+  });
+
+  it("honors a detail 404 even if a stale listing still contains the article", async () => {
+    getPostMock.mockResolvedValue(null);
+
+    await expect(page.default({ params })).rejects.toThrow("NEXT_HTTP_ERROR_FALLBACK;404");
+    expect((await page.generateMetadata({ params })).title).not.toBe(article.seo_title);
+  });
+});
 
 describe("createPostDetailPage supporting carry-through (SK-127)", () => {
   afterEach(() => {

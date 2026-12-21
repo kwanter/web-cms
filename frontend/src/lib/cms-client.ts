@@ -1,8 +1,13 @@
 import "server-only";
 
 import { shouldEmitValidationFixture } from "@/lib/api-config";
-import { cachedPublicRead } from "@/lib/cms-cache";
-import { setDefaultAttemptObserver, signedCmsRequestWithRetry, rawQueryFromRecord } from "@/lib/cms-transport";
+import { cachedPublicRead, PUBLIC_READ_REVALIDATE_SECONDS } from "@/lib/cms-cache";
+import {
+  rawQueryFromRecord,
+  setDefaultAttemptObserver,
+  signedCmsRequestWithRetry,
+  type SignedCmsRequestOptions,
+} from "@/lib/cms-transport";
 
 import { createBudgetObserver } from "../../scripts/build-ledger.mjs";
 
@@ -43,21 +48,14 @@ const SHOULD_LOG_CMS_ERRORS = process.env.NODE_ENV !== "production";
  */
 async function readCms<T>(
   path: string,
-  options?: {
-    query?: Record<string, string | number | undefined | null>;
-    allowUserResource404?: boolean;
-  },
+  options?: Pick<SignedCmsRequestOptions, "query" | "allowUserResource404" | "onCacheInfo">,
 ): Promise<T | null> {
   if (shouldEmitValidationFixture()) {
     return null;
   }
 
   try {
-    return await signedCmsRequestWithRetry<T>({
-      path,
-      query: options?.query,
-      allowUserResource404: options?.allowUserResource404,
-    });
+    return await signedCmsRequestWithRetry<T>({ path, ...options });
   } catch (error) {
     if (SHOULD_LOG_CMS_ERRORS) {
       // Log only sanitized category info; the transport errors carry no body
@@ -120,17 +118,29 @@ export const getChrome = cachedPublicRead(() => ["chrome"], getChromeImpl);
 /** Listing query record: the cache key and the request are built from it. */
 const postsQuery = (category?: string, page?: number) => ({ category, page });
 
+// Match SetCacheHeaders. A stale listing may still render as a listing, but
+// must not republish a withdrawn post when a detail request times out.
+const EDGE_TTL_SECONDS = 300;
+
 export const getPosts = cachedPublicRead(
   (category?: string, page?: number) => ["posts", rawQueryFromRecord(postsQuery(category, page))],
   async (category?: string, page?: number) => {
-    // A 200 with empty `data` is a valid published state and renders the
-    // intentional empty state; that path returns through `readCms` untouched.
-    // The `??` fallback fires only under the validation fixture gate.
-    return (
-      (await readCms<ApiPaginatedResponse<ApiPost>>("posts", {
-        query: postsQuery(category, page),
-      })) ?? { data: [], current_page: 1, last_page: 1, total: 0 }
-    );
+    let detailFreshUntil = 0;
+    const listing = await readCms<ApiPaginatedResponse<ApiPost>>("posts", {
+      query: postsQuery(category, page),
+      onCacheInfo(status, age) {
+        if (status === "STALE" || status === "UPDATING") return;
+        if (status === "HIT" && age === undefined) return;
+        if (age !== undefined && !/^\d+$/.test(age)) return;
+        const ttl = Math.min(PUBLIC_READ_REVALIDATE_SECONDS, EDGE_TTL_SECONDS - Number(age ?? 0));
+        if (ttl > 0) detailFreshUntil = Date.now() + ttl * 1000;
+      },
+    });
+    // Store the deadline with the cached result, never renew it on a cache hit.
+    return {
+      ...(listing ?? { data: [], current_page: 1, last_page: 1, total: 0 }),
+      detailFreshUntil,
+    };
   },
 );
 

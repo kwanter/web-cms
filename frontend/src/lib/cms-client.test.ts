@@ -123,6 +123,7 @@ describe("validation-CI fixture gate", () => {
       current_page: 1,
       last_page: 1,
       total: 0,
+      detailFreshUntil: 0,
     });
     expect(await getPost("anything")).toBeNull();
   });
@@ -205,6 +206,36 @@ describe("required-resource error propagation", () => {
     const posts = await getPosts();
     expect(posts.data).toEqual([]);
     expect(posts.total).toBe(0);
+  });
+});
+
+describe("post listing freshness for detail recovery", () => {
+  it.each([
+    ["MISS", undefined, 30],
+    ["EXPIRED", undefined, 30],
+    ["HIT", "290", 10],
+    ["HIT", "300", 0],
+    ["HIT", undefined, 0],
+    ["HIT", "invalid", 0],
+    ["STALE", "2", 0],
+    ["UPDATING", "2", 0],
+  ] as const)("bounds recovery for %s with age %s", async (status, age, seconds) => {
+    const stub = await startStub(() => ({
+      status: 200,
+      headers: { "cf-cache-status": status, ...(age ? { age } : {}) },
+      body: JSON.stringify({ data: [{ id: 977 }] }),
+    }));
+    pointAt(stub);
+
+    const started = Date.now();
+    const listing = await getPosts("artikel");
+    expect(listing.data).toEqual([{ id: 977 }]);
+    if (seconds === 0) {
+      expect(listing.detailFreshUntil).toBe(0);
+    } else {
+      expect(listing.detailFreshUntil).toBeGreaterThanOrEqual(started + seconds * 1000);
+      expect(listing.detailFreshUntil).toBeLessThanOrEqual(Date.now() + seconds * 1000);
+    }
   });
 });
 

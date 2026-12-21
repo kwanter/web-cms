@@ -168,7 +168,7 @@ export class ApiRequestError extends CmsRequestError {
 
 /** Connection, timeout, or oversize response failure. Retryable. */
 export class ApiTransportError extends CmsRequestError {
-  constructor(message: string) {
+  constructor(message: string, readonly code?: string) {
     super(message);
     this.name = "ApiTransportError";
   }
@@ -537,19 +537,21 @@ function nodeRequest(
           body: Buffer.concat(chunks),
         });
       });
-      res.on("error", (err) => {
+      res.on("error", (err: NodeJS.ErrnoException) => {
         fail(
           new ApiTransportError(
             `Network response error for ${method} ${signedPath}: ${describeNodeError(err)}`,
+            err.code,
           ),
         );
       });
     });
 
-    req.on("error", (err) => {
+    req.on("error", (err: NodeJS.ErrnoException) => {
       fail(
         new ApiTransportError(
           `Network request error for ${method} ${signedPath}: ${describeNodeError(err)}`,
+          err.code,
         ),
       );
     });
@@ -558,6 +560,7 @@ function nodeRequest(
       fail(
         new ApiTransportError(
           `Request timed out after ${timeoutMs}ms for ${method} ${signedPath}.`,
+          "ETIMEDOUT",
         ),
       );
     }, timeoutMs);
@@ -649,6 +652,8 @@ export interface SignedCmsRequestOptions {
   timeoutMs?: number;
   /** Max response body size in bytes. */
   maxResponseBytes?: number;
+  /** Only the cache headers from the successful response, never cookies or credentials. */
+  onCacheInfo?: (status: string, age: string | undefined) => void;
   /**
    * Optional attempt observer for T04 release request ledgers.
    * Invoked once per physical attempt with non-secret metadata only.
@@ -775,6 +780,7 @@ export async function signedCmsRequest<T>(
   }
 
   await observe("success", { statusCode: raw.status });
+  options.onCacheInfo?.(String(raw.headers["cf-cache-status"] ?? ""), raw.headers.age);
   return result;
 }
 
