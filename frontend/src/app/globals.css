@@ -4093,6 +4093,10 @@ body[data-contrast="yellow_black"] .ketua-page__profile-copy p:not(.ketua-page__
  align-self: flex-end;
 }
 
+.tabbed-module .list-card > div {
+ overflow-wrap: anywhere;
+}
+
 .innovation-slider__header,
 .video-carousel__summary,
 
@@ -4169,6 +4173,25 @@ body[data-contrast="yellow_black"] .ketua-page__profile-copy p:not(.ketua-page__
  color: var(--muted);
  font-size: 13px;
  font-weight: 700;
+}
+
+@media (max-width: 480px) {
+ .home-topic-pagination {
+  flex-wrap: wrap;
+  gap: 8px;
+ }
+
+ .home-topic-pagination__status {
+  order: -1;
+  flex-basis: 100%;
+  text-align: center;
+ }
+
+ .home-topic-pagination__button {
+  flex: 1 1 auto;
+  min-height: 44px;
+  padding-inline: 8px;
+ }
 }
 
 .carousel-arrow:hover,

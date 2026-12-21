@@ -183,6 +183,25 @@ describe("home maklumat widget CSS contract", () => {
   });
 });
 
+describe("homepage topic CSS contract", () => {
+  it("wraps unbroken text in topic cards without clipping it", () => {
+    const card = rules.find((rule) => rule.selector.trim() === ".tabbed-module .list-card > div");
+    expect(card?.body ?? "").toMatch(/overflow-wrap:\s*anywhere/);
+  });
+
+  it("gives the page count its own row and lets both buttons wrap on narrow phones", () => {
+    const mobile = css.match(/@media \(max-width: 480px\) \{[\s\S]*?\n\}/g) ?? [];
+    const phoneRules = mobile.flatMap(parseRules);
+    const rule = (selector: string) =>
+      phoneRules.find((r) => r.selector.trim() === selector)?.body ?? "";
+
+    expect(rule(".home-topic-pagination")).toContain("flex-wrap: wrap");
+    expect(rule(".home-topic-pagination__status")).toContain("flex-basis: 100%");
+    expect(rule(".home-topic-pagination__status")).toContain("order: -1");
+    expect(rule(".home-topic-pagination__button")).toContain("min-height: 44px");
+  });
+});
+
 describe("homepage schedule party summary CSS contract", () => {
   const normalizeSelector = (selector: string): string =>
     selector.replace(/\/\*[\s\S]*?\*\//g, "").trim().replace(/\s*([+>~])\s*/g, " $1 ");

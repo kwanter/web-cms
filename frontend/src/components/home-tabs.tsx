@@ -18,7 +18,7 @@ function TopicCard({ activeTabId, item }: { activeTabId: string; item: ListItem 
   const content = (
     <>
       <div>
-        <h3>{item.title}</h3>
+        <h3>{item.title.replaceAll("\u00a0", " ")}</h3>
         {item.description ? <p>{item.description}</p> : null}
       </div>
       {item.meta ? <span>{item.meta}</span> : null}

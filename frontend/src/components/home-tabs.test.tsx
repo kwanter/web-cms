@@ -35,6 +35,15 @@ describe("HomeTabs", () => {
     expect(screen.getByText("Halaman 1 dari 2")).toBeInTheDocument();
   });
 
+  it("allows line breaks between words in pasted article titles without changing the link", () => {
+    const href = "/artikel/pembuktian-cctv";
+    const title = "Konstruksi\u00a0Hukum\u00a0Pembuktian\u00a0Rekaman\u00a0CCTV";
+    render(<HomeTabs tabs={[{ id: "artikel", label: "Artikel", items: [{ title, href }] }]} />);
+
+    expect(screen.getByRole("heading").textContent).toBe("Konstruksi Hukum Pembuktian Rekaman CCTV");
+    expect(screen.getByRole("link", { name: /Konstruksi/ })).toHaveAttribute("href", href);
+  });
+
   it("navigates to next and previous topic pages", () => {
     render(<HomeTabs tabs={paginatedTabs} />);
 
