@@ -116,8 +116,9 @@
 /* Text below the image on phones; the panel flows under the media frame
  * inside the rounded slide so long content grows without clipping. */
 @media (max-width: 759px) {
-  .media {
-    aspect-ratio: 16 / 9;
+  .image {
+    object-fit: contain;
+    animation: none;
   }
 
   .panel,
@@ -126,9 +127,15 @@
     justify-self: stretch;
     max-width: none;
     margin: 0;
+    padding: 16px 18px;
     border-radius: 0;
+    box-shadow: none;
   }
 
+  .description {
+    font-size: calc(0.9375rem * var(--user-font-scale, 1));
+    line-height: 1.5;
+  }
 }
 
 /* High-contrast mode re-colors shell links to black; on the dark panel the
@@ -242,6 +249,53 @@
 
 .dotActive::before {
   background: #fffaf5;
+}
+
+@media (max-width: 759px) {
+  .controls {
+    grid-area: 3 / 1;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-evenly;
+    padding-block: 4px;
+    background: var(--brand-deep, #6b1111);
+  }
+
+  .step,
+  .indicators {
+    position: static;
+    transform: none;
+    background: transparent;
+  }
+
+  .step {
+    padding: 0;
+    border: 0;
+  }
+
+  .indicators {
+    flex: 1 0 44px;
+    max-width: max-content;
+  }
+
+  .dot::before {
+    width: 10px;
+    height: 10px;
+  }
+
+  .pause {
+    min-width: 56px;
+    padding-inline: 6px;
+    border-inline-start: 1px solid rgba(255, 250, 245, 0.35);
+    border-radius: 0;
+    font-size: calc(0.875rem * var(--user-font-scale, 1));
+  }
+
+  .step:focus-visible,
+  .dot:focus-visible {
+    outline-offset: -3px;
+  }
 }
 
 /* Concise polite status after manual changes; never a whole-content live
