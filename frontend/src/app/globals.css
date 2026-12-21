@@ -5263,6 +5263,7 @@ body[data-contrast="yellow_black"] .ketua-page__profile-copy p:not(.ketua-page__
 
 .screen-intro__breadcrumb ol {
  display: flex;
+ flex-wrap: wrap;
  align-items: center;
  list-style: none;
  margin: 0;

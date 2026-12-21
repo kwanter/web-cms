@@ -229,6 +229,10 @@ describe("phone overflow CSS contract", () => {
     expect(bodies(rules, ".screen-intro")).toContain("overflow-wrap: anywhere");
   });
 
+  it("wraps breadcrumb items instead of squeezing links beside long titles", () => {
+    expect(bodies(rules, ".screen-intro__breadcrumb ol")).toContain("flex-wrap: wrap");
+  });
+
   it("stacks the lelang listing columns on phones", () => {
     expect(mediaBody("max-width: 768px", ".listing-columns")).toContain("flex-direction: column");
     expect(mediaBody("max-width: 768px", ".listing-columns :is(.row-card, .list-card)")).toContain("flex-direction: column");
