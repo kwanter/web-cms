@@ -168,7 +168,7 @@ class WordPressPostImporter
             $featuredRef = $featuredPath !== null
                 ? $this->media->featuredMediaRefFromPath($featuredUrl, $featuredPath)
                 : null;
-        } elseif ($withMedia && $mediaResult !== null) {
+        } elseif ($withMedia) {
             $featuredPath = $this->media->promoteLeadImageToFeaturedFromRefs($mediaResult['refs']);
         }
 
@@ -285,7 +285,7 @@ class WordPressPostImporter
                 'title' => (string) data_get($wpPage, '_embedded.wp:featuredmedia.0.title.rendered', ''),
                 'mime_type' => (string) data_get($wpPage, '_embedded.wp:featuredmedia.0.mime_type', ''),
             ]);
-        } elseif ($withMedia && $mediaResult !== null) {
+        } elseif ($withMedia) {
             $featuredPath = $this->media->promoteLeadImageToFeaturedFromRefs($mediaResult['refs']);
         }
 
