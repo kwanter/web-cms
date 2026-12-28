@@ -4,9 +4,7 @@ import { useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { AuthProvider } from "@/contexts/auth-context";
-/* eslint-disable import/order */
 import { useAuth } from "@/hooks/use-auth";
-/* eslint-enable import/order */
 // ── Mock the admin client module ────────────────────────────
 
 const { MockValidationError } = vi.hoisted(() => {

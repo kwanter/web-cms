@@ -11,8 +11,10 @@ const config = [
   {
     rules: {
       // Enforce import ordering
+      // eslint-plugin-import 2.32.0 (bundled by eslint-config-next) crashes
+      // under ESLint 10. Re-enable once eslint-config-next ships ESLint 10 support.
       "import/order": [
-        "error",
+        "off",
         {
           groups: [
             "builtin",
