@@ -1,16 +1,47 @@
-MIT License
+Web CMS Noncommercial Attribution License 1.0
 
-Copyright (c) 2026 Pengadilan Negeri Tanah Grogot
+Copyright (c) 2026 Fendy Kurniawan Kwan (@kwanter)
+Original repository: https://github.com/kwanter/web-cms
 
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
+1. Permission
 
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
+You may use, run, copy, study, fork, modify, develop, and distribute the
+original code and documentation covered by this license (the Software),
+including modified versions, free of charge for noncommercial purposes
+only, subject to the conditions below. Noncommercial public services,
+education, research, and personal projects are permitted.
+
+2. Noncommercial use only
+
+You may not use the Software or a derivative work for commercial advantage
+or monetary compensation. This includes selling or licensing copies for a
+fee, providing paid hosting or software as a service, developing paid client
+projects with the Software, and using it in a revenue-generating product
+or business operation. Commercial use requires separate prior written
+permission from the copyright holder.
+
+3. Attribution
+
+Keep this license and the copyright notice in every copy, fork, and
+derivative work. Include the following credit prominently in the README
+or equivalent documentation of each fork or derivative work:
+
+    Based on Web CMS by Fendy Kurniawan Kwan (@kwanter)
+    https://github.com/kwanter/web-cms
+
+If you operate a public deployment of a modified version, also display
+this credit in a publicly accessible About, Credits, or equivalent page.
+Identify your changes and do not imply endorsement by the original author.
+
+4. Scope
+
+This license covers only material the copyright holder has the right to
+license. Third-party software, logos, institutional branding, official
+content, and other separately licensed material retain their own terms.
+This license does not revoke permissions already granted under earlier
+licenses. All rights not expressly granted are reserved.
+
+5. Disclaimer
 
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
 IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
@@ -19,7 +50,3 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
-
-NOTE: This license was applied as a default. If this repository is intended
-for government-only use or requires a different license, update this file
-accordingly.

@@ -2,7 +2,7 @@
     "name": "web-cms/updater",
     "description": "Self-deployment cutover subsystem for web-cms (signed GitHub releases, atomic tree swap)",
     "type": "library",
-    "license": "MIT",
+    "license": "proprietary",
     "require": {
         "php": "^8.3",
         "ext-json": "*",

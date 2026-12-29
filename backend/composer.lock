@@ -9371,7 +9371,7 @@
                 }
             },
             "license": [
-                "MIT"
+                "proprietary"
             ],
             "description": "Self-deployment cutover subsystem for web-cms (signed GitHub releases, atomic tree swap)",
             "transport-options": {
