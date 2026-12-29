@@ -614,3 +614,41 @@
 <!-- checkpoint-tail: Six-item homepage topics and category-scoped detail sidebar committed in 1224064f (1807 backend + 1909 frontend tests green); checkpoint recorded; proceeding to push, CI verification, and cPanel deploy. -->
 
 ---
+
+## Session Checkpoint: 2026-12-21: Public Post Detail Timeout Recovery Deployed & Verified
+
+- **Active Memory Path:** `instructions/memory.instructions.md`
+- **Current SDLC Phase:** Production deployment and 15-minute post-deploy verification complete; follow-up Cloudflare/legacy-domain incident investigation complete (read-only).
+- **Active Artifacts:**
+  - Branch `master`, commit `158827a1` (`HEAD` == `origin/master`, clean code tree).
+  - `plan-bugfix-public-post-timeout.md` — bugfix acceptance criteria, verification evidence, and rollback plan.
+  - `dist/web-cms-frontend-slim-20261221-158827a1.zip` (+ `.sha256`) — deployed release package (`BUILD_ID: eJ3A6KyNvO2IoFg8dVPF1`).
+  - `dist/web-cms-frontend-slim-20261221-e65cb0e7.zip` (+ `.sha256`) and server backup `/home/pntanahf/cms-timeout-backup-158827a1` (`BUILD_ID: OxiQEgW2eINByuaMBRXqK`) — rollback artifacts.
+- **Achieved Milestones:**
+  - Investigated HTTP 500 on `/artikel/pilar-hukum-perikatan-memahami-fungsi-dan-pentingnya-pasal-1338-kuhperdata` (post 977); confirmed Next.js exhausted its 12s signed detail budget while Cloudflare returned HTTP 522 (`originResponseStatus=0`) from `SIN`.
+  - Implemented explicit `ETIMEDOUT` transport classification and bounded fresh-category-listing fallback on timeout/522 (30s Next data TTL and remaining 300s Cloudflare edge TTL, preserving 404/auth/draft/detail precedence without caching substitute detail payloads).
+  - Verified locally and in CI: 1,989 frontend tests, 1,829 backend tests (SQLite + MySQL), typecheck, lint, ISR manifest, secret scan, and 11 cold-render standalone HTTP scenarios.
+  - Deployed frontend `158827a1` to all 3 cPanel roots (`web-cms/frontend`, `new.pn-tanahgrogot.go.id`, `api.pn-tanahgrogot.go.id`) on 2026-12-21T08:55:50Z with 3/3 worker restarts, 0 helper PHP files remaining, and SSH tunnel closed.
+  - Production verification: warm crawl 111/111 OK (slowest 3,404 ms), 48/48 JS/CSS assets matched release package, content/category checks passed, 15-minute monitoring 80/80 HTTP 200 (85/85 including final live probe at 09:15:37Z), Cloudflare 20-minute post-deploy window showed 0 visitor 500/522 across all four CMS hosts.
+  - Completed separate read-only investigation of `POST /wp-json/tg-sipp/v1/push` HTTP 522s: traced root cause to hosting-layer TCP drops on Cloudflare `SIN` egress IPs under unmitigated `/wp-login.php` brute-force traffic (`4,745` 522s in 24h on shared cPanel origin).
+- **Dead-Ends (Do NOT Repeat):**
+  - **Attempted:** Treating HTTP 522 (`originResponseStatus=0`) on post 977 or `tg-sipp/v1/push` as a slow PHP/Laravel handler failure.
+  - **Reason:** Laravel, PHP error, and LiteSpeed logs had no matching errors, static assets (`.js`/`.png`/`.gif`) on `SIN` showed identical 522s, and successful `tg-sipp/v1/push` requests completed in P50 1.71s.
+  - **Note:** `originResponseStatus=0` with ~19.5s timeout indicates TCP handshake drops before the web server accepts the connection (origin firewall/rate-limit against Cloudflare edge IPs).
+  - **Attempted:** Counting Cloudflare `edge=504, origin=0` totals as visitor errors.
+  - **Reason:** All 4,852 zone-wide 504s in the 24h window came from Cloudflare internal `nginx-ssl early hints` (3,384) and `fl2 early hints` (1,468) probes.
+- **Updated Files:**
+  - `frontend/src/lib/cms-transport.ts`, `cms-transport.test.ts`, `cms-client.ts`, `cms-client.test.ts`, `frontend/src/app/(public)/_shared/create-post-detail-page.tsx`, `create-post-detail-page.test.tsx`, `plan-bugfix-public-post-timeout.md` — committed in `158827a1`.
+  - `.agent/memory/episodic/AGENT_LEARNINGS.jsonl` — logged deploy entry (`importance: 8`).
+  - `instructions/memory.instructions.md` — appended this checkpoint (uncommitted).
+- **Decisions Made:**
+  - Keep backend, database, media, and server configuration unchanged for `158827a1`.
+  - Do not modify Cloudflare WAF rules, cPanel firewall/settings, or legacy WordPress without explicit separate operator approval.
+- **Next Action / Pending:**
+  - Decide whether to commit the `instructions/memory.instructions.md` checkpoint update.
+  - Decide whether to apply Cloudflare Custom WAF rules for `/wp-login.php` & `/xmlrpc.php` on legacy hosts and request Cloudflare IP allowlisting from cPanel hosting support.
+  - Optionally verify the new CMS SIPP push runner (`192.168.5.14` / `/cms/dashboard/sipp-schedules`), as public schedules last showed `updated_at: 2026-12-17T22:00:30Z` and no `/api/v1/admin/sipp-schedules/import` requests appeared in Cloudflare Analytics over the past 7 days.
+
+<!-- checkpoint-tail: Frontend post-timeout recovery (158827a1, BUILD_ID eJ3A6KyNvO2IoFg8dVPF1) is live and verified across 3 cPanel roots (85/85 HTTP 200, 0 visitor 5xx); separate tg-sipp 522 root cause traced to shared-origin TCP drops on Cloudflare SIN egress IPs under unmitigated wp-login brute force; remediation awaits approval. -->
+
+---

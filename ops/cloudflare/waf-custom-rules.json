@@ -1,0 +1,29 @@
+{
+  "_comment": "Desired state of Cloudflare Custom WAF rules for pn-tanahgrogot.go.id. Roll back a rule with DELETE https://api.cloudflare.com/client/v4/zones/6d1b3653ed449a7d062cfe4dbd13b160/rulesets/988f69dc85684c8f82243ce37f1c40a8/rules/<rule_id>. No secrets in this file.",
+  "zone_id": "6d1b3653ed449a7d062cfe4dbd13b160",
+  "ruleset_id": "988f69dc85684c8f82243ce37f1c40a8",
+  "ruleset_phase": "http_request_firewall_custom",
+  "ruleset_version": "2",
+  "rules": [
+    {
+      "action": "managed_challenge",
+      "description": "Challenge legacy WordPress login and XML-RPC posts outside the office",
+      "enabled": true,
+      "expression": "(http.host in {\"pn-tanahgrogot.go.id\" \"www.pn-tanahgrogot.go.id\" \"web.pn-tanahgrogot.go.id\"} and http.request.method eq \"POST\" and http.request.uri.path in {\"/wp-login.php\" \"/xmlrpc.php\"} and ip.src ne 38.210.84.1)",
+      "id": "d3dec1fad8cb43b6b689b7d18480d947",
+      "last_updated": "2026-12-21T11:04:29.497293Z",
+      "ref": "d3dec1fad8cb43b6b689b7d18480d947",
+      "version": "1"
+    },
+    {
+      "action": "block",
+      "description": "Block non-existent sitemap probes on legacy WordPress hosts",
+      "enabled": true,
+      "expression": "(http.host in {\"pn-tanahgrogot.go.id\" \"www.pn-tanahgrogot.go.id\" \"web.pn-tanahgrogot.go.id\"} and lower(http.request.uri.path) contains \"sitemap\" and not (http.request.uri.path in {\"/sitemap_index.xml\" \"/sitemap.xml\" \"/wp-sitemap.xml\" \"/post-sitemap.xml\" \"/page-sitemap.xml\" \"/category-sitemap.xml\" \"/post_tag-sitemap.xml\" \"/author-sitemap.xml\" \"/wp-content/plugins/wordpress-seo/css/main-sitemap.css\"} or (starts_with(http.request.uri.path, \"/post-sitemap\") and ends_with(http.request.uri.path, \".xml\")) or (starts_with(http.request.uri.path, \"/page-sitemap\") and ends_with(http.request.uri.path, \".xml\"))))",
+      "id": "80c85a26a097488e906a1a4ac665d2c8",
+      "last_updated": "2026-12-27T18:45:53.797565Z",
+      "ref": "80c85a26a097488e906a1a4ac665d2c8",
+      "version": "1"
+    }
+  ]
+}
