@@ -33,6 +33,11 @@ cpanel-package/
 .cpanel-package-build/
 .cpanel-split-build/
 
+# Ignore hidden directories at any depth, except shared CI and Git hooks.
+.*/
+!/.github/
+!/.githooks/
+
 # InsForge & AI agent skills
 .insforge
 .agent
@@ -53,6 +58,24 @@ cpanel-package/
 .serena/
 .trae
 .windsurf
+
+# Local plans and product requirements
+plan.md
+plan-*.md
+*-plan.md
+*-plan-*.md
+prd.md
+
+# Local AI/tool configuration
+opencode.json
+.opencode.json
+skills-lock.json
+.rules
+.kilocoderules
+.graphifyignore
+.cursorrules
+.claudeignore
+.mcp.json
 
 # Local AI/tool/runtime artifacts
 /.superpowers/
