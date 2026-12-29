@@ -44,7 +44,9 @@ describe("single-row site header", () => {
     const brand = identity?.querySelector("a.site-header__brand");
     expect(brand).toHaveAttribute("href", "/");
     expect(screen.getByText("PENGADILAN NEGERI TANAH GROGOT KELAS II")).toBeInTheDocument();
-    expect(screen.getByAltText("Logo Pengadilan Negeri Tanah Grogot")).toBeInTheDocument();
+    const logo = screen.getByAltText("Logo Pengadilan Negeri Tanah Grogot");
+    expect(logo).toBeInTheDocument();
+    expect(logo).toHaveAttribute("src", "/assets/pn-tanah-grogot-logo-144.png");
   });
 
   it("places the brand and primary navigation in the same row without separate tiers", () => {

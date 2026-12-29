@@ -32,7 +32,7 @@ export function SiteHeader({ headerMenu }: { headerMenu: MenuItem[] }) {
       <div className="shell-inner site-header__inner">
         <Link href="/" className="site-header__brand">
           <Image
-            src="/assets/pn-tanah-grogot-logo.png"
+            src="/assets/pn-tanah-grogot-logo-144.png"
             alt="Logo Pengadilan Negeri Tanah Grogot"
             width={50}
             height={70}

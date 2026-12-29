@@ -44,7 +44,7 @@ export const metadata: Metadata = {
   description:
     "Situs resmi Pengadilan Negeri Tanah Grogot: jadwal sidang, berita, pengumuman, maklumat pelayanan, dan informasi layanan publik.",
   icons: {
-    icon: "/assets/pn-tanah-grogot-logo.png",
+    icon: "/assets/pn-tanah-grogot-logo-144.png",
   },
 };
 

@@ -202,7 +202,7 @@ function HomeVideos({ items }: { items: HomepageVideo[] }) {
                 poster={video.poster}
                 controls
                 playsInline
-                preload="metadata"
+                preload="none"
               />
             ) : (
               <iframe

@@ -114,7 +114,7 @@ describe("official and social link widgets", () => {
 
   it("uses the court emblem for internal links", () => {
     const { container } = render(<OfficialLinksWidget links={[{ label: "Survei", href: "/survei" }]} />);
-    expect(container.querySelector("img")).toHaveAttribute("src", "/assets/pn-tanah-grogot-logo.png");
+    expect(container.querySelector("img")).toHaveAttribute("src", "/assets/pn-tanah-grogot-logo-144.png");
   });
 
   it("includes distinct platform icons beside the social labels", () => {

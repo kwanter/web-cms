@@ -170,7 +170,7 @@ describe("home screen Lampiran II section order", () => {
       photo, photo, photo, photo,
       { ...photo, title: "Berita", media_type: "video_upload", file_path: "/other.mp4" },
       { ...photo, title: "Film", video_category: "zona_integritas", media_type: "youtube_embed", embed_url: "https://youtu.be/abcdefghijk" },
-      { ...photo, title: "Layanan", video_category: "ptsp", media_type: "video_upload", file_url: "https://example.org/ptsp.mp4" },
+      { ...photo, title: "Layanan", video_category: "ptsp", media_type: "video_upload", file_url: "https://example.org/ptsp.mp4", thumbnail_path: "/assets/ptsp.jpg" },
     ];
     const section = mapGallerySection({ gallery } as ApiHomepageResponse);
     render(
@@ -183,6 +183,8 @@ describe("home screen Lampiran II section order", () => {
     const ptsp = screen.getByLabelText("Pelayanan Terpadu Satu Pintu");
     expect(ptsp).toHaveAttribute("controls");
     expect(ptsp).toHaveAttribute("src", "https://example.org/ptsp.mp4");
+    expect(ptsp).toHaveAttribute("poster", "/assets/ptsp.jpg");
+    expect(ptsp).toHaveAttribute("preload", "none");
     expect(screen.getByTitle("Pembangunan Zona Integritas")).toHaveAttribute(
       "src", "https://www.youtube-nocookie.com/embed/abcdefghijk",
     );

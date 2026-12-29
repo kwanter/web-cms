@@ -22,6 +22,7 @@ use App\Services\Visitors\VisitorStatsService;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Storage;
 
 class HomepageService
 {
@@ -74,11 +75,12 @@ class HomepageService
             'title' => $settings->get('hero_title', 'Melayani Transparan, Akuntabel, dan Responsif'),
             'tagline' => $settings->get('tagline'),
             'image' => $settings->get('hero_image'),
-            'quick_links' => Application::query()
-                ->active()
-                ->where('location', 'homepage')
-                ->limit(8)
-                ->get(),
+            'quick_links' => Application::homepageQuickLinks()->each(function (Application $service): void {
+                $thumbnail = $service->serviceThumbnailPath();
+                if ($thumbnail !== null && Storage::disk('public')->exists($thumbnail)) {
+                    $service->banner_path = $thumbnail;
+                }
+            }),
         ];
     }
 

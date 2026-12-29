@@ -67,6 +67,7 @@ web-cms/
 | `backend/tests/Feature/PreviewApiTest.php` | Public-origin previews | Draft post/page capabilities are signed against public `APP_URL` by an isolated URL generator. Tests pin public frontend URLs, cross-host rejection, warmed-generator isolation, and PDF HEAD/Range proofs on the public API host. |
 | `backend/tests/Feature/UploadAttachmentTest.php` | Admin media upload | Both upload endpoints route PDFs to the private disk; non-PDF stays public. Tests pin stable logical URLs, collision handling, and published direct reads. |
 | `backend/tests/Unit/Services/Media/GalleryThumbnailStorageTest.php` | Gallery poster storage | Pins managed `gallery/thumbnails/` path creation and prevents cleanup from deleting legacy/unmanaged paths. |
+| `backend/tests/Feature/ServiceThumbnailTest.php` | Homepage service images | Checks WebP generation, original fallback, replacement, deletion, and scheduling. Only `hero.quick_links` uses the smaller banners. |
 | `backend/tests/Feature/Api/V1/Admin/MediaFileDownloadTest.php` | Admin PDF bytes | Pins private-disk downloads by MediaFile ID, editor-authorized exact-anchor resolution, and public PDF compatibility. |
 | `frontend/src/app/api/attachment/[...path]/route.test.ts` | Same-origin PDF proxy | Pins validated GET/HEAD/Range, bodyless PDF denials, no-store, and unchanged non-PDF stream transport. Laravel authorizes bytes; proxy never signs anonymous reads. |
 | `frontend/src/lib/api-config.test.ts`, `attachment.test.ts` | Public media origin | Public storage resolves against the explicit public-media origin, independently of the CMS API. Approved absolute attachment origins become same-origin proxy paths; the server upstream remains fixed. |
@@ -103,8 +104,12 @@ first (deletes `bootstrap/cache/*.php`); secrets injected by `phpunit.xml`
 
 ## 3. Scheduled Work (bootstrap/app.php `withSchedule()`)
 
-13 commands — full frequency table lives in repo `AGENTS.md`. Highlights:
+14 commands. Highlights:
 `posts:publish-scheduled` (1 min), `integrations:sync-sipp` (30 min),
+`media:service-thumbnails` (hourly, or run `php artisan media:service-thumbnails`
+from `backend/` to prepare the first eight active homepage tiles immediately.
+Requires GD with WebP support. Static PNG/WebP banners keep their original
+paths unless a smaller 768 px wide `.tile.webp` file exists),
 `database:backup` (01:00, `App\Support\MySqlDump` streams base tables when
 `proc_open` or `mysqldump` is unavailable),
 `updater:auto-check` (6 h, gated `UPDATER_ENABLED`).

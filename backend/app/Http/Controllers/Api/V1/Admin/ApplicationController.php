@@ -130,9 +130,7 @@ class ApplicationController extends Controller
         }
 
         if ($request->hasFile('banner')) {
-            if ($application->banner_path && $application->disk) {
-                Storage::disk($application->disk)->delete($application->banner_path);
-            }
+            $this->deleteBanner($application);
 
             $data['banner_path'] = $request->file('banner')->store('applications/banners', 'public');
             $data['disk'] = 'public';
@@ -149,12 +147,20 @@ class ApplicationController extends Controller
             Storage::disk($application->disk)->delete($application->icon_path);
         }
 
-        if ($application->banner_path && $application->disk) {
-            Storage::disk($application->disk)->delete($application->banner_path);
-        }
+        $this->deleteBanner($application);
 
         $application->delete();
 
         return response()->json(null, Response::HTTP_NO_CONTENT);
+    }
+
+    private function deleteBanner(Application $application): void
+    {
+        if ($application->banner_path && $application->disk) {
+            Storage::disk($application->disk)->delete(array_filter([
+                $application->banner_path,
+                $application->serviceThumbnailPath(),
+            ]));
+        }
     }
 }

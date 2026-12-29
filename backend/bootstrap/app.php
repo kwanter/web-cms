@@ -61,6 +61,7 @@ return Application::configure(basePath: dirname(__DIR__))
 
         $register('posts:cleanup-temp')->everyFiveMinutes();
         $register('media:cleanup-chunked-uploads')->hourly();
+        $register('media:service-thumbnails')->hourly()->withoutOverlapping(60);
         $register('updater:auto-check')->everySixHours()->when(fn () => (bool) config('updater.enabled'));
     })
     ->withMiddleware(function (Middleware $middleware): void {

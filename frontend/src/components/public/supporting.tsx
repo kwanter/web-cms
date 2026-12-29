@@ -133,7 +133,7 @@ export function SidebarSearchForm() {
 /** ── Configured official links ──────────────────────────────────────── */
 function OfficialLinkIcon({ href }: { href: string }) {
   const [failed, setFailed] = useState(false);
-  let src = "/assets/pn-tanah-grogot-logo.png";
+  let src = "/assets/pn-tanah-grogot-logo-144.png";
   try {
     if (!href.startsWith("/") || href.startsWith("//")) {
       const url = new URL(href);
