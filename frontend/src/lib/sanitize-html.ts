@@ -19,11 +19,12 @@ const ALLOWED_TAGS = [
 // The host LIST is shared (lib/embed-hosts.ts); the https-only scheme policy
 // stays local — iframes are held to a stricter bar than mapper hrefs.
 function isAllowedIframeSrc(src: string | undefined): boolean {
-  if (!src) return false;
+    // Require an absolute URL after // normalization. Browsers can resolve https:/host as a local path.
+    if (!src || !/^https:\/\//i.test(src)) return false;
 
-  try {
-    const url = new URL(src.startsWith("//") ? `https:${src}` : src);
-    return url.protocol === "https:" && EMBED_HOSTS.has(url.hostname.toLowerCase());
+    try {
+        const url = new URL(src);
+        return !url.username && !url.password && !url.port && EMBED_HOSTS.has(url.hostname);
     } catch {
         return false;
     }
@@ -91,14 +92,18 @@ export function sanitizeHtml(dirty: string | null | undefined): string {
         transformTags: {
             iframe: (_tagName, attribs) => {
                 const src = attribs.src?.startsWith("//") ? `https:${attribs.src}` : attribs.src;
+                const isYoutube = isYoutubeEmbedSrc(src);
 
                 return {
                     tagName: "iframe",
                     attribs: {
                         ...attribs,
                         ...(src === undefined ? {} : { src }),
-                        sandbox: "allow-scripts allow-presentation",
-                        referrerpolicy: isYoutubeEmbedSrc(src)
+                        // YouTube needs its own origin for Cache Storage and the site origin for player identification.
+                        sandbox: isYoutube
+                            ? "allow-scripts allow-presentation allow-same-origin"
+                            : "allow-scripts allow-presentation",
+                        referrerpolicy: isYoutube
                             ? "strict-origin-when-cross-origin"
                             : "no-referrer",
                     },

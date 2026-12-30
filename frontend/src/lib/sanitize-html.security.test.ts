@@ -10,35 +10,49 @@ describe("sanitizeHtml security regression", () => {
     expect(output).toContain("<p>safe</p>");
   });
 
-  it("drops untrusted iframe sources", () => {
-    const output = sanitizeHtml('<iframe src="https://evil.test/embed"></iframe><p>safe</p>');
+  it.each([
+    "https://evil.test/embed",
+    "https://www.youtube.com.evil.test/embed/vBiiAQdSujs",
+    "http://www.youtube.com/embed/vBiiAQdSujs",
+    "https:/www.youtube.com/embed/vBiiAQdSujs",
+    "https://user@www.youtube.com/embed/vBiiAQdSujs",
+    "https://www.youtube.com:8443/embed/vBiiAQdSujs",
+  ])("drops untrusted iframe source %s", (src) => {
+    const output = sanitizeHtml(`<iframe src="${src}"></iframe><p>safe</p>`);
 
     expect(output).not.toContain("iframe");
     expect(output).toContain("<p>safe</p>");
   });
 
-  it("uses an origin-only referrer for YouTube embeds", () => {
+  it("overrides author-supplied sandbox and referrer restrictions for YouTube players", () => {
     const output = sanitizeHtml(
-      '<iframe src="https://www.youtube.com/embed/demo" sandbox="allow-same-origin allow-scripts" referrerpolicy="no-referrer"></iframe>',
+      '<iframe src="https://www.youtube.com/embed/demo" sandbox="allow-popups allow-top-navigation" referrerpolicy="no-referrer"></iframe>',
     );
 
     expect(output).toContain('src="https://www.youtube.com/embed/demo"');
-    // allow-same-origin is intentionally absent — sandbox must not grant
-    // the framed page same-origin access to the embedding app.
-    expect(output).toContain('sandbox="allow-scripts allow-presentation"');
-    expect(output).not.toContain("allow-same-origin");
+    expect(output).toContain('sandbox="allow-scripts allow-presentation allow-same-origin"');
     expect(output).toContain('referrerpolicy="strict-origin-when-cross-origin"');
   });
 
-  it("keeps no-referrer for other trusted embed providers", () => {
-    const output = sanitizeHtml('<iframe src="https://player.vimeo.com/video/123"></iframe>');
+  it.each([
+    "https://player.vimeo.com/video/123",
+    "https://www.youtube.com/watch?v=vBiiAQdSujs",
+  ])("keeps the restrictive sandbox and no referrer for %s", (src) => {
+    const output = sanitizeHtml(
+      `<iframe src="${src}" sandbox="allow-same-origin allow-scripts" referrerpolicy="unsafe-url"></iframe>`,
+    );
 
+    expect(output).toContain('sandbox="allow-scripts allow-presentation"');
+    expect(output).not.toContain("allow-same-origin");
     expect(output).toContain('referrerpolicy="no-referrer"');
   });
 
-  it("uses an origin-only referrer for privacy-enhanced YouTube embeds", () => {
-    const output = sanitizeHtml('<iframe src="https://www.youtube-nocookie.com/embed/demo"></iframe>');
+  it("preserves the player origin and sends an origin-only referrer for privacy-enhanced YouTube embeds", () => {
+    const src = "https://www.youtube-nocookie.com/embed/vBiiAQdSujs?rel=1";
+    const output = sanitizeHtml(`<iframe src="${src}"></iframe>`);
 
+    expect(output).toContain(`src="${src}"`);
+    expect(output).toContain('sandbox="allow-scripts allow-presentation allow-same-origin"');
     expect(output).toContain('referrerpolicy="strict-origin-when-cross-origin"');
   });
 
