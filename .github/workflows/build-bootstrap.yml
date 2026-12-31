@@ -21,6 +21,7 @@ concurrency:
 jobs:
   build-bootstrap:
     name: Build backend-bootstrap artifact
+    timeout-minutes: 20
     runs-on: ubuntu-latest
     # contents: read only — no write permission, no release creation possible.
     permissions:
@@ -93,29 +94,41 @@ jobs:
         working-directory: backend
         run: composer install --no-dev --prefer-dist --optimize-autoloader --no-interaction --no-progress
 
-      - name: Generate file inventory
+      - name: Stage backend and inventory the payload
         id: inventory
-        working-directory: backend
         shell: bash
         run: |
           set -euo pipefail
-          # Inventory: all files in the backend tree relative to backend/
-          find . -type f \
-            ! -path './.env' \
-            ! -path './.env.*' \
-            ! -path './storage/logs/*' \
-            ! -path './storage/app/private/*' \
-            ! -path './storage/app/updates/*' \
-            ! -path './storage/app/backups/*' \
-            ! -path './storage/framework/testing/*' \
-            ! -path './tests/*' \
-            ! -path './phpunit.xml*' \
-            ! -path './.phpunit.cache/*' \
-            ! -name 'phpstan*' \
-            | sed 's|^\./||' \
-            | sort \
-            > /tmp/file-inventory.txt
-          echo "count=$(wc -l < /tmp/file-inventory.txt | tr -d ' ')" >> "$GITHUB_OUTPUT"
+          # Create staging directory
+          mkdir -p /tmp/bootstrap-stage
+
+          # Copy backend tree (production only, no dev/test artifacts)
+          rsync -a --delete \
+            --include='.env.example' \
+            --exclude='.env' \
+            --exclude='.env.*' \
+            --exclude='storage/logs/*.log' \
+            --exclude='storage/app/private/' \
+            --exclude='storage/app/updates/' \
+            --exclude='storage/app/backups/' \
+            --exclude='storage/app/testing/' \
+            --exclude='storage/framework/testing/' \
+            --exclude='storage/framework/sessions/' \
+            --exclude='storage/app/temp/' \
+            --exclude='node_modules/' \
+            --exclude='/bootstrap-manifest.json' \
+            --exclude='tests/' \
+            --exclude='phpunit.xml' \
+            --exclude='phpunit.xml.dist' \
+            --exclude='.phpunit.cache/' \
+            --exclude='phpstan*' \
+            --exclude='bootstrap/cache/*.php' \
+            backend/ /tmp/bootstrap-stage/backend/
+
+          # The manifest describes exactly the regular files present before it is embedded.
+          cd /tmp/bootstrap-stage/backend
+          find . -type f -print0 | LC_ALL=C sort -z | jq -Rs 'split("\u0000") | map(select(length > 0) | ltrimstr("./"))' > /tmp/file-inventory.json
+          echo "count=$(jq length /tmp/file-inventory.json)" >> "$GITHUB_OUTPUT"
 
       - name: Build manifest
         working-directory: backend
@@ -123,7 +136,7 @@ jobs:
         run: |
           set -euo pipefail
           # Build JSON inventory array
-          INVENTORY_JSON=$(cat /tmp/file-inventory.txt | jq -R -s 'split("\n") | map(select(. != ""))')
+          INVENTORY_JSON=$(cat /tmp/file-inventory.json)
 
           cat > /tmp/bootstrap-manifest.json <<EOF
           {
@@ -147,28 +160,6 @@ jobs:
           set -euo pipefail
           PACKAGE_NAME="pn-web-cms-backend-bootstrap-v1-${RESOLVED_COMMIT}"
 
-          # Create staging directory
-          mkdir -p /tmp/bootstrap-stage
-
-          # Copy backend tree (production only, no dev/test artifacts)
-          rsync -a --delete \
-            --include='.env.example' \
-            --exclude='.env' \
-            --exclude='.env.*' \
-            --exclude='storage/logs/*.log' \
-            --exclude='storage/app/private/' \
-            --exclude='storage/app/updates/' \
-            --exclude='storage/app/backups/' \
-            --exclude='storage/app/testing/' \
-            --exclude='storage/framework/testing/' \
-            --exclude='tests/' \
-            --exclude='phpunit.xml' \
-            --exclude='phpunit.xml.dist' \
-            --exclude='.phpunit.cache/' \
-            --exclude='phpstan*' \
-            --exclude='bootstrap/cache/*.php' \
-            backend/ /tmp/bootstrap-stage/backend/
-
           # Embed manifest inside the package
           cp /tmp/bootstrap-manifest.json /tmp/bootstrap-stage/backend/bootstrap-manifest.json
 
@@ -181,8 +172,8 @@ jobs:
 
           echo "PACKAGE_NAME=${PACKAGE_NAME}" >> "$GITHUB_ENV"
           echo "Package: ${PACKAGE_NAME}.zip"
-          echo "Checksum: $(cat /tmp/${PACKAGE_NAME}.zip.sha256)"
-          echo "Size: $(du -h /tmp/${PACKAGE_NAME}.zip | cut -f1)"
+          echo "Checksum: $(cat "/tmp/${PACKAGE_NAME}.zip.sha256")"
+          echo "Size: $(du -h "/tmp/${PACKAGE_NAME}.zip" | cut -f1)"
 
       - name: Verify package integrity
         shell: bash
@@ -191,20 +182,7 @@ jobs:
           CHECKSUM=$(cat "/tmp/${PACKAGE_NAME}.zip.sha256")
           echo "${CHECKSUM}  /tmp/${PACKAGE_NAME}.zip" | sha256sum -c -
 
-          # Verify manifest is extractable
-          unzip -p "/tmp/${PACKAGE_NAME}.zip" backend/bootstrap-manifest.json > /tmp/extracted-manifest.json
-          php -r '
-            $m = json_decode(file_get_contents("/tmp/extracted-manifest.json"), true, flags: JSON_THROW_ON_ERROR);
-            $fail = static function (string $message): never {
-                fwrite(STDERR, "::error::Manifest invalid: ".$message."\n");
-                exit(1);
-            };
-            if (($m["package_kind"] ?? null) !== "backend-bootstrap") { $fail("wrong package_kind"); }
-            if (($m["bootstrap_protocol"] ?? null) !== 1) { $fail("wrong bootstrap_protocol"); }
-            if (! is_string($m["package_commit"] ?? null) || strlen($m["package_commit"]) !== 40) { $fail("invalid package_commit"); }
-            if (! is_array($m["file_inventory"] ?? null) || count($m["file_inventory"]) === 0) { $fail("empty file_inventory"); }
-            echo "Manifest verified: ".count($m["file_inventory"])." files\n";
-          '
+          python3 ops-guard/ops/scripts/verify-zip-layout.py bootstrap "/tmp/${PACKAGE_NAME}.zip" --commit "$RESOLVED_COMMIT"
 
           # Verify critical files exist in package
           for path in \
@@ -241,15 +219,17 @@ jobs:
       - name: Summary
         if: always()
         run: |
-          echo "## Backend Bootstrap Package" >> "$GITHUB_STEP_SUMMARY"
-          echo "" >> "$GITHUB_STEP_SUMMARY"
-          echo "| Field | Value |" >> "$GITHUB_STEP_SUMMARY"
-          echo "|-------|-------|" >> "$GITHUB_STEP_SUMMARY"
-          echo "| Package | \`${PACKAGE_NAME}.zip\` |" >> "$GITHUB_STEP_SUMMARY"
-          echo "| Commit | \`${RESOLVED_COMMIT}\` |" >> "$GITHUB_STEP_SUMMARY"
-          echo "| Source Version | \`${SOURCE_VERSION}\` |" >> "$GITHUB_STEP_SUMMARY"
-          echo "| Files | ${{ steps.inventory.outputs.count }} |" >> "$GITHUB_STEP_SUMMARY"
-          echo "| Checksum | \`$(cat /tmp/${PACKAGE_NAME}.zip.sha256 2>/dev/null || echo 'N/A')\` |" >> "$GITHUB_STEP_SUMMARY"
-          echo "" >> "$GITHUB_STEP_SUMMARY"
-          echo "⚠️ **Workflow artifact only** — not published to GitHub Releases." >> "$GITHUB_STEP_SUMMARY"
-          echo "Download from Actions → this run → Artifacts." >> "$GITHUB_STEP_SUMMARY"
+          {
+            echo "## Backend Bootstrap Package"
+            echo ""
+            echo "| Field | Value |"
+            echo "|-------|-------|"
+            echo "| Package | \`${PACKAGE_NAME}.zip\` |"
+            echo "| Commit | \`${RESOLVED_COMMIT}\` |"
+            echo "| Source Version | \`${SOURCE_VERSION}\` |"
+            echo "| Files | ${{ steps.inventory.outputs.count }} |"
+            echo "| Checksum | \`$(cat "/tmp/${PACKAGE_NAME}.zip.sha256" 2>/dev/null || echo 'N/A')\` |"
+            echo ""
+            echo "⚠️ **Workflow artifact only** — not published to GitHub Releases."
+            echo "Download from Actions → this run → Artifacts."
+          } >> "$GITHUB_STEP_SUMMARY"

@@ -56,7 +56,6 @@ jobs:
       contents: read
       pull-requests: read
     uses: ./.github/workflows/backend.yml
-    secrets: inherit
 
   frontend-test:
     # Reuses frontend.yml (PR gate) verbatim — lint, typecheck, vitest
@@ -66,11 +65,11 @@ jobs:
     permissions:
       contents: read
     uses: ./.github/workflows/frontend.yml
-    secrets: inherit
 
   # ── BUILD job: secret-bearing, contents:read ─────────────────────────────
   build:
     name: Build release artifact
+    timeout-minutes: 40
     runs-on: ubuntu-latest
     needs: [backend-test, frontend-test]
     permissions:
@@ -160,68 +159,7 @@ jobs:
           PREFLIGHT_URL: ${{ env.PRODUCTION_API_URL }}
           PREFLIGHT_MAX_ATTEMPTS: "7"
           PREFLIGHT_TIMEOUT_SECONDS: "10"
-        run: |
-          set -euo pipefail
-
-          if [ -z "$PREFLIGHT_URL" ]; then
-            echo "::error::PRODUCTION_API_URL is not set. Configure it as a repository variable."
-            exit 1
-          fi
-
-          # Health endpoint lives at the API root (/api/v1/health), not under
-          # the /public route group. Strip a trailing /public segment first.
-          HEALTH_BASE="${PREFLIGHT_URL%/}"
-          HEALTH_BASE="${HEALTH_BASE%/public}"
-          HEALTH_URL="${HEALTH_BASE}/health"
-          echo "Preflight: checking $HEALTH_URL"
-
-          ATTEMPT=0
-          MAX_ATTEMPTS=${PREFLIGHT_MAX_ATTEMPTS}
-          TIMEOUT=${PREFLIGHT_TIMEOUT_SECONDS}
-
-          while [ $ATTEMPT -lt $MAX_ATTEMPTS ]; do
-            ATTEMPT=$((ATTEMPT + 1))
-            echo "  Attempt $ATTEMPT/$MAX_ATTEMPTS..."
-
-            HTTP_CODE=$(curl -s -o /dev/null -w '%{http_code}' \
-              --max-time "$TIMEOUT" \
-              --connect-timeout 5 \
-              "$HEALTH_URL" 2>/dev/null || echo "000")
-
-            case "$HTTP_CODE" in
-              200|204)
-                echo "  ✓ Backend healthy (HTTP $HTTP_CODE)"
-                echo "preflight=ok" >> "$GITHUB_OUTPUT"
-                exit 0
-                ;;
-              # Terminal failures — do not retry
-              401|403|404|405)
-                echo "::error::Preflight TERMINAL failure: HTTP $HTTP_CODE from $HEALTH_URL"
-                echo "::error::This indicates a deployment or routing issue, not a transient failure."
-                echo "preflight=terminal" >> "$GITHUB_OUTPUT"
-                exit 1
-                ;;
-              # Retryable failures
-              000|408|429|500|502|503|504)
-                echo "  ⚠ HTTP $HTTP_CODE (retryable)"
-                if [ $ATTEMPT -lt $MAX_ATTEMPTS ]; then
-                  BACKOFF=$((ATTEMPT * 3))
-                  echo "  Waiting ${BACKOFF}s before retry..."
-                  sleep "$BACKOFF"
-                fi
-                ;;
-              # Any other code is terminal
-              *)
-                echo "::error::Preflight TERMINAL failure: unexpected HTTP $HTTP_CODE"
-                echo "preflight=terminal" >> "$GITHUB_OUTPUT"
-                exit 1
-                ;;
-            esac
-          done
-
-          echo "::error::Preflight exhausted all $MAX_ATTEMPTS attempts without a healthy response."
-          echo "preflight=exhausted" >> "$GITHUB_OUTPUT"
-          exit 1
+        run: bash ops/scripts/release-health.sh
 
       # ── Backend production deps ────────────────────────────────────────
       - name: Install backend production dependencies
@@ -248,37 +186,35 @@ jobs:
           # Budget enforcement
           BUILD_BUDGET_TOTAL: "200"
           BUILD_BUDGET_PER_MINUTE: "240"
-        # Prod prerender reads flaked 3 of the last 4 releases (hosting-WAF 403
-        # or backend stall from runner IPs); cms-transport does not retry 403,
-        # so the build retries instead. plan-ci-resilience-2026-09-04.md
+          # Keep the attempt record outside .next, which Next cleans during builds.
+          BUILD_LEDGER_PATH: ${{ runner.temp }}/release-build.ndjson
+        shell: bash
         run: |
           set -euo pipefail
-          # Every public/CMS build input is explicit. The public signed-read
-          # origin must never become the credentialed browser API by fallback.
-          node scripts/check-browser-base.mjs
+          NODE_ENV=production node --conditions=react-server scripts/check-release-api.mjs
           for ATTEMPT in 1 2 3; do
             echo "::group::Frontend build attempt ${ATTEMPT}/3"
             rm -rf .next
             node scripts/build-ledger.mjs --reset
-            if npm run build; then
-              # Record the receipt so the cPanel packaging verify step can
-              # re-verify the same artifact against this build's base.
-              node scripts/check-browser-artifact.mjs --record
+            # Production and fixture builds both use webpack. Only production
+            # may record the browser receipt checked by the package scripts.
+            if npm run build:cpanel; then
               echo "::endgroup::"
+              node scripts/build-ledger.mjs --status
               exit 0
             fi
             echo "::endgroup::"
-            if [ "$ATTEMPT" -lt 3 ]; then
-              echo "::warning::Frontend build attempt ${ATTEMPT} failed (likely prod prerender flake); retrying."
+            if ! node scripts/build-ledger.mjs --retryable; then
+              echo "::error::Build failed without a retryable CMS error. Check authentication, configuration and compiler output."
+              exit 1
+            fi
+            if (( ATTEMPT < 3 )); then
+              echo "::warning::Temporary CMS failure on attempt ${ATTEMPT}. Retrying in 45 seconds."
               sleep 45
             fi
           done
-          echo "::error::Frontend build failed 3 attempts."
+          echo "::error::Frontend build failed after three attempts."
           exit 1
-
-      - name: Check build budget status
-        working-directory: frontend
-        run: node scripts/build-ledger.mjs --status
 
       - name: Client boundary check (no secrets in browser bundle)
         working-directory: frontend
@@ -303,8 +239,6 @@ jobs:
           VERSION="${{ steps.version.outputs.version }}"
           PACKAGE="web-cms-$VERSION.tar.gz"
           CHECKSUM="${PACKAGE}.sha256"
-          tar xzfO "$PACKAGE" manifest.json > manifest.json
-
           test -f "$PACKAGE"
           test -f "$CHECKSUM"
           grep -Eq '^[a-f0-9]{64}$' "$CHECKSUM"
@@ -328,8 +262,11 @@ jobs:
 
           # Forbidden-file safety net (shared with the bootstrap workflow)
           bash ops/scripts/check-artifact-forbidden.sh "$PACKAGE"
+          bash ops/scripts/cpanel-package.test.sh "$PACKAGE"
 
-          tar xzfO "$PACKAGE" manifest.json | php -r 'json_decode(stream_get_contents(STDIN), true, flags: JSON_THROW_ON_ERROR); echo "manifest OK\n";'
+          tar xzfO "$PACKAGE" manifest.json > "$RUNNER_TEMP/release-manifest.json"
+          mv "$RUNNER_TEMP/release-manifest.json" manifest.json
+          php -r 'json_decode(file_get_contents("manifest.json"), true, flags: JSON_THROW_ON_ERROR); echo "manifest OK\n";'
 
       # ── Secret scan: extracted package ─────────────────────────────────
       - name: Scan package for leaked secrets
@@ -363,29 +300,8 @@ jobs:
             bash ops/scripts/check-artifact-forbidden.sh "$pkg"
           done
 
-          BACKEND_LISTING="$(unzip -Z1 web-cms-backend-cpanel.zip | sed 's#^\./##')"
-          FRONTEND_LISTING="$(unzip -Z1 web-cms-frontend-cpanel.zip | sed 's#^\./##')"
-
-          # Root closure: only the app may sit at the archive root — never
-          # ops/, packages/ (Composer staging only), docs/, manifest, VERSION.
-          if printf '%s\n' "$BACKEND_LISTING" | grep -Eq '^(ops|packages|docs|frontend)/|^manifest\.json$|^VERSION$'; then
-            echo "::error::backend split ZIP contains non-backend roots" >&2
-            exit 1
-          fi
-          if printf '%s\n' "$FRONTEND_LISTING" | grep -Eq '^(ops|packages|docs|backend)/|^manifest\.json$|^VERSION$'; then
-            echo "::error::frontend split ZIP contains non-frontend roots" >&2
-            exit 1
-          fi
-
-          # Required application entries. (grep without -q: with -q, an early
-          # exit mid-stream SIGPIPEs the writer and pipefail misreads success
-          # as failure on large listings.)
-          printf '%s\n' "$BACKEND_LISTING" | grep '^artisan$' >/dev/null || { echo "::error::backend ZIP missing artisan" >&2; exit 1; }
-          printf '%s\n' "$BACKEND_LISTING" | grep '^composer\.json$' >/dev/null || { echo "::error::backend ZIP missing composer.json" >&2; exit 1; }
-          printf '%s\n' "$BACKEND_LISTING" | grep '^vendor/autoload\.php$' >/dev/null || { echo "::error::backend ZIP missing vendor/autoload.php" >&2; exit 1; }
-          printf '%s\n' "$FRONTEND_LISTING" | grep '^server\.js$' >/dev/null || { echo "::error::frontend ZIP missing server.js" >&2; exit 1; }
-          printf '%s\n' "$FRONTEND_LISTING" | grep '^\.next/static/' >/dev/null || { echo "::error::frontend ZIP missing .next/static" >&2; exit 1; }
-          printf '%s\n' "$FRONTEND_LISTING" | grep '^public/' >/dev/null || { echo "::error::frontend ZIP missing public" >&2; exit 1; }
+          python3 ops/scripts/verify-zip-layout.py backend web-cms-backend-cpanel.zip
+          python3 ops/scripts/verify-zip-layout.py frontend web-cms-frontend-cpanel.zip
           echo "✓ Split packages verified: backend + frontend only, ZIP-only."
 
       # ── Compute artifact digest ────────────────────────────────────────
@@ -473,16 +389,19 @@ jobs:
       - name: Summary
         if: always()
         run: |
-          echo "## Build Job" >> "$GITHUB_STEP_SUMMARY"
-          echo "Version: ${{ steps.version.outputs.version }}" >> "$GITHUB_STEP_SUMMARY"
-          echo "Commit: ${{ github.sha }}" >> "$GITHUB_STEP_SUMMARY"
-          echo "Credential protocol: build-v1" >> "$GITHUB_STEP_SUMMARY"
-          echo "Preflight: ${{ steps.preflight.outputs.preflight }}" >> "$GITHUB_STEP_SUMMARY"
-          echo "Artifact digest: ${{ steps.digest.outputs.sha256 }}" >> "$GITHUB_STEP_SUMMARY"
+          {
+            echo "## Build Job"
+            echo "Version: ${{ steps.version.outputs.version }}"
+            echo "Commit: ${{ github.sha }}"
+            echo "Credential protocol: build-v1"
+            echo "Preflight: ${{ steps.preflight.outputs.preflight }}"
+            echo "Artifact digest: ${{ steps.digest.outputs.sha256 }}"
+          } >> "$GITHUB_STEP_SUMMARY"
 
   # ── PUBLISH job: secretless, contents:write ──────────────────────────────
   publish:
     name: Publish GitHub Release
+    timeout-minutes: 15
     runs-on: ubuntu-latest
     needs: [build]
     permissions:
@@ -579,10 +498,12 @@ jobs:
       - name: Summary
         if: always()
         run: |
-          echo "## Publish Job" >> "$GITHUB_STEP_SUMMARY"
-          echo "Version: ${{ needs.build.outputs.version }}" >> "$GITHUB_STEP_SUMMARY"
-          echo "Tag: v${{ needs.build.outputs.version }}" >> "$GITHUB_STEP_SUMMARY"
-          echo "Package: web-cms-${{ needs.build.outputs.version }}.tar.gz" >> "$GITHUB_STEP_SUMMARY"
-          echo "Digest: ${{ needs.build.outputs.artifact-digest }}" >> "$GITHUB_STEP_SUMMARY"
-          echo "Draft: ${{ github.event_name == 'workflow_dispatch' && inputs.draft || false }}" >> "$GITHUB_STEP_SUMMARY"
-          echo "Prerelease: ${{ github.event_name == 'workflow_dispatch' && inputs.prerelease || false }}" >> "$GITHUB_STEP_SUMMARY"
+          {
+            echo "## Publish Job"
+            echo "Version: ${{ needs.build.outputs.version }}"
+            echo "Tag: v${{ needs.build.outputs.version }}"
+            echo "Package: web-cms-${{ needs.build.outputs.version }}.tar.gz"
+            echo "Digest: ${{ needs.build.outputs.artifact-digest }}"
+            echo "Draft: ${{ github.event_name == 'workflow_dispatch' && inputs.draft || false }}"
+            echo "Prerelease: ${{ github.event_name == 'workflow_dispatch' && inputs.prerelease || false }}"
+          } >> "$GITHUB_STEP_SUMMARY"
