@@ -38,6 +38,7 @@ jobs:
   frontend:
     name: Node ${{ matrix.node-version }}
     runs-on: ubuntu-latest
+    timeout-minutes: 30
 
     strategy:
       fail-fast: false
@@ -78,36 +79,21 @@ jobs:
         # fast. Also gates releases via release.yml workflow_call reuse.
         run: npm audit --omit=dev --audit-level=high
 
-      - name: Dependency audit (dev tree, advisory only)
-        # The blocking step above cannot see dev advisories, which is where
-        # every current alert lives (shadcn -> systeminformation,
-        # @hono/node-server, deepmerge, ts-morph -> minimatch). This step
-        # surfaces them on every run instead of only in Dependabot. It must
-        # stay non-blocking: @typescript-eslint/* and @ts-morph/common still
-        # pin minimatch ^10 and deepmerge has no patched release, so failing
-        # here would make the branch permanently red with no fix available.
-        # Both commands carry `|| true` and the JSON is size-checked first, so
-        # a crashed or empty audit report cannot fail the job either.
+      - name: Dependency audit (full tree, advisory only)
         if: ${{ !cancelled() }}
         run: |
-          set -uo pipefail
-          npm audit --json > "$REPORT" 2>/dev/null || true
-          if [ ! -s "$REPORT" ]; then
-            echo "npm audit produced no report; skipping the advisory summary."
-            exit 0
-          fi
-          node -e '
-            const j = require(process.env.REPORT);
-            const v = j.metadata.vulnerabilities;
-            console.log(`dev+prod audit: ${v.critical} critical, ${v.high} high, ${v.moderate} moderate, ${v.low} low`);
-            for (const [name, a] of Object.entries(j.vulnerabilities)) {
-              if (a.severity === "critical" || a.severity === "high") {
-                console.log(`  ${a.severity}: ${name} ${a.range} (fix: ${a.fixAvailable ? "yes" : "none"})`);
-              }
-            }
-          ' || true
-        env:
-          REPORT: ${{ runner.temp }}/npm-audit-dev.json
+          set -euo pipefail
+          report="$RUNNER_TEMP/npm-audit-full.json"
+          result=0
+          npm audit --json > "$report" || result=$?
+          node scripts/report-audit.mjs "$result" < "$report"
+
+      - name: Operations and release regressions
+        if: ${{ !cancelled() }}
+        working-directory: .
+        run: |
+          node --test ops/scripts/cpanel-browser-base.test.mjs ops/scripts/personnel-profiles-delta.test.mjs ops/scripts/restart-app.test.mjs
+          node --conditions=react-server --test ops/scripts/release-api.test.mjs
 
       - name: ESLint
         if: ${{ !cancelled() }}
@@ -115,7 +101,7 @@ jobs:
 
       - name: TypeScript
         if: ${{ !cancelled() }}
-        run: npx tsc --noEmit
+        run: npm run typecheck
 
       - name: API types drift check
         if: ${{ !cancelled() }}
@@ -128,11 +114,12 @@ jobs:
       - name: Vitest
         if: ${{ !cancelled() }}
         # C5-CI: --coverage emits a V8/text report; the lines gate in
-        # vitest.config.ts fails the step below threshold. `npm run test` is
+        # vitest.config.mts fails the step below threshold. `npm run test` is
         # `vitest run`, and `--` forwards the flag to vitest.
         run: npm run test -- --coverage
 
       - name: Build Next.js (validation only)
+        id: fixture
         if: ${{ !cancelled() }}
         # Validation CI build uses the empty-CMS fixture gate. This is the
         # ONLY context where CI_ALLOW_EMPTY_CMS_PRERENDER=1 is set.
@@ -140,6 +127,8 @@ jobs:
         # a deployable artifact.
         env:
           BACKEND_API_SHARED_SECRET: ci-build-placeholder-not-a-real-secret
+          FRONTEND_URL: http://127.0.0.1:3000
+          CMS_FRONTEND_URL: http://localhost:3000
           NEXT_PUBLIC_BACKEND_API_BASE_URL: http://localhost:8000/api/v1
           CI_ALLOW_EMPTY_CMS_PRERENDER: "1"
         run: npm run build:validation
@@ -154,6 +143,16 @@ jobs:
         if: ${{ !cancelled() }}
         run: npm run check:client-boundary
 
+      - name: Playwright homepage smoke on the local fixture
+        if: ${{ !cancelled() && steps.fixture.outcome == 'success' }}
+        env:
+          CI_SMOKE_STANDALONE: "1"
+        run: |
+          npx --no-install playwright install --with-deps chromium
+          cp -R public .next/standalone/
+          cp -R .next/static .next/standalone/.next/
+          npm run test:e2e -- e2e/smoke.spec.ts
+
       # ── NO artifact upload ─────────────────────────────────────────────
       # T04: Validation CI deliberately does NOT upload the build output.
       # Only the release workflow (with production-release environment and
@@ -162,7 +161,9 @@ jobs:
       - name: Summary
         if: always()
         run: |
-          echo "## Frontend CI (Validation Only)" >> "$GITHUB_STEP_SUMMARY"
-          echo "Node ${{ matrix.node-version }}: install, ESLint, TypeScript, Vitest, Next build (fixture mode)." >> "$GITHUB_STEP_SUMMARY"
-          echo "" >> "$GITHUB_STEP_SUMMARY"
-          echo "> ℹ️ No deployable artifact produced. Use the Release workflow for production builds." >> "$GITHUB_STEP_SUMMARY"
+          {
+            echo "## Frontend CI (Validation Only)"
+            echo "Node ${{ matrix.node-version }} — audits, operations tests, lint, types, 75% line coverage, fixture build and browser smoke."
+            echo ""
+            echo "> ℹ️ No deployable artifact produced. Use the Release workflow for production builds."
+          } >> "$GITHUB_STEP_SUMMARY"

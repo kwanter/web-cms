@@ -304,7 +304,7 @@ check_user_permissions() {
         local grants
         grants=$(mysql_exec "SHOW GRANTS" 2>/dev/null) || return
         
-        if echo "${grants}" | grep -qi "ALL PRIVILEGES" || echo "${grants}" | grep -qi "${DB_NAME}"; then
+        if grep -Fqi -e "ALL PRIVILEGES" -e "${DB_NAME}" <<< "${grants}"; then
             add_result "pass" "database_permissions" "User has permissions on database '${DB_NAME}'"
         else
             add_result "warning" "database_permissions" "Could not verify specific permissions on database '${DB_NAME}'"
@@ -411,7 +411,7 @@ check_replication_status() {
     local slave_status
     slave_status=$(mysql_exec "SHOW SLAVE STATUS\\G" 2>/dev/null) || return
     
-    if [[ -n "${slave_status}" ]] && echo "${slave_status}" | grep -q "Slave_IO_State"; then
+    if [[ "${slave_status}" == *Slave_IO_State* ]]; then
         local io_running
         io_running=$(echo "${slave_status}" | grep "Slave_IO_Running:" | awk '{print $2}')
         local sql_running

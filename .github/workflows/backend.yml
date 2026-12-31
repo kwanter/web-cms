@@ -30,6 +30,7 @@ jobs:
   backend:
     name: PHP ${{ matrix.php-version }} / ${{ matrix.db }}
     runs-on: ubuntu-latest
+    timeout-minutes: 35
 
     strategy:
       fail-fast: false
@@ -41,11 +42,10 @@ jobs:
       run:
         working-directory: backend
 
-    # MySQL service runs for both matrix entries (GitHub Actions services
-    # cannot be conditional per-matrix). The SQLite job simply ignores it.
+    # GitHub skips a service whose image evaluates to an empty string.
     services:
       mysql:
-        image: mysql:8.0
+        image: ${{ matrix.db == 'mysql' && 'mysql:8.0' || '' }}
         env:
           MYSQL_ROOT_PASSWORD: root
           MYSQL_DATABASE: cms_test
@@ -79,7 +79,7 @@ jobs:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          fetch-depth: 0 # full history for the gitleaks push-range scan
+          fetch-depth: ${{ matrix.db == 'sqlite' && '0' || '1' }} # history for Gitleaks and the baseline
 
       - name: Setup PHP
         # v2.41.0
@@ -128,20 +128,20 @@ jobs:
       # concurrency.cancel-in-progress makes cancellation routine here, and
       # a cancelled run should not start running gates.
       - name: Gitleaks secret scan
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && matrix.db == 'sqlite' }}
         uses: gitleaks/gitleaks-action@e0c47f4f8be36e29cdc102c57e68cb5cbf0e8d1e # v3.0.0
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Tracked-file secret gate
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && matrix.db == 'sqlite' }}
         # Filename-level gate: gitleaks matches content patterns, so a dump
         # whose hashes/keys evade a rule still gets flagged by name.
         working-directory: .
         run: bash ops/scripts/check-tracked-secrets.sh
 
       - name: Pint style check
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && matrix.db == 'sqlite' }}
         # Pint config (pint.json) lives in backend/. Running from the repo
         # root makes Pint scan sibling dirs (ops/, cpanel-package/) that are
         # not part of the Laravel app and have their own style conventions.
@@ -149,7 +149,7 @@ jobs:
         run: ./vendor/bin/pint --test
 
       - name: PHPStan static analysis
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && matrix.db == 'sqlite' }}
         # Level 6 + phpstan-baseline.neon: existing errors are baselined, so
         # this fails only on NEW errors (A5). Regenerate the baseline with
         # `php artisan ... vendor/bin/phpstan analyse --generate-baseline`
@@ -158,23 +158,33 @@ jobs:
         run: php -d memory_limit=1G vendor/bin/phpstan analyse --no-progress
 
       - name: PHPStan baseline ratchet
-        if: ${{ !cancelled() }}
-        # Baseline must only shrink. Count of baselined errors is capped at the
-        # 2026-08-21 level; regenerate-baseline commits must lower this cap.
-        working-directory: backend
+        if: ${{ !cancelled() && matrix.db == 'sqlite' }}
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
         run: |
-          COUNT=$(grep -c 'message:' phpstan-baseline.neon)
-          echo "baseline entries: $COUNT (cap 349)"
-          test "$COUNT" -le 349
+          set -euo pipefail
+          # Tags and manual runs can lack a previous branch tip.
+          if [[ -z "$BASE_SHA" || "$BASE_SHA" =~ ^0+$ ]]; then
+            BASE_SHA=$(git rev-parse HEAD^)
+          fi
+          [[ "$BASE_SHA" =~ ^[a-f0-9]{40}$ ]]
+          count_baseline() {
+            awk '/^[[:space:]]*message:/ {n++} /^[[:space:]]*count:/ {total += $2} END {print n+0, total+0}'
+          }
+          previous=$(git show "$BASE_SHA:backend/phpstan-baseline.neon" | count_baseline)
+          read -r previous_entries previous_errors <<< "$previous"
+          read -r entries errors <<< "$(count_baseline < phpstan-baseline.neon)"
+          echo "PHPStan baseline changed from $previous_entries entries ($previous_errors errors) to $entries entries ($errors errors)."
+          (( entries <= previous_entries && errors <= previous_errors ))
 
       - name: Release signer self-test
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && matrix.db == 'sqlite' }}
         # Guards the release signing path: catches digest-validation and
         # post-sign verification regressions without touching any secret.
         run: php ../ops/scripts/sign-release-digest.php --self-test
 
       - name: Ops scripts — shellcheck + regression tests
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && matrix.db == 'sqlite' }}
         # ops/ runs against production during deploys and ships in release
         # packages; lint it like code and run its test scripts.
         # Job default cwd is backend/; ops/ lives at the repo root.
@@ -199,9 +209,15 @@ jobs:
             ops/scripts/check-artifact-forbidden.test.sh \
             ops/scripts/env-validator.sh \
             ops/scripts/env-validator-injection.test.sh \
+            ops/scripts/release-health.sh \
+            ops/scripts/release-health.test.sh \
             ops/scripts/mysql-health-check.sh
           bash ops/scripts/env-validator-injection.test.sh
           bash ops/scripts/check-artifact-forbidden.test.sh
+          bash ops/scripts/session-driver-contract.test.sh
+          bash ops/scripts/session-cutover-docs.test.sh
+          bash ops/scripts/release-health.test.sh
+          python3 ops/scripts/verify-zip-layout.test.py
 
       - name: Cache Laravel config/routes/views/events
         if: ${{ !cancelled() }}
@@ -213,15 +229,16 @@ jobs:
           # PHPUnit must load its own origins and session settings from phpunit.xml.
           php artisan config:clear
 
+      - name: Unit suite time limit
+        if: ${{ !cancelled() && matrix.db == 'sqlite' }}
+        env:
+          XDEBUG_MODE: "off"
+        run: timeout --kill-after=5s 30s php artisan test --testsuite=Unit
+
       - name: PHPUnit
         if: ${{ !cancelled() }}
-        # `php artisan test` wraps PHPUnit 11.5 and is the only way to get
-        # coverage thresholds in this stack: bare `phpunit` has no --coverage
-        # or --min flag in 11.5 (those crash at arg parsing before tests run).
-        # The Laravel runner adds both via its test runner. --min=71: local
-        # pcov run measured 81.5% total (2026-08-14, 916 tests); floor is
-        # measured - 10 for headroom against xdebug/pcov driver variance (A4).
-        run: php artisan test --coverage --min=71
+        # Artisan also needs enough memory to read back the coverage report.
+        run: php -d memory_limit=1G artisan test --coverage --min=75
 
       - name: Updater coverage (visibility, no floor yet)
         # Report-only: prints line coverage for packages/updater/src, the
@@ -233,7 +250,7 @@ jobs:
         run: vendor/bin/phpunit -c phpunit-updater.xml --coverage-text
 
       - name: API spec drift check
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && matrix.db == 'sqlite' }}
         # Fails when Scramble spec was not regenerated after API changes.
         # The spec is committed — this ensures it stays in sync. Use a
         # file-backed SQLite database because migrate and scramble:export run
@@ -249,7 +266,7 @@ jobs:
           # Reuse the canonical composer script so the drift check can never
           # diverge from the documented export invocation (args after -- are
           # appended to the script's artisan command).
-          DB_CONNECTION=sqlite DB_DATABASE="$SPEC_DB" composer scramble:export -- --no-interaction
+          DB_CONNECTION=sqlite DB_DATABASE="$SPEC_DB" composer scramble:export -- --no-interaction -v
           git diff --exit-code -- storage/api-specs/openapi.json
 
       # Deliberately last. As step 1 it was catastrophic: a fresh advisory
@@ -265,7 +282,7 @@ jobs:
       # Dependabot security PRs fix one advisory at a time, so a partial fix
       # must not be red.
       - name: Composer audit
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && matrix.db == 'sqlite' }}
         continue-on-error: ${{ github.event_name == 'pull_request' }}
         run: composer audit --no-interaction
 
@@ -274,7 +291,37 @@ jobs:
         run: |
           {
             echo "## Backend CI (Validation Only)"
-            echo "PHP ${{ matrix.php-version }} / ${{ matrix.db }}: composer audit, Pint, artisan caches, PHPUnit."
+            echo "PHP ${{ matrix.php-version }} / ${{ matrix.db }} — Laravel caches and PHPUnit with a 75% coverage floor."
+            if [[ "${{ matrix.db }}" == "sqlite" ]]; then
+              echo "Shared checks include Composer, Pint, PHPStan, operations scripts, unit timing and OpenAPI."
+            fi
             echo ""
             echo "> ℹ️ No deployable artifact produced. Use the Release workflow for production builds."
           } >> "$GITHUB_STEP_SUMMARY"
+
+  assets:
+    name: Backend assets (Bun)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: backend/package.json
+
+      - name: Install locked asset dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Audit asset dependencies including development tools
+        if: ${{ !cancelled() }}
+        run: bun audit --audit-level=high
+
+      - name: Build Vite assets
+        if: ${{ !cancelled() }}
+        run: bun run build

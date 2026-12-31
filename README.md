@@ -11,8 +11,16 @@ This repository contains the production web stack for the PN Tanah Grogot CMS:
 
 ## Local Development
 
-- Backend: `cd backend && composer setup && composer dev`
-- Frontend: `cd frontend && bun install && bun run dev`
+- For Laravel and Vite, install the Bun version pinned in `backend/package.json` and run `cd backend && composer setup && composer dev`. Setup uses `bun install --frozen-lockfile`.
+- For Next.js, use Node 22 and run `cd frontend && npm ci && npm run dev`. Commit dependency changes with `frontend/package-lock.json`.
+
+### CI checks
+
+PHPUnit runs against SQLite and MySQL with a 75% coverage floor. SQLite also runs shared checks, including the 30-second unit suite, the PHPStan baseline comparison and the OpenAPI export. The separate Bun job audits all backend asset dependencies and builds Vite assets.
+
+Vitest measures application TS and TSX files, including unimported modules, and enforces 75% line coverage. The production npm audit blocks high and critical findings. The full npm audit reports findings and warns when results are unavailable. Playwright starts the standalone validation build on loopback for its homepage smoke test.
+
+After an API change, run `composer scramble:export -- -v` in a migrated backend development environment. Then run `npm run sync:api-spec && npm run check:api-types` in `frontend` and commit the export, the frontend copy and the generated types together.
 
 The frontend defaults to `http://localhost:8000/api/v1/public` unless `BACKEND_API_BASE_URL` is set.
 
