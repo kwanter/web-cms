@@ -20,6 +20,7 @@ class WordPressRestImportApiTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+        Http::preventStrayRequests();
         $this->withoutMiddleware(ValidateCsrfToken::class);
     }
 
@@ -155,10 +156,10 @@ class WordPressRestImportApiTest extends TestCase
         $user = User::factory()->admin()->create();
 
         Http::fake([
-            'old.test/wp-json/wp/v2/categories*' => Http::response([], 200, ['X-WP-Total' => '0']),
-            'old.test/wp-json/wp/v2/tags*' => Http::response([], 200, ['X-WP-Total' => '0']),
-            'old.test/wp-json/wp/v2/pages*' => Http::response([], 200, ['X-WP-Total' => '0']),
-            'old.test/wp-json/wp/v2/posts*' => Http::response([
+            '1.1.1.1/wp-json/wp/v2/categories*' => Http::response([], 200, ['X-WP-Total' => '0']),
+            '1.1.1.1/wp-json/wp/v2/tags*' => Http::response([], 200, ['X-WP-Total' => '0']),
+            '1.1.1.1/wp-json/wp/v2/pages*' => Http::response([], 200, ['X-WP-Total' => '0']),
+            '1.1.1.1/wp-json/wp/v2/posts*' => Http::response([
                 [
                     'id' => 1,
                     'date' => '2026-05-10T09:00:00',
@@ -236,10 +237,10 @@ class WordPressRestImportApiTest extends TestCase
         $user = User::factory()->admin()->create();
 
         Http::fake([
-            'old.test/wp-json/wp/v2/categories*' => Http::response([], 200),
-            'old.test/wp-json/wp/v2/tags*' => Http::response([], 200),
-            'old.test/wp-json/wp/v2/pages*' => Http::response([], 200),
-            'old.test/wp-json/wp/v2/posts*' => Http::response([], 200, ['X-WP-Total' => '0', 'X-WP-TotalPages' => '0']),
+            '1.1.1.1/wp-json/wp/v2/categories*' => Http::response([], 200),
+            '1.1.1.1/wp-json/wp/v2/tags*' => Http::response([], 200),
+            '1.1.1.1/wp-json/wp/v2/pages*' => Http::response([], 200),
+            '1.1.1.1/wp-json/wp/v2/posts*' => Http::response([], 200, ['X-WP-Total' => '0', 'X-WP-TotalPages' => '0']),
         ]);
 
         $this->actingAs($user)
