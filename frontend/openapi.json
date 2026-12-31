@@ -2,7 +2,7 @@
     "openapi": "3.1.0",
     "info": {
         "title": "Web-CMS",
-        "version": "1.22.6",
+        "version": "1.23.0",
         "description": "PN Tanah Grogot CMS \u2014 public + admin API. Public reads use HMAC-signed requests; admin endpoints use Sanctum bearer tokens."
     },
     "servers": [
@@ -4457,7 +4457,10 @@
                                         "description": "Maximum file size: 2048 kilobytes."
                                     },
                                     "media_file_id": {
-                                        "type": "string"
+                                        "type": [
+                                            "integer",
+                                            "null"
+                                        ]
                                     },
                                     "video_category": {
                                         "type": [

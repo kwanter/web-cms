@@ -4,9 +4,12 @@ namespace App\Http\Resources\Api\V1\Admin;
 
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
+use Illuminate\Support\Collection;
 
 /**
- * @property array{total:int,total_size:int|null,images:int,videos:int,pdfs:int,documents:int,trash_count:int,expiring_soon:int} $resource
+ * @property-read Collection $resource
+ *
+ * @phpstan-property-read Collection<string, int|string|null> $resource
  */
 final class MediaFileStatsResource extends JsonResource
 {

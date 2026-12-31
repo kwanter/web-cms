@@ -21,11 +21,20 @@ import { join } from "node:path";
 
 const ROOT = join(import.meta.dirname, "..");
 const SPEC = join(ROOT, "openapi.json");
+const BACKEND_SPEC = join(ROOT, "..", "backend", "storage", "api-specs", "openapi.json");
 const COMMITTED = join(ROOT, "src", "lib", "generated", "api-schema.ts");
 
 if (!existsSync(SPEC)) {
   console.error("[check-api-types] frontend/openapi.json missing — run `npm run sync:api-spec`");
   process.exit(2);
+}
+// A standalone frontend checkout can check its own generated files. CI must
+// also verify that code generation starts from the canonical backend export.
+if (process.env.CI === "true" || existsSync(BACKEND_SPEC)) {
+  if (!existsSync(BACKEND_SPEC) || !readFileSync(BACKEND_SPEC).equals(readFileSync(SPEC))) {
+    console.error("[check-api-types] Backend and frontend OpenAPI specs differ or the backend export is missing. Run npm run sync:api-spec.");
+    process.exit(1);
+  }
 }
 if (!existsSync(COMMITTED)) {
   console.error("[check-api-types] src/lib/generated/api-schema.ts missing — run `npm run gen:api-types`");

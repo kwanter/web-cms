@@ -4457,7 +4457,10 @@
                                         "description": "Maximum file size: 2048 kilobytes."
                                     },
                                     "media_file_id": {
-                                        "type": "string"
+                                        "type": [
+                                            "integer",
+                                            "null"
+                                        ]
                                     },
                                     "video_category": {
                                         "type": [

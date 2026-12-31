@@ -65,7 +65,7 @@ class GalleryController extends Controller
             'embed_url' => ['nullable', 'url:http,https', 'max:1000'],
             'thumbnail_path' => $this->thumbnailPathRules(),
             'thumbnail_file' => ['nullable', 'file', 'mimes:jpg,jpeg,png,webp', 'mimetypes:image/jpeg,image/png,image/webp', 'extensions:jpg,jpeg,png,webp', 'max:2048'],
-            'media_file_id' => $this->mediaFileIdRules($request, 'image'),
+            'media_file_id' => $this->mediaFileIdRules($request),
             'video_category' => [
                 'nullable', Rule::in(GalleryItem::VIDEO_CATEGORIES),
                 Rule::prohibitedIf($request->input('media_type', 'image') === 'image'),
@@ -139,7 +139,7 @@ class GalleryController extends Controller
             'embed_url' => ['nullable', 'url:http,https', 'max:1000'],
             'thumbnail_path' => $this->thumbnailPathRules(),
             'thumbnail_file' => ['nullable', 'file', 'mimes:jpg,jpeg,png,webp', 'mimetypes:image/jpeg,image/png,image/webp', 'extensions:jpg,jpeg,png,webp', 'max:2048'],
-            'media_file_id' => $this->mediaFileIdRules($request, $gallery_item->media_type),
+            'media_file_id' => $this->mediaFileIdRules($request, $gallery_item),
             'video_category' => [
                 'nullable', Rule::in(GalleryItem::VIDEO_CATEGORIES),
                 Rule::prohibitedIf($request->input('media_type', $gallery_item->media_type) === 'image'),
@@ -350,18 +350,20 @@ class GalleryController extends Controller
     }
 
     /** @return array<int, mixed> */
-    private function mediaFileIdRules(Request $request, string $fallbackMediaType): array
+    private function mediaFileIdRules(Request $request, ?GalleryItem $item = null): array
     {
         return [
             'nullable',
             'integer',
-            function (string $attribute, mixed $value, \Closure $fail) use ($request, $fallbackMediaType): void {
+            function (string $attribute, mixed $value, \Closure $fail) use ($request, $item): void {
                 if ($value === null) {
                     return;
                 }
 
                 $mediaFile = MediaFile::query()->find($value);
-                $mediaType = $request->input('media_type', $fallbackMediaType);
+                // Read the model only while validating a real request. Scramble
+                // evaluates the rule list with an unhydrated route model.
+                $mediaType = $request->input('media_type', $item->media_type ?? 'image');
                 $isVideo = $mediaFile !== null && str_starts_with($mediaFile->mime_type, 'video/');
                 $isAllowedMime = $mediaFile !== null && in_array($mediaFile->mime_type, [
                     'image/jpeg',

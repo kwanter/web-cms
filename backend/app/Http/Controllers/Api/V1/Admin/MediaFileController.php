@@ -138,7 +138,7 @@ class MediaFileController extends Controller
 
     public function stats(): MediaFileStatsResource
     {
-        return MediaFileStatsResource::make($this->service->stats());
+        return MediaFileStatsResource::make(collect($this->service->stats()));
     }
 
     public function trash(MediaFile $mediaFile): JsonResponse
