@@ -55,12 +55,12 @@
             "@php artisan key:generate",
             "@php artisan migrate --force",
             "@php artisan db:seed --class=Database\\Seeders\\DefaultDataSeeder --force",
-            "npm install",
-            "npm run build"
+            "bun install --frozen-lockfile",
+            "bun run build"
         ],
         "dev": [
             "Composer\\Config::disableProcessTimeout",
-            "npx concurrently -c \"#93c5fd,#c4b5fd,#fb7185,#fdba74\" \"php -S localhost:8000 server.php\" \"php artisan queue:listen --tries=1 --timeout=0\" \"php artisan pail --timeout=0\" \"npm run dev\" --names=server,queue,logs,vite --kill-others"
+            "bun run concurrently -c \"#93c5fd,#c4b5fd,#fb7185,#fdba74\" \"php -S localhost:8000 server.php\" \"php artisan queue:listen --tries=1 --timeout=0\" \"php artisan pail --timeout=0\" \"bun run dev\" --names=server,queue,logs,vite --kill-others"
         ],
         "scramble:export": [
             "@php artisan scramble:export --path=storage/api-specs/openapi.json"

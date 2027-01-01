@@ -4763,7 +4763,7 @@ export interface operations {
                      * @description Maximum file size: 2048 kilobytes.
                      */
                     thumbnail_file?: string | null;
-                    media_file_id?: string;
+                    media_file_id?: number | null;
                     /** @enum {string|null} */
                     video_category?: "ptsp" | "zona_integritas" | null;
                     source_post_id?: number | null;

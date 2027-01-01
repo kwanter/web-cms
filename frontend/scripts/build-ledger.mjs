@@ -25,6 +25,7 @@
 
 import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 
 const DEFAULT_LEDGER_PATH = ".next/build-ledger.ndjson";
 const DEFAULT_TOTAL_BUDGET = 200;
@@ -75,7 +76,7 @@ function readLedger(ledgerPath) {
     try {
       entries.push(JSON.parse(line));
     } catch {
-      // Skip malformed lines (defensive; should not happen in normal operation)
+      throw new Error("Invalid build ledger record. Request counts cannot be verified.");
     }
   }
   return entries;
@@ -98,6 +99,7 @@ export function recordAttempt(observation, ledgerPath) {
     credentialKind: observation.credentialKind,
     status: observation.status,
     statusCode: observation.statusCode,
+    errorName: observation.errorName,
     elapsedMs: observation.elapsedMs,
     // Fingerprint for correlation, not a secret
     signatureFingerprint: observation.signatureFingerprint,
@@ -177,9 +179,10 @@ function main() {
   const args = process.argv.slice(2);
 
   if (args.includes("--help") || args.includes("-h")) {
-    console.log("Usage: node scripts/build-ledger.mjs [--status | --reset]");
+    console.log("Usage: node scripts/build-ledger.mjs [--status | --reset | --retryable]");
     console.log("  --status   Print current budget usage (default)");
     console.log("  --reset    Clear the ledger file");
+    console.log("  --retryable    Allow another build only for unresolved transient failures");
     process.exit(0);
   }
 
@@ -191,6 +194,24 @@ function main() {
       writeFileSync(config.ledgerPath, "", "utf8");
       console.log(`[build-ledger] Ledger reset: ${config.ledgerPath}`);
       process.exit(0);
+    }
+
+    if (args.includes("--retryable")) {
+      checkBudget(config);
+      // A successful request clears a transient error on the same path.
+      // Never retry an auth/configuration failure or a compiler-only failure.
+      const pending = new Set();
+      for (const entry of readLedger(config.ledgerPath)) {
+        if (entry.status === "success") {
+          pending.delete(entry.path);
+        } else if (entry.errorName === "ApiTransportError" ||
+          [408, 429, 500, 502, 503, 504, 522].includes(entry.statusCode)) {
+          pending.add(entry.path);
+        } else {
+          process.exit(1);
+        }
+      }
+      process.exit(pending.size ? 0 : 1);
     }
 
     // Default: check budget status
@@ -212,7 +233,7 @@ function main() {
 }
 
 // Run main only when executed directly (not imported)
-const isMain = process.argv[1] && resolve(process.argv[1]) === resolve(new URL(import.meta.url).pathname);
+const isMain = process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url);
 if (isMain) {
   main();
 }

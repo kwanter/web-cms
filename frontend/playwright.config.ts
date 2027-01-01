@@ -27,16 +27,31 @@ function browserExecutable(): string | undefined {
   return existsSync(HELIUM_EXECUTABLE) ? HELIUM_EXECUTABLE : undefined;
 }
 
+const standalone = process.env.CI_SMOKE_STANDALONE === "1";
+const fixtureURL = "http://127.0.0.1:3000";
+
 export default defineConfig({
   testDir: "./e2e",
   // A cold Next.js dev compile can outlast Playwright's 30 s default.
   timeout: 60_000,
-  // The suite drives one local dev server; keep the requests serial.
+  // The suite drives one local server. Playwright manages readiness and cleanup in CI.
+  webServer: standalone ? {
+    command: "node e2e/serve-validation.mjs",
+    url: fixtureURL,
+    env: {
+      HOSTNAME: "127.0.0.1",
+      PORT: "3000",
+      FRONTEND_URL: fixtureURL,
+      CMS_FRONTEND_URL: "http://localhost:3000",
+    },
+    reuseExistingServer: false,
+    timeout: 60_000,
+  } : undefined,
   workers: 1,
   retries: 0,
   reporter: [["list"]],
   use: {
-    baseURL: process.env.E2E_BASE_URL ?? "http://localhost:3000",
+    baseURL: standalone ? fixtureURL : process.env.E2E_BASE_URL ?? "http://localhost:3000",
     launchOptions: { executablePath: browserExecutable() },
   },
 });

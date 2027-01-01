@@ -6,6 +6,7 @@ namespace Tests\Feature\Api\V1\Contract;
 
 use Dedoc\Scramble\Generator;
 use Dedoc\Scramble\Scramble;
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
@@ -23,13 +24,18 @@ use Tests\TestCase;
  */
 class OpenApiSpecShapeTest extends TestCase
 {
+    use RefreshDatabase;
+
     private array $spec;
+
+    private Generator $generator;
 
     protected function setUp(): void
     {
         parent::setUp();
         // Generator::toArray() emits stdClass for empty objects ({} schemas); normalize to arrays so a collapsed schema reads as [].
-        $this->spec = json_decode(json_encode(app(Generator::class)(Scramble::getGeneratorConfig('default'))), true);
+        $this->generator = app(Generator::class);
+        $this->spec = json_decode(json_encode(($this->generator)(Scramble::getGeneratorConfig('default'))), true);
     }
 
     private function schemaFor(string $path): array
@@ -38,6 +44,37 @@ class OpenApiSpecShapeTest extends TestCase
         $this->assertNotNull($responses, "Path {$path} missing from spec.");
 
         return $responses['200']['content']['application/json']['schema'] ?? [];
+    }
+
+    #[Test]
+    public function export_has_no_generation_warnings_or_errors(): void
+    {
+        $issues = $this->generator->diagnostics->all()
+            ->map(fn ($diagnostic) => $diagnostic->code().' '.$diagnostic->message())
+            ->all();
+
+        $this->assertSame([], $issues, 'Run composer scramble:export -- -v for full diagnostics.');
+    }
+
+    #[Test]
+    public function gallery_accepts_an_optional_nullable_integer_media_id_for_create_and_update(): void
+    {
+        foreach (['/admin/gallery' => 'post', '/admin/gallery/{gallery_item}' => 'put'] as $path => $method) {
+            $schema = $this->spec['paths'][$path][$method]['requestBody']['content']['multipart/form-data']['schema'];
+            $this->assertEqualsCanonicalizing(['integer', 'null'], (array) $schema['properties']['media_file_id']['type']);
+            $this->assertNotContains('media_file_id', $schema['required'] ?? []);
+        }
+    }
+
+    #[Test]
+    public function media_statistics_are_a_bare_object_with_nullable_total_size(): void
+    {
+        $this->assertSame('#/components/schemas/MediaFileStatsResource', $this->schemaFor('/admin/media-files/stats')['$ref']);
+        $stats = $this->spec['components']['schemas']['MediaFileStatsResource'];
+        $this->assertEqualsCanonicalizing(['integer', 'null'], $stats['properties']['total_size']['type']);
+        foreach (['total', 'images', 'videos', 'pdfs', 'documents', 'trash_count', 'expiring_soon'] as $key) {
+            $this->assertSame('integer', $stats['properties'][$key]['type']);
+        }
     }
 
     #[Test]

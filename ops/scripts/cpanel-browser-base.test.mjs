@@ -160,6 +160,9 @@ test("packaging accepts the selected HTTPS target even with an unused localhost 
   const directory = fixture(t);
   const code = await compileAuth(directory, expectedBase);
   assert.match(code, /http:\/\/localhost:8000/);
+  write(join(directory, "backend/vendor/composer/autoload_static.php"),
+    "<?php return [__DIR__ . '/..' . '/fixture/helpers.php'];\n");
+  write(join(directory, "backend/vendor/fixture/helpers.php"), "<?php\n");
   const result = packageFrontend(directory);
   assert.equal(result.status, 0, `${result.stdout}\n${result.stderr}`);
   for (const suffix of ["tar.gz", "zip"]) {
@@ -167,6 +170,11 @@ test("packaging accepts the selected HTTPS target even with an unused localhost 
   }
   const listing = execFileSync("tar", ["-tzf", join(directory, `web-cms-${version}.tar.gz`)], { encoding: "utf8" });
   assert.match(listing, /frontend\/\.next\/static\/chunks\/auth-client\.js/);
+  const archive = join(directory, `web-cms-${version}.tar.gz`);
+  const check = execFileSync("bash", [join(directory, "ops/scripts/cpanel-package.test.sh"), archive], {
+    cwd: directory, env: { ...process.env, ...selectedEnv }, encoding: "utf8",
+  });
+  assert.match(check, /cpanel package closure tests OK/);
 });
 
 test("packaging never includes persisted Laravel file sessions", async (t) => {
