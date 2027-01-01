@@ -6,6 +6,7 @@ namespace Tests\Feature;
 
 use App\Models\Setting;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
 
@@ -23,6 +24,9 @@ class SippStatisticsAutoSyncTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+
+        // Keep the sync month between the March seed and the December pin.
+        $this->travelTo(Carbon::create(2026, 6, 15, 12));
 
         config([
             'sipp_statistics.published_ids' => [1],
@@ -84,8 +88,6 @@ class SippStatisticsAutoSyncTest extends TestCase
 
     public function test_auto_sync_stores_current_month_and_advances_display_period(): void
     {
-        $this->travelTo(now()->year === 2026 ? now() : now());
-
         $setting = $this->periodSetting();
 
         $this->fakeStats();
@@ -113,6 +115,7 @@ class SippStatisticsAutoSyncTest extends TestCase
         $this->artisan('sync:sipp-statistics', ['--auto' => true])
             ->assertSuccessful();
 
+        $this->assertDatabaseHas('case_statistics', ['period' => '2026-06']);
         $this->assertSame('2026-12', $setting->fresh()->value);
     }
 
